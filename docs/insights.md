@@ -165,7 +165,7 @@ Cards are 148 by 40 px, edges are curved, the background is a dot grid that foll
 The toolbar holds the module search (dims non-matching cards and their edges, Enter selects and centres
 the first hit), the connection toggles (wiring is on by default; events, pipelines and triggers are off),
 the info button, the Graph/List switch, zoom, fit and fullscreen. The graph never draws smaller than its
-text size: it starts at 100 % in the top left corner and a larger graph is scrolled. Fullscreen is a fixed
+text size: it starts at 100 % in the top left corner and a larger graph is scrolled. Full screen is a fixed
 overlay inside the page with `role="dialog"`, a focus trap and Escape to leave; the focus returns to the
 button. A selected card opens the 320 px panel (config state, uses, used by, sent and
 events it receives with the pipeline each starts, contracts, counts, links to the module page and its

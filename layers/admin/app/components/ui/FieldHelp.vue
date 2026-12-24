@@ -58,6 +58,9 @@ const { t } = useT()
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     color: var(--k-text);
+
+    p { margin: 0; }
+    p + p { margin-block-start: var(--k-space-4); }
   }
 }
 </style>

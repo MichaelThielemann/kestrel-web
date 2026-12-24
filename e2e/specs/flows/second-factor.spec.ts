@@ -70,13 +70,13 @@ test("an administrator resets another account's factor, which signs it out, and 
   await expect(page).not.toHaveURL(/\/admin\/login/);
 
   await page.goto("/admin/system?tab=users");
-  await page.getByRole("button", { name: "Neuer Benutzer" }).click();
-  const create = page.getByRole("dialog", { name: "Neuer Benutzer" });
+  await page.getByRole("button", { name: "Benutzer anlegen" }).click();
+  const create = page.getByRole("dialog", { name: "Benutzer anlegen" });
   await create.getByLabel("Benutzername").fill("second-factor-probe");
   await create.getByLabel("Passwort", { exact: true }).fill("second factor probe passphrase");
   await create.getByLabel("Passwort bestätigen").fill("second factor probe passphrase");
   await create.getByRole("group", { name: "Rollen" }).getByLabel("editor", { exact: true }).check();
-  await create.getByRole("button", { name: "Erstellen" }).click();
+  await create.getByRole("button", { name: "Anlegen", exact: true }).click();
   await expect(page.getByRole("cell", { name: "second-factor-probe", exact: true })).toBeVisible();
 
   const other = await browser.newContext({ baseURL: MFA_URL, storageState: { cookies: [], origins: [] } });

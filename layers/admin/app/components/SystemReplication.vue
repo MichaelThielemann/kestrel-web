@@ -235,9 +235,13 @@ useUnsavedInput(() => restoreAt.value !== null)
       </KestrelUiPanel>
 
       <KestrelUiPanel v-if="canRestore" :title="t('replication.restoreTitle')">
+        <template #help>
+          <p>{{ t('replication.restoreHint') }}</p>
+          <p>{{ t('replication.restoreHintScope') }}</p>
+        </template>
         <p class="replication__effect">{{ t('replication.restoreEffect') }}</p>
         <div class="replication__restore-time">
-          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTime') }}</span>
+          <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTimeShort') }}</span>
           <div class="replication__restore-row">
             <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
             <KestrelUiButton
@@ -255,10 +259,8 @@ useUnsavedInput(() => restoreAt.value !== null)
           </div>
         </div>
         <KestrelUiAlert class="replication__restore-hint" variant="info">
-          <p>{{ t('replication.restoreHint') }}</p>
           <p>{{ t('replication.restoreHintCommand') }}</p>
           <KestrelReplicationCommand :command="hintCommand" />
-          <p>{{ t('replication.restoreHintScope') }}</p>
         </KestrelUiAlert>
       </KestrelUiPanel>
 
@@ -381,10 +383,6 @@ useUnsavedInput(() => restoreAt.value !== null)
 
     &__restore-hint {
       max-width: 60ch;
-
-      p + p {
-        margin-top: var(--k-space-4);
-      }
     }
 
     &__effect {

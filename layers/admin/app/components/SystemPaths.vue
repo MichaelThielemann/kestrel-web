@@ -47,7 +47,7 @@ async function rebuild() {
     <KestrelUiPanel :title="t('paths.rebuildTitle')">
       <template #help>{{ t('paths.rebuildDesc') }}</template>
       <template #actions>
-        <KestrelUiButton type="button" size="sm" variant="primary" icon="rotate-cw" :loading="busy" @click="confirmOpen = true">{{ t('paths.rebuild') }}</KestrelUiButton>
+        <KestrelUiButton type="button" size="sm" variant="primary" icon="rotate-cw" :loading="busy" @click="confirmOpen = true">{{ t('paths.rebuildShort') }}</KestrelUiButton>
       </template>
       <p class="paths__desc">{{ t('paths.rebuildEffect') }} {{ t('paths.rebuildLoss') }}</p>
       <div v-if="report" class="paths__report" role="status">

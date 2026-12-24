@@ -58,7 +58,7 @@ describe('SystemImages retry of failed variants', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
-    const retry = wrapper.findAll('button').find((button) => button.text() === en['images.retryFailed'])
+    const retry = wrapper.findAll('button').find((button) => button.text() === en['images.retryFailedShort'])
     if (!retry) throw new Error('expected the retry button')
     await retry.trigger('click')
 
@@ -351,7 +351,7 @@ describe('SystemImages retry of failed variants', () => {
 
     it('reads the status again at once after retrying the failed variants', async () => {
       const { wrapper, reads, click } = await mountActing()
-      await click(en['images.retryFailed'])
+      await click(en['images.retryFailedShort'])
       await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
       const confirm = [...document.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].at(-1)
       confirm?.click()

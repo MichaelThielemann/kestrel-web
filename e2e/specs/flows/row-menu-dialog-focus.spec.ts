@@ -9,7 +9,7 @@ test("closing a user dialog opened from a row menu returns focus to that row's a
   const trigger = page.getByRole("button", { name: "Aktionen für editor" });
 
   await trigger.click();
-  await page.getByRole("menuitem", { name: "Benutzer bearbeiten" }).click();
+  await page.getByRole("menuitem", { name: "Bearbeiten", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Benutzer bearbeiten" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

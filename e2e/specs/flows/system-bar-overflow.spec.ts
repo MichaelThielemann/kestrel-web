@@ -128,12 +128,12 @@ test("Speichern in the bar saves, and the status and undo in the More menu follo
 });
 
 for (const width of [1800, 1440, 1100, 760]) {
-  test(`Neuer Benutzer stays in the bar at ${width} px, without a More menu`, async ({ page }) => {
+  test(`Benutzer anlegen stays in the bar at ${width} px, without a More menu`, async ({ page }) => {
     await open(page, width, "users");
     const bar = page.locator("header.admin-bar");
-    await expect(bar.getByRole("button", { name: "Neuer Benutzer" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Benutzer anlegen" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Mehr Aktionen" })).toHaveCount(0);
-    await bar.getByRole("button", { name: "Neuer Benutzer" }).click();
-    await expect(page.getByRole("dialog", { name: "Neuer Benutzer" })).toBeVisible();
+    await bar.getByRole("button", { name: "Benutzer anlegen" }).click();
+    await expect(page.getByRole("dialog", { name: "Benutzer anlegen" })).toBeVisible();
   });
 }

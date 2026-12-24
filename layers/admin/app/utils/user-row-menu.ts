@@ -16,7 +16,7 @@ export interface UserRowMenuContext {
 export function userRowMenu(user: User, ctx: UserRowMenuContext): UserRowMenuItem[] {
   const items: UserRowMenuItem[] = []
   if (ctx.capabilities.has('updateUser')) {
-    items.push({ value: 'edit', label: ctx.t('users.edit') })
+    items.push({ value: 'edit', label: ctx.t('users.editShort') })
   }
   if (ctx.capabilities.has(user.active ? 'deactivateUser' : 'activateUser')) {
     items.push({ value: 'toggle', label: user.active ? ctx.t('users.deactivate') : ctx.t('users.activate'), disabled: user.active && ctx.self })

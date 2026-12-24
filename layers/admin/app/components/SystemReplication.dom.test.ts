@@ -297,10 +297,13 @@ describe('SystemReplication', () => {
     const hint = wrapper.find('.replication__restore-hint')
     expect(hint.exists()).toBe(true)
     expect(hint.find('code.replication-command').text()).toBe('kestrel restore --at <time>')
-    expect(hint.text()).toContain('leaves originals and the delivery prefix as they are')
     expect(hint.text()).toMatch(/ephemeral disk/i)
-    expect(hint.text()).toMatch(/restart the server to apply a staged restore on the same disk/i)
     expect(wrapper.get('.replication__restore-row').element.contains(hint.element)).toBe(false)
+
+    expect(wrapper.text()).toContain(en['replication.restoreEffect'])
+    await wrapper.get(`button[aria-label="${en['field.helpFor'].replace('{name}', en['replication.restoreTitle'])}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHintScope']))
+    expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHint'])
     wrapper.unmount()
   })
 

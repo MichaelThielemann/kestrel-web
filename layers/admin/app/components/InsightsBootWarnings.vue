@@ -23,7 +23,10 @@ function keyOf(warning: InsightsBootWarning): string {
         </span>
       </template>
       <div class="insights-warnings__scroll" role="region" tabindex="0" :aria-label="title">
-        <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
+        <KestrelUiHeadingHelp :name="title">
+          <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
+          <template #help>{{ t('insights.bootWarnings.help') }}</template>
+        </KestrelUiHeadingHelp>
         <ul class="insights-warnings__list">
           <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
             <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
