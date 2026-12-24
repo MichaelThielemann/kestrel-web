@@ -15015,12 +15015,22 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -15059,8 +15069,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -15068,8 +15080,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -15208,12 +15222,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -15252,8 +15276,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -15261,8 +15287,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -15423,12 +15451,22 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -15467,8 +15505,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -15476,8 +15516,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -15882,12 +15924,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -15926,8 +15978,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -15935,8 +15989,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -16097,12 +16153,22 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -16141,8 +16207,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -16150,8 +16218,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -16307,12 +16377,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -16351,8 +16431,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -16360,8 +16442,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -16531,12 +16615,22 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -16575,8 +16669,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -16584,8 +16680,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -16902,12 +17000,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -16946,8 +17054,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -16955,8 +17065,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -17104,12 +17216,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -17148,8 +17270,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -17157,8 +17281,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -17411,12 +17537,22 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -17455,8 +17591,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -17464,8 +17602,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
@@ -17621,12 +17761,22 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), whatever the conflictMode, in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
-                                [key: string]: number;
+                                [key: string]: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
-                            total: number;
+                            total: {
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
+                            };
                         } | null;
                         /** @enum {string|null} */
                         conflictMode: "skip" | "overwrite" | "stop" | null;
@@ -17665,8 +17815,10 @@ export interface operations {
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
                                     offlineOverwrite: number;
-                                    /** @description entries left out with reason incomplete, whatever the choices */
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                     skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
                                 };
                             };
                             total: {
@@ -17674,8 +17826,10 @@ export interface operations {
                                 offline: number;
                                 /** @description the same with conflictMode overwrite */
                                 offlineOverwrite: number;
-                                /** @description entries left out with reason incomplete, whatever the choices */
+                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
                                 skipped: number;
+                                /** @description the same with conflictMode overwrite */
+                                skippedOverwrite: number;
                             };
                         } | null;
                         /** @enum {string} */
