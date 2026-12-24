@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import UiCombobox from '../ui/Combobox.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
@@ -36,6 +37,20 @@ describe('a date field with a zoneField', () => {
     expect(wrapper.findAll('[role="combobox"]')).toHaveLength(1)
     expect(wrapper.get('.field-date-zone label').text()).toContain('Zone (for Starts)')
     wrapper.unmount()
+  })
+
+  it('names the site time zone in the help of the dates that read it, a repeater row included, and only beside a zone field', async () => {
+    const siteZone = en['field.datetime.zone_hint'].replace('{zone}', SITE_ZONE)
+    const deadline = field({ type: 'datetime', label: 'Deadline', hint: 'Last day to answer' })
+    const dates = field({ type: 'repeater', label: 'Dates', options: { fields: { day: field({ type: 'datetime', label: 'Day' }) } } })
+    const values = { starts: NOON_UTC, zone: null, deadline: NOON_UTC, dates: [{ day: NOON_UTC }] }
+    const helps = (wrapper: Awaited<ReturnType<typeof mountLayout>>) => Object.fromEntries(['starts', 'deadline', 'day'].map((name) => [name, wrapper.find(`[data-field-key="${name}"] .ui-field__hint`).exists() ? wrapper.get(`[data-field-key="${name}"] .ui-field__hint`).text() : '']))
+    const zoned = await mountLayout({ starts, zone: zone(), deadline, dates }, values)
+    expect(helps(zoned)).toEqual({ starts: '', deadline: `Last day to answer. ${siteZone}`, day: siteZone })
+    zoned.unmount()
+    const plain = await mountLayout({ deadline, dates }, values)
+    expect(helps(plain)).toMatchObject({ deadline: 'Last day to answer', day: '' })
+    plain.unmount()
   })
 
   it('leaves no empty row where the zone field stands in the layout, at the top level and in a group', async () => {

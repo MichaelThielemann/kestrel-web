@@ -1,3 +1,4 @@
+import type { InjectionKey, Ref } from 'vue'
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 import { isKnownZone } from '../time-zones'
 import { datetimePrecision, isoToStored, storedToIso } from './datetime-value'
@@ -18,6 +19,9 @@ export function zoneFieldsOf(fields: Record<string, FieldDef>): Set<string> {
   }
   return names
 }
+
+/** Whether the date fields of the form that read the site time zone name it in their own help, as they do in a form that also has a field for the time zone; the outermost field layout decides. */
+export const siteZoneInHelpKey: InjectionKey<Readonly<Ref<boolean>>> = Symbol('kestrel-site-zone-in-help')
 
 /**
  * The zone a date field is entered and shown in: the stored zone when this runtime knows it, else the site time zone.

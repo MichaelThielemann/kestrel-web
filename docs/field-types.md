@@ -32,7 +32,9 @@ the keyword (kestrel 7) refuse a `to` before `from`, so the backend checks `to >
 field; kestrel 6 ignores the keyword.
 
 A `datetime` value is a point in time in milliseconds since the epoch; the admin's date field enters and shows it in
-the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. A field
+the site time zone `runtimeConfig.public.kestrelTimeZone`, and `formatFieldDate` renders it in that zone. The form names
+that zone once at its top, or, where it also has a field for the time zone, in the help of each date that reads the site
+time zone. A field
 stored as `date`, or a `dateRange` field outside mode `time`, needs that zone: without it the server refuses to start
 ([`consuming-kestrel-web.md`](consuming-kestrel-web.md) §5, "Dates and the site time zone"). A date field that takes
 its zone from a required `timeZone` field (`zoneField`) needs no site zone.

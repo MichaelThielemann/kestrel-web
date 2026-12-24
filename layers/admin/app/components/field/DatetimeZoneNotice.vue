@@ -4,13 +4,14 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import UiAlert from '../ui/Alert.vue'
 import { hasDatetimeField } from '../../utils/kestrel/datetime-value'
+import { zoneFieldsOf } from '../../utils/kestrel/zone-field'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ fields: Record<string, FieldDef> }>()
 const { t } = useT()
 
 const zone = siteTimeZone()
-const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fields))
+const shown = computed(() => zone.state !== 'unset' && hasDatetimeField(props.fields) && (zone.state === 'unknown' || zoneFieldsOf(props.fields).size === 0))
 </script>
 
 <template>

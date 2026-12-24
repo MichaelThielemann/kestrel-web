@@ -2771,6 +2771,8 @@
 - The menus of a block in the tree and of a repeater row draw an icon before each entry, as the other menus do.
 - A date field starts its text where the time field beside it does, with digits of the same width and a muted
   placeholder throughout. "Clear" stands at the end of the calendar.
+- A form that has a field for the time zone names the site time zone in the help of the dates that read it, not in a
+  line at its top. A form without such a field keeps the line.
 
 ### Deprecated
 

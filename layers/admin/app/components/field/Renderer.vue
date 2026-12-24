@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, inject, type Component } from 'vue'
 import { fieldComponentFor } from '../../utils/field-components/builtin'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import FieldUnsupported from './Unsupported.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { joinHints } from '../../utils/field-hint'
+import { readsSiteZone } from '../../utils/kestrel/datetime-value'
+import { siteZoneInHelpKey } from '../../utils/kestrel/zone-field'
+import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<FieldComponentProps>()
@@ -17,7 +21,10 @@ const component = computed(() => registered.value ?? storage.value ?? (FieldUnsu
 const fallback = computed(() => registered.value === undefined && storage.value !== undefined)
 
 const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? humanizeFieldName(props.name))
-const hint = computed(() => resolveLocalized(props.field.hint, lang.value) || undefined)
+const siteZone = siteTimeZone()
+const siteZoneInHelp = inject(siteZoneInHelpKey, null)
+const zoneHint = computed(() => (siteZone.state === 'set' && siteZoneInHelp?.value && readsSiteZone(props.field) ? t('field.datetime.zone_hint', { zone: siteZone.name }) : undefined))
+const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.value), zoneHint.value))
 </script>
 
 <template>

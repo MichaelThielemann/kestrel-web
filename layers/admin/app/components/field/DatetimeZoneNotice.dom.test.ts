@@ -7,6 +7,7 @@ import DatetimeZoneNotice from './DatetimeZoneNotice.vue'
 
 const DATE_FIELDS = { when: { type: 'datetime', label: 'When', options: { precision: 'date' } }, title: { type: 'text', label: 'Title' } }
 const REPEATER_FIELDS = { dates: { type: 'repeater', label: 'Dates', options: { fields: { day: { type: 'datetime', label: 'Day' } } } } }
+const ZONED_FIELDS = { ...DATE_FIELDS, starts: { type: 'datetime', label: 'Starts', options: { zoneField: 'zone' } }, zone: { type: 'timeZone', label: 'Zone' } }
 const TEXT_FIELDS = { title: { type: 'text', label: 'Title' } }
 
 const SITE_ZONE = 'Europe/Berlin'
@@ -27,6 +28,16 @@ describe('field/DatetimeZoneNotice', () => {
     expect(wrapper.findAll('.field-zone-hint').map((hint) => hint.text())).toEqual([en['field.datetime.zone_hint'].replace('{zone}', 'Europe/Berlin')])
     expect(wrapper.find('.ui-alert').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('leaves the site time zone to the help of the dates in a form with a field for the time zone, but still warns about an unknown one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const known = await mountNotice(ZONED_FIELDS, 'Europe/Berlin')
+    expect(known.text()).toBe('')
+    known.unmount()
+    const unknown = await mountNotice(ZONED_FIELDS, 'Mars/Olympus_Mons')
+    expect(unknown.find('.ui-alert--warning').exists()).toBe(true)
+    unknown.unmount()
   })
 
   it('warns once above the form when the browser does not know the site time zone', async () => {

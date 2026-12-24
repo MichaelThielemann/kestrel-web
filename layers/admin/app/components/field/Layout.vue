@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject, provide } from 'vue'
 import FieldRenderer from './Renderer.vue'
 import FieldSourceView from './Source.vue'
 import { sourceText } from '../../utils/translation-source'
@@ -7,7 +7,7 @@ import type { FieldSource } from '../../utils/field-source'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import DateZone from './DateZone.vue'
-import { dateInstantOf, dateZoneName, moveDateToZone, zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
+import { dateInstantOf, dateZoneName, moveDateToZone, siteZoneInHelpKey, zoneFieldName, zoneFieldsOf } from '../../utils/kestrel/zone-field'
 import { humanizeFieldName } from '../../utils/humanize'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
 import type { FieldDef, LayoutNode, LayoutTrack, Localized } from '#kestrel-admin/types/kestrel'
@@ -40,6 +40,7 @@ interface RenderRow { key: string; fields: string[]; cols: string; zone?: string
 type RenderNode = { kind: 'row'; key: string; row: RenderRow } | { kind: 'group'; key: string; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const zoneOwned = computed(() => zoneFieldsOf(props.fields))
+provide(siteZoneInHelpKey, inject(siteZoneInHelpKey, null) ?? computed(() => zoneOwned.value.size > 0))
 const isVisible = (name: string) => !!props.fields[name] && !zoneOwned.value.has(name) && isFieldVisible(props.fields[name], props.values)
 
 function zoneOf(name: string): FieldZone | undefined {
