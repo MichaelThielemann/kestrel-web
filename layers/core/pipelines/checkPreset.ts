@@ -1427,12 +1427,17 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   const migrationsEntry = options.modules.find((entry) => entry.use === MIGRATIONS_MODULE);
   const migrationsConfig: unknown = migrationsEntry === undefined ? undefined : effectiveModuleConfig(migrationsEntry);
-  if (typeof migrationsConfig === "object" && migrationsConfig !== null && !("liveWhen" in migrationsConfig)) {
+  if (typeof migrationsConfig === "object" && migrationsConfig !== null) {
     const derived = migrationLiveWhen(collections, options.collectionsUi, definitions === undefined ? {} : workflowLiveValues(definitions));
-    sink.warn({
-      code: "preset/migrations-live-when",
-      message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen, so a content migration can leave a required field of a live entry empty. Fix: add liveWhen: ${JSON.stringify(derived)} to its config`,
-    });
+    const own: unknown = "liveWhen" in migrationsConfig ? migrationsConfig.liveWhen : undefined;
+    const named = typeof own === "object" && own !== null ? Object.keys(own) : undefined;
+    const missing = Object.fromEntries(Object.entries(derived).filter(([name]) => named !== undefined && !named.includes(name)));
+    const left = "so a content migration can leave a required field of a live entry empty";
+    if (named === undefined) {
+      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen, ${left}. Fix: add liveWhen: ${JSON.stringify(derived)} to its config` });
+    } else if (named.length > 0 && Object.keys(missing).length > 0) {
+      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen for ${Object.keys(missing).join(", ")}, ${left}. Fix: add ${JSON.stringify(missing)} to its liveWhen` });
+    }
   }
 
   for (const key of requiredNotJudged(options.modules, collections, options.fieldTypes ?? {})) {

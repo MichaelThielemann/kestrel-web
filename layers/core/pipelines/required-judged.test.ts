@@ -184,6 +184,13 @@ describe("liveWhen of the content migrations", () => {
     ]);
   });
 
+  it("names the collections a hand-written liveWhen leaves out, and only them", () => {
+    const modules = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: { settings: derived.settings, pages: derived.pages } } } : entry));
+    expect(warned(modules).map((warning) => warning.message)).toEqual([
+      `preset: the "${MIGRATIONS}" entry has no liveWhen for team, events, so a content migration can leave a required field of a live entry empty. Fix: add ${JSON.stringify({ team: derived.team, events: derived.events })} to its liveWhen`,
+    ]);
+  });
+
   it("is silent for presetModuleConfig() and for an entry that sets its own", () => {
     expect(warned(withMigrations())).toEqual([]);
     const own = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: {} } } : entry));
