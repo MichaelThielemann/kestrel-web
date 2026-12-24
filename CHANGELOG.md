@@ -1726,6 +1726,15 @@
 
 ### Changed
 
+- A restore from the trash that brings back entries with empty required fields says so in a warning that stays until it is
+  closed: the entries or the empty places, whether they are offline now, and what to do. When the restore also reports
+  refused entries, the warning is part of that dialog.
+- The dialog that plans a status step says at once why the step would not run today and keeps a typed date while it
+  reads the places.
+- An import names what it does with entries that leave required fields empty: counted by the chosen options before it
+  starts, per entry in the check ("will be imported offline", "when replaced …"), and in the report under "Entries to
+  check" with one line on what to do. Broken links are counted by the chosen conflict mode. After the import only
+  entries that still need something are listed.
 - The labels, notices and hints of the admin are shorter in German and English: a button names its object only where
   nothing next to it does ("Restore" instead of "Restore this version", "Use" instead of "Use selected"), and actions
   that delete or discard keep it ("Discard working copy"). Where the visible text got shorter than the action needs, the

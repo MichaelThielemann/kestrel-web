@@ -3185,8 +3185,9 @@ the preset warns with `preset/content-null-required`. `rejectNullRequired: true`
 A content migration is held to the same rule: the preset gives `migrations-default` a `liveWhen` with the live state of
 every collection (`true` for a single and a collection without a state), so a migration that would leave a required
 place of live content empty stops the start and names it. A module list written by hand sets `liveWhen` on the
-`migrations-default` entry; without the key the preset warns with `preset/migrations-live-when` and names the value to
-add.
+`migrations-default` entry. The preset warns with `preset/migrations-live-when` and names the value to add when the key
+is missing, and when a hand-written `liveWhen` leaves collections out. `liveWhen: {}` switches the check and that warning
+off; a single collection cannot be left out on its own.
 
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`
