@@ -72,6 +72,14 @@ const pointsRetry = useLoadRetry(async () => { points.value = await loadPoints()
 const recovered = computed(() => statusRetry.recovered.value || pointsRetry.recovered.value)
 await load()
 
+const confirmSnapshot = ref(false)
+const snapshotReplacesRestore = computed(() => notes.value.some((note) => note.code === 'restore-elsewhere'))
+
+function askSnapshot() {
+  if (snapshotReplacesRestore.value) confirmSnapshot.value = true
+  else return snapshotNow()
+}
+
 async function snapshotNow() {
   const result = await runAction(replicationSnapshot, {
     deps,
@@ -80,6 +88,7 @@ async function snapshotNow() {
     refresh: load,
   })
   toastUnexpected(deps, result)
+  confirmSnapshot.value = false
 }
 
 let revealTimer: ReturnType<typeof setTimeout> | undefined
@@ -205,7 +214,7 @@ useUnsavedInput(() => restoreAt.value !== null)
           <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canSnapshot" #actions>
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotBusy" @click="snapshotNow">
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotBusy" @click="askSnapshot">
             {{ t('replication.snapshotNow') }}
           </KestrelUiButton>
         </template>
@@ -316,6 +325,7 @@ useUnsavedInput(() => restoreAt.value !== null)
       </KestrelUiPanel>
     </template>
 
+    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow" />
     <KestrelUiDialog
       :open="confirmOpen"
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"

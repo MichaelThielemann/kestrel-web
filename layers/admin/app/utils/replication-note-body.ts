@@ -72,6 +72,7 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'write-back-failed': {},
   'local-start': { effect: true, fix: true },
   'superseded-generation': { effect: true },
+  'restore-elsewhere': { effect: true, fix: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))

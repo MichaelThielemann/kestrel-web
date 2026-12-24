@@ -14577,7 +14577,7 @@ export interface operations {
                         note: string | null;
                         notes: ({
                             /** @enum {string} */
-                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "empty-start" | "sync-behind" | "other-writer" | "database-size" | "local-start" | "lock-check-failed" | "lock-lost";
+                            code: "wal-lost" | "earlier-loss" | "files-check-failed" | "empty-start" | "sync-behind" | "other-writer" | "restore-elsewhere" | "database-size" | "local-start" | "lock-check-failed" | "lock-lost";
                             text: string;
                         } | {
                             /** @enum {string} */

@@ -39,6 +39,7 @@ describe('replication notes', () => {
       'write-back-failed': 'error',
       'local-start': 'warning',
       'superseded-generation': 'warning',
+      'restore-elsewhere': 'warning',
     })
   })
 
@@ -174,7 +175,7 @@ describe('replication notes', () => {
     const withPart = (part: 'effect' | 'fix') => codes.filter((code) => new Map(Object.entries(NOTE_PARTS)).get(code)?.[part] === true)
 
     it('keeps what a note says about stored content in the message, on every page', () => {
-      expect(withPart('effect')).toEqual(['restore-prepared', 'restore-rejected', 'wal-lost', 'earlier-loss', 'sync-behind', 'other-writer', 'local-start', 'superseded-generation'])
+      expect(withPart('effect')).toEqual(['restore-prepared', 'restore-rejected', 'wal-lost', 'earlier-loss', 'sync-behind', 'other-writer', 'local-start', 'superseded-generation', 'restore-elsewhere'])
       for (const catalog of [en, de]) {
         for (const code of withPart('effect')) {
           const text = new Map(Object.entries(catalog)).get(`replication.effect.${code}`)
@@ -185,7 +186,7 @@ describe('replication notes', () => {
     })
 
     it('names a fix apart from the message only where one is likely to help', () => {
-      expect(withPart('fix')).toEqual(['restore-rejected', 'wal-lost', 'earlier-loss', 'files-check-failed', 'empty-start', 'other-writer', 'lock-check-failed', 'lock-lost', 'local-start'])
+      expect(withPart('fix')).toEqual(['restore-rejected', 'wal-lost', 'earlier-loss', 'files-check-failed', 'empty-start', 'other-writer', 'lock-check-failed', 'lock-lost', 'local-start', 'restore-elsewhere'])
       for (const code of codes.filter((c) => !['replica-unused', 'restore-applied', 'restore-superseded'].includes(c))) {
         expect(body(code, en).fix).toBe(withPart('fix').includes(code) ? new Map(Object.entries(en)).get(`replication.fix.${code}`) : undefined)
       }

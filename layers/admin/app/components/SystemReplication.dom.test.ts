@@ -584,4 +584,50 @@ describe('SystemReplication', () => {
     await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
     wrapper.unmount()
   })
+
+  describe('a snapshot while a restore placed on purpose waits for one of two servers', () => {
+    async function mountWith(code: string) {
+      let snapshots = 0
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'x', notes: [{ code, text: 'x' }] }) }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: () => {
+        snapshots += 1
+        return { generation: '4', bytes: 10 }
+      } }))
+      await useSchema().load()
+      const wrapper = await mountSuspended(SystemReplication)
+      await wrapper.get('button.ui-button--primary').trigger('click')
+      return { wrapper, taken: () => snapshots }
+    }
+
+    it('asks first, saying what the snapshot takes the priority over, and takes it once confirmed', async () => {
+      const { wrapper, taken } = await mountWith('restore-elsewhere')
+      const confirm = await findDialogButton(en['replication.snapshotNow'])
+
+      expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['replication.snapshotPriority'])
+      expect(taken()).toBe(0)
+      confirm.click()
+      await vi.waitFor(() => expect(taken()).toBe(1))
+      wrapper.unmount()
+    })
+
+    it('takes none when the question is cancelled', async () => {
+      const { wrapper, taken } = await mountWith('restore-elsewhere')
+      const cancel = await findDialogButton(en['common.cancel'])
+
+      cancel.click()
+      await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
+      expect(taken()).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('does not ask without that note', async () => {
+      const { wrapper, taken } = await mountWith('other-writer')
+
+      await vi.waitFor(() => expect(taken()).toBe(1))
+      expect(document.querySelector('.ui-dialog__content')).toBeNull()
+      wrapper.unmount()
+    })
+  })
 })
