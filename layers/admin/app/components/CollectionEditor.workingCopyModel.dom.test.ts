@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import EditorDraftOffer from './EditorDraftOffer.vue'
 import Select from './ui/Select.vue'
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '../composables/useToast'
@@ -862,3 +863,42 @@ describe('CollectionEditor reporting about a working copy', () => {
   })
 })
 
+
+describe('CollectionEditor after a publish that failed', () => {
+  async function failSlowly(): Promise<never> {
+    await settle(700)
+    throw new Error('down')
+  }
+
+  async function offered() {
+    await settle(700)
+    const again = await open()
+    await settle(150)
+    return again.wrapper.findComponent(EditorDraftOffer).exists()
+  }
+
+  it('offers no local backup when the status was all that was to be written', async () => {
+    serve({ page: record({ status: 'draft' }), hold: failSlowly })
+    const first = await open()
+    await settle(150)
+
+    await first.editor.setStatus('published')
+
+    expect(first.editor.dirty).toBe(false)
+    expect(store.log.filter((entry) => entry.startsWith('put'))).not.toHaveLength(0)
+    first.wrapper.unmount()
+    expect(await offered()).toBe(false)
+  })
+
+  it('offers no local backup after a working copy was refused', async () => {
+    serve({ copy: copy({ title: 'Copy v1' }) })
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', { method: 'POST', handler: (event) => fail(event) }))
+    const first = await open()
+    await settle(150)
+
+    await first.editor.applyWorkingCopy()
+
+    first.wrapper.unmount()
+    expect(await offered()).toBe(false)
+  })
+})
