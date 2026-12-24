@@ -226,9 +226,8 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await expect(more).toBeFocused();
   await settled(page);
   await page.keyboard.press("Enter");
-  for (const name of ["Duplizieren", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
-  await expect(page.locator('.record-actions button[aria-label="Versionen"]')).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Abbrechen", exact: true })).toHaveCount(0);
+  for (const name of ["Duplizieren", "Löschen", "Versionen", "Abbrechen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  await expect(page.locator('.record-actions button[aria-label="Versionen"]')).toBeHidden();
   const remove = page.getByRole("menuitem", { name: "Löschen", exact: true });
   await expect(remove).toHaveClass(/ui-menu__item--danger/);
   await remove.focus();
@@ -562,7 +561,9 @@ for (const locale of ["de-DE", "en-US"]) {
         for (let width = 1100; width <= 1920; width += 20) {
           await page.setViewportSize({ width, height: 900 });
           if (width === RAIL_OPENS) first.clear();
-          const shown = (await settled(page)).actions;
+          const found = await settled(page);
+          const shown = found.actions;
+          if (shown.includes(names.cancel)) expect(found.title, `${kind}: the title beside ${names.cancel} at ${width}`).toBeGreaterThanOrEqual(250);
           const gone = all.filter((action) => !shown.includes(action));
           for (const action of all) {
             if (!shown.includes(action)) expect(first.get(action), `${kind}: ${action} left the bar again at ${width}`).toBeUndefined();
@@ -576,7 +577,7 @@ for (const locale of ["de-DE", "en-US"]) {
         }
         const found = `${kind}: ${JSON.stringify([...first])}`;
         expect(first.get(names.unpublish), found).toBeLessThanOrEqual(1440);
-        expect(first.get(names.cancel), found).toBeLessThanOrEqual(1560);
+        expect(first.get(names.cancel), found).toBeLessThanOrEqual(1640);
       }
     });
 
