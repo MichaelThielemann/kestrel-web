@@ -198,6 +198,23 @@ describe('the bell', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(title()))
   })
 
+  it('offers no action for all messages while the list is read again', async () => {
+    backend.messages = [msg('a', 'account.updated')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    await openPanel(wrapper)
+    let release: () => void = () => {}
+    backend.holdList = new Promise<void>((resolve) => { release = resolve })
+    await openPanel(wrapper)
+    const disabled = () => ['inbox-mark-all', 'inbox-remove-all'].map((name) => panel()?.querySelector<HTMLButtonElement>(`[data-test="${name}"]`)?.disabled)
+    expect(rows()).toHaveLength(1)
+    expect(disabled()).toEqual([true, true])
+
+    release()
+    await flushPromises()
+    expect(disabled()).toEqual([false, false])
+  })
+
   it('shows a loading state while the list loads, then the empty state', async () => {
     let release: () => void = () => {}
     backend.holdList = new Promise<void>((resolve) => { release = resolve })
@@ -477,12 +494,16 @@ describe('the bell', () => {
       rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
       await flushPromises()
       expect(navigated).toEqual([])
+      expect(backend.messages[0]?.read).toBe(false)
 
       release()
       await flushPromises()
       expect(text()).toMatch(/^Entry in Pages \(DE\): “Publish” not run/)
       expect(rows()[0]?.querySelector('.ui-spinner')).toBeNull()
       expect(hasChevron()).toBe(false)
+      rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
+      await flushPromises()
+      expect(backend.messages[0]?.read).toBe(true)
     })
 
     it('reads a title in the background when the timer brought the message, and as the person when the person opened the bell', async () => {

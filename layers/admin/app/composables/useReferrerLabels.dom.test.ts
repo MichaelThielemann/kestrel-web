@@ -35,7 +35,7 @@ const { schema, apiHandler } = vi.hoisted(() => {
   const schema: { value: AdminSchema } = {
     value: { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {} },
   }
-  const apiHandler = { fn: (_path: string, _locale?: string, _background?: boolean): Promise<unknown> => Promise.reject(new Error('not stubbed')) }
+  const apiHandler = { fn: (_path: string, _locale?: string, _background?: boolean, _signal?: AbortSignal): Promise<unknown> => Promise.reject(new Error('not stubbed')) }
   return { schema, apiHandler }
 })
 
@@ -46,7 +46,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { locale?: string }; background?: boolean }) => apiHandler.fn(route.path, options?.query?.locale, options?.background))
+mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { locale?: string }; background?: boolean; signal?: AbortSignal }) => apiHandler.fn(route.path, options?.query?.locale, options?.background, options?.signal))
 
 async function mountProbe(refs: RecordRef[], background?: () => boolean) {
   let api: ReturnType<typeof useReferrerLabels> | undefined
@@ -63,6 +63,7 @@ async function mountProbe(refs: RecordRef[], background?: () => boolean) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -132,8 +133,11 @@ describe('useReferrerLabels', () => {
   const pagesOf = (count: number): RecordRef[] => Array.from({ length: count }, (_, n) => ({ type: 'pages', fields: [], id: `p${n}` }))
 
   function heldApi() {
-    const asked: { path: string, answer: () => void }[] = []
-    apiHandler.fn = (path) => new Promise((resolve) => { asked.push({ path, answer: () => resolve({ title: `Title of ${path}` }) }) })
+    const asked: { path: string, answer: () => void, signal: AbortSignal | undefined }[] = []
+    apiHandler.fn = (path, _locale, _background, signal) => new Promise((resolve, reject) => {
+      asked.push({ path, signal, answer: () => resolve({ title: `Title of ${path}` }) })
+      signal?.addEventListener('abort', () => reject(new Error('aborted')))
+    })
     return asked
   }
 
@@ -163,6 +167,28 @@ describe('useReferrerLabels', () => {
     for (const read of asked) read.answer()
     await flushPromises()
     expect(asked).toHaveLength(8)
+  })
+
+  it('takes a read without an answer after eight seconds as a failed one, ends it and goes on with the next record', async () => {
+    vi.useFakeTimers()
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const asked = heldApi()
+    const [record] = pagesOf(1)
+    if (record === undefined) throw new Error('expected a record')
+    const { wrapper, api } = await mountProbe(pagesOf(8))
+    await vi.advanceTimersByTimeAsync(7_999)
+    expect([asked.length, api.isLoading(record), errorSpy.mock.calls.length]).toEqual([6, true, 0])
+    await vi.advanceTimersByTimeAsync(1)
+    expect([asked.length, api.isLoading(record), api.canOpen(record), api.labelOf(record)]).toEqual([8, false, true, 'Pages'])
+    expect(asked.map((read) => read.signal?.aborted)).toEqual([true, true, true, true, true, true, false, false])
+    expect(errorSpy).toHaveBeenCalledTimes(6)
+
+    wrapper.unmount()
+    await flushPromises()
+    expect(asked.map((read) => read.signal?.aborted)).not.toContain(false)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(errorSpy).toHaveBeenCalledTimes(6)
   })
 
   it('goes on with the next record after a read that failed', async () => {

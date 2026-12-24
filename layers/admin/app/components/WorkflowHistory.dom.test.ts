@@ -39,7 +39,7 @@ describe('WorkflowHistory', () => {
 
     const [first, second] = wrapper.findAll('li')
     expect(first?.text()).toContain('Publish')
-    expect(first?.text()).toContain('Schedule (planned by Alex)')
+    expect(first?.text()).toContain('Schedule (by Alex)')
     expect(second?.text()).toContain('Sam')
     expect(second?.text()).toContain('Outdated figures')
     expect(wrapper.text()).not.toContain('Deleted user')

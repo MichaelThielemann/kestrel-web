@@ -1903,8 +1903,9 @@ with a workflow, which the step `workflow.emitMissed` of `emitDueTransitions` fe
 message adds a pipeline with an `inbox.deliver:<type>?to=<path>` step and lists the type in the module's `types`. A
 message is kept for `retentionDays` and removed with its account (`removeUserInbox`); the `pruneInbox` cron job
 removes expired ones daily. If you keep a hand-written module list, give the module's `types` from `inboxTypes(modules)`
-(`#kestrel/pipelines`), with the same `modules` list `presetModuleConfig()` would see; `definePreset()` refuses an
-entry whose `types` lack one the feature's pipelines deliver (`preset/inbox-needs-types`) and names the missing types.
+(`#kestrel/pipelines`), with the same `modules` list `presetModuleConfig()` would see, and pass `features` as the second
+argument to leave out `workflow.missed` while the `workflow` feature is off; `definePreset()` refuses an entry whose
+`types` lack one the feature's pipelines deliver (`preset/inbox-needs-types`) and names the missing types.
 The bell loads 100 messages at a time and offers the rest with "Show more"; a failed import or export reaches the person who started it as a message whether or not `audit: { recordTransferFailures }` records it.
 The messages concern a person's own account, jobs and planned steps and the record is per user, so settle who may know
 about it, such as a staff representation or a data-protection officer, before turning it on.

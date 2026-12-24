@@ -24,7 +24,7 @@ describe('WorkflowSchedules', () => {
   it('names the step, the time and who planned it, and lets the plan be cancelled', async () => {
     const wrapper = await mount([pending])
     expect(wrapper.text()).toContain('Scheduled: Publish')
-    expect(wrapper.text()).toContain('planned by Alex')
+    expect(wrapper.text()).toContain('scheduled by Alex')
     await wrapper.get('button').trigger('click')
     expect(wrapper.emitted('cancel')).toEqual([['publish']])
   })

@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, useTemplateRef } from 'vue'
 import { elementOf } from '../utils/element-of'
 import type { InboxStatus } from '#kestrel-admin/composables/useInbox'
-import { useInboxTexts } from '#kestrel-admin/composables/useInboxTexts'
+import { useInboxTexts, type InboxRow } from '#kestrel-admin/composables/useInboxTexts'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import type { InboxMessage } from '../utils/inbox'
@@ -42,6 +42,10 @@ function observe(): void {
   observer.observe(list.value)
 }
 
+function openRow(message: InboxMessage, row: InboxRow): void {
+  if (!row.loading) emit('open', message, row.to)
+}
+
 function onTitleTab(event: KeyboardEvent): void {
   if (event.shiftKey || nothingToReach.value) event.preventDefault()
 }
@@ -70,7 +74,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
       <p ref="title" class="bell-panel__title" tabindex="-1" @keydown.tab="onTitleTab">{{ t('inbox.title') }}</p>
       <div class="bell-panel__actions">
         <KestrelUiButton variant="ghost" size="sm" :disabled="unread === 0 || listless || status === 'loading'" data-test="inbox-mark-all" @click="emit('markAll')">{{ t('inbox.markAll') }}</KestrelUiButton>
-        <KestrelUiButton variant="danger-ghost" size="sm" :disabled="!hasItems" data-test="inbox-remove-all" @click="emit('removeAll')">{{ t('inbox.removeAll') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-ghost" size="sm" :disabled="!hasItems || status === 'loading'" data-test="inbox-remove-all" @click="emit('removeAll')">{{ t('inbox.removeAll') }}</KestrelUiButton>
       </div>
     </header>
 
@@ -88,7 +92,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
         :key="message.id"
         :message="message"
         :row="row"
-        @open="emit('open', message, row.to)"
+        @open="openRow(message, row)"
         @mark-read="emit('markRead', message)"
         @remove="emit('remove', message)"
       />

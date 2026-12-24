@@ -151,11 +151,16 @@ test("the keyboard reaches the messages while the list is still loading, and a s
   await page.keyboard.press("Escape");
   await expect(bell).toBeFocused();
 
+  const answered = page.waitForResponse("**/api/admin/inbox?*");
   await page.keyboard.press("Enter");
   await expect(title).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(message).toBeVisible();
-  await expect(title).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(message).toBeFocused();
+  await expect(panel.getByRole("button", { name: "Alle entfernen" })).toBeDisabled();
+  await answered;
+  await expect(panel.getByRole("button", { name: "Alle entfernen" })).toBeEnabled();
+  await expect(message).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Alle Benachrichtigungen entfernen?" })).toHaveCount(0);
 });
 
