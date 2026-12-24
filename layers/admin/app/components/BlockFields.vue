@@ -153,7 +153,7 @@ function onHiddenChange(hidden: boolean): void {
       align-items: center;
       gap: var(--k-space-8);
       min-height: var(--k-h-panel-head);
-      padding: var(--k-space-4) var(--k-space-10);
+      padding: var(--k-space-4) var(--editor-pane-inset, var(--k-space-10));
     }
     &__name {
       display: flex;
@@ -198,7 +198,7 @@ function onHiddenChange(hidden: boolean): void {
       display: flex;
       flex-direction: column;
       gap: var(--k-space-8);
-      padding: var(--k-space-8) var(--k-space-10) var(--k-space-16);
+      padding: var(--k-space-8) var(--editor-pane-inset, var(--k-space-10)) var(--k-space-16);
       border-top: var(--k-line) solid var(--k-border);
     }
     &__note {

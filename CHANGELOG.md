@@ -2785,6 +2785,7 @@
   entries stand in one column at the end, and the focus ring of the search field lies inside the list.
 - In a field of several files the picture of a row opens the crop editor, marked by a small icon, instead of a button
   of its own, which leaves the file name more room. The size of a file no longer breaks before its unit.
+- On a phone the fields of the editor start at the same edge as its header, its notices and the block tree.
 
 ### Deprecated
 

@@ -388,7 +388,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
       align-items: center;
       flex: 0 0 auto;
       margin: 0;
-      padding-inline: var(--k-space-10);
+      padding-inline: var(--editor-pane-inset, var(--k-space-10));
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-semibold);
@@ -396,7 +396,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     }
 
     &__pane-body {
-      padding: var(--k-space-8) var(--k-space-10) var(--k-space-16);
+      padding: var(--k-space-8) var(--editor-pane-inset, var(--k-space-10)) var(--k-space-16);
     }
 
     &__switch {
@@ -444,6 +444,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
     }
 
     &--phone {
+      --editor-pane-inset: var(--k-space-12);
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
       align-content: start;

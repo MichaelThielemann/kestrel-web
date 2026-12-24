@@ -63,7 +63,7 @@ const { t } = useT()
     align-items: center;
     --ui-bar-gap: var(--k-space-2);
     gap: var(--ui-bar-gap);
-    padding: 0 var(--k-space-6) var(--k-space-6) var(--k-space-10);
+    padding: 0 var(--k-space-6) var(--k-space-6) var(--editor-pane-inset, var(--k-space-10));
 
     &__remove {
       margin-inline-start: auto;
