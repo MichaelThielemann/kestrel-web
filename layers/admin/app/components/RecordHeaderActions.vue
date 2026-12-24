@@ -94,7 +94,8 @@ const folded = computed(() => ({
   steps: level.value >= 7,
   tight: level.value >= 8,
   quiet: level.value >= 9,
-  icons: level.value >= 10,
+  applyIcon: level.value >= 10,
+  saveIcon: level.value >= 11,
 }))
 
 const copyReserved = ref(false)
@@ -221,11 +222,11 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
             :saved-at="savedAt"
             :form="formId"
             :variant="(publishFirst || copy?.canApply) && !isPhone ? 'secondary' : 'primary'"
-            :icon-only="folded.icons"
+            :icon-only="folded.saveIcon"
           />
           <KestrelUiDisabledHint v-if="!isPhone && copy && offersApply" :reason="applyOff ? applyHint || undefined : undefined">
             <KestrelUiTooltip side="bottom" :disabled="applyOff">
-              <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.icons" #default>{{ t('common.publish') }}</template></KestrelUiButton>
+              <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.applyIcon" #default>{{ t('common.publish') }}</template></KestrelUiButton>
               <template #content>{{ t('workingCopy.apply') }}</template>
             </KestrelUiTooltip>
           </KestrelUiDisabledHint>
@@ -354,6 +355,10 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
 
         .editor-status-group {
           flex-wrap: wrap;
+        }
+
+        .editor-status-copy {
+          order: 1;
         }
       }
     }

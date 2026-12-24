@@ -465,7 +465,7 @@ test("reaches the enabled Save and Publish in one tab stop each, with their full
   expect(Math.min(back?.width ?? 0, back?.height ?? 0)).toBeGreaterThanOrEqual(24);
 });
 
-test("keeps the state badge while the delivery word folds, and the button labels except at 1100 px beside the open rail", async ({ page }) => {
+test("keeps the state badge while the delivery word folds and Save its word, and drops the word of Publish at 1100 px beside the open rail", async ({ page }) => {
   await signIn(page);
   await page.route(/\/publish-status\//, async (route) => {
     const entries: unknown = await (await route.fetch()).json();
@@ -484,7 +484,7 @@ test("keeps the state badge while the delivery word folds, and the button labels
       await expect(badge).toHaveText("Veröffentlicht");
       await expect(badge).toBeVisible();
       const short = rail && width === 1100;
-      await expect(page.locator(".record-actions button[type=submit]")).toHaveText(short ? "" : "Gespeichert");
+      await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Gespeichert");
       await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText(short ? "" : "Veröffentlichen");
     }
   }
@@ -692,6 +692,24 @@ test("takes no room for notices where there is none", async ({ page }) => {
     const strip = await page.locator(".editor__notices").evaluate((element) => element.getBoundingClientRect().height);
     expect(strip, String(width)).toBe(0);
   }
+});
+
+test("puts a failed delivery on the second row of a phone head, not below the place of the change badge", async ({ page }) => {
+  await signIn(page, []);
+  await page.route(/\/publish-status\//, async (route) => {
+    const entries: unknown = await (await route.fetch()).json();
+    await route.fulfill({ json: Array.isArray(entries) ? entries.map((entry: object) => ({ ...entry, state: "live", stale: true, staleFailed: true })) : [] });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, paths[2] ?? "");
+  const failed = page.locator(".record-actions .editor-status-live");
+  await expect(failed).toHaveText("Neu-Rendern fehlgeschlagen");
+  await settled(page);
+  const lead = await page.locator(".record-actions .editor-status-lead").boundingBox();
+  const lamp = await failed.boundingBox();
+  const place = await page.locator(".record-actions .editor-status-copy").boundingBox();
+  expect((lamp?.y ?? 0) - ((lead?.y ?? 0) + (lead?.height ?? 0)), "no empty row above the failure").toBeLessThan(lamp?.height ?? 0);
+  expect(place?.y, "the reserved place comes last").toBeGreaterThanOrEqual(lamp?.y ?? 0);
 });
 
 test("gives the title the room of the change badge until that badge is there, without moving a button", async ({ page }) => {
