@@ -47,6 +47,9 @@ const { t } = useT()
     </KestrelUiPanel>
 
     <KestrelUiPanel :title="t('insights.cronTriggers')" flush>
+      <template v-if="manifest.triggers.crons[0]" #status>
+        <KestrelUiNoteLine tone="info" icon="clock" as="span" size="sm">{{ manifest.triggers.crons[0].timezone ? t('insights.cronZone', { zone: manifest.triggers.crons[0].timezone }) : t('insights.cronServerZone') }}</KestrelUiNoteLine>
+      </template>
       <KestrelUiEmptyState v-if="manifest.triggers.crons.length === 0" icon="activity" :title="t('insights.noCronTriggers')" />
       <KestrelUiTableScroll v-else :label="t('insights.cronTriggers')">
         <KestrelUiTable class="insights-table" stack>

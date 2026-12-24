@@ -7,6 +7,7 @@ import { adminThemeTokensRule } from "./adminThemeTokensRule";
 import { rawHtmlRule } from "./rawHtmlRule";
 import { blockConditionsRule } from "./blockConditionsRule";
 import { builtinFieldTypeNameRule } from "./builtinFieldTypeNameRule";
+import { cronTimeZoneRule } from "./cronTimeZoneRule";
 import { datetimeTimePrecisionRule } from "./datetimeTimePrecisionRule";
 import { siteTimeZoneRule } from "./siteTimeZoneRule";
 import { fieldRegistryRule } from "./fieldRegistryRule";
@@ -105,4 +106,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem`, `preset/override-drift` and `preset/data-public-beyond-grants` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, publicDataRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, cronTimeZoneRule, publicDataRule];

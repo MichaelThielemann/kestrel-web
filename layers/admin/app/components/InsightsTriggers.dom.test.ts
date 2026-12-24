@@ -21,4 +21,18 @@ describe('InsightsTriggers', () => {
     expect(wrapper.findAll('.ui-panel .ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noHttpTriggers'], en['insights.noEventTriggers'], en['insights.noCronTriggers']])
     expect(wrapper.find('table').exists()).toBe(false)
   })
+
+  it('names the time zone the schedules are read in', async () => {
+    const wrapper = await mountSuspended(InsightsTriggers, { props: { manifest: manifestWith({ http: [], events: [], crons: [{ expression: '0 3 * * *', pipeline: 'purge', timezone: 'Europe/Berlin' }] }) } })
+
+    expect(wrapper.find('.ui-panel__aside').text()).toBe(en['insights.cronZone'].replace('{zone}', 'Europe/Berlin'))
+  })
+
+  it('says that the schedules follow the server where no zone is named, and nothing without a schedule', async () => {
+    const wrapper = await mountSuspended(InsightsTriggers, { props: { manifest: manifestWith({ http: [], events: [], crons: [{ expression: '0 3 * * *', pipeline: 'purge' }] }) } })
+    const empty = await mountSuspended(InsightsTriggers, { props: { manifest: manifestWith({ http: [], events: [], crons: [] }) } })
+
+    expect(wrapper.find('.ui-panel__aside').text()).toBe(en['insights.cronServerZone'])
+    expect(empty.find('.ui-panel__aside').exists()).toBe(false)
+  })
 })

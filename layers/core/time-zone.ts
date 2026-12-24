@@ -1,11 +1,10 @@
 import { textOf } from "./text-of";
 
-/** Whether this runtime's time-zone data knows `name`, such as `Europe/Berlin` or `UTC`. */
+/** Whether `name` is an IANA time zone of this runtime, such as `Europe/Berlin` or `UTC`; a fixed offset such as `+01:00` is none. */
 export function isKnownTimeZone(name: string): boolean {
   if (name.trim() === "") return false;
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: name });
-    return true;
+    return !/^[+-]/.test(new Intl.DateTimeFormat("en-US", { timeZone: name }).resolvedOptions().timeZone);
   } catch {
     return false;
   }

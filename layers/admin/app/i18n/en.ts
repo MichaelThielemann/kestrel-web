@@ -3169,6 +3169,8 @@ export const en = {
   'insights.httpTriggers': 'HTTP',
   'insights.eventTriggers': 'Events',
   'insights.cronTriggers': 'Crons',
+  'insights.cronServerZone': 'Times in the time zone of the server',
+  'insights.cronZone': 'Times in {zone}',
   'insights.noHttpTriggers': 'No HTTP triggers',
   'insights.noEventTriggers': 'No event triggers',
   'insights.noCronTriggers': 'No cron triggers',

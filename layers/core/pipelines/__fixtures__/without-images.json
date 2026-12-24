@@ -2275,7 +2275,7 @@
       "pipeline": "eventsDeliveryStatus"
     },
     {
-      "cron": "30 2 * * *",
+      "cron": "5 3 * * *",
       "pipeline": "scanReferences"
     },
     {

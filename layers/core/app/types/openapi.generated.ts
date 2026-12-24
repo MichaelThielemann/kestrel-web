@@ -8808,6 +8808,8 @@ export interface operations {
                             crons: {
                                 expression: string;
                                 pipeline: string;
+                                /** @description The time zone the expression is read in; absent without `cron.timezone`: read in the time zone of the process */
+                                timezone?: string;
                             }[];
                             events: {
                                 event: string;

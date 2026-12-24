@@ -16,7 +16,7 @@ describe("the layer's rules and the layer version they arrived in", () => {
   });
 
   it("marks the rules added after 3.0.1 as arrived in 4.0.0", () => {
-    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html", "blocks/condition", "preset/delivery-dependencies", "admin/field-registry", "admin/theme-tokens", "migrations/wiring", "preset/renderer-fetch-timeout", "server/status-filter-failure", "runtime/access-defaults", "preset/restore-checksum", "preset/audit-retention", "preset/authn-storage-migrations", "preset/translation-delete-permission", "preset/write-precondition", "model/builtin-field-type-name", "model/datetime-time-precision", "config/site-time-zone", "preset/migrate-on-restore", "preset/media-text-origin-grant"];
+    const added = ["deps/workspace-entries", "deps/nuxt-floor", "deps/workspace-review", "preset/robots-policy", "site/raw-html", "blocks/condition", "preset/delivery-dependencies", "admin/field-registry", "admin/theme-tokens", "migrations/wiring", "preset/renderer-fetch-timeout", "server/status-filter-failure", "runtime/access-defaults", "preset/restore-checksum", "preset/audit-retention", "preset/authn-storage-migrations", "preset/translation-delete-permission", "preset/write-precondition", "model/builtin-field-type-name", "model/datetime-time-precision", "config/site-time-zone", "preset/migrate-on-restore", "preset/media-text-origin-grant", "config/cron-time-zone"];
     expect(rules.filter((rule) => rule.since === "4.0.0").map((rule) => rule.id).sort()).toEqual([...added].sort());
   });
 

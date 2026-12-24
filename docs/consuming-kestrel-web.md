@@ -2742,6 +2742,12 @@ A browser whose time-zone data does not know the configured name shows a warning
 fields show no value and take no input; `formatFieldDate` then formats in UTC and logs the name once with
 `console.error`.
 
+**Schedules and the site time zone.** The cron triggers, those of the preset and your own, are read in the site time zone, and in the time zone of the server
+while none is set. A `cron: { timezone: "…" }` in `kestrel.config.ts` wins over the site zone. A time in the hour the
+zone skips for daylight saving time does not run that day, and a time in the hour it repeats runs twice; the nightly
+schedules of the preset avoid both in zones that change between 01:00 and 03:00. The system view of the triggers names
+the zone. The site zone is an IANA name; the server does not start with a fixed offset such as `+01:00`.
+
 Every factory also takes `required`, `unique`, `label` (a string or a `{ locale: string }` map),
 `default` and `condition`. `field("myType", { … })` declares a prop of a type of your own — declare
 that type once in `shared/field-types.ts` and it validates here and on a collection field alike:
@@ -5258,6 +5264,15 @@ migration fails on the first number and names `public.kestrelTimeZone`. `kestrel
 as the notice `data/block-body:<field>:time-of-day:<block>:<prop>`, which says that the migration converts it; it asks
 for no change. A restored older revision that still holds milliseconds is converted when it is restored, and an
 import of a 3.x export file is not converted: its check reports the entry as invalid.
+
+#### config-cron-time-zone
+
+`config/cron-time-zone` (warning, manual) lists the cron triggers of your own, in `kestrel.config.ts` or through the
+`schedules` option of `definePreset()`, unless the config names `cron.timezone`. With a site time zone they are read in
+it, where 3.x read them in the time zone of the server (§5, "Schedules and the site time zone"). On a server in UTC and
+with `Europe/Berlin` as the site zone, `0 3 * * *` runs at 02:00 UTC in winter and 01:00 UTC in summer. Move a time
+that falls into the clock change of your zone, in `Europe/Berlin` between 02:00 and 03:00, or keep UTC with
+`cron: { timezone: "UTC" }`. A schedule whose hour and day fields are all `*` is not listed.
 
 #### config-site-time-zone
 

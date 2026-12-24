@@ -13,6 +13,12 @@
   tree, the media files or their variants now refuses the start (`preset/private-prefix-public`,
   `preset/private-prefix-media`). See `docs/deployment.md` § Who can read the
   files, also for the command that closes existing files. Upgrade rule: none, by hand.
+- The cron triggers are read in the site time zone (`public.kestrelTimeZone`) where one is set, no longer in the time
+  zone of the server: on a server in UTC the nightly runs and your own schedules move by the difference. A time in the
+  hour that zone skips for daylight saving time does not run that day, a time in the repeated hour runs twice. A
+  `cron: { timezone }` in `kestrel.config.ts` wins. The preset's `scanReferences` runs at `5 3 * * *`, before at
+  `30 2 * * *`. The triggers view of the system area names the zone (text keys `insights.cronZone`,
+  `insights.cronServerZone`). Upgrade rule: `config/cron-time-zone`
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.

@@ -3171,6 +3171,8 @@ export const de: Record<CatalogKey, string> = {
   'insights.httpTriggers': 'HTTP',
   'insights.eventTriggers': 'Events',
   'insights.cronTriggers': 'Crons',
+  'insights.cronServerZone': 'Uhrzeiten in der Zeitzone des Servers',
+  'insights.cronZone': 'Uhrzeiten in {zone}',
   'insights.noHttpTriggers': 'Keine HTTP-Trigger',
   'insights.noEventTriggers': 'Keine Event-Trigger',
   'insights.noCronTriggers': 'Keine Cron-Trigger',

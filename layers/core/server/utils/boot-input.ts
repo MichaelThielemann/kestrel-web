@@ -2,6 +2,7 @@ import { consoleLogger, type BootInput, type KestrelConfigInput, type Logger } f
 import { withLayerBuckets } from "../../pipelines/ratelimit-buckets";
 import { withTransferPipelines } from "../../pipelines/transfer";
 import { listedModules } from "./modules";
+import { isKnownTimeZone } from "../../time-zone";
 import { applyBundledSchemas, type SchemaBundle } from "./bundled-schemas";
 import { withLayerMigrations, type LayerMigrations } from "./layer-migrations";
 
@@ -16,6 +17,8 @@ export interface LayerBootInputSource {
   layerMigrations?: LayerMigrations;
   /** Where the boot, the request handlers and a failed boot write to. Default `consoleLogger`. */
   logger?: Logger;
+  /** The site time zone. The cron triggers are read in it unless the config names a zone itself. */
+  timeZone?: string;
 }
 
 /** Whether the server checks step results against their declared output: under `nuxt dev` unless `KESTREL_VALIDATE_OUTPUT` is `"0"`, never in a production build. */
@@ -37,13 +40,18 @@ function checkedLogger(logger: Logger | undefined): Logger {
   return logger;
 }
 
-/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, whether step results are validated against their declared output and the logger. */
+function cronSettings(cron: KestrelConfigInput["cron"], siteZone: string | undefined): Pick<KestrelConfigInput, "cron"> {
+  if (cron?.timezone !== undefined || siteZone === undefined || !isKnownTimeZone(siteZone)) return {};
+  return { cron: { timezone: siteZone } };
+}
+
+/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, whether step results are validated against their declared output, the logger and the site time zone for the cron triggers. */
 export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> {
   const triggers = source.config.triggers ?? [];
   const migrated = withLayerMigrations({ modules: source.config.modules, definitions: source.modules, pipelines: source.pipelines }, source.layerMigrations);
   const transfer = withTransferPipelines({ modules: migrated.modules, triggers, pipelines: migrated.pipelines }, listedModules(migrated.definitions, migrated.modules));
   return {
-    config: { ...source.config, modules: withLayerBuckets(applyBundledSchemas(transfer.modules, source.bundledSchemas), transfer.pipelines), ...(transfer.triggers === triggers ? {} : { triggers: [...transfer.triggers] }) },
+    config: { ...source.config, ...cronSettings(source.config.cron, source.timeZone), modules: withLayerBuckets(applyBundledSchemas(transfer.modules, source.bundledSchemas), transfer.pipelines), ...(transfer.triggers === triggers ? {} : { triggers: [...transfer.triggers] }) },
     modules: migrated.definitions,
     pipelines: transfer.pipelines,
     validateOutput: source.validateOutput === true,

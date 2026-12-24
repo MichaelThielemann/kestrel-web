@@ -209,7 +209,7 @@ interface ExpectedInsightsHttpTrigger { method: string; path: string; pipeline: 
 
 interface ExpectedInsightsEventTrigger { event: string; pipeline: string }
 
-interface ExpectedInsightsCronTrigger { expression: string; pipeline: string }
+interface ExpectedInsightsCronTrigger { expression: string; pipeline: string; timezone?: string }
 
 interface ExpectedInsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; lastAt: number | null }
 

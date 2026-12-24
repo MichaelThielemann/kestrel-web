@@ -80,7 +80,7 @@ describe("time zone plugin", () => {
   });
 
   it("stops the start on a name the server does not know and names the key, the variable and the value", async () => {
-    for (const value of ["Europe/Berln", "CET+1", 123]) {
+    for (const value of ["Europe/Berln", "CET+1", 123, "+01:00"]) {
       vi.resetModules();
       await expect(start(value), String(value)).rejects.toThrow(`time zone: public.kestrelTimeZone (NUXT_PUBLIC_KESTREL_TIME_ZONE) must be an IANA time zone name such as "Europe/Berlin", got ${JSON.stringify(value)}`);
     }
