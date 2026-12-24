@@ -71,7 +71,7 @@ function setView(value: unknown) {
     flex: none;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--k-space-6) var(--k-space-8);
+    gap: var(--k-space-8);
     min-block-size: 38px;
     padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-8);
     border-block-end: var(--k-line) solid var(--k-border);

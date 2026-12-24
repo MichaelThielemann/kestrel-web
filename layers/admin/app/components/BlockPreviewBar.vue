@@ -116,7 +116,7 @@ function onMode(next: string | string[] | null | undefined): void {
       grid-template-columns: auto auto minmax(0, 1fr) auto;
       grid-template-areas: 'mode size . tools';
       align-items: center;
-      gap: var(--k-space-6) var(--k-space-8);
+      gap: var(--k-space-8);
 
       @container (max-width: 34rem) {
         grid-template-columns: minmax(0, 1fr) auto;

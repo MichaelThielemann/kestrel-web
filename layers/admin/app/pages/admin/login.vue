@@ -129,29 +129,31 @@ async function retry() {
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
     <KestrelUiAlert v-if="idleMinutes !== null" variant="info">{{ t(idleMinutes === 1 ? 'login.idleSignedOut_one' : 'login.idleSignedOut_other', { minutes: idleMinutes }) }}</KestrelUiAlert>
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-    <KestrelUiField :label="t('login.username')">
-      <template #default="f">
-        <KestrelUiTextInput
-          v-model="username"
-          type="text"
-          autocomplete="username"
-          autocapitalize="none"
-          autocorrect="off"
-          spellcheck="false"
-          v-bind="f"
-        />
-      </template>
-    </KestrelUiField>
-    <KestrelUiField :label="t('login.password')">
-      <template #default="f">
-        <KestrelUiTextInput
-          v-model="password"
-          type="password"
-          autocomplete="current-password"
-          v-bind="f"
-        />
-      </template>
-    </KestrelUiField>
+    <div class="login__fields">
+      <KestrelUiField :label="t('login.username')">
+        <template #default="f">
+          <KestrelUiTextInput
+            v-model="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            v-bind="f"
+          />
+        </template>
+      </KestrelUiField>
+      <KestrelUiField :label="t('login.password')">
+        <template #default="f">
+          <KestrelUiTextInput
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+            v-bind="f"
+          />
+        </template>
+      </KestrelUiField>
+    </div>
     <KestrelUiButton type="submit" variant="primary" :loading="loading">{{ t('login.signIn') }}</KestrelUiButton>
   </form>
 </template>
@@ -180,6 +182,11 @@ async function retry() {
       line-height: var(--k-leading-lg);
       font-weight: var(--k-weight-bold);
       letter-spacing: -0.01em;
+    }
+    &__fields {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-8);
     }
     &__title {
       font-size: var(--k-text-xl);

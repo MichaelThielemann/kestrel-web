@@ -221,7 +221,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
     display: flex;
     flex-wrap: wrap;
     gap: var(--k-space-8);
-    row-gap: var(--k-space-6);
     align-items: center;
     min-block-size: var(--k-h-control);
   }

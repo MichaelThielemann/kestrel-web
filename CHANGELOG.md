@@ -2765,6 +2765,8 @@
   files" and what was looked for, 8 px below the bar. An empty folder shows its message with a folder icon.
 - Admin: the actions of a file in the media library have the padding and the gap of the toolbar of a block, and
   "Delete" keeps its word in a narrower column.
+- Admin: the lines of a wrapped bar stand 8 px apart in the media library, the page preview and the graph of the
+  insights, as in the lists. The fields of the sign-in form stand 8 px apart as in the dialogs.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and
