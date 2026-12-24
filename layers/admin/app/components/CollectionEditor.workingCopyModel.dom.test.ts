@@ -685,7 +685,7 @@ describe('CollectionEditor telling what a copy beside a draft holds', () => {
     const { wrapper } = await open()
 
     expect(notices(wrapper)).toContain('finished')
-    expect(notices(wrapper)).not.toContain('beside this draft')
+    expect(notices(wrapper)).not.toContain('not in the draft')
   })
 
   it('says after publishing that the copy was not published and is still there', async () => {

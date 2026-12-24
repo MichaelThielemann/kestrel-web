@@ -19,7 +19,7 @@ test("a translation shows its source, is marked out of date when the source chan
 
     const updatedAtBefore = (await adminApi.call("GET", `/admin/pages/${id}?locale=en`)).updatedAt;
     await page.goto(`/admin/pages/${id}?locale=en`);
-    await expect(page.getByText("Die Quelle (DE) wurde nach dem Speichern dieser Übersetzung geändert.")).toBeVisible();
+    await expect(page.getByText("Quelle (DE) inzwischen geändert. Bitte Übersetzung prüfen.")).toBeVisible();
     await expect(page.locator(".locale-bar__stale-text")).toHaveCount(1);
 
     await page.getByText("Quelle (DE)", { exact: true }).first().click();
@@ -30,7 +30,7 @@ test("a translation shows its source, is marked out of date when the source chan
     await expect(page.getByRole("button", { name: "Als aktuell markieren" })).toBeDisabled();
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English source");
     await page.getByRole("button", { name: "Als aktuell markieren" }).click();
-    await expect(page.getByText("Die Quelle (DE) wurde nach dem Speichern dieser Übersetzung geändert.")).toBeHidden();
+    await expect(page.getByText("Quelle (DE) inzwischen geändert. Bitte Übersetzung prüfen.")).toBeHidden();
     expect(await adminApi.call("GET", `/admin/translations/of/pages/${id}`)).toMatchObject({ locales: { en: { stale: false } } });
     expect((await adminApi.call("GET", `/admin/pages/${id}?locale=en`)).updatedAt).toBe(updatedAtBefore);
     expect((await adminApi.call("GET", `/admin/pages/${id}?locale=en`)).title).toBe("English source");
@@ -45,7 +45,7 @@ test("a translation shows its source, is marked out of date when the source chan
     await page.goto(`/admin/pages/${id}?locale=en`);
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English source revised");
     await save(page);
-    await expect(page.getByText("Die Quelle (DE) wurde nach dem Speichern dieser Übersetzung geändert.")).toBeHidden();
+    await expect(page.getByText("Quelle (DE) inzwischen geändert. Bitte Übersetzung prüfen.")).toBeHidden();
     expect(await adminApi.call("GET", `/admin/translations/of/pages/${id}`)).toMatchObject({ locales: { en: { stale: false } } });
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

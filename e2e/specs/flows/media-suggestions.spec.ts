@@ -79,7 +79,7 @@ test("a suggestion needs the download confirmed, fills the empty texts as unsave
   await ask(viewer);
   await expect(viewer.getByRole("textbox", { name: de.alt })).toHaveValue("Testvorschlag: harbour view");
   await expect(viewer.getByRole("textbox", { name: de.alt })).toBeFocused();
-  await expect(viewer.getByText("Vorgeschlagene Texte können falsch sein.")).toBeVisible();
+  await expect(viewer.getByText("Vorschläge können falsch sein.")).toBeVisible();
   await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(2);
   await expect(viewer.getByText("Vorschlag eingefügt. Bitte prüfen Sie den Text.")).toBeAttached();
   await shoot(page, testInfo, "suggestion");
