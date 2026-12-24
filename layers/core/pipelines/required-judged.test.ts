@@ -191,6 +191,11 @@ describe("liveWhen of the content migrations", () => {
     ]);
   });
 
+  it("is silent for a collection a hand-written liveWhen names as never live", () => {
+    const modules = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: { ...derived, team: false, events: false } } } : entry));
+    expect(warned(modules)).toEqual([]);
+  });
+
   it("is silent for presetModuleConfig() and for an entry that sets its own", () => {
     expect(warned(withMigrations())).toEqual([]);
     const own = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: {} } } : entry));
