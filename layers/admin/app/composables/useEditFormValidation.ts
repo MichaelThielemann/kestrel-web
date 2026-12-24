@@ -8,7 +8,7 @@ import { fieldShownAt, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
-import { nestedGaps } from '../utils/gap-marks'
+import { gapMarks, nestedGaps } from '../utils/gap-marks'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
@@ -167,6 +167,11 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     errors[name] = isFieldVisible(field, values) && !openGaps().includes(name) ? problemText(field, values[name]) : ''
   }
 
+  function hiddenByCondition(name: string): boolean {
+    const field = fields.value[name]
+    return field !== undefined && !isFieldVisible(field, values)
+  }
+
   function validateAll(): boolean {
     let ok = true
     const open = openGaps()
@@ -180,20 +185,21 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       if (own || held) ok = false
     }
     if (savesLive() && !refuseRows()) ok = false
+    if (savesLive() && emptyPlaces().some((path) => hiddenByCondition(path.split('/')[1] ?? ''))) ok = false
     return ok
   }
 
+  const pageGaps = () => [...new Set([...emptyFields(), ...gapMarks(emptyPlaces(), gapForm(), blocksField.value ? blocksOf(values, blocksField.value) : [], t, lang?.()).fields])]
+
   function refuseEmpty(): boolean {
-    const empty = emptyFields()
-    for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])
-    const rows = refuseRows()
-    const inBlocks = nested().blocks
-    blockErrors.value = inBlocks
-    return empty.length === 0 && rows && inBlocks.size === 0
+    for (const name of pageGaps()) errors[name] = problemText(fields.value[name]!, values[name])
+    refuseRows()
+    blockErrors.value = nested().blocks
+    return emptyPlaces().length === 0
   }
 
   function markGaps(everywhere: boolean): string[] {
-    const empty = emptyFields()
+    const empty = everywhere ? pageGaps() : emptyFields()
     const required = [t('validation.required'), t('validation.dateRangeBothEnds')]
     for (const [name, message] of Object.entries(errors)) if (required.includes(message) && !empty.includes(name)) errors[name] = ''
     for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])

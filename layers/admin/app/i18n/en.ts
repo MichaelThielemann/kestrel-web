@@ -1754,6 +1754,7 @@ export const en = {
   'field.repeater.expand_all': 'Expand all',
   'field.repeater.collapse_all': 'Collapse all',
   'field.repeater.row_error': 'has errors',
+  'gaps.hiddenBy': '(hidden, depends on {fields})',
   'gaps.empty': 'Required fields are empty: {places}.',
   'gaps.empty_one': 'Required field is empty: {places}.',
   'gaps.copyKept': 'The working copy is kept.',

@@ -1025,6 +1025,18 @@ describe("the condition of a collection field override", () => {
     expect(() => definePreset(withOverrides({ url: { condition: { not: { field: "title", op: { regexp: "\\-" } } } } }))).toThrow(/collectionsUi "talks" field "url" cannot be shown/);
   });
 
+  it("warns that a required field with a condition stays required while it is hidden", () => {
+    const required = { talks: { kind: "multi", fields: { title: { type: "text" }, url: { type: "text", required: true }, note: { type: "text" } } } };
+    const condition = { field: "title", is: "x" };
+    const { warnings } = checkPreset(options({ modules: baseModules, features: [], unlimitedLogin: true, collections: required, collectionsUi: boundaryCast<PresetOptions["collectionsUi"]>({ talks: { fieldOverrides: { url: { condition }, note: { condition } } } }, "json") }));
+    expect(warnings.filter((warning) => warning.code === "preset/field-condition-required")).toEqual([
+      {
+        code: "preset/field-condition-required",
+        message: 'preset: collectionsUi "talks" field "url" has a condition and is required, so saving is refused while the field is empty and hidden (fix: make the field optional or drop the condition)',
+      },
+    ]);
+  });
+
   it("checks the fields nested in a repeater's options and in a group's fields", () => {
     const bad = { field: "./note", op: { regexp: "\\-" } };
     const { problems } = checkPreset(withOverrides({

@@ -16,7 +16,7 @@ import type { PresetContext } from "./base";
 import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
-import { conditionPatternProblems } from "./condition-patterns";
+import { conditionPatternProblems, requiredConditionFields } from "./condition-patterns";
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
@@ -900,6 +900,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
   for (const message of conditionPatternProblems(options.collectionsUi)) sink.report({ code: "preset/field-condition-invalid", message: `preset: ${message}` });
+  for (const { collection, field } of requiredConditionFields(collections, options.collectionsUi)) sink.warn({ code: "preset/field-condition-required", message: `preset: collectionsUi "${collection}" field "${field}" has a condition and is required, so saving is refused while the field is empty and hidden (fix: make the field optional or drop the condition)` });
   validatePixelLimits(options.modules, sink);
   validateReportVerb(options.modules, sink);
   validateReplicaSiteId(options.modules, sink);

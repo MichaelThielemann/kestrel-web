@@ -9,10 +9,10 @@ export function placeParts(text: DisplayText | null): { text: string, pointer?: 
   for (const place of text.places) {
     const at = message.indexOf(place.label, from)
     if (at < 0) continue
-    parts.push({ text: message.slice(from, at) }, { text: place.label, pointer: place.pointer })
+    parts.push({ text: message.slice(from, at) }, place.pointer === undefined ? { text: place.label } : { text: place.label, pointer: place.pointer })
     from = at + place.label.length
   }
-  if (!parts.length) return null
+  if (!parts.some((part) => part.pointer !== undefined)) return null
   parts.push({ text: message.slice(from) })
   return parts
 }

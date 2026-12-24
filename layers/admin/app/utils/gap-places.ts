@@ -8,6 +8,8 @@ import { humanizeFieldName } from './humanize'
 import type { Translate } from '../actions/types'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
+import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
+import { conditionFields } from '#kestrel-core/condition'
 
 const SHOWN = 3
 
@@ -46,8 +48,19 @@ function sharedLabel(blocks: readonly SerializedBlock[], name: string, lang: str
   return labels.size === 1 ? label ?? null : null
 }
 
+const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
+
+const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
+
+function hiddenNote(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
+  const field = schema.fields[tokensOf(pointer)[0] ?? '']
+  if (!field?.condition || isFieldVisible(field, document)) return ''
+  const fields = [...new Set(conditionFields(field.condition))].map((name) => labelOf(schema.fields[name], name, lang)).join(', ')
+  return t('gaps.hiddenBy', { fields })
+}
+
 function placeOf(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
-  const tokens = pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
+  const tokens = tokensOf(pointer)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
   const parts: string[] = []
@@ -57,7 +70,7 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
   while (i < tokens.length) {
     const name = tokens[i] ?? ''
     const field: SerializedField | undefined = fields[name]
-    const label = resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
+    const label = labelOf(field, name, lang)
     value = isRecord(value) ? value[name] : undefined
     const index = Number(tokens[i + 1])
     if (tokens[i + 1] === undefined || !Number.isInteger(index)) {
@@ -103,18 +116,20 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
 /** A place a notice names and, in an editor, leads to. */
 export interface PlaceLink {
   label: string
-  /** The JSON Pointer of the place in the document shown. */
-  pointer: string
+  /** The JSON Pointer of the place in the document shown; absent where the place cannot be gone to. */
+  pointer?: string
 }
 
 function placed(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown: string | undefined) {
-  const all = new Map<string, { pointer: string, here: boolean }>()
+  const all = new Map<string, string | undefined>()
   for (const group of groups) {
     const here = group.locale === undefined || group.locale === shown
     for (const pointer of group.paths) {
-      const place = placeOf(pointer, group.document ?? document, schema, lang, t)
+      const values = group.document ?? document
+      const hidden = hiddenNote(pointer, values, schema, lang, t)
+      const place = `${placeOf(pointer, values, schema, lang, t)}${hidden && ` ${hidden}`}`
       const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
-      if (!all.has(label)) all.set(label, { pointer, here })
+      if (!all.has(label)) all.set(label, here && !hidden ? pointer : undefined)
     }
   }
   return [...all]
@@ -130,7 +145,7 @@ export function gapPlaces(groups: readonly GapGroup[], document: Record<string, 
 
 /** The places `gapPlaces` names that lie in the document shown, to lead to from their names. */
 export function gapPlaceLinks(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
-  return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).flatMap(([label, { pointer, here }]) => (here ? [{ label, pointer }] : []))
+  return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).map(([label, pointer]) => (pointer === undefined ? { label } : { label, pointer }))
 }
 
 /** The first three refused places of the document shown, each with what is wrong there, and their names to lead to. */

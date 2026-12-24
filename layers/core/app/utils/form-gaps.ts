@@ -46,7 +46,7 @@ function memberGaps(walk: Walk, holder: Holder, fields: Record<string, Serialize
   const scope = { ...defaults, ...holder };
   for (const [name, field] of Object.entries(fields)) {
     const at = `${base}${pointer(name)}`;
-    const required = field.required && isFieldVisible(field, scope);
+    const required = field.required && (base === "" || isFieldVisible(field, scope));
     if (isEmptyMember(holder, name)) {
       const filledByDefault = Object.hasOwn(defaults, name) && !Object.hasOwn(holder, name) && defaultFillsRequired(field);
       if (required && !filledByDefault) walk.found.push(at);
@@ -78,7 +78,8 @@ function blockGaps(walk: Walk, list: unknown, base: string): void {
 
 /**
  * The empty required places of the form as it stands, as JSON Pointers from the document down, judged as the server
- * judges live content: at every depth, without hidden blocks. A field its condition hides is not required.
+ * judges live content: at every depth, without hidden blocks. In a block or row a field its condition hides is not
+ * required; a field of the document itself stays required, because there the content model decides.
  */
 export function formGaps(form: FormDefinitions, values: Record<string, unknown>, limit = Number.MAX_SAFE_INTEGER): FormGaps {
   const walk: Walk = { blocks: new Map(form.blocks.map((block) => [block.name, block])), found: [] };

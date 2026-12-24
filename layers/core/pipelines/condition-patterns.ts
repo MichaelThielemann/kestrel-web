@@ -43,3 +43,18 @@ export function conditionPatternProblems(collectionsUi: Record<string, unknown> 
   }
   return found;
 }
+
+/** The fields of a collection that are required and get a condition in `fieldOverrides`, each as `<collection>.<field>`. */
+export function requiredConditionFields(
+  collections: Record<string, { fields: Record<string, unknown> }>,
+  collectionsUi: Record<string, unknown> | undefined,
+): { collection: string; field: string }[] {
+  return Object.entries(collectionsUi ?? {}).flatMap(([collection, ui]) => {
+    const overrides = isRecord(ui) ? ui.fieldOverrides : undefined;
+    if (!isRecord(overrides)) return [];
+    return Object.entries(overrides).flatMap(([field, override]) => {
+      const model = collections[collection]?.fields[field];
+      return isRecord(override) && override.condition !== undefined && isRecord(model) && model.required === true ? [{ collection, field }] : [];
+    });
+  });
+}

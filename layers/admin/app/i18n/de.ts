@@ -1756,6 +1756,7 @@ export const de: Record<CatalogKey, string> = {
   'field.repeater.expand_all': 'Alle aufklappen',
   'field.repeater.collapse_all': 'Alle zuklappen',
   'field.repeater.row_error': 'enthält Fehler',
+  'gaps.hiddenBy': '(ausgeblendet, abhängig von {fields})',
   'gaps.empty': 'Pflichtfelder sind leer: {places}.',
   'gaps.empty_one': 'Pflichtfeld ist leer: {places}.',
   'gaps.copyKept': 'Die Arbeitskopie bleibt erhalten.',

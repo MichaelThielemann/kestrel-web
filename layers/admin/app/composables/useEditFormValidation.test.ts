@@ -119,8 +119,23 @@ describe('useEditFormValidation', () => {
       live.value = false
       expect(validation.validateAll()).toBe(true)
       expect(validation.refuseEmpty()).toBe(false)
-      expect(validation.errors).toMatchObject({ title: 'This field is required.', tags: 'Select at least one option.', note: '' })
+      expect(validation.errors).toMatchObject({ title: 'This field is required.', tags: 'Select at least one option.', note: 'This field is required.' })
       expect(validation.gaps.value).toEqual({})
+    })
+
+    it('refuses going live for a required range with one end, and marks it', () => {
+      const { validation, values } = open({ when: field('dateRange', { required: true }) })
+      values.when = { from: 1, to: null }
+      expect(validation.refuseEmpty()).toBe(false)
+      expect(validation.errors.when).toBe(catalogTranslate('en')('validation.dateRangeBothEnds'))
+    })
+
+    it('refuses going live for a required field its condition hides', () => {
+      const { live, validation, values } = open()
+      live.value = true
+      values.title = 'x'
+      values.tags = ['a']
+      expect(validation.validateAll()).toBe(false)
     })
 
     it('leaves every other problem a refusal', () => {

@@ -81,10 +81,10 @@ describe('gapPlaces', () => {
 })
 
 describe('the places a reader can be led to', () => {
-  it('are those the sentence names, each with its pointer, of the language shown', () => {
+  it('are those the sentence names, with a pointer where the place is of the language shown', () => {
     const groups = [{ paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
 
-    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }])
+    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Title (DE)' }])
   })
 })
 
@@ -102,5 +102,15 @@ describe('problemPlaces', () => {
     expect(found.links).toHaveLength(3)
     expect(found.text).toContain('1')
     expect(found.text.match(/Heading/g)).toHaveLength(3)
+  })
+})
+
+describe('a place of a page field that its condition hides', () => {
+  const hiding = { ...schema, fields: { ...schema.fields, reason: boundaryCast<SerializedField>({ type: 'text', label: 'Reason', required: true, unique: false, condition: { field: 'title', is: 'none' } }, 'json') } }
+  const groups = [{ paths: ['/reason', '/title'], total: 2 }]
+
+  it('says which field hides it and does not lead there', () => {
+    expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Reason (hidden, depends on Title), Title')
+    expect(gapPlaceLinks(groups, { title: '' }, hiding, 'en', t)).toEqual([{ label: 'Reason (hidden, depends on Title)' }, { label: 'Title', pointer: '/title' }])
   })
 })
