@@ -12,7 +12,6 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()
 const viewOnly = useViewOnly()
-const report = useHeldInput(() => props.fieldKey, () => props.name)
 const model = defineModel<unknown>()
 const c = computed(() => fieldConstraints(props.field))
 const lang = computed(() => contentLang(props.field, props.locale))
@@ -20,6 +19,14 @@ const lang = computed(() => contentLang(props.field, props.locale))
 const serialize = (v: unknown) => (v == null ? '' : JSON.stringify(v, null, 2))
 const raw = ref(serialize(model.value))
 const localError = ref<string | null>(null)
+const report = useHeldInput<string>(() => props.fieldKey, () => props.name, undefined, {
+  value: () => model.value,
+  read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
+  restore: (typed) => {
+    raw.value = typed
+    localError.value = t('validation.invalidJson')
+  },
+})
 
 watch(model, (v) => {
   const current = tryParseJson(raw.value)

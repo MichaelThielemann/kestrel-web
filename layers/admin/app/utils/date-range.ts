@@ -47,3 +47,13 @@ export function rangeMarks(day: DateValue, days: RangeDays): RangeMarks {
 export function defaultTime(end: RangeEnd): string {
   return end === 'from' ? '00:00' : '23:59'
 }
+
+/** A date and a time as a picker holds them while they make no value; `rejected` is a typed text that is no time. */
+export interface HeldClock {
+  date: string | null
+  time: string | null
+  rejected: string | null
+}
+
+/** What a held date and time read as, to be shown to the person who typed them. */
+export const heldClockText = ({ date, time, rejected }: HeldClock): string => [date, rejected ?? time].filter(Boolean).join(' ')

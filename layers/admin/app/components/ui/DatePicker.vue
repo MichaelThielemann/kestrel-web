@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
 import UiButton from './Button.vue'
@@ -12,9 +12,10 @@ import {
   CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
   CalendarHeadCell, CalendarCell, CalendarCellTrigger,
 } from 'reka-ui'
-import { getLocalTimeZone, now, today, toCalendarDate, type DateValue } from '@internationalized/date'
+import { getLocalTimeZone, now, parseDate, today, toCalendarDate, type DateValue } from '@internationalized/date'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { timeTextOf } from '../../utils/time-text'
+import { heldClockText, type HeldClock } from '../../utils/date-range'
 import { segmentNames, segmentText } from '../../utils/date-segment'
 import { shownDate } from '../../utils/date-shown'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -42,6 +43,7 @@ const props = withDefaults(
     reveal?: boolean
     dateMissingText?: string
     timeMissingText?: string
+    held?: HeldClock | null
   }>(),
   { precision: 'datetime', disabled: false, readonly: false },
 )
@@ -52,9 +54,11 @@ const displayLocale = computed(() => props.locale ?? (typeof navigator !== 'unde
 const zone = computed(() => props.timeZone ?? getLocalTimeZone())
 const withTime = computed(() => props.precision !== 'date')
 
-const inlineDate = ref<DateValue | undefined>()
-const inlineTime = ref<string | null>(null)
-const inlineTimeInvalid = ref(false)
+const restored = props.held ?? null
+const inlineDate = shallowRef<DateValue | undefined>(restored?.date ? parseDate(restored.date) : undefined)
+const inlineTime = ref<string | null>(restored?.time ?? null)
+const rejected = ref<string | null>(restored?.rejected ?? null)
+const inlineTimeInvalid = ref(rejected.value !== null)
 const inlineTimeInput = ref<{ showModel: () => void } | null>(null)
 
 function composed(date: DateValue | undefined, time: string | null): string | null {
@@ -112,7 +116,7 @@ const inlineMissingId = useId()
 const inlineTimeId = useId()
 const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
 const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
-const leftPair = ref(false)
+const leftPair = ref(restored !== null)
 const missingShown = computed(() => inlineMissing.value !== null && (leftPair.value || props.reveal === true))
 const invalidShown = computed(() => props.invalid === true || missingShown.value)
 watch(inlineMissing, (missing) => { if (missing === null) leftPair.value = false })
@@ -133,6 +137,14 @@ const pickedDay = computed<DateValue | undefined>({
     value.value = day
     open.value = false
     if (withTime.value && day && !inlineTime.value) void nextTick(() => document.getElementById(inlineTimeId)?.focus())
+  },
+})
+
+defineExpose({
+  held(): { draft: HeldClock, text: string } | null {
+    if (!incomplete.value) return null
+    const draft = { date: inlineDate.value?.toString() ?? null, time: inlineTime.value, rejected: inlineTimeInvalid.value ? rejected.value : null }
+    return { draft, text: heldClockText(draft) }
   },
 })
 
@@ -200,7 +212,9 @@ function clear() {
             :aria-describedby="inlineDescribedby"
             :aria-invalid="invalidShown ? 'true' : undefined"
             :aria-required="required || undefined"
+            :rejected="rejected"
             @update:model-value="setInlineTime"
+            @rejected="rejected = $event"
             @invalid="inlineTimeInvalid = $event"
           />
         </div>

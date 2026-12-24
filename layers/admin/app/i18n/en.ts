@@ -1180,7 +1180,6 @@ export const en = {
   'revisions.alreadyHead': 'This is the current version.',
 
   'blocks.empty': 'No blocks yet.',
-  'blocks.invalidInputDiscarded': 'Invalid input in ‘{field}’ discarded.',
   'blocks.more': 'More actions for block {n}: {name}',
   'blocks.menuDuplicate': 'Duplicate',
   'blocks.menuCopy': 'Copy',

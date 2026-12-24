@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -10,6 +10,7 @@ import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
+import type { HeldClock } from '../../utils/date-range'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t, lang } = useT()
@@ -40,10 +41,22 @@ const notice = computed(() => {
 })
 const typedInvalid = reactive({ from: false, to: false })
 const incomplete = ref(false)
-const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('dateRange.incomplete'))
+const picker = useTemplateRef<{ held: () => { draft: Record<'from' | 'to', HeldClock>, text: string } | null }>('picker')
+const kept = ref<Record<'from' | 'to', HeldClock> | null>(null)
+const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fieldKey, () => props.name, () => t(mode.value === 'time' ? 'timeInput.invalid' : 'dateRange.incomplete'), {
+  value: () => model.value,
+  read: () => picker.value?.held() ?? null,
+  restore: (draft) => {
+    kept.value = draft
+    typedInvalid.from = draft.from.rejected !== null
+    typedInvalid.to = draft.to.rejected !== null
+    incomplete.value = mode.value !== 'time'
+  },
+})
+const reportHeld = () => holdInput(incomplete.value || typedInvalid.from || typedInvalid.to)
 function onIncomplete(value: boolean) {
   incomplete.value = value
-  holdInput(value)
+  reportHeld()
 }
 const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
@@ -72,6 +85,7 @@ function invalidPart(ariaInvalid: string | undefined): boolean | 'from' | 'to' {
 
 function onInvalid(end: 'from' | 'to', invalid: boolean) {
   typedInvalid[end] = invalid
+  reportHeld()
 }
 </script>
 
@@ -79,7 +93,9 @@ function onInvalid(end: 'from' | 'to', invalid: boolean) {
   <UiField :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required" :counter="duration ?? undefined">
     <template #default="f">
       <UiDateRangePicker
+        ref="picker"
         v-model="text"
+        :held="kept"
         :precision="mode"
         :disabled="!viewOnly && (disabled || (zoneBlocks && !showsUtc))"
         :readonly="viewOnly || showsUtc"

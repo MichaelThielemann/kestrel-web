@@ -15,7 +15,6 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
 import { useBlockSource } from '#kestrel-admin/composables/useBlockSource'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
-import { useInvalidInputNotice } from '#kestrel-admin/composables/useInvalidInputNotice'
 import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { revealInvalid } from '../utils/reveal'
@@ -48,7 +47,6 @@ const tree = useBlockTree(
 const { selectedId, selectedBlock } = tree
 const blockSource = useBlockSource(ctx, key, byName, selectedBlock, content)
 const selectedKept = computed(() => (selectedBlock.value ? ctx.keptBlocks?.value.get(selectedBlock.value.id) : undefined))
-useInvalidInputNotice(selectedId, ctx)
 
 const { collections } = useCollections()
 const ownCollection = computed(() => collections.value.find((c) => c.name === ctx.pageFieldsBindings.value.collection))

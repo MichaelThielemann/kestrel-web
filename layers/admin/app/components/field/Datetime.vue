@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiField from '../ui/Field.vue'
 import UiDatePicker from '../ui/DatePicker.vue'
@@ -9,6 +9,7 @@ import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
+import type { HeldClock } from '../../utils/date-range'
 
 const { t, lang } = useT()
 const props = defineProps<FieldComponentProps>()
@@ -36,7 +37,16 @@ function clearStored() {
 }
 const typedInvalid = ref(false)
 const incomplete = ref(false)
-const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('datePicker.incomplete'))
+const picker = useTemplateRef<{ held: () => { draft: HeldClock, text: string } | null }>('picker')
+const kept = ref<HeldClock | null>(null)
+const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name, () => t('datePicker.incomplete'), {
+  value: () => model.value,
+  read: () => picker.value?.held() ?? null,
+  restore: (draft) => {
+    kept.value = draft
+    incomplete.value = true
+  },
+})
 function onIncomplete(value: boolean) {
   incomplete.value = value
   holdInput(value)
@@ -53,7 +63,9 @@ const single = computed<string | null>({
     <UiField class="field-datetime__field" :id="id" :label="label" :hint="hint" :warning="notice ?? gap" :error="shownError" :required="required">
       <template #default="f">
         <UiDatePicker
+          ref="picker"
           v-model="single"
+          :held="kept"
           :precision="precision"
           :disabled="!viewOnly && (disabled || (zoneBlocks && !showsUtc))"
           :readonly="viewOnly || showsUtc"

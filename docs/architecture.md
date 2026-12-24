@@ -1343,7 +1343,11 @@ Kit inventory:
   value: the picker writes `null`, emits `incomplete` (a typed time that is no time of day counts too) and names the
   missing part in the error tone once the focus has left the pair or the `reveal` prop is set, with `invalid` on both
   fields; the field components (`field/Datetime.vue`, `field/DateRange.vue`) report it to the form through
-  `useHeldInput()`, which refuses saving until both parts are set or both are empty. The date picker writes
+  `useHeldInput()`, which refuses saving until both parts are set or both are empty. A field that leaves the screen
+  with such input (another block is chosen) leaves it with the form (`utils/kept-inputs.ts`): it still counts as
+  unsaved, is named by a refused save and by the report before the account changes, and is back in the field when
+  that is shown again for the same value. Removing its block or discarding the changes drops it. The same holds for
+  unparsable JSON and for a time that is no time. The date picker writes
   `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`. `TimeInput` is a text field that reads a typed time (`9`, `930`, `9:30`,
   `09.30`) as `HH:MM` on blur or Enter, and only after an edit, never while read-only or disabled; its clock button
   opens a list of times `step` minutes apart (default 30). A text that is no time keeps the value, marks the field

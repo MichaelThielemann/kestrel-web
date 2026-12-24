@@ -61,6 +61,15 @@ describe('useEditDraft', () => {
     wrapper.unmount()
   })
 
+  it('reports input a field holds, which no draft keeps, as lost', async () => {
+    const { store } = memoryStore()
+    const { wrapper, draft } = await mountDraft({ store, held: () => [{ label: 'Data', text: '{ "a": ' }] })
+    await draft.begin()
+
+    await expect(collectLeaveItems()).resolves.toEqual([{ kind: 'lost', what: 'pages', text: 'Data: { "a": ' }])
+    wrapper.unmount()
+  })
+
   it('leaves an older draft that is still on offer until the person replaces it with the new text', async () => {
     const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Old draft', teaser: '' }) })
     const { wrapper, values, draft } = await mountDraft({ store })

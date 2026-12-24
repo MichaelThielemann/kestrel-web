@@ -2,7 +2,7 @@
 import UiTextInput from './TextInput.vue'
 import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, type ShallowRef } from 'vue'
 import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
-import { getLocalTimeZone, now, toCalendarDate, type DateValue } from '@internationalized/date'
+import { getLocalTimeZone, now, parseDate, toCalendarDate, type DateValue } from '@internationalized/date'
 import UiIcon from './Icon.vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import UiTooltip from './Tooltip.vue'
@@ -14,7 +14,7 @@ import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { segmentNames, segmentText } from '../../utils/date-segment'
 import { shownDate } from '../../utils/date-shown'
 import { timeTextOf } from '../../utils/time-text'
-import { defaultTime, normalizeRange, type DateRangeValue, type RangeEnd } from '../../utils/date-range'
+import { defaultTime, heldClockText, normalizeRange, type DateRangeValue, type HeldClock, type RangeEnd } from '../../utils/date-range'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -41,6 +41,7 @@ const props = withDefaults(
     required?: boolean
     fromId?: string
     reveal?: boolean
+    held?: Record<RangeEnd, HeldClock> | null
   }>(),
   { precision: 'datetime', disabled: false, readonly: false, invalid: false },
 )
@@ -70,8 +71,14 @@ function labelOf(end: RangeEnd): string {
 
 const timed = computed(() => props.precision === 'datetime')
 interface EndParts { date: DateValue | undefined; time: string | null }
-const parts = shallowReactive<Record<RangeEnd, EndParts>>({ from: { date: undefined, time: null }, to: { date: undefined, time: null } })
-const timeInvalid = reactive<Record<RangeEnd, boolean>>({ from: false, to: false })
+const restored = props.held ?? null
+function restoredParts(end: RangeEnd): EndParts {
+  const date = restored?.[end].date
+  return { date: date ? parseDate(date) : undefined, time: restored?.[end].time ?? null }
+}
+const parts = shallowReactive<Record<RangeEnd, EndParts>>({ from: restoredParts('from'), to: restoredParts('to') })
+const rejected = reactive<Record<RangeEnd, string | null>>({ from: restored?.from.rejected ?? null, to: restored?.to.rejected ?? null })
+const timeInvalid = reactive<Record<RangeEnd, boolean>>({ from: rejected.from !== null, to: rejected.to !== null })
 const missingIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
 const timeIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
 
@@ -102,7 +109,7 @@ function missingOf(end: RangeEnd): 'time' | 'date' | null {
   if (!date && time) return 'date'
   return null
 }
-const leftEnd = reactive<Record<RangeEnd, boolean>>({ from: false, to: false })
+const leftEnd = reactive<Record<RangeEnd, boolean>>({ from: restored !== null, to: restored !== null })
 function shownOf(end: RangeEnd): 'time' | 'date' | null {
   return leftEnd[end] || props.reveal === true ? missingOf(end) : null
 }
@@ -113,6 +120,19 @@ function onFocusOut(end: RangeEnd, event: FocusEvent) {
 }
 const incomplete = computed(() => timed.value && ENDS.some((end) => missingOf(end) !== null || timeInvalid[end]))
 watch(incomplete, (value) => emit('incomplete', value), { immediate: true, flush: 'sync' })
+
+function heldEnd(end: RangeEnd): HeldClock {
+  const time = timed.value ? parts[end].time : range.value[end]
+  return { date: timed.value ? parts[end].date?.toString() ?? null : null, time, rejected: timeInvalid[end] ? rejected[end] : null }
+}
+
+defineExpose({
+  held(): { draft: Record<RangeEnd, HeldClock>, text: string } | null {
+    if (!ENDS.some((end) => timeInvalid[end] || missingOf(end) !== null)) return null
+    const draft = { from: heldEnd('from'), to: heldEnd('to') }
+    return { draft, text: ENDS.map((end) => heldClockText(draft[end])).filter(Boolean).join(' – ') }
+  },
+})
 
 function setNow(end: RangeEnd) {
   const current = now(zone.value)
@@ -216,8 +236,10 @@ function returnFocus(event: Event) {
       :readonly="readonly"
       :required="required"
       :from-id="fromId"
+      :rejected="rejected"
       @set="write"
-      @invalid="(end, invalid) => emit('invalid', end, invalid)"
+      @rejected="(end, typed) => { rejected[end] = typed }"
+      @invalid="onTimeInvalid"
     />
     <div v-else-if="viewOnly" class="ui-daterange__ends">
       <div v-for="end in ENDS" :key="end" class="ui-daterange__end" :class="timed ? 'ui-daterange__end--timed' : 'ui-daterange__end--time'">
@@ -281,7 +303,9 @@ function returnFocus(event: Event) {
                 :aria-describedby="shownOf(end) ? missingIds[end] : undefined"
                 :aria-invalid="invalidOf(end) ? 'true' : undefined"
                 :aria-required="required || undefined"
+                :rejected="rejected[end]"
                 @update:model-value="(time: string | null | undefined) => setParts(end, { time: time ?? null })"
+                @rejected="(typed: string) => { rejected[end] = typed }"
                 @invalid="onTimeInvalid(end, $event)"
               />
             </div>

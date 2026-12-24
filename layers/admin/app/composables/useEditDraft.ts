@@ -27,6 +27,8 @@ export interface UseEditDraftOptions {
   label?: () => string
   /** The changed values as text a person can read and copy. */
   describe?: (changed: Record<string, unknown>) => Promise<string>
+  /** What fields hold that is no value yet, which no draft keeps. */
+  held?: () => { label: string, text: string }[]
   /** Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. */
   apply: (name: string, value: unknown) => void
   store?: DraftStore
@@ -84,8 +86,14 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   else watch(values, schedule, { deep: true })
 
   async function leaveReport(): Promise<LeaveItem[]> {
-    if (!started || opts.dirtyKeys().length === 0) return []
+    if (!started) return []
     const what = opts.label?.() ?? opts.collection
+    const held = (opts.held?.() ?? []).map(({ label, text }) => `${label}: ${text}`).join('\n')
+    const unkept: LeaveItem[] = held === '' ? [] : [{ kind: 'lost', what, text: held }]
+    return [...(opts.dirtyKeys().length > 0 ? await changesReport(what) : []), ...unkept]
+  }
+
+  async function changesReport(what: string): Promise<LeaveItem[]> {
     const changed = Object.fromEntries(opts.dirtyKeys().map((name) => [name, values[name]]))
     const describe = opts.describe ?? ((entries) => Promise.resolve(Object.entries(entries).map(([name, value]) => `${name}: ${String(value)}`).join('\n')))
     const text = await describe(changed)

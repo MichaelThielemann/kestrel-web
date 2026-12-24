@@ -1,4 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
+import { keptInputs } from '../utils/kept-inputs'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -69,6 +70,23 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const invalidInputs = new Map<string, Map<symbol, HeldInput>>()
   const holdsInput = ref(false)
 
+  function entryShows(key: string, name: string): boolean {
+    if (!key.startsWith(BLOCK_SCOPE_PREFIX)) {
+      const field = fields.value[key]
+      return field !== undefined && isFieldVisible(field, values)
+    }
+    const pending = blocksOf(values, blocksField.value).slice()
+    for (let block = pending.pop(); block; block = pending.pop()) {
+      if (blockScopeKey(block.id) === key) {
+        const defs = useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}
+        const field = defs[name]
+        return field === undefined || isFieldVisible(field, withPropDefaults(block.props ?? {}, defs))
+      }
+      for (const sub of Object.values(block.slots ?? {})) if (Array.isArray(sub)) pending.push(...boundaryCast<BlockRow[]>(sub, 'json'))
+    }
+    return false
+  }
+
   function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string) {
     const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
     if (invalid) tokens.set(token, { label, message })
@@ -78,11 +96,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     holdsInput.value = invalidInputs.size > 0
   }
 
-  const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
+  const kept = keptInputs({ markInvalid, shown: entryShows })
 
-  function invalidLabels(key: string): string[] {
-    return [...(invalidInputs.get(key)?.values() ?? [])].map((held) => held.label).filter((label): label is string => label !== undefined)
-  }
+  const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
 
   function heldMessage(key: string): string {
     return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? t('validation.invalidJson')
@@ -243,5 +259,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

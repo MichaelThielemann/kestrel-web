@@ -21,20 +21,21 @@ const props = withDefaults(
     step?: number
     toggleLabel?: string
     toggleHint?: string
+    rejected?: string | null
   }>(),
   { disabled: false, readonly: false, step: 30 },
 )
 
 const model = defineModel<string | null>()
-const emit = defineEmits<{ invalid: [invalid: boolean] }>()
+const emit = defineEmits<{ invalid: [invalid: boolean]; rejected: [text: string] }>()
 const { t } = useT()
 const attrs = useAttrs()
 const { target: portalTarget } = useAdminPortal()
 
 const open = ref(false)
-const text = ref(timeTextOf(model.value))
-const typedInvalid = ref(false)
-let edited = false
+const text = ref(props.rejected ?? timeTextOf(model.value))
+const typedInvalid = ref(typeof props.rejected === 'string')
+let edited = typedInvalid.value
 const invalidId = useId()
 const listEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
@@ -68,6 +69,7 @@ function commit() {
   if (!edited || locked.value) return
   const parsed = parseTimeText(text.value)
   if (parsed === undefined) {
+    emit('rejected', text.value)
     typedInvalid.value = true
     return
   }

@@ -6,6 +6,7 @@ import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
 import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
+import type { KeptInputs } from './kept-inputs'
 
 /** A request to show a block: in its fields on a phone, or in the structure; `n` tells repeated requests for one block apart. */
 export interface BlockReveal {
@@ -102,8 +103,8 @@ export interface EditorFormContext {
   unmarkedFailures?: Ref<number>
   /** Reads the delivery status until a render started again by hand has ended. */
   followRetry?: () => void
-  /** The labels of the fields that hold such input under `key`. */
-  invalidLabels: (key: string) => string[]
+  /** Holds that input while its field is off the screen. */
+  kept?: KeptInputs
   /** The primary-language document of the record while a translation is open, else `null`. */
   translationSource?: ComputedRef<TranslationSourceView | null>
   /** Writes the source's value of the field `name` into the form, as an edit that can be undone. */

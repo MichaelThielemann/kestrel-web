@@ -13,8 +13,9 @@ const props = defineProps<{
   readonly: boolean
   required?: boolean
   fromId?: string
+  rejected?: Record<RangeEnd, string | null>
 }>()
-const emit = defineEmits<{ set: [end: RangeEnd, time: string | null], invalid: [end: RangeEnd, invalid: boolean] }>()
+const emit = defineEmits<{ set: [end: RangeEnd, time: string | null], invalid: [end: RangeEnd, invalid: boolean], rejected: [end: RangeEnd, typed: string] }>()
 
 const { t } = useT()
 const ENDS: readonly RangeEnd[] = ['from', 'to']
@@ -39,7 +40,9 @@ function inputId(end: RangeEnd): string {
         :aria-required="required || undefined"
         :toggle-label="t('dateRange.showTimes', { label: labels[end] })"
         :toggle-hint="t('timeInput.showTimes')"
+        :rejected="rejected?.[end]"
         @update:model-value="(time: string | null | undefined) => emit('set', end, time ?? null)"
+        @rejected="emit('rejected', end, $event)"
         @invalid="emit('invalid', end, $event)"
       />
     </div>

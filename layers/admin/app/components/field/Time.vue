@@ -21,7 +21,15 @@ const step = computed(() => {
 })
 
 const typedInvalid = ref(false)
-const holdInput = useHeldInput(() => props.fieldKey, () => props.name, () => t('timeInput.invalid'))
+const rejected = ref<string | null>(null)
+const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, () => t('timeInput.invalid'), {
+  value: () => model.value,
+  read: () => (typedInvalid.value && rejected.value !== null ? { draft: rejected.value, text: rejected.value } : null),
+  restore: (typed) => {
+    rejected.value = typed
+    typedInvalid.value = true
+  },
+})
 function onInvalid(invalid: boolean) {
   typedInvalid.value = invalid
   holdInput(invalid)
@@ -39,6 +47,8 @@ const shownError = computed(() => (typedInvalid.value ? null : props.error))
         :readonly="viewOnly"
         :toggle-label="t('field.time.showTimes', { name })"
         v-bind="f"
+        :rejected="rejected"
+        @rejected="rejected = $event"
         @invalid="onInvalid"
       />
     </template>

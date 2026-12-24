@@ -1,0 +1,73 @@
+import type { EditorFormContext } from './editor-form-context'
+
+/** Input a field holds that the model cannot carry, taken off the screen with its field. */
+export interface KeptInput {
+  /** The key the field reported `markInvalid` under. */
+  key: string
+  /** The field's own name below that key. */
+  name: string
+  label: string
+  message?: string
+  /** What the field needs to show the input again. */
+  draft: unknown
+  /** The input as text a person can read and copy. */
+  text: string
+  /** The field's value at the time, serialized; the input belongs to that value only. */
+  stamp: string
+}
+
+/** The held input of one form, on screen or not. */
+export interface KeptInputs {
+  /** Notes what a field on screen holds, `null` once it holds nothing. */
+  note: (token: symbol, held: { label: string, text: () => string } | null) => void
+  /** Keeps the input of the field at `path`; it counts as held until the field takes it back or is gone. */
+  keep: (path: string, input: KeptInput) => void
+  /** Hands the draft of the field at `path` back, once, and only while its value is still the same. */
+  take: (path: string, stamp: string) => unknown
+  /** Drops the input of fields that are no longer part of the entry. */
+  prune: () => void
+  /** Drops every kept input, for changes the person discards. */
+  clear: () => void
+  /** Every held input, for a report of what would be lost. */
+  texts: () => { label: string, text: string }[]
+}
+
+/** `shown` answers whether the entry still has the field `name` under `key` and shows it. */
+export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid'], shown: (key: string, name: string) => boolean }): KeptInputs {
+  const kept = new Map<string, KeptInput & { token: symbol }>()
+  const noted = new Map<symbol, { label: string, text: () => string }>()
+
+  function drop(path: string): void {
+    const entry = kept.get(path)
+    if (!entry) return
+    kept.delete(path)
+    noted.delete(entry.token)
+    opts.markInvalid(entry.key, entry.token, false)
+  }
+
+  return {
+    note(token, held) {
+      if (held) noted.set(token, held)
+      else noted.delete(token)
+    },
+    keep(path, input) {
+      drop(path)
+      const token = Symbol('kept-input')
+      kept.set(path, { ...input, token })
+      noted.set(token, { label: input.label, text: () => input.text })
+      opts.markInvalid(input.key, token, true, input.label, input.message)
+    },
+    take(path, stamp) {
+      const entry = kept.get(path)
+      drop(path)
+      return entry?.stamp === stamp ? entry.draft : undefined
+    },
+    prune() {
+      for (const [path, entry] of kept) if (!opts.shown(entry.key, entry.name)) drop(path)
+    },
+    clear() {
+      for (const path of [...kept.keys()]) drop(path)
+    },
+    texts: () => [...noted.values()].map((held) => ({ label: held.label, text: held.text() })),
+  }
+}

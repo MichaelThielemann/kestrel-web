@@ -1,16 +1,32 @@
-import { inject, onUnmounted } from 'vue'
+import { inject, onBeforeUnmount, onUnmounted } from 'vue'
 import { editorFormContextKey, fieldScopeKey, heldRowKey } from '../utils/editor-form-context'
+import { rowPathKey } from '../utils/row-memory'
+import { boundaryCast } from '#kestrel/cast'
+
+/** How the screen of a field keeps what it holds while the field is away. */
+export interface HeldDraft<D> {
+  /** The field's model value; a draft belongs to that value and is dropped for another one. */
+  value: () => unknown
+  /** What the screen holds now and that input as text, `null` when it holds nothing. */
+  read: () => { draft: D, text: string } | null
+  /** Takes a draft back into the screen's state; it runs while the field is set up. */
+  restore: (draft: D) => void
+}
 
 /**
  * Lets a field report that its screen holds input the model cannot carry, so the form refuses to save until the
  * input is complete or cleared. The returned function takes `true` while input is held and `false` when it is gone;
- * the report is withdrawn when the field unmounts.
+ * the report is withdrawn when the field unmounts. With a `draft` the form keeps the input of a field that unmounts
+ * and hands it back when the field is shown again.
  */
-export function useHeldInput(fieldKey: () => string | undefined, label: () => string, message?: () => string): (held: boolean) => void {
+export function useHeldInput<D>(fieldKey: () => string | undefined, label: () => string, message?: () => string, draft?: HeldDraft<D>): (held: boolean) => void {
   const form = inject(editorFormContextKey, null)
   const scope = inject(fieldScopeKey, null)
   const row = inject(heldRowKey, null)
+  const own = fieldKey()
+  const path = draft && own !== undefined ? `${inject(rowPathKey, null) ?? scope ?? ''}/${own}` : null
   const token = Symbol('held-input')
+  const stamp = () => JSON.stringify(draft?.value() ?? null)
   let reportedKey: string | null = null
 
   function report(held: boolean) {
@@ -21,7 +37,18 @@ export function useHeldInput(fieldKey: () => string | undefined, label: () => st
     if (message) form.markInvalid(key, token, held, label(), message())
     else form.markInvalid(key, token, held, label())
     reportedKey = held ? key : null
+    form.kept?.note(token, held && draft ? { label: label(), text: () => draft.read()?.text ?? '' } : null)
   }
+  onBeforeUnmount(() => {
+    const held = draft && reportedKey !== null ? draft.read() : null
+    if (held && path !== null && reportedKey !== null) form?.kept?.keep(path, { key: reportedKey, name: own ?? '', label: label(), message: message?.(), stamp: stamp(), ...held })
+  })
   onUnmounted(() => report(false))
+
+  const taken = path === null ? undefined : form?.kept?.take(path, stamp())
+  if (draft && taken !== undefined) {
+    draft.restore(boundaryCast<D>(taken, 'host'))
+    report(true)
+  }
   return report
 }

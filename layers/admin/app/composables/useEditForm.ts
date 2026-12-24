@@ -90,7 +90,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, invalidLabels, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -137,12 +137,17 @@ export function useEditForm(opts: UseEditFormOptions) {
   let aloneVersion: number | null = null
   let steps = 0
 
+  const discardAndReload = () => {
+    kept.clear()
+    return reload()
+  }
+
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
     dirty: () => dirty.value,
     savedStatus: knownStatus,
     save: async () => (await submit()).ok,
-    reload: () => reload(),
+    reload: () => discardAndReload(),
     applying: () => snapshotDelivery(),
     applied: async (answer) => {
       await sync()
@@ -171,7 +176,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     replace: (page) => rebaseOnto(page, {}),
-    reload: () => reload(),
+    reload: () => discardAndReload(),
     failed: (e) => {
       formErrorTone.value = 'warning'
       const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e) }
@@ -184,6 +189,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     writeField: (name, value) => writeField(name, value),
   })
   edited = copyLoad.edited
+  watch(versions.revision, () => kept.prune())
 
   watch(baselineGeneration, () => {
     heard.value = null
@@ -332,6 +338,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     values,
     valuesRevision: versions.revision,
     dirtyKeys: () => dirtyKeys.value,
+    held: () => kept.texts(),
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
     apply: (name, value) => setField(name, value, 'draft:restore'),
@@ -745,7 +752,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
     reload: async () => {
       formError.value = ''
-      await reload()
+      await discardAndReload()
     },
     confirmDiscard: () => confirmDiscard(deps.t('editor.discardConfirm')),
     author: () => headAuthor(deps, collection, id, locale.value),
@@ -827,7 +834,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     ownStep,
     validateAll,
     markInvalid,
-    invalidLabels,
+    kept,
     limitBlocks,
     limitPlaces,
     limitBlocked,

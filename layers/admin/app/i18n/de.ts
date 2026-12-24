@@ -1182,7 +1182,6 @@ export const de: Record<CatalogKey, string> = {
   'revisions.alreadyHead': 'Das ist die aktuelle Version.',
 
   'blocks.empty': 'Noch keine Blöcke.',
-  'blocks.invalidInputDiscarded': 'Ungültige Eingabe in ‚{field}‘ verworfen.',
   'blocks.more': 'Mehr Aktionen für Block {n}: {name}',
   'blocks.menuDuplicate': 'Duplizieren',
   'blocks.menuCopy': 'Kopieren',
