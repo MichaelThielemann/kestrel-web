@@ -1,4 +1,3 @@
-import { boundaryCast } from '#kestrel/cast'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -49,7 +48,7 @@ function item(entry: number, changes: Partial<TransferReportItem>): TransferRepo
 
 function brokenCounts(skipped: number, skippedOverwrite: number): TransferJob['broken'] {
   const counts = { skipped, skippedOverwrite }
-  return boundaryCast<TransferJob['broken']>({ total: counts, areas: skippedOverwrite > 0 ? { 'content.pages': counts } : {} }, 'json')
+  return { total: counts, areas: skippedOverwrite > 0 ? { 'content.pages': counts } : {} }
 }
 
 const unregisterAll: (() => void)[] = []

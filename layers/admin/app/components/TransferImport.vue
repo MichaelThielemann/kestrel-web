@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { boundaryCast } from '#kestrel/cast'
 import { isLeavingForAccount } from '../utils/account-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -36,10 +35,7 @@ const replacements = computed(() => (overwrites.value ? items.value.filter((item
 const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
 const gapped = computed(() => problems.value.some((item) => item.problems.incomplete !== undefined || item.notes.some((note) => note.reason === 'incomplete')))
 const cut = computed(() => reportTotal.value > items.value.length)
-const broken = computed(() => {
-  const total = boundaryCast<{ skipped: number, skippedOverwrite: number } | undefined>(job.value?.broken?.total, 'json')
-  return (choice.conflictMode === 'overwrite' ? total?.skippedOverwrite : total?.skipped) ?? 0
-})
+const broken = computed(() => job.value?.broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
 const blocking = computed(() => job.value?.blocking ?? 0)
 const blocked = computed(() => choice.conflictMode === 'stop' && job.value?.stopBlocked === true)

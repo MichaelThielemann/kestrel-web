@@ -13,7 +13,7 @@ const props = defineProps<{
   areaOf: (area: string) => string
   broken: number
   hiddenBlocks: number
-  incomplete?: { skipped: number, skippedOverwrite?: number, offline: number, offlineOverwrite: number } | null
+  incomplete?: { skipped: number, skippedOverwrite: number, offline: number, offlineOverwrite: number } | null
   revisions: boolean
   busy: boolean
   error: DisplayText | null
@@ -25,7 +25,7 @@ const { t } = useT()
 const understood = ref(false)
 const overwrites = computed(() => props.choice.conflictMode === 'overwrite' && props.replaced > 0)
 const offline = computed(() => (props.choice.conflictMode === 'overwrite' ? props.incomplete?.offlineOverwrite : props.incomplete?.offline) ?? 0)
-const skipped = computed(() => (props.choice.conflictMode === 'overwrite' ? props.incomplete?.skippedOverwrite ?? props.incomplete?.skipped : props.incomplete?.skipped) ?? 0)
+const skipped = computed(() => props.incomplete?.[props.choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const plural = (key: string, n: number) => t(n === 1 ? `${key}_one` : `${key}_other`, { n })
 const incompleteCause = computed(() => {
   if (offline.value === 0) return plural('transfer.confirm.incompleteSkipped', skipped.value)
