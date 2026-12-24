@@ -6,6 +6,7 @@ const announcement = (page: Page) => page.locator(".nuxt-route-announcer [role='
 const activeId = (page: Page): Promise<string> => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || "");
 
 async function navigateInApp(page: Page, path: string): Promise<void> {
+  await page.waitForFunction("window.useNuxtApp?.().isHydrating === false");
   await page.evaluate(`window.useNuxtApp().$router.push(${JSON.stringify(path)})`);
 }
 
