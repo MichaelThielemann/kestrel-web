@@ -68,7 +68,7 @@ describe('restoreMessages', () => {
     const messages = restoreMessages(t, report({ skipped: [{ id: 'a', reason: 'not_found' }], failed: [failure('b', 'boom', 500)] }), nameOf)
 
     expect(messages).toEqual([
-      { type: 'info', message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
+      { type: 'warning', message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
       { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"b.jpg"}', 500) },
     ])
   })
@@ -378,13 +378,33 @@ describe('the ids a purge did not delete', () => {
   })
 })
 
-describe('a restore that skips a file whose delete has begun', () => {
-  const skipped = { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'delete_started' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }
-  const t = (key: string) => key
+describe('what a restore skipped', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const skipped = (reason: string, ...ids: string[]) => ids.map((id) => ({ id, reason }))
+  const nameOf = (id: string) => `${id}.png`
 
-  it.each([[true, 'media.trash.deleteStarted.fix'], [false, 'reason.askAdministrator']])('says what to do to who may delete for good: %s', (canPurge, fix) => {
-    const [message] = restoreMessages(t, skipped, () => 'a.png', canPurge)
+  it('says for one file its name and reason, and that it can be uploaded again', () => {
+    const [message] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a') }), nameOf)
 
-    expect(message?.message).toEqual({ message: 'media.trash.notRestored', technical: [], fix })
+    expect(message).toEqual({ type: 'warning', message: { message: 'media.trash.notRestored:{"names":"a.png (media.trash.reason.deleteStarted)"}', technical: [], fix: 'media.trash.deleteStarted.fix' } })
+  })
+
+  it('says a shared reason once, names three files and counts the rest', () => {
+    const [message, ...others] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a', 'b', 'c', 'd', 'e') }), nameOf)
+
+    expect(others).toEqual([])
+    expect(message?.type).toBe('warning')
+    expect(message?.message).toEqual({
+      message: `media.trash.notRestoredMany:${JSON.stringify({ n: 5, reason: 'media.trash.reason.deleteStarted', names: 'media.trash.namesMore:{"names":"a.png, b.png, c.png","n":2}' })}`,
+      technical: [], fix: 'media.trash.deleteStarted.fix',
+    })
+  })
+
+  it('says each reason in a message of its own and gives the advice only where it holds', () => {
+    const messages = restoreMessages(t, report({ skipped: [...skipped('delete_started', 'a', 'b'), ...skipped('not_found', 'c')] }), nameOf)
+
+    expect(messages.map((m) => m.type)).toEqual(['warning', 'warning'])
+    expect(plainText(messages[0]!.message)).toContain('media.trash.deleteStarted.fix')
+    expect(messages[1]?.message).toBe('media.trash.notRestored:{"names":"c.png (media.trash.reason.notFound)"}')
   })
 })

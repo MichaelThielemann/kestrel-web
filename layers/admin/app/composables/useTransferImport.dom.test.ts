@@ -6,6 +6,7 @@ import { setResponseStatus } from 'h3'
 import { en } from '../i18n/en'
 import { useSchema } from './useSchema'
 import { useTransferImport } from './useTransferImport'
+import { plainText } from '../utils/display-text'
 import { useTransferTracker } from './useTransferTracker'
 
 mockNuxtImport('useUploadTransport', () => () => () => Promise.resolve({}))
@@ -214,6 +215,49 @@ describe('useTransferImport upload refused as too large', () => {
     await api.upload()
 
     expect(api.error.value).toBe(en['transfer.error.tooLarge'])
+    wrapper.unmount()
+  })
+})
+
+describe('useTransferImport that cannot read the state of a running import', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('asks less and less often, says so, and returns to the usual pace after an answer', async () => {
+    let reads = 0
+    let down = true
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', {
+      method: 'GET',
+      handler: (event) => {
+        reads += 1
+        if (down) {
+          setResponseStatus(event, 501)
+          return {}
+        }
+        return job({ phase: 'importing' })
+      },
+    }))
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = job({ phase: 'importing' })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { wrapper, api } = await mountImport()
+    const pass = async (ms: number) => {
+      const before = reads
+      await vi.advanceTimersByTimeAsync(ms - 200)
+      expect(reads).toBe(before)
+      await vi.advanceTimersByTimeAsync(200)
+      await vi.waitFor(() => expect(reads).toBeGreaterThan(before))
+      await vi.advanceTimersByTimeAsync(20)
+    }
+
+    await pass(1500)
+    expect(api.unreachable.value).toBeNull()
+    for (const delay of [3000, 6000, 12_000, 24_000, 30_000, 30_000]) await pass(delay)
+    expect(plainText(api.unreachable.value!)).toContain(en['transfer.error.load'])
+
+    down = false
+    await api.readNow()
+    expect(api.unreachable.value).toBeNull()
+    await pass(1500)
     wrapper.unmount()
   })
 })

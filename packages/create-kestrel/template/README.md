@@ -107,6 +107,7 @@ The deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-
 A deploy whose verification fails goes back on its own only when the new release saved no content. The layer names the
 tables of its modules that hold no content. A table of a module of your own that the app rebuilds by itself belongs in
 `kestrel.config.ts` or `shared/model.ts`, as `export const instanceStateTables = ["shop_cache"];`.
+Name no table in which even one row is there because a person entered or decided something.
 
 ## Before you commit
 

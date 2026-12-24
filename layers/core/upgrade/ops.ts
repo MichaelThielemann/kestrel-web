@@ -6,13 +6,14 @@ import { IMAGES_INSTANCE_STATE } from "@michaelthielemann/kestrel-images-default
 import { LINKS_INSTANCE_STATE } from "@michaelthielemann/kestrel-links-default";
 import { REFERENCES_INSTANCE_STATE } from "@michaelthielemann/kestrel-references-default";
 import { SITE_INSTANCE_STATE } from "@michaelthielemann/kestrel-site-default";
-import { stringValue } from "@michaelthielemann/kestrel-upgrade/codemods";
+import { isArrayExpression, isAstNode, parseTs, stringValue, walk } from "@michaelthielemann/kestrel-upgrade/codemods";
+import type { AstNode } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { OpsEnv, OpsFacts, OpsModuleEntry } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { envBlobstore, kestrelDataDir } from "../config";
 import { DEVELOPMENT_ADMIN_PASSWORD_HASH, DEVELOPMENT_MFA_KEY } from "../config/development";
 import { presetDatabaseFile } from "../pipelines/config";
 import { contentMigrationIds } from "./contentMigrations";
-import { namedExportArray } from "./edits";
+import { namedExportArray, unwrapTsWrapper } from "./edits";
 import { featuresUnreadable, resolvedArrayValues } from "./ruleHelpers";
 
 const LOOPBACK = "127.0.0.1";
@@ -52,14 +53,33 @@ function declaredFeatures(root: string): DeclaredFeatures {
 
 const SHIPPED_INSTANCE_STATE: readonly string[] = [CONTENT_INSTANCE_STATE, DELIVERY_INSTANCE_STATE, IMAGES_INSTANCE_STATE, LINKS_INSTANCE_STATE, REFERENCES_INSTANCE_STATE, SITE_INSTANCE_STATE].flatMap((tables) => Object.keys(tables));
 
+const INSTANCE_STATE_EXPORT = "instanceStateTables";
+
+const nodesOf = (value: unknown): AstNode[] => (Array.isArray(value) ? value.filter(isAstNode) : []);
+
+function exportedInstanceState(source: string): string[] | undefined {
+  const names: string[] = [];
+  let unreadable = false;
+  walk(parseTs(source), (node) => {
+    if (node.type !== "ExportNamedDeclaration") return;
+    if (nodesOf(node.specifiers).some((specifier) => isAstNode(specifier.exported) && specifier.exported.name === INSTANCE_STATE_EXPORT)) unreadable = true;
+    for (const declarator of isAstNode(node.declaration) ? nodesOf(node.declaration.declarations) : []) {
+      if (!isAstNode(declarator.id) || declarator.id.name !== INSTANCE_STATE_EXPORT) continue;
+      const array = unwrapTsWrapper(declarator.init);
+      const values = array !== undefined && isArrayExpression(array) ? nodesOf(array.elements).map((element) => stringValue(element)) : [undefined];
+      if (values.every((value) => value !== undefined)) names.push(...values);
+      else unreadable = true;
+    }
+  });
+  return unreadable ? undefined : names;
+}
+
 function namedInstanceState(root: string): string[] {
   return FEATURE_FILES.flatMap((file) => {
     const path = join(root, file);
     if (!existsSync(path)) return [];
-    const source = readFileSync(path, "utf8");
-    if (!/\bconst instanceStateTables\b/.test(source)) return [];
-    const names = namedExportArray(source, "instanceStateTables")?.elements.map((element) => stringValue(element));
-    if (names === undefined || !names.every((name) => name !== undefined)) throw new Error(`${file}: instanceStateTables must be an array of string literals`);
+    const names = exportedInstanceState(readFileSync(path, "utf8"));
+    if (names === undefined) throw new Error(`${file}: instanceStateTables must be an array of string literals`);
     return names;
   });
 }

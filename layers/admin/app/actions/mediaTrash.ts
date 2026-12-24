@@ -98,9 +98,11 @@ export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   }
 }
 
+/** The code of a failed id by the reason the server gives a delete it did not finish. */
+export const PURGE_REASON_CODES: Readonly<Record<string, string>> = { 'delete-failed': PURGE_UNFINISHED, 'not-tried': PURGE_NOT_TRIED }
+
 function purgeCode(reason: string | undefined): string {
-  if (reason === 'not-tried') return PURGE_NOT_TRIED
-  return reason === undefined ? PURGE_INCOMPLETE : PURGE_UNFINISHED
+  return reason === undefined ? PURGE_INCOMPLETE : PURGE_REASON_CODES[reason] ?? PURGE_UNFINISHED
 }
 
 function notTried(id: string, message: string): BulkFailure {

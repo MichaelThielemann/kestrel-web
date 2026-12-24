@@ -374,6 +374,35 @@ describe('SystemTransfer import that is being planned', () => {
   })
 })
 
+describe('SystemTransfer running import that cannot be read', () => {
+  it('says so and reads again at once on request', async () => {
+    let down = true
+    let reads = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', {
+      method: 'GET',
+      handler: () => {
+        reads += 1
+        if (down) throw createError({ statusCode: 500 })
+        return job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 1, total: 2 }, progress: { total: 10, settled: 4 } })
+      },
+    }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = job({ phase: 'importing', conflictMode: 'skip', wave: 1, step: { current: 1, total: 2 }, progress: { total: 10, settled: 4 } })
+    const importing = await mountSuspended(SystemTransfer)
+    await vi.waitFor(() => expect(importing.text()).toContain(en['transfer.error.load']), { timeout: 8000, interval: 100 })
+
+    down = false
+    const before = reads
+    await importing.findAll('button').find((button) => button.text() === en['common.retry'])!.trigger('click')
+
+    await vi.waitFor(() => expect(importing.text()).not.toContain(en['transfer.error.load']))
+    expect(reads).toBeGreaterThan(before)
+    importing.unmount()
+  }, 15_000)
+})
+
 describe('System tab for import and export', () => {
   it('appears after the users tab for an account with either transfer right and stays hidden without both', async () => {
     for (const [names, shown] of [[['createTransferUpload'], true], [['startTransferExport'], true], [[], false]] as const) {

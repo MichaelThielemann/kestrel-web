@@ -54,6 +54,9 @@ const FAILURE_CODES = new Set(['VALIDATION', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND
 /** Whether a run of the entry ended and recorded no result. */
 export const lostItsRun = (item: TransferReportItem): boolean => item.reason === 'no-outcome' || item.failure?.reason === 'no-outcome'
 
+/** Whether the lost run was the one that completes the links of a written entry; only the message of the failure says so. */
+export const lostWhileLinking = (item: TransferReportItem): boolean => item.failure?.reason === 'no-outcome' && item.failure.message?.includes('cut references') === true
+
 /** Whether an entry of the report needs the editor's attention: refused by the check, failed or skipped for a reason other than being unchanged. */
 export function isTransferProblem(item: TransferReportItem): boolean {
   if (item.outcome === 'failed' || lostItsRun(item)) return true
@@ -108,7 +111,10 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 
 /** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
 export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false): string {
-  if (lostItsRun(item)) return t(item.outcome === null ? 'transfer.reason.no-outcome.check' : 'transfer.reason.no-outcome')
+  if (lostItsRun(item)) {
+    if (item.outcome === null) return t('transfer.reason.no-outcome.check')
+    return t(lostWhileLinking(item) ? 'transfer.reason.no-outcome.relink' : 'transfer.reason.no-outcome')
+  }
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
     const fields = code === 'VALIDATION' ? refusedFields(item.failure.fields, t, labelOf) : []

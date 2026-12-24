@@ -22,6 +22,7 @@ export interface ImportChoice {
 
 const PART_BYTES = 4 * 1024 * 1024
 const POLL_MS = 1500
+const POLL_MAX_MS = 30_000
 const REPORT_PAGE = 500
 const REPORT_SHOWN = 1000
 
@@ -43,6 +44,8 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
   const stale = ref(false)
+  const unreachable = ref<DisplayText | null>(null)
+  let failures = 0
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
   const reportTotal = ref(0)
@@ -72,6 +75,11 @@ export function useTransferImport(areaOf: (area: string) => string) {
     timer = null
   }
 
+  function answered() {
+    failures = 0
+    unreachable.value = null
+  }
+
   function apply(answer: TransferJob) {
     if (id.value === answer.id) job.value = answer
   }
@@ -94,17 +102,25 @@ export function useTransferImport(areaOf: (area: string) => string) {
   function poll() {
     stopPolling()
     if (disposed) return
-    timer = setTimeout(() => { void tick() }, POLL_MS)
+    timer = setTimeout(() => { void tick() }, Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS))
   }
 
   async function tick() {
     try {
       await read(true)
+      answered()
     } catch (e) {
       if (apiErrorCode(e) === 'NOT_FOUND') return track(null)
+      failures += 1
+      if (failures > 1) unreachable.value ??= apiErrorDisplay(t, e, t('transfer.error.load'))
     }
     if (job.value !== null && isTransferRunning(job.value.phase)) poll()
     else await loadProblems()
+  }
+
+  function readNow(): Promise<void> {
+    stopPolling()
+    return tick()
   }
 
   function fail(e: unknown, lead: string) {
@@ -249,6 +265,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     abort = null
     uploading.value = false
     track(null)
+    answered()
     file.value = null
     sent.value = 0
     error.value = null
@@ -286,5 +303,5 @@ export function useTransferImport(areaOf: (area: string) => string) {
     abort?.abort()
   })
 
-  return { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, reset, reportFile }
+  return { job, file, sent, uploading, busy, error, stale, unreachable, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, readNow, reset, reportFile }
 }

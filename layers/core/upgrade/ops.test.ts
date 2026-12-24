@@ -403,7 +403,15 @@ describe("the tables that hold only instance state", () => {
     expect(new Set(tables).size).toBe(tables.length);
   });
 
-  it.each(['export const instanceStateTables = names();\n', 'export const instanceStateTables = [prefix + "cache"];\n'])("stops on a list it cannot read: %s", (source) => {
+  it.each([
+    '// export const instanceStateTables = names();\n',
+    'const instanceStateTables = ["shop_cache"];\n',
+    'export function setup() {\n  const instanceStateTables = ["shop_cache"];\n  return instanceStateTables;\n}\n',
+  ])("reads only an exported list: %s", (source) => {
+    expect(layerOpsFacts(project({ "kestrel.config.ts": source })).instanceStateTables).not.toContain("shop_cache");
+  });
+
+  it.each(['const instanceStateTables = ["shop_cache"];\nexport { instanceStateTables };\n', 'export let instanceStateTables;\n', 'export const instanceStateTables = names();\n', 'export const instanceStateTables = [prefix + "cache"];\n'])("stops on a list it cannot read: %s", (source) => {
     expect(() => layerOpsFacts(project({ "kestrel.config.ts": source }))).toThrow("kestrel.config.ts: instanceStateTables must be an array of string literals");
   });
 });

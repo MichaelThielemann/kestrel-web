@@ -5,7 +5,7 @@ import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { countMessage } from './count-message'
 import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
-import { plainText, shownErrorId, type DisplayText, withFix } from './display-text'
+import { shownErrorId, type DisplayText, withFix } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
@@ -100,7 +100,8 @@ export function splitByRefusal<T extends { id: string }>(files: readonly T[], is
 
 const NOT_FOUND = 'not_found'
 
-const REASON_KEYS: Record<string, string> = {
+/** The words for each reason the server gives a skipped id. */
+export const SKIP_REASON_KEYS: Readonly<Record<string, string>> = {
   referenced: 'media.trash.reason.referenced',
   [NOT_FOUND]: 'media.trash.reason.notFound',
   not_trashed: 'media.trash.reason.notTrashed',
@@ -109,7 +110,7 @@ const REASON_KEYS: Record<string, string> = {
 
 function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, refsOf: (id: string) => readonly ReferenceTo[] = () => []): RemovalProblem[] {
   return report.skipped.map((s) => {
-    const key = REASON_KEYS[s.reason]
+    const key = SKIP_REASON_KEYS[s.reason]
     const inUse = s.reason === 'referenced'
     const refs = inUse ? uniquePages(refsOf(s.id)) : []
     return {
@@ -119,23 +120,24 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
   })
 }
 
+/** The words for a delete that was not finished, by the code of its failure. */
+export const PURGE_KEYS: Readonly<Record<string, { message: CatalogKey; fix: CatalogKey; adminFix?: CatalogKey }>> = {
+  [PURGE_UNFINISHED]: { message: 'media.trash.deleteUnfinished', fix: 'media.trash.deleteUnfinished.fix', adminFix: 'media.trash.deleteUnfinished.adminFix' },
+  [PURGE_NOT_TRIED]: { message: 'media.trash.notTried', fix: 'media.trash.notTried.fix' },
+  [PURGE_INCOMPLETE]: { message: 'media.trash.deleteIncomplete', fix: 'media.trash.deleteUnfinished.fix', adminFix: 'media.trash.deleteUnfinished.adminFix' },
+}
+
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
   const text = failureDisplay(t, answeredMessage(t, shown, lead), shown, { ...options, idApart: true })
-  if (failure.code === PURGE_NOT_TRIED) return withFix(text, t('media.trash.notTried.fix'))
-  return failure.code === PURGE_UNFINISHED || failure.code === PURGE_INCOMPLETE ? withFix(text, t(`media.trash.deleteUnfinished.${seesServerDetail() ? 'adminFix' : 'fix'}`)) : text
-}
-
-const PURGE_MESSAGES: Readonly<Record<string, CatalogKey>> = {
-  [PURGE_UNFINISHED]: 'media.trash.deleteUnfinished',
-  [PURGE_NOT_TRIED]: 'media.trash.notTried',
-  [PURGE_INCOMPLETE]: 'media.trash.deleteIncomplete',
+  const purge = PURGE_KEYS[failure.code]
+  return purge === undefined ? text : withFix(text, t((seesServerDetail() ? purge.adminFix : undefined) ?? purge.fix))
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
-  const purge = PURGE_MESSAGES[failure.code]
-  if (purge !== undefined) return { ...failure, message: t(purge) }
+  const purge = PURGE_KEYS[failure.code]
+  if (purge !== undefined) return { ...failure, message: t(purge.message) }
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
@@ -220,6 +222,19 @@ export function copyRetryMessages(t: Translate, report: BulkReport, nameOf: (id:
   return [copyWarning(t, { kind, ids, again: true, ...(failure ? { failure } : {}) }, nameOf)]
 }
 
+function restoreSkips(t: Translate, skipped: BulkReport['skipped'], nameOf: (id: string) => string): RunMessage[] {
+  const byReason = new Map<string, string[]>()
+  for (const s of skipped) byReason.set(s.reason, [...(byReason.get(s.reason) ?? []), s.id])
+  return [...byReason].map(([code, ids]) => {
+    const reason = t(SKIP_REASON_KEYS[code] ?? 'reason.unknownCause').replace(/\.$/, '')
+    const [only, ...rest] = ids
+    const message = only !== undefined && rest.length === 0
+      ? t('media.trash.notRestored', { names: `${nameOf(only)} (${reason})` })
+      : t('media.trash.notRestoredMany', { n: ids.length, reason, names: namesText(t, ids, nameOf) })
+    return { type: 'warning' as const, message: withFix(message, code === 'delete_started' ? t('media.trash.deleteStarted.fix') : undefined) }
+  })
+}
+
 function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (id: string) => string): RunMessage[] {
   const byRequest = new Map<string, BulkFailure[]>()
   for (const f of failed) {
@@ -236,12 +251,10 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
 }
 
 /** What a restore did, in words: how many came back, which were skipped and why, which failed, with the message of the answer and, unless the server answered with a 400, 409 or 422, the error id of their request, and which came back under a new name. Says nothing about success when nothing came back. A failure whose message names an error id stays until it is dismissed. */
-export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string, canPurge = false): RunMessage[] {
-  const skipped = skippedProblems(t, report, nameOf)
+export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string): RunMessage[] {
   const messages: RunMessage[] = []
   if (report.done.length) messages.push({ type: 'success', message: countMessage(t, 'media.trash.restored', report.done.length) })
-  const begun = report.skipped.some((s) => s.reason === 'delete_started') ? t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator') : undefined
-  if (skipped.length) messages.push({ type: 'info', message: withFix(t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${plainText(p.reason)})`).join(', ') }), begun) })
+  messages.push(...restoreSkips(t, report.skipped, nameOf))
   messages.push(...restoreFailures(t, report.failed, nameOf))
   if (report.renamed.length) messages.push({ type: 'info', message: t('media.trash.renamed', { names: report.renamed.map((rn) => `${rn.from} → ${rn.to}`).join(', ') }) })
   messages.push(...copyFailedMessages(t, report, nameOf, 'restore'))

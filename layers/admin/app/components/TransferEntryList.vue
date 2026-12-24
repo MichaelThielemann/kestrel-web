@@ -3,7 +3,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
-import { contentArea, lostItsRun, transferEntryReason } from '#kestrel-admin/utils/transfer'
+import { contentArea, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean }>()
@@ -69,7 +69,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
         <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
       <span v-if="hasReason(item)" class="transfer-entries__reason">{{ reasonOf(item) }}</span>
-      <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t('transfer.reason.no-outcome.fix')" as="span" />
+      <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t(lostWhileLinking(item) ? 'transfer.reason.no-outcome.relinkFix' : 'transfer.reason.no-outcome.fix')" as="span" />
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>

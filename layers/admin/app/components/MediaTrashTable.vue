@@ -56,7 +56,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
-          <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator')" />
+          <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t('media.trash.deleteStarted.fix')" />
           <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>

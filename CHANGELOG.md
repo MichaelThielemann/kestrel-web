@@ -607,7 +607,8 @@
   with `preset/required-not-judged` about a hand-written schema that names `required` without `x-kestrel-filled`.
 - An update of a layer project goes back on its own without further setup: the layer's `ops` hook names the tables
   of its modules that hold only instance state in `instanceStateTables`, and `export const instanceStateTables` in
-  `kestrel.config.ts` or `shared/model.ts` adds tables of the project's own.
+  `kestrel.config.ts` or `shared/model.ts` adds tables of the project's own. It goes back only when the new release
+  saved no stored content, and the first update that adds these tables is held in any case when its verification fails.
 - The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
   in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
   administrator.
@@ -2634,7 +2635,11 @@
 ### Fixed
 
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
-  whose run ended without a result says that it may have been written, also in the view of a cancelled import.
+  whose run ended without a result says that it may have been written, also in the view of a cancelled import, or,
+  when the run completed its links, that those may be missing. An import view that cannot read the state asks less and
+  less often, up to every 30 s, and offers to try again.
+- Admin: files a restore skips are said in one warning per reason, with up to three names. A file whose delete has
+  begun can be uploaded again; the admin no longer advises to delete it for good.
 - Admin: errors and warnings say what failed and what to do, and only who manages the system reads settings and server
   texts. A refused import or export names the limit that was hit, and the area and line of an entry that is too large.
 - Admin: a file whose delete was begun and not finished says so and offers only to delete it, and a bulk restore says

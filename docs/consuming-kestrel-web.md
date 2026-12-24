@@ -733,8 +733,14 @@ answers a readiness route, an export check and the migration switches; `kestrel 
 discards without a question: those of every module the layer ships, whether the module list comes from
 `presetModuleConfig()` or is written by hand, and those the project names in `export const instanceStateTables`
 of `kestrel.config.ts` or `shared/model.ts`, an array of string literals. Name there the tables of a module of your
-own whose rows the app writes again after a start on an earlier state. `kestrel update prepare` refuses a name that
-holds stored content, such as the media library or a collection.
+own whose rows the app writes again after a start on an earlier state. The names of the shipped modules' tables are
+reserved for those modules.
+A table in which even one row is there because a person entered or decided something does not belong there: a
+rollback discards named tables without a question. `kestrel update prepare` and the gate of a deploy refuse only the
+media library, the accounts, the second factors, the audit log and the content types recorded in the database. No
+other table is checked. The rollback goes back on its own only when the new release saved no stored content, and the
+first update to a release that adds and fills a table at its first start is held when its verification fails, also
+when the table is named.
 The release's content migrations are the ids of the migration files, `migrations/*.ts` or the directory
 `kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` in `shared/model.ts` or `kestrel.config.ts`
 include `migrations` or cannot be read statically: a value that is no array literal, or an element that is neither

@@ -1567,7 +1567,7 @@ An update moves an environment to a new release in three steps:
    stage runs `node .kestrel-ops/run.mjs deploy --env prod --answers deploy-answers.json` with nothing but Node
    and the platform's command-line client. The deploy stages the release while the app serves, stops the app,
    takes a verified cutover backup, migrates a copy of the database, promotes it, starts the new release and
-   verifies it; a hard failure after the stop rolls back on its own. A deploy job has no terminal, so every
+   verifies it; after a hard failure after the stop it rolls back on its own when the new release saved no stored content, and otherwise holds the run. A deploy job has no terminal, so every
    question needs an answer in `--answers`; the first is `{ "update-stop": "accept" }`. The deploy from a release before 6 also needs `"unsealed-stop": "accept"`, since that release leaves no seal. Give that one deploy an answers file of its own with both answers, `{ "update-stop": "accept", "unsealed-stop": "accept" }`, and remove it after the deploy: a standing answer would also accept a later stop of a 6.x release that went without its teardown. `--yes` answers `update-stop` but never `unsealed-stop`. Kestrel's operations guide describes both questions.
 3. **On a workstation**, `kestrel update accept --env prod` closes the run, or the next deploy accepts it; `kestrel update rollback
    --env prod` brings back the cutover state instead.
@@ -1590,7 +1590,11 @@ answers:
   the `features` export of `shared/model` counts as read); the hook fails with the file's name for a migration
   without a literal `id` and for a `migrationsDir` that is no string literal;
 - the ids of the content migrations the layer itself brings, such as `kestrel-web.block-time-of-day-pages`, whether or
-  not the `features` include `migrations` (`docs/migrations.md`).
+  not the `features` include `migrations` (`docs/migrations.md`);
+- `instanceStateTables`, the tables that hold only instance state: those of every module the layer ships and those
+  the project names (`docs/consuming-kestrel-web.md`). The automatic rollback discards them without a question; it
+  goes back only when the new release saved no stored content, and the first update that adds them is held in any
+  case when its verification fails.
 
 It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
 read.
