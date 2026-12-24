@@ -609,7 +609,7 @@ describe('field/Media order of a multiple field', () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f9', 'f2'] }, attachTo: document.body })
     await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', en['field.media.notFound'], 'f2.jpg']))
     const row = wrapper.get('li[data-key="f9"]')
-    expect(row.classes()).toContain('is-warning')
+    expect(row.get('.ui-sort-row__warning').text()).toBe(en['sortList.warning'])
     expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
     await row.get('[data-sort="down"]').trigger('click')
     expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.moved'], { label: en['field.media.notFound'], pos: 3, total: 3 }))

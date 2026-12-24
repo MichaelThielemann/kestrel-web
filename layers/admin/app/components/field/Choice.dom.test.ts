@@ -94,9 +94,9 @@ describe('field/Choice sortable', () => {
   it('lists a stored value that is no longer a choice under its raw value, so the editor can remove it', async () => {
     const { wrapper, updates } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'])
     expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Red', 'fax'])
-    expect(wrapper.get('li[data-key="fax"]').classes()).toContain('is-warning')
+    expect(wrapper.find('li[data-key="fax"] .ui-sort-row__warning').exists()).toBe(true)
     expect(wrapper.get('li[data-key="fax"]').text()).toContain(en['field.choice.unavailable'])
-    expect(wrapper.get('li[data-key="red"]').classes()).not.toContain('is-warning')
+    expect(wrapper.find('li[data-key="red"] .ui-sort-row__warning').exists()).toBe(false)
     await wrapper.get('li[data-key="fax"] [data-sort="remove"]').trigger('click')
     expect(updates.at(-1)).toEqual(['red'])
     wrapper.unmount()

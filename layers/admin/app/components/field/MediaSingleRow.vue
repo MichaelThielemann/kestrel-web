@@ -67,7 +67,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
         </KestrelUiTooltip>
       </span>
     </div>
-    <KestrelUiNoteLine v-if="altMissing" :id="altId" tone="warning" size="sm" data-test="media-alt-warning">{{ t('field.media.altMissing') }}</KestrelUiNoteLine>
+    <KestrelUiNoteLine v-if="altMissing" :id="altId" tone="warning" size="sm" toned data-test="media-alt-warning">{{ t('media.altMissing') }}</KestrelUiNoteLine>
   </div>
 </template>
 

@@ -19,10 +19,10 @@ const props = withDefaults(defineProps<{
   reorderable?: boolean
   numbered?: boolean
   warnings?: readonly string[]
-  warningLabels?: Readonly<Record<string, string>>
+  notes?: Readonly<Record<string, string>>
   describedBy?: string
   invalid?: boolean
-}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], warningLabels: () => ({}), describedBy: undefined, invalid: false })
+}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], notes: () => ({}), describedBy: undefined, invalid: false })
 
 const emit = defineEmits<{
   move: [from: number, to: number]
@@ -140,7 +140,7 @@ const setList = (el: unknown) => {
         :drop-before="showsGap(i)"
         :drop-after="i === shown.length - 1 && showsGap(shown.length)"
         :warning="warnings.includes(item.key)"
-        :warning-label="warningLabels[item.key]"
+        :note="notes[item.key]"
         :style="dragIndex === i ? { transform: `translateY(${dragOffset}px)` } : undefined"
         @grip-keydown="onGripKeydown(item.key, $event)"
         @grip-blur="onGripBlur"

@@ -18,7 +18,8 @@ const props = defineProps<{
   dropBefore?: boolean
   dropAfter?: boolean
   warning?: boolean
-  warningLabel?: string
+  note?: string
+  noteId?: string
   as?: 'li' | 'div'
   upLabel?: string
   downLabel?: string
@@ -54,7 +55,7 @@ function step(dir: -1 | 1) {
   <component
     :is="as ?? 'li'"
     class="ui-sort-row"
-    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body, 'is-dragging': dragging || lifted, 'is-warning': warning }"
+    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!note, 'is-dragging': dragging || lifted }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
     <div class="ui-sort-row__head">
@@ -88,12 +89,12 @@ function step(dir: -1 | 1) {
         <slot name="meta" />
       </span>
     </slot>
-    <KestrelUiTooltip v-if="warning" touch>
+    <KestrelUiTooltip v-if="warning && !note" touch>
       <span class="ui-sort-row__warning" tabindex="0">
         <UiIcon name="triangle-alert" :size="16" />
-        <span class="ui-sort-row__vh">{{ warningLabel ?? t('sortList.warning') }}</span>
+        <span class="ui-sort-row__vh">{{ t('sortList.warning') }}</span>
       </span>
-      <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
+      <template #content>{{ t('sortList.warning') }}</template>
     </KestrelUiTooltip>
     <slot name="actions" />
     <KestrelUiTooltip v-if="reorderable && total > 1">
@@ -143,6 +144,7 @@ function step(dir: -1 | 1) {
       <template #content>{{ t('sortList.remove', { label }) }}</template>
     </KestrelUiTooltip>
     </div>
+    <KestrelUiNoteLine v-if="note" :id="noteId" tone="warning" size="sm" toned class="ui-sort-row__note">{{ note }}</KestrelUiNoteLine>
     <slot name="body" />
     <div v-if="dropAfter" class="ui-sort-row__drop ui-sort-row__drop--after is-drop-target" aria-hidden="true"></div>
   </component>
@@ -176,10 +178,6 @@ function step(dir: -1 | 1) {
       border-color: var(--k-accent);
       box-shadow: var(--k-shadow-drag);
     }
-
-    &.is-warning {
-      @include mixins.warning-frame;
-    }
   }
 
   .ui-sort-row__head {
@@ -202,6 +200,14 @@ function step(dir: -1 | 1) {
     &.ui-sort-row--fixed > .ui-sort-row__head {
       padding-inline-start: var(--k-space-6);
     }
+
+    &.ui-sort-row--lead > .ui-sort-row__head {
+      min-height: calc(var(--k-h-row-lg) + var(--k-space-2));
+    }
+  }
+
+  .ui-sort-row__note {
+    padding: 0 var(--k-space-8) var(--k-space-6);
   }
 
   .ui-sort-row__grip,

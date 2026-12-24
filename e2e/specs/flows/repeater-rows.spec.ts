@@ -36,7 +36,7 @@ for (const width of [1440, 390, 320]) {
     await rules(page, ["", "/ziel-2"]);
     const row = page.locator(".ui-repeater__row").first();
     await row.locator(".ui-repeater__toggle").click();
-    const note = row.locator(".ui-repeater__marker--note");
+    const note = row.locator(".ui-sort-row__note");
     await expect(note).toBeVisible();
     const [rowBox, noteBox] = [(await row.boundingBox())!, (await note.boundingBox())!];
     expect(noteBox.width).toBeGreaterThanOrEqual(rowBox.width - 20);

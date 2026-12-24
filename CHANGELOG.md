@@ -1099,8 +1099,10 @@
   chosen with "Upload" goes through the upload dialog (origin, size and type checks) and is stored in the library
   and in the field in one step; a failed upload stays in the field with its retry. A field that takes one file
   refuses several, and files of a type the field does not accept are named in the dialog or refused.
-- `KestrelUiSortList` takes `warningLabels`, the words a warned row says (to the screen reader and in its tooltip)
-  by item key; a row without an entry still says "Needs attention".
+- `KestrelUiSortList` takes `notes` by item key and `KestrelUiSortRow` a `note`: a line under the row in the warning
+  colour, as a gallery field shows "Alt text missing" for an image without one. An entry of `warnings` without a note
+  has the warning icon, which says "Needs attention"; the border of the row stays as it is in both cases.
+- `KestrelUiNoteLine` takes `toned`, which gives the words the colour of the tone, as a message at a field has it.
 - The media library shows a detail column beside the file list from 64 rem on: preview, type, size, dimensions,
   upload date, the file name and the alt text of the default language as inputs, where the file is used, a download
   link, delete, and "All details", which opens the viewer. Below 64 rem "Details" in the selection bar opens the same

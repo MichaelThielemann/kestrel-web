@@ -1834,7 +1834,6 @@ export const de: Record<CatalogKey, string> = {
   'field.media.pickCapped_other': 'Es war nur noch Platz für {count} Dateien (höchstens {max}). Ihre Auswahl wurde gekürzt.',
   'field.media.pickFull': 'Es war kein Platz mehr für weitere Dateien (höchstens {max}). Ihre Auswahl wurde nicht übernommen.',
   'field.media.uploadKept': 'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
-  'field.media.altMissing': 'Kein Alternativtext in der Mediathek',
   'field.media.oneFile': 'Dieses Feld nimmt eine Datei. Bitte eine einzelne Datei wählen oder ablegen.',
 
   'combobox.moved': '{label} an Position {pos} von {total} verschoben',

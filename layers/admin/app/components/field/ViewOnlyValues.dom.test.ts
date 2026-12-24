@@ -176,7 +176,7 @@ describe('media for a reader who may not write', () => {
     media.items = [{ ...file('one'), alt: '' }]
     const { wrapper } = await mountReader(FieldMedia, { field: field({ type: 'media', options: { multiple: false } }), name: 'Image', modelValue: 'one' })
     const ids = wrapper.get('[role="group"][tabindex="0"]').attributes('aria-describedby')!.split(' ')
-    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toContain(en['field.media.altMissing'])
+    expect(ids.map((id) => wrapper.get(`[id="${id}"]`).text())).toContain(en['media.altMissing'])
   })
 
   it('says in the description of a file that it is in the trash', async () => {

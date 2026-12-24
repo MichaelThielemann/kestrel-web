@@ -114,7 +114,8 @@ describe('field/Media chosen file', () => {
     apiHandler.items = [item('f1', 'hero.jpg', { alt: null })]
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-alt-warning"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-alt-warning"]').text()).toBe(en['field.media.altMissing'])
+    expect(wrapper.get('[data-test="media-alt-warning"]').text()).toBe(en['media.altMissing'])
+    expect(wrapper.get('[data-test="media-alt-warning"]').classes()).toContain('ui-note-line--toned')
   })
 
   it('removes the file with the remove button', async () => {
@@ -149,9 +150,10 @@ describe('field/Media several files', () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: many, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'] } })
     await vi.waitFor(() => expect(wrapper.findAll('.ui-sort-row').length).toBe(2))
     expect(wrapper.get('.ui-field__counter').text()).toBe('2 files')
-    const warned = wrapper.findAll('.ui-sort-row').filter((row) => row.find('.ui-sort-row__warning').exists())
+    const warned = wrapper.findAll('.ui-sort-row').filter((row) => row.find('.ui-sort-row__note').exists())
     expect(warned.map((row) => row.text())).toEqual([expect.stringContaining('b.jpg')])
-    expect(warned[0]?.get('.ui-sort-row__warning').text()).toBe(en['field.media.altMissing'])
+    expect(warned[0]?.get('.ui-sort-row__note').text()).toBe(en['media.altMissing'])
+    expect(warned[0]?.find('.ui-sort-row__warning').exists()).toBe(false)
     expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(false)
     const add = wrapper.findAll('button').find((b) => b.text() === en['field.media.add'])
     expect(add?.attributes('aria-label')).toBe(`${en['field.media.add']}, Gallery`)
@@ -172,7 +174,7 @@ describe('field/Media and the alt text of a file', () => {
     }
     const wrapper = await mountSuspended(Host)
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-alt-warning"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-alt-warning"]').text()).toBe(en['field.media.altMissing'])
+    expect(wrapper.get('[data-test="media-alt-warning"]').text()).toBe(en['media.altMissing'])
   })
 })
 

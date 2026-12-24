@@ -94,6 +94,8 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     :dragging="dragging"
     :drop-before="dropBefore"
     :drop-after="dropAfter"
+    :note="closedNote"
+    :note-id="noteId"
     :up-label="t('field.repeater.move_up', named)"
     :down-label="t('field.repeater.move_down', named)"
     @grip-keydown="emit('gripKeydown', $event)"
@@ -129,7 +131,6 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" :total="marked ? total : undefined" @move="(dir) => emit('move', dir)" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
-      <KestrelUiNoteLine v-if="closedNote" :id="noteId" tone="warning" size="sm" class="ui-repeater__marker--note"><span class="ui-repeater__note">{{ closedNote }}</span></KestrelUiNoteLine>
       <div v-show="open" :id="bodyId" class="ui-repeater__body">
         <slot />
       </div>
@@ -160,10 +161,6 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       &__row--marked > .ui-sort-row__head > :is([data-sort='up'], [data-sort='down']) {
         display: none;
       }
-    }
-
-    &__marker--note {
-      padding: 0 var(--k-space-8) var(--k-space-6);
     }
 
     &__body {

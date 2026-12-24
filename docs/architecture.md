@@ -1429,7 +1429,7 @@ Kit inventory:
 - `Popover.vue` — anchored popover with a trigger slot; `label` names its dialog.
 - `Progress.vue` — progress bar, determinate or indeterminate, `size` `sm|md` and `tone` `default|success|danger`.
 - `NoteLine.vue` — a line with the icon of its `tone` before the words; the icon carries the tone, the words keep
-  the text colour. `icon` replaces the tone's own icon. It is for warnings and hints; the failure of an action is
+  the text colour unless `toned` gives them the colour of the tone, as a message at a field has it. `icon` replaces the tone's own icon. It is for warnings and hints; the failure of an action is
   `Alert.vue` with `variant="error"`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
   a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
@@ -1480,7 +1480,8 @@ Kit inventory:
 - `SortList.vue` — a list of entries the user orders and removes: `items` (`key`, `label`), `label` names the list,
   events `move`, `remove` and `empty`; slots `lead`, `label`, `meta` and `actions`. It announces each step, keeps the
   focus on a control that deletes nothing and ends a move when the entries change under it. Keyboard moves are
-  `useKeyboardLift()`, pointer moves `useBlockPointerDrag()`.
+  `useKeyboardLift()`, pointer moves `useBlockPointerDrag()`. `warnings` names the entries with a warning icon, `notes`
+  gives an entry a line of its own under the row instead (`note` of `SortRow.vue`).
 - `SortRow.vue` — one entry of a sortable list: grip, label, arrows and remove button; an arrow at the end of the list
   stays focusable as `aria-disabled` and emits `end`. `as` renders it as an `li` or a `div`, `upLabel`, `downLabel`
   and `removeIcon` rename its controls, the `heading` slot replaces the label, `trailing` follows the arrows (in a

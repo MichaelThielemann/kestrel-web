@@ -1832,7 +1832,6 @@ export const en = {
   'field.media.pickCapped_other': 'Only room for {count} more files (limit {max}). Your selection was shortened.',
   'field.media.pickFull': 'There was no room for more files (limit {max}). Your selection was not added.',
   'field.media.uploadKept': 'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
-  'field.media.altMissing': 'No alt text in the media library',
   'field.media.oneFile': 'This field takes one file. Choose or drop a single file.',
 
   'combobox.moved': 'Moved {label} to position {pos} of {total}',

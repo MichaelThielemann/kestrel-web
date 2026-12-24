@@ -8,11 +8,12 @@ withDefaults(defineProps<{
   icon?: IconName
   as?: 'p' | 'span'
   size?: 'sm' | 'md'
-}>(), { icon: undefined, as: 'p', size: 'md' })
+  toned?: boolean
+}>(), { icon: undefined, as: 'p', size: 'md', toned: false })
 </script>
 
 <template>
-  <component :is="as" class="ui-note-line" :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm' }]" :data-tone="tone">
+  <component :is="as" class="ui-note-line" :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm', 'ui-note-line--toned': toned }]" :data-tone="tone">
     <UiIcon :name="icon ?? noticeIcon[tone]" :size="size === 'sm' ? 14 : 16" class="ui-note-line__icon" />
     <span class="ui-note-line__text"><slot /></span>
   </component>
@@ -54,6 +55,10 @@ withDefaults(defineProps<{
   &.ui-note-line--error .ui-note-line__icon {
     color: var(--k-danger-text);
   }
+
+  &--toned.ui-note-line--success { color: var(--k-success-text); }
+  &--toned.ui-note-line--warning { color: var(--k-warning-text); }
+  &--toned.ui-note-line--error { color: var(--k-danger-text); }
 
   .ui-note-line__text {
     min-inline-size: 0;
