@@ -5,7 +5,7 @@ import { interpolate } from '#kestrel-admin/composables/useT'
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import { rowNotesKey } from '../../utils/row-notes'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { RowErrorMap } from '../../utils/row-errors'
 import Repeater from './Repeater.vue'
 import ActionMenu from '../ui/ActionMenu.vue'
@@ -45,7 +45,7 @@ describe('Repeater row marks', () => {
     const wrapper = await mountRepeater({ 1: { fields: { to: required } } })
     const toggleTips = wrapper.findAllComponents(Tooltip).filter((tip) => /\/(a|c)\b/.test(tip.text()) && tip.find('.ui-repeater__toggle').exists())
 
-    expect(toggleTips.map((tip) => tip.props('align'))).toEqual(['center', 'end'])
+    expect(toggleTips.map((tip) => boundaryCast<string>(tip.props('align'), 'host'))).toEqual(['center', 'end'])
   })
 
   it('keeps the plain mark for another problem of a row', async () => {
@@ -72,9 +72,10 @@ describe('Repeater row marks', () => {
     const wrapper = await mountRepeater({})
     const menu = wrapper.findAllComponents(ActionMenu).find((found) => /\/a\b/.test(String(found.props('label'))))!
 
-    menu.vm.$emit('select', 'down')
-    menu.vm.$emit('close-auto-focus', new Event('focus', { cancelable: true }))
-    await wrapper.vm.$nextTick()
+    const events = boundaryCast<{ $emit: (name: string, value: unknown) => void }>(menu.vm, 'host')
+    events.$emit('select', 'down')
+    events.$emit('close-auto-focus', new Event('focus', { cancelable: true }))
+    await nextTick()
 
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([rows[1], rows[0]])
   })
