@@ -1,5 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { CONTENT_INSTANCE_STATE } from "@michaelthielemann/kestrel-content-default";
+import { DELIVERY_INSTANCE_STATE } from "@michaelthielemann/kestrel-delivery-static";
+import { IMAGES_INSTANCE_STATE } from "@michaelthielemann/kestrel-images-default";
+import { LINKS_INSTANCE_STATE } from "@michaelthielemann/kestrel-links-default";
+import { REFERENCES_INSTANCE_STATE } from "@michaelthielemann/kestrel-references-default";
+import { SITE_INSTANCE_STATE } from "@michaelthielemann/kestrel-site-default";
+import { stringValue } from "@michaelthielemann/kestrel-upgrade/codemods";
 import type { OpsEnv, OpsFacts, OpsModuleEntry } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { envBlobstore, kestrelDataDir } from "../config";
 import { DEVELOPMENT_ADMIN_PASSWORD_HASH, DEVELOPMENT_MFA_KEY } from "../config/development";
@@ -43,6 +50,20 @@ function declaredFeatures(root: string): DeclaredFeatures {
   return declared;
 }
 
+const SHIPPED_INSTANCE_STATE: readonly string[] = [CONTENT_INSTANCE_STATE, DELIVERY_INSTANCE_STATE, IMAGES_INSTANCE_STATE, LINKS_INSTANCE_STATE, REFERENCES_INSTANCE_STATE, SITE_INSTANCE_STATE].flatMap((tables) => Object.keys(tables));
+
+function namedInstanceState(root: string): string[] {
+  return FEATURE_FILES.flatMap((file) => {
+    const path = join(root, file);
+    if (!existsSync(path)) return [];
+    const source = readFileSync(path, "utf8");
+    if (!/\bconst instanceStateTables\b/.test(source)) return [];
+    const names = namedExportArray(source, "instanceStateTables")?.elements.map((element) => stringValue(element));
+    if (names === undefined || !names.every((name) => name !== undefined)) throw new Error(`${file}: instanceStateTables must be an array of string literals`);
+    return names;
+  });
+}
+
 function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined {
   const choice = env.KESTREL_BLOBSTORE;
   if (choice === undefined || !BLOBSTORE_CHOICES.has(choice)) return undefined;
@@ -62,7 +83,9 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
  * no array literal); the blob store and database file a deployed environment's variables select, read from the given
  * map and resolved against `root`; the variables that hold secrets; and among them the keys that seal second factors
  * (`KESTREL_MFA_KEY`) and known devices (`KESTREL_DEVICE_KEY`, which falls back to the second-factor key), which a
- * restore compares with the backup's. The answer holds no value of this process's environment.
+ * restore compares with the backup's; and the tables that hold only instance state: those of every shipped
+ * module and those `kestrel.config.ts` or `shared/model.ts` name in `export const instanceStateTables`, an array of
+ * string literals. The answer holds no value of this process's environment.
  */
 export function layerOpsFacts(root: string): OpsFacts {
   const declared = declaredFeatures(root);
@@ -85,5 +108,6 @@ export function layerOpsFacts(root: string): OpsFacts {
     databaseFile: (env) => presetDatabaseFile(dataDir(env, root), env, root),
     secretEnvNames: SECRET_ENV_NAMES,
     storedDataSecretEnvNames: STORED_DATA_SECRET_ENV_NAMES,
+    instanceStateTables: [...new Set([...SHIPPED_INSTANCE_STATE, ...namedInstanceState(root)])],
   };
 }

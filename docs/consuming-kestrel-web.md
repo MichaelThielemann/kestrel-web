@@ -729,6 +729,12 @@ paths resolved against the project root. `kestrel update` reads from the hook th
 the release, the names of the secret variables and the release's content migrations; `kestrel status`, `backup` and
 `restore` take an environment's storage, prefixes and target from `kestrel.environments.json`. The hook also
 answers a readiness route, an export check and the migration switches; `kestrel update` reads none of them.
+`instanceStateTables` names the tables that hold only instance state, which the automatic rollback of an update
+discards without a question: those of every module the layer ships, whether the module list comes from
+`presetModuleConfig()` or is written by hand, and those the project names in `export const instanceStateTables`
+of `kestrel.config.ts` or `shared/model.ts`, an array of string literals. Name there the tables of a module of your
+own whose rows the app writes again after a start on an earlier state. `kestrel update prepare` refuses a name that
+holds stored content, such as the media library or a collection.
 The release's content migrations are the ids of the migration files, `migrations/*.ts` or the directory
 `kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` in `shared/model.ts` or `kestrel.config.ts`
 include `migrations` or cannot be read statically: a value that is no array literal, or an element that is neither

@@ -605,6 +605,9 @@
 
 - `kestrel upgrade data` lists live entries with an empty required field as `data/required-gaps`, and the preset warns
   with `preset/required-not-judged` about a hand-written schema that names `required` without `x-kestrel-filled`.
+- An update of a layer project goes back on its own without further setup: the layer's `ops` hook names the tables
+  of its modules that hold only instance state in `instanceStateTables`, and `export const instanceStateTables` in
+  `kestrel.config.ts` or `shared/model.ts` adds tables of the project's own.
 - The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
   in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
   administrator.

@@ -377,3 +377,32 @@ describe("a local start of a copy", () => {
     expect(fileOf("@michaelthielemann/kestrel-blobstore-filesystem")).toBe("/work/run/local-blobs");
   });
 });
+
+describe("the tables that hold only instance state", () => {
+  const shipped = async (): Promise<string[]> => {
+    const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../package.json"), "utf8")) as { dependencies: Record<string, string>; peerDependencies: Record<string, string> };
+    const names = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }).filter((name) => name.startsWith("@michaelthielemann/kestrel-"));
+    const loaded = await Promise.all(names.map((name) => import(/* @vite-ignore */ name).then((module: Record<string, unknown>) => module, () => ({}))));
+    return loaded.flatMap((module) => Object.entries(module).filter(([name]) => name.endsWith("_INSTANCE_STATE")).flatMap(([, tables]) => Object.keys(tables as object)));
+  };
+
+  it("are those of every shipped module that exports a list", async () => {
+    const expected = await shipped();
+
+    expect(expected).toContain("delivery_publish_status");
+    expect([...(facts().instanceStateTables ?? [])].sort()).toEqual(expected.sort());
+  });
+
+  it("include those the project names, beside the shipped ones", () => {
+    const root = project({ "kestrel.config.ts": 'export const instanceStateTables = ["shop_cache", "content_model"];\n', "shared/model.ts": 'export const instanceStateTables = ["shop_index"] as const;\n' });
+
+    const tables = layerOpsFacts(root).instanceStateTables ?? [];
+
+    expect(tables).toEqual(expect.arrayContaining(["shop_cache", "shop_index", "delivery_publish_status"]));
+    expect(new Set(tables).size).toBe(tables.length);
+  });
+
+  it.each(['export const instanceStateTables = names();\n', 'export const instanceStateTables = [prefix + "cache"];\n'])("stops on a list it cannot read: %s", (source) => {
+    expect(() => layerOpsFacts(project({ "kestrel.config.ts": source }))).toThrow("kestrel.config.ts: instanceStateTables must be an array of string literals");
+  });
+});
