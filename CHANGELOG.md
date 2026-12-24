@@ -96,6 +96,8 @@
   stores shared with the deployed app alone: the database is neither restored from the replica nor replicated into it,
   no backup is read or written, and the replication page shows the note `local-start`. A local start that replicates or
   backs up and finds no database file stops with `local-start-without-database`. Upgrade rule: none.
+- The replication page words the note `superseded-generation` of Kestrel 7, with the other generation, how long it is
+  kept and how to restore it, and says what the note `other-writer` means for the stored data. Upgrade rule: none.
 - A collection cannot be named `content_model` since Kestrel 7: `content-default` stores the declared content model in
   the persistence collection of that name and fails the start for a type that takes it. Rename the collection, and move
   its stored documents to the new one, before the update. Upgrade rule: none, by hand.

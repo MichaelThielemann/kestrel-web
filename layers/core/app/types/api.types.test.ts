@@ -84,6 +84,7 @@ interface ExpectedReplicationStatus {
     | { code: 'restore-applied'; file: string; previousFile: string; replacedDatabase: true; text: string }
     | { code: 'restore-applied'; file: string; replacedDatabase: false; text: string }
     | { code: 'restore-superseded'; setAsideFile: string; text: string }
+    | { code: 'superseded-generation'; generation: string; keptUntil: number | null; sealedAt: number | null; supersededGeneration: string; text: string }
     | { code: 'restore-rejected'; preparedBy: 'replication' | 'backup'; setAsideFile: string; text: string }
     | { code: 'replica-unused'; dataAt: number | null; generation: string; keptUntil: number; replicaChecked: true; text: string }
     | { code: 'replica-unused'; dataAt: number | null; replicaChecked: false; text: string }

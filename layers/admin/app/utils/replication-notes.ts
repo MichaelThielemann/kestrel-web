@@ -20,6 +20,8 @@ export interface ReplicationNoteView {
   summaryKey: string
   /** What the server text of an unused replica states beyond its code. */
   replica?: UnusedReplica
+  /** The other generation of a note about a superseded one; `keptUntil` in ms since the epoch, null once the replica no longer holds it. */
+  superseded?: { generation: string; keptUntil: number | null }
   /** The database a restore of the backup replaced, where its note names the file it is kept as. */
   previous?: string
   /** The catalog key of a fix that follows from the facts of the note rather than from its code. */
@@ -46,6 +48,7 @@ export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code
   'lock-check-failed': 'warning',
   'lock-lost': 'error',
   'local-start': 'warning',
+  'superseded-generation': 'warning',
 }
 
 function isNoteCode(code: string): code is ReplicationStatusNote['code'] {
@@ -90,6 +93,7 @@ const WRITE_BACK_SUMMARIES: Readonly<Partial<Record<string, string>>> = {
 export interface ReplicationNoteFacts {
   reason?: string
   failing?: boolean
+  superseded?: ReplicationNoteView['superseded']
 }
 
 function writeBackSummary({ reason = '', failing }: ReplicationNoteFacts): string {
@@ -111,6 +115,7 @@ export function replicationNoteView(code: string | null, text: string, facts: Re
     const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[reason] ?? unknownCause
     return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), tone, text }
   }
+  if (code === 'superseded-generation') return { code, summaryKey: `replication.notes.${code}`, superseded: facts.superseded, tone, text }
   if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
   if (code !== 'replica-unused') return { code, summaryKey: `replication.notes.${code}`, tone, text }
   const replica = readUnusedReplica(text)
@@ -137,6 +142,7 @@ export function replicationNotes(status: ReplicationStatusWithNote | null | unde
 }
 
 function noteFacts(note: ReplicationStatusNote): ReplicationNoteFacts {
+  if (note.code === 'superseded-generation' && 'supersededGeneration' in note) return { superseded: { generation: note.supersededGeneration, keptUntil: note.keptUntil } }
   if (note.code !== 'write-back-failed') return {}
   return { ...('reason' in note ? { reason: note.reason } : {}), ...('failing' in note ? { failing: note.failing } : {}) }
 }

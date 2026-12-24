@@ -14640,6 +14640,14 @@ export interface operations {
                             text: string;
                         } | {
                             /** @enum {string} */
+                            code: "superseded-generation";
+                            generation: string;
+                            keptUntil: number | null;
+                            sealedAt: number | null;
+                            supersededGeneration: string;
+                            text: string;
+                        } | {
+                            /** @enum {string} */
                             code: "replica-unused";
                             dataAt: number | null;
                             generation: string;

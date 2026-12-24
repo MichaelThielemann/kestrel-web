@@ -38,6 +38,7 @@ describe('replication notes', () => {
       'lock-lost': 'error',
       'write-back-failed': 'error',
       'local-start': 'warning',
+      'superseded-generation': 'warning',
     })
   })
 
@@ -107,6 +108,34 @@ describe('replication notes', () => {
     })
   })
 
+  describe('a restore from a generation that had been written over the one of an ended server', () => {
+    const keptUntil = Date.UTC(2026, 2, 7, 0, 0, 0, 512)
+    const body = (kept: number | null) => {
+      const [view] = replicationNotes(boundaryCast<Parameters<typeof replicationNotes>[0]>({ notes: [{ code: 'superseded-generation', text: 'x', generation: '20261224T000000Z-b', supersededGeneration: '20261223T000000Z-a', sealedAt: null, keptUntil: kept }] }, 'host'))
+      return replicationNoteBody((key) => key, view!, (ms) => new Date(ms).toISOString())
+    }
+
+    it('names the other generation and how long it is kept, and restores it on either kind of disk', () => {
+      const b = body(keptUntil)
+      expect([b.lead, b.effects, b.fix]).toEqual(['replication.notes.superseded-generation', ['replication.effect.superseded-generation'], undefined])
+      expect(b.facts).toEqual([
+        { label: 'replication.supersededGeneration.label', value: '20261223T000000Z-a', copy: true },
+        { label: 'replication.note.keptUntil', value: '2026-03-07T00:00:00.000Z', copy: false },
+      ])
+      expect([b.consequences, b.untilRestart, b.brief]).toEqual([['replication.supersededGeneration.loses'], 'replication.note.untilRestart', true])
+      expect((b.procedure?.lists ?? []).map((list) => [list.heading, list.steps.map((step) => step.command ?? step.text)])).toEqual([
+        ['replication.note.sameDisk', ['replication.note.noteSteps', 'replication.supersededGeneration.same1', 'replication.note.restart']],
+        ['replication.note.ephemeralDisk', ['replication.note.noteSteps', 'kestrel restore --generation 20261223T000000Z-a']],
+      ])
+    })
+
+    it('offers no restore once the replica no longer holds that generation', () => {
+      const b = body(null)
+      expect(b.effects).toEqual(['replication.supersededGeneration.gone'])
+      expect([b.facts, b.consequences, b.procedure, b.fix]).toEqual([[], [], undefined, undefined])
+    })
+  })
+
   describe('a restore the backup prepared, read from the note kestrel builds', () => {
     const file = '/srv/my data/kestrel.db'
     const kept = `${file}.previous-20261223T104816.123Z`
@@ -145,7 +174,7 @@ describe('replication notes', () => {
     const withPart = (part: 'effect' | 'fix') => codes.filter((code) => new Map(Object.entries(NOTE_PARTS)).get(code)?.[part] === true)
 
     it('keeps what a note says about stored content in the message, on every page', () => {
-      expect(withPart('effect')).toEqual(['restore-prepared', 'restore-rejected', 'wal-lost', 'earlier-loss', 'sync-behind', 'local-start'])
+      expect(withPart('effect')).toEqual(['restore-prepared', 'restore-rejected', 'wal-lost', 'earlier-loss', 'sync-behind', 'other-writer', 'local-start', 'superseded-generation'])
       for (const catalog of [en, de]) {
         for (const code of withPart('effect')) {
           const text = new Map(Object.entries(catalog)).get(`replication.effect.${code}`)
@@ -163,7 +192,7 @@ describe('replication notes', () => {
     })
 
     it('words no message and no fix as a request', () => {
-      const requests = Object.entries(de).filter(([key, text]) => /^replication\.(notes|effect|fix|replicaUnused|restoreApplied|restoreSuperseded|note)\.|^images\.(failure|fix)/.test(key) && /\b\p{Lu}\p{L}+en Sie\b|[Bb]itte|Platte|hinweis weg/u.test(text))
+      const requests = Object.entries(de).filter(([key, text]) => /^replication\.(notes|effect|fix|replicaUnused|restoreApplied|restoreSuperseded|supersededGeneration|note)\.|^images\.(failure|fix)/.test(key) && /\b\p{Lu}\p{L}+en Sie\b|[Bb]itte|Platte|hinweis weg/u.test(text))
       expect(requests).toEqual([])
     })
 
@@ -187,7 +216,7 @@ describe('replication notes', () => {
     })
 
     it('leaves a short place without the rest and the fix only for the notes listed for it', () => {
-      const cut = codes.filter((code) => !['replica-unused', 'restore-applied', 'restore-superseded'].includes(code) && body(code, en).brief)
+      const cut = codes.filter((code) => !['replica-unused', 'restore-applied', 'restore-superseded', 'superseded-generation'].includes(code) && body(code, en).brief)
       expect(cut).toEqual(['restore-rejected', 'files-check-failed', 'lock-check-failed'])
       expect(body('empty-start', en).brief).toBe(false)
       expect(['lock-lost', 'earlier-loss', 'sync-behind', 'wal-lost'].filter((code) => body(code, en).brief)).toEqual([])

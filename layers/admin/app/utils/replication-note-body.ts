@@ -65,12 +65,13 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'files-check-failed': { fix: true, cut: true },
   'empty-start': { fix: true },
   'sync-behind': { effect: true },
-  'other-writer': { fix: true },
+  'other-writer': { effect: true, fix: true },
   'database-size': {},
   'lock-check-failed': { fix: true, cut: true },
   'lock-lost': { fix: true },
   'write-back-failed': {},
   'local-start': { effect: true, fix: true },
+  'superseded-generation': { effect: true, cut: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
@@ -123,6 +124,24 @@ function restoreApplied(t: Translate, view: ReplicationNoteView, lead: string): 
   return body
 }
 
+function supersededGeneration(t: Translate, view: ReplicationNoteView, lead: string, more: string[], formatMoment: (ms: number) => string): ReplicationNoteBody {
+  const other = view.superseded
+  const gone = other?.keptUntil === null
+  const body: ReplicationNoteBody = { ...bare(lead), more, effects: [t(gone ? 'replication.supersededGeneration.gone' : `replication.effect.${view.code}`)] }
+  if (other === undefined || other.keptUntil === null) return body
+  body.facts = [
+    { label: t('replication.supersededGeneration.label'), value: other.generation, copy: true },
+    { label: t('replication.note.keptUntil'), value: formatMoment(wholeSecond(other.keptUntil)), copy: false },
+  ]
+  body.consequences = [t('replication.supersededGeneration.loses')]
+  body.untilRestart = t('replication.note.untilRestart')
+  body.procedure = procedure(t, t('replication.supersededGeneration.title'), [
+    { heading: t('replication.note.sameDisk'), steps: steps(t('replication.note.noteSteps'), t('replication.supersededGeneration.same1'), t('replication.note.restart')) },
+    { heading: t('replication.note.ephemeralDisk'), steps: [...steps(t('replication.note.noteSteps')), { text: t('replication.replicaUnused.ephemeral2'), command: `kestrel restore --generation ${other.generation}` }] },
+  ])
+  return body
+}
+
 function restoreSuperseded(t: Translate, lead: string): ReplicationNoteBody {
   return {
     ...bare(lead),
@@ -141,6 +160,7 @@ export function replicationNoteBody(t: Translate, view: ReplicationNoteView, for
   if (view.code === 'replica-unused') return unusedReplica(t, view, [lead, ...rest].join(' '), formatMoment)
   if (view.code === 'restore-applied') return restoreApplied(t, view, lead)
   if (view.code === 'restore-superseded') return restoreSuperseded(t, lead)
+  if (view.code === 'superseded-generation') return supersededGeneration(t, view, lead, rest.length ? [rest.join(' ')] : [], formatMoment)
   const parts = partsOf(view.code)
   const own = view.fixKey === undefined ? undefined : t(view.fixKey)
   const fix = parts === undefined ? t('replication.fix.support') : parts.fix ? t(`replication.fix.${view.code}`) : own
