@@ -150,6 +150,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
+            <KestrelPresenceMark v-if="presence.enabled(collection)" class="list-table__presence" :class="{ 'presence-mark--wide': secondaryColumns.length }" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="sub in secondaryColumns" :key="sub.key">
                 <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card">
@@ -158,6 +159,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
                 </span>
                 <span v-else :class="`list-table__sub-${sub.key}`">{{ cellText(sub, row) }}</span>
               </template>
+              <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             </span>
             <span v-if="schedules?.[String(row.id)]" class="list-table__scheduled" :data-missed="schedules[String(row.id)]?.missed || undefined">
               <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
@@ -172,7 +174,6 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
-            <KestrelPresenceMark v-if="presence.enabled(collection)" :names="presence.of(collection, String(row.id))" />
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
               <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="working(row)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
@@ -242,21 +243,12 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
       line-height: var(--k-leading-sm);
     }
 
-    .list-table__sub > span {
-      overflow-wrap: break-word;
+    .list-table__sub > .presence-mark {
+      margin-inline-start: calc(-1 * var(--k-space-8));
     }
-  }
 
-  @media (max-width: 23.7rem) {
-    .list-table .ui-table__actions:has(> .presence-mark) {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      inline-size: calc(2 * var(--k-h-control-sm) + var(--k-space-4));
-
-      > .presence-mark {
-        order: 1;
-      }
+    .list-table__sub > span:not(.presence-mark) {
+      overflow-wrap: break-word;
     }
   }
 

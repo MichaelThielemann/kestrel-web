@@ -3264,8 +3264,11 @@ export const de: Record<CatalogKey, string> = {
   'field.mounts.limit_other': 'Ein Speichern darf höchstens {limit} Adressen verschieben.',
   'presence.alsoEditing': 'Wird gerade auch von {names} bearbeitet',
   'presence.editing': 'Wird gerade von {names} bearbeitet',
-  'presence.inLists.on': 'Anzeige in Listen und Übersicht, wer gerade bearbeitet: ein',
-  'presence.inLists.off': 'Anzeige in Listen und Übersicht, wer gerade bearbeitet: aus',
+  'presence.editingRow': '{title}: wird gerade von {names} bearbeitet',
+  'presence.lists.term': 'Wer gerade bearbeitet, in Listen und Übersicht',
+  'presence.lists.shown': 'wird angezeigt',
+  'presence.lists.hidden': 'wird nicht angezeigt',
+  'presence.lists.configured': 'Einstellbar in der Konfiguration der Website.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',

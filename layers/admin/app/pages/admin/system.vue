@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { humanizeFieldName } from '../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { switchSystemTab } from '#kestrel-admin/actions/editor'
@@ -25,6 +27,8 @@ const { t, lang } = useT()
 const isPhone = useIsPhone()
 const deps = useActionDeps()
 const capabilities = useCapabilities()
+const { schema } = useSchema()
+const { has } = useFeatures()
 const { tabIds: TAB_IDS, visibleTabs, hasAccess, systemCollections, canEventsQueue } = useSystemTabs()
 const localeParam = computed(() => (typeof route.query.locale === 'string' ? route.query.locale.trim() || undefined : undefined))
 
@@ -85,7 +89,8 @@ const singletonPresent = computed<string[]>(() => {
 })
 
 const reservedSingletons = computed(() => systemCollections.value.filter((entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set')))
-const presenceInLists = computed(() => (capabilities.hasVerb('settings', 'presence') ? (capabilities.hasVerb('settings', 'peekPresence') ? 'on' : 'off') : null))
+const presenceInLists = computed(() => (has('presence') ? (schema.value?.presenceInLists ? 'shown' : 'hidden') : null))
+const managesSettings = computed(() => capabilities.hasVerb('settings', 'set'))
 const reservedPresence = computed(() => reservedSingletons.value.some((entry) => capabilities.hasVerb(entry.name, 'presence')))
 
 const createPanel = shallowRef<CreatePanel | null>(null)
@@ -151,7 +156,10 @@ async function setTab(value: unknown) {
 
     <div v-if="hasAccess" class="system__tabs">
       <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
-        <p v-if="tab === 'settings' && presenceInLists" class="system__presence-lists">{{ t(`presence.inLists.${presenceInLists}`) }}</p>
+        <KestrelUiFactList v-if="tab === 'settings' && presenceInLists" class="system__presence-lists" labels="secondary">
+          <dt>{{ t('presence.lists.term') }}</dt>
+          <dd>{{ t(`presence.lists.${presenceInLists}`) }}<span v-if="managesSettings" class="system__presence-hint">{{ t('presence.lists.configured') }}</span></dd>
+        </KestrelUiFactList>
         <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
@@ -196,10 +204,13 @@ async function setTab(value: unknown) {
     }
 
     &__presence-lists {
-      margin: 0 0 var(--k-space-12);
-      color: var(--k-text-muted);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
+      margin-block-end: var(--k-space-12);
+    }
+
+    &__presence-hint {
+      display: block;
+      color: var(--k-text-secondary);
+      font-weight: var(--k-weight-regular);
     }
 
     &__tablist {

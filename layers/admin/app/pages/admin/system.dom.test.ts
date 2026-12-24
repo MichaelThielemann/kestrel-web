@@ -10,12 +10,13 @@ import SingletonEditor from '../../components/SingletonEditor.vue'
 const { rawSchemaState } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
   const collections: AdminSchema['collections'] = []
-  return { rawSchemaState: { capabilities, collections } }
+  const features: AdminSchema['features'] = []
+  return { rawSchemaState: { capabilities, collections, features, presenceInLists: false } }
 })
 const schemaState = reactive(rawSchemaState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: schemaState.collections, features: [], capabilities: schemaState.capabilities })),
+  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: schemaState.collections, features: schemaState.features, presenceInLists: schemaState.presenceInLists, capabilities: schemaState.capabilities })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -262,6 +263,8 @@ describe('who else has a single collection open', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     schemaState.collections = []
+    schemaState.features = []
+    schemaState.presenceInLists = false
   })
 
   const WritableEditor = defineComponent({
@@ -318,14 +321,29 @@ describe('who else has a single collection open', () => {
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
   })
 
-  it('says on the settings tab whether lists and the overview show who is editing', async () => {
-    for (const [peek, sentence] of [[false, en['presence.inLists.off']], [true, en['presence.inLists.on']]] as const) {
-      singleWithPresence('settings', 'system')
-      if (peek) schemaState.collections = schemaState.collections.map((entry) => ({ ...entry, capabilities: { ...entry.capabilities, peekPresence: { method: 'GET', path: '/admin/presence/settings' } } }))
-      const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'settings' } }, global: { stubs: { KestrelCollectionEditor: WritableEditor } } })
-      await vi.waitFor(() => expect(wrapper.find('.system__presence-lists').text()).toBe(sentence))
+  async function settingsTab(inLists: boolean, mayManage: boolean) {
+    singleWithPresence('settings', 'system')
+    schemaState.features = ['presence']
+    schemaState.presenceInLists = inLists
+    if (mayManage) schemaState.collections = schemaState.collections.map((entry) => ({ ...entry, capabilities: { ...entry.capabilities, set: { method: 'PUT', path: '/settings' } } }))
+    const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'settings' } }, global: { stubs: { KestrelCollectionEditor: WritableEditor } } })
+    await vi.waitFor(() => expect(wrapper.find('.system__presence-lists').exists()).toBe(true))
+    return wrapper
+  }
+
+  it('says on the settings tab whether lists and the overview show who is editing, also to an account that may only read', async () => {
+    for (const [inLists, value] of [[false, en['presence.lists.hidden']], [true, en['presence.lists.shown']]] as const) {
+      const wrapper = await settingsTab(inLists, false)
+      expect(wrapper.get('.system__presence-lists dt').text()).toBe(en['presence.lists.term'])
+      expect(wrapper.get('.system__presence-lists dd').text()).toBe(value)
       wrapper.unmount()
       unregisterAll.splice(0).forEach((unregister) => unregister())
     }
+  })
+
+  it('tells an account that manages the system where it is set', async () => {
+    const wrapper = await settingsTab(true, true)
+    expect(wrapper.get('.system__presence-lists dd').text()).toContain(en['presence.lists.configured'])
+    wrapper.unmount()
   })
 })

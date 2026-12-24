@@ -3262,8 +3262,11 @@ export const en = {
   'field.mounts.limit_other': 'One save may move at most {limit} addresses.',
   'presence.alsoEditing': 'Also being edited by {names}',
   'presence.editing': 'Being edited by {names}',
-  'presence.inLists.on': 'Who is editing shows in lists and in the overview: on',
-  'presence.inLists.off': 'Who is editing shows in lists and in the overview: off',
+  'presence.editingRow': '{title}: being edited by {names}',
+  'presence.lists.term': 'Who is editing, in lists and the overview',
+  'presence.lists.shown': 'is shown',
+  'presence.lists.hidden': 'is not shown',
+  'presence.lists.configured': 'Set in the configuration of the website.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',

@@ -33,9 +33,13 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
         {{ error }}
       </span>
     </component>
-    <span v-if="$slots.mark" class="ui-stat__mark">
-      <slot name="mark" />
-    </span>
+    <div v-if="$slots.beside" class="ui-stat__over">
+      <span class="ui-stat__label ui-stat__ghost" :class="{ 'ui-stat__ghost--link': to }" :data-text="label" />
+      <span class="ui-stat__line">
+        <span class="ui-stat__value ui-stat__value--plain ui-stat__ghost" :data-text="value" />
+        <span class="ui-stat__beside"><slot name="beside" /></span>
+      </span>
+    </div>
   </li>
 </template>
 
@@ -134,11 +138,34 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       }
     }
 
-    &__mark {
+    &__over {
       position: absolute;
-      inset-block-end: var(--k-space-8);
-      inset-inline-end: var(--k-space-4);
+      inset: 0;
       display: flex;
+      flex-direction: column;
+      padding: var(--k-space-8) var(--k-space-12);
+      pointer-events: none;
+    }
+
+    &__ghost {
+      visibility: hidden;
+
+      &::before {
+        content: attr(data-text);
+      }
+
+      &--link {
+        padding-inline-end: var(--k-space-20);
+      }
+    }
+
+    &__line {
+      display: flex;
+      align-items: center;
+    }
+
+    &__beside {
+      pointer-events: auto;
     }
 
     &__go {

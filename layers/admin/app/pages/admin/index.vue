@@ -148,8 +148,8 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
           :error="countShort(c.countError)"
           :loading="loading && c.mode === 'multi'"
         >
-          <template v-if="c.mode === 'single' && presence.enabled(c.name)" #mark>
-            <KestrelPresenceMark :names="presence.of(c.name)" />
+          <template v-if="c.mode === 'single' && presence.enabled(c.name)" #beside>
+            <KestrelPresenceMark :names="presence.of(c.name)" :label="resolveLocalized(c.labelSrc, lang) ?? humanizeFieldName(c.name)" />
           </template>
         </KestrelUiStat>
         <KestrelUiStat v-if="capabilities.has('listMedia')" to="/admin/media" :label="t('media.title')" :value="mediaCount" :error="countShort(mediaCountError)" :loading="loading" />

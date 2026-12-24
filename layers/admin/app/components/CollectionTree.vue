@@ -41,6 +41,7 @@ const canCreate = computed(() => deps.capabilities.hasVerb(props.collection, 'cr
 const canDelete = computed(() => deps.capabilities.hasVerb(props.collection, 'delete'))
 const working = (id: string) => props.duplicatingId === id || props.checkingId === id
 const isPhone = useIsPhone()
+const presence = usePresenceMarks(() => [{ collection: props.collection, ids: rows.value.map((row) => row.node.id) }])
 
 function overflowItems(row: PageTreeRow): MenuItem[] {
   return [
@@ -92,7 +93,6 @@ const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}$
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
 const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
-const presence = usePresenceMarks(() => [{ collection: props.collection, ids: nodeIds.value }])
 const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
@@ -198,6 +198,7 @@ defineExpose({
                 <KestrelUiBadge variant="warning" class="collection-tree__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
                 <template #content>{{ t('list.translationStaleHint') }}</template>
               </KestrelUiTooltip>
+              <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--wide" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <template v-else>{{ t('tree.noPath') }}</template>
@@ -206,6 +207,7 @@ defineExpose({
                   <template #content>{{ t('tree.statusUnknown') }}</template>
                 </KestrelUiTooltip>
                 <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+                <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
               </span>
             </span>
           </td>
@@ -221,7 +223,6 @@ defineExpose({
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
           <td class="collection-tree__actions">
-            <KestrelPresenceMark v-if="presence.enabled(collection)" :names="presence.of(collection, row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" />
             <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
             <KestrelUiActionMenu
               v-if="isPhone && overflowItems(row).length > 0"

@@ -1,5 +1,10 @@
 import type { Translate } from '../actions/types'
 
+/** The accessible name of the mark on a row: the entry and who has it open, `''` without anyone. */
+export function editingRowText(t: Translate, lang: string, title: string, names: readonly string[]): string {
+  return names.length === 0 ? '' : t('presence.editingRow', { title, names: listed(lang, names) })
+}
+
 function listed(lang: string, names: readonly string[]): string {
   return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(names)
 }
