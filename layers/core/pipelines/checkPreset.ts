@@ -1414,6 +1414,15 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     });
   }
 
+  const contentEntry = options.modules.find((entry) => entry.use === CONTENT_DEFAULT_MODULE);
+  const contentConfig: unknown = contentEntry === undefined ? undefined : effectiveModuleConfig(contentEntry);
+  if (typeof contentConfig === "object" && contentConfig !== null && !("rejectNullRequired" in contentConfig)) {
+    sink.warn({
+      code: "preset/content-null-required",
+      message: `preset: the "${CONTENT_DEFAULT_MODULE}" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400. Fix: set rejectNullRequired: false in its config`,
+    });
+  }
+
   for (const key of requiredNotJudged(options.modules, collections, options.fieldTypes ?? {})) {
     sink.warn({
       code: "preset/required-not-judged",

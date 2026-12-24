@@ -599,7 +599,7 @@ const modules = [
       ...presetAuthzPipelines(features),
     },
   },
-  { use: "@michaelthielemann/kestrel-content-default", config: { ...contentModel, liveWhen: { pages: { status: "published" }, blog: { status: "published" } } } },
+  { use: "@michaelthielemann/kestrel-content-default", config: { ...contentModel, rejectNullRequired: false, liveWhen: { pages: { status: "published" }, blog: { status: "published" } } } },
   { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "home", liveWhen: { status: "published" }, parentField: "parent" }, blog: { mount: true, liveWhen: { status: "published" } } }, mounts: { type: "settings", field: "mounts" }, prefixPrimary: false, reservedPaths: ["/api", "/admin", "/media"] } },
   { use: "@michaelthielemann/kestrel-references-default", config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, media: { media: true } }, schemas: referenceSchemas({ features, collections: contentTypes, collectionsUi, fieldTypes }), watch: process.env.NODE_ENV !== "production" } },
   { use: "@michaelthielemann/kestrel-links-default", config: { timeoutMs: 10000, concurrency: 4, recheckAfterSeconds: 21600, reportVerb: "manage" } },
@@ -3147,7 +3147,7 @@ language shows live cannot be emptied from a draft, because it would empty that 
 
 An entry restored from the trash is never refused and the answer names its empty places as `_incomplete`. It comes back
 unpublished where its collection has a state that is not live. A restored translation of a collection whose languages
-share one state comes back with that state, so it can be published with its gap.
+share one state comes back with that state, so it can stand live with its gap.
 
 Content that is live today stays live and is never withdrawn. Without working copies, a live page with an empty
 required field can be saved again only once the field is filled, the row removed or the block hidden. Run
@@ -3168,6 +3168,10 @@ nothing (`null`, `""`, `[]`) and is not named there is not checked, and the pres
 ```json
 { "type": "object", "required": ["title"], "x-kestrel-filled": ["title"] }
 ```
+
+The preset sets `rejectNullRequired: false` for `content-default`, so a draft takes `null` in a required field without
+languages. A module list written by hand sets it on that entry too; without the key `content-default` answers 400, and
+the preset warns with `preset/content-null-required`. `rejectNullRequired: true` keeps the refusal without a warning.
 
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`

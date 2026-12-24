@@ -113,3 +113,34 @@ describe("preset/required-not-judged", () => {
     }
   });
 });
+
+describe("preset/required-members through $ref", () => {
+  const warned = (schema: Record<string, unknown>) => check({}, { fieldTypes: schema }).warnings.filter((warning) => warning.code === "preset/required-not-judged");
+
+  it("stays quiet for a referenced member that cannot hold an empty place", () => {
+    expect(warned({ type: "object", required: ["width"], properties: { width: { $ref: "#/$defs/width" } }, $defs: { width: { type: "number" } } })).toEqual([]);
+    expect(warned({ type: "object", required: ["width"], properties: { width: { $ref: "#/definitions/size" } }, definitions: { size: { $ref: "#/definitions/px" }, px: { type: "number" } } })).toEqual([]);
+  });
+
+  it("warns for a referenced member that can be empty, and for a reference it cannot resolve", () => {
+    for (const $ref of ["#/$defs/name", "#/$defs/missing", "other.json#/x", "#/$defs/loop"]) {
+      expect(warned({ type: "object", required: ["name"], properties: { name: { $ref } }, $defs: { name: { type: "string" }, loop: { $ref: "#/$defs/loop" } } })).toHaveLength(1);
+    }
+  });
+});
+
+describe("preset/content-null-required", () => {
+  const without = (config: Record<string, unknown>) => modules().map((entry) => (entry.use === "@michaelthielemann/kestrel-content-default" ? { use: entry.use, config } : entry));
+  const warned = (config: Record<string, unknown>) => check({ modules: without(config) }).warnings.filter((warning) => warning.code === "preset/content-null-required");
+
+  it("warns where a hand-written content-default entry leaves rejectNullRequired out", () => {
+    const [warning] = warned({ types: {} });
+    expect(warning?.message).toBe('preset: the "@michaelthielemann/kestrel-content-default" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400. Fix: set rejectNullRequired: false in its config');
+  });
+
+  it("is silent where the key says either, and for presetModuleConfig()", () => {
+    expect(warned({ rejectNullRequired: true })).toEqual([]);
+    expect(warned({ rejectNullRequired: false })).toEqual([]);
+    expect(check().warnings.filter((warning) => warning.code === "preset/content-null-required")).toEqual([]);
+  });
+});

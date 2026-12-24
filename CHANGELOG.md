@@ -20,7 +20,11 @@
   today stays live. A restore from the trash is never refused and answers `_incomplete`; a restored translation whose
   languages share one state keeps that state, its gap included. Emptying a field without languages that another language
   shows live is refused, from a draft too. A new entry still needs every required field of its collection. The preset
-  sets `rejectNullRequired: false` for `content-default`, so a draft takes `null` in a required field without languages. The generated page-body schema
+  sets `rejectNullRequired: false` for `content-default`, so a draft takes `null` in a required field without languages.
+  A client that expected 400 for that now gets the save, and whoever reads drafts can meet `null` in such a field; to
+  keep the refusal, set `config: { rejectNullRequired: true }` on the `content-default` entry. A module list written by
+  hand sets `rejectNullRequired: false` there itself, which the preset otherwise reports as
+  `preset/content-null-required`. The generated page-body schema
   no longer refuses a missing or `null` required prop, so a draft with one is saved and a block in the preview of a
   draft can get an empty required prop. Upgrade rule: `data/required-gaps`.
 - A pipeline override that writes a document needs `content.complete` before the write; the preset reports
