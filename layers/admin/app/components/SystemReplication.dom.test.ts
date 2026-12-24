@@ -585,86 +585,133 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
-  describe('a snapshot while a restore placed on purpose waits for one of two servers', () => {
-    async function mountWith(code: string) {
-      let snapshots = 0
+  describe('a snapshot that would take the place of a newer generation', () => {
+    const at = Date.UTC(2026, 8, 19, 9, 45, 0)
+    const listedAt = Date.UTC(2026, 8, 19, 10, 0, 0)
+    const newer = (generation: string, origin = 'other-process') => ({ replicaChecked: true, listedAt, generation, at, origin })
+    const none = { replicaChecked: true, listedAt, generation: null }
+
+    interface Answers {
+      status?: object
+      later?: () => unknown
+      refusals?: { generation: string, at: number, origin: string }[]
+    }
+
+    async function ask({ status: fields = {}, later, refusals = [] }: Answers) {
+      const sent: unknown[] = []
+      let reads = 0
+      const pending = [...refusals]
       unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => ({ ...status, note: 'x', notes: [{ code, text: 'x' }] }) }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => (reads++ > 0 && later !== undefined ? later() : { ...status, ...fields }) }))
       unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: () => {
-        snapshots += 1
-        return { generation: '4', bytes: 10 }
+      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: async (event) => {
+        sent.push(await readBody(event))
+        const details = pending.shift()
+        if (details === undefined) return { generation: '4', bytes: 10 }
+        event.node.res.statusCode = 409
+        return { error: 'the replica holds a newer generation', code: 'NEWER_GENERATION', retryable: false, details }
       } }))
       await useSchema().load()
       const wrapper = await mountSuspended(SystemReplication)
       await wrapper.get('button.ui-button--primary').trigger('click')
-      return { wrapper, taken: () => snapshots }
+      return { wrapper, sent }
     }
 
-    it('asks first, saying what the snapshot takes the priority over, and takes it once confirmed', async () => {
-      const { wrapper, taken } = await mountWith('restore-elsewhere')
+    const dialogText = () => document.querySelector('.ui-dialog__content')?.textContent ?? ''
+
+    it.each([
+      ['other-process', 'replication.snapshotNewer.other-process', 'replication.snapshotCondition.other-process'],
+      ['placed-restore', 'replication.snapshotNewer.placed-restore', 'replication.snapshotCondition.placed-restore'],
+      ['something-later', 'replication.snapshotNewer.unknown', 'replication.snapshotCondition.unknown'],
+    ] as const)('asks first about a newer generation of origin %s, with its time, and sends its name once confirmed', async (origin, lead, condition) => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9', origin) } })
       const confirm = await findDialogButton(en['replication.snapshotNow'])
 
-      expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['replication.snapshotPriority'])
-      expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['replication.snapshotConfirmTitle'])
-      expect(taken()).toBe(0)
+      expect(dialogText()).toContain(en['replication.snapshotConfirmTitle'])
+      expect(dialogText()).toContain(en[lead].split('{at}')[0])
+      expect(dialogText()).toContain('2026')
+      expect(dialogText()).not.toContain('{at}')
+      expect(dialogText()).toContain(en['replication.snapshotEffect'])
+      expect(dialogText()).toContain(en[condition])
+      expect(sent).toEqual([])
       confirm.click()
-      await vi.waitFor(() => expect(taken()).toBe(1))
+      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }]))
       wrapper.unmount()
     })
 
     it('takes none when the question is cancelled', async () => {
-      const { wrapper, taken } = await mountWith('restore-elsewhere')
+      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') } })
       const cancel = await findDialogButton(en['common.cancel'])
 
       cancel.click()
       await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
-      expect(taken()).toBe(0)
+      expect(sent).toEqual([])
       wrapper.unmount()
     })
 
-    async function mountThenRead(later: () => unknown) {
-      let snapshots = 0
-      let reads = 0
-      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => (reads++ === 0 ? status : later()) }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
-      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: () => {
-        snapshots += 1
-        return { generation: '4', bytes: 10 }
-      } }))
-      await useSchema().load()
-      const wrapper = await mountSuspended(SystemReplication)
-      await wrapper.get('button.ui-button--primary').trigger('click')
-      return { wrapper, taken: () => snapshots }
-    }
-
-    it('asks about a note that came while the page was open', async () => {
-      const { wrapper, taken } = await mountThenRead(() => ({ ...status, note: 'x', notes: [{ code: 'restore-elsewhere', text: 'x' }] }))
+    it('asks about a generation that came while the page was open', async () => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration: none }, later: () => ({ ...status, newerGeneration: newer('g9') }) })
 
       await findDialogButton(en['replication.snapshotNow'])
-      expect(taken()).toBe(0)
+      expect(sent).toEqual([])
+      wrapper.unmount()
+    })
+
+    it.each([
+      ['there is no newer generation', none],
+      ['the replica was not checked', { replicaChecked: false, reason: 'listing-slow' }],
+    ])('asks nothing and sends null when %s, also with a note about another writer', async (_, newerGeneration) => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration, note: 'x', notes: [{ code: 'restore-elsewhere', text: 'x' }] } })
+
+      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: null }]))
+      expect(document.querySelector('.ui-dialog__content')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('asks with the facts of a refusal, shows no error and sends the newer name once confirmed', async () => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration: none }, refusals: [{ generation: 'g11', at, origin: 'placed-restore' }] })
+      const confirm = await findDialogButton(en['replication.snapshotNow'])
+
+      expect(dialogText()).toContain(en['replication.snapshotCondition.placed-restore'])
+      expect(document.body.textContent).not.toContain(en['replication.snapshotFailed'])
+      confirm.click()
+      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: null }, { expectedNewerGeneration: 'g11' }]))
+      await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
+      wrapper.unmount()
+    })
+
+    it('keeps asking when yet another generation refuses the confirmed one', async () => {
+      const { wrapper, sent } = await ask({ status: { newerGeneration: newer('g9') }, refusals: [{ generation: 'g12', at, origin: 'placed-restore' }] })
+
+      const confirm = await findDialogButton(en['replication.snapshotNow'])
+      confirm.click()
+      await vi.waitFor(() => expect(dialogText()).toContain(en['replication.snapshotCondition.placed-restore']))
+      const again = await findDialogButton(en['replication.snapshotNow'])
+      await vi.waitFor(() => expect(again.getAttribute('aria-busy')).not.toBe('true'))
+      again.click()
+      await vi.waitFor(() => expect(sent).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: 'g12' }]))
+      wrapper.unmount()
+    })
+
+    it('asks nothing and expects nothing while this process has written no generation', async () => {
+      const { wrapper, sent } = await ask({ status: { generation: null, newerGeneration: newer('g9') } })
+
+      await vi.waitFor(() => expect(sent).toHaveLength(1))
+      expect(sent[0]).toBeUndefined()
+      expect(document.querySelector('.ui-dialog__content')).toBeNull()
       wrapper.unmount()
     })
 
     it('takes no snapshot and shows the load error when the status cannot be read again', async () => {
-      const { wrapper, taken } = await mountThenRead(() => {
+      const { wrapper, sent } = await ask({ later: () => {
         throw new Error('down')
-      })
+      } })
 
       await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
       expect(wrapper.get('.ui-alert--error').text()).toContain(en['replication.loadError'])
       expect(wrapper.find('.ui-alert--error .ui-alert__actions button').text()).toBe(en['common.retry'])
       expect(document.querySelector('.ui-dialog__content')).toBeNull()
-      expect(taken()).toBe(0)
-      wrapper.unmount()
-    })
-
-    it('does not ask without that note', async () => {
-      const { wrapper, taken } = await mountWith('other-writer')
-
-      await vi.waitFor(() => expect(taken()).toBe(1))
-      expect(document.querySelector('.ui-dialog__content')).toBeNull()
+      expect(sent).toEqual([])
       wrapper.unmount()
     })
   })

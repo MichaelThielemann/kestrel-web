@@ -81,6 +81,10 @@ export interface ApiErrorDetails {
   bytes?: number
   /** The role names a save carried that are not among the roles the backend is configured with. */
   unknown?: string[]
+  /** The newer generation a refused snapshot would take the place of (`NEWER_GENERATION`), with when it last changed and where it comes from. */
+  generation?: string
+  at?: number
+  origin?: string
   /** The rejected rule of a redirects save: the 1-based position in the list, the field, a stable reason and the offending path. */
   row?: number
   field?: string
@@ -391,14 +395,17 @@ export type ReplicationStatus = ResponseOf<'replicationStatus', 200>
 /** One hint of the replication's health: a stable `code` and the server's English `text`. */
 export type ReplicationStatusNote = ReplicationStatus['notes'][number]
 
-/** The replication status as an older kestrel sends it (no `note`, no `notes`) or a current one (`note` joins the `text` of every entry of `notes`). */
-export type ReplicationStatusWithNote = Omit<ReplicationStatus, 'note' | 'notes'> & { note?: string | null, notes?: ReplicationStatusNote[] }
+/** The replication status as an older kestrel sends it (no `note`, no `notes`, no `newerGeneration`) or a current one (`note` joins the `text` of every entry of `notes`). */
+export type ReplicationStatusWithNote = Omit<ReplicationStatus, 'note' | 'notes' | 'newerGeneration'> & { note?: string | null, notes?: ReplicationStatusNote[], newerGeneration?: ReplicationStatus['newerGeneration'] }
 
 export type ReplicationPoint = ResponseOf<'replicationPoints', 200>[number]
 
 export type RestorePointKind = ReplicationPoint['kind']
 
 export type ReplicationSnapshotResult = ResponseOf<'replicationSnapshot', 200>
+
+/** The body of a snapshot by hand; only the field kestrel reads, so that a mistyped one does not compile. */
+export type ReplicationSnapshotRequest = Required<Pick<NonNullable<operations['replicationSnapshot']['requestBody']>['content']['application/json'], 'expectedNewerGeneration'>>
 
 export type ReplicationRestoreResult = ResponseOf<'replicationRestore', 200>
 

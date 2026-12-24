@@ -14481,7 +14481,16 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description `newerGeneration.generation` of `replication.readStatus` as the caller saw it; without it the snapshot is taken whatever the replica holds */
+                    expectedNewerGeneration?: string | null;
+                } & {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
             /** @description ok */
             200: {
@@ -14522,7 +14531,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names */
+            /** @description the session belongs to another account than the one the request names; the replica holds a newer generation than the one expectedNewerGeneration names (`NEWER_GENERATION`, `details` with its `generation`, `at` and `origin`); nothing was written */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14574,6 +14583,25 @@ export interface operations {
                         lastSnapshotAt: number | null;
                         lastSyncAt: number | null;
                         lineage: number;
+                        newerGeneration: {
+                            at: number;
+                            generation: string;
+                            listedAt: number;
+                            /** @enum {string} */
+                            origin: "other-process" | "placed-restore";
+                            /** @enum {boolean} */
+                            replicaChecked: true;
+                        } | {
+                            generation: null;
+                            listedAt: number;
+                            /** @enum {boolean} */
+                            replicaChecked: true;
+                        } | {
+                            /** @enum {string} */
+                            reason: "listing-failed" | "listing-slow" | "local-start";
+                            /** @enum {boolean} */
+                            replicaChecked: false;
+                        };
                         note: string | null;
                         notes: ({
                             /** @enum {string} */

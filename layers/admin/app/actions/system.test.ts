@@ -294,6 +294,32 @@ describe('replicationSnapshot', () => {
     expect(toast.success).toHaveBeenCalledWith('replication.snapshotDone:{"bytes":"1,5 MB"}')
   })
 
+  it('sends the generation the caller saw, null included', async () => {
+    const { deps, calls } = fakeDeps([{ generation: 5, bytes: 1 }, { generation: 6, bytes: 1 }])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(replicationSnapshot, { deps, ops, onNotFound: vi.fn(), refresh, expected: 'g9' })
+    await runAction(replicationSnapshot, { deps, ops, onNotFound: vi.fn(), refresh, expected: null })
+
+    expect(calls.map((call) => call.body)).toEqual([{ expectedNewerGeneration: 'g9' }, { expectedNewerGeneration: null }])
+  })
+
+  it('hands a refused newer generation to the caller without a toast or a reload', async () => {
+    const details = { generation: 'g11', at: 1000, origin: 'other-process' }
+    const { deps, toast } = fakeDeps([new ApiError(409, 'newer', 'NEWER_GENERATION', false, undefined, undefined, details)])
+    const { ops } = fakeOps()
+    const { refresh, calls: refreshCalls } = fakeRefresh()
+    const onNewer = vi.fn()
+
+    const result = await runAction(replicationSnapshot, { deps, ops, onNotFound: vi.fn(), refresh, onNewer })
+
+    expect(result.ok).toBe(false)
+    expect(onNewer).toHaveBeenCalledWith(details)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(refreshCalls.length).toBe(0)
+  })
+
   it('calls onNotFound with no toast and no reload on a 404', async () => {
     const { deps, toast } = fakeDeps([apiError(404, 'no replication')])
     const { ops } = fakeOps()

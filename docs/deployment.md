@@ -1488,6 +1488,10 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   `overrides["@michaelthielemann/kestrel-replication-sqlite"]` (§3 of the consuming guide); the prefix
   defaults to `replica/` and must stay outside `site/` (§3). With an S3 blobstore this puts database and
   blobs in the same off-host place, which is why that bucket must never be readable beyond `site/*`.
+  A manual snapshot becomes the newest generation, the one a start on an empty disk restores. When the replica holds a
+  newer one than this server's, from another server or from a restore that waits, "Snapshot now" asks first, and the
+  server refuses the snapshot and the page asks again when a newer one came in the meantime. Until this process has
+  written its first generation it does not ask, since its first sync takes that place anyway.
 - **Replica site name.** Give every environment its own `replication.siteId` (`KESTREL_REPLICA_SITE_ID` with
   `envReplication()`, set by `create-kestrel`). The first start writes it into the replica as `replica.json`, next to
   `gen/`; a later start whose replica names another site stops at boot with an error that names the file and the

@@ -3,7 +3,7 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
-import type { RestoreTarget } from '#kestrel-admin/actions/system'
+import type { NewerGeneration, RestoreTarget } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
@@ -74,7 +74,7 @@ const recovered = computed(() => statusRetry.recovered.value || pointsRetry.reco
 await load()
 
 const confirmSnapshot = ref(false)
-const snapshotReplacesRestore = computed(() => notes.value.some((note) => note.code === 'restore-elsewhere'))
+const newer = ref<NewerGeneration | null>(null)
 
 async function askSnapshot() {
   if (snapshotChecking.value) return
@@ -86,19 +86,32 @@ async function askSnapshot() {
     if (document.activeElement === document.body) statusPanel.value?.focusTitle()
     return
   }
-  if (snapshotReplacesRestore.value) confirmSnapshot.value = true
-  else await snapshotNow()
+  const seen = status.value?.newerGeneration
+  if (status.value?.generation === null) await snapshotNow()
+  else if (seen?.replicaChecked && seen.generation !== null) askAbout(seen)
+  else await snapshotNow(null)
 }
 
-async function snapshotNow() {
+function askAbout(found: NewerGeneration) {
+  newer.value = found
+  confirmSnapshot.value = true
+}
+
+async function snapshotNow(expected?: string | null) {
+  let refused = false
   const result = await runAction(replicationSnapshot, {
     deps,
+    expected,
+    onNewer: (found) => {
+      refused = true
+      askAbout(found)
+    },
     ops: { setBusy: (on) => { snapshotBusy.value = on }, busy: () => snapshotBusy.value },
     onNotFound: () => { notFound.value = true },
     refresh: load,
   })
   toastUnexpected(deps, result)
-  confirmSnapshot.value = false
+  if (!refused) confirmSnapshot.value = false
 }
 
 let revealTimer: ReturnType<typeof setTimeout> | undefined
@@ -335,7 +348,7 @@ useUnsavedInput(() => restoreAt.value !== null)
       </KestrelUiPanel>
     </template>
 
-    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow" />
+    <KestrelReplicationSnapshotConfirm :open="confirmSnapshot" :newer="newer" :busy="snapshotBusy" @cancel="confirmSnapshot = false" @confirm="snapshotNow(newer?.generation)" />
     <KestrelUiDialog
       :open="confirmOpen"
       :title="confirmPoint ? t('replication.restoreToPoint') : t('replication.restoreToTime')"

@@ -75,6 +75,10 @@ interface ExpectedReplicationStatus {
   lastSnapshotAt: number | null
   lastSyncAt: number | null
   lineage: number
+  newerGeneration:
+    | { replicaChecked: true; listedAt: number; generation: string; at: number; origin: 'other-process' | 'placed-restore' }
+    | { replicaChecked: true; listedAt: number; generation: null }
+    | { replicaChecked: false; reason: 'listing-failed' | 'listing-slow' | 'local-start' }
   note: string | null
   notes: (
     | { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'empty-start' | 'sync-behind' | 'other-writer' | 'restore-elsewhere' | 'database-size' | 'local-start' | 'lock-check-failed' | 'lock-lost'; text: string }

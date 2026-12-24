@@ -1,4 +1,4 @@
-import type { EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotRequest, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { withFix } from '../utils/display-text'
 import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
@@ -34,6 +34,23 @@ export interface SnapshotInput extends WithDeps {
   ops: BusyPort
   onNotFound: () => void
   refresh: RefreshPort
+  /** The newer generation the caller saw, `null` for none; omitted, the snapshot is taken whatever the replica holds. */
+  expected?: string | null
+  /** The replica holds another newer generation than `expected`, so nothing was written. */
+  onNewer?: (newer: NewerGeneration) => void
+}
+
+/** A generation a start on an empty disk restores now and no longer does after a snapshot of this server. */
+export interface NewerGeneration {
+  generation: string
+  at: number
+  /** `other-process`, `placed-restore` or a value a later kestrel adds. */
+  origin: string
+}
+
+function newerGenerationOf(details: ApiErrorDetails | undefined): NewerGeneration | null {
+  const { generation, at, origin } = details ?? {}
+  return typeof generation === 'string' && typeof at === 'number' && typeof origin === 'string' ? { generation, at, origin } : null
 }
 
 /** A restore point: a generation with an optional time inside it (omitted means its newest state), or a time alone. */
@@ -287,13 +304,19 @@ export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapsh
   steps: [
     opsBusy<SnapshotInput, ReplicationSnapshotResult>(true),
     apiRequest<SnapshotInput, ReplicationSnapshotResult, ReplicationSnapshotResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('replicationSnapshot') }),
+      call: (ctx) => {
+        const route = ctx.input.deps.capabilities.route('replicationSnapshot')
+        const { expected } = ctx.input
+        return expected === undefined ? { route } : { route, body: { expectedNewerGeneration: expected } satisfies ReplicationSnapshotRequest }
+      },
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('replication.snapshotDone', { bytes: humanizeSize(value.bytes, ctx.input.deps.lang?.()) }))
       },
       onError: (ctx, err) => {
-        if (err.code === 'NOT_FOUND') ctx.input.onNotFound()
+        const newer = err.code === 'NEWER_GENERATION' && ctx.input.onNewer ? newerGenerationOf(err.details) : null
+        if (newer !== null) ctx.input.onNewer?.(newer)
+        else if (err.code === 'NOT_FOUND') ctx.input.onNotFound()
         else toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('replication.snapshotFailed')), err)
         ctx.fail(err.message || 'replication.snapshotFailed')
       },
