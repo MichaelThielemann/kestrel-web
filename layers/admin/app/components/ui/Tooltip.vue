@@ -3,8 +3,9 @@ import { onUnmounted, ref } from 'vue'
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; delay?: number; disabled?: boolean; touch?: boolean; keepOpen?: boolean; when?: () => boolean }>(), {
+const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; delay?: number; disabled?: boolean; touch?: boolean; keepOpen?: boolean; when?: () => boolean }>(), {
   side: 'top',
+  align: 'center',
   delay: 150,
   disabled: false,
   touch: false,
@@ -54,7 +55,7 @@ onUnmounted(() => {
         <slot />
       </TooltipTrigger>
       <TooltipPortal :to="portalTarget">
-        <TooltipContent class="ui-tooltip" :side="side" :side-offset="6" :collision-padding="8">
+        <TooltipContent class="ui-tooltip" :side="side" :align="align" :side-offset="6" :collision-padding="8">
           <slot name="content" />
         </TooltipContent>
       </TooltipPortal>

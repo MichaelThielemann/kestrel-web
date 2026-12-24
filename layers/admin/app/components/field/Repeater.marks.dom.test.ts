@@ -9,6 +9,7 @@ import { ref } from 'vue'
 import type { RowErrorMap } from '../../utils/row-errors'
 import Repeater from './Repeater.vue'
 import ActionMenu from '../ui/ActionMenu.vue'
+import Tooltip from '../ui/Tooltip.vue'
 
 const link: FieldDef = { type: 'text', label: 'Title', required: true }
 const subFields: Record<string, FieldDef> = {
@@ -40,6 +41,13 @@ describe('Repeater row marks', () => {
     expect(head.get('.ui-repeater__marker-text').text()).toBe(empty(`To, Links › ${interpolate(en['gaps.row'], { n: 2 })} › Title`))
   })
 
+  it('puts the tooltip of a marked row at its mark', async () => {
+    const wrapper = await mountRepeater({ 1: { fields: { to: required } } })
+    const toggleTips = wrapper.findAllComponents(Tooltip).filter((tip) => /\/(a|c)\b/.test(tip.text()) && tip.find('.ui-repeater__toggle').exists())
+
+    expect(toggleTips.map((tip) => tip.props('align'))).toEqual(['center', 'end'])
+  })
+
   it('keeps the plain mark for another problem of a row', async () => {
     const wrapper = await mountRepeater({ 1: { fields: { to: 'Not allowed here.' } } })
 
@@ -54,10 +62,21 @@ describe('Repeater row marks', () => {
     expect(beside).toHaveLength(1)
     expect(row(wrapper, 0).find('.ui-sort-row__narrow .ui-repeater__remove').exists()).toBe(false)
     const menus = wrapper.findAllComponents(ActionMenu).filter((menu) => /\/(a|c)\b/.test(String(menu.props('label')))).map((menu) => boundaryCast<{ value: string }[]>(menu.props('items'), 'host').map((item) => item.value))
-    expect(menus).toEqual([['duplicate', 'remove'], ['duplicate']])
+    expect(menus).toEqual([['up', 'down', 'duplicate', 'remove'], ['up', 'down', 'duplicate']])
 
     await beside[0]!.trigger('click')
     expect(wrapper.findAll('.ui-repeater__rows > .ui-repeater__row-wrap')).toHaveLength(1)
+  })
+
+  it('moves a row from its menu', async () => {
+    const wrapper = await mountRepeater({})
+    const menu = wrapper.findAllComponents(ActionMenu).find((found) => /\/a\b/.test(String(found.props('label'))))!
+
+    menu.vm.$emit('select', 'down')
+    menu.vm.$emit('close-auto-focus', new Event('focus', { cancelable: true }))
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([rows[1], rows[0]])
   })
 
   it('leaves out the note of a field that carries its own error', async () => {

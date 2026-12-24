@@ -41,7 +41,7 @@ function measureCut() {
 </script>
 
 <template>
-  <UiTooltip side="bottom" :when="measureCut">
+  <UiTooltip side="bottom" :align="invalid ? 'end' : 'center'" :when="measureCut">
     <UiButton variant="bare" class="ui-repeater__toggle" :aria-expanded="open" :aria-describedby="describedby" :aria-controls="controls" @click="emit('toggle')">
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
       <span ref="lineEl" class="ui-repeater__line">

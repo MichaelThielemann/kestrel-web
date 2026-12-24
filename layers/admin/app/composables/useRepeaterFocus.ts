@@ -41,7 +41,9 @@ export function useRepeaterFocus(keys: Ref<number[]>) {
   }
 
   function control(i: number, name: 'grip' | 'up' | 'down') {
-    inHead(i, `[data-sort="${name}"]`)?.focus()
+    const wanted = inHead(i, `[data-sort="${name}"]`)
+    const shown = wanted && getComputedStyle(wanted).display !== 'none'
+    ;(shown ? wanted : inHead(i, '.ui-sort-row__narrow > [aria-haspopup]'))?.focus()
   }
 
   function naming(i: number): { name: string, title: string } {

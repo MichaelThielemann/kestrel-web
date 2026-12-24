@@ -123,7 +123,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       <RepeaterRowActions v-bind="actions" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template v-if="!readonly" #menu>
-      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" @duplicate="emit('duplicate')" @remove="emit('remove')" />
+      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" :total="total" @move="(dir) => emit('move', dir)" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
       <KestrelUiNoteLine v-if="closedNote" :id="noteId" tone="warning" size="sm" class="ui-repeater__marker--note"><span class="ui-repeater__note">{{ closedNote }}</span></KestrelUiNoteLine>
@@ -151,6 +151,12 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
 
     &__row.is-open > .ui-sort-row__head > .ui-repeater__toggle {
       font-weight: var(--k-weight-semibold);
+    }
+
+    @include mixins.sort-list-narrow {
+      &__row > .ui-sort-row__head > :is([data-sort='up'], [data-sort='down']) {
+        display: none;
+      }
     }
 
     &__marker--note {

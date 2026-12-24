@@ -13,16 +13,25 @@ const props = defineProps<{
   menu?: boolean
   removeOnly?: boolean
   removeBeside?: boolean
+  total?: number
 }>()
 
 const emit = defineEmits<{
   duplicate: []
   remove: []
+  move: [dir: -1 | 1]
 }>()
 
 const { t } = useT()
 const named = computed(() => ({ n: props.n, row: props.name }))
+const moves = computed<MenuItem[]>(() => ((props.total ?? 0) > 1
+  ? [
+      { value: 'up', label: t('blocks.menuMoveUp'), disabled: props.disabled || props.n === 1 },
+      { value: 'down', label: t('blocks.menuMoveDown'), disabled: props.disabled || props.n === props.total },
+    ]
+  : []))
 const items = computed<MenuItem[]>(() => [
+  ...moves.value,
   ...(props.duplicateBlocked ? [] : [{ value: 'duplicate', label: t('field.repeater.duplicate'), disabled: props.disabled }]),
   ...(props.removeBeside ? [] : [{ value: 'remove', label: t('common.delete'), danger: true, disabled: props.disabled }]),
 ])
@@ -33,6 +42,7 @@ function act(event: Event) {
   if (chosen === '') return
   event.preventDefault()
   if (chosen === 'duplicate') emit('duplicate')
+  else if (chosen === 'up' || chosen === 'down') emit('move', chosen === 'up' ? -1 : 1)
   else emit('remove')
   chosen = ''
 }
