@@ -44,15 +44,17 @@ try {
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">
       <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="describedBy">{{ title }}</NuxtLink>
-      <KestrelReplicationNote
-        v-for="(n, i) in ordered"
-        :key="i"
-        :note="n.text"
-        :body="bodyOf(n)"
-        compact
-        :summary-id="summaryId(i)"
-        :label="notes.length > 1 ? labelOf(n) : undefined"
-      />
+      <div>
+        <KestrelReplicationNote
+          v-for="(n, i) in ordered"
+          :key="i"
+          :note="n.text"
+          :body="bodyOf(n)"
+          compact
+          :summary-id="summaryId(i)"
+          :label="notes.length > 1 ? labelOf(n) : undefined"
+        />
+      </div>
     </div>
   </div>
 </template>

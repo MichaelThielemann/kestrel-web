@@ -606,6 +606,7 @@ describe('SystemReplication', () => {
       const confirm = await findDialogButton(en['replication.snapshotNow'])
 
       expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['replication.snapshotPriority'])
+      expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['replication.snapshotConfirmTitle'])
       expect(taken()).toBe(0)
       confirm.click()
       await vi.waitFor(() => expect(taken()).toBe(1))
@@ -619,6 +620,40 @@ describe('SystemReplication', () => {
       cancel.click()
       await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).toBeNull())
       expect(taken()).toBe(0)
+      wrapper.unmount()
+    })
+
+    async function mountThenRead(later: () => unknown) {
+      let snapshots = 0
+      let reads = 0
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => (reads++ === 0 ? status : later()) }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/points', { method: 'GET', handler: () => [] }))
+      unregisterAll.push(registerEndpoint('/api/admin/replication/snapshot', { method: 'POST', handler: () => {
+        snapshots += 1
+        return { generation: '4', bytes: 10 }
+      } }))
+      await useSchema().load()
+      const wrapper = await mountSuspended(SystemReplication)
+      await wrapper.get('button.ui-button--primary').trigger('click')
+      return { wrapper, taken: () => snapshots }
+    }
+
+    it('asks about a note that came while the page was open', async () => {
+      const { wrapper, taken } = await mountThenRead(() => ({ ...status, note: 'x', notes: [{ code: 'restore-elsewhere', text: 'x' }] }))
+
+      await findDialogButton(en['replication.snapshotNow'])
+      expect(taken()).toBe(0)
+      wrapper.unmount()
+    })
+
+    it('takes the snapshot unasked when the status cannot be read again', async () => {
+      const { wrapper, taken } = await mountThenRead(() => {
+        throw new Error('down')
+      })
+
+      await vi.waitFor(() => expect(taken()).toBe(1))
+      expect(document.querySelector('.ui-dialog__content')).toBeNull()
       wrapper.unmount()
     })
 

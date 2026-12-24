@@ -8,7 +8,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('replication.snapshotNow')" :locked="busy" @update:open="(v) => { if (!v) emit('cancel') }">
+  <KestrelUiDialog :open="open" :title="t('replication.snapshotConfirmTitle')" :locked="busy" @update:open="(v) => { if (!v) emit('cancel') }">
     <p>{{ t('replication.snapshotPriority') }}</p>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="emit('cancel')" />

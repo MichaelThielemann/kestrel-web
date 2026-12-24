@@ -26,6 +26,10 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
+#{$root} :is(p, .replication-note) + .replication-note {
+  margin-block-start: var(--k-space-16);
+}
+
 #{$root} .replication-note {
   display: flex;
   flex-direction: column;

@@ -34,6 +34,7 @@ const errorNotes = computed(() => replicationNoteGroups(notes.value).find((g) =>
 const warningNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'warning')?.notes ?? [])
 const notesTitle = (tone: 'error' | 'warning', n: number) => t(replicationNotesTitleKey(tone, pluralRule(lang.value, n)), { n })
 const snapshotBusy = ref(false)
+const snapshotChecking = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
 const restoreAt = ref<string | null>(null)
@@ -75,9 +76,14 @@ await load()
 const confirmSnapshot = ref(false)
 const snapshotReplacesRestore = computed(() => notes.value.some((note) => note.code === 'restore-elsewhere'))
 
-function askSnapshot() {
+async function askSnapshot() {
+  if (snapshotChecking.value) return
+  snapshotChecking.value = true
+  const read = await deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')).catch(() => null)
+  if (read !== null) status.value = read
+  snapshotChecking.value = false
   if (snapshotReplacesRestore.value) confirmSnapshot.value = true
-  else return snapshotNow()
+  else await snapshotNow()
 }
 
 async function snapshotNow() {
@@ -214,7 +220,7 @@ useUnsavedInput(() => restoreAt.value !== null)
           <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canSnapshot" #actions>
-          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotBusy" @click="askSnapshot">
+          <KestrelUiButton type="button" variant="primary" size="sm" icon="upload" :loading="snapshotChecking || snapshotBusy" @click="askSnapshot">
             {{ t('replication.snapshotNow') }}
           </KestrelUiButton>
         </template>
@@ -402,10 +408,6 @@ useUnsavedInput(() => restoreAt.value !== null)
     &__note {
       overflow-wrap: anywhere;
 
-      .replication-note + .replication-note,
-      p + .replication-note {
-        margin-top: var(--k-space-16);
-      }
     }
 
     &__restore-hint {
