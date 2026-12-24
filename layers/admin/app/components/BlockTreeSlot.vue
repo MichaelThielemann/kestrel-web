@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { BlockTreeCtx } from '../utils/block-tree'
+import { indentStyle, type BlockTreeIndent } from '../utils/block-tree-indent'
 import BlockTreeAdd from './BlockTreeAdd.vue'
 
 defineProps<{
   label: string
-  depth: number
+  indent: BlockTreeIndent
   ctx: BlockTreeCtx
   parentId: string
   slotName: string
@@ -14,7 +15,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="block-tree__group" :style="{ '--block-tree-depth': depth }">
+  <div class="block-tree__group" :style="indentStyle(indent)">
     <KestrelUiClipped class="block-tree__slot-label" :text="label" />
     <BlockTreeAdd v-if="!readonly" :ctx="ctx" :disabled="disabled" :parent-id="parentId" :slot-name="slotName" :slot-title="label" />
   </div>
@@ -30,7 +31,7 @@ defineProps<{
       align-items: center;
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
-      padding-inline: calc(var(--k-space-4) + var(--block-tree-depth, 0) * 16px + 22px) var(--k-space-2);
+      padding-inline: calc(var(--k-space-4) + var(--block-tree-indent, 0px) + 22px) var(--k-space-2);
 
       .block-tree__add { margin-inline-end: calc(var(--k-line) + var(--k-h-target-min)); }
     }

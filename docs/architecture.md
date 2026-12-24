@@ -2350,7 +2350,11 @@ level), then the block rows. DOM order is the visual order, so the keyboard walk
 A row is one line of 28 px: drag handle, a chevron for a block that holds blocks, the block's icon
 (`SerializedBlock.icon`), its name, and the alias or the start of its first text as a muted, truncated rest of the
 same line. A hidden block shows a struck-through eye and the word "Off" at the end of the line, a block with an
-error an error icon, and a folded block holding an error a dot. Each level indents by 16 px (`--block-tree-depth`).
+error an error icon, and a folded block holding an error a dot. Each level indents by 16 px (`--block-tree-depth`),
+and by 32 px where a slot has a title row. In a tree of at most 20rem the levels from the third on indent by 8 px, and
+those from the fifth on show no block icon, which leaves room for the name beside a mark and the buttons. The two
+indentations come from `utils/block-tree-indent.ts`. The drop line of a dragged block starts at the indentation of its
+list.
 The selected row takes the accent tint and a 4 px bar and carries no inline buttons; its "More actions" menu
 (Duplicate, Copy, Paste after, Move up, Move down, Hide or Show, Remove) shows on hover and on focus, and always
 on a phone, where moving a block needs no dragging.

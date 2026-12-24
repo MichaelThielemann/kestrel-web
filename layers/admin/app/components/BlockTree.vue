@@ -2,6 +2,7 @@
 import { humanizeFieldName } from '../utils/humanize'
 import { computed, ref, watch } from 'vue'
 import { blockExcerpt, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
+import { indentStyle, rootIndent, slotIndent, titleIndent, type BlockTreeIndent } from '../utils/block-tree-indent'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FailureText } from '../utils/render-failure'
 import { slotLabel } from '../utils/slot-label'
@@ -37,11 +38,11 @@ const props = withDefaults(
 
     root?: boolean
 
-    depth?: number
+    indent?: BlockTreeIndent
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -52,6 +53,7 @@ const collapse = props.root
 
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
 const slotLabelOf = (type: string, name: string): string => slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
+const childIndent = (type: string): BlockTreeIndent => slotIndent(props.indent, slotNamesOf(type).length)
 const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
 const iconOf = (block: BlockRow): string => props.ctx.byName[block.type]?.icon ?? 'layout-grid'
 
@@ -148,7 +150,14 @@ function onKeydown(event: KeyboardEvent): void {
 
     <KestrelUiEmptyText v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</KestrelUiEmptyText>
 
-    <ul v-if="blocks.length" ref="listEl" class="block-tree__list" :aria-label="slotTitle || undefined">
+    <ul
+      v-if="blocks.length"
+      ref="listEl"
+      class="block-tree__list"
+      :class="{ 'block-tree__list--deep': indent.level > 2, 'block-tree__list--deepest': indent.level > 4 }"
+      :style="indentStyle(indent)"
+      :aria-label="slotTitle || undefined"
+    >
       <li
         v-for="(block, i) in blocks"
         :key="block.id"
@@ -172,7 +181,6 @@ function onKeydown(event: KeyboardEvent): void {
           :excerpt="excerptOf(block)"
           :excerpt-full="blockExcerpt(block, ctx.byName[block.type], true)"
           :icon="iconOf(block)"
-          :depth="depth"
           :index="i"
           :total="blocks.length"
           :disabled="disabled"
@@ -221,7 +229,7 @@ function onKeydown(event: KeyboardEvent): void {
             <BlockTreeSlot
               v-if="slotNamesOf(block.type).length > 1"
               :label="slotLabelOf(block.type, name)"
-              :depth="depth + 1"
+              :indent="titleIndent(childIndent(block.type))"
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"
@@ -241,7 +249,7 @@ function onKeydown(event: KeyboardEvent): void {
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"
-              :depth="slotNamesOf(block.type).length > 1 ? depth + 2 : depth + 1"
+              :indent="childIndent(block.type)"
               :slot-title="slotNamesOf(block.type).length > 1 ? slotLabelOf(block.type, name) : labelOf(block)"
               :hidden-parent="hiddenParent || block.hidden === true"
             />
@@ -261,11 +269,36 @@ function onKeydown(event: KeyboardEvent): void {
     --block-tree-gutter: calc(var(--k-line) + var(--k-space-4) + 20px + var(--k-space-2));
     --block-tree-text-inset: calc(var(--block-tree-gutter) + var(--k-space-6));
 
+    container: block-tree / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--k-space-4);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
+
+    &__list,
+    &__group {
+      --block-tree-indent: calc(var(--block-tree-depth, 0) * 16px);
+    }
+
+    @container block-tree (max-width: 20rem) {
+      &__list,
+      &__group {
+        --block-tree-indent: var(--block-tree-narrow, 0px);
+      }
+
+      &__list--deep .block-tree__row {
+        gap: 0;
+      }
+
+      &__list--deepest {
+        --block-tree-icon-room: 0px;
+
+        .block-tree__type-icon {
+          display: none;
+        }
+      }
+    }
 
     &__root {
       @include mixins.focus-ring;
@@ -381,8 +414,7 @@ function onKeydown(event: KeyboardEvent): void {
       position: absolute;
       z-index: 4;
       top: -1px;
-      left: 0;
-      right: 0;
+      inset-inline: var(--block-tree-indent, 0px) 0;
       height: var(--k-line-strong);
       border-radius: var(--k-radius-full);
       background: var(--k-accent);

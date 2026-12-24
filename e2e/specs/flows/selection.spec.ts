@@ -6,8 +6,10 @@ import { gradientPng } from "../../support/png.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
+const inColumns = (level: number, block: unknown): unknown => ({ id: `c${level}`, type: "columns", props: {}, slots: { left: [level === 6 ? block : inColumns(level + 1, block)], right: [] } });
+
 const BODY = [
-  { id: "c1", type: "columns", props: {}, slots: { left: [{ id: "c2", type: "columns", props: {}, slots: { left: [{ id: "p1", type: "prose", props: { body: "<p>Tief verschachtelter Text</p>" } }], right: [] } }], right: [] } },
+  inColumns(1, { id: "p1", type: "prose", props: { body: "<p>Tief verschachtelter Text</p>" } }),
   { id: "p2", type: "prose", props: { body: "<p>Ein zweiter Absatz</p>" } },
   { id: "p3", type: "prose", props: { body: "<p>Ausgeblendet</p>" }, hidden: true },
 ];

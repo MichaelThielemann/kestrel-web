@@ -13,7 +13,6 @@ const props = defineProps<{
   excerpt?: string
   excerptFull?: string
   icon: string
-  depth: number
   index: number
   total: number
   disabled?: boolean
@@ -88,7 +87,6 @@ function onMenu(action: string): void {
   <div
     class="block-tree__row"
     :class="{ 'block-tree__row--selected': selected, 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone, 'block-tree__row--marked': marked }"
-    :style="{ '--block-tree-depth': depth }"
   >
     <KestrelUiTooltip v-if="!readonly" touch>
       <div
@@ -206,7 +204,6 @@ function onMenu(action: string): void {
 #{$root} {
   .block-tree {
     &__row {
-      --_indent: calc(var(--block-tree-depth, 0) * 16px);
       --_add: 0px;
       --_more: 0px;
       position: relative;
@@ -214,7 +211,7 @@ function onMenu(action: string): void {
       align-items: center;
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
-      padding-inline: calc(var(--k-space-4) + var(--k-line) + var(--_indent)) var(--k-line);
+      padding-inline: calc(var(--k-space-4) + var(--k-line) + var(--block-tree-indent, 0px)) var(--k-line);
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }
@@ -319,7 +316,7 @@ function onMenu(action: string): void {
         .block-tree__node-excerpt {
           order: 1;
           flex: 0 0 100%;
-          padding-inline-start: calc(16px + var(--k-space-4));
+          padding-inline-start: var(--block-tree-icon-room, calc(16px + var(--k-space-4)));
         }
       }
     }

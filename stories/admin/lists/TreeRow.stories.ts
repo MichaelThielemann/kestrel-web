@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import "#kestrel-admin/components/BlockTree.vue";
 import BlockTreeRow from "#kestrel-admin/components/BlockTreeRow.vue";
+import { indentStyle, rootIndent, slotIndent } from "#kestrel-admin/utils/block-tree-indent";
 import { forcedOn, labelStyle, matrixStyle } from "../../support/states";
 
-const base = { label: "Teaser", excerpt: "Neue Räume am Hafen", icon: "blocks", depth: 0, index: 1, total: 3, selected: false, directError: false, nestedError: false };
+const base = { label: "Teaser", excerpt: "Neue Räume am Hafen", icon: "blocks", index: 1, total: 3, selected: false, directError: false, nestedError: false };
+const nested = indentStyle(slotIndent(rootIndent, 2));
 
 const meta = {
   title: "Admin/Lists/TreeRow",
@@ -30,7 +32,16 @@ export const Hidden: Story = { args: { hidden: true, hideable: true } };
 export const HiddenByParent: Story = { args: { hiddenByParent: true } };
 export const Error: Story = { args: { directError: true, errorMessage: "Pflichtfeld Titel fehlt" } };
 export const ReadOnly: Story = { args: { readonly: true } };
-export const Nested: Story = { args: { depth: 2, icon: "image", label: "Bild", excerpt: "Hafenansicht bei Nacht" } };
+export const Nested: Story = {
+  args: { icon: "image", label: "Bild", excerpt: "Hafenansicht bei Nacht" },
+  render: (args) => ({
+    components: { BlockTreeRow },
+    setup: () => ({ args, nested }),
+    template: `<div class="block-tree" style="max-width: 248px; padding: 16px; background: var(--k-bg-surface)">
+      <ul class="block-tree__list" :style="nested"><li class="block-tree__node"><BlockTreeRow v-bind="args" /></li></ul>
+    </div>`,
+  }),
+};
 export const Expanded: Story = { args: { collapsible: true, expanded: true, label: "Kartenraster", excerpt: "Unsere Leistungen" } };
 export const Collapsed: Story = { args: { collapsible: true, expanded: false, label: "Kartenraster", excerpt: "Unsere Leistungen" } };
 export const LongContent: Story = { args: { excerpt: "Ein sehr langer Text, der in der Zeile abgeschnitten werden muss, weil er nicht passt" } };
@@ -40,7 +51,7 @@ export const KeptBlock: Story = { args: { kept: "edited" } };
 export const States: Story = {
   render: () => ({
     components: { BlockTreeRow },
-    setup: () => ({ base, matrixStyle, labelStyle }),
+    setup: () => ({ base, matrixStyle, labelStyle, nested }),
     template: `<div class="block-tree" :style="matrixStyle + '; padding: 16px; max-width: 420px; background: var(--k-bg-surface)'">
       <span :style="labelStyle">rest</span>
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="base" /></li></ul>
@@ -55,7 +66,7 @@ export const States: Story = {
       <span :style="labelStyle">with add button</span>
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="base"><template #add><button type="button" class="block-tree__add-btn block-tree__add-btn--icon" aria-label="Block hinzufügen"><KestrelUiIcon name="plus" :size="16" /></button></template></BlockTreeRow></li></ul>
       <span :style="labelStyle">nested, level 2</span>
-      <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="base" :depth="2" icon="image" label="Bild" excerpt="Hafenansicht" /></li></ul>
+      <ul class="block-tree__list" :style="nested"><li class="block-tree__node"><BlockTreeRow v-bind="base" icon="image" label="Bild" excerpt="Hafenansicht" /></li></ul>
       <span :style="labelStyle">hidden by parent</span>
       <ul class="block-tree__list"><li class="block-tree__node"><BlockTreeRow v-bind="base" hidden-by-parent /></li></ul>
       <span :style="labelStyle">read only</span>

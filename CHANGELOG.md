@@ -1893,6 +1893,9 @@
 - The "+" of a slot and the "+" of a block with one slot stand in one column of the block tree, and the marks for a
   problem or an empty required field in one column before it, also the dot of a parent, with or without a "+" in the row.
   In a deeply nested row without a "+" the room of that column goes to the name, and icon and mark keep their size.
+- In a narrow block tree, as on a wide screen beside the preview, the levels from the third on step in by 8 px and those
+  from the fifth on have no block icon, so that a name stays readable beside a mark and the buttons. The line that shows
+  where a dragged block lands starts at the level of its list.
 - The buttons under the media picker stand under each other at full width on a phone, as in every dialog; the SCSS mixin
   `dialog-actions` lays out both. The side panels of the crop dialog have the same padding left and right, and the detail
   of a `KestrelUiProgressRow`, the size of a file in the upload dialog, stands at the end of its line.

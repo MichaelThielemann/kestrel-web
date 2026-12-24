@@ -97,7 +97,7 @@ describe('BlockTree', () => {
     const rowAdd = wrapper.get('[data-block-id="c1"] .block-tree__row .block-tree__add-btn')
     expect(rowAdd.attributes('aria-label')).toBe(interpolate(en['blocks.addToBlock'], { name: 'Container' }))
     expect(wrapper.find('[data-block-id="c1a"] .block-tree__row .block-tree__add-btn').exists()).toBe(false)
-    expect(wrapper.get('[data-block-id="c1a"] .block-tree__row').attributes('style')).toContain('--block-tree-depth: 1')
+    expect(wrapper.get('.block-tree__list:has(> [data-block-id="c1a"])').attributes('style')).toContain('--block-tree-depth: 1')
   })
 
   it('marks a block the last render failed on in words, and the block around it', async () => {
