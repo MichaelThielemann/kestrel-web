@@ -568,7 +568,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (page === null) {
       await reload()
       formErrorTone.value = 'warning'
-      formError.value = deps.t('workingCopy.applyPageChanged')
+      formError.value = { message: deps.t('workingCopy.applyPageChanged'), fix: deps.t('workingCopy.applyPageChanged.fix') }
       return
     }
     const base = sentBase ?? (await workingCopy.baseSnapshot(copy))

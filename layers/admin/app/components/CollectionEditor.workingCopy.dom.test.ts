@@ -247,6 +247,28 @@ describe('CollectionEditor when a working copy could not be published', () => {
     expect(notice(wrapper)).not.toContain(en['workingCopy.applyCopyChanged'])
   })
 
+  it('says how to go on when the changed entry cannot be compared with the copy', async () => {
+    const state = { refused: false, missed: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.refused || state.missed) return record()
+        state.missed = true
+        setResponseStatus(event, 404)
+        return { error: 'gone', code: 'NOT_FOUND', retryable: false }
+      } },
+      apply: { method: 'POST', handler: (event) => {
+        state.refused = true
+        setResponseStatus(event, 409)
+        return { error: 'page changed', code: 'CONFLICT', retryable: false, details: { reason: 'stale', pageChanged: true } }
+      } },
+    })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyPageChanged']))
+    expect(fixLine(wrapper)).toContain(en['workingCopy.applyPageChanged.fix'])
+  })
+
   it('marks the language it published when the entry cannot be read back', async () => {
     const state = { applied: false }
     const { editor } = await mountCopy({
