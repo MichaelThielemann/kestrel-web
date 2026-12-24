@@ -5,6 +5,7 @@ import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorText } from '../utils/api-failure'
 import { trashName, trashStatus } from '../utils/collection-trash'
+import { gapGroups, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { restoreProblems } from '../utils/revision-restore'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -46,6 +47,8 @@ export interface TrashRestoreOutcome {
   offline?: boolean
   /** Whether the entry was live and came back live. */
   live?: boolean
+  /** The required fields the answers name as empty, one group per language, with the restored document their pointers lead into. */
+  gaps?: { groups: GapGroup[], document: Record<string, unknown> }
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -164,18 +167,26 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     return { ...outcome, refusal, lines, message, ...(fix === undefined ? {} : { fix }), ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
+  const gaps = new Map<string, GapGroup>()
+  const note = (answer: Document) => {
+    for (const group of gapGroups(answer._incomplete?.gaps)) gaps.set(group.locale ?? '', group)
+  }
+  note(back)
   const state = workflow === undefined ? undefined : back[workflow.field]
   if (workflow !== undefined && typeof state === 'string' && trashStatus(item, workflow) === workflow.live) outcome[state === workflow.live ? 'live' : 'offline'] = true
   if (item.locale !== null) outcome.locales.push(item.locale)
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
     try {
-      updatedAt = (await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)).updatedAt
+      const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
+      updatedAt = answer.updatedAt
+      note(answer)
       outcome.locales.push(sibling.locale)
     } catch (e) {
       outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, fields).refusal })
     }
   }
+  if (gaps.size > 0) outcome.gaps = { groups: [...gaps.values()], document: back }
   return outcome
 }
 

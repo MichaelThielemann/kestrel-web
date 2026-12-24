@@ -7,9 +7,11 @@ import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type 
 import { inBlocks } from '../utils/in-blocks'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorText } from '../utils/api-failure'
+import { gapPlaces } from '../utils/gap-places'
 import { liveCount, offlineCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -64,7 +66,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const capabilities = useCapabilities()
   const deps = useActionDeps()
   const toasts = useToast()
-  const { t } = useT()
+  const { t, lang } = useT()
+  const { blocks } = useBlocks()
 
   const items = ref<CollectionTrashPage['items']>([])
   const total = ref(0)
@@ -155,13 +158,41 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const problems = trashProblems(t, outcomes, nameOf, (id) => `/admin/${collection.value}/${id}`)
     if (problems.length) {
       toasts.clear()
+      warnGaps(outcomes)
       dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineCount(outcomes), finished: true })
+      return
+    }
+    if (warnGaps(outcomes)) {
+      opts.onSettled?.()
       return
     }
     if (offlineCount(outcomes) > 0) toasts.warning(offlineText(outcomes))
     else if (liveCount(outcomes) > 0) toasts.success(liveText(outcomes))
     else if (back > 0) toasts.success(restoredText(outcomes))
     opts.onSettled?.()
+  }
+
+  function warnGaps(outcomes: TrashRestoreOutcome[]): boolean {
+    const found = outcomes.filter((outcome) => outcome.gaps)
+    const [first] = found
+    if (!first?.gaps) return false
+    const offline = offlineCount(outcomes)
+    const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
+    const placesOf = (gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps.groups, gaps.document, schema, lang.value, t)
+    if (restoredCount(outcomes) === 1) {
+      const { locale, places } = placesOf(first.gaps)
+      const sentence = locale === undefined ? t('trash.restoredGaps', { places }) : t('trash.restoredGaps.locale', { locale, places })
+      toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
+      return true
+    }
+    const listed = found.flatMap((outcome) => {
+      if (!outcome.gaps) return []
+      const { locale, places } = placesOf(outcome.gaps)
+      return [t('trash.restoredGaps.entry', { name: nameOf(outcome.id), places: locale === undefined ? places : `${locale}: ${places}` })]
+    }).join(', ')
+    const sentence = t('trash.restoredGapsPlural', { n: restoredCount(outcomes), places: listed })
+    toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offlineSome', { offline })}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
+    return true
   }
 
   function restoredText(outcomes: TrashRestoreOutcome[]): string {

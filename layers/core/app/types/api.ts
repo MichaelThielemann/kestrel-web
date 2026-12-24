@@ -156,6 +156,8 @@ export interface PublicDocument extends PersistedDocument {
 export interface Document extends PublicDocument {
   createdAt: number
   updatedAt: number
+  /** The empty required fields of a restored entry that stood live, one group per language. */
+  _incomplete?: { gaps: { locale?: string, paths: string[], total: number }[] }
 }
 
 /** Where each locale of a record stands against the primary language, as `translationState` answers it. */

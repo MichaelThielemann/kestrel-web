@@ -10,6 +10,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import CollectionTrash from './CollectionTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { fixOf, messageOf } from '../utils/display-text'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
 
 const verbs = {
@@ -53,6 +54,7 @@ let refuse: Record<string, { status: number, data: unknown }> = {}
 let recordsActor = true
 let purgeFails = false
 let restoredStatus: string | undefined
+let incomplete: Record<string, unknown> = {}
 const workflow = { field: 'status', live: 'published', draft: 'draft' }
 const pagesSchema = boundaryCast<AdminCollection>({ name: 'pages', mode: 'multi', workflow, fields: { status: { type: 'enum', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }] } } } }, 'json')
 
@@ -73,6 +75,7 @@ beforeEach(async () => {
   recordsActor = true
   purgeFails = false
   restoredStatus = undefined
+  incomplete = {}
   items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'published' } })]
   useToast().clear()
   unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
@@ -85,7 +88,7 @@ beforeEach(async () => {
         return refusal.data
       }
       items = items.filter((row) => row.id !== item)
-      return { id: `d-${item}`, updatedAt: 10, ...(restoredStatus === undefined ? {} : { status: restoredStatus }) }
+      return { id: `d-${item}`, updatedAt: 10, ...(restoredStatus === undefined ? {} : { status: restoredStatus }), ...(incomplete[item] ? { _incomplete: incomplete[item] } : {}) }
     })
   }
   post('/admin/pages/trash/e1-de/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
@@ -243,6 +246,34 @@ describe('CollectionTrash', () => {
     dialogButton(en['trash.restoreAsDraft'])?.click()
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['trash.restoredOffline']]]))
+  })
+
+  it('names the empty required fields of a restored entry and that it is offline', async () => {
+    restoredStatus = 'draft'
+    incomplete = { e2: { locale: 'de', gaps: [{ locale: 'de', paths: ['/status'], total: 1 }], total: 1 } }
+    const wrapper = await mountTrash('writer')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.restoreAsDraft'])?.click()
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', `${text('trash.restoredGaps.locale', { locale: 'DE', places: 'Status' })} ${en['trash.restoredGaps.offline']}`, en['trash.restoredGaps.offlineFix'],
+    ]]))
+  })
+
+  it('names each restored entry that has empty required fields', async () => {
+    incomplete = { e1: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }
+    items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'draft' } })]
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10 }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', text('trash.restoredGapsPlural', { n: 2, places: '“Home” (Status)' }), en['trash.restoredGaps.fix'],
+    ]]))
   })
 
   it('names the outcome when an entry that was public came back live', async () => {
