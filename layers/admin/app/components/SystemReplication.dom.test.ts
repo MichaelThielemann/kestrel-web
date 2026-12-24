@@ -220,10 +220,11 @@ describe('SystemReplication', () => {
     expect(alert.findAll('h4').map((heading) => heading.text())).toEqual([en['replication.note.sameDisk'], en['replication.note.ephemeralDisk']])
     expect(alert.findAll('ol').map((list) => list.findAll('li').length)).toEqual([5, 3])
     expect(alert.get('ol li .replication-command').text()).toBe(`kestrel restore --generation ${generation}`)
-    for (const key of ['replication.replicaUnused.loses', 'replication.note.untilRestart'] as const) {
-      expect(alert.text()).toContain(en[key])
-      expect(guide.text()).not.toContain(en[key])
-    }
+    expect(guide.text().indexOf(en['replication.replicaUnused.loses'])).toBeGreaterThanOrEqual(0)
+    expect(guide.text().indexOf(en['replication.replicaUnused.loses'])).toBeLessThan(guide.text().indexOf(en['replication.note.sameDisk']))
+    expect(alert.text().split(en['replication.replicaUnused.loses'])).toHaveLength(2)
+    expect(alert.text()).toContain(en['replication.note.untilRestart'])
+    expect(guide.text()).not.toContain(en['replication.note.untilRestart'])
     expect(alert.findAll('button').map((button) => button.attributes('aria-label'))).toEqual(expect.arrayContaining([
       en['replication.note.copy'].replace('{name}', en['replication.generation']),
       en['replication.note.copy'].replace('{name}', en['replication.note.commandFor'].replace('{title}', en['replication.replicaUnused.title'])),

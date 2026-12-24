@@ -38,7 +38,7 @@ export interface ReplicationNoteBody {
   /** What to do in one step, where one is likely to help. */
   fix?: string
   facts: ReplicationNoteFact[]
-  /** What following the fix or the procedure loses or replaces; shown with the note, before the steps. */
+  /** What following the fix or the procedure loses or replaces; shown before the first step, or with the note where it has no procedure. */
   consequences: string[]
   /** That the note does not outlast the next restart. */
   untilRestart?: string
@@ -71,7 +71,7 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'lock-lost': { fix: true },
   'write-back-failed': {},
   'local-start': { effect: true, fix: true },
-  'superseded-generation': { effect: true, cut: true },
+  'superseded-generation': { effect: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
@@ -127,12 +127,13 @@ function restoreApplied(t: Translate, view: ReplicationNoteView, lead: string): 
 function supersededGeneration(t: Translate, view: ReplicationNoteView, lead: string, more: string[], formatMoment: (ms: number) => string): ReplicationNoteBody {
   const other = view.superseded
   const gone = other?.keptUntil === null
-  const body: ReplicationNoteBody = { ...bare(lead), more, effects: [t(gone ? 'replication.supersededGeneration.gone' : `replication.effect.${view.code}`)] }
+  const body: ReplicationNoteBody = { ...bare(lead), brief: false, more, effects: [t(gone ? 'replication.supersededGeneration.gone' : `replication.effect.${view.code}`)] }
   if (other === undefined || other.keptUntil === null) return body
   body.facts = [
     { label: t('replication.supersededGeneration.label'), value: other.generation, copy: true },
     { label: t('replication.note.keptUntil'), value: formatMoment(wholeSecond(other.keptUntil)), copy: false },
   ]
+  body.fix = t(`replication.fix.${view.code}`)
   body.consequences = [t('replication.supersededGeneration.loses')]
   body.untilRestart = t('replication.note.untilRestart')
   body.procedure = procedure(t, t('replication.supersededGeneration.title'), [

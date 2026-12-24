@@ -394,7 +394,7 @@ useUnsavedInput(() => restoreAt.value !== null)
 
       .replication-note + .replication-note,
       p + .replication-note {
-        margin-top: var(--k-space-8);
+        margin-top: var(--k-space-16);
       }
     }
 

@@ -117,12 +117,12 @@ describe('replication notes', () => {
 
     it('names the other generation and how long it is kept, and restores it on either kind of disk', () => {
       const b = body(keptUntil)
-      expect([b.lead, b.effects, b.fix]).toEqual(['replication.notes.superseded-generation', ['replication.effect.superseded-generation'], undefined])
+      expect([b.lead, b.effects, b.fix]).toEqual(['replication.notes.superseded-generation', ['replication.effect.superseded-generation'], 'replication.fix.superseded-generation'])
       expect(b.facts).toEqual([
         { label: 'replication.supersededGeneration.label', value: '20261223T000000Z-a', copy: true },
         { label: 'replication.note.keptUntil', value: '2026-03-07T00:00:00.000Z', copy: false },
       ])
-      expect([b.consequences, b.untilRestart, b.brief]).toEqual([['replication.supersededGeneration.loses'], 'replication.note.untilRestart', true])
+      expect([b.consequences, b.untilRestart, b.brief]).toEqual([['replication.supersededGeneration.loses'], 'replication.note.untilRestart', false])
       expect((b.procedure?.lists ?? []).map((list) => [list.heading, list.steps.map((step) => step.command ?? step.text)])).toEqual([
         ['replication.note.sameDisk', ['replication.note.noteSteps', 'replication.supersededGeneration.same1', 'replication.note.restart']],
         ['replication.note.ephemeralDisk', ['replication.note.noteSteps', 'kestrel restore --generation 20261223T000000Z-a']],

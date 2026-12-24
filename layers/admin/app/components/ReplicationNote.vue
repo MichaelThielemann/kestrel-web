@@ -11,7 +11,7 @@ const plain = (text: string) => codeSegments(text).map((run) => run.text).join('
 
 <template>
   <div class="replication-note">
-    <KestrelReplicationNoteBody v-if="body" :body="body" :summary-id="summaryId" :compact="compact" />
+    <KestrelReplicationNoteBody v-if="body" :body="body" :summary-id="summaryId" :compact="compact" :among="label !== undefined" />
     <p v-else :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
     <template v-if="!(compact && body?.brief)">
       <KestrelUiDisclosure v-if="kind === 'details'" :label="label ? `${t('replication.noteDetails')}: ${plain(label)}` : undefined" plain>
