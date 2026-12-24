@@ -201,7 +201,7 @@ defineExpose({
               <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--wide" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
-                <template v-else>{{ t('tree.noPath') }}</template>
+                <span v-else>{{ t('tree.noPath') }}</span>
                 <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
                   <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
                   <template #content>{{ t('tree.statusUnknown') }}</template>
@@ -336,8 +336,8 @@ defineExpose({
     &__sub {
       display: none;
 
-      .collection-tree__badge {
-        margin-inline-start: var(--k-space-6);
+      > :first-child {
+        margin-inline-end: var(--k-space-6);
       }
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);

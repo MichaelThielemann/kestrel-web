@@ -286,6 +286,15 @@ async function awayFromBadge(page: Page): Promise<string[]> {
   }));
 }
 
+async function indented(page: Page): Promise<number[]> {
+  return page.locator("main .collection-tree__sub").evaluateAll((lines) => lines.flatMap((line) => {
+    const address = line.firstElementChild?.getBoundingClientRect();
+    const badge = line.querySelector(".ui-badge")?.getBoundingClientRect();
+    if (!address || !badge || badge.top < address.bottom - 2) return [];
+    return Math.abs(badge.left - address.left) <= 1 ? [] : [Math.round(badge.left - address.left)];
+  }));
+}
+
 test("on phones the sign follows the status and stays clear of the row's actions, whatever the address", async ({ page }) => {
   const admin = await new Api(URL).login(ADMIN.username, ADMIN.password);
   const ada = people[0];
@@ -310,6 +319,7 @@ test("on phones the sign follows the status and stays clear of the row's actions
       expect(await unreachable(page), `${path} at ${String(width)}`).toEqual([]);
       expect(await awayFromBadge(page), `${path} at ${String(width)}`).toEqual([]);
       expect(await covered(page), `${path} at ${String(width)}`).toEqual([]);
+      if (path === "/admin/pages") expect(await indented(page), `wrapped status at ${String(width)}`).toEqual([]);
     }
   }
   for (const path of made) await ada.call("DELETE", `${path}/presence`);
