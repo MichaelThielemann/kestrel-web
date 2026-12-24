@@ -134,7 +134,7 @@ function onFocus(event: FocusEvent) {
         />
       </div>
       <ul v-if="notes.length" :id="notesId" class="field-slug__notes">
-        <li v-for="note in notes" :key="note">{{ note }}</li>
+        <li v-for="note in notes" :key="note"><KestrelUiNoteLine as="span" tone="warning" size="sm" toned>{{ note }}</KestrelUiNoteLine></li>
       </ul>
       <RedirectNote v-if="redirectNote" :id="redirectNoteId" :text="redirectNote" link />
     </template>
@@ -176,8 +176,6 @@ function onFocus(event: FocusEvent) {
 .field-slug__notes {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: var(--k-space-4);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md); color: var(--k-warning-text);
 }
 </style>
 

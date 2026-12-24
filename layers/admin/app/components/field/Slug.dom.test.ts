@@ -180,6 +180,7 @@ describe('field/Slug full path preview', () => {
     })
     const notes = wrapper.get('.field-slug__notes')
     expect(notes.text()).toBe('This address includes the part of "About us", which is not published in this language.')
+    expect(notes.get('li > .ui-note-line--toned.ui-note-line--sm').attributes('data-tone')).toBe('warning')
     expect(wrapper.get('input').attributes('aria-describedby')).toContain(notes.attributes('id'))
   })
 

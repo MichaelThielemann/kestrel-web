@@ -2780,6 +2780,7 @@
 - The options of a link have visible labels, "Anchor" and "Link text"; `field.link.hash_placeholder` and
   `field.link.label_placeholder` are only the example in the empty field now, so an override of them no longer names
   it.
+- The warnings below an address have the icon and the size of the other warnings below a field.
 
 ### Deprecated
 
