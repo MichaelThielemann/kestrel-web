@@ -130,7 +130,7 @@ function onMode(next: string | string[] | null | undefined): void {
           'mode size . tools'
           'dims dims dims dims';
       }
-      @container (max-width: 30rem) {
+      @container (max-width: 32rem) {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
           'mode mode'

@@ -85,3 +85,28 @@ test("keeps the parts of the preview bar apart and inside the window", async ({ 
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("keeps the size buttons in one row at every width of the preview bar", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "leistenbreiten", title: "Leistenbreiten", status: "draft" }));
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await expect(page.locator(".block-preview-bar__size button")).toBeVisible();
+    const wrapped = await page.locator(".block-preview-bar").evaluate((bar) => {
+      const found: number[] = [];
+      bar.style.alignSelf = "flex-start";
+      for (const scale of ["53 %", "100 %"]) {
+        const text = bar.querySelector(".block-preview-bar__scale")?.lastChild;
+        if (text) text.textContent = scale;
+        for (let width = 320; width <= 760; width += 2) {
+          bar.style.width = `${width}px`;
+          const tops = [...bar.querySelectorAll(".ui-btngroup__item")].map((item) => Math.round(item.getBoundingClientRect().top));
+          if (new Set(tops).size > 1) found.push(width);
+        }
+      }
+      return found;
+    });
+    expect(wrapped).toEqual([]);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
