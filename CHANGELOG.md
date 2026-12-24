@@ -2776,6 +2776,7 @@
 - The alias of a block, the blocks another language has and the other sections that fold open look the same:
   `KestrelUiDisclosure` starts its chevron at the edge of the text around it and takes `v-model:open`. The classes
   `block-alias__toggle` and `block-alias__panel` are gone.
+- A repeater without rows holds its add button in the box that says so.
 
 ### Deprecated
 

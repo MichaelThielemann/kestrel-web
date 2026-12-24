@@ -226,6 +226,17 @@ describe('Repeater and the language of the edited content', () => {
     wrapper.unmount()
   })
 
+  it('holds the add button in the box of an empty list, below the text, and under the rows otherwise', async () => {
+    const wrapper = await mountRepeater([])
+    const box = wrapper.get('.ui-repeater__empty')
+    expect(box.text()).toBe(`${en['field.repeater.empty']}${en['field.repeater.add']}`)
+    expect(box.find('.ui-empty__icon').exists()).toBe(false)
+    await box.get('.ui-repeater__add').trigger('click')
+    expect(wrapper.find('.ui-repeater__empty').exists()).toBe(false)
+    expect(wrapper.findAll('.ui-repeater__add')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('shows a required repeater with its error as the shared field error and marks the empty box invalid', async () => {
     const required: FieldDef = { type: 'repeater', required: true, options: { fields: subFields } }
     const wrapper = await mountSuspended(Repeater, {

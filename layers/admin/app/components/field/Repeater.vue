@@ -114,6 +114,10 @@ function announceMoved(to: number) {
   say(t('field.repeater.moved', { n: to + 1, total: rows.value.length, row: focus.naming(to).name }))
 }
 
+function addButton(f: { class?: string; 'aria-invalid'?: 'true'; 'aria-describedby'?: string }) {
+  return { 'icon': 'plus' as const, 'class': 'ui-repeater__add', 'disabled': props.disabled, 'aria-disabled': atLimit.value || undefined, 'aria-invalid': limit.value.over ? undefined : f['aria-invalid'], 'aria-describedby': f['aria-describedby'] }
+}
+
 function focusControl(key: number, control: 'grip' | 'up' | 'down') {
   void nextTick(() => focus.control(keys.value.indexOf(key), control))
 }
@@ -284,20 +288,10 @@ function insertRowAt(at: number) {
     </div>
 
     <KestrelUiEmptyText v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</KestrelUiEmptyText>
-    <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" :class="f.class" icon="list" :title="t('field.repeater.empty')" />
-
-    <KestrelUiButton
-      v-if="!viewOnly"
-      ref="addEl"
-      icon="plus"
-      class="ui-repeater__add"
-      :class="rows.length ? undefined : f.class"
-      :disabled="disabled"
-      :aria-disabled="atLimit || undefined"
-      :aria-invalid="limit.over ? undefined : f['aria-invalid']"
-      :aria-describedby="f['aria-describedby']"
-      @click="addNewRow"
-    >{{ t('field.repeater.add') }}</KestrelUiButton>
+    <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" :class="f.class" :title="t('field.repeater.empty')">
+      <template #action><KestrelUiButton ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{ t('field.repeater.add') }}</KestrelUiButton></template>
+    </KestrelUiEmptyState>
+    <KestrelUiButton v-else-if="!viewOnly" ref="addEl" v-bind="addButton(f)" @click="addNewRow">{{ t('field.repeater.add') }}</KestrelUiButton>
     <span class="ui-repeater__live" aria-live="polite">{{ liveMessage }}</span>
     </template>
   </KestrelUiFieldset>
@@ -344,11 +338,6 @@ function insertRowAt(at: number) {
       min-inline-size: 0;
     }
 
-    &__empty {
-      flex-basis: 100%;
-      padding-block: var(--k-space-16);
-    }
-
     &__add {
       align-self: stretch;
     }
@@ -356,11 +345,10 @@ function insertRowAt(at: number) {
     &[data-invalid='true'] > .ui-repeater__empty.ui-empty {
       @include mixins.invalid-frame($shadow: false);
     }
-    &__add[aria-invalid='true'] {
+    > .ui-repeater__add[aria-invalid='true'] {
       @include mixins.invalid-frame($shadow: false, $focus: true);
     }
-    &__empty.ui-empty.is-warning,
-    &__add.is-warning {
+    &__empty.ui-empty.is-warning {
       @include mixins.warning-frame($shadow: false);
     }
 

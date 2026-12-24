@@ -115,7 +115,7 @@ describe('a required field that may stay empty until the entry is published', ()
     ['range of times', required('dateRange', { options: { mode: 'time' } }), { from: null, to: null }, ['.ui-time__input', '.ui-time__input']],
     ['range of moments', required('dateRange'), { from: null, to: null }, ['.ui-datepicker__field', '.ui-time__input', '.ui-datepicker__field', '.ui-time__input']],
     ['richtext', required('richtext'), null, ['.ui-richtext']],
-    ['repeater', required('repeater', { options: { fields: {} } }), [], ['.ui-repeater__empty', '.ui-repeater__add']],
+    ['repeater', required('repeater', { options: { fields: {} } }), [], ['.ui-repeater__empty']],
   ])('says so on a %s field, as a warning and not as an error, in a frame wherever a refusal has one', async (_name, field, value, framed) => {
     const props = { fields: { subject: field }, values: { subject: value }, gaps: { subject: 'Required for publishing.' }, locale: 'en' }
     const wrapper = await mountSuspended(Layout, { props })
