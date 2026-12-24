@@ -51,6 +51,18 @@ describe('RedirectsAuto', () => {
     wrapper.unmount()
   })
 
+  it('says that nothing has moved in the empty box of the other lists', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(RedirectsAuto)
+    await vi.waitFor(() => expect(wrapper.find('.ui-empty').exists()).toBe(true))
+    expect(wrapper.get('.ui-empty__title').text()).toBe(en['redirects.auto.empty'])
+    expect(wrapper.find('.ui-empty__icon').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('labels its reload button with a visible word, not only an icon', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [moved] }))
