@@ -14,7 +14,7 @@ const { formatDateTime } = useAdminFormat()
 const toast = useToast()
 const { sessions, state, loadError, load, reset, end, endOthers } = useOwnSessions()
 const listEl = ref<HTMLElement | null>(null)
-const noneEl = ref<HTMLElement | null>(null)
+const noneEl = ref<{ focus: () => void } | null>(null)
 
 const confirming = ref<SessionConfirm | null>(null)
 const busy = ref(false)
@@ -101,7 +101,7 @@ async function run() {
           <KestrelUiButton variant="ghost" class="sessions__end" data-test="session-end" :aria-label="s.current ? undefined : t('account.sessions.endLabel', { when: formatDateTime(s.createdAt) })" @click="ask({ kind: 'one', session: s })">{{ s.current ? t('account.sessions.endCurrent') : t('account.sessions.end') }}</KestrelUiButton>
         </li>
       </ul>
-      <p v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</p>
+      <KestrelUiEmptyText v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</KestrelUiEmptyText>
     </template>
     <template #footer>
       <KestrelUiButton variant="ghost" @click="open = false">{{ t('common.close') }}</KestrelUiButton>
@@ -128,7 +128,7 @@ async function run() {
 .sessions__unknown { color: var(--k-text-secondary); }
 .sessions__end { grid-column: 4; justify-self: end; flex-shrink: 0; white-space: nowrap; align-self: center; }
 .sessions__tag { grid-column: 1 / -1; grid-row: 1; &:not(:has(*)) { display: none; } }
-.sessions__none { margin: var(--k-space-8) 0 0; color: var(--k-text-secondary); }
+.sessions__none { margin: var(--k-space-8) 0 0; }
 @media (max-width: 640px) {
   .sessions__list { grid-template-columns: 1fr 1fr; }
   .sessions__item { grid-template-columns: subgrid; row-gap: var(--k-space-6); column-gap: var(--k-space-12); }

@@ -53,7 +53,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
             </KestrelUiButton>
           </li>
         </ul>
-        <p v-else class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</p>
+        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
@@ -61,7 +61,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
         <ul v-if="sends.length" class="insights-graph-panel__events">
           <li v-for="item in sends" :key="`${item.event}:${item.pipeline ?? ''}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> <template v-if="item.pipeline">{{ t('insights.graph.panel.sentBy', { pipeline: item.pipeline }) }}</template></li>
         </ul>
-        <p v-else class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</p>
+        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
@@ -69,7 +69,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
         <ul v-if="receives.length" class="insights-graph-panel__events">
           <li v-for="item in receives" :key="`${item.event}:${item.pipeline}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> {{ t('insights.graph.panel.startsPipeline', { pipeline: item.pipeline }) }}</li>
         </ul>
-        <p v-else class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</p>
+        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
@@ -79,7 +79,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
             <dt>{{ t(`insights.graph.${key}`) }}</dt>
             <dd>
               <div v-if="names.length" class="insights-chips"><KestrelInsightsContractChips :kind="key" :names="names" /></div>
-              <template v-else>—</template>
+              <KestrelUiEmptyText v-else as="span" />
             </dd>
           </template>
         </KestrelUiFactList>
@@ -158,13 +158,6 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     }
 
     &__meta,
-    &__none {
-      margin: 0;
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-
     &__section {
       display: flex;
       flex-direction: column;

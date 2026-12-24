@@ -27,6 +27,7 @@ const canReadRules = computed(() => deps.capabilities.hasVerb('redirects', 'get'
 const progressText = computed(() => (progress.value ? staleProgressText(t, progress.value) : ''))
 const saidByNotes = computed(() => status.value !== null && failuresSaidByNotes(status.value, failedOutputs.value))
 const lines = computed(() => (status.value ? staleLines(t, status.value).filter((line) => !(saidByNotes.value && line.tone === 'failed')) : []))
+const lineTone = { current: 'success', waiting: 'warning', failed: 'error', unknown: 'info' } as const
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
@@ -76,15 +77,11 @@ async function onRetry() {
     <template v-if="available">
       <p class="delivery-stale__live" role="status" aria-live="polite">{{ announcement }}</p>
       <div class="delivery-stale">
-        <p v-if="loadError" class="delivery-stale__line" data-tone="failed" role="alert">
-          <KestrelUiIcon name="triangle-alert" :size="16" />
+        <KestrelUiNoteLine v-if="loadError" tone="error" class="delivery-stale__line" data-tone="failed" role="alert">
           <KestrelUiMessageLines :text="loadError" />
-        </p>
+        </KestrelUiNoteLine>
         <template v-for="line in lines" :key="line.tone">
-          <p class="delivery-stale__line" :data-tone="line.tone">
-            <KestrelUiIcon :name="line.icon" :size="16" />
-            <span>{{ line.text }}</span>
-          </p>
+          <KestrelUiNoteLine :tone="lineTone[line.tone]" :icon="line.icon" class="delivery-stale__line" :data-tone="line.tone">{{ line.text }}</KestrelUiNoteLine>
           <div v-if="line.tone === 'failed' && canRetry" class="delivery-stale__actions">
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
           </div>
@@ -102,10 +99,7 @@ async function onRetry() {
         <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects">{{ t('redirects.note.open') }}</NuxtLink>
       </KestrelDeliveryNote>
       <div v-if="undelivered" class="delivery-stale__undelivered">
-        <p class="delivery-stale__note">
-          <KestrelUiIcon name="info" :size="16" />
-          <span>{{ t('delivery.undelivered', { at: undeliveredAt }) }}</span>
-        </p>
+        <KestrelUiNoteLine tone="info" class="delivery-stale__note">{{ t('delivery.undelivered', { at: undeliveredAt }) }}</KestrelUiNoteLine>
         <ul class="delivery-stale__list">
           <li v-for="line in undelivered" :key="line.key">{{ line.text }}</li>
         </ul>
@@ -127,36 +121,6 @@ async function onRetry() {
     flex-direction: column;
     gap: var(--k-space-4);
 
-    &__line {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-6);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text);
-
-      > svg {
-        flex: none;
-        margin-top: 0.125rem;
-      }
-
-      &[data-tone='waiting'] > svg {
-        color: var(--k-warning-text);
-      }
-
-      &[data-tone='failed'] > svg {
-        color: var(--k-danger-text);
-      }
-
-      &[data-tone='current'] > svg {
-        color: var(--k-success-text);
-      }
-
-      &[data-tone='unknown'] > svg {
-        color: var(--k-text-secondary);
-      }
-    }
-
     &__effect {
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
@@ -175,18 +139,6 @@ async function onRetry() {
       gap: var(--k-space-4);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-    }
-
-    &__note {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-6);
-      color: var(--k-text-secondary);
-
-      > svg {
-        flex: none;
-        margin-top: 0.125rem;
-      }
     }
 
     &__list {

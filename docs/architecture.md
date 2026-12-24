@@ -1373,6 +1373,8 @@ Kit inventory:
   field outside a form, or one whose own `keydown` already prevented Enter, keeps Enter blocked. A footer button
   reaches a form in the body with `type="submit"` and `form="<id>"`. A body that scrolls and holds nothing
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
+- `EmptyText.vue` — the muted line that says there is nothing, inside a list, panel or table. Without words it
+  draws the dash of a missing value; `value` shows a table cell's or a fact's value and that dash where there is none.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot. `illustration` turns it into a whole-page empty state with the bird illustration (`MarkIllustration.vue`, decoration only, `aria-hidden`) beside or below the text; use it only where the whole page is empty, panels keep the dashed box.
 - `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
@@ -1408,6 +1410,8 @@ Kit inventory:
   spin buttons stay hidden.
 - `Popover.vue` — anchored popover with a trigger slot; `label` names its dialog.
 - `Progress.vue` — progress bar, determinate or indeterminate, `size` `sm|md` and `tone` `default|success|danger`.
+- `NoteLine.vue` — a line with the icon of its `tone` before the words; the icon carries the tone, the words keep
+  the text colour. `icon` replaces the tone's own icon.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
   a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. A
@@ -1424,6 +1428,7 @@ Kit inventory:
   pointer has moved 4 pixels, and one that stays under 1 % of the image wide or high gives back the rectangle
   it replaced, so a click or tap beside the rectangle keeps it. Pointer handling is `usePointerDrag()` (its
   `threshold` option), the geometry `utils/rect-select.ts`; `focus()` is exposed.
+- `SelectionCount.vue` — how many entries are selected, in the bar that holds their actions.
 - `ReferenceList.vue` — a row of link chips, each with a page icon, a label cut with an ellipsis and its full
   text as the title, and a link to its target, in a list without bullets. Entries are plain `{ key, label, to }`;
   past `limit` the rest collapses into "+N more", whose title names the hidden entries; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the

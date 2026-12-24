@@ -6,13 +6,13 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 const props = withDefaults(defineProps<{ at: number | null; inline?: boolean; stacked?: boolean }>(), { inline: false, stacked: false })
 
 const { lang, formatDateTime } = useAdminFormat()
-const relative = computed(() => (props.at === null ? '—' : humanizeRelativeTime(props.at, lang.value)))
+const relative = computed(() => (props.at === null ? '' : humanizeRelativeTime(props.at, lang.value)))
 const absolute = computed(() => (props.at === null ? '' : formatDateTime(props.at)))
 const iso = computed(() => (props.at === null ? undefined : new Date(props.at).toISOString()))
 </script>
 
 <template>
-  <template v-if="at === null">—</template>
+  <KestrelUiEmptyText v-if="at === null" as="span" />
   <template v-else-if="inline">
     <time class="ui-relative-time" :datetime="iso"><slot :relative="relative">{{ relative }}</slot></time>
     <span class="ui-relative-time__absolute"> ({{ absolute }})</span>

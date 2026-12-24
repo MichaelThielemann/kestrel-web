@@ -44,7 +44,7 @@ const countKey = computed(() => {
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
-                <template v-if="saysNothing(f)">—</template>
+                <KestrelUiEmptyText v-if="saysNothing(f)" as="span" />
                 <KestrelUiFailureLines v-else :cause="partsOf(f).message" :fix="partsOf(f).fix" :server="canFix ? f.error : null" :server-label="t('images.colError')" />
               </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>

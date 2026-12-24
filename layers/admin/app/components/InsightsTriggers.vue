@@ -23,7 +23,7 @@ const { t } = useT()
             <td>{{ tr.pipeline }}</td>
           </tr>
           <tr v-if="manifest.triggers.http.length === 0">
-            <td colspan="3" class="insights-triggers__empty">{{ t('insights.noHttpTriggers') }}</td>
+            <KestrelUiEmptyText as="td" colspan="3" class="insights-triggers__empty">{{ t('insights.noHttpTriggers') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -42,7 +42,7 @@ const { t } = useT()
             <td>{{ tr.pipeline }}</td>
           </tr>
           <tr v-if="manifest.triggers.events.length === 0">
-            <td colspan="2" class="insights-triggers__empty">{{ t('insights.noEventTriggers') }}</td>
+            <KestrelUiEmptyText as="td" colspan="2" class="insights-triggers__empty">{{ t('insights.noEventTriggers') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -61,7 +61,7 @@ const { t } = useT()
             <td>{{ tr.pipeline }}</td>
           </tr>
           <tr v-if="manifest.triggers.crons.length === 0">
-            <td colspan="2" class="insights-triggers__empty">{{ t('insights.noCronTriggers') }}</td>
+            <KestrelUiEmptyText as="td" colspan="2" class="insights-triggers__empty">{{ t('insights.noCronTriggers') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -90,7 +90,6 @@ const { t } = useT()
 
     &__empty {
       text-align: center;
-      color: var(--k-text-secondary);
       padding: var(--k-space-8);
     }
   }

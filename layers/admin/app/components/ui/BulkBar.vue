@@ -105,7 +105,7 @@ onUnmounted(() => {
     data-toast-clear
     @keydown.capture="dropRepeatedEnter"
   >
-    <p class="ui-bulkbar__count">{{ text }}</p>
+    <KestrelUiSelectionCount class="ui-bulkbar__count">{{ text }}</KestrelUiSelectionCount>
     <div class="ui-bulkbar__actions">
       <slot name="extra" />
       <template v-for="(action, index) in actions" :key="action.key">
@@ -270,11 +270,6 @@ onUnmounted(() => {
     grid-area: count;
     margin: 0;
     padding-inline-end: var(--k-space-6);
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    font-weight: var(--k-weight-medium);
-    min-width: 0;
-    overflow-wrap: anywhere;
   }
 }
 </style>

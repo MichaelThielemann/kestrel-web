@@ -70,7 +70,7 @@ const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale
 function statusOf(row: PageTreeRow): { live: boolean; label: string; unknown?: boolean } {
   const status = statuses.value[row.node.id]
   if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
-  if (showsWorkflow.value) return { live: false, label: '—', unknown: true }
+  if (showsWorkflow.value) return { live: false, label: '', unknown: true }
   return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
 }
 
@@ -203,7 +203,7 @@ defineExpose({
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <span v-else>{{ t('tree.noPath') }}</span>
                 <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" aria-hidden="true" /><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
                   <template #content>{{ t('tree.statusUnknown') }}</template>
                 </KestrelUiTooltip>
                 <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
@@ -217,7 +217,7 @@ defineExpose({
           </td>
           <td class="collection-tree__status">
             <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><span aria-hidden="true">{{ statusOf(row).label }}</span><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" aria-hidden="true" /><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
               <template #content>{{ t('tree.statusUnknown') }}</template>
             </KestrelUiTooltip>
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>

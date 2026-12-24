@@ -2,11 +2,9 @@
 import { computed, inject, provide, reactive, useId } from 'vue'
 import RepeaterRowActions from './RepeaterRowActions.vue'
 import RepeaterRowToggle from './RepeaterRowToggle.vue'
-import UiIcon from '../ui/Icon.vue'
 import UiSortRow from '../ui/SortRow.vue'
 import { heldRowKey } from '../../utils/editor-form-context'
 import { REVEAL_EVENT } from '../../utils/reveal'
-import { noticeIcon } from '../../utils/notice-icon'
 import { rowPathKey } from '../../utils/row-memory'
 import type { RowPart } from '../../utils/row-title'
 import { useRowPartText } from '../../composables/useRowPartText'
@@ -123,9 +121,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       <RepeaterRowActions v-bind="actions" menu @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
-      <p v-if="closedNote" :id="noteId" class="ui-repeater__marker ui-repeater__marker--note">
-        <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__note">{{ closedNote }}</span>
-      </p>
+      <KestrelUiNoteLine v-if="closedNote" :id="noteId" tone="warning" size="sm" class="ui-repeater__marker--note"><span class="ui-repeater__note">{{ closedNote }}</span></KestrelUiNoteLine>
       <div v-show="open" :id="bodyId" class="ui-repeater__body">
         <slot />
       </div>
@@ -153,21 +149,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     }
 
     &__marker--note {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-4);
-      margin: 0;
       padding: 0 var(--k-space-8) var(--k-space-6);
-      color: var(--k-text-muted);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-
-      > .ui-icon { flex: none; color: var(--k-warning-icon); }
-    }
-
-    &__note {
-      min-inline-size: 0;
-      overflow-wrap: break-word;
     }
 
     &__body {

@@ -46,7 +46,7 @@ const filtered = computed(() => {
         <template #body>
           <tr v-for="m in filtered" :key="m.name">
             <td><NuxtLink :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink></td>
-            <td>{{ m.version ?? '—' }}</td>
+            <td><KestrelUiEmptyText as="span" :value="m.version" /></td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <KestrelInsightsContractChips kind="provides" :names="m.provides" />
@@ -74,7 +74,7 @@ const filtered = computed(() => {
             </td>
           </tr>
           <tr v-if="filtered.length === 0">
-            <td colspan="8" class="insights-modules__empty">{{ t('insights.noModules') }}</td>
+            <KestrelUiEmptyText as="td" colspan="8" class="insights-modules__empty">{{ t('insights.noModules') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -110,7 +110,6 @@ const filtered = computed(() => {
 
     &__empty {
       text-align: center;
-      color: var(--k-text-secondary);
       padding: var(--k-space-10);
     }
   }

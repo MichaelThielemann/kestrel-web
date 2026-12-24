@@ -31,8 +31,8 @@ const { t } = useT()
             <td><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ f.pipeline }}</KestrelUiBadge></td>
             <td><KestrelUiBadge variant="outline" wrap class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</KestrelUiBadge></td>
             <td class="insights-num">{{ f.status }}</td>
-            <td class="insights-nowrap">{{ f.code ?? '—' }}</td>
-            <td><KestrelUiBadge v-if="f.step" variant="outline" wrap class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></KestrelUiBadge><template v-else>—</template></td>
+            <td class="insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
+            <td><KestrelUiBadge v-if="f.step" variant="outline" wrap class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></KestrelUiBadge><KestrelUiEmptyText v-else as="span" /></td>
             <td class="insights-failures__message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
             <td class="insights-failures__run"><KestrelUiBadge variant="outline" wrap class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></KestrelUiBadge></td>
           </tr>

@@ -74,12 +74,12 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
             </td>
             <td class="insights-config-table__value">
               <KestrelInsightsConfigValue v-if="configHasDefault(row.variable)" :variable="row.variable" :field="row.category === 'default' ? 'effective' : 'default'" clamp />
-              <span v-else class="insights-config-table__none">{{ t('insights.config.noDefault') }}</span>
+              <KestrelUiEmptyText v-else as="span">{{ t('insights.config.noDefault') }}</KestrelUiEmptyText>
             </td>
             <td class="insights-config-table__value">
               <KestrelInsightsConfigValue v-if="(isConfigRedacted(row.variable) && row.variable.set && row.category !== 'default') || configSetText(row.variable) !== null" :variable="row.variable" clamp />
-              <span v-else-if="row.variable.set" class="insights-config-table__none">—</span>
-              <span v-else class="insights-config-table__none">{{ t('insights.config.notSet') }}</span>
+              <KestrelUiEmptyText v-else-if="row.variable.set" as="span" />
+              <KestrelUiEmptyText v-else as="span">{{ t('insights.config.notSet') }}</KestrelUiEmptyText>
             </td>
             <td class="insights-config-table__status"><KestrelInsightsConfigStatus :variable="row.variable" :category="row.category" /></td>
           </tr>
@@ -247,10 +247,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       @media (min-width: 40.01rem) {
         max-width: 0;
       }
-    }
-
-    &__none {
-      color: var(--k-text-secondary);
     }
 
     &__row--danger,

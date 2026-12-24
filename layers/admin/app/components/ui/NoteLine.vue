@@ -1,0 +1,62 @@
+<script setup lang="ts">
+import type { IconName } from '../../utils/icons'
+import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
+import UiIcon from './Icon.vue'
+
+withDefaults(defineProps<{
+  tone: NoticeTone
+  icon?: IconName
+  as?: 'p' | 'span'
+  size?: 'sm' | 'md'
+}>(), { icon: undefined, as: 'p', size: 'md' })
+</script>
+
+<template>
+  <component :is="as" class="ui-note-line" :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm' }]" :data-tone="tone">
+    <UiIcon :name="icon ?? noticeIcon[tone]" :size="size === 'sm' ? 14 : 16" class="ui-note-line__icon" />
+    <span class="ui-note-line__text"><slot /></span>
+  </component>
+</template>
+
+<style lang="scss">
+@use '../../assets/scss/scope' as *;
+
+#{$root-where} .ui-note-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--k-space-6);
+  overflow-wrap: anywhere;
+
+  &--sm {
+    gap: var(--k-space-4);
+    font-size: var(--k-text-sm);
+    line-height: var(--k-leading-sm);
+  }
+
+  .ui-note-line__icon {
+    flex: none;
+    margin-block-start: var(--k-space-2);
+    color: var(--k-text-secondary);
+  }
+
+  &--sm .ui-note-line__icon {
+    margin-block-start: var(--k-line);
+  }
+
+  &.ui-note-line--success .ui-note-line__icon {
+    color: var(--k-success-text);
+  }
+
+  &.ui-note-line--warning .ui-note-line__icon {
+    color: var(--k-warning-icon);
+  }
+
+  &.ui-note-line--error .ui-note-line__icon {
+    color: var(--k-danger-text);
+  }
+
+  .ui-note-line__text {
+    min-inline-size: 0;
+  }
+}
+</style>

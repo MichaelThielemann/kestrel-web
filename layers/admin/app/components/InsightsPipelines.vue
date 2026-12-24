@@ -68,12 +68,12 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
                 <KestrelUiBadge v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelInsightsName :name="tr.label" /></KestrelUiBadge>
               </div>
             </td>
-            <td class="insights-num">{{ statsByName.get(p.name)?.count ?? '—' }}</td>
-            <td class="insights-num">{{ statsByName.get(p.name)?.failed ?? '—' }}</td>
-            <td class="insights-num">{{ statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : '—' }}</td>
+            <td class="insights-num"><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.count" /></td>
+            <td class="insights-num"><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.failed" /></td>
+            <td class="insights-num"><KestrelUiEmptyText as="span" :value="statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : null" /></td>
           </tr>
           <tr v-if="filtered.length === 0">
-            <td colspan="6" class="insights-pipelines__empty">{{ t('insights.noPipelinesMatch') }}</td>
+            <KestrelUiEmptyText as="td" colspan="6" class="insights-pipelines__empty">{{ t('insights.noPipelinesMatch') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -125,7 +125,6 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 
     &__empty {
       text-align: center;
-      color: var(--k-text-secondary);
       padding: var(--k-space-10);
     }
   }

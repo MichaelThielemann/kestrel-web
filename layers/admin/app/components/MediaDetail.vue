@@ -34,7 +34,7 @@ const nameEmpty = computed(() => draft.value.filename.trim() === '')
 const isImage = computed(() => props.file.contentType.startsWith('image/'))
 const altMissing = computed(() => isImage.value && draft.value.alt.trim() === '')
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
-const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : '—'))
+const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : null))
 const canSubmit = computed(() => props.canSave && props.dirty && !nameEmpty.value && !props.busy)
 const showDelete = computed(() => props.canDelete && !props.diverged)
 const deleteLabel = computed(() => (props.trash ? t('media.menu.trash') : t('common.delete')))
@@ -67,8 +67,8 @@ function submit() {
       <KestrelUiFactList class="media-detail__facts" values="end">
         <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
         <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
-        <div><dt>{{ t('media.colDimensions') }}</dt><dd>{{ dimensionsLabel(file) }}</dd></div>
-        <div><dt>{{ t('media.colUploaded') }}</dt><dd>{{ uploaded }}</dd></div>
+        <div><dt>{{ t('media.colDimensions') }}</dt><dd><KestrelUiEmptyText as="span" :value="dimensionsLabel(file)" /></dd></div>
+        <div><dt>{{ t('media.colUploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
       </KestrelUiFactList>
       <form class="media-detail__form" novalidate @submit.prevent="submit">
         <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">

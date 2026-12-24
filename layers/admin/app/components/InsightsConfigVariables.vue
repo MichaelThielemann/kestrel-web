@@ -38,7 +38,7 @@ const wrapper = computed(() => (props.scroll
 
 <template>
   <div class="insights-config">
-    <div v-if="variables.length === 0" class="insights-config__empty">{{ t('insights.noVariables') }}</div>
+    <KestrelUiEmptyText v-if="variables.length === 0">{{ t('insights.noVariables') }}</KestrelUiEmptyText>
     <component :is="scroll ? UiTableScroll : 'div'" v-else v-bind="wrapper">
       <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
         <template #head>
@@ -120,12 +120,6 @@ const wrapper = computed(() => (props.scroll
         overflow-wrap: break-word;
         text-overflow: clip;
       }
-    }
-
-    &__empty {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
   }
 }

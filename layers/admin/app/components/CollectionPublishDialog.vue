@@ -5,7 +5,6 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
 import { useT } from '#kestrel-admin/composables/useT'
-import { noticeIcon } from '../utils/notice-icon'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 
 export interface PublishEntry {
@@ -126,9 +125,9 @@ function close(): void {
               <KestrelUiRowList>
                 <li v-for="row in group.rows" :key="row.item.key" class="collection-publish__row">
                   <KestrelUiReferenceList :items="[row.item]" />
-                  <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
-                    <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
-                  </p>
+                  <KestrelUiNoteLine v-if="row.reason" :tone="row.tone" size="sm" class="collection-publish__reason">
+                    <KestrelUiMessageLines :text="row.reason" />
+                  </KestrelUiNoteLine>
                 </li>
               </KestrelUiRowList>
             </template>
@@ -184,24 +183,7 @@ function close(): void {
 }
 
 .collection-publish__reason {
-  display: flex;
-  gap: var(--k-space-4);
   margin: var(--k-space-4) 0 0;
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-}
-
-.collection-publish__icon {
-  flex: none;
-  margin-block-start: var(--k-space-2);
-}
-
-.collection-publish__reason[data-tone='warning'] .collection-publish__icon {
-  color: var(--k-warning-icon);
-}
-
-.collection-publish__reason[data-tone='error'] .collection-publish__icon {
-  color: var(--k-danger);
 }
 
 .collection-publish__more {

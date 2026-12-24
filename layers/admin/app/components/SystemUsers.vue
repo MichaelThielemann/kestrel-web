@@ -120,7 +120,7 @@ const { formatDateTime } = useAdminFormat()
           <template #body>
             <tr v-for="u in users" :key="u.id">
               <td><KestrelUiClipped :text="u.username" limited /></td>
-              <td>{{ u.roles.join(', ') || '—' }}</td>
+              <td><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
               <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
               <td v-if="factors !== null">
                 <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>

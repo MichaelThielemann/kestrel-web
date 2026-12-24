@@ -277,7 +277,7 @@ async function onConfirm(picked: string[]) {
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
-        <p v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</p>
+        <KestrelUiEmptyText v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
         <KestrelFieldMediaDropzone
           v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
@@ -332,5 +332,4 @@ async function onConfirm(picked: string[]) {
 .field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
 .field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
 .field-media__failed { margin: 0 0 var(--k-space-6); }
-.field-media__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); margin: 0; }
 </style>

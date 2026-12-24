@@ -27,7 +27,7 @@ const shownName = computed(() => props.item?.filename ?? props.trashedName ?? t(
 const meta = computed(() => {
   const item = props.item
   if (!item) return ''
-  const kind = dimensionsLabel(item) !== '—' && item.contentType.startsWith('image/') ? dimensionsLabel(item) : typeLabel(item, t('media.typeFile'))
+  const kind = item.width != null && item.height != null && item.contentType.startsWith('image/') ? dimensionsLabel(item) : typeLabel(item, t('media.typeFile'))
   return `${kind} · ${formatSize(item.size)}`
 })
 const altMissing = computed(() => props.item !== null && props.item.contentType.startsWith('image/') && !(props.item.alt ?? '').trim())
@@ -67,7 +67,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
         </KestrelUiTooltip>
       </span>
     </div>
-    <p v-if="altMissing" :id="altId" class="field-media-row__warning" data-test="media-alt-warning"><KestrelUiIcon name="triangle-alert" :size="14" aria-hidden="true" />{{ t('field.media.altMissing') }}</p>
+    <KestrelUiNoteLine v-if="altMissing" :id="altId" tone="warning" size="sm" data-test="media-alt-warning">{{ t('field.media.altMissing') }}</KestrelUiNoteLine>
   </div>
 </template>
 
@@ -105,13 +105,4 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
 .field-media-row__meta { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
 .field-media__trashed { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-warning-text); }
 .field-media-row__actions { display: flex; flex: none; align-items: center; gap: var(--k-space-2); }
-.field-media-row__warning {
-  display: flex;
-  align-items: center;
-  gap: var(--k-space-4);
-  margin: 0;
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  color: var(--k-warning-text);
-}
 </style>

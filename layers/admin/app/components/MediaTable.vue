@@ -102,8 +102,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         @click="emit('navigate', parentPath)" @keydown.enter.space.prevent="emit('navigate', parentPath)">
         <td v-if="checkboxes" class="ui-table__col--select"></td>
         <td><span class="media-table__up"><KestrelUiIcon name="folder-up" :size="16" aria-hidden="true" />{{ upLabel }}</span></td>
-        <td v-if="showFolder" class="media-table__col-folder">—</td>
-        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage">—</td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
+        <td v-if="showFolder" class="media-table__col-folder"><KestrelUiEmptyText as="span" /></td>
+        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size"><KestrelUiEmptyText as="span" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" /></td><td class="media-table__col-dimensions"><KestrelUiEmptyText as="span" /></td><td class="media-table__col-uploaded"><KestrelUiEmptyText as="span" /></td>
         <td v-if="tileMenu?.length"></td>
       </tr>
       <tr v-for="item in items" :key="itemKey(item)" class="media-table__row"
@@ -125,8 +125,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         </td>
         <template v-if="item.type === 'folder'">
           <td><span class="media-table__up media-table__up--folder"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" /><span class="media-table__folder-name"><KestrelUiClipped wrap :text="item.folder.name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></KestrelUiClipped></span></span></td>
-          <td v-if="showFolder" class="media-table__col-folder">—</td>
-          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size">—</td><td v-if="usageOf" class="media-table__col-usage">—</td><td class="media-table__col-dimensions">—</td><td class="media-table__col-uploaded">—</td>
+          <td v-if="showFolder" class="media-table__col-folder"><KestrelUiEmptyText as="span" /></td>
+          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size"><KestrelUiEmptyText as="span" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" /></td><td class="media-table__col-dimensions"><KestrelUiEmptyText as="span" /></td><td class="media-table__col-uploaded"><KestrelUiEmptyText as="span" /></td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
@@ -148,8 +148,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder"><KestrelUiClipped wrap :text="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></KestrelUiClipped></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
-          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><template v-else>—</template></td>
-          <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
+          <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><KestrelUiEmptyText v-else as="span" /></td>
+          <td class="media-table__col-dimensions"><KestrelUiEmptyText as="span" :value="dimensionsLabel(item.file)" /></td>
           <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
             <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"

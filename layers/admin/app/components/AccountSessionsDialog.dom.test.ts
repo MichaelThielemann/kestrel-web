@@ -79,6 +79,7 @@ describe('AccountSessionsDialog', () => {
     expect(calls).toEqual([])
     q('[data-test="session-confirm"]')!.click()
     await vi.waitFor(() => expect(calls).toEqual(['end others']))
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('sessions-empty'), { timeout: 2000 })
   })
 
   it('warns before ending the current session and sends nothing until confirmed', async () => {

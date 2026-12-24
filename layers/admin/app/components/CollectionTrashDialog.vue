@@ -58,9 +58,9 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
   <KestrelUiDialog :open="open" :title="title" :locked="busy && !state?.stoppable" @update:open="(v) => { if (!v) emit('cancel') }">
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
-        <p v-if="state.restored > 0 && !state.gaps" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
+        <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
         <div v-if="state.gaps" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" /><KestrelUiFailureLines :cause="state.gaps.message" :fix="state.gaps.fix" /></div>
-        <p v-else-if="state.offline > 0" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" />{{ countMessage(t, 'trash.problems.offline', state.offline) }}</p>
+        <KestrelUiNoteLine v-else-if="state.offline > 0" tone="warning">{{ countMessage(t, 'trash.problems.offline', state.offline) }}</KestrelUiNoteLine>
         <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <p>{{ onlyServerErrors ? t('trash.problems.stayServer') : t('trash.problems.stay') }}</p>
@@ -71,7 +71,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
-        <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</p>
+        <KestrelUiNoteLine v-if="state.restored > 0" tone="success">{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</KestrelUiNoteLine>
       </template>
       <template v-else-if="state.mode === 'outcome' && outcome">
         <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>
@@ -101,12 +101,6 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
 </template>
 
 <style lang="scss" scoped>
-.collection-trash-dialog__done {
-  display: flex;
-  align-items: center;
-  gap: var(--k-space-6);
-  color: var(--k-success-text);
-}
 .collection-trash-dialog__offline {
   display: flex;
   align-items: flex-start;

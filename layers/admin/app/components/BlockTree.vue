@@ -142,7 +142,7 @@ function onKeydown(event: KeyboardEvent): void {
 
     <p v-if="root && unmarkedFailures" class="block-tree__unmarked">{{ t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', { count: unmarkedFailures }) }}</p>
 
-    <p v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</p>
+    <KestrelUiEmptyText v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</KestrelUiEmptyText>
 
     <ul v-if="blocks.length" ref="listEl" class="block-tree__list" :aria-label="slotTitle || undefined">
       <li
@@ -333,7 +333,6 @@ function onKeydown(event: KeyboardEvent): void {
       margin: 0;
       padding: var(--k-space-4) var(--k-space-6);
       padding-inline-start: var(--block-tree-text-inset);
-      color: var(--k-text-secondary);
     }
 
     &__unmarked {

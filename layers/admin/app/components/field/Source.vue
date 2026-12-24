@@ -16,7 +16,7 @@ const { t } = useT()
 <template>
   <KestrelUiDisclosure class="field-source">
     <template #summary>{{ t('translationSource.summary', { locale: locale.toUpperCase() }) }}</template>
-    <p v-if="empty" class="field-source__empty">{{ t('translationSource.empty', { locale: locale.toUpperCase() }) }}</p>
+    <KestrelUiEmptyText v-if="empty" class="field-source__empty">{{ t('translationSource.empty', { locale: locale.toUpperCase() }) }}</KestrelUiEmptyText>
     <template v-else>
       <p class="field-source__text" :lang="locale" tabindex="0" role="region" :aria-label="t('translationSource.region', { field: name, locale: locale.toUpperCase() })">{{ text }}</p>
       <KestrelUiDisabledHint v-if="canCopy" :reason="same ? t('translationSource.same') : undefined" class="field-source__copy">
@@ -44,13 +44,6 @@ const { t } = useT()
 
   &__copy {
     align-self: flex-start;
-  }
-
-  &__empty {
-    margin: 0;
-    color: var(--k-text-secondary);
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
   }
 
   &__text {

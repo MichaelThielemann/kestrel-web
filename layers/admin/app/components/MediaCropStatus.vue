@@ -2,7 +2,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { StatusLine } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
-import { noticeIcon } from '../utils/notice-icon'
 
 const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText }>(), { lines: () => [], error: '' })
 
@@ -53,13 +52,13 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="media-crop-status" data-test="crop-status">
-    <p v-if="error" class="media-crop-status__line" data-tone="error" data-test="crop-error">
-      <KestrelUiIcon :name="noticeIcon.error" :size="16" class="media-crop-status__icon" /><KestrelUiMessageLines :text="error" />
-    </p>
+    <KestrelUiNoteLine v-if="error" tone="error" class="media-crop-status__line" data-test="crop-error">
+      <KestrelUiMessageLines :text="error" />
+    </KestrelUiNoteLine>
     <slot name="state" />
-    <p v-for="line in lines" :key="line.id" class="media-crop-status__line" :data-tone="line.tone" v-bind="line.attrs">
-      <KestrelUiIcon :name="line.tone === 'warning' ? 'triangle-alert' : 'info'" :size="16" class="media-crop-status__icon" />{{ line.text }}
-    </p>
+    <KestrelUiNoteLine v-for="line in lines" :key="line.id" :tone="line.tone" class="media-crop-status__line" v-bind="line.attrs">
+      {{ line.text }}
+    </KestrelUiNoteLine>
     <div v-if="$slots.action" class="media-crop-status__action"><slot name="action" /></div>
     <KestrelUiLiveStatus :message="spoken" />
   </div>
@@ -89,16 +88,4 @@ onUnmounted(() => {
     position: static;
   }
 }
-.media-crop-status__line {
-  display: flex;
-  gap: var(--k-space-6);
-  margin: 0;
-  color: var(--k-text);
-  overflow-wrap: anywhere;
-
-  &[data-tone='warning'] .media-crop-status__icon { color: var(--k-warning-text); }
-  &[data-tone='error'] { color: var(--k-danger-text); }
-  &[data-tone='info'] .media-crop-status__icon { color: var(--k-text-secondary); }
-}
-.media-crop-status__icon { flex: 0 0 auto; margin-top: 2px; }
 </style>

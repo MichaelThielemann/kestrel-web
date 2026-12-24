@@ -11,7 +11,7 @@ const { t } = useT()
   <div class="media-pick-bar">
     <KestrelUiAlert v-if="refusal" variant="warning">{{ refusal }}</KestrelUiAlert>
     <div class="media-pick-bar__actions">
-      <span class="media-pick-bar__count">{{ countMessage(t, 'selection.count', count) }}</span>
+      <KestrelUiSelectionCount class="media-pick-bar__count">{{ countMessage(t, 'selection.count', count) }}</KestrelUiSelectionCount>
       <div class="media-pick-bar__buttons">
         <KestrelUiButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>

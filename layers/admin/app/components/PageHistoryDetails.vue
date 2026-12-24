@@ -92,7 +92,7 @@ useUnsavedInput(() => labelDirty.value)
         <dd>{{ t('revisions.branchN', { n: branch }) }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template></dd>
         <dt>{{ t('revisions.status') }}</dt>
         <dd>
-          {{ summary.status ? statusLabel(statusChoices, summary.status, lang) : '—' }}
+          <KestrelUiEmptyText as="span" :value="summary.status ? statusLabel(statusChoices, summary.status, lang) : null" />
           <KestrelUiBadge v-if="summary.live" variant="outline" tone="success" class="history-details__live">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
         </dd>
         <dt>{{ t('revisions.size') }}</dt>

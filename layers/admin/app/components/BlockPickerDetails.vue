@@ -57,7 +57,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
 
     <section class="block-picker-details__section">
       <h3 class="block-picker-details__heading">{{ t('blocks.pickerDetailsSlots') }}</h3>
-      <p v-if="!details.slots.length" class="block-picker-details__empty">{{ t('blocks.pickerDetailsNoSlots') }}</p>
+      <KestrelUiEmptyText v-if="!details.slots.length" class="block-picker-details__empty">{{ t('blocks.pickerDetailsNoSlots') }}</KestrelUiEmptyText>
       <ul v-else class="block-picker-details__slots">
         <li v-for="slot in details.slots" :key="slot">{{ details.slotLabels[slot] ?? t('blocks.slotDefault') }}</li>
       </ul>
@@ -130,9 +130,6 @@ function sizeLabel(size: { width: number; height?: number }): string {
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
     font-weight: var(--k-weight-medium);
-    color: var(--k-text-secondary);
-  }
-  .block-picker-details__empty {
     color: var(--k-text-secondary);
   }
   .block-picker-details__slots {

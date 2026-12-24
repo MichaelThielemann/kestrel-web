@@ -74,7 +74,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
         </td>
         <td v-if="workflow" class="collection-trash-table__col-wide">
           <KestrelUiBadge v-if="status(item)" :variant="status(item)?.live ? 'success' : 'muted'">{{ status(item)?.label }}</KestrelUiBadge>
-          <template v-else>—</template>
+          <KestrelUiEmptyText v-else as="span" />
         </td>
         <td class="collection-trash-table__col-wide">
           <span class="collection-trash-table__date">{{ deletedOn(item) }}</span>

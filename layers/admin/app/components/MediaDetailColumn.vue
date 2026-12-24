@@ -50,7 +50,7 @@ function onOpenViewer() {
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-delete="canDelete" :trash="trash" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged"
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
-    <p v-else class="media-detail-column__empty" data-test="media-detail-empty">{{ selectionCount && selectionCount > 1 ? countMessage(t, 'selection.count', selectionCount) : t('mediaDetail.empty') }}</p>
+    <KestrelUiEmptyText v-else class="media-detail-column__empty" data-test="media-detail-empty">{{ selectionCount && selectionCount > 1 ? countMessage(t, 'selection.count', selectionCount) : t('mediaDetail.empty') }}</KestrelUiEmptyText>
   </aside>
   <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
@@ -70,10 +70,6 @@ function onOpenViewer() {
   background: var(--k-bg-surface);
 }
 .media-detail-column__empty {
-  margin: 0;
   padding: var(--k-space-12);
-  color: var(--k-text-secondary);
-  font-size: var(--k-text-md);
-  line-height: var(--k-leading-md);
 }
 </style>

@@ -1756,6 +1756,14 @@
   lies on, so it shows in a hovered and in a selected row too. A row of your own that carries icon buttons sets
   `--ui-button-hover` to the fill it wants.
 - A search field has its own button to clear it, named "Clear search", in place of the browser's.
+- A line that says there is nothing and a missing value in a table or fact are muted in the same way everywhere. A
+  line with a warning, success or error icon draws the icon in that colour and the words as text: the missing
+  alternative text under a media field and on a crop, the offline and restored lines of the trash dialog, the closed
+  note of a repeater row and a failed save in the crop editor. The media picker sets the number of selected files in
+  medium weight, like the bar above a list. A rule of your own on the classes
+  `insights-config-table__none`, `insights-graph-panel__none`, `insights-value--none`, `media-crop-status__icon`,
+  `collection-publish__icon`, `collection-trash-dialog__done`, `collection-trash-dialog__offline`,
+  `field-media-row__warning` or `media-crop-tiles__warn-icon` does not apply any more.
 - Dialogs cancel with one borderless button (bordered where it is the only one), a notice is closed by one button, the
   marks of the module contracts are the same in the module list, on the module page and beside the graph, and
   "required" is drawn the same way in the configuration table and in a configuration schema.

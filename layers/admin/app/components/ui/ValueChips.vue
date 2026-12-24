@@ -8,7 +8,7 @@ defineProps<{ labels: string[] }>()
   <ul v-if="labels.length" class="ui-value-chips">
     <li v-for="label in labels" :key="label" class="ui-value-chips__item"><UiBadge variant="chip">{{ label }}</UiBadge></li>
   </ul>
-  <p v-else class="ui-value-chips ui-value-chips--empty">—</p>
+  <KestrelUiEmptyText v-else class="ui-value-chips ui-value-chips--empty" />
 </template>
 
 <style lang="scss">
@@ -32,9 +32,6 @@ defineProps<{ labels: string[] }>()
 
     &--empty {
       padding-inline: var(--k-space-8);
-      color: var(--k-text-muted);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
   }
   .ui-value-chips__item {

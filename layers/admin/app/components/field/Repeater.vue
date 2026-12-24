@@ -276,7 +276,7 @@ function insertRowAt(at: number) {
     </div>
     </div>
 
-    <p v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</p>
+    <KestrelUiEmptyText v-if="viewOnly && !rows.length" class="ui-repeater__none">{{ t('field.repeater.none') }}</KestrelUiEmptyText>
     <KestrelUiEmptyState v-else-if="!rows.length" class="ui-repeater__empty" :class="f.class" icon="list" :title="t('field.repeater.empty')" />
 
     <KestrelUiButton
@@ -303,12 +303,6 @@ function insertRowAt(at: number) {
 
 #{$root} {
   .ui-repeater {
-    &__none {
-      margin: 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-muted);
-    }
     &.ui-fieldset {
       gap: var(--k-space-8);
     }

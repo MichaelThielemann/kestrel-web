@@ -25,7 +25,7 @@ onMounted(() => { void load() })
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
     </template>
     <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-    <p v-else-if="!loading && items.length === 0" class="redirects-auto__empty">{{ t('redirects.auto.empty') }}</p>
+    <KestrelUiEmptyText v-else-if="!loading && items.length === 0" class="redirects-auto__empty">{{ t('redirects.auto.empty') }}</KestrelUiEmptyText>
     <KestrelUiTableScroll v-else class="redirects-auto__scroll" :label="t('redirects.auto.title')">
       <KestrelUiTable :sticky="false">
         <template #head>
@@ -72,9 +72,6 @@ onMounted(() => { void load() })
 
     &__empty {
       padding: var(--k-space-8) var(--k-space-12);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
     &__scroll {
       max-height: 20rem;

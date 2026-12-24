@@ -125,7 +125,7 @@ function onHiddenChange(hidden: boolean): void {
         :source="fieldSource"
         @update="(key, value) => emit('update', key, value)"
       />
-      <p v-if="!Object.keys(subFields).length" class="block-fields__empty">{{ t('blocks.noFields') }}</p>
+      <KestrelUiEmptyText v-if="!Object.keys(subFields).length" class="block-fields__empty">{{ t('blocks.noFields') }}</KestrelUiEmptyText>
     </div>
   </div>
 </template>
@@ -192,11 +192,6 @@ function onHiddenChange(hidden: boolean): void {
       gap: var(--k-space-8);
       padding: var(--k-space-8) var(--k-space-10) var(--k-space-16);
       border-top: var(--k-line) solid var(--k-border);
-    }
-    &__empty {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
     }
     &__note {
       margin: 0;

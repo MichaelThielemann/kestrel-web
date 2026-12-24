@@ -98,12 +98,45 @@ function cancelsByHand(source: string): boolean {
     })
 }
 
+const isRaw = (element: Node): boolean => !/^(Kestrel|Ui)[A-Z]|^(NuxtLink|template|slot|component)$/.test(element.tag ?? '')
+
+function classNames(element: Node): string[] {
+  return (element.props ?? []).flatMap((prop) => {
+    if (prop.type === ATTRIBUTE && prop.name === 'class') return (prop.value?.content ?? '').split(/\s+/).filter(Boolean)
+    return prop.type === DIRECTIVE && prop.arg?.content === 'class' ? writtenOut(prop.exp?.content ?? '') : []
+  })
+}
+
+function saysSomething(element: Node): boolean {
+  return (element.children ?? []).some((child) => child.type === INTERPOLATION
+    || child.tag === 'KestrelUiMessageLines'
+    || (child.type === TEXT && typeof child.content === 'string' && child.content.trim() !== ''))
+}
+
+function emptyLineByHand(source: string): boolean {
+  return elements(source).some((element) => isRaw(element) && saysSomething(element) && classNames(element).some((name) => /__(empty|none)$/.test(name)))
+}
+
+const TONE_ICON = /noticeIcon|^'?(triangle-alert|circle-check|circle-x|info)\b|'(triangle-alert|circle-check|circle-x|info)'/
+
+function noteLineByHand(source: string): boolean {
+  return elements(source).some((element) => isRaw(element) && ['p', 'div', 'span'].includes(element.tag ?? '') && (element.children ?? []).some((child) => isWords(child) || child.tag === 'KestrelUiMessageLines')
+    && (element.children ?? []).some((child) => /^(Kestrel)?UiIcon$/.test(child.tag ?? '') && TONE_ICON.test(attribute(child, 'name'))))
+}
+
+function selectionCountByHand(source: string): boolean {
+  return elements(source).some((element) => isRaw(element) && /['`]selection\.count/.test(words(element)))
+}
+
 const PLACEMENT = /^(margin(-.*)?|position|inset(-.*)?|top|right|bottom|left|z-index|align-self|justify-self|vertical-align|flex(-grow|-shrink|-basis)?|order|grid-(area|column|row)|max-(inline-size|width)|min-(inline-size|width)|overflow-wrap|pointer-events)$/
 const BLOCK_PLACEMENT = /^(padding(-.*)?|justify-content|text-align|min-(block-size|height)|background)$/
 const PLACED: Record<string, RegExp[]> = {
   KestrelUiBadge: [PLACEMENT],
   KestrelUiStatusDot: [PLACEMENT],
   KestrelUiLoadingText: [PLACEMENT, BLOCK_PLACEMENT],
+  KestrelUiEmptyText: [PLACEMENT, BLOCK_PLACEMENT],
+  KestrelUiNoteLine: [PLACEMENT, /^padding(-.*)?$/],
+  KestrelUiSelectionCount: [PLACEMENT, /^(padding(-.*)?|white-space)$/],
 }
 
 interface Placed {
@@ -118,13 +151,7 @@ function writtenOut(expression: string): string[] {
 function placedClasses(source: string): Placed[] {
   return elements(source).flatMap((element) => {
     const allowed = PLACED[element.tag ?? '']
-    if (!allowed) return []
-    return (element.props ?? [])
-      .flatMap((prop) => {
-        if (prop.type === ATTRIBUTE && prop.name === 'class') return (prop.value?.content ?? '').split(/\s+/).filter(Boolean)
-        return prop.type === DIRECTIVE && prop.arg?.content === 'class' ? writtenOut(prop.exp?.content ?? '') : []
-      })
-      .map((name) => ({ name, allowed }))
+    return allowed ? classNames(element).map((name) => ({ name, allowed })) : []
   })
 }
 
@@ -198,6 +225,33 @@ const DOT_EXCEPTIONS: Exception[] = []
 
 const PLACE_EXCEPTIONS: Exception[] = []
 
+const DASH_EXCEPTIONS: Exception[] = [
+  { file: 'components/field/Choice.vue', name: '—', reason: 'the label of the choice that picks nothing, an option of a control' },
+  { file: 'components/field/DateZone.vue', name: '—', reason: 'the value of a read-only control, as the inputs of the kit show it' },
+  { file: 'components/SystemEvents.vue', name: '—', reason: 'the figure of a stat tile, set in the size of the tile' },
+  { file: 'components/SystemImages.vue', name: '—', reason: 'a time inside a sentence' },
+  { file: 'components/SystemReplication.vue', name: '—', reason: 'the figures of stat tiles and a time inside a sentence' },
+  { file: 'components/EditorStatus.vue', name: '—', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
+  { file: 'components/MediaViewer.vue', name: '—', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
+]
+
+const NOTE_EXCEPTIONS: Exception[] = [
+  { file: 'components/CollectionListTable.vue', name: 'line', reason: 'the planned step under a status, muted, with a clock until it is missed' },
+  { file: 'components/DashDeliveryAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashDeliveryStaleAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashImagesFailedAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashReplicationAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'pages/admin/index.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/InsightsBootWarnings.vue', name: 'line', reason: 'the heading of a disclosure, not a line of its body' },
+  { file: 'components/InsightsGraphNode.vue', name: 'line', reason: 'a count on a node of the graph, its words for screen readers only' },
+  { file: 'components/TransferNotice.vue', name: 'line', reason: 'the transfer banner across the page, with its link and dismiss button' },
+  { file: 'components/field/RepeaterRowToggle.vue', name: 'line', reason: 'the mark inside the toggle of a row, part of the button' },
+]
+
+const withNoteLine: Found[] = outsideKit.filter((source) => noteLineByHand(source.source)).map((source) => ({ file: source.name, name: 'line' }))
+
+const withDash: Found[] = outsideKit.filter((source) => source.source.includes('—')).map((source) => ({ file: source.name, name: '—' }))
+
 function subjectOf(selector: string): string {
   const subject = selector.replace(/:(deep|where)\(([^)]*)\)$/, '$2').split(/\s*[\s>+~]\s*/).at(-1) ?? ''
   return subject.match(/(\.[\w-]+)+/)?.[0] ?? subject
@@ -242,13 +296,29 @@ describe('copies of kit parts in the admin', () => {
     expect(outsideKit.filter((source) => cancelsByHand(source.source)).map((source) => source.name)).toEqual([])
   })
 
-  it('only places a badge, dot or loading text from outside, by a class written out in class or :class', () => {
+  it('writes a muted line that says there is nothing as the empty text', () => {
+    expect(outsideKit.filter((source) => emptyLineByHand(source.source)).map((source) => source.name)).toEqual([])
+  })
+
+  it('writes no dash for a missing value by hand', () => {
+    expect(offenders(withDash, DASH_EXCEPTIONS)).toEqual([])
+  })
+
+  it('writes a line with the icon of its tone as the note line', () => {
+    expect(offenders(withNoteLine, NOTE_EXCEPTIONS)).toEqual([])
+  })
+
+  it('writes how many are selected as the selection count', () => {
+    expect(outsideKit.filter((source) => selectionCountByHand(source.source)).map((source) => source.name)).toEqual([])
+  })
+
+  it('only places a badge, dot, loading text, empty text or note line from outside, by a class written out in class or :class', () => {
     const excepted = (copy: Found): boolean => PLACE_EXCEPTIONS.some((entry) => entry.file === copy.file && copy.name.startsWith(`${entry.name} {`))
     expect([...new Set(restyled().filter((copy) => !excepted(copy)).map(({ file, name }) => `${file} ${name}`))]).toEqual([])
   })
 
   it('keeps an exception only where the copy is still there, with its reason', () => {
-    for (const [entries, found] of [[BADGE_EXCEPTIONS, withBadge], [DOT_EXCEPTIONS, withDot]] as const) {
+    for (const [entries, found] of [[BADGE_EXCEPTIONS, withBadge], [DOT_EXCEPTIONS, withDot], [DASH_EXCEPTIONS, withDash], [NOTE_EXCEPTIONS, withNoteLine]] as const) {
       for (const entry of entries) {
         expect(entry.reason.length, entry.name).toBeGreaterThan(20)
         expect(found.some((copy) => same(entry, copy)), entry.name).toBe(true)
@@ -291,6 +361,20 @@ describe('copies of kit parts in the admin', () => {
     expect(cancelsByHand('<template><A><template #footer><div><KestrelUiButton>{{ t(\'common.cancel\') }}</KestrelUiButton></div></template></A></template>')).toBe(true)
     expect(cancelsByHand('<template><A><template #footer><KestrelUiDialogCancel /></template></A></template>')).toBe(false)
     expect(cancelsByHand('<template><form><KestrelUiButton>{{ t(\'common.cancel\') }}</KestrelUiButton></form></template>')).toBe(false)
+  })
+
+  it('recognises an empty line, a note line and a selection count drawn by hand', () => {
+    expect(emptyLineByHand('<template><p class="a__empty">{{ t(\'x\') }}</p></template>')).toBe(true)
+    expect(emptyLineByHand('<template><td class="a__none">none</td></template>')).toBe(true)
+    expect(emptyLineByHand('<template><div class="a__empty"><KestrelUiEmptyState /></div></template>')).toBe(false)
+    expect(emptyLineByHand('<template><KestrelUiEmptyText class="a__empty">{{ a }}</KestrelUiEmptyText></template>')).toBe(false)
+    expect(noteLineByHand('<template><p><KestrelUiIcon name="triangle-alert" />{{ a }}</p></template>')).toBe(true)
+    expect(noteLineByHand('<template><p><KestrelUiIcon :name="noticeIcon[tone]" /><KestrelUiMessageLines :text="a" /></p></template>')).toBe(true)
+    expect(noteLineByHand('<template><p><KestrelUiIcon :name="missed ? \'triangle-alert\' : \'clock\'" />{{ a }}</p></template>')).toBe(true)
+    expect(noteLineByHand('<template><p><KestrelUiIcon name="folder" />{{ a }}</p></template>')).toBe(false)
+    expect(noteLineByHand('<template><p><KestrelUiIcon name="info" /></p></template>')).toBe(false)
+    expect(selectionCountByHand('<template><span>{{ countMessage(t, \'selection.count\', n) }}</span></template>')).toBe(true)
+    expect(selectionCountByHand('<template><KestrelUiSelectionCount>{{ countMessage(t, \'selection.count\', n) }}</KestrelUiSelectionCount></template>')).toBe(false)
   })
 
   it('scans the whole app', () => {

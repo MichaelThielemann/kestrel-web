@@ -93,7 +93,7 @@ function statusLabel(value: unknown): string {
 function cellText(c: ListColumn, row: Record<string, unknown>): string {
   const field = props.workflow?.field
   if (c.key === 'status' && field) return statusLabel(row[field])
-  return cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value) || '—'
+  return cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value)
 }
 
 function isLiveRow(row: Record<string, unknown>): boolean {
@@ -157,7 +157,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
                   <KestrelUiBadge :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
                   <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
                 </span>
-                <span v-else :class="`list-table__sub-${sub.key}`">{{ cellText(sub, row) }}</span>
+                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelUiEmptyText as="span" :value="cellText(sub, row)" /></span>
               </template>
               <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             </span>
@@ -169,8 +169,8 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             <KestrelUiBadge :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
             <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'info' : 'warning'" dot data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
           </span>
-          <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row) !== '—'" :path="cellText(c, row)" />
-          <template v-else>{{ cellText(c, row) }}</template>
+          <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row)" :path="cellText(c, row)" />
+          <KestrelUiEmptyText v-else as="span" :value="cellText(c, row)" />
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">

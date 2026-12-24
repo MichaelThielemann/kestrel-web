@@ -108,7 +108,7 @@ onUnmounted(stopReveal)
             <span class="media-crop-tiles__state" :data-state="tab.state">{{ tab.stateLabel }}</span>
           </span>
           <span v-if="tab.warning" class="media-crop-tiles__warn" data-test="crop-tile-warning">
-            {{ ' ' }}<KestrelUiIcon name="triangle-alert" :size="14" class="media-crop-tiles__warn-icon" /><span class="media-crop-tiles__warn-text">{{ tab.warning }}</span>
+            {{ ' ' }}<KestrelUiNoteLine as="span" tone="warning" size="sm"><span class="media-crop-tiles__warn-text">{{ tab.warning }}</span></KestrelUiNoteLine>
           </span>
         </span>
       </template>
@@ -153,16 +153,8 @@ onUnmounted(stopReveal)
 .media-crop-tiles__state[data-state='set'] { color: var(--k-accent); font-weight: var(--k-weight-medium); }
 .media-crop-tiles__warn {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--k-space-4);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
   font-weight: var(--k-weight-medium);
-  color: var(--k-warning-text);
-  overflow-wrap: anywhere;
 }
-.media-crop-tiles__warn-icon { flex: 0 0 auto; margin-top: 1px; }
 
 @media (max-width: crop-stage.$narrow) {
   .media-crop-tiles {

@@ -118,7 +118,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
 
         <div class="insights-live__section">
           <h2 class="insights-live__title">{{ t('insights.eventsTitle') }}</h2>
-          <div v-if="stats.events.length === 0" class="insights-live__empty">{{ t('insights.noEvents') }}</div>
+          <KestrelUiEmptyText v-if="stats.events.length === 0" class="insights-live__empty">{{ t('insights.noEvents') }}</KestrelUiEmptyText>
           <KestrelUiTableScroll v-else :label="t('insights.eventsTitle')">
             <KestrelUiTable class="insights-table" stack>
               <template #head>
@@ -139,7 +139,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
 
         <div class="insights-live__section">
           <h2 class="insights-live__title">{{ t('insights.rateLimitTitle') }}</h2>
-          <div v-if="stats.ratelimit.length === 0" class="insights-live__empty">{{ t('insights.noRateLimitBuckets') }}</div>
+          <KestrelUiEmptyText v-if="stats.ratelimit.length === 0" class="insights-live__empty">{{ t('insights.noRateLimitBuckets') }}</KestrelUiEmptyText>
           <KestrelUiTableScroll v-else :label="t('insights.rateLimitTitle')">
             <KestrelUiTable class="insights-table" stack>
               <template #head>
@@ -206,9 +206,6 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
 
     &__empty {
       padding-inline: var(--k-space-10);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
   }
 }

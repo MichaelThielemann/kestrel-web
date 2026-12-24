@@ -52,7 +52,7 @@ function onCopy(): void {
     <KestrelUiIcon name="lock" :size="13" />
     <span>{{ t('insights.redacted') }}</span>
   </span>
-  <span v-else-if="text === null" class="insights-value insights-value--none">—</span>
+  <KestrelUiEmptyText v-else-if="text === null" as="span" />
   <span v-else class="insights-value">
     <span ref="textEl" class="insights-value__text" :class="{ 'insights-value__text--clamp': clamp && !expanded }"><template v-for="(part, i) in parts" :key="i"><span class="insights-value__part" :class="{ 'insights-value__part--whole': clamp && part.length <= WHOLE_PART_MAX }">{{ part }}</span><wbr v-if="i < parts.length - 1 && !(clamp && !expanded)"></template></span>
     <KestrelUiButton
@@ -90,10 +90,6 @@ function onCopy(): void {
     }
 
     &--redacted,
-    &--none {
-      color: var(--k-text-secondary);
-    }
-
     &__text {
       display: inline-block;
       flex: 0 1 auto;

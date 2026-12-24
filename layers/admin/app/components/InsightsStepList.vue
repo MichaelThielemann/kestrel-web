@@ -8,7 +8,7 @@ const { t } = useT()
 
 <template>
   <div class="insights-step-list">
-    <p v-if="steps.length === 0" class="insights-step-list__empty">{{ t('insights.noSteps') }}</p>
+    <KestrelUiEmptyText v-if="steps.length === 0" class="insights-step-list__empty">{{ t('insights.noSteps') }}</KestrelUiEmptyText>
     <KestrelInsightsStepCard v-for="step in steps" :key="step.name" :step="step" />
   </div>
 </template>
@@ -21,12 +21,6 @@ const { t } = useT()
     display: flex;
     flex-direction: column;
     gap: var(--k-space-6);
-
-    &__empty {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-    }
   }
 }
 </style>
