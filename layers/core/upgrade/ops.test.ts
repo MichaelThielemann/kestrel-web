@@ -379,11 +379,12 @@ describe("a local start of a copy", () => {
 });
 
 describe("the tables that hold only instance state", () => {
+  const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null ? { ...value } : {});
   const shipped = async (): Promise<string[]> => {
-    const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../package.json"), "utf8")) as { dependencies: Record<string, string>; peerDependencies: Record<string, string> };
-    const names = Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies }).filter((name) => name.startsWith("@michaelthielemann/kestrel-"));
-    const loaded = await Promise.all(names.map((name) => import(/* @vite-ignore */ name).then((module: Record<string, unknown>) => module, () => ({}))));
-    return loaded.flatMap((module) => Object.entries(module).filter(([name]) => name.endsWith("_INSTANCE_STATE")).flatMap(([, tables]) => Object.keys(tables as object)));
+    const manifest: unknown = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../package.json"), "utf8"));
+    const names = ["dependencies", "peerDependencies"].flatMap((key) => Object.keys(record(record(manifest)[key]))).filter((name) => name.startsWith("@michaelthielemann/kestrel-"));
+    const loaded = await Promise.all(names.map((name) => import(/* @vite-ignore */ name).then(record, () => record(undefined))));
+    return loaded.flatMap((module) => Object.entries(module).filter(([name]) => name.endsWith("_INSTANCE_STATE")).flatMap(([, tables]) => Object.keys(record(tables))));
   };
 
   it("are those of every shipped module that exports a list", async () => {
