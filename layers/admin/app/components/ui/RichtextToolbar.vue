@@ -225,16 +225,20 @@ function onMenuClosed(event: Event) {
         @update:model-value="linkRefused = false"
         @keydown.enter.prevent="applyLink"
       />
-      <UiButton type="button" size="sm" variant="primary" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
-      <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
       <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
+      <div class="ui-rt-toolbar__link-actions">
+        <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+        <UiButton type="button" size="sm" variant="primary" class="ui-rt-toolbar__link-apply" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
+      </div>
     </div>
 
     <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" role="group" :aria-labelledby="internalTitleId" @keydown.esc="closePanelOnEscape">
       <p :id="internalTitleId" class="ui-rt-toolbar__link-title">{{ t('richtext.linkInternal') }}</p>
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
-      <UiButton type="button" size="sm" variant="primary" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
-      <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+      <div class="ui-rt-toolbar__link-actions">
+        <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
+        <UiButton type="button" size="sm" variant="primary" class="ui-rt-toolbar__link-apply" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
+      </div>
     </div>
   </div>
 </template>
@@ -332,13 +336,14 @@ function onMenuClosed(event: Event) {
       @include mixins.control-line;
       display: flex;
       flex-wrap: wrap;
-      gap: var(--k-space-6);
       flex-basis: 100%;
+      gap: var(--k-space-8) var(--k-space-6);
       align-items: center;
       min-inline-size: 0;
+      padding: var(--k-space-8);
 
       > .ui-input-wrap {
-        flex: 1 1 8rem;
+        flex: 999 1 16rem;
         min-inline-size: 0;
       }
 
@@ -352,9 +357,23 @@ function onMenuClosed(event: Event) {
       @include mixins.sr-only;
     }
 
+    &__link-actions {
+      display: flex;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      gap: var(--k-space-6);
+    }
+
+    &__link-apply {
+      margin-inline-start: auto;
+    }
+
     &__link-title {
+      display: flex;
       flex: 1 1 100%;
-      margin: 0;
+      align-items: center;
+      min-block-size: var(--k-h-target-min);
+      margin: 0 0 calc(var(--k-space-4) * -1);
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);

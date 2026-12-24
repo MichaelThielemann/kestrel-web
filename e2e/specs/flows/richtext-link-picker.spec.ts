@@ -55,7 +55,7 @@ test("the internal link picker keeps the chosen record readable next to its stat
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the external link popover keeps the apply button beside the URL field on a wide viewport and overflow-free at the narrowest width", async ({ page, seed }) => {
+test("the external link panel gives the URL field a line of its own in the inspector and stays overflow-free at the narrowest width", async ({ page, seed }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await treeBlock(page, "Fließtext").click();
@@ -68,9 +68,12 @@ test("the external link popover keeps the apply button beside the URL field on a
   const applyBox = await apply.boundingBox();
   expect(fieldBox).not.toBeNull();
   expect(applyBox).not.toBeNull();
-  if (fieldBox !== null && applyBox !== null) {
-    expect(applyBox.x).toBeGreaterThanOrEqual(fieldBox.x + fieldBox.width);
-    expect(applyBox.y).toBeLessThan(fieldBox.y + fieldBox.height);
+  const frame = await page.locator(".ui-richtext").boundingBox();
+  if (fieldBox !== null && applyBox !== null && frame !== null) {
+    expect(fieldBox.x - frame.x).toBe(11);
+    expect(frame.x + frame.width - (fieldBox.x + fieldBox.width)).toBe(11);
+    expect(applyBox.x + applyBox.width).toBe(fieldBox.x + fieldBox.width);
+    expect(applyBox.y - (fieldBox.y + fieldBox.height)).toBe(8);
   }
 
   await page.setViewportSize({ width: 320, height: 800 });
