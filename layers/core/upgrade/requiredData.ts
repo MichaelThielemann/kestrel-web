@@ -6,7 +6,7 @@ import type { FieldDefinition, FieldType } from "@michaelthielemann/kestrel-cont
 import { contentFieldDefinition } from "@michaelthielemann/kestrel-contracts/helpers/content-schema";
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
 import { incompleteIn, type JudgedDocument, type LocaleGaps } from "@michaelthielemann/kestrel-contracts/helpers/completeness";
-import { FIELD_STORAGE } from "@michaelthielemann/kestrel-content-default/impl";
+import { FIELD_STORAGE, translatedLocales } from "@michaelthielemann/kestrel-content-default/impl";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -84,16 +84,15 @@ interface Entry {
 }
 
 function documentsOf(row: Record<string, unknown>, fields: FieldTypesModel["fields"], languages: Languages, state: { field: string; live: string } | undefined): JudgedDocument[] {
-  const { definitions } = definitionsOf(fields);
+  const { declared, definitions } = definitionsOf(fields);
   const localized = definitions.filter(([, def]) => def.localized === true).map(([name]) => name);
   const statePerLocale = state !== undefined && localized.includes(state.field);
   const column = (name: string, locale: string | undefined): string => (localized.includes(name) && locale !== undefined ? localizedColumn(name, locale) : name);
-  const required = definitions.filter(([, def]) => def.localized === true && def.required === true).map(([name]) => name);
-  const decisive = required.length > 0 ? required : localized;
+  const translated = translatedLocales({ fields: declared }, row, languages.locales);
   const candidates = localized.length === 0 || languages.locales.length === 0 ? [undefined] : languages.locales;
   return candidates.flatMap((locale) => {
     const live = state === undefined || row[column(state.field, locale)] === state.live;
-    const inUse = locale === undefined || statePerLocale || locale === languages.defaultLocale || (decisive.length > 0 && decisive.every((name) => (row[column(name, locale)] ?? null) !== null));
+    const inUse = locale === undefined || statePerLocale || locale === languages.defaultLocale || translated[locale] === true;
     if (!live || !inUse) return [];
     const document = Object.fromEntries(definitions.map(([name]) => [name, row[column(name, locale)] ?? null]));
     return [{ ...(locale === undefined ? {} : { locale }), document }];
