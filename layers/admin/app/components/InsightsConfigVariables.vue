@@ -1,26 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
-import { configSourceLabel, effectiveConfigStatus } from '../utils/insights-format'
+import { configCategory } from '../utils/insights-config'
+import { configSourceLabel } from '../utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
 import UiTableScroll from './ui/TableScroll.vue'
 
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()
 
-function statusVariant(v: InsightsConfigVariable): 'success' | 'danger' | 'muted' {
-  const status = effectiveConfigStatus(v)
-  if (status === 'set') return 'success'
-  if (status === 'default') return 'muted'
-  return v.required ? 'danger' : 'muted'
-}
-
-function statusLabel(v: InsightsConfigVariable): string {
-  return effectiveConfigStatus(v) === 'set' ? t('insights.set') : t('insights.notSet')
-}
-
 function statusHint(v: InsightsConfigVariable): string | undefined {
-  if (effectiveConfigStatus(v) !== 'default') return undefined
+  if (configCategory(v) !== 'default') return undefined
   return v.source === undefined ? t('insights.defaultHint') : t('insights.defaultHintFromSource', { source: configSourceLabel(v.source, t) })
 }
 
@@ -58,8 +48,7 @@ const wrapper = computed(() => (props.scroll
             <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
             <td class="insights-config__status">
               <KestrelUiTooltip touch :disabled="!statusHint(v)">
-                <KestrelInsightsConfigStatus v-if="effectiveConfigStatus(v) === 'default'" :variable="v" category="default" tabindex="0" />
-                <KestrelUiBadge v-else :variant="statusVariant(v)" :dot="statusVariant(v) !== 'danger'">{{ statusLabel(v) }}</KestrelUiBadge>
+                <KestrelInsightsConfigStatus :variable="v" :category="configCategory(v)" :tabindex="statusHint(v) ? 0 : undefined" />
                 <template #content>{{ statusHint(v) }}</template>
               </KestrelUiTooltip>
             </td>

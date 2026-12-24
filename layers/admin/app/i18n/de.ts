@@ -3130,8 +3130,6 @@ export const de: Record<CatalogKey, string> = {
   'insights.colStatus': 'Status',
   'insights.required': 'erforderlich',
   'insights.optional': 'optional',
-  'insights.set': 'gesetzt',
-  'insights.notSet': 'nicht gesetzt',
   'insights.defaultHint': 'Wert aus dem Schema-Default',
   'insights.defaultHintFromSource': 'Vom {source} vorgegebener Wert',
   'insights.source.preset': 'Preset',

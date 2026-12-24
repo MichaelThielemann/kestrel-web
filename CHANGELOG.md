@@ -7,6 +7,10 @@
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
+- Insights: the text keys `insights.set` and `insights.notSet` are removed; the configuration of one module shows the
+  same status marks as the configuration of all modules, with the keys `insights.config.statusOk`,
+  `insights.config.statusDefault`, `insights.config.statusMissing` and `insights.config.statusEmpty`. Upgrade rule:
+  none, by hand.
 - The admin strings that count chosen entries have one key family: `selection.count`, `selection.countPlural`,
   `selection.countHere` and `selection.countHerePlural` replace `list.selected`, `media.selection.count`,
   `media.selection.countPlural`, `media.selection.countHere`, `media.selection.countHerePlural`, `media.pick.count`,

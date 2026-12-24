@@ -3128,8 +3128,6 @@ export const en = {
   'insights.colStatus': 'Status',
   'insights.required': 'required',
   'insights.optional': 'optional',
-  'insights.set': 'set',
-  'insights.notSet': 'not set',
   'insights.defaultHint': 'Value from the schema default',
   'insights.defaultHintFromSource': 'Value the {source} supplies',
   'insights.source.preset': 'Preset',
