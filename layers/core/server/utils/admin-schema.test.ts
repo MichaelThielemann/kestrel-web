@@ -472,4 +472,10 @@ describe("the admin schema and presence in lists", () => {
     expect(buildAdminSchema({ ...sources, triggers: [...triggers, peek], access: {} }).presenceInLists).toBe(true);
     expect(buildAdminSchema({ ...sources, triggers: triggers.filter((trigger) => !trigger.pipeline.startsWith("peek")), access: {} }).presenceInLists).toBeUndefined();
   });
+
+  it("says so as long as any collection has its read, also where the one of settings is left out", () => {
+    const peek = { method: "GET", path: "/admin/pages/presence", pipeline: "peekPagePresence" };
+    const without = triggers.filter((trigger) => !trigger.pipeline.startsWith("peek"));
+    expect(buildAdminSchema({ ...sources, triggers: [...without, peek], access: {} }).presenceInLists).toBe(true);
+  });
 });

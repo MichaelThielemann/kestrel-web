@@ -1128,7 +1128,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - Removal (`useMediaBulkActions()`, one flow for the bar, the context menu, Delete/Backspace, the
     viewer and the picker). Whether a delete moves to the trash is a property of the site, not of the role:
     the admin schema carries `mediaTrash: true` when the trash pipelines are composed, whatever the caller
-    may reach. Then Delete is offered to roles that hold `trashMedia` (and `trashMediaFolder` for folders),
+    may reach (`presenceInLists: true` is its counterpart for who is editing in lists: it is set when any
+    `peek<Name>Presence` pipeline is routed). Then Delete is offered to roles that hold `trashMedia` (and `trashMediaFolder` for folders),
     and a role without them gets no delete at all, never the final `deleteMedia`. With the trash, the
     selection moves to the trash at once
     through `trashItems` (`actions/mediaTrash.ts`) and a toast says how many items moved (`trashOutcome()`

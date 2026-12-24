@@ -163,7 +163,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(maxCascade === undefined ? {} : { maxCascade }),
     ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
-    ...(triggers.some((trigger) => trigger.pipeline === presencePipelineNames("settings").peek) ? { presenceInLists: true } : {}),
+    ...([...Object.keys(model.types), "redirects"].some((name) => triggers.some((trigger) => trigger.pipeline === presencePipelineNames(name).peek)) ? { presenceInLists: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(search === true ? { search: true } : {}),
     ...(data === true ? { data: true } : {}),
