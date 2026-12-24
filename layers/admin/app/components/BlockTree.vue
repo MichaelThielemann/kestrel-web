@@ -23,6 +23,7 @@ const props = withDefaults(
     errorMessages?: Map<string, string[]>
     markNames?: Map<string, string>
     gapNames?: Map<string, string>
+    gapIds?: Set<string>
     limitMessages?: Map<string, string[]>
     failedBlocks?: ReadonlyMap<string, FailureText>
     unmarkedFailures?: number
@@ -40,7 +41,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -60,6 +61,7 @@ const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(blo
 const hasLimit = (block: BlockRow): boolean => !hasDirectError(block) && props.limitMessages.has(block.id)
 const failedIds = computed(() => errorBearingIds(props.blocks, new Set(props.failedBlocks.keys())))
 const hasNestedFailure = (block: BlockRow): boolean => !props.failedBlocks.has(block.id) && failedIds.value.has(block.id)
+const hasNestedGap = (block: BlockRow): boolean => !props.gapNames.has(block.id) && props.gapIds.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
 const rootEl = ref<HTMLElement | null>(null)
@@ -189,6 +191,7 @@ function onKeydown(event: KeyboardEvent): void {
           :error-message="errorMessages.get(block.id)?.join('\n')"
           :mark-name="markNames.get(block.id)"
           :gap-name="gapNames.get(block.id)"
+          :nested-gap="hasNestedGap(block)"
           :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
           @select="ctx.ops.select(block.id)"
@@ -232,6 +235,7 @@ function onKeydown(event: KeyboardEvent): void {
               :error-messages="errorMessages"
               :mark-names="markNames"
               :gap-names="gapNames"
+              :gap-ids="gapIds"
               :limit-messages="limitMessages"
               :failed-blocks="failedBlocks"
               :ctx="ctx"

@@ -1225,6 +1225,7 @@ export const en = {
   'blocks.pickerEmptyTitle': 'No blocks found',
   'blocks.pickerEmptyReset': 'Reset filters',
   'blocks.page': 'Page',
+  'blocks.gapsInside': 'Required fields are empty inside.',
   'blocks.invalid': 'Contains errors',
   'blocks.overLimit': 'Breaks the rules of its field',
   'blocks.hasProblems': 'Block has problems',

@@ -28,6 +28,7 @@ const props = defineProps<{
   errorMessage?: string
   markName?: string
   gapName?: string
+  nestedGap?: boolean
   overLimit?: boolean
   limitMessage?: string
   failedMessage?: string
@@ -61,8 +62,10 @@ const tipLines = computed(() => [
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
   props.failedMessage ? t('blocks.renderFailedCause', { cause: props.failedMessage }) : null,
-  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? null,
+  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? (props.nestedGap ? t('blocks.gapsInside') : null),
 ].filter((line): line is string => !!line))
+
+const marked = computed(() => !!(props.directError || props.failedMessage || props.overLimit || props.nestedError || props.nestedFailure || props.gapName || props.nestedGap))
 
 const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate' },
@@ -84,7 +87,7 @@ function onMenu(action: string): void {
 <template>
   <div
     class="block-tree__row"
-    :class="{ 'block-tree__row--selected': selected, 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone }"
+    :class="{ 'block-tree__row--selected': selected, 'block-tree__row--readonly': readonly, 'block-tree__row--add': !!slots.add && !readonly, 'block-tree__row--touch': isPhone, 'block-tree__row--marked': marked }"
     :style="{ '--block-tree-depth': depth }"
   >
     <KestrelUiTooltip v-if="!readonly" touch>
@@ -115,7 +118,7 @@ function onMenu(action: string): void {
       <KestrelUiIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="16" />
     </KestrelUiButton>
     <span v-else class="block-tree__toggle-gap" aria-hidden="true" />
-    <KestrelUiTooltip side="bottom" :disabled="tipLines.length === 0">
+    <KestrelUiTooltip side="bottom" :align="marked ? 'end' : 'center'" :disabled="tipLines.length === 0">
       <KestrelUiButton
         variant="bare"
         class="block-tree__node-label"
@@ -172,6 +175,12 @@ function onMenu(action: string): void {
           class="block-tree__limit-icon"
           :label="gapName"
         />
+        <KestrelUiStatusDot
+          v-else-if="nestedGap"
+          class="block-tree__error-dot"
+          tone="warning"
+          :label="t('blocks.gapsInside')"
+        />
       </KestrelUiButton>
       <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
     </KestrelUiTooltip>
@@ -213,6 +222,9 @@ function onMenu(action: string): void {
       --_add: calc(2 * var(--k-h-target-min) + var(--k-space-4));
     }
     &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(:hover, :focus-within, .block-tree__row--touch) {
+      --_more: calc(var(--k-h-target-min) + var(--k-space-4));
+    }
+    &__row--marked:not(.block-tree__row--readonly, .block-tree__row--add) {
       --_more: calc(var(--k-h-target-min) + var(--k-space-4));
     }
     @media (hover: none) {

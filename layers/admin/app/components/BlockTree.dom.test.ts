@@ -49,6 +49,17 @@ async function firePointer(el: Element, type: string, init: { pointerId: number;
 }
 
 describe('BlockTree', () => {
+  it('shows on a parent that a block inside lacks required fields, and reserves the menu room of every marked row', async () => {
+    const gapNames = new Map([['c1a', 'Required field is empty: Heading.']])
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx: createCtx(), root: true, gapNames, gapIds: new Set(['c1', 'c1a']) } })
+    const rows = wrapper.findAll('.block-tree__row')
+    const marked = wrapper.findAll('.block-tree__row--marked')
+
+    expect(wrapper.find('.block-tree__error-dot[data-tone="warning"]').attributes('aria-label')).toBe(en['blocks.gapsInside'])
+    expect(rows.length).toBeGreaterThan(marked.length)
+    expect(marked).toHaveLength(2)
+  })
+
   it('drops a drag when the blocks change under it, so no other block is moved', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true } })

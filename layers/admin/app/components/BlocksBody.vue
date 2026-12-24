@@ -190,6 +190,7 @@ const gapNames = computed(() => new Map([...(ctx.blockGaps?.value ?? [])].flatMa
   const { name } = blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
   return name === undefined ? [] : [[id, name] as const]
 })))
+const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
@@ -275,6 +276,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :error-messages="errorMessages"
         :mark-names="markNames"
         :gap-names="gapNames"
+        :gap-ids="gapIds"
         :limit-messages="limitMessages"
         :failed-blocks="failedBlocks"
         :unmarked-failures="ctx.unmarkedFailures?.value"

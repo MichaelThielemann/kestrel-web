@@ -1227,6 +1227,7 @@ export const de: Record<CatalogKey, string> = {
   'blocks.pickerEmptyTitle': 'Keine Blöcke gefunden',
   'blocks.pickerEmptyReset': 'Filter zurücksetzen',
   'blocks.page': 'Seite',
+  'blocks.gapsInside': 'Darin sind Pflichtfelder leer.',
   'blocks.invalid': 'Enthält Fehler',
   'blocks.overLimit': 'Verletzt die Regeln seines Felds',
   'blocks.hasProblems': 'Block hat Probleme',
