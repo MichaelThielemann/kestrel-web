@@ -6,7 +6,8 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSigningOut } from '#kestrel-admin/composables/useAuth'
 import { PRESENCE_PEEK_BATCH } from '#kestrel-core/app/utils/presence-peek'
-import { PRESENCE_ACTIVITY_EVENTS, PRESENCE_TOUCH_MS, presenceActive, presenceNames } from './presenceActivity'
+import { useAccountEpoch } from './useAccountReset'
+import { PRESENCE_ACTIVITY_EVENTS, PRESENCE_EXPIRY_MS, PRESENCE_SETTLE_MS, PRESENCE_TOUCH_MS, presenceActive, presenceNames } from './presenceActivity'
 
 const MAX_ID_LENGTH = 200
 const FINAL_STATUSES = new Set([401, 403, 404])
@@ -23,111 +24,166 @@ export interface PresenceMarksOptions {
   signingOut?: () => boolean
 }
 
-const keyOf = (collection: string, id: string): string => JSON.stringify([collection, id])
+const keyOf = (collection: string, id: string): string => `${collection}\n${id}`
+const collectionOf = (key: string): string => key.slice(0, key.indexOf('\n'))
 
 function askable(id: string): boolean {
   return id !== 'new' && id !== '' && id.trim() === id && !id.includes(',') && id.length <= MAX_ID_LENGTH
 }
 
+interface Entry {
+  names: string[]
+  request: number
+  until: number
+}
+
 /**
  * Who has the entries a view shows open, from the `peekPresence` verb of each collection, for the marks in lists. It
- * asks in the background when the shown rows change and every 30 seconds, only while the tab is visible and there was
- * input in the last five minutes; otherwise, and when a request fails, the names are forgotten. A 401, 403 or 404 ends
- * it for good. A collection without the verb, because the option is off or the account may not write it, is not asked.
+ * asks in the background for rows that newly show and for all of them every 30 seconds, only while the tab is visible
+ * and there was input in the last five minutes. The names are forgotten when that ends, on a sign-out, on a reset of
+ * the account, when a request fails and 90 seconds after the answer that brought them. A 401, 403 or 404 ends it for
+ * that collection. A collection without the verb, because the option is off or the account may not write it, is not asked.
  */
 export function usePresenceMarks(targets: () => readonly PresenceTarget[], options: PresenceMarksOptions = {}) {
   const api = options.api ?? useAdminApi()
   const capabilities = options.capabilities ?? useCapabilities()
   const signingOutState = options.signingOut ? null : useSigningOut()
   const signingOut = options.signingOut ?? ((): boolean => signingOutState?.value === true)
-  const names = shallowRef<ReadonlyMap<string, string[]>>(new Map())
+  const accountEpoch = useAccountEpoch()
+  const entries = shallowRef<ReadonlyMap<string, Entry>>(new Map())
   const enabled = (collection: string): boolean => capabilities.hasVerb(collection, 'peekPresence')
   const asked = computed(() => targets()
     .filter((target) => enabled(target.collection))
     .map((target) => ({ collection: target.collection, ids: target.ids === undefined ? undefined : [...new Set(target.ids.filter(askable))] }))
     .filter((target) => target.ids === undefined || target.ids.length > 0))
+  const shown = computed(() => new Set(asked.value.flatMap((target) => (target.ids ?? ['']).map((id) => keyOf(target.collection, id)))))
 
-  let timer: ReturnType<typeof setTimeout> | null = null
+  const refused = new Set<string>()
+  let round: ReturnType<typeof setTimeout> | null = null
+  let settle: ReturnType<typeof setTimeout> | null = null
+  let expiry: ReturnType<typeof setTimeout> | null = null
   let lastActivity = Date.now()
-  let round = 0
-  let stopped = false
+  let requests = 0
+  let generation = 0
   let disposed = false
-  let stopWatch: (() => void) | null = null
+  const stops: (() => void)[] = []
 
-  function clearTimer(): void {
-    if (timer !== null) {
-      clearTimeout(timer)
-      timer = null
-    }
+  function cancel(timer: ReturnType<typeof setTimeout> | null): null {
+    if (timer !== null) clearTimeout(timer)
+    return null
+  }
+
+  function keep(next: Map<string, Entry>): void {
+    entries.value = next
+    expiry = cancel(expiry)
+    if (next.size === 0) return
+    const first = Math.min(...[...next.values()].map((entry) => entry.until))
+    expiry = setTimeout(() => {
+      keep(new Map([...entries.value].filter(([, entry]) => entry.until > Date.now())))
+    }, Math.max(0, first - Date.now()))
+  }
+
+  function without(dropped: (key: string) => boolean): void {
+    const next = new Map([...entries.value].filter(([key]) => !dropped(key)))
+    if (next.size !== entries.value.size) keep(next)
   }
 
   function forget(): void {
-    round++
-    if (names.value.size > 0) names.value = new Map()
+    generation++
+    round = cancel(round)
+    settle = cancel(settle)
+    if (entries.value.size > 0) keep(new Map())
   }
 
-  async function namesIn(collection: string, ids: string[] | undefined): Promise<[string, string[]][]> {
-    const batches = ids === undefined ? [undefined] : Array.from({ length: Math.ceil(ids.length / PRESENCE_PEEK_BATCH) }, (_, i) => ids.slice(i * PRESENCE_PEEK_BATCH, (i + 1) * PRESENCE_PEEK_BATCH))
+  async function request(collection: string, batch: string[] | undefined): Promise<void> {
+    const mine = ++requests
+    const asking = generation
+    const keys = (batch ?? ['']).map((id) => keyOf(collection, id))
     try {
-      const answers = await Promise.all(batches.map(async (batch) => {
-        const answer = await api<unknown>(capabilities.verbRoute(collection, 'peekPresence'), { background: true, ...(batch === undefined ? {} : { query: { ids: batch.join(',') } }) })
-        const present: unknown = typeof answer === 'object' && answer !== null ? Reflect.get(answer, 'present') : null
-        return (batch ?? ['']).map((id): [string, string[]] => [keyOf(collection, id), typeof present === 'object' && present !== null ? presenceNames(Reflect.get(present, id)) : []])
-      }))
-      return answers.flat()
+      const answer = await api<unknown>(capabilities.verbRoute(collection, 'peekPresence'), { background: true, ...(batch === undefined ? {} : { query: { ids: batch.join(',') } }) })
+      if (asking !== generation || disposed || refused.has(collection)) return
+      const present: unknown = typeof answer === 'object' && answer !== null ? Reflect.get(answer, 'present') : null
+      const next = new Map(entries.value)
+      for (const [i, key] of keys.entries()) {
+        if (!shown.value.has(key) || (next.get(key)?.request ?? 0) > mine) continue
+        const names = typeof present === 'object' && present !== null ? presenceNames(Reflect.get(present, batch?.[i] ?? '')) : []
+        next.set(key, { names, request: mine, until: Date.now() + PRESENCE_EXPIRY_MS })
+      }
+      keep(next)
     } catch (e) {
-      if (FINAL_STATUSES.has(apiErrorStatus(e))) stopped = true
-      return []
+      if (asking !== generation || disposed) return
+      if (FINAL_STATUSES.has(apiErrorStatus(e))) refused.add(collection)
+      const failed = new Set(keys)
+      without((key) => (refused.has(collection) ? collectionOf(key) === collection : failed.has(key)))
     }
   }
 
-  async function ask(): Promise<void> {
-    clearTimer()
-    if (stopped || disposed || signingOut() || asked.value.length === 0) return
-    if (!presenceActive(lastActivity)) {
+  function ask(all: boolean): void {
+    if (disposed) return
+    if (signingOut() || !presenceActive(lastActivity)) {
       forget()
       return
     }
-    const current = ++round
-    const found = await Promise.all(asked.value.map((target) => namesIn(target.collection, target.ids)))
-    if (current !== round || disposed) return
-    names.value = stopped ? new Map() : new Map(found.flat())
-    if (!stopped) timer = setTimeout(() => { void ask() }, PRESENCE_TOUCH_MS)
+    if (all) round = cancel(round)
+    let sent = false
+    for (const target of asked.value) {
+      if (refused.has(target.collection)) continue
+      if (target.ids === undefined) {
+        if (all || !entries.value.has(keyOf(target.collection, ''))) void request(target.collection, undefined)
+      } else {
+        const ids = all ? target.ids : target.ids.filter((id) => !entries.value.has(keyOf(target.collection, id)))
+        for (let i = 0; i < ids.length; i += PRESENCE_PEEK_BATCH) void request(target.collection, ids.slice(i, i + PRESENCE_PEEK_BATCH))
+      }
+      sent = true
+    }
+    if (sent && round === null) round = setTimeout(() => { round = null; ask(true) }, PRESENCE_TOUCH_MS)
+  }
+
+  function askSoon(all: boolean): void {
+    settle = cancel(settle)
+    settle = setTimeout(() => { settle = null; ask(all) }, PRESENCE_SETTLE_MS)
   }
 
   function onActivity(): void {
     const resumed = !presenceActive(lastActivity)
     lastActivity = Date.now()
-    if (resumed && !document.hidden) void ask()
+    if (resumed && !document.hidden) askSoon(true)
   }
 
   function onVisibility(): void {
-    if (document.hidden) {
-      clearTimer()
-      forget()
-    } else void ask()
+    if (document.hidden) forget()
+    else askSoon(true)
   }
 
   onMounted(() => {
     for (const type of PRESENCE_ACTIVITY_EVENTS) document.addEventListener(type, onActivity, { capture: true, passive: true })
     document.addEventListener('visibilitychange', onVisibility, { passive: true })
-    stopWatch = watch(() => JSON.stringify(asked.value), () => {
-      round++
-      void ask()
-    }, { immediate: true })
+    stops.push(watch(() => JSON.stringify(asked.value), () => {
+      without((key) => !shown.value.has(key))
+      askSoon(false)
+    }))
+    stops.push(watch(() => signingOut(), (leaving) => {
+      if (leaving) forget()
+      else askSoon(true)
+    }))
+    stops.push(watch(accountEpoch, () => {
+      forget()
+      refused.clear()
+      askSoon(true)
+    }))
+    ask(true)
   })
 
   onUnmounted(() => {
     disposed = true
-    clearTimer()
-    stopWatch?.()
-    stopWatch = null
+    forget()
+    for (const stop of stops.splice(0)) stop()
     for (const type of PRESENCE_ACTIVITY_EVENTS) document.removeEventListener(type, onActivity, { capture: true })
     document.removeEventListener('visibilitychange', onVisibility)
   })
 
   return {
     enabled,
-    of: (collection: string, id = ''): string[] => names.value.get(keyOf(collection, id)) ?? [],
+    of: (collection: string, id = ''): string[] => entries.value.get(keyOf(collection, id))?.names ?? [],
   }
 }

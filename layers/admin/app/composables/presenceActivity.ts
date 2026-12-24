@@ -4,6 +4,12 @@ export const PRESENCE_TOUCH_MS = 30_000
 /** How long after the last input or click presence is still followed. */
 export const PRESENCE_IDLE_MS = 5 * 60_000
 
+/** How long after a sign of life the server still names a person, and so the longest a name is shown unconfirmed. */
+export const PRESENCE_EXPIRY_MS = 90_000
+
+/** The wait after the shown rows changed or the view is back, so that a burst of changes is asked once. */
+export const PRESENCE_SETTLE_MS = 250
+
 /** The events that count as activity. */
 export const PRESENCE_ACTIVITY_EVENTS = ['input', 'pointerdown', 'keydown'] as const
 
