@@ -4,7 +4,8 @@ import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/uti
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
-import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferRefusalText } from '../utils/transfer'
+import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferRefusalText, transferRequestText } from '../utils/transfer'
+import { compactText } from '../utils/display-text'
 import { useActionDeps } from './useActionDeps'
 import { useTransferTracker } from './useTransferTracker'
 import { useUploadLimit } from './useUploadLimit'
@@ -114,7 +115,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       void read(true).catch(() => undefined)
       return
     }
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferRefusalText({ reason }, t, areaOf, 'import') : apiErrorDisplay(t, e, lead)
+    error.value = typeof reason === 'string' && reason !== 'phase' ? compactText(transferRequestText(reason, t, areaOf, 'import')) : apiErrorDisplay(t, e, lead)
   }
 
   async function run(action: () => Promise<void>, lead: string) {

@@ -1,10 +1,13 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { setResponseStatus } from 'h3'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, TransferExportJob } from '#kestrel-admin/types/api'
 import { useSchema } from './useSchema'
 import { useTransferExport, type ExportChoice } from './useTransferExport'
+import { plainText } from '../utils/display-text'
+import { en } from '../i18n/en'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -85,4 +88,29 @@ describe('useTransferExport late poll', () => {
     expect(api.job.value?.id).toBe('export-2')
     wrapper.unmount()
   }, 10000)
+})
+
+describe('useTransferExport refused start', () => {
+  async function refusedWith(reason: string) {
+    unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregister.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: (event) => { setResponseStatus(event, 409); return { error: 'transfer/default: refused', code: 'CONFLICT', retryable: false, details: { reason } } } }))
+    await useSchema().load()
+    let api: ReturnType<typeof useTransferExport> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        api = useTransferExport((area) => area)
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+    await api!.start(choice)
+    return plainText(api!.error.value ?? '')
+  }
+
+  it.each(['export-running', 'omit-hidden-blocks'] as const)('says cause and fix of %s', async (reason) => {
+    const said = await refusedWith(reason)
+
+    expect(said).toContain(en[`reason.transfer.${reason}`])
+    expect(said).toContain(en[`reason.transfer.${reason}.fix`])
+  })
 })

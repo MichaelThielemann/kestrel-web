@@ -1,3 +1,4 @@
+import { reasonText } from './reason-text'
 import type { Translate } from '../actions/types'
 import { compactText, type DisplayText } from './display-text'
 import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
@@ -126,13 +127,13 @@ const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'inval
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
 
+const JOB_REFUSALS: readonly string[] = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'attempts']
 const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan'])
 
 /** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text; a reason only an export gives reads as unknown on an import. */
 export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): string {
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
-  const known = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'attempts']
-  const reason = known.includes(refusal.reason) && !(kind === 'import' && EXPORT_ONLY_REFUSALS.has(refusal.reason)) ? refusal.reason : 'other'
+  const reason = JOB_REFUSALS.includes(refusal.reason) && !(kind === 'import' && EXPORT_ONLY_REFUSALS.has(refusal.reason)) ? refusal.reason : 'other'
   return t(area === '' ? `transfer.refused.${reason}` : `transfer.refused.${reason}.area`, { area })
 }
 
@@ -142,6 +143,14 @@ export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'memb
   if (refusal.reason !== 'forbidden') return undefined
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
+}
+
+/** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
+export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): { message: string, fix?: string } {
+  const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })
+  if (worded !== null) return worded
+  const fix = kind === 'export' ? exportRefusalFix({ reason }, t, areaOf) : undefined
+  return { message: transferRefusalText({ reason }, t, areaOf, kind), ...(fix === undefined ? {} : { fix }) }
 }
 
 /** The bytes of a file in parts of at most `size` bytes. */

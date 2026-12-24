@@ -93,4 +93,5 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "site.planImport",
   "site.refusals",
   "site.translationRefusals",
+  "transfer.recordWrite",
 ]);

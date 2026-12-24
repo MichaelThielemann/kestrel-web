@@ -13,6 +13,12 @@ const scope = fileURLToPath(new URL('../../../../node_modules/@michaelthielemann
 const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS))\b/g
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
 const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported'])
+const refusalKeys = (code: string) => [
+  `transfer.refused.${code}`, `transfer.refused.${code}.area`,
+  ...(FIXED_REFUSALS.has(code) ? [`transfer.refused.${code}.fix`] : []),
+  ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
+]
+const FIXED_REFUSALS = new Set(['forbidden', 'expired', 'model', 'route', 'plan', 'attempts'])
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
 
 interface Wording {
@@ -42,11 +48,11 @@ const wordings: Record<string, Wording> = {
   },
   MEDIA_REASONS: reasons('media'),
   TRANSFER_REQUEST_REASONS: {
-    keysOf: (code) => (FILE_REFUSALS.has(code) ? [`transfer.refused.${code}`] : reasons('transfer').keysOf(code)),
+    keysOf: (code) => (FILE_REFUSALS.has(code) ? refusalKeys(code) : reasons('transfer').keysOf(code)),
     belongs: reasons('transfer').belongs,
   },
   TRANSFER_JOB_REASONS: {
-    keysOf: (code) => [`transfer.refused.${code === 'unknown' ? 'other' : code}`],
+    keysOf: (code) => refusalKeys(code === 'unknown' ? 'other' : code),
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {

@@ -128,8 +128,8 @@ describe('a transfer stopped by time or by a limit', () => {
     expect(transferRefusalText({ reason: 'expired' }, t, (area) => area, 'import')).toBe(en['transfer.refused.other'])
   })
 
-  it('does not claim that a limit is about the size of the file alone', () => {
-    expect(transferRefusalText({ reason: 'limit' }, t, (area) => area, 'export')).toMatch(/or too much is already running/)
+  it('does not claim what a limit is about', () => {
+    expect(transferRefusalText({ reason: 'limit' }, t, (area) => area, 'export')).toBe('A limit of this website is exceeded.')
   })
 })
 
@@ -148,5 +148,14 @@ describe('exportRefusalFix', () => {
     expect(exportRefusalFix({ reason: 'forbidden' }, t, area)).toBe('transfer.refused.forbidden.fix')
     expect(exportRefusalFix({ reason: 'expired' }, t, area)).toBe('transfer.refused.expired.fix')
     expect(exportRefusalFix({ reason: 'read' }, t, area)).toBeUndefined()
+  })
+})
+
+describe('transferRefusalText for a reason that carries the area', () => {
+  it.each(['model', 'route', 'plan', 'attempts'])('has a sentence naming the area for %s', (reason) => {
+    const said = transferRefusalText({ reason, member: 'content/pages.ndjson' }, t, () => 'Pages', 'export')
+
+    expect(said).not.toBe(`transfer.refused.${reason}.area`)
+    expect(said).toContain('Pages')
   })
 })

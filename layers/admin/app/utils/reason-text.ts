@@ -14,7 +14,7 @@ export interface ReasonText {
   fix?: string
 }
 
-const AREAS: readonly ReasonArea[] = ['authn', 'authz', 'content', 'revisions', 'site', 'workflow', 'replication', 'storage']
+const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'replication', 'storage']
 const DATABASE_STEPS = /^(?:content|revisions|persistence|authn|settings|audit|site|workflow)\./
 const DATABASE_CHECKED = new Set(['storage-io-failed', 'storage-damaged'])
 
