@@ -20,9 +20,11 @@ const text = computed(() => {
   if (props.field === 'effective') return configValueText(props.variable) ?? configDefaultText(props.variable)
   return configValueText(props.variable)
 })
-const parts = computed(() => (text.value ?? '').split(/(?<=[,:/.])/))
+const PART_ENDS = /(?<=,)|(?<=:)(?!\/\/)|(?<=[^":/]\/)|(?<=\.)(?!\d)/
+const parts = computed(() => (text.value ?? '').split(PART_ENDS).map((part) => ({ text: part, solid: !/\s/.test(part) })))
 const textEl = ref<HTMLElement | null>(null)
 const expanded = ref(false)
+const oneLine = computed(() => props.clamp && !expanded.value)
 const clipped = useOverflowing(textEl)
 const expandable = computed(() => props.clamp && (clipped.value || expanded.value))
 const copyable = computed(() => text.value !== null && text.value.length >= COPY_MIN_LENGTH)
@@ -54,7 +56,7 @@ function onCopy(): void {
   </span>
   <KestrelUiEmptyText v-else-if="text === null" as="span" />
   <span v-else class="insights-value">
-    <span ref="textEl" class="insights-value__text" :class="{ 'insights-value__text--clamp': clamp && !expanded }"><template v-for="(part, i) in parts" :key="i"><span class="insights-value__part" :class="{ 'insights-value__part--whole': clamp && part.length <= WHOLE_PART_MAX }">{{ part }}</span><wbr v-if="i < parts.length - 1 && !(clamp && !expanded)"></template></span>
+    <span ref="textEl" class="insights-value__text" :class="{ 'insights-value__text--clamp': oneLine }"><template v-for="(part, i) in parts" :key="i"><span class="insights-value__part" :class="{ 'insights-value__part--whole': clamp && part.text.length <= WHOLE_PART_MAX, 'insights-value__part--solid': part.solid && !oneLine }"><KestrelUiBreakableText :text="part.text" :breaks="!oneLine" /></span><wbr v-if="i < parts.length - 1 && !oneLine"></template></span>
     <KestrelUiButton
       v-if="expandable"
       variant="icon"
@@ -107,6 +109,11 @@ function onCopy(): void {
 
     &__part--whole {
       white-space: nowrap;
+    }
+
+    &__part--solid {
+      display: inline-block;
+      max-inline-size: 100%;
     }
 
     &__text--clamp {

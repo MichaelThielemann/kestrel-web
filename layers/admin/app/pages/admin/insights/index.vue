@@ -35,13 +35,13 @@ function setTab(tab: InsightsTabId) {
 
 const tabItems = computed(() => INSIGHTS_TABS.map((id) => ({ id, label: t(`insights.tabs.${id}`), count: id === 'config' && manifest.value ? configNotOkCount(manifest.value) : 0 })))
 
-const manifestCounts = computed(() => {
-  if (!manifest.value) return ''
+const facts = computed(() => {
+  if (!manifest.value) return []
   const modules = manifest.value.modules.length
   const pipelines = manifest.value.pipelines.length
   const moduleText = t(pluralRule(lang.value, modules) === 'one' ? 'insights.moduleCount_one' : 'insights.moduleCount_other', { count: modules })
   const pipelineText = t(pluralRule(lang.value, pipelines) === 'one' ? 'insights.pipelineCount_one' : 'insights.pipelineCount_other', { count: pipelines })
-  return `${moduleText} · ${pipelineText}`
+  return [t('insights.coreVersion', { version: manifest.value.core.version }), moduleText, pipelineText]
 })
 
 const { reloading, recovered, reload } = useLoadRetry(
@@ -58,7 +58,7 @@ function onTabSelect(id: string) {
 <template>
   <section class="insights">
     <KestrelAdminBar tabbed :title="t('insights.title')">
-      <template v-if="manifest" #context>{{ t('insights.coreVersion', { version: manifest.core.version }) }} · {{ manifestCounts }}</template>
+      <template v-if="manifest" #context><template v-for="(fact, n) in facts" :key="n"><template v-if="n > 0"> · </template><span class="insights__fact">{{ fact }}</span></template></template>
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"
@@ -113,6 +113,10 @@ function onTabSelect(id: string) {
 
     &__tablist {
       max-width: 100%;
+    }
+
+    &__fact {
+      white-space: nowrap;
     }
 
     &__body {

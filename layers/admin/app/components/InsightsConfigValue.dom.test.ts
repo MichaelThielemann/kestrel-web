@@ -62,7 +62,19 @@ describe('InsightsConfigValue', () => {
     const text = wrapper.get('.insights-value__text')
     expect(text.text()).toBe(JSON.stringify(value))
     expect(text.findAll('wbr').length).toBeGreaterThan(2)
-    expect(text.html()).toMatch(/authn\.<\/span><wbr><span[^>]*>confirmPassword/)
+    expect(text.findAll('.insights-value__part').map((part) => part.text())).toEqual(['{"authn.', 'confirmPassword":', 'true,', '"mode":', '"a/', 'b"}'])
+  })
+
+  it('keeps an address in quotes together and offers no break inside a word that fits its cell', async () => {
+    const value = { publicPath: '/media', omitHiddenBlocks: ['body'], home: 'https://example.org' }
+    const wrapper = await mountSuspended(InsightsConfigValue, { props: { variable: variable({ type: 'object', value }) } })
+
+    const text = wrapper.get('.insights-value__text')
+    expect(text.text()).toBe(JSON.stringify(value))
+    const parts = text.findAll('.insights-value__part').map((part) => part.text())
+    expect(parts).toContain('"/media",')
+    expect(parts).toContain('"omitHiddenBlocks":')
+    expect(parts).toContain('"https://example.')
   })
 
   describe('clamped to one line', () => {
