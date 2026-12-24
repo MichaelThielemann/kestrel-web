@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import type { ReplicationStatusWithNote, ReplicationPoint, ReplicationRestoreResult } from '#kestrel-admin/types/api'
 import { replicationRestore, replicationSnapshot } from '#kestrel-admin/actions/system'
 import type { RestoreTarget } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -25,8 +26,8 @@ const canPoints = computed(() => deps.capabilities.has('replicationPoints'))
 const status = ref<ReplicationStatusWithNote | null>(null)
 const points = ref<ReplicationPoint[]>([])
 const notFound = ref(false)
-const loadError = ref<string | null>(null)
-const pointsError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
+const pointsError = ref<DisplayText | null>(null)
 const notes = computed(() => replicationNotes(status.value))
 const errorNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'error')?.notes ?? [])
 const warningNotes = computed(() => replicationNoteGroups(notes.value).find((g) => g.tone === 'warning')?.notes ?? [])
@@ -45,7 +46,7 @@ async function loadPoints(): Promise<ReplicationPoint[]> {
   try {
     return await deps.api<ReplicationPoint[]>(deps.capabilities.route('replicationPoints'))
   } catch (e) {
-    if (apiErrorCode(e) !== 'NOT_FOUND') pointsError.value = apiErrorText(t, e, t('replication.pointsLoadError'))
+    if (apiErrorCode(e) !== 'NOT_FOUND') pointsError.value = apiErrorDisplay(t, e, t('replication.pointsLoadError'))
     return []
   }
 }
@@ -59,7 +60,7 @@ async function load() {
     points.value = p
   } catch (e) {
     if (apiErrorCode(e) === 'NOT_FOUND') notFound.value = true
-    else loadError.value = apiErrorText(t, e, t('replication.loadError'))
+    else loadError.value = apiErrorDisplay(t, e, t('replication.loadError'))
   }
 }
 await load()

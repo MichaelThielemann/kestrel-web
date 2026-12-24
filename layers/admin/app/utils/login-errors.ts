@@ -1,27 +1,28 @@
+import type { DisplayText } from './display-text'
 import type { Translate } from '../actions/types'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText, failureText } from './api-failure'
+import { apiErrorDisplay, failureDisplay } from './api-failure'
 
 /**
  * The message the sign-in form shows for a failed sign-in step: wrong credentials or code, too many attempts, or
  * else the generic note with the error id of the request, see `failureText`. `code` is the second-factor code
  * that was sent, if any.
  */
-export function signInErrorMessage(t: Translate, e: unknown, code?: string): string {
+export function signInErrorMessage(t: Translate, e: unknown, code?: string): DisplayText {
   const reason = apiErrorCode(e)
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
   if (reason === 'RATE_LIMITED') return t('login.tooMany')
-  return failureText(t, t('login.error'), toApiError(e))
+  return failureDisplay(t, t('login.error'), toApiError(e), { idApart: true })
 }
 
 /**
  * The message the password confirmation shows for a failed request: a wrong password when kestrel refused it with
- * a 400, else what failed with the error id of the request, see `apiErrorText`.
+ * a 400, else what failed with the error id of the request, see `apiErrorDisplay`.
  */
-export function reauthErrorMessage(t: Translate, e: unknown): string {
+export function reauthErrorMessage(t: Translate, e: unknown): DisplayText {
   const err = toApiError(e)
   if (err.reached && err.status === 400) return t('reauth.wrong')
-  return apiErrorText(t, err, t('reauth.failed'))
+  return apiErrorDisplay(t, err, t('reauth.failed'))
 }
 
 /** Whether kestrel refused the password confirmation as a wrong password, a 400. */

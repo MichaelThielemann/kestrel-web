@@ -1,10 +1,11 @@
+import { joinTexts, type DisplayText } from '../utils/display-text'
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { lookUpMedia } from '../utils/media-lookup'
 import { isInsertable, isPickGated } from '../utils/media-insert'
 import type { MediaSelection } from './useMediaSelection'
 import type { VariantWatchEntry } from './useVariantWatch'
-import { failureText } from '../utils/api-failure'
+import { failureDisplay } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -38,7 +39,7 @@ export function useMediaPick(options: UseMediaPickOptions) {
   const listed = ref<Map<string, MediaItem>>(new Map())
   const confirming = ref(false)
   const refused = shallowRef<ReadonlyMap<string, { name: string; seen: VariantWatchEntry | undefined }>>(new Map())
-  const checkFailed = ref<string | null>(null)
+  const checkFailed = ref<DisplayText | null>(null)
   const missing = ref<string[]>([])
 
   watch(files, (list) => {
@@ -63,11 +64,11 @@ export function useMediaPick(options: UseMediaPickOptions) {
     return latest === undefined || latest === seen || !isInsertable(latest)
   }))
   const refusal = computed(() => {
-    const notices: string[] = []
+    const notices: DisplayText[] = []
     if (missing.value.length) notices.push(t('media.pick.missing', { names: missing.value.join(', ') }))
     if (stillRefused.value.length) notices.push(t('media.pick.refused', { names: stillRefused.value.map(([, { name }]) => name).join(', ') }))
     if (checkFailed.value) notices.push(checkFailed.value)
-    return notices.join(' ')
+    return joinTexts(notices)
   })
 
   async function recheck(ids: string[]): Promise<boolean> {
@@ -84,7 +85,7 @@ export function useMediaPick(options: UseMediaPickOptions) {
       }
       return bad.length === 0 && gone.length === 0
     } catch (e) {
-      checkFailed.value = failureText(t, t('media.pick.checkFailed'), toApiError(e))
+      checkFailed.value = failureDisplay(t, t('media.pick.checkFailed'), toApiError(e), { idApart: true })
       return false
     }
   }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { ImagesStatus } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -15,7 +16,7 @@ const capabilities = useCapabilities()
 const causeId = useId()
 
 const failed = ref<ImagesStatus['failed'] | null>(null)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 
 const mostFrequent = computed(() => {
   const counts = new Map<string, { code: string | undefined, n: number }>()
@@ -39,7 +40,7 @@ if (capabilities.has('imagesStatus')) {
   try {
     failed.value = (await api<ImagesStatus>(capabilities.route('imagesStatus'))).failed
   } catch (e) {
-    if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorText(t, e, t('images.dashLoadError'))
+    if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, e, t('images.dashLoadError'))
   }
 }
 </script>
@@ -47,7 +48,7 @@ if (capabilities.has('imagesStatus')) {
 <template>
   <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
     <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-    <span>{{ loadError }}</span>
+    <KestrelUiMessageLines :text="loadError" />
   </p>
   <div v-else-if="failed?.variants" class="dash__alert dash-images">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />

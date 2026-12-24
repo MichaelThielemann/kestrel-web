@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { isWrongPassword, reauthErrorMessage } from '../utils/login-errors'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -12,7 +13,7 @@ const api = useAdminApi()
 const capabilities = useCapabilities()
 
 const password = ref('')
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const passwordError = ref<string | null>(null)
 const { field: passwordField, focus: focusPassword } = useFieldFocus()
 const busy = ref(false)

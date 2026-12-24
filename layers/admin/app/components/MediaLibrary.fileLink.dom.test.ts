@@ -1,3 +1,4 @@
+import { messageOf } from '../utils/display-text'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -75,7 +76,7 @@ describe('MediaLibrary opening one file from a link', () => {
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'error' }))
-    expect(useToast().items.at(-1)?.message).toContain('The file could not be opened')
+    expect(messageOf(useToast().items.at(-1)?.message ?? '')).toContain('The file could not be opened')
     expect(useToast().items.at(-1)?.message).not.toBe(en['field.media.notFound'])
     expect(document.body.querySelector('.media-viewer')).toBeNull()
   })

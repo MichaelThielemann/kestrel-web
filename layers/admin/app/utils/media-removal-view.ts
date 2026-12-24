@@ -24,7 +24,7 @@ export interface RemovalRow {
   requestId?: string
 }
 
-export interface RemovalAlert { variant: 'info' | 'warning' | 'error'; text: string; errorId?: string }
+export interface RemovalAlert { variant: 'info' | 'warning' | 'error'; text: DisplayText; errorId?: string }
 
 export interface RemovalView {
   title: string

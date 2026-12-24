@@ -1,7 +1,8 @@
+import type { DisplayText } from '../utils/display-text'
 import { computed, ref, shallowRef } from 'vue'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 
 /** One row of the page tree as it renders: the node, its depth, its place among its siblings and its sorted children's ids. */
 export interface PageTreeRow {
@@ -104,7 +105,7 @@ export function usePageTree(
 ) {
   const nodes = ref<PageTreeNode[]>([])
   const loading = ref(false)
-  const error = ref('')
+  const error = ref<DisplayText>('')
   const expanded = ref<Set<string>>(readExpanded(collection))
   const available = computed(() => deps.capabilities.hasVerb(collection, 'tree'))
 
@@ -115,7 +116,7 @@ export function usePageTree(
     try {
       nodes.value = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute(collection, 'tree'))
     } catch (e) {
-      error.value = apiErrorText(deps.t, e, deps.t('tree.loadError'))
+      error.value = apiErrorDisplay(deps.t, e, deps.t('tree.loadError'))
     } finally {
       loading.value = false
     }

@@ -171,7 +171,7 @@ describe('DashReplicationAlert', () => {
     }))
 
     const wrapper = await mountSuspended(DashReplicationAlert)
-    expect(wrapper.get('[role="alert"]').text()).toMatch(/error ID [0-9a-f]{12}/)
+    expect(wrapper.get('[role="alert"]').text()).toMatch(/Error ID\s[0-9a-f]{12}/)
     wrapper.unmount()
   })
 })

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { SecondFactorState, SecondFactorStates, User } from '#kestrel-admin/types/api'
 import { CREATE_PANEL, type CreatePanel } from '../utils/system-bar'
 import { userToggle } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { userRowMenu } from '../utils/user-row-menu'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -19,7 +20,7 @@ const users = ref<User[]>([])
 const factors = ref<ReadonlyMap<string, SecondFactorState> | null>(null)
 const factorsExact = ref(true)
 const factorsFailed = ref(false)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 const busyId = ref<string | null>(null)
 
 async function readStates(): Promise<Map<string, SecondFactorState>> {
@@ -51,7 +52,7 @@ async function load() {
     factors.value = loaded.states
     factorsExact.value = loaded.exact
     factorsFailed.value = loaded.failed
-  } catch (e) { loadError.value = apiErrorText(t, e, t('users.loadError')) }
+  } catch (e) { loadError.value = apiErrorDisplay(t, e, t('users.loadError')) }
 }
 await load()
 

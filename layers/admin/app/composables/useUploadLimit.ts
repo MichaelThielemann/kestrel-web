@@ -1,17 +1,18 @@
+import type { DisplayText } from '../utils/display-text'
 import { LAYER_ROUTES } from '#kestrel-core/fixed-routes'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { useAdminApi } from './useAdminApi'
 import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UploadLimitState {
   maxUploadBytes: number | null
   fetched: boolean
-  limitError: string | null
+  limitError: DisplayText | null
 }
 
 export type LimitFetchOutcome =
   | { ok: true, maxUploadBytes: number | null }
-  | { ok: false, message: string }
+  | { ok: false, message: DisplayText }
 
 export function nextLimitState(previous: UploadLimitState, outcome: LimitFetchOutcome): UploadLimitState {
   if (outcome.ok) return { maxUploadBytes: outcome.maxUploadBytes, fetched: true, limitError: null }
@@ -24,7 +25,7 @@ export function useUploadLimit() {
   const maxUploadBytes = useState<number | null>('kestrel-upload-limit', () => null)
   const maxPixels = useState<number | null>('kestrel-upload-limit-pixels', () => null)
   const fetched = useState<boolean>('kestrel-upload-limit-fetched', () => false)
-  const limitError = useState<string | null>('kestrel-upload-limit-error', () => null)
+  const limitError = useState<DisplayText | null>('kestrel-upload-limit-error', () => null)
 
   async function ensure() {
     if (fetched.value) return
@@ -34,7 +35,7 @@ export function useUploadLimit() {
       maxPixels.value = r.maxUploadPixels ?? null
       outcome = { ok: true, maxUploadBytes: r.maxUploadBytes }
     } catch (e) {
-      outcome = { ok: false, message: apiErrorText(t, e, t('media.limitLoadError')) }
+      outcome = { ok: false, message: apiErrorDisplay(t, e, t('media.limitLoadError')) }
     }
     const next = nextLimitState({ maxUploadBytes: maxUploadBytes.value, fetched: fetched.value, limitError: limitError.value }, outcome)
     maxUploadBytes.value = next.maxUploadBytes

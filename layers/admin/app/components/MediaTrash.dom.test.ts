@@ -382,7 +382,8 @@ describe('MediaTrash', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert').exists()).toBe(true))
     expect(sent).toMatch(/^[0-9a-f]{12}$/)
-    expect(wrapper.get('.ui-alert').text()).toBe(`${en['media.trash.loadError'].replace(/\.$/, '')} (${text('error.id', { id: sent })})`)
+    expect(wrapper.get('.ui-alert .ui-message-lines__message').text()).toBe(en['media.trash.loadError'].replace(/:?$/, '').replace(/\.?$/, '.'))
+    expect(wrapper.get('.ui-alert .ui-message-lines__part--id').text()).toBe(text('error.idSegment', { id: sent }))
   })
 
   it('names what failed in a delete for good with the HTTP status and a copyable error id', async () => {

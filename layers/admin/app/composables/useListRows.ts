@@ -1,8 +1,9 @@
 
 
+import type { DisplayText } from '../utils/display-text'
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { ListPage } from '#kestrel-admin/types/api'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -26,7 +27,7 @@ export function useListRows(opts: ListRowsOptions): {
   rows: Ref<Record<string, unknown>[]>
   total: Ref<number>
   fallbackTitles: Ref<Record<string, string>>
-  error: Ref<string | null>
+  error: Ref<DisplayText | null>
   totalPages: ComputedRef<number>
   fetchRows: () => Promise<void>
 } {
@@ -39,7 +40,7 @@ export function useListRows(opts: ListRowsOptions): {
 
   const fallbackTitles = ref<Record<string, string>>({})
 
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / opts.perPage.value)))
 
   let seq = 0
@@ -84,7 +85,7 @@ export function useListRows(opts: ListRowsOptions): {
       await loadFallbackTitles(res.items, locale, offset, mine)
     } catch (e) {
       if (mine !== seq) return
-      error.value = apiErrorText(t, e, t('list.loadError'))
+      error.value = apiErrorDisplay(t, e, t('list.loadError'))
     }
   }
 

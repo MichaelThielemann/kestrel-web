@@ -36,7 +36,7 @@ export interface RemovalDialogState {
   /** The site tracks references, but whether these files are in use could not be checked. */
   unverified: boolean
   /** Why the check failed, worded by `failureText`; null when no request failed. */
-  checkFailure: string | null
+  checkFailure: DisplayText | null
   nonEmptyFolders: boolean
   /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
   deletable: number | null

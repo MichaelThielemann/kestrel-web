@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
-import { failureText } from '#kestrel-admin/utils/api-failure'
+import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -32,20 +33,20 @@ const emptyText = computed(() => ({
 
 const refs = ref<BrokenReference[]>([])
 const links = ref<BrokenLink[]>([])
-const refsError = ref<string | null>(null)
-const linksError = ref<string | null>(null)
+const refsError = ref<DisplayText | null>(null)
+const linksError = ref<DisplayText | null>(null)
 const refsBusy = ref(false)
 const linksBusy = ref(false)
 
 async function loadRefs() {
   refsError.value = null
   try { refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences')) }
-  catch (e) { refsError.value = failureText(t, t('refs.loadError'), toApiError(e)) }
+  catch (e) { refsError.value = failureDisplay(t, t('refs.loadError'), toApiError(e), { idApart: true }) }
 }
 async function loadLinks() {
   linksError.value = null
   try { links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false) }
-  catch (e) { linksError.value = failureText(t, t('references.links.loadError'), toApiError(e)) }
+  catch (e) { linksError.value = failureDisplay(t, t('references.links.loadError'), toApiError(e), { idApart: true }) }
 }
 
 await Promise.all([hasReferences.value ? loadRefs() : null, hasLinks.value ? loadLinks() : null])
@@ -102,7 +103,7 @@ const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 const refsPill = computed(() => pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value))
 const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning', linksLimited.value))
 
-function pillFor(count: number, error: string | null, tone: 'warning' | 'danger', limited: boolean): { variant: 'success' | 'warning' | 'danger', text: string } {
+function pillFor(count: number, error: DisplayText | null, tone: 'warning' | 'danger', limited: boolean): { variant: 'success' | 'warning' | 'danger', text: string } {
   if (error !== null) return { variant: 'danger', text: t('refs.pillUnavailable') }
   return count === 0 ? { variant: 'success', text: limited ? t('refs.pillClean.scoped') : t('refs.pillClean') } : { variant: tone, text: limited ? t('refs.pillBroken.scoped', { n: count }) : t('refs.pillBroken', { n: count }) }
 }

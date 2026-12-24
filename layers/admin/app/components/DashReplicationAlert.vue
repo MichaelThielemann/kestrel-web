@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
 import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, replicationNotesTone, type ReplicationNoteView } from '../utils/replication-notes'
 import { replicationNoteBody } from '../utils/replication-note-body'
@@ -19,7 +20,7 @@ const api = useAdminApi()
 const capabilities = useCapabilities()
 
 const notes = ref<ReplicationNoteView[]>([])
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 const detailId = useId()
 const summaryId = (i: number) => `${detailId}-${i}`
 const tone = computed(() => replicationNotesTone(notes.value))
@@ -33,14 +34,14 @@ const title = computed(() => {
 try {
   notes.value = replicationNotes(await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus')))
 } catch (e) {
-  if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorText(t, e, t('replication.dashLoadError'))
+  if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, e, t('replication.dashLoadError'))
 }
 </script>
 
 <template>
   <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
     <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-    <span>{{ loadError }}</span>
+    <KestrelUiMessageLines :text="loadError" />
   </p>
   <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />

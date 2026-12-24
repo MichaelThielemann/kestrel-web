@@ -8,7 +8,7 @@ import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { saveButtonState } from '../utils/save-button-state'
-import { failureText } from '#kestrel-admin/utils/api-failure'
+import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -85,7 +85,7 @@ const provenanceDirty = computed(() => origin.value !== fileOrigin.value || tool
 
 const metaLocale = ref(primary.value)
 const metaLoading = ref(false)
-const metaError = ref('')
+const metaError = ref<DisplayText>('')
 
 const loaded = ref<{ alt: string | null; title: string | null; description: string | null }>({ alt: null, title: null, description: null })
 const storedOrigins = ref(storedOriginsOf({}))
@@ -157,7 +157,7 @@ async function loadMeta(locale: string) {
     alt.value = item.alt ?? ''; title.value = item.title ?? ''; description.value = item.description ?? ''
   } catch (e) {
     if (mine !== metaRequest) return
-    metaError.value = failureText(t, t('media.metaLoadFailed'), toApiError(e))
+    metaError.value = failureDisplay(t, t('media.metaLoadFailed'), toApiError(e), { idApart: true })
   } finally {
     if (mine === metaRequest) metaLoading.value = false
   }

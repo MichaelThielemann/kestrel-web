@@ -1,15 +1,16 @@
+import type { DisplayText } from '../utils/display-text'
 import { ref } from 'vue'
 import type { AutoRedirect } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
-import { answeredMessage, apiErrorText } from '../utils/api-failure'
+import { answeredMessage, apiErrorDisplay } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 
 /** The automatic redirects `redirects-default` keeps for moved documents, and removing one of them. */
 export function useAutoRedirects(deps: ActionDeps) {
   const items = ref<AutoRedirect[]>([])
   const loading = ref(false)
-  const error = ref('')
+  const error = ref<DisplayText>('')
   const removing = ref<string | null>(null)
 
   async function load(): Promise<void> {
@@ -19,7 +20,7 @@ export function useAutoRedirects(deps: ActionDeps) {
     try {
       items.value = await deps.api<AutoRedirect[]>(deps.capabilities.route('listAutoRedirects'))
     } catch (e) {
-      error.value = apiErrorText(deps.t, e, deps.t('redirects.auto.loadError'))
+      error.value = apiErrorDisplay(deps.t, e, deps.t('redirects.auto.loadError'))
     } finally {
       loading.value = false
     }

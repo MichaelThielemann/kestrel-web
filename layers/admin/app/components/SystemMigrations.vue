@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { MigrationsDryRunResult, MigrationsListResult } from '#kestrel-admin/types/api'
 import { migrationsApply, migrationsDryRun } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -15,7 +16,7 @@ const pendingCount = computed(() => list.value?.pending.length ?? 0)
 const canApply = computed(() => deps.capabilities.has('applyMigrations'))
 
 const list = ref<MigrationsListResult | null>(null)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 const dryRunBusy = ref(false)
 const dryRunResult = ref<MigrationsDryRunResult | null>(null)
 const applyBusy = ref(false)
@@ -26,7 +27,7 @@ async function load() {
   try {
     list.value = await deps.api<MigrationsListResult>(deps.capabilities.route('listMigrations'))
   } catch (e) {
-    loadError.value = apiErrorText(t, e, t('migrations.loadError'))
+    loadError.value = apiErrorDisplay(t, e, t('migrations.loadError'))
   }
 }
 await load()

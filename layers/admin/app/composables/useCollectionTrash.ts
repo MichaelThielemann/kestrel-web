@@ -1,3 +1,4 @@
+import type { DisplayText } from '../utils/display-text'
 import { computed, onMounted, ref, type Ref } from 'vue'
 import type { CollectionTrashPage } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
@@ -6,7 +7,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type TrashPurgeReport, type TrashRestoreOutcome } from '../actions/collectionTrash'
 import { inBlocks } from '../utils/in-blocks'
 import { toastUnexpected } from '../actions/steps/notify'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { gapPlaces } from '../utils/gap-places'
 import { liveCount, offlineCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -61,7 +62,7 @@ export interface TrashDialogState {
   progress: { done: number, total: number } | null
   stoppable: boolean
   /** For `outcome`: how many entries were deleted and how many stayed, whether the run was stopped, and the text of the failure that ended it. */
-  outcome: { purged: number, remaining: number, failure: string | null } | null
+  outcome: { purged: number, remaining: number, failure: DisplayText | null } | null
   problems: TrashProblem[]
   /** For `problems`: what to say about the required fields the restored entries leave empty. */
   gaps: GapNotice | null
@@ -95,7 +96,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const loading = ref(true)
   const busy = ref(false)
   const restoring = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
   const dialog = ref<TrashDialogState | null>(null)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
   const selection = useListSelection(computed(() => items.value))
@@ -132,7 +133,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
         await load()
       }
     } catch (e) {
-      if (my === token) error.value = apiErrorText(t, e, t('trash.loadError'))
+      if (my === token) error.value = apiErrorDisplay(t, e, t('trash.loadError'))
     } finally {
       if (my === token) loading.value = false
     }

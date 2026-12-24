@@ -2,7 +2,7 @@
 import type { DeadEvent, EventsQueueStatus } from '#kestrel-admin/types/api'
 import { eventsRetryAll, eventsRetryOne } from '#kestrel-admin/actions/system'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { toastUnexpected, unexpectedText } from '#kestrel-admin/actions/steps/notify'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -29,7 +29,7 @@ const { refresh: refreshRailCount } = useDeadLetterCount({ poll: false })
 const status = ref<EventsQueueStatus | null>(null)
 const dead = ref<DeadEvent[]>([])
 const notFound = ref(false)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 const retryAllBusy = ref(false)
 const retryOneBusy = ref<string | null>(null)
 const confirmRetryAll = ref(false)
@@ -57,7 +57,7 @@ async function load(background = false) {
       loadError.value = null
     } else {
       notFound.value = false
-      loadError.value = apiErrorText(t, e, t('events.dashLoadError'))
+      loadError.value = apiErrorDisplay(t, e, t('events.dashLoadError'))
     }
   } finally {
     inFlight = false

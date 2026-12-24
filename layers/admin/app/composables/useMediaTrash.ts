@@ -1,3 +1,4 @@
+import type { DisplayText } from '../utils/display-text'
 import { computed, onMounted, ref } from 'vue'
 import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
@@ -9,7 +10,7 @@ import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
 import { hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -87,7 +88,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const perPage = computed(() => clampPerPage(chosenPerPage.value, maxLimit.value))
   const loading = ref(false)
   const busy = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<DisplayText | null>(null)
   const dialog = ref<RemovalDialogState | null>(null)
   const inUse = ref<ReadonlySet<string>>(new Set())
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
@@ -122,7 +123,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
         await load()
       }
     } catch (e) {
-      if (my === token) error.value = apiErrorText(t, e, t('media.trash.loadError'))
+      if (my === token) error.value = apiErrorDisplay(t, e, t('media.trash.loadError'))
     } finally {
       if (my === token) loading.value = false
     }

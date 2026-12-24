@@ -287,7 +287,7 @@ describe('MediaLibrary with the trash', () => {
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.ui-alert')?.textContent).toContain(en['media.remove.unverified'].replace(/\.$/, '')))
     const shown = dialog()?.querySelector('.ui-alert')?.textContent ?? ''
-    expect(sent.some((id) => shown.includes(`(${text('error.id', { id })})`))).toBe(true)
+    expect(sent.some((id) => shown.includes(text('error.idSegment', { id })))).toBe(true)
     expect(posted).toEqual([])
   })
 

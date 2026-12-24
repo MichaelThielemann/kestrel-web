@@ -4,7 +4,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import { lookUpMedia } from '../utils/media-lookup'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -28,7 +28,7 @@ export function useMediaFileLink(open: (file: MediaItem) => void) {
       if (item) open(item)
       else toast.warning(t('field.media.notFound'))
     } catch (e) {
-      toast.error(apiErrorText(t, e, t('media.fileLookupError')))
+      toast.error(apiErrorDisplay(t, e, t('media.fileLookupError')))
     }
   }
 

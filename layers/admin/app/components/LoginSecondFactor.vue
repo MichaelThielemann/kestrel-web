@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { compactCode } from '#kestrel-admin/utils/login-code'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ busy: boolean; error: string | null }>()
+const props = defineProps<{ busy: boolean; error: DisplayText | null }>()
 const emit = defineEmits<{ submit: [code: string]; cancel: [] }>()
 const { t } = useT()
 const code = ref('')

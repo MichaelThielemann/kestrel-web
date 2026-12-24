@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { SecondFactorSetup } from '../../composables/useAuth'
 import { signInErrorMessage } from '../../utils/login-errors'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
@@ -21,7 +22,7 @@ const idleMinutes = computed(() => idleNoteMinutes(route.query.idle))
 const { error: sessionError, checkSession, login, startSecondFactorSetup } = useAuth()
 const username = ref('')
 const password = ref('')
-const error = ref<string | null>(null)
+const error = ref<DisplayText | null>(null)
 const loading = ref(false)
 const retrying = ref(false)
 const stage = ref<Stage>({ kind: 'credentials' })

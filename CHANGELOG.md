@@ -2665,6 +2665,9 @@
 
 ### Fixed
 
+- Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
+  id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
+  and the delete dialog, and the sign-in page do so too.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

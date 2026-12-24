@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { EventDeliveryStatus } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -18,7 +19,7 @@ const hint = computed(() => {
 
 const status = ref<EventDeliveryStatus | null>(null)
 const notFound = ref(false)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 
 let inFlight = false
 
@@ -35,7 +36,7 @@ async function load(background = false) {
       loadError.value = null
     } else {
       notFound.value = false
-      loadError.value = apiErrorText(t, e, t('events.dashLoadError'))
+      loadError.value = apiErrorDisplay(t, e, t('events.dashLoadError'))
     }
   } finally {
     inFlight = false

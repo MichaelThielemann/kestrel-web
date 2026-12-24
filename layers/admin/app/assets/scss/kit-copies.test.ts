@@ -323,7 +323,24 @@ function restyled(): Found[] {
   return outsideKit.flatMap((source) => restyles(all, placedClasses(source.source)).map((rule) => ({ file: source.name, name: rule })))
 }
 
+const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
+  'utils/api-failure.ts': 'defines both',
+  'composables/useSchema.ts': 'the boot failure page, a paragraph of its own',
+  'composables/useAuth.ts': 'the boot failure page, a paragraph of its own',
+  'actions/collectionTrash.ts': 'one line per entry in the restore dialog',
+  'actions/steps/notify.ts': 'one line per entry of a run over several',
+  'actions/steps/duplicate.ts': 'the text the duplicate action returns, apart from its toast',
+  'composables/useEditFormLocale.ts': 'the source notice of the editor, still one string',
+}
+
+const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\(/.test(code)
+
 describe('copies of kit parts in the admin', () => {
+  it('words a failure as one string only where the place takes nothing else, so every box sets cause, fix and error id apart', () => {
+    const found = [...sources, ...scripts].filter((source) => wordsInOneLine(source.source)).map((source) => source.name)
+    expect(found.sort()).toEqual(Object.keys(ONE_LINE_FAILURES).sort())
+  })
+
   it('writes a spinner beside its words as the loading text', () => {
     expect(outsideKit.filter((source) => spinnerWithWords(source.source)).map((source) => source.name)).toEqual([])
   })

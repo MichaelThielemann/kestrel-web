@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import type { Localized } from '#kestrel-admin/types/kestrel'
 import type { ListPage, BrokenReference, BrokenLink, User } from '#kestrel-admin/types/api'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -14,7 +15,7 @@ import { pluralRule } from '../../utils/validation-text'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
-interface DashCard { name: string; icon: string; labelSrc: Localized | undefined; mode: 'multi' | 'single'; placement: 'rail' | 'system' | 'account'; count: number | null; countError: string | null }
+interface DashCard { name: string; icon: string; labelSrc: Localized | undefined; mode: 'multi' | 'single'; placement: 'rail' | 'system' | 'account'; count: number | null; countError: DisplayText | null }
 
 const { t, lang } = useT()
 const capabilities = useCapabilities()
@@ -35,11 +36,11 @@ const cards = ref<DashCard[]>(
     })),
 )
 const mediaCount = ref<number | null>(null)
-const mediaCountError = ref<string | null>(null)
+const mediaCountError = ref<DisplayText | null>(null)
 const usersCount = ref<number | null>(null)
-const usersCountError = ref<string | null>(null)
+const usersCountError = ref<DisplayText | null>(null)
 const brokenCount = ref(0)
-const brokenError = ref<string | null>(null)
+const brokenError = ref<DisplayText | null>(null)
 
 const presence = usePresenceMarks(() => cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })))
 
@@ -53,7 +54,7 @@ async function loadCounts() {
           c.countError = null
         } catch (e) {
           c.count = null
-          c.countError = apiErrorText(t, e, t('dash.countError'))
+          c.countError = apiErrorDisplay(t, e, t('dash.countError'))
         }
       }),
     capabilities.has('listMedia')
@@ -63,7 +64,7 @@ async function loadCounts() {
             mediaCountError.value = null
           } catch (e) {
             mediaCount.value = null
-            mediaCountError.value = apiErrorText(t, e, t('dash.countError'))
+            mediaCountError.value = apiErrorDisplay(t, e, t('dash.countError'))
           }
         })()
       : Promise.resolve(),
@@ -74,7 +75,7 @@ async function loadCounts() {
             usersCountError.value = null
           } catch (e) {
             usersCount.value = null
-            usersCountError.value = apiErrorText(t, e, t('dash.countError'))
+            usersCountError.value = apiErrorDisplay(t, e, t('dash.countError'))
           }
         })()
       : Promise.resolve(),
@@ -91,7 +92,7 @@ async function loadBroken() {
     brokenError.value = null
   } catch (e) {
     brokenCount.value = 0
-    brokenError.value = apiErrorText(t, e, t('refs.loadError'))
+    brokenError.value = apiErrorDisplay(t, e, t('refs.loadError'))
   }
 }
 
@@ -102,8 +103,8 @@ const countFailures = computed(() => [
   ...cards.value.map((c) => ({ label: resolveLocalized(c.labelSrc, lang.value) ?? humanizeFieldName(c.name), message: c.countError })),
   { label: t('media.title'), message: mediaCountError.value },
   { label: t('users.title'), message: usersCountError.value },
-].filter((f): f is { label: string, message: string } => f.message !== null))
-const countShort = (message: string | null) => (message === null ? null : t('dash.countError'))
+].filter((f): f is { label: string, message: DisplayText } => f.message !== null))
+const countShort = (message: DisplayText | null) => (message === null ? null : t('dash.countError'))
 
 const hasAnyCard = computed(() => cards.value.length > 0 || capabilities.has('listMedia') || capabilities.has('listUsers'))
 const noCollectionsDefined = computed(() => collections.value.length === 0)
@@ -118,7 +119,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><p v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></p></KestrelUiAlert>
         <p v-if="brokenError" class="dash__alert dash__alert--error" role="alert">
           <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-          <span>{{ brokenError }}</span>
+          <KestrelUiMessageLines :text="brokenError" />
         </p>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />

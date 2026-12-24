@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { ref, computed, inject, watch } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -10,7 +11,7 @@ import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/co
 import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
 import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
 import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
-import { failureText } from '#kestrel-admin/utils/api-failure'
+import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -48,7 +49,7 @@ const ids = computed<string[]>(() => {
 
 const meta = ref<Record<string, MediaItem | null>>({})
 const trashed = ref<Record<string, string>>({})
-const processingError = ref('')
+const processingError = ref<DisplayText>('')
 const loadFailed = ref(false)
 
 function removeId(id: string) {
@@ -199,7 +200,7 @@ async function onConfirm(picked: string[]) {
     try {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
     } catch (e) {
-      processingError.value = failureText(t, t('field.media.lookupFailed'), toApiError(e))
+      processingError.value = failureDisplay(t, t('field.media.lookupFailed'), toApiError(e), { idApart: true })
       return
     }
     for (const [id, item] of found) meta.value[id] = item

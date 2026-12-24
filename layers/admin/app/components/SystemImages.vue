@@ -5,7 +5,7 @@ import { imagesFailedPill, imagesSizesPill } from '#kestrel-admin/utils/images-p
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { imagesRegisterAndSync, imagesRetryFailed, previewPrune, prune, type PrunePreview } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -21,7 +21,7 @@ const canPrune = computed(() => deps.capabilities.has('pruneImages'))
 const canRetryFailed = computed(() => deps.capabilities.has('retryFailedImages'))
 
 const status = ref<ImagesStatus | null>(null)
-const loadError = ref<string | null>(null)
+const loadError = ref<DisplayText | null>(null)
 
 let latest = 0
 async function load(background = false) {
@@ -33,7 +33,7 @@ async function load(background = false) {
     loadError.value = null
   }
   catch (e) {
-    if (mine === latest) loadError.value = apiErrorText(t, e, t('images.loadError'))
+    if (mine === latest) loadError.value = apiErrorDisplay(t, e, t('images.loadError'))
   }
 }
 await load()

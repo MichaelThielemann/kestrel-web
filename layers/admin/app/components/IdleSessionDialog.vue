@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { countdownText, idleMinutes } from '../utils/idle-session'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { allowDiscard, hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useIdleSession } from '#kestrel-admin/composables/useIdleSession'
@@ -21,7 +21,7 @@ const extendError = computed(() => {
   const failure = idle.extendFailure.value
   if (failure === null) return null
   const lead = t('session.idle.extendFailed')
-  return failure.error === undefined ? lead : apiErrorText(t, failure.error, lead)
+  return failure.error === undefined ? lead : apiErrorDisplay(t, failure.error, lead)
 })
 
 const stopWarning = watch(warning, (now) => {

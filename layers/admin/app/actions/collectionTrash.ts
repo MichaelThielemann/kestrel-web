@@ -1,9 +1,10 @@
+import type { DisplayText } from '../utils/display-text'
 import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay, apiErrorText } from '../utils/api-failure'
 import { trashName, trashStatus } from '../utils/collection-trash'
 import { gapGroups, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
@@ -70,7 +71,7 @@ export interface TrashPurgeReport {
   purged: number
   skipped: number
   /** The message of the first request that failed; null when none did. */
-  failure: string | null
+  failure: DisplayText | null
   cancelled: boolean
 }
 
@@ -234,7 +235,7 @@ export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
         try {
           take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: { ids: block } }))
         } catch (e) {
-          report.failure = apiErrorText(deps.t, e, deps.t('trash.purgeFailed'))
+          report.failure = apiErrorDisplay(deps.t, e, deps.t('trash.purgeFailed'))
           break
         }
         onProgress?.(Math.min((index + 1) * TRASH_BLOCK_SIZE, ids.length), ids.length)
@@ -256,7 +257,7 @@ export const emptyCollectionTrash = defineAction<TrashEmptyInput, TrashPurgeRepo
       try {
         take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'emptyTrash'), { body: {} }))
       } catch (e) {
-        report.failure = apiErrorText(deps.t, e, deps.t('trash.purgeFailed'))
+        report.failure = apiErrorDisplay(deps.t, e, deps.t('trash.purgeFailed'))
       }
       ctx.input.report?.(report)
     }),

@@ -1,6 +1,7 @@
+import type { DisplayText } from '../utils/display-text'
 import type { InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
-import { apiErrorText } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -11,8 +12,8 @@ interface InsightsState {
   manifest: InsightsManifest | null
   stats: InsightsStats | null
   availability: InsightsAvailability
-  error: string | null
-  statsError: string | null
+  error: DisplayText | null
+  statsError: DisplayText | null
 }
 
 export function availabilityOf(status: number, code: string): InsightsAvailability {
@@ -40,7 +41,7 @@ export function useInsights() {
 
   function fail(e: unknown) {
     state.value.availability = availabilityOf(apiErrorStatus(e), apiErrorCode(e))
-    state.value.error = apiErrorText(t, e, t('insights.loadError'))
+    state.value.error = apiErrorDisplay(t, e, t('insights.loadError'))
   }
 
   async function loadManifest(force = false): Promise<InsightsManifest | null> {
@@ -73,7 +74,7 @@ export function useInsights() {
       if (state.value.availability !== 'ok') {
         fail(e)
       } else {
-        state.value.statsError = apiErrorText(t, e, t('insights.statsLoadError'))
+        state.value.statsError = apiErrorDisplay(t, e, t('insights.statsLoadError'))
       }
       return null
     }

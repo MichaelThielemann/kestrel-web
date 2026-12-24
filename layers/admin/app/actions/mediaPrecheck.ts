@@ -1,7 +1,8 @@
+import type { DisplayText } from '../utils/display-text'
 import type { DeleteRefusal, ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { routeFrom } from '../utils/capabilities'
 import { inBlocks } from '../utils/in-blocks'
 import { defineUiStep } from './define'
@@ -36,8 +37,8 @@ export interface DeletePrecheck {
   checked: boolean
   /** The site tracks references; `false` means nothing needed checking. */
   tracked: boolean
-  /** Why a lookup request failed, worded by `failureText`; null when none failed. */
-  failure: string | null
+  /** Why a lookup request failed, worded by `apiErrorDisplay`; null when none failed. */
+  failure: DisplayText | null
 }
 
 async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> {
@@ -83,7 +84,7 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     await lookup(ctx.input, [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])], report)
     report.checked = true
   } catch (e) {
-    report.failure = apiErrorText(deps.t, e, deps.t('media.remove.unverified'))
+    report.failure = apiErrorDisplay(deps.t, e, deps.t('media.remove.unverified'))
     report.references.clear()
     report.refused.clear()
     report.undecided.clear()

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { SecondFactorSetup } from '../composables/useAuth'
 import { compactCode } from '#kestrel-admin/utils/login-code'
 import { groupedSecret, qrPath } from '#kestrel-admin/utils/qr'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ setup: SecondFactorSetup; busy: boolean; error: string | null }>()
+const props = defineProps<{ setup: SecondFactorSetup; busy: boolean; error: DisplayText | null }>()
 const emit = defineEmits<{ submit: [code: string]; cancel: [] }>()
 const { t } = useT()
 const code = ref('')

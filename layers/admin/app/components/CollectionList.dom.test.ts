@@ -564,6 +564,31 @@ describe('CollectionList bulk bar', () => {
   })
 })
 
+describe('CollectionList load failure', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+  })
+
+  it('sets the cause, what to do and the error id apart in its box', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 503)
+        return { error: 'the disk is full', code: 'TRANSIENT', step: 'content.list', details: { reason: 'storage-full' } }
+      },
+    }))
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: widgetsCollection }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.list__error').exists()).toBe(true), { timeout: 8000, interval: 100 })
+    const box = wrapper.get('.list__error')
+    expect(box.find('.ui-message-lines__message').text()).not.toContain('(')
+    expect(box.find('.fix-line').exists()).toBe(true)
+    expect(box.find('.ui-message-lines__technical .ui-message-lines__part--id').exists()).toBe(true)
+    wrapper.unmount()
+  }, 15_000)
+})
+
 describe('CollectionList delete from a row', () => {
   const unregisterAll: (() => void)[] = []
 
