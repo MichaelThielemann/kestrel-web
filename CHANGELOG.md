@@ -2752,7 +2752,8 @@
 - System, "Import/Export": what a chosen import file holds is a list of areas, each with its number of entries beside
   it, instead of a table with the numbers at the far edge. The text keys `transfer.staged.entries_one` and
   `transfer.staged.entries_other` replace `transfer.status.entries` and `transfer.staged.summary`.
-- Insights: on a phone the search over a list takes the whole row, and the count starts below it at the left.
+- Insights: on a phone the search over a list and the search of the module graph take the whole row; the count over a
+  list starts below it at the left.
 - Admin: on a phone the search of a list of entries takes the whole row too. The trash of the list stands ahead of it,
   in the row of the language and of "Tree" and "List", as an icon like in the media library. The bar over the entries is
   the new component `KestrelCollectionListBar`; its classes `list-bar__search` and `list-bar__trash` replace

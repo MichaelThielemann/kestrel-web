@@ -20,7 +20,7 @@ async function opened(page: Page, url: string): Promise<Locator> {
 }
 
 test("a search takes the whole row", async ({ page }) => {
-  for (const url of ["/admin/pages?locale=de", "/admin/blog?locale=de"]) {
+  for (const url of ["/admin/pages?locale=de", "/admin/blog?locale=de", "/admin/insights?tab=graph"]) {
     const box = await boxOf(await opened(page, url));
     const room = await boxOf(page.locator("main"));
     expect.soft(box.x - room.x, `${url}: start`).toBeLessThanOrEqual(8);
