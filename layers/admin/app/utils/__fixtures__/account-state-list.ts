@@ -94,6 +94,7 @@ export const INDEPENDENT: Record<string, string> = {
   'utils/draft-store.ts:browserStore': 'drafts are keyed by account',
   'utils/editor-registry.ts:editorComponents': 'registered code',
   'utils/field-empty.ts:fieldEmpties': 'registered code',
+  'utils/go-to-place.ts:chosen': 'a count of clicks',
   'utils/field-registry.ts:fieldComponents': 'registered code',
   'utils/insights-format.ts:unitFormats': 'number formats',
   'utils/library.ts:decimalFormats': 'number formats',

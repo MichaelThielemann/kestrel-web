@@ -1764,6 +1764,7 @@ export const de: Record<CatalogKey, string> = {
   'gaps.row': 'Zeile {n}',
   'gaps.block': 'Block',
   'gaps.more': '{places} und {n} weitere',
+  'gaps.fix.hidden': '{fields} ändern, damit das ausgeblendete Feld erscheint, und es ausfüllen.',
   'gaps.fix.version': 'Eine andere Version wählen.',
   'gaps.fix.row': 'Die leeren Pflichtfelder ausfüllen oder die Zeile löschen.',
   'gaps.fix.block': 'Die leeren Pflichtfelder ausfüllen oder den Block ausblenden.',

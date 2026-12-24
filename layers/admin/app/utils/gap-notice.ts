@@ -20,6 +20,15 @@ export interface RefusedPlaces {
 }
 
 function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
+  const links = refused?.links ?? []
+  const fields = [...new Set(links.flatMap((link) => link.hiddenBy ?? []))].join(', ')
+  if (!fields) return fillFix(t, refused)
+  const show = t('gaps.fix.hidden', { fields })
+  const onlyHidden = links.length === refused?.paths.length && links.every((link) => link.hiddenBy !== undefined)
+  return onlyHidden ? show : `${fillFix(t, refused)} ${show}`
+}
+
+function fillFix(t: Translate, refused: RefusedPlaces | undefined): string {
   const one = refused?.paths.length === 1
   let row = false
   let block = false

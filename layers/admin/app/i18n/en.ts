@@ -1762,6 +1762,7 @@ export const en = {
   'gaps.row': 'Row {n}',
   'gaps.block': 'Block',
   'gaps.more': '{places} and {n} more',
+  'gaps.fix.hidden': 'Change {fields} to show the hidden field, then fill it in.',
   'gaps.fix.version': 'Choose another version.',
   'gaps.fix.row': 'Fill in the empty required fields or delete the row.',
   'gaps.fix.block': 'Fill in the empty required fields or hide the block.',

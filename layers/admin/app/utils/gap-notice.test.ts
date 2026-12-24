@@ -28,3 +28,20 @@ describe('the fix of a refused write', () => {
     expect(fix(['/rules/1/to'])).toBe(t('gaps.fix.row_one'))
   })
 })
+
+describe('the notice for a place the editor does not show', () => {
+  const hidden = { label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }
+
+  it('says how to reach the field', () => {
+    const notice = incompleteNotice(t, { online: false }, hidden.label, { paths: ['/reason'], links: [hidden] })
+
+    expect(notice.fix).toBe('Change Title to show the hidden field, then fill it in.')
+  })
+
+  it('says it beside the fix for the other places', () => {
+    const notice = incompleteNotice(t, { online: false }, `${hidden.label}, Slug`, { paths: ['/reason', '/slug'], links: [hidden, { label: 'Slug', pointer: '/slug' }] })
+
+    expect(notice.fix).toContain('Change Title to show the hidden field, then fill it in.')
+    expect(notice.fix).not.toBe('Change Title to show the hidden field, then fill it in.')
+  })
+})

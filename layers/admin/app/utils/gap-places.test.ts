@@ -111,6 +111,6 @@ describe('a place of a page field that its condition hides', () => {
 
   it('says which field hides it and does not lead there', () => {
     expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Reason (hidden, depends on Title), Title')
-    expect(gapPlaceLinks(groups, { title: '' }, hiding, 'en', t)).toEqual([{ label: 'Reason (hidden, depends on Title)' }, { label: 'Title', pointer: '/title' }])
+    expect(gapPlaceLinks(groups, { title: '' }, hiding, 'en', t)).toEqual([{ label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }, { label: 'Title', pointer: '/title' }])
   })
 })

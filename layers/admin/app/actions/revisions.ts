@@ -7,6 +7,7 @@ import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
+import { gapGroups } from '../utils/gap-places'
 import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { mediaTypeText } from '../utils/media-type-text'
@@ -116,8 +117,10 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           return
         }
         if (err.details?.reason === 'incomplete') {
-          const places = ctx.input.gapPlaces?.(boundaryCast<{ gaps?: unknown }>(err.details, 'json').gaps) ?? ''
-          const notice = { ...incompleteNotice(t, { online: true }, places), fix: t('gaps.fix.version') }
+          const { gaps } = boundaryCast<{ gaps?: unknown }>(err.details, 'json')
+          const places = ctx.input.gapPlaces?.(gaps) ?? ''
+          const paths = gapGroups(gaps).flatMap((group) => group.paths)
+          const notice = { ...incompleteNotice(t, { online: true }, places, { paths }), fix: t('gaps.fix.version') }
           ctx.input.ops.setRefused(true)
           ctx.input.ops.setError?.(notice, 'warning')
           ctx.fail(notice.message)

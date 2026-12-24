@@ -9,7 +9,7 @@ const isGapMessage = (t: Translate, message: string) => message === t('validatio
 function emptyText(pointers: string[], fields: Record<string, unknown>, t: Translate, lang: string): string {
   if (!pointers.length) return ''
   const schema = { fields: boundaryCast<Record<string, SerializedField>>(fields, 'json'), blocks: [] }
-  return t('gaps.empty', { places: gapPlaces([{ paths: pointers, total: pointers.length }], {}, schema, lang, t) })
+  return t(pointers.length === 1 ? 'gaps.empty_one' : 'gaps.empty', { places: gapPlaces([{ paths: pointers, total: pointers.length }], {}, schema, lang, t) })
 }
 
 function emptyPointers(entry: string | RepeaterRowError | undefined, t: Translate, base = ''): string[] {
