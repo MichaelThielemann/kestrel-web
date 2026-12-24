@@ -30,6 +30,40 @@ test("keeps the mark of a block under the pointer that points at it", async ({ p
   }
 });
 
+for (const width of [1440, 390]) {
+  test(`stands every mark of the block tree in one column beside the add and the menu buttons at ${width} px, and leaves it there under the pointer`, async ({ page, adminApi }) => {
+    const image = (id: string) => ({ id, type: "image", props: {} });
+    const body = [{ id: "h1", type: "hero", props: {} }, image("i1"), { id: "c1", type: "columns", props: {}, slots: { left: [image("i2")], right: [] } }];
+    const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "markenspalte", title: "Markenspalte", status: "draft", body }));
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
+      await expect(page.locator(".block-tree__error-icon")).toHaveCount(3);
+      await page.setViewportSize({ width, height: 900 });
+      const switcher = page.locator(".editor3__switch button").first();
+      if (width < 1100) await switcher.click();
+      const row = (block: string) => page.locator(`[data-block-id='${block}'] > .block-tree__row`);
+      const mark = (block: string) => row(block).locator(".block-tree__error-icon, .block-tree__error-dot");
+      await page.mouse.move(0, 0);
+      const add = (await middle(row("h1").locator(".block-tree__row-add button"))).x;
+      const more = (await middle(row("h1").locator(".block-tree__row-more button"))).x;
+      const column = (await middle(mark("h1"))).x;
+      expect(add - column).toBeGreaterThanOrEqual(20);
+      expect(more - add).toBe(24);
+      for (const block of ["i1", "c1", "i2"]) expect((await middle(mark(block))).x, block).toBe(column);
+      for (const block of ["h1", "i1", "c1", "i2"]) {
+        const at = await middle(mark(block));
+        await page.mouse.move(at.x, at.y);
+        await expect(row(block).locator(".block-tree__row-more")).toHaveCSS("opacity", "1");
+        expect(await middle(mark(block)), `${block} under the pointer`).toEqual(at);
+      }
+    } finally {
+      await adminApi.raw("DELETE", `/pages/${id}`);
+    }
+  });
+}
+
 test("centres the mark of a row on a column of the row buttons beside it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/system?tab=redirects");

@@ -218,17 +218,14 @@ function onMenu(action: string): void {
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }
-    &__row--add:not(.block-tree__row--readonly) {
+    &__row:is(.block-tree__row--add, .block-tree__row--marked):not(.block-tree__row--readonly) {
       --_add: calc(2 * var(--k-h-target-min) + var(--k-space-4));
     }
-    &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(:hover, :focus-within, .block-tree__row--touch) {
-      --_more: calc(var(--k-h-target-min) + var(--k-space-4));
-    }
-    &__row--marked:not(.block-tree__row--readonly, .block-tree__row--add) {
+    &__row:not(.block-tree__row--readonly, .block-tree__row--add, .block-tree__row--marked):is(:hover, :focus-within, .block-tree__row--touch) {
       --_more: calc(var(--k-h-target-min) + var(--k-space-4));
     }
     @media (hover: none) {
-      &__row:not(.block-tree__row--readonly, .block-tree__row--add) {
+      &__row:not(.block-tree__row--readonly, .block-tree__row--add, .block-tree__row--marked) {
         --_more: calc(var(--k-h-target-min) + var(--k-space-4));
       }
     }
@@ -359,8 +356,11 @@ function onMenu(action: string): void {
     &__error-dot {
       margin-inline-start: auto;
     }
-    &__kept ~ .block-tree__error-icon,
-    &__hidden ~ .block-tree__error-icon {
+    &__error-dot {
+      margin-inline-end: calc((16px - var(--k-space-6)) / 2);
+    }
+    &__kept ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__error-dot),
+    &__hidden ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__error-dot) {
       margin-inline-start: 0;
     }
     &__limit-icon {
