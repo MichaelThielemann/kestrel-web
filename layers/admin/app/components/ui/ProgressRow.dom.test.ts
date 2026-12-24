@@ -149,7 +149,7 @@ describe('KestrelUiProgressRow title without hover', () => {
       slots: { details: () => h('span', { class: 'extra' }, 'Used on') },
     })
 
-    expect(wrapper.get('.ui-progress-row__main .ui-progress-row__details .extra').text()).toBe('Used on')
+    expect(wrapper.get('.ui-progress-row__below .ui-progress-row__details .extra').text()).toBe('Used on')
     expect(wrapper.classes()).toContain('ui-progress-row--truncate')
   })
 
@@ -164,5 +164,13 @@ describe('KestrelUiProgressRow title without hover', () => {
     const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'No connection', tone: 'danger' }, slots: { status: () => h('span', 'Failed') } })
 
     expect(wrapper.get('.ui-progress-row__message').classes()).not.toContain('ui-note-line')
+  })
+})
+
+describe('KestrelUiProgressRow with the text of the server', () => {
+  it('names the disclosure after the row', async () => {
+    const message = { message: 'Unknown cause.', technical: [{ text: 'boom', server: true }] }
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'Foto-0.png', message } })
+    expect(wrapper.get('summary').attributes('aria-label')).toContain('Foto-0.png')
   })
 })

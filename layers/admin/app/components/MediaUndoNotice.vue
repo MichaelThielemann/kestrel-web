@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import type { UndoNotice } from '../composables/useMediaUndo'
 import { noticeIcon } from '../utils/notice-icon'
+import { useQuietDisclosure } from '#kestrel-admin/composables/useQuietDisclosure'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ notice: UndoNotice | null }>()
+const props = defineProps<{ notice: UndoNotice | null }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { t } = useT()
+const { quiet, onUse, onLeave } = useQuietDisclosure(() => props.notice)
 </script>
 
 <template>
   <div class="media-undo" :class="notice ? `media-undo--${notice.type}` : 'media-undo--idle'">
     <div class="media-undo__text">
       <KestrelUiIcon v-if="notice" :name="noticeIcon[notice.type]" :size="16" class="media-undo__icon" />
-      <p class="media-undo__message" role="status" aria-live="polite"><KestrelUiMessageLines :text="notice?.message ?? ''" /></p>
+      <div class="media-undo__message" role="status" :aria-live="quiet ? 'off' : 'polite'" @focusin="onUse" @click.capture="onUse" @focusout="onLeave"><KestrelUiMessageLines :text="notice?.message ?? ''" /></div>
     </div>
     <div v-if="notice" class="media-undo__actions">
       <KestrelUiButton v-if="notice.undo" size="sm" variant="ghost" icon="rotate-ccw" data-test="media-undo" @click="notice.undo()">{{ t('media.trash.undo') }}</KestrelUiButton>

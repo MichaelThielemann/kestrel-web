@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isUnworded } from '../utils/display-text'
 import { usePageHistory } from '../composables/usePageHistory'
 import { statusChoices } from '../utils/workflow-status'
 import { fieldNames, hasRestoreGap, restoreConsequences, type RestoreBaseline } from '../utils/revision-restore'
@@ -70,10 +71,10 @@ const offlineChange = computed(() => consequences.value.some((consequence) => co
 
 watch(confirmOpen, history.clearRestoreFailure)
 
-const staleRefusal = computed(() => history.restoreWarning.value && !!history.restoreError.value)
+const refused = computed(() => history.restoreRefused.value || (history.restoreWarning.value && !!history.restoreError.value))
 
 const cancelId = useId()
-watch(() => (history.restoreRefused.value || staleRefusal.value) && !history.busy.value, async (settled) => {
+watch(() => refused.value && !history.busy.value, async (settled) => {
   if (!settled) return
   await nextTick()
   document.getElementById(cancelId)?.focus()
@@ -258,27 +259,27 @@ async function onLabel(label: string | null): Promise<void> {
     <KestrelUiDialog
       :open="confirmOpen"
       nested
-      :title="staleRefusal ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.confirmTitle')"
+      :title="refused ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.confirmTitle')"
       :locked="history.busy.value"
       @update:open="confirmOpen = $event"
     >
-      <KestrelUiAlert v-if="staleRefusal" variant="warning"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="refused" :variant="history.restoreError.value && isUnworded(history.restoreError.value) ? 'error' : 'warning'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       <div v-else class="ui-dialog__stack">
-        <KestrelPresenceNote v-if="!history.restoreRefused.value" :names="present ?? []" :collection="collection" />
+        <KestrelPresenceNote :names="present ?? []" :collection="collection" />
         <p>{{ t(intoCopy ? 'workingCopy.loadRevisionExplainer' : 'revisions.confirmBody') }}</p>
-        <KestrelPageHistoryConsequences v-if="!history.restoreRefused.value && !intoCopy" :consequences="consequences" :field-labels="fieldLabels" />
-        <KestrelUiAlert v-if="showGap && !history.restoreRefused.value" variant="warning">
+        <KestrelPageHistoryConsequences v-if="!intoCopy" :consequences="consequences" :field-labels="fieldLabels" />
+        <KestrelUiAlert v-if="showGap" variant="warning">
           <p v-if="droppedNames.length" class="page-history__gap">{{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}</p>
           <p v-if="missingNames.length" class="page-history__gap">{{ t('revisions.missingFields', { fields: missingNames.join(', ') }) }}</p>
         </KestrelUiAlert>
-        <KestrelUiAlert v-if="dirty && !history.restoreRefused.value" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
-        <KestrelUiAlert v-if="history.restoreError.value" :variant="history.restoreRefused.value ? 'warning' : 'error'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="dirty" variant="warning">{{ t(intoCopy ? 'workingCopy.loadRevisionDirty' : 'revisions.restoreDirtyWarning') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="history.restoreError.value" variant="error"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       </div>
       <template #footer>
-        <KestrelUiButton v-if="staleRefusal" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
+        <KestrelUiButton v-if="refused" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
         <template v-else>
           <KestrelUiDialogCancel :id="cancelId" :disabled="history.busy.value" @cancel="confirmOpen = false" />
-          <KestrelUiButton :variant="offlineChange && !intoCopy ? 'danger' : 'primary'" :loading="history.busy.value" :disabled="history.restoreRefused.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
+          <KestrelUiButton :variant="offlineChange && !intoCopy ? 'danger' : 'primary'" :loading="history.busy.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
         </template>
       </template>
     </KestrelUiDialog>

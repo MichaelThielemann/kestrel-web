@@ -2,6 +2,7 @@
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
 import { contextFields } from '#kestrel-admin/utils/boot-warning-fields'
 import { useT } from '#kestrel-admin/composables/useT'
+import { seesServerDetail } from '../utils/reason-text'
 
 const props = defineProps<{ warnings: readonly InsightsBootWarning[] }>()
 const { t } = useT()
@@ -15,7 +16,7 @@ function keyOf(warning: InsightsBootWarning): string {
 
 <template>
   <div v-if="props.warnings.length" class="insights-warnings">
-    <KestrelUiDisclosure plain>
+    <KestrelUiDisclosure v-if="seesServerDetail()" plain>
       <template #summary>
         <span class="insights-warnings__summary-label">
           <KestrelUiIcon name="triangle-alert" :size="16" />
@@ -42,6 +43,10 @@ function keyOf(warning: InsightsBootWarning): string {
         </ul>
       </div>
     </KestrelUiDisclosure>
+    <KestrelUiNoteLine v-else tone="warning" as="div" class="insights-warnings__referral">
+      {{ title }}
+      <KestrelUiFixLine :fix="t('reason.details.editor')" />
+    </KestrelUiNoteLine>
   </div>
 </template>
 

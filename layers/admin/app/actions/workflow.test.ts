@@ -50,11 +50,11 @@ describe('runTransition', () => {
   })
 
   it('ends the failure sentence with a full stop whatever detail the server gave', async () => {
-    const { deps, toast } = fakeDeps([apiError(422, 'Title is empty')])
+    const { deps, toast } = fakeDeps([apiError(422, 'title is required', { fields: [{ field: 'title', message: 'required' }] })])
     await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published' })
 
     const message = String(toast.error.mock.calls[0]?.[0])
-    expect(message).toContain('Title is empty')
+    expect(message).toContain('Title: validation.required')
     expect(message.endsWith('.')).toBe(true)
   })
 

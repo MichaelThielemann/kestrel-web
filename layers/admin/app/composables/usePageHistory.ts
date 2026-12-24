@@ -94,15 +94,25 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     return { deps, collection: opts.collection, id: opts.id, locale: opts.locale.value }
   }
 
+  async function read(revisionId: string) {
+    let said: DisplayText | undefined
+    const result = await runAction(readRevision, { ...scope(), revisionId, failed: (text) => { said = text } })
+    toastUnexpected(deps, result)
+    return { result, failure: result.ok ? null : said ?? deps.t('revisions.loadFailed') }
+  }
+
   async function fetchDetail(revisionId: string): Promise<void> {
     detail.value = null
-    if (!deps.capabilities.hasVerb(opts.collection, 'revision')) return
+    if (!deps.capabilities.hasVerb(opts.collection, 'revision')) {
+      if (loadFailed.value) showError(null, false)
+      return
+    }
     detailLoading.value = true
-    const result = await runAction(readRevision, { ...scope(), revisionId })
-    toastUnexpected(deps, result)
+    const { result, failure } = await read(revisionId)
     if (selectedId.value !== revisionId) return
     detail.value = result.ok ? (result.result ?? null) : null
-    if (!result.ok) showError(result.error, true)
+    if (failure !== null) showError(failure, true)
+    else if (loadFailed.value) showError(null, false)
     detailLoading.value = false
   }
 
@@ -113,27 +123,31 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     compareLoading.value = false
     if (revisionId === null || !deps.capabilities.hasVerb(opts.collection, 'revision')) return
     compareLoading.value = true
-    const result = await runAction(readRevision, { ...scope(), revisionId })
-    toastUnexpected(deps, result)
+    const { result, failure } = await read(revisionId)
     if (compareId.value !== revisionId) return
     compareDetail.value = result.ok ? (result.result ?? null) : null
-    compareError.value = result.ok ? null : result.error
+    compareError.value = failure
     compareLoading.value = false
+  }
+
+  async function open(revisionId: string): Promise<void> {
+    selectedId.value = revisionId
+    if (compareId.value === revisionId) void compareWith(null)
+    await fetchDetail(revisionId)
   }
 
   async function select(revisionId: string): Promise<void> {
     if (selectedId.value === revisionId) return
-    selectedId.value = revisionId
-    if (compareId.value === revisionId) void compareWith(null)
     showError(null, false)
-    await fetchDetail(revisionId)
+    await open(revisionId)
   }
 
   async function fetchPage(offset: number): Promise<boolean> {
-    const result = await runAction(loadRevisions, { ...scope(), limit: HISTORY_PAGE_SIZE, offset })
+    let said: DisplayText | undefined
+    const result = await runAction(loadRevisions, { ...scope(), limit: HISTORY_PAGE_SIZE, offset, failed: (text) => { said = text } })
     toastUnexpected(deps, result)
     if (!result.ok || !result.result) {
-      showError(result.ok ? deps.t('revisions.loadFailed') : result.error, true)
+      showError(said ?? deps.t('revisions.loadFailed'), true)
       return false
     }
     items.value = offset === 0 ? result.result.items : [...items.value, ...result.result.items]
@@ -147,17 +161,18 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     if (!loadFailed.value) showError(null, false)
     void compareWith(null)
     const loaded = await fetchPage(0)
-    loading.value = false
-    if (!loaded) return
-    showError(null, false)
-    const next = items.value.find((item) => item.id === selectedId.value) ?? items.value[0]
+    const next = loaded ? items.value.find((item) => item.id === selectedId.value) ?? items.value[0] : undefined
     if (!next) {
+      loading.value = false
+      if (!loaded) return
+      showError(null, false)
       selectedId.value = null
       detail.value = null
       return
     }
-    selectedId.value = null
-    await select(next.id)
+    loading.value = loadFailed.value
+    await open(next.id)
+    loading.value = false
   }
 
   async function loadMore(): Promise<void> {

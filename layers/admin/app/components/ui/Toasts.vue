@@ -4,14 +4,14 @@ import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { noticeIcon } from '../../utils/notice-icon'
-import { plainText, type DisplayText } from '../../utils/display-text'
+import { spokenText, type DisplayText } from '../../utils/display-text'
 
 const toasts = useToast()
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
 
 function spoken(toast: { message: DisplayText; action?: { label: string } }): string {
-  const message = plainText(toast.message)
+  const message = spokenText(toast.message)
   if (!toast.action) return message
   return t('toast.withAction', { message: message.replace(/[.!?]$/, ''), action: toast.action.label })
 }

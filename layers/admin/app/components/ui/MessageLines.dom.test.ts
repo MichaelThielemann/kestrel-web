@@ -65,4 +65,48 @@ describe('KestrelUiMessageLines', () => {
     expect(wrapper.get('.ui-message-lines__message').text()).toBe('Nothing was sent.')
     expect(wrapper.get('.fix-line').text()).toContain('Sign in again.')
   })
+
+  const folded = { message: 'Saving failed.', technical: [{ text: 'the store refuses every call', server: true }] }
+
+  it('folds the text of the server away until it is asked for, inside a block element', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: folded }, attachTo: document.body })
+    const details = wrapper.get('details')
+
+    expect(wrapper.element).toBeInstanceOf(HTMLDivElement)
+    expect((details.element as HTMLDetailsElement).open).toBe(false)
+    await details.get('summary').trigger('click')
+    expect((details.element as HTMLDetailsElement).open).toBe(true)
+    expect(details.text()).toContain('the store refuses every call')
+    wrapper.unmount()
+  })
+
+  it('has no disclosure without a text of the server, and stays inline', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: { message: 'Saving failed.', fix: 'Ask an administrator.' } } })
+
+    expect(wrapper.find('details').exists()).toBe(false)
+    expect(wrapper.element).toBeInstanceOf(HTMLSpanElement)
+  })
+})
+
+describe('KestrelUiMessageLines with the text of the server', () => {
+  it('names each disclosure after what its row is about', async () => {
+    const text = { message: 'Unknown cause.', technical: [{ text: 'boom', server: true }] }
+    const wrapper = await mountSuspended(MessageLines, { props: { text, subject: 'Foto-0.png' } })
+    expect(wrapper.get('summary').attributes('aria-label')).toContain('Foto-0.png')
+  })
+
+  it('gives each thing a failure names a line of its own, between the sentence and what to do', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: { message: 'Not restored.', lines: ['Title: required.', 'Teaser: too long.'], fix: 'Fill them in.' } } })
+    const lines = wrapper.findAll('.ui-message-lines__line').map((line) => line.text())
+
+    expect(lines).toEqual(['Title: required.', 'Teaser: too long.'])
+    expect(wrapper.text().indexOf('Not restored.')).toBeLessThan(wrapper.text().indexOf('Title: required.'))
+    expect(wrapper.text().indexOf('Teaser: too long.')).toBeLessThan(wrapper.text().indexOf('Fill them in.'))
+  })
+
+  it('leaves the sentence out where the lines say it all', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: { message: '', lines: ['Title: required.'] } } })
+
+    expect(wrapper.find('.ui-message-lines__message').exists()).toBe(false)
+  })
 })

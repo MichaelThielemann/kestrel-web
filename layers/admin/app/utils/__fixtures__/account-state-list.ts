@@ -55,6 +55,7 @@ export const INDEPENDENT: Record<string, string> = {
   'kestrel-admin-search-apple': 'the platform',
   'actions/define.ts:registeredUiStepNames': 'registered code',
   'composables/useAdminLang.ts:langCookies': 'a browser preference',
+  'composables/useLoadRetry.ts:regions': 'the live region of a mounted view, gone with its component',
   'composables/useAdminPortal.ts:hostElement': 'a DOM element',
   'composables/useBlockClipboard.ts:localStorage(storageKey())': 'stored per account',
   'composables/useBlockPickerFavorites.ts:localStorage(BLOCK_PICKER_FAVORITES_KEY)': 'block type names, a browser preference',

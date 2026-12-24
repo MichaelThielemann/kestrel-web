@@ -1,9 +1,25 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
+import { holdSystemManager } from '../utils/reason-text'
 import InsightsBootWarnings from './InsightsBootWarnings.vue'
 
 describe('InsightsBootWarnings', () => {
+  beforeEach(() => holdSystemManager(true))
+  afterEach(() => holdSystemManager(false))
+
+  it('tells an account that may not manage the system how many there are and whom to ask, without the texts', async () => {
+    holdSystemManager(false)
+    const warnings: InsightsBootWarning[] = [{ code: 'unemitted-event', message: 'no pipeline emits it', hint: 'set `store.path`' }]
+    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
+
+    expect(wrapper.text()).toContain('1')
+    expect(wrapper.text()).toMatch(/administrator/i)
+    expect(wrapper.text()).not.toContain('no pipeline emits it')
+    expect(wrapper.text()).not.toContain('store.path')
+    expect(wrapper.find('details').exists()).toBe(false)
+  })
+
   it('renders nothing for an empty list', async () => {
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [] } })
     expect(wrapper.find('details').exists()).toBe(false)

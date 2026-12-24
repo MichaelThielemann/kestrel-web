@@ -1422,9 +1422,19 @@ Kit inventory:
 - `LoadingText.vue` — the spinner beside the text of the default slot, as a status region; `silent` leaves the
   region out where another one already announces the state.
 - `Menu.vue` — right-click context menu.
-- `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence with its technical
+- `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence, one line for each
+  thing it names (`lines`), the fix and its technical
   segments (pipeline, step, error id) on a line of their own, each segment kept whole, the error id with a copy
   button unless `copyId` is false. Every inline error, toast and progress row renders its message through it.
+  A segment marked `server` is the English text of the server or of the page and is folded into
+  `ServerMessage.vue`; the component is then a block element, so it stands in no `p` or `span`, and a toast that
+  holds one stays until it is closed and does not speak it. `answeredMessage` (`utils/api-failure.ts`) is the one
+  place that decides who reads that text: it stays in the sentence only for the admin's own account refusals. A
+  refusal whose details name fields reads as sentences built from them (`utils/refusal-lines.ts`); for what is left,
+  accounts that may manage the system get the text in such a segment and everybody else is told that an administrator
+  can check it. Such a text is marked `unworded`: it keeps the error id even as a 4xx refusal, and one with no worded
+  part at all shows as an error, not as a warning. `subject` names the disclosure of a server message after what its
+  row is about.
 - `NumberInput.vue` — numeric input with min/max/step and an optional suffix; the arrow keys step, the browser's
   spin buttons stay hidden.
 - `Popover.vue` — anchored popover with a trigger slot; `label` names its dialog.

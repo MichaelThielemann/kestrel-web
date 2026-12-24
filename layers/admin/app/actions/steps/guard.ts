@@ -1,5 +1,6 @@
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { defineUiStep } from '../define'
+import { isUnworded } from '../../utils/display-text'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, Translate, WithDeps } from '../types'
 import { lastFailureRefused, lastFailureText, type ItemLead } from './notify'
 
@@ -45,8 +46,8 @@ export function guardAnySucceeded<I extends WithDeps & { ops: BusyPort }>(lead: 
   return defineUiStep<I, EachReport<unknown>>('guard.anySucceeded', (ctx) => {
     const report = ctx.result
     if (!report || report.succeeded > 0 || report.failed === 0) return
-    const text = lastFailureText(ctx.input.deps.t, report, lead(ctx.input))
-    if (lastFailureRefused(report)) ctx.input.ops.setError?.(text, 'warning')
+    const text = lastFailureText(ctx.input.deps.t, report, lead(ctx.input), { collection: ctx.input.deps.collectionLabel })
+    if (lastFailureRefused(report) && !(text && isUnworded(text))) ctx.input.ops.setError?.(text, 'warning')
     else ctx.input.ops.setError?.(text)
     ctx.input.ops.setSessionExpired?.(report.results.some((item) => !item.ok && item.code === 'UNAUTHENTICATED'))
     ctx.fail(report.lastMessage || 'guard.anySucceeded')

@@ -11,7 +11,7 @@ import { FAILURE_TOAST_MS } from './steps/notify'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -454,7 +454,7 @@ describe('deleteItems', () => {
       deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(expect.stringContaining('media.deleteBlocked'))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure(expect.stringContaining('media.deleteBlocked')))
   })
 
   it('reloads once after files and folders, and not at all for an empty request', async () => {
@@ -485,7 +485,7 @@ describe('deleteItems', () => {
 
     expect(result.ok).toBe(false)
     expect(calls.map((c) => c.route.path)).toEqual(['/media/f1', '/media/f2', '/media/folders/x'])
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.deleteBlocked:{"name":"a.png","reason":"in use"}', 409))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}'))
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(toast.success).not.toHaveBeenCalled()
     expect(report).toHaveBeenCalledTimes(1)
@@ -500,7 +500,7 @@ describe('deleteItems', () => {
       deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('a.png', '0a0b0c0d0e0f'))
+    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}', '0a0b0c0d0e0f'))
   })
 
   it('names the HTTP status and the error id of a failed folder delete', async () => {
@@ -711,7 +711,7 @@ describe('upload', () => {
     ['names the refused ending, without the type, the module or the server sentence', 415, 'media/default: type "application/x-msdownload" is not allowed', sizedItem(1, 'application/x-msdownload', 'Setup.EXE'), 'media.upload.endingRefused:{"ending":".exe"}'],
     ['says the content is refused when it does not match the ending', 415, 'media/default: type "application/x-msdownload" (declared as "image/png") is not allowed', sizedItem(1, 'image/png', 'a.png'), 'media.upload.contentRefused:{"ending":".png"}'],
     ['says only that the type is not allowed for a name without an ending', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1, '', 'readme'), 'media.upload.unsupported'],
-    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), { message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] }],
+    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), { message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' }],
   ])('%s', async (_title, status, message, item, expected) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(status, message)])
@@ -800,7 +800,18 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.code).not.toBe('TOO_MANY_PIXELS')
-    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] })
+    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' })
+  })
+
+  it('keeps the error id of a refusal without words, so that it can be copied', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([new ApiError(422, 'media/default: the house style says no', 'VALIDATION', false, undefined, 'media.upload', { reason: 'mystery' }, { requestId: 'a1b2c3d4e5f6' })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('failed')
+    expect(item.requestId).toBe('a1b2c3d4e5f6')
   })
 
   it('keeps a size refusal a proxy wrote in front of the server a failure', async () => {
@@ -834,7 +845,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('failed')
     expect(item.code).toBe('INTERNAL')
-    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] })
+    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' })
   })
 
   it('leaves the English text of a 5xx answer out of the message', async () => {
@@ -1115,7 +1126,7 @@ describe('setMediaFraming', () => {
     const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure(ledFailure('mediaCrop.saveFailed', 'crops["1:1"] does not have the ratio 1:1'), 400))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure('mediaCrop.saveFailed'))
     expect(toast.success).not.toHaveBeenCalled()
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })

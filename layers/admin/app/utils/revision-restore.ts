@@ -4,6 +4,8 @@ import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { slugFromWire } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
+import { withoutNullBranch } from './schema-problems'
+import { segmentsOf } from './refusal-lines'
 import { diffRevision } from './revision-diff'
 import { visibilityChanges } from './revision-block-diff'
 import { asBlocks } from './revision-normalize'
@@ -42,18 +44,25 @@ export function blockNamer(blocks: unknown, definitions: readonly SerializedBloc
     const def = node === undefined ? undefined : byType.get(node.type)
     return {
       block: node === undefined ? unnamed(position) : `${resolveLocalized(def?.label, lang) ?? humanizeFieldName(node.type)} ${position}`,
-      field: resolveLocalized(def?.fields[prop]?.label, lang) ?? humanizeFieldName(prop),
+      field: node === undefined ? '' : resolveLocalized(def?.fields[prop]?.label, lang) ?? humanizeFieldName(prop),
     }
   }
 }
 
 /** How `restoreProblems` words a schema problem: `message` turns the validator's text into the admin's, `blockName` and `block` name the block prop it concerns. */
 export interface ProblemWording {
-  message: (message: string) => string
+  /** `null` for a text the admin has no words for, which gets no line. */
+  message: (message: string) => string | null
+  /** The text for a reference to nothing. */
+  missing: string
   /** Whether a worded message only repeats another problem of the same place without adding to it. */
   redundant: (message: string) => boolean
   blockName: BlockNamer
   block: (block: string, field: string, text: string) => string
+  /** The field the refusing step checks by a schema of its own, whose problem paths lead into the value of that field. */
+  checked?: string
+  /** The place of a problem path that starts with a position and names no block prop. */
+  position: (segments: readonly string[]) => string
   /** The text for a file of another type than the field accepts. */
   mediaType: (accept: readonly string[], contentType: string) => string
 }
@@ -62,14 +71,24 @@ const BLOCK_PROP_PATH = /^\/?(\d+(?:\/slots\/[^/]+\/\d+)*)\/props\/([^/]+)/
 
 const asLocation = (path: string): (string | number)[] => path.split('/').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
 
-function blockProblems(problems: readonly { path: string, message: string }[], wording: ProblemWording, said: ReadonlySet<string>): string[] {
+function placeName(path: string, labels: Record<string, string>, wording: ProblemWording): string | undefined {
+  const segments = segmentsOf(path)
+  const [first] = segments
+  if (first !== undefined && /^\d+$/.test(first)) return wording.position(segments)
+  const field = wording.checked ?? first
+  return field === undefined ? undefined : labels[field] ?? humanizeFieldName(field)
+}
+
+function blockProblems(problems: readonly { path: string, message: string }[], labels: Record<string, string>, wording: ProblemWording, said: ReadonlySet<string | null>): string[] {
   const lines: string[] = []
   const places = new Map<string, { place: ProblemPlace, texts: string[] }>()
   for (const problem of problems) {
     const at = BLOCK_PROP_PATH.exec(problem.path)
     if (!at) {
-      if ((problem.path === '' || problem.path === '/') && said.has(wording.message(problem.message))) continue
-      lines.push(problem.path ? `${problem.path}: ${wording.message(problem.message)}` : wording.message(problem.message))
+      const text = wording.message(problem.message)
+      const name = placeName(problem.path, labels, wording)
+      if (text === null || (name === undefined && said.has(text))) continue
+      lines.push(name === undefined ? text : `${name}: ${text}`)
       continue
     }
     const key = `${at[1]}/${at[2]}`
@@ -79,42 +98,41 @@ function blockProblems(problems: readonly { path: string, message: string }[], w
   }
   for (const { place, texts } of places.values()) {
     const informative = texts.filter((text) => !wording.redundant(text))
-    for (const text of new Set((informative.length > 0 ? informative : texts).map(wording.message))) lines.push(wording.block(place.block, place.field, text))
+    for (const text of new Set((informative.length > 0 ? informative : texts).map(wording.message))) {
+      if (text !== null) lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
+    }
   }
   return lines
 }
 
-export function restoreProblems(details: ApiErrorDetails | undefined, labels: Record<string, string>, wording?: ProblemWording): string[] {
+/** One line for each thing a refused restore names, in the admin's words: by field label or block name, never by its path. */
+export function restoreProblems(details: ApiErrorDetails | undefined, labels: Record<string, string>, wording: ProblemWording): string[] {
   const lines: string[] = []
-  const said = new Set<string>()
-  const typed = new Set((details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined).map((ref) => ref.field))
+  const said = new Set<string | null>()
+  const referring = new Set((details?.refs ?? []).map((ref) => ref.field))
   for (const entry of details?.fields ?? []) {
-    if (wording && typed.has(entry.field)) continue
-    const text = wording ? wording.message(entry.message) : entry.message
+    if (referring.has(entry.field)) continue
+    const text = wording.message(entry.message)
+    if (text === null) continue
     said.add(text)
     lines.push(`${labels[entry.field] ?? humanizeFieldName(entry.field)}: ${text}`)
   }
-  if (wording) lines.push(...blockProblems(details?.problems ?? [], wording, said))
-  else {
-    for (const problem of details?.problems ?? []) {
-      lines.push(problem.path ? `${problem.path}: ${problem.message}` : problem.message)
-    }
-  }
+  lines.push(...blockProblems(withoutNullBranch(details?.problems ?? []), labels, wording, said))
   for (const ref of details?.refs ?? []) {
-    if (wording && ref.contentType !== undefined && ref.accept !== undefined) {
+    if (ref.contentType !== undefined && ref.accept !== undefined) {
       const text = wording.mediaType(ref.accept, ref.contentType)
       const path = ref.path ?? []
       const propAt = path.lastIndexOf('props')
       const prop = path[propAt + 1]
       if (propAt > 0 && typeof prop === 'string') {
         const place = wording.blockName(path.slice(0, propAt), prop)
-        lines.push(wording.block(place.block, place.field, text))
+        lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
       } else lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)
       continue
     }
-    lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${ref.to}/${ref.id}`)
+    lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing}`)
   }
-  return lines
+  return [...new Set(lines)]
 }
 
 export type RestoreConsequence =

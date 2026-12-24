@@ -7,6 +7,7 @@ import { isStaleConflict } from '../utils/save-conflict'
 import { apiRequest } from './steps/api'
 import { toastFailure, toastSuccess } from './steps/notify'
 import type { WithDeps } from './types'
+import { withMessage } from '../utils/display-text'
 
 export interface TransitionInput extends WithDeps {
   collection: string
@@ -69,7 +70,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
           ctx.input.onStale?.()
           ctx.fail(err.message)
         }
-        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action }))), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), sentence), err)
         ctx.fail(err.message)
       },
     }),
@@ -90,7 +91,7 @@ export const scheduleTransition = defineAction<ScheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps, action } = ctx.input
-        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action }))), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), sentence), err)
         ctx.fail(err.message)
       },
     }),
@@ -111,7 +112,7 @@ export const unscheduleTransition = defineAction<UnscheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps } = ctx.input
-        toastFailure(deps, sentence(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead'))), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), sentence), err)
         ctx.fail(err.message)
       },
     }),

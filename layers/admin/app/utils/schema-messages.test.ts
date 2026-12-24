@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { humanizeSchemaMessage, humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
@@ -59,8 +61,8 @@ describe('humanizeSchemaMessage', () => {
     expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 Elemente verwenden.')
   })
 
-  it('leaves unknown messages untouched', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'unexpected property "foo"')).toBe('unexpected property "foo"')
+  it('words an unknown message as one general sentence, without the server text', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'unexpected property "foo"')).toBe(t('validation.refused'))
   })
 })
 
@@ -95,5 +97,40 @@ describe('JSON-schema messages of a booted kestrel', () => {
     const messages = (['blockSchema', 'navigationRows', 'redirectSchema'] as const).flatMap((name) => (answeredFailure(name).details?.problems ?? []).map((problem) => problem.message))
     expect(messages.length).toBeGreaterThan(0)
     expect(messages.filter((message) => schemaMessageProblem(message) === null)).toEqual([])
+  })
+})
+
+describe("the messages of kestrel's own input check", () => {
+  const source = (file: string) => readFileSync(fileURLToPath(new URL(`../../../../node_modules/@michaelthielemann/kestrel/dist/${file}`, import.meta.url)), 'utf8')
+  const samples = (template: string) => template.slice(1, -1).replace(/\$\{jsonType\(value\)\}/g, 'null').replace(/\$\{types[^}]*\}/g, 'string')
+    .replace(/\$\{schema\.enum[^}]*\}/g, '"a", "b"').replace(/\$\{JSON\.stringify\(schema\.const\)\}/g, '"a"').replace(/\$\{[^}]*\}/g, '3')
+  const messagesOf = (file: string) => [...source(file).matchAll(/problems\.push\(\{ path(?::.*?)?, message: (`[^`]*`|"[^"]*") \}\)|\.map\(\(key\) => \(\{ path: [^,]*, message: ("[^"]*") \}\)\)/g)].map((m) => samples(m[1] ?? m[2] ?? ''))
+  const messages = [...new Set([...messagesOf('schema.js'), ...messagesOf('runner.js')])]
+
+  it('are all found in the installed package', () => {
+    expect(messages.length).toBeGreaterThanOrEqual(18)
+    expect(messages).toContain('is required')
+  })
+
+  it('reads every report of a problem the installed package makes', () => {
+    const installed = source('schema.js') + source('runner.js')
+    const reports = installed.match(/problems\.push\(/g)?.length ?? 0
+    const passedOn = installed.match(/problems\.push\(\{ path: [^\n]*?, message: problem\.message \}\)/g)?.length ?? 0
+    const read = [...installed.matchAll(/problems\.push\(\{ path(?::.*?)?, message: (?:`[^`]*`|"[^"]*") \}\)/g)].length
+
+    expect(passedOn).toBe(1)
+    expect(read).toBe(reports - passedOn)
+  })
+
+  it.each(messages)('words %s', (message) => {
+    expect(humanizeSchemaMessage(t, 'en', message)).not.toBe(t('validation.refused'))
+  })
+
+  it('reads a missing value as required, whatever type was expected', () => {
+    for (const message of ['is required', 'expected string, got null', 'expected integer or string, got undefined']) {
+      expect(humanizeSchemaMessage(t, 'en', message)).toBe('This field is required.')
+    }
+    expect(humanizeSchemaMessage(t, 'en', 'expected string, got number')).toBe('Invalid format.')
+    expect(humanizeSchemaMessage(t, 'en', 'longer than maxLength 80')).toBe('Must be at most 80 characters.')
   })
 })

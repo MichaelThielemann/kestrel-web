@@ -154,7 +154,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     restoring.value = true
     remember()
     const reported: { outcomes?: TrashRestoreOutcome[] } = {}
-    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }).finally(() => { busy.value = false; restoring.value = false })
+    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }).finally(() => { busy.value = false; restoring.value = false })
     toastUnexpected(deps, r)
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
     if (!outcomes) return

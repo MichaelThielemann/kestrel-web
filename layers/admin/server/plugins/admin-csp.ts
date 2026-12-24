@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { H3Event } from "h3";
 import { isAdminPath } from "#kestrel-core/admin-path";
 import logger from "#kestrel/consumer-logger";
+import { textOf } from "#kestrel-core/text-of";
 
 const NONCED_TAG = /<script(?=[\s>])[^>]*>|<link(?=\s)[^>]*\srel=["']?modulepreload\b[^>]*>/gi;
 const NONCE_ATTRIBUTE = /\snonce=("[^"]*"|'[^']*'|[^\s>]*)/gi;
@@ -13,14 +14,14 @@ export type AdminCspMode = (typeof MODES)[number];
 
 /** The mode for `runtimeConfig.kestrel.adminCsp`: `enforce`, `report-only` or `off`. Anything else, an empty value included, falls back to `enforce`. */
 export function adminCspMode(value: unknown): AdminCspMode {
-  const text = String(value ?? "").trim().toLowerCase();
+  const text = textOf(value ?? "").trim().toLowerCase();
   return MODES.find((mode) => mode === text) ?? "enforce";
 }
 
 /** The warning for a start whose mode is not `enforce` or whose configured value is not a mode; `undefined` when the policy is enforced as configured. */
 export function adminCspStartupWarning(value: unknown): string | undefined {
   const mode = adminCspMode(value);
-  const text = String(value ?? "").trim();
+  const text = textOf(value ?? "").trim();
   if (text !== "" && text.toLowerCase() !== mode) return `admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is "${text}", not one of ${MODES.join(", ")}; the policy is enforced`;
   if (mode === "report-only") return "admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is report-only; the admin policy is reported to the browser console and enforces nothing";
   if (mode === "off") return "admin csp: adminCsp (NUXT_KESTREL_ADMIN_CSP) is off; the admin page carries no Content-Security-Policy";
@@ -40,7 +41,7 @@ interface HtmlChunks {
  * twice and a character a response header cannot carry stop the start.
  */
 export function adminCspDirectives(value: unknown): string | undefined {
-  const text = String(value ?? "").trim();
+  const text = textOf(value ?? "").trim();
   if (/[^\t\x20-\x7e\x80-\xff]/.test(text)) throw new Error("admin csp: adminCspDirectives (NUXT_KESTREL_ADMIN_CSP_DIRECTIVES) may only hold characters a response header can carry: one line, no characters beyond Latin-1");
   const directives = text.split(";").map((directive) => directive.trim().replace(/\s+/g, " ")).filter((directive) => directive !== "");
   const names = new Set<string>();

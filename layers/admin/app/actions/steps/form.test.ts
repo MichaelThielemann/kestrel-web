@@ -8,7 +8,7 @@ import type { RowErrorMap } from '../../utils/row-errors'
 import type { BlockRow } from '../../utils/block-tree'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { answeredFailure } from '../__fixtures__/error-answers'
-import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure } from '../__fixtures__/fake-deps'
+import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure, askFailure, askPartly } from '../__fixtures__/fake-deps'
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
@@ -16,7 +16,7 @@ import { formMapErrors, formReset, showApplyFailure } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
-import { plainText, technicalOf, type DisplayText } from '../../utils/display-text'
+import { plainText, technicalOf, type DisplayText, fixOf } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -164,11 +164,11 @@ describe('formMapErrors', () => {
       message: 'pages: title is required; slug is not unique',
       details: { fields: [{ field: 'title', message: 'is required' }, { field: 'slug', message: 'is not unique' }] },
     })
-    expect(state.fieldErrors).toEqual({ title: 'is required', slug: 'is not unique' })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.fieldErrors).toEqual({ title: 'validation.required', slug: 'validation.refused' })
+    expect(state.formError).toEqual(askPartly('editor.fixPageFields'))
   })
 
-  it('words a JSON-schema message of a field error from the catalog and leaves any other text', () => {
+  it('words a JSON-schema message of a field error from the catalog, and any other as the general sentence', () => {
     const state = runMapErrors({
       status: 400,
       code: 'VALIDATION',
@@ -176,24 +176,24 @@ describe('formMapErrors', () => {
       message: 'pages: title must NOT have fewer than 3 characters; slug is not unique',
       details: { fields: [{ field: 'title', message: 'must NOT have fewer than 3 characters' }, { field: 'slug', message: 'is not unique' }] },
     })
-    expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}', slug: 'is not unique' })
+    expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}', slug: 'validation.refused' })
   })
 
-  it('names only the field of the answer that is not on the form', () => {
+  it('takes a field of the answer that is not on the form as one without words', () => {
     const state = runMapErrors({
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: title is required; nope is bad',
-      details: { fields: [{ field: 'title', message: 'is required' }, { field: 'nope', message: 'is bad' }] },
+      details: { fields: [{ field: 'title', message: 'is required' }, { field: 'nope', message: 'required' }] },
     })
-    expect(state.fieldErrors).toEqual({ title: 'is required' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'nope: is bad'), 400))
+    expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
   })
 
-  it('names only the problem of the answer that belongs to no mapped field', () => {
+  it('names no problem of the answer that belongs to no field of the form', () => {
     const state = runMapErrors({
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: title is required; $.other is bad',
-      details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }, { path: '$.other', message: 'is bad' }] },
+      details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }, { path: '$.other', message: 'must be string' }] },
     })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'other: is bad'), 400))
+    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
   })
 
   it('marks the field named by a schema problem of an answer that carries no field errors', () => {
@@ -202,7 +202,7 @@ describe('formMapErrors', () => {
       step: 'content.update:pages', details: { problems: [{ path: '$.title', message: 'must be string' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.formError).toBe('editor.fixPageField')
   })
 
   it('marks the field for a schema problem of the locale being edited', () => {
@@ -219,7 +219,7 @@ describe('formMapErrors', () => {
       step: 'content.update:pages', details: { problems: [{ path: '/title/en', message: 'must be string' }, { path: '/slug/de', message: 'must be string' }] },
     })
     expect(state.fieldErrors).toEqual({ slug: 'validation.required' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'title (EN): must be string'), 400))
+    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Title (EN): validation.required'), 400))
   })
 
   it('names only the marked fields once every problem of the answer is on a field', () => {
@@ -227,7 +227,7 @@ describe('formMapErrors', () => {
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: payload does not match schema ($.title is required)',
       details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }] },
     })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.formError).toBe('editor.fixPageField')
   })
 
   it('names no field for details that name no known field, and shows the message in the form error', () => {
@@ -235,15 +235,15 @@ describe('formMapErrors', () => {
     expect(state.fieldErrors).toEqual({})
   })
 
-  it('shows a structured field error without the module prefix of the server message', () => {
+  it('keeps the server text of a structured field error away from its field', () => {
     const state = runMapErrors({ status: 422, code: 'VALIDATION', retryable: false, message: 'pages: invalid', details: { fields: [{ field: 'title', message: 'pages: title must not contain a colon' }] } })
-    expect(state.fieldErrors).toEqual({ title: 'title must not contain a colon' })
+    expect(state.fieldErrors).toEqual({ title: 'validation.refused' })
   })
 
   it('reads no field from the message when the body carries no details', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'slug is already taken' })
     expect(state.fieldErrors).toEqual({})
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'slug is already taken'), 400))
+    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
   })
 
   it('names the property of an additionalProperties schema problem in a plain-language sentence, without the backend text', () => {
@@ -301,13 +301,15 @@ describe('formMapErrors', () => {
         refs: [{ field: 'slug', to: 'media', id: 'm1' }],
       },
     })
-    expect(state.fieldErrors).toEqual({ slug: 'references media/m1 which does not exist' })
+    expect(state.fieldErrors).toEqual({ slug: 'error.refMissing' })
+    expect(fixOf(state.formError)).toBeUndefined()
+    expect(technicalOf(state.formError).filter((part) => part.server || part.errorId)).toEqual([])
   })
 
   it('maps a CONFLICT body onto the form error', () => {
     expect(runMapErrors({ status: 409, code: 'CONFLICT', retryable: false, message: 'slug already used', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toBe(referencedFailure(ledFailure('editor.saveConflict', 'slug already used'), 409, 'a1b2c3d4e5f6'))
-    expect(runMapErrors({ status: 409, code: 'CONFLICT', retryable: false, message: '' }).formError).toBe(referencedFailure('editor.saveConflict', 409))
+      .toEqual({ ...askFailure('editor.saveConflict'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
+    expect(runMapErrors({ status: 409, code: 'CONFLICT', retryable: false, message: '' }).formError).toEqual({ message: 'editor.saveConflict', unworded: 'all' })
   })
 
   it('maps a taken public path onto the slug field in the admin language, naming the page that holds it', () => {
@@ -444,21 +446,21 @@ describe('formMapErrors on a rejected redirect rule', () => {
     expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'redirects.reason.tooManyRules'), 400, 'a1b2c3d4e5f6'))
   })
 
-  it('keeps the server text for a reason it does not know', () => {
+  it('keeps the server text off the row for a reason it does not know, and gives it in the notice of the marked rows', () => {
     const state = runMapErrors(rejected({ row: 2, field: 'from', reason: 'something-new' }), fullAccessCapabilities, redirects)
-    expect(state.rowErrors).toEqual({ rules: { 1: 'from can match the reserved path /admin' } })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Row 2: from can match the reserved path /admin'), 400, 'a1b2c3d4e5f6'))
+    expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
+    expect(state.formError).toEqual({ ...askPartly('editor.saveFailed'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
   })
 
-  it('keeps the server text for a rule reason that names no field', () => {
+  it('keeps the server text off the row for a rule reason that names no field', () => {
     const state = runMapErrors(rejected({ row: 2, reason: 'blank' }), fullAccessCapabilities, redirects)
-    expect(state.rowErrors).toEqual({ rules: { 1: 'from can match the reserved path /admin' } })
+    expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
   })
 
-  it('keeps the server text for an answer without a reason', () => {
+  it('keeps the server text off the row for an answer without a reason', () => {
     const state = runMapErrors(rejected({ row: 2 }), fullAccessCapabilities, redirects)
-    expect(state.rowErrors).toEqual({ rules: { 1: 'from can match the reserved path /admin' } })
-    expect(state.formError).toContain('Row 2: from can match the reserved path /admin')
+    expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
+    expect(state.formError).toEqual({ ...askPartly('editor.saveFailed'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
   })
 
   it('leaves the rejection of another collection as it is', () => {
@@ -494,8 +496,8 @@ describe('api.write to form.mapErrors', () => {
       step: 'content.save',
       details: { fields: [{ field: 'title', message: 'is required' }] },
     })
-    expect(state.fieldErrors).toEqual({ title: 'is required' })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+    expect(state.formError).toBe('editor.fixPageField')
   })
 })
 
@@ -551,7 +553,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
       details: { problems: [{ path: '/to', message: 'must NOT have fewer than 3 characters' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}' })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.formError).toBe('editor.fixPageField')
   })
 
   it('names a problem below a block prop at that prop', () => {
@@ -572,7 +574,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(field.fieldErrors.cover).toContain('field.media.typeNotAccepted')
     expect(field.fieldErrors.cover).toContain('PDF')
     expect(field.fieldErrors.cover).not.toContain('application/pdf')
-    expect(field.formError).toBe('editor.fixPageFields')
+    expect(field.formError).toBe('editor.fixPageField')
 
     const block = runMapErrors(refusal({ field: 'body', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] })
     expect([...(block.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field }) => field)])).toEqual([['b1', ['image']]])
@@ -674,5 +676,49 @@ describe('formMapErrors on a refused block alias', () => {
     expect(runMapErrors(unknown, fullAccessCapabilities, options).blockErrors).toBeUndefined()
     const known: SaveFailure = { status: 400, code: 'VALIDATION', retryable: false, message: 'refused', step: 'validate.check:pages.blockAliases', details: { problems: [{ path: '/de/b1', message: 'too long' }] } }
     expect(runMapErrors(known, fullAccessCapabilities, { blocks, blocksField: 'body' }).blockErrors).toBeUndefined()
+  })
+})
+
+describe('a value the server refuses without a known reason', () => {
+  const failure = (path: string, message: string, extra: Record<string, unknown> = {}): SaveFailure => ({
+    status: 400, code: 'VALIDATION', retryable: false, step: `validate.check:pages.${path}`, message: 'refused', requestId: 'run-7',
+    details: { problems: [{ path: '/', message }] }, ...extra,
+  })
+
+  it('reads as one general sentence at the field, and the server text once in the form notice', () => {
+    const state = runMapErrors(failure('title', 'must be a valid title'))
+    expect(state.fieldErrors).toEqual({ title: 'validation.refused' })
+    expect(state.formError).toMatchObject({ message: 'editor.saveFailed', fix: 'reason.details.editor' })
+    expect(technicalOf(state.formError).map((part) => part.errorId)).toEqual(['run-7'])
+  })
+
+  it('does the same for a block prop', () => {
+    const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:pages.body', message: 'refused', details: { problems: [{ path: '/0/props/period', message: 'ends before it starts' }] } }, fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'event', props: {} }] })
+    expect([...(state.blockErrors ?? [])].map(([, list]) => list.map((entry) => entry.message))).toEqual([['validation.refused']])
+    expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
+  })
+
+  it('does the same for a repeater row', () => {
+    const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'settings: Row 2: from is not allowed here' }, fullAccessCapabilities, { collection: 'settings', repeater: 'navigation' })
+    expect(state.rowErrors).toEqual({ navigation: { 1: 'validation.rowRefused' } })
+    expect(state.formError).toMatchObject({ message: 'editor.saveFailed', fix: 'reason.details.editor' })
+  })
+})
+
+describe('formMapErrors, the lead of a form notice that only points at what is marked', () => {
+  const refused = (fields: { field: string, message: string }[]) => runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'pages: invalid', details: { fields } })
+
+  it('speaks of one field where one is marked, and of several where several are', () => {
+    expect(refused([{ field: 'title', message: 'required' }]).formError).toBe('editor.fixPageField')
+    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'required' }]).formError).toBe('editor.fixPageFields')
+  })
+
+  it('says that saving failed, and asks for no correction, where the server gave no reason for any marked field', () => {
+    expect(refused([{ field: 'title', message: 'is reserved' }]).formError).toEqual(askPartly('editor.saveFailed'))
+    expect(refused([{ field: 'title', message: 'is reserved' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual(askPartly('editor.saveFailed'))
+  })
+
+  it('keeps asking for a correction where one of the marked fields has words', () => {
+    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual(askPartly('editor.fixPageFields'))
   })
 })

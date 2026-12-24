@@ -4,7 +4,7 @@ import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTrash'
 import type { Translate } from '../actions/types'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
-import type { DisplayText } from './display-text'
+import { compactText, fixOf, messageOf, technicalOf, type DisplayText } from './display-text'
 import { recordTitle } from './record-title'
 
 const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
@@ -39,10 +39,10 @@ export function trashStatus(item: Pick<CollectionTrashItem, 'kind' | 'fields'>, 
 }
 
 /** A row that was not written back, in words an editor can act on; `holder` is the entry that now holds the public path of a refused row. */
-export interface TrashProblem { id: string, name: string, text: DisplayText, lines: string[], fix?: string, holder?: { name: string, to: string }, partial?: boolean, server?: boolean }
+export interface TrashProblem { id: string, name: string, text: DisplayText, lines: string[], fix?: string, holder?: { name: string, to: string }, partial?: boolean, server?: boolean, named?: boolean }
 
 /** One row of a trash dialog's list. */
-export interface TrashListRow { id: string, name: string, meta?: string, message?: DisplayText, lines?: readonly string[], fix?: string, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
+export interface TrashListRow { id: string, name: string, meta?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
 
 function refusalText(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): DisplayText {
   switch (refusal) {
@@ -57,13 +57,23 @@ function refusalText(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreO
   }
 }
 
+function refusedSentence(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): DisplayText {
+  const { message, named } = outcome
+  if (refusal === 'other' && !named) return refusalText(t, refusal, outcome)
+  const sentence = refusal === 'other' ? '' : messageOf(refusalText(t, refusal, outcome))
+  const technical = technicalOf(message ?? '')
+  const unsaid = typeof message !== 'string' && message?.unworded !== undefined
+  const fix = refusal === 'other' && unsaid ? fixOf(message ?? '') : undefined
+  return compactText({ message: sentence, ...(technical.length ? { technical } : {}), ...(fix === undefined ? {} : { fix }), ...(unsaid ? { unworded: 'part' } : {}) })
+}
+
 /** The rows of a restore run that did not fully come back: refused ones, and restored ones whose translations stayed in the trash. */
 export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutcome[], nameOf: (id: string) => string, holderPath: (id: string) => string): TrashProblem[] {
   const problems: TrashProblem[] = []
   for (const outcome of outcomes) {
     if (!outcome.restored && outcome.refusal !== undefined) {
       const holder = outcome.holder === undefined ? {} : { holder: { name: outcome.holder.name, to: holderPath(outcome.holder.id) } }
-      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusalText(t, outcome.refusal, outcome), lines: outcome.lines, ...(outcome.fix === undefined ? {} : { fix: outcome.fix }), ...(outcome.refusal === 'other' ? { server: true } : {}), ...holder })
+      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusedSentence(t, outcome.refusal, outcome), lines: outcome.lines, ...(outcome.fix === undefined ? {} : { fix: outcome.fix }), ...(outcome.refusal === 'other' ? { server: true } : {}), ...(outcome.named ? { named: true } : {}), ...holder })
     } else if (outcome.kept.length > 0) {
       problems.push({ id: outcome.id, name: nameOf(outcome.id), text: t('trash.keptTranslations', { locales: outcome.kept.map((entry) => entry.locale.toUpperCase()).join(', ') }), lines: [], partial: true })
     }

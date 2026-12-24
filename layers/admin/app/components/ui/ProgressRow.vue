@@ -21,7 +21,7 @@ const reasonTone = computed(() => {
 </script>
 
 <template>
-  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate }]">
+  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate, 'ui-progress-row--boxed': $slots.leading || $slots.actions }]">
     <div class="ui-progress-row__body">
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
@@ -37,9 +37,6 @@ const reasonTone = computed(() => {
           :value-text="progress.valueText"
           :tone="progress.tone"
         />
-        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></KestrelUiNoteLine>
-        <p v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></p>
-        <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span
         v-if="$slots.status || status"
@@ -54,6 +51,11 @@ const reasonTone = computed(() => {
           </template>
         </slot>
       </span>
+      <div v-if="message || $slots.details" class="ui-progress-row__below">
+        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" as="div" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title" /></KestrelUiNoteLine>
+        <div v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title" /></div>
+        <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
+      </div>
       <span v-if="$slots.actions" class="ui-progress-row__actions"><slot name="actions" /></span>
     </div>
   </div>
@@ -72,11 +74,15 @@ const reasonTone = computed(() => {
     line-height: var(--k-leading-md);
   }
 
+  .ui-progress-row--boxed {
+    --_box: 2rem;
+  }
+
   .ui-progress-row__body {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'leading main status actions';
-    align-items: center;
+    align-items: start;
     row-gap: var(--k-space-4);
   }
 
@@ -99,12 +105,20 @@ const reasonTone = computed(() => {
     }
   }
 
-  .ui-progress-row__main {
-    grid-area: main;
+  .ui-progress-row__main,
+  .ui-progress-row__below {
     display: flex;
     flex-direction: column;
     gap: var(--k-space-4);
     min-width: 0;
+  }
+
+  .ui-progress-row__main {
+    grid-area: main;
+  }
+
+  .ui-progress-row__below {
+    grid-column: main-start / actions-end;
   }
 
   .ui-progress-row__line {
@@ -112,6 +126,7 @@ const reasonTone = computed(() => {
     align-items: baseline;
     gap: var(--k-space-6);
     min-width: 0;
+    padding-block: calc((var(--_box, var(--k-leading-md)) - var(--k-leading-md)) / 2);
   }
 
   .ui-progress-row__title {
@@ -151,6 +166,7 @@ const reasonTone = computed(() => {
     display: inline-flex;
     align-items: center;
     gap: var(--k-space-4);
+    min-block-size: var(--_box, 0);
     color: var(--k-text);
     white-space: nowrap;
   }
@@ -180,28 +196,18 @@ const reasonTone = computed(() => {
     display: inline-flex;
     align-items: center;
     gap: var(--k-space-4);
+    min-block-size: 2rem;
   }
 
   @container (max-width: 28rem) {
     .ui-progress-row__body {
       grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas:
-        'leading main actions'
-        'leading status actions';
+      grid-template-areas: 'leading main actions';
     }
 
     .ui-progress-row__line {
       flex-wrap: wrap;
       row-gap: var(--k-space-2);
-    }
-
-    .ui-progress-row__leading {
-      align-self: start;
-    }
-
-    .ui-progress-row__leading ~ .ui-progress-row__main {
-      align-self: start;
-      padding-block-start: calc((2rem - var(--k-leading-md)) / 2);
     }
 
     .ui-progress-row__title {
@@ -215,8 +221,11 @@ const reasonTone = computed(() => {
     }
 
     .ui-progress-row__status {
+      grid-area: auto;
+      grid-column: main-start / main-end;
       justify-self: start;
       margin-inline-start: 0;
+      min-block-size: 0;
     }
   }
 }

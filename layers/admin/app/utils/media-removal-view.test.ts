@@ -123,8 +123,26 @@ describe('removalView after a final delete', () => {
   it('shows a real failure in the danger tone with its error id and an error notice', () => {
     const view = removalView(t, finished({ outcome: { done: 0, total: 1 }, failures: [{ id: 'a', name: 'a.jpg', reason: 'Deleting failed (HTTP 500)', requestId: 'abc' }] }))
 
-    expect(view.rows[0]).toMatchObject({ tone: 'danger', message: 'Deleting failed (HTTP 500)', requestId: 'abc', status: { text: 'Failed' } })
+    expect(view.rows[0]).toMatchObject({ tone: 'danger', message: 'Deleting failed (HTTP 500)', requestId: 'abc' })
     expect(view.alerts).toEqual([{ variant: 'error', text: en['media.remove.someFailed'] }])
+  })
+
+  it('marks a failed row as failed only where the run got something through', () => {
+    const failures = [{ id: 'a', name: 'a.jpg', reason: 'x' }]
+    const statusOf = (state: Parameters<typeof finished>[0]) => removalView(t, finished({ failures, ...state })).rows[0]?.status?.text
+
+    expect(statusOf({ outcome: { done: 0, total: 1 } })).toBeUndefined()
+    expect(statusOf({ outcome: { done: 1, total: 2 } })).toBe('Failed')
+    expect(statusOf({ through: 0 })).toBeUndefined()
+    expect(statusOf({ through: 1 })).toBe('Failed')
+  })
+
+  it('says that no file was deleted where a run without an outcome got nothing through', () => {
+    const failures = [{ id: 'a', name: 'a.jpg', reason: 'x' }]
+    const titleOf = (through: number) => removalView(t, finished({ mode: 'purge', failures, through })).title
+
+    expect(titleOf(0)).toBe(en['media.remove.title.noFile'])
+    expect(titleOf(1)).toBe(en['media.remove.title.partial'])
   })
 
   it('keeps the partial title for runs that report no count', () => {

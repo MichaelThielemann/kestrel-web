@@ -13,6 +13,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 import { usePresenceMarks } from '#kestrel-admin/composables/usePresenceMarks'
+import { textOf } from '#kestrel-core/text-of'
 
 const props = defineProps<{
   rows: Record<string, unknown>[]
@@ -96,7 +97,7 @@ const fallbackLocale = (row: Record<string, unknown>) =>
   !ownName(row) && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''
 
 function statusLabel(value: unknown): string {
-  return labelOf(props.statusChoices, String(value ?? props.workflow?.draft ?? ''), lang.value)
+  return labelOf(props.statusChoices, textOf(value ?? props.workflow?.draft ?? ''), lang.value)
 }
 function cellText(c: ListColumn, row: Record<string, unknown>): string {
   const field = props.workflow?.field

@@ -1,7 +1,7 @@
 import type { Translate } from '../actions/types'
 import { humanizeSchemaMessage } from './schema-messages'
 import { toRaw } from 'vue'
-import type { ApiErrorDetails, ApiSchemaProblem, Document } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, Document } from '#kestrel-admin/types/api'
 import type { FieldDef, SerializedField } from '#kestrel-admin/types/kestrel'
 import { resolveFieldEmpty } from '#kestrel-admin/utils/field-empty'
 import { boundaryCast } from '#kestrel/cast'
@@ -165,14 +165,18 @@ export function hasAdditionalPropertiesProblem(details: ApiErrorDetails | undefi
   return (details?.unknownProperties ?? []).length > 0
 }
 
-export interface BodyError { pointer: string; message: string }
+export interface BodyError {
+  pointer: string
+  message: string
+  /** Set where `message` is already in the admin language, not the server's. */
+  worded?: boolean
+}
 
 /** The block errors of an answer, from the problems of the blocks field's schema check; none when another step refused it. */
 export function bodyErrorsOf(failure: { message: string, step?: string, details?: ApiErrorDetails }, blocksField: string): BodyError[] {
   const problems = schemaProblemsOf(failure, blocksField)
   if (problems === null) return []
-  const emptyBranch = (problem: ApiSchemaProblem) => problem.message === 'must be null' && problems.some((other) => other !== problem && other.path === problem.path)
-  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/' && !emptyBranch(problem)).map((problem) => ({ pointer: problem.path, message: problem.message }))
+  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/').map((problem) => ({ pointer: problem.path, message: problem.message }))
 }
 
 export interface RowError { row: number; message: string }
@@ -230,7 +234,7 @@ export function blockErrorFromPointer(t: Translate, lang: string | undefined, bl
   }
   if (!blockId) return null
   if (!field) field = /'([^']+)'/.exec(error.message)?.[1]
-  return { blockId, field, message: humanizeSchemaMessage(t, lang, error.message), path }
+  return { blockId, field, message: error.worded ? error.message : humanizeSchemaMessage(t, lang, error.message), path }
 }
 
 export function blockRowErrors(errors: { field?: string; message: string; path?: string[] }[]): Record<string, RowErrorMap> {

@@ -53,7 +53,7 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
     const [name = '', ...rest] = path.split('/').slice(1)
     const message = t(oneEnd ? 'validation.dateRangeBothEnds' : 'validation.required')
     if (name === form.blocksField && rest.length) {
-      const place = blockErrorFromPointer(t, lang, blocks, { pointer: `/${rest.join('/')}`, message })
+      const place = blockErrorFromPointer(t, lang, blocks, { pointer: `/${rest.join('/')}`, message, worded: true })
       if (!place) continue
       const inRows = Number.isInteger(Number(place.path?.[0]))
       marks.blocks.set(place.blockId, [...(marks.blocks.get(place.blockId) ?? []), { field: place.field, message, ...(inRows ? { path: place.path } : {}) }])

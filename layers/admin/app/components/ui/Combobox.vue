@@ -243,11 +243,11 @@ function moveChip(from: number, to: number) {
       </PopoverContent>
     </PopoverPortal>
 
-    <p v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">
+    <div v-if="loadFailed" :id="loadErrorId" class="ui-combobox__error">
       <UiIcon :name="noticeIcon.error" :size="14" />
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
       <UiButton type="button" size="sm" variant="secondary" class="ui-combobox__retry" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
-    </p>
+    </div>
     <span class="ui-combobox__live" aria-live="polite">{{ liveMessage }}</span>
   </PopoverRoot>
 </template>

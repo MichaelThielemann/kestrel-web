@@ -1,14 +1,20 @@
 import type { DisplayText } from '../utils/display-text'
 import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
-import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, failureDisplay, withUnworded } from '../utils/api-failure'
+import { BLOCKS_FIELD } from '../utils/block-fields'
+import { mediaTypeText } from '../utils/media-type-text'
+import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { trashName, trashStatus } from '../utils/collection-trash'
 import { gapGroups, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
-import { restoreProblems } from '../utils/revision-restore'
+import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
+import { unwordedEntries } from '../utils/unworded-entries'
+import { withoutNullBranch } from '../utils/schema-problems'
+import { checkedField, positionPlace } from '../utils/refusal-lines'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
@@ -40,6 +46,8 @@ export interface TrashRestoreOutcome {
   holder?: { id: string, name: string }
   /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
   lines: string[]
+  /** Whether a line names a cause in the admin's words, so that no general sentence has to be said. */
+  named?: boolean
   /** What to do about a refused entry, where the answer's reason says so. */
   fix?: string
   /** The message of the answer for a refusal this module has no wording for. */
@@ -61,6 +69,8 @@ export interface TrashRestoreInput extends WithDeps {
   confirmed: boolean
   /** The collection's fields, to name a refused field by its label. */
   fields?: Record<string, SerializedField>
+  /** The block definitions, to name a refused block and its prop. */
+  blockDefinitions?: readonly SerializedBlock[]
   /** The collection's workflow, to tell whether an entry that was live came back in another state. */
   workflow?: Workflow
   refresh?: RefreshPort
@@ -93,30 +103,83 @@ export interface TrashEmptyInput extends WithDeps {
 
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
-function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['details'], fields: Record<string, SerializedField>, parent: string | null): { lines: string[], worded: boolean, fix?: string } {
-  const labels = [...new Set((details?.refs ?? []).map((ref) => resolveLocalized(fields[ref.field]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(ref.field)))]
-  const problems = localizedPathProblems(deps, details, { parent })
-  const names = Object.fromEntries(Object.entries(fields).flatMap(([key, field]) => {
-    const label = resolveLocalized(field.label, deps.lang?.() ?? 'en')
-    return label === undefined ? [] : [[key, label]]
-  }))
-  const worded = problems.texts.length > 0
-  const lines = [...problems.texts, ...restoreProblems(details === undefined ? undefined : { ...details, refs: [], fields: worded ? problems.rest : details.fields }, names), ...labels]
-  return { lines, worded, ...(problems.fix === undefined ? {} : { fix: problems.fix }) }
+interface Refused {
+  fields: Record<string, SerializedField>
+  definitions: readonly SerializedBlock[]
+  item: CollectionTrashItem
+  parent?: string | null
 }
 
-function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: DisplayText, fix?: string } {
+interface ProblemLines {
+  lines: string[]
+  unsaid: boolean
+  named: boolean
+  raw: string[]
+  fix?: string
+}
+
+function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fields, definitions, item, parent = null }: Refused): ProblemLines {
+  const { details } = err
+  const { t } = deps
+  const lang = deps.lang?.() ?? 'en'
+  const labelOf = (name: string) => resolveLocalized(fields[name]?.label, lang)
+  const refs = details?.refs ?? []
+  const referring = new Set(refs.map((ref) => ref.field))
+  const otherType = refs.some((ref) => ref.accept !== undefined && ref.contentType !== undefined)
+  const labels = otherType ? [] : [...referring].map((name) => labelOf(name) ?? humanizeFieldName(name))
+  const problems = localizedPathProblems(deps, details, { parent })
+  const names = Object.fromEntries(Object.keys(fields).flatMap((key) => {
+    const label = labelOf(key)
+    return label === undefined ? [] : [[key, label]]
+  }))
+  const blocksField = Object.keys(fields).find((key) => fields[key]?.type === 'blocks') ?? BLOCKS_FIELD
+  const checked = checkedField(err.step)
+  let unsaid = false
+  const wording: ProblemWording = {
+    message: (text) => {
+      if (schemaMessageProblem(text) === null) unsaid = true
+      return humanizeSchemaMessage(t, lang, text)
+    },
+    missing: t('error.refMissing'),
+    checked,
+    redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
+    blockName: blockNamer(item.fields[blocksField], definitions, lang, (n) => t('revisions.restoreBlockUnnamed', { n })),
+    block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
+    position: (segments) => positionPlace(t, { name: checked === undefined ? undefined : labelOf(checked) ?? humanizeFieldName(checked), block: checked === blocksField }, segments),
+    mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType),
+  }
+  const worded = problems.texts.length > 0
+  const rest = worded ? problems.rest : details?.fields ?? []
+  const outside = rest.filter((entry) => !referring.has(entry.field))
+  const others = details === undefined ? [] : restoreProblems({ ...details, refs: otherType ? refs : [], fields: outside }, names, wording)
+  const found = withoutNullBranch(details?.problems ?? [])
+  const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
+  return { lines: [...problems.texts, ...others, ...labels], unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(problems.fix === undefined ? {} : { fix: problems.fix }) }
+}
+
+function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, raw }: ProblemLines): DisplayText {
+  const lead = deps.t('trash.refusal.other')
+  if (lines.length === 0) return apiErrorDisplay(deps.t, e, lead)
+  if (!unsaid) return lead
   const err = toApiError(e)
-  const { lines, worded, fix } = problemLines(deps, err.details, fields, parent)
-  const message = worded ? deps.t('trash.refusal.other') : apiErrorDisplay(deps.t, e, deps.t('trash.refusal.other'))
-  if (err.status === 404) return { refusal: 'gone', lines, message, ...(fix === undefined ? {} : { fix }) }
-  if (isStaleConflict(err)) return { refusal: 'stale', lines, message, ...(fix === undefined ? {} : { fix }) }
+  const said = failureDisplay(deps.t, withUnworded(deps.t, lead, err.message, raw), err)
+  return named || typeof said === 'string' ? said : { ...said, unworded: 'all' }
+}
+
+function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], named?: boolean, message: DisplayText, fix?: string } {
+  const err = toApiError(e)
+  const found = problemLines(deps, err, refused)
+  const { lines, named, fix } = found
+  const said = { lines, message: refusalMessage(deps, e, found), ...(named ? { named } : {}), ...(fix === undefined ? {} : { fix }) }
+  if (err.status === 404) return { refusal: 'gone', ...said }
+  if (isStaleConflict(err)) return { refusal: 'stale', ...said }
   const reason = err.details?.reason
   if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'unique' || reason === 'exists' || reason === 'confirm')) {
-    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), lines, message, ...(fix === undefined ? {} : { fix }) }
+    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), ...said }
   }
-  if ((err.details?.refs?.length ?? 0) > 0) return { refusal: 'references', lines, message, ...(fix === undefined ? {} : { fix }) }
-  return { refusal: 'other', lines, message, ...(fix === undefined ? {} : { fix }) }
+  const refs = err.details?.refs ?? []
+  if (refs.length > 0 && !refs.some((ref) => ref.accept !== undefined && ref.contentType !== undefined)) return { refusal: 'references', ...said }
+  return { refusal: 'other', ...said }
 }
 
 async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, confirmed: boolean): Promise<Document> {
@@ -149,7 +212,7 @@ async function parentTitleOf(deps: ActionDeps, collection: string, item: Collect
   }
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, fields: Record<string, SerializedField>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
@@ -163,9 +226,9 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { refusal, path, holderId, lines, message, fix } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e, fields))
-    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, fields)
-    return { ...outcome, refusal, lines, message, ...(fix === undefined ? {} : { fix }), ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
+    const { holderId, ...said } = refusalOf(deps, e, { ...names, item, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
+    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, names.fields)
+    return { ...outcome, ...said, ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
@@ -187,7 +250,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
-      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, fields).refusal })
+      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, { ...names, item }).refusal })
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
@@ -202,7 +265,7 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
       const { deps, collection, items, confirmed, fields = {}, workflow } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, fields, workflow))
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, { fields, definitions: ctx.input.blockDefinitions ?? [] }, workflow))
       ctx.input.report?.(report)
     }),
     dataReload<TrashRestoreInput, TrashRestoreReport>(),

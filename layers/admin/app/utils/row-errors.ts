@@ -1,7 +1,7 @@
 import type { ApiErrorDetails, ApiSchemaProblem } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import { schemaProblemsOf } from './schema-problems'
-import { humanizeSchemaProblem } from './schema-messages'
+import { humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
@@ -63,7 +63,8 @@ function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiS
     const segments = rowSegments(entry)
     if (segments.length === 0) continue
     const problem = humanizeSchemaProblem(t, lang, segments, entry.message)
-    insert(tree, problem.segments, problem.message)
+    const wholeRow = problem.segments.length === 1 && schemaMessageProblem(entry.message) === null
+    insert(tree, problem.segments, wholeRow ? t('validation.rowRefused') : problem.message)
     found = true
   }
   return found ? tree : null
@@ -73,12 +74,16 @@ function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
   return problems.filter((problem) => rowSegments(problem).length === 0).map((problem) => (problem.path === '' ? problem.message : `${problem.path} ${problem.message}`))
 }
 
-/** The row errors of an answer, from the problems of the repeater field's schema check; `null` when another step refused it. */
-export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string): { rows: RowErrorMap, unplaced: string[] } | null {
+/**
+ * The row errors of an answer, from the problems of the repeater field's schema check; `null` when another step refused
+ * it. `unplaced` holds the problems that name no row, `unworded` those a row shows as a general sentence.
+ */
+export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string): { rows: RowErrorMap, unplaced: string[], unworded?: string[] } | null {
   const problems = schemaProblemsOf(failure, target)
   if (problems === null) return null
   const rows = rowTree(t, lang, problems)
-  return rows === null ? null : { rows, unplaced: unplaced(problems) }
+  const unworded = problems.filter((problem) => rowSegments(problem).length > 0 && schemaMessageProblem(problem.message) === null).map((problem) => `${problem.path}: ${problem.message}`)
+  return rows === null ? null : { rows, unplaced: unplaced(problems), ...(unworded.length > 0 ? { unworded } : {}) }
 }
 
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {

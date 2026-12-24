@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { messageOf, plainText } from './display-text'
 import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
-import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
+import { noAnswerFailure, referencedFailure, askFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
-import { plainText } from './display-text'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
 import { countMessage } from './count-message'
@@ -84,11 +84,11 @@ describe('restoreMessages', () => {
     ])
   })
 
-  it('shows a restore the server refused with a 409 as its message alone, without status, error id or a kept toast', () => {
+  it('shows a restore the server refused without words as what failed, without status, with the error id in a toast that stays', () => {
     const messages = restoreMessages(t, report({ failed: [failure('a', 'name taken', 409, 'aaaaaaaaaaaa')] }), nameOf)
 
     expect(messages).toEqual([
-      { type: 'error', message: ledFailure('media.trash.restoreFailed:{"names":"a.jpg"}', 'name taken') },
+      { type: 'error', message: { ...askFailure('media.trash.restoreFailed:{"names":"a.jpg"}'), technical: [{ text: 'error.idSegment:{"id":"aaaaaaaaaaaa"}', errorId: 'aaaaaaaaaaaa' }] }, timeout: 0 },
     ])
   })
 
@@ -145,17 +145,17 @@ describe('copy failures of a trash or restore run', () => {
 describe('reportProblems', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
-  it('says per item what failed, with the HTTP status and the error id of its request, and keeps the id to copy', () => {
-    const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id), 'media.trash.trashFailed')
+  it('gives per item the cause and not that it failed, which the dialog says above its rows, with the id to copy', () => {
+    const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id))
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: apart('media.trash.trashFailed', 'abcdefabcdef'), requestId: 'abcdefabcdef' },
-      { id: 'docs', name: 'docs', reason: referencedFailure('media.trash.trashFailed', 500) },
+      { id: 'a', name: 'a.jpg', reason: apart('reason.unknownCause', 'abcdefabcdef'), requestId: 'abcdefabcdef' },
+      { id: 'docs', name: 'docs', reason: referencedFailure('reason.unknownCause', 500) },
     ])
   })
 
   it('names the error id of one request that failed several items once, and not on every row', () => {
-    const problems = reportProblems(t, report({ failed: [failure('a', 'x', 500, 'abcdefabcdef'), failure('b', 'x', 500, 'abcdefabcdef')] }), (id) => id, 'media.trash.trashFailed')
+    const problems = reportProblems(t, report({ failed: [failure('a', 'x', 500, 'abcdefabcdef'), failure('b', 'x', 500, 'abcdefabcdef')] }), (id) => id)
 
     expect(problems.sharedRequestId).toBe('abcdefabcdef')
     expect(problems.failures.map((f) => f.requestId)).toEqual([undefined, undefined])
@@ -167,7 +167,7 @@ describe('reportProblems', () => {
   it('names a file kept because pages use it, with its pages when they are known', () => {
     const refs = [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p1', fields: ['body'] }]
 
-    const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced' }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, 'lead', (id) => (id === 'a' ? refs : []))
+    const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced' }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, (id) => (id === 'a' ? refs : []))
 
     expect(problems.skipped).toEqual([
       { id: 'a', name: 'a.png', reason: 'media.trash.reason.referenced', inUse: true, refs: [refs[0]] },
@@ -256,6 +256,17 @@ describe('deleteProblems', () => {
     expect(problems.failures[0]?.reason).toMatchObject({ technical: [{ errorId: 'req-2' }] })
   })
 
+  it('gives in the row only why the file was not deleted, since the dialog already says that it was not', () => {
+    const result: DeleteItemsResult = {
+      files: each([{ id: 'f4', ok: false, code: 'INTERNAL', status: 500, message: 'boom', reached: true }, { id: 'f5', ok: false, code: 'FORBIDDEN', status: 403, message: 'no', reached: true }]),
+      folders: none,
+    }
+
+    const texts = deleteProblems(t, result, nameOf).failures.map((failure) => messageOf(failure.reason))
+
+    expect(texts).toEqual(['reason.unknownCause', 'error.status.403'])
+  })
+
   it('treats a conflict without readable pages as a failure', () => {
     const result: DeleteItemsResult = {
       files: each([{ id: 'f3', ok: false, code: 'CONFLICT', status: 409, message: 'not empty', reached: true }]),
@@ -322,18 +333,16 @@ describe('the reason of a removal request that did not reach the server', () => 
   const t = catalogTranslate('en')
   const offline = (id: string, requestId: string): BulkFailure => ({ id, message: 'Request failed', status: 0, code: 'INTERNAL', reached: false, requestId })
   const hint = `${en['error.unreached'].replace('{reference}', en['error.noAnswer'])}.`
-  const lead = en['media.trash.trashFailed']
-
   it('closes with a full stop when one request failed several files', () => {
-    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6'), offline('b', 'a1b2c3d4e5f6')] }), (id) => id, 'media.trash.trashFailed')
+    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6'), offline('b', 'a1b2c3d4e5f6')] }), (id) => id)
 
-    expect(failures.map((f) => f.reason)).toEqual([`${lead} ${hint}`, `${lead} ${hint}`])
+    expect(failures.map((f) => f.reason)).toEqual([hint, hint])
   })
 
   it('closes with a full stop and keeps the error id apart when the file has its own request', () => {
-    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6')] }), (id) => id, 'media.trash.trashFailed')
+    const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6')] }), (id) => id)
 
-    expect(failures[0]?.reason).toMatchObject({ message: `${lead} ${hint}`, technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+    expect(failures[0]?.reason).toMatchObject({ message: hint, technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 
   it('keeps the error id of a failed final delete apart as well', () => {
@@ -342,7 +351,7 @@ describe('the reason of a removal request that did not reach the server', () => 
 
     const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
 
-    expect(failures[0]?.reason).toMatchObject({ message: en['media.remove.deleteFailed'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+    expect(failures[0]?.reason).toMatchObject({ message: en['reason.unknownCause'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 })
 
@@ -356,7 +365,7 @@ describe('a delete that has begun', () => {
   })
 
   it('says of an unfinished delete that it was not finished, not that the store refused the file', () => {
-    const problems = reportProblems((key, params) => `${key}${params ? JSON.stringify(params) : ''}`, report({ failed: [{ id: 'a', message: 'EACCES /data', status: 0, code: PURGE_UNFINISHED, reached: true }] }), () => 'a.png', 'media.trash.purgeFailed')
+    const problems = reportProblems((key, params) => `${key}${params ? JSON.stringify(params) : ''}`, report({ failed: [{ id: 'a', message: 'EACCES /data', status: 0, code: PURGE_UNFINISHED, reached: true }] }), () => 'a.png')
 
     const said = plainText(problems.failures[0]!.reason)
     expect(said).toContain('media.trash.deleteUnfinished')
@@ -372,7 +381,7 @@ describe('the ids a purge did not delete', () => {
   })
 
   it('words a skip reason it does not know as an unknown cause, without the code', () => {
-    const problem = reportProblems((key) => key, { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'mystery' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }, () => 'a.png', 'lead').skipped?.[0]
+    const problem = reportProblems((key) => key, { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'mystery' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }, () => 'a.png').skipped?.[0]
 
     expect(problem?.reason).toBe('reason.unknownCause')
   })

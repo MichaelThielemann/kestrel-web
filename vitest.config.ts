@@ -52,6 +52,7 @@ export default defineConfig({
             { find: "#kestrel/optional-modules", replacement: optionalModulesNone },
             { find: "#kestrel/pipelines", replacement: pipelinesEntry },
             { find: "#kestrel/modules", replacement: moduleRegistryEntry },
+            { find: /^#kestrel-admin\//, replacement: `${adminAppDir}/` },
             { find: /^#kestrel-core\//, replacement: `${coreLayerDir}/` },
           ],
         },

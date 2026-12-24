@@ -30,11 +30,11 @@ describe('userErrorMessage', () => {
     expect(userErrorMessage(t, 'issueEnrollmentCode', { status: 500, code: 'INTERNAL', message: '' })).toBe('users.issueEnrollmentCodeFailed')
   })
 
-  it('names what failed in front of the backend message, without its module prefix, for every other failure', () => {
+  it('names what failed and whom to ask, without the English message of the backend, for every other failure', () => {
     expect(userErrorMessage(t, 'update', { status: 400, code: 'VALIDATION', message: 'users: username or roles is required' }))
-      .toBe(t('error.detail', { lead: 'users.saveFailed', detail: 'username or roles is required' }))
+      .toEqual({ message: 'users.saveFailed', fix: 'reason.details.editor', unworded: 'all' })
     expect(userErrorMessage(t, 'password', { status: 400, code: 'VALIDATION', message: 'password too short' }))
-      .toBe(t('error.detail', { lead: 'users.saveFailed', detail: 'password too short' }))
+      .toEqual({ message: 'users.saveFailed', fix: 'reason.details.editor', unworded: 'all' })
     expect(userErrorMessage(t, 'activate', { status: 500, code: 'INTERNAL', message: '' })).toBe('users.toggleFailed')
   })
 

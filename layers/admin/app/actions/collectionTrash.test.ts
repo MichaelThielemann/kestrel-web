@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
 import { fakeDeps } from './__fixtures__/fake-deps'
@@ -75,6 +75,52 @@ describe('restoreTrash', () => {
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]?.message).toMatchObject({ technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+  })
+
+  it('words a refused restore by field labels and block names, and gives what has no words once, apart from the sentence', async () => {
+    const refusal = apiError(400, 'VALIDATION', 'content/default: pages: invalid', {
+      fields: [{ field: 'status', message: 'cannot be "published" for de: metaTitle missing' }],
+      problems: [{ path: '/title', message: 'must be string' }, { path: '/0/props/heading', message: 'must be string' }],
+    })
+    const { deps } = fakeDeps([refusal])
+    const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text', label: 'Title' }, body: { type: 'blocks', label: 'Content' } }, 'json')
+    const blockDefinitions = boundaryCast<SerializedBlock[]>([{ name: 'hero', label: 'Hero', fields: { heading: { label: 'Heading' } } }], 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, blockDefinitions, refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.lines).toEqual([
+      'Status: validation.refused',
+      'Title: validation.required',
+      'revisions.restoreBlockUnnamed:{"n":1}: validation.required',
+    ])
+    expect(outcome?.lines.join(' ')).not.toMatch(/\/title|\/0\/props|must be string|metaTitle/)
+    expect(outcome?.named).toBe(true)
+    expect(outcome?.message).toMatchObject({ unworded: 'part' })
+  })
+
+  it('words a file of another type a field takes as that, and not as a deleted entry', async () => {
+    const { deps } = fakeDeps([apiError(400, 'MEDIA_TYPE_NOT_ACCEPTED', 'wrong type', { refs: [{ field: 'hero', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ hero: { type: 'media', label: 'Hero image' } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.refusal).toBe('other')
+    expect(outcome?.lines).toEqual([expect.stringMatching(/^Hero image: field\.media\.typeNotAccepted/)])
+    expect(outcome?.named).toBe(true)
+  })
+
+  it('keeps the sentence and whom to ask where nothing the server names has words', async () => {
+    const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'content/default: pages: invalid', { fields: [{ field: 'title', message: 'is reserved by the house style' }] })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text', label: 'Title' } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.lines).toEqual(['Title: validation.refused'])
+    expect(outcome?.named).toBeUndefined()
+    expect(outcome?.message).toMatchObject({ message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'all' })
   })
 
   it('words a refused page tree like the editor does, without the server text or an English field name', async () => {

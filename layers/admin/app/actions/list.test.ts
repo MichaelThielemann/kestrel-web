@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
-import { fakeDeps, fullAccessSchema, ledFailure, noTrashCapabilities, referencedFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noTrashCapabilities, referencedFailure, askFailure } from './__fixtures__/fake-deps'
 import { capabilityResolver } from '../utils/capabilities'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
 import { buildDeleteReport } from '../utils/collection-ops'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
-import { isSilent, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
+import { isSilent, messageOf, technicalOf, type DisplayText, plainText } from '../utils/display-text'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { itemReason } from './steps/notify'
@@ -161,7 +161,7 @@ describe('bulkSetStatus', () => {
   })
 
   it('continues past a failed item, toasts both counts and why the entry failed, and skips the success toast', async () => {
-    const { deps, calls, toast } = englishDeps([null, apiError(400, 'slug must be unique'), null])
+    const { deps, calls, toast } = englishDeps([null, apiError(400, 'slug must be unique', { fields: [{ field: 'slug', message: 'must be unique' }] }), null])
     const ops = fakeOps()
     const refresh = vi.fn()
 
@@ -169,7 +169,7 @@ describe('bulkSetStatus', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('2 published, 1 not published – “Page b”: slug must be unique')
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('2 published, 1 not published – “Page b”: Slug: This value is already in use.')
     expect(toast.success).not.toHaveBeenCalled()
     expect(ops.errorLog).toEqual([null])
     expect(refresh).toHaveBeenCalledTimes(1)
@@ -207,9 +207,9 @@ describe('bulkSetStatus', () => {
   })
 
   it('reads an entry without a title as untitled', async () => {
-    const { deps, toast } = englishDeps([apiError(400, 'invalid')])
+    const { deps, toast } = englishDeps([apiError(400, 'invalid', { fields: [{ field: 'slug', message: 'invalid' }] })])
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(toast.error).toHaveBeenCalledWith('0 published, 1 not published – “Untitled”: invalid')
+    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 not published – “Untitled”: Cause unknown. An administrator can check this.', unworded: 'all' })
   })
 
   it('writes the field and values of a custom workflow', async () => {
@@ -517,7 +517,7 @@ describe('bulkDelete', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /))
+    expect(toast.error).toHaveBeenCalledWith(askFailure(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /)))
     expect(toast.success).not.toHaveBeenCalled()
     expect(refresh).toHaveBeenCalledTimes(1)
   })
@@ -621,7 +621,7 @@ describe('a bulk run that another account cuts short', () => {
     expect(messageOf(shown[0]!)).toContain('2')
     expect(messageOf(shown[0]!)).toContain(en[partial])
     expect(messageOf(shown[0]!)).not.toMatch(/nothing/i)
-    expect(itemReason(deps.t, { id: 'c', ok: false, code, status: 400, message: en[whole] })).toContain(en[partial])
+    expect(plainText(itemReason(deps.t, { id: 'c', ok: false, code, status: 400, message: en[whole] }))).toContain(en[partial])
   })
 
   it('leaves a status run that changed nothing to the dialog', async () => {

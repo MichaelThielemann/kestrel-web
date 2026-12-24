@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery, getRequestHeader, readBody } from 'h3'
+import { createError, getQuery, getRequestHeader, readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
@@ -365,9 +365,10 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
     const titles = Array.from(dialog()?.querySelectorAll('.media-remove__problems .ui-progress-row__title') ?? []).map((el) => el.textContent?.trim())
     expect(titles).toEqual([en['media.trash.title']])
+    expect(dialog()?.querySelector('.media-remove__problems .ui-progress-row__leading svg')?.getAttribute('data-icon')).toBe('trash')
   })
 
   it('names what failed, the HTTP status and the error id when the trash cannot be loaded', async () => {
@@ -402,11 +403,50 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
     dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
     const problems = dialog()?.querySelector('.media-remove__problems')
     expect(problems?.textContent).toContain('a.png')
-    expect(problems?.textContent).toContain(`${en['media.trash.purgeFailed']}${text('error.idSegment', { id: sent })}`)
+    expect(problems?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`)
     expect(problems?.querySelector(`button[aria-label="${text('error.idCopy', { id: sent })}"]`)).not.toBeNull()
+    expect(problems?.querySelector('.ui-progress-row__status')).toBeNull()
+  })
+
+  it.each([
+    ['delete for good', '/api/media/trash/purge'],
+    ['empty', '/api/media/trash/empty'],
+  ] as const)('does not say that no file was deleted where a proxy timed out on a %s', async (run, path) => {
+    unregisterAll.push(registerEndpoint(path, {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 504)
+        return '<html>Gateway Time-out</html>'
+      },
+    }))
+    const wrapper = await mountTrash()
+    if (run === 'empty') {
+      await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
+      dialogButton(en['media.remove.confirm.empty'])?.click()
+    } else {
+      await select(wrapper, 'a.png')
+      await button(wrapper, en['media.trash.purge'])?.trigger('click')
+      dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
+    }
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')).not.toBeNull())
+    expect(dialog()?.textContent).toContain(en['media.remove.title.partial'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noFile'])
+  })
+
+  it('marks the file a delete for good failed on where the other one went', async () => {
+    unregisterAll.push(registerEndpoint('/api/media/trash/purge', { method: 'POST', handler: () => ({ ids: ['f1'], skipped: [], failed: [{ id: 'f2', message: 'store refused' }] }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'a.png')
+    await select(wrapper, 'b.png')
+    await button(wrapper, en['media.trash.purge'])?.trigger('click')
+    dialogButton(text('media.remove.confirm.purge', { what: text('media.remove.filesPlural', { n: 2 }) }))?.click()
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('b.png'))
+    expect(dialog()?.querySelector('.media-remove__problems .ui-progress-row__status')?.textContent).toContain(en['media.remove.failed'])
   })
 
   it('names what failed in an empty with the HTTP status and the error id', async () => {
@@ -422,8 +462,8 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.emptyFailed']}${text('error.idSegment', { id: sent })}`)
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`)
   })
 
   it('names the files, the HTTP status and the error id of a failed restore in a toast that stays', async () => {

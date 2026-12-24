@@ -209,8 +209,11 @@ describe('PageHistory restore confirmation', () => {
     expect(text).not.toContain('HTTP 409')
     expect(text).not.toContain(en['revisions.consequencesTitle'])
     expect(document.querySelector('.ui-alert--warning')?.textContent).toContain(taken)
-    expect(confirmButton()?.disabled).toBe(true)
-    expect(document.activeElement?.textContent).toBe(en['common.cancel'])
+    expect(text).toContain(en['revisions.restoreRefusedTitle'])
+    expect(text).not.toContain(en['revisions.confirmBody'])
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.close']))
+    const dialog = document.activeElement?.closest('[role="dialog"]')
+    expect(dialog?.textContent).not.toContain(en['revisions.restoreAction'])
   })
 
   it('keeps the restore enabled and the consequences shown when only a concurrent claim of the address failed it', async () => {
@@ -219,7 +222,7 @@ describe('PageHistory restore confirmation', () => {
       method: 'POST',
       handler: (event) => {
         setResponseStatus(event, 409)
-        return { error: 'site: a path was claimed concurrently; save again', code: 'CONFLICT', retryable: false }
+        return { error: 'site: a path was claimed concurrently; save again', code: 'CONFLICT', retryable: false, details: { reason: 'claimed-concurrently' } }
       },
     }))
     await openConfirm()
@@ -289,6 +292,7 @@ describe('PageHistory whose load failed', () => {
 
   it.each([
     ['the versions', '/api/admin/pages/p1/revisions', false],
+    ['the selected version', '/api/admin/pages/p1/revisions/r2', false],
     ['the compared version', '/api/admin/pages/p1/revisions/r1', true],
   ])('keeps the focus on the retry button when %s cannot be read a second time', async (_name, path, compares) => {
     let asked = 0
@@ -308,5 +312,25 @@ describe('PageHistory whose load failed', () => {
     await vi.waitFor(() => expect(asked).toBe(2))
     await vi.waitFor(() => expect(retry?.getAttribute('aria-disabled')).toBeNull())
     expect(document.activeElement).toBe(retry)
+  })
+
+  it.each([
+    ['the versions', '/api/admin/pages/p1/revisions', false],
+    ['the selected version', '/api/admin/pages/p1/revisions/r2', false],
+    ['the compared version', '/api/admin/pages/p1/revisions/r1', true],
+  ])('keeps the English text of the server from an editor when %s cannot be read', async (_name, path, compares) => {
+    serveHistory(SAVED)
+    unregisterAll.push(registerEndpoint(path, { method: 'GET', handler: (event) => {
+      setResponseStatus(event, 400)
+      return { error: 'revisions/default: cursor is not a number', code: 'VALIDATION', retryable: false }
+    } }))
+    const wrapper = await opened()
+    if (compares) {
+      await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
+      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
+    }
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['reason.details.editor']))
+    expect(document.body.textContent).not.toContain('cursor is not a number')
   })
 })

@@ -309,7 +309,7 @@ describe('CollectionEditor', () => {
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageFields']))
+    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageField']))
     expect(wrapper.findAll('.editor__error button').some((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))).toBe(false)
   })
 
@@ -385,7 +385,7 @@ describe('CollectionEditor', () => {
     await wrapper.get('form').trigger('submit')
     await until(() => {
       const alerts = wrapper.findAll('[role="alert"]').map((node) => node.text())
-      expect(alerts).toContain('Title is already taken')
+      expect(alerts).toContain(en['validation.refused'])
     })
   })
 
@@ -596,7 +596,8 @@ describe('CollectionEditor when the session expired while editing', () => {
     await wrapper.get('form').trigger('submit')
     await until(() => expect(wrapper.find('.editor__session').exists()).toBe(false))
 
-    expect(wrapper.get('.editor__error').text()).toContain('title already used')
+    expect(wrapper.get('.editor__error').text()).toContain(en['editor.saveConflict'])
+    expect(wrapper.get('.editor__error').text()).not.toContain('title already used')
     expect(sessionToasts()).toHaveLength(0)
   })
 

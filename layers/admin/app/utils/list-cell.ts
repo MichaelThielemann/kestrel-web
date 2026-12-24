@@ -3,6 +3,7 @@ import { titleText } from '#kestrel-core/app/utils/title-text'
 import { columnField, type ListColumn } from './list-columns'
 import { resolveLocalized } from './localized'
 import { ADMIN_DATE_TIME } from './date-format'
+import { textOf } from '#kestrel-core/text-of'
 
 const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
 
@@ -34,7 +35,7 @@ export function cellDisplay(col: ListColumn, row: Record<string, unknown>, local
   const value = row[columnField(col)]
   if (col.key === 'updatedAt' && typeof value === 'number') return dateTimeIn(adminLang).format(new Date(value))
   if (value == null) return ''
-  return String(value)
+  return textOf(value)
 }
 
 export function columnLabel(col: ListColumn, t: (key: string) => string, adminLang: string): string {

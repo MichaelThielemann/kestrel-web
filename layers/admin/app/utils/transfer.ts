@@ -9,6 +9,7 @@ import { gapPlaces, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { humanizeSchemaMessage } from './schema-messages'
+import { unwordedEntries } from './unworded-entries'
 
 const RUNNING: readonly TransferPhase[] = ['staging', 'checking', 'importing', 'relinking', 'exporting', 'packing']
 
@@ -144,16 +145,23 @@ export function incompleteLine(item: TransferReportItem, t: Translate, lang: str
   return t('transfer.entry.incompleteImported', { value: stateName(note.value), written: stateName(note.written), places })
 }
 
-function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {
+function fieldEntries(fields: unknown): { field: string, message: string }[] {
   if (!Array.isArray(fields)) return []
-  const lines: string[] = []
-  for (const entry of fields) {
-    if (typeof entry !== 'object' || entry === null) continue
-    const name: unknown = Reflect.get(entry, 'field')
+  return fields.flatMap((entry: unknown) => {
+    if (typeof entry !== 'object' || entry === null) return []
+    const field: unknown = Reflect.get(entry, 'field')
     const message: unknown = Reflect.get(entry, 'message')
-    if (typeof name === 'string' && typeof message === 'string') lines.push(`${labelOf(name) ?? humanizeFieldName(name)}: ${humanizeSchemaMessage(t, undefined, message)}`)
-  }
-  return lines
+    return typeof field === 'string' && typeof message === 'string' ? [{ field, message }] : []
+  })
+}
+
+function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {
+  return fieldEntries(fields).map(({ field, message }) => `${labelOf(field) ?? humanizeFieldName(field)}: ${humanizeSchemaMessage(t, undefined, message)}`)
+}
+
+/** The field messages of an entry's failure the admin has no words for, as the server wrote them; empty without one. */
+export function transferServerText(item: TransferReportItem): string {
+  return unwordedEntries(fieldEntries(item.failure?.fields), [], '').join('; ')
 }
 
 /** The reason the check's plan gives for an entry that an import with this choice leaves out, where the entry names none of its own; its empty fields have a line of their own. */

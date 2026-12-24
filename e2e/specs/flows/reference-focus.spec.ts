@@ -8,6 +8,12 @@ test.use({ storageState: ADMIN_STATE });
 
 const USED = /^Titelbild-Startseite\.png/;
 
+async function openLibraryAtUsed(page: Page): Promise<void> {
+  await page.goto("/admin/media");
+  await page.getByPlaceholder("Dateien suchen").fill("Titelbild-Startseite");
+  await expect(page.getByRole("button", { name: USED })).toBeVisible();
+}
+
 async function ringRoom(target: Locator): Promise<{ cut: number; sideways: number }> {
   return target.evaluate((element) => {
     const own = element.getBoundingClientRect();
@@ -45,7 +51,7 @@ const left = async (locator: Locator): Promise<number> => Math.round((await loca
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   test(`the file viewer shows the whole focus ring of a use, with the texts on one edge, at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/admin/media");
+    await openLibraryAtUsed(page);
     await page.getByRole("button", { name: USED }).dblclick();
     const details = page.locator(".media-viewer__details");
     const links = details.locator("a.ui-reference-list__chip");
@@ -57,21 +63,21 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 }
 
 test("the file panel of the library shows the whole focus ring of a use", async ({ page }) => {
-  await page.goto("/admin/media");
+  await openLibraryAtUsed(page);
   await page.getByRole("button", { name: USED }).click();
   await expectWholeRings(page, page.locator(".media-detail a.ui-reference-list__chip"), "panel");
 });
 
 test("the file details dialog of a phone shows the whole focus ring of a use", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/media");
+  await openLibraryAtUsed(page);
   await page.getByRole("checkbox", { name: "Titelbild-Startseite.png auswählen" }).check({ force: true });
   await page.locator('[data-test="media-selection-details"]').click();
   await expectWholeRings(page, page.getByRole("dialog").locator(".media-detail a.ui-reference-list__chip"), "details dialog");
 });
 
 test("the dialog for deleting a file in use shows the whole focus ring of a use", async ({ page }) => {
-  await page.goto("/admin/media");
+  await openLibraryAtUsed(page);
   await page.getByRole("button", { name: USED }).click();
   await page.locator('[data-test="media-detail-delete"]').click();
   await expectWholeRings(page, page.getByRole("dialog").locator("a.ui-reference-list__chip"), "file delete dialog");

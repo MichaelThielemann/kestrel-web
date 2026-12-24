@@ -7,6 +7,7 @@ import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActi
 import { useT } from '#kestrel-admin/composables/useT'
 import { stepIcon } from '../utils/workflow-transitions'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
+import { isUnworded } from '../utils/display-text'
 
 export interface PublishEntry {
   id: string
@@ -82,11 +83,11 @@ const items = computed(() => shown.value.map((entry) => ({
   detail: entry.updatedAt === null ? t('list.publishChangedUnknown') : formatDateTime(entry.updatedAt),
   detailLabel: t('list.publishChangedLabel'),
 })))
+const isWorded = (failure: PublishFailure) => failure.refused && !isUnworded(failure.reason)
 const allRefused = computed(() => props.failures.length > 0 && props.failures.every((failure) => failure.refused))
-const tone = computed(() => (allRefused.value ? 'warning' : 'error'))
 const rows = computed(() => items.value.map((item) => {
   const failure = props.failures.find((f) => f.id === item.key)
-  return { item, reason: failure?.reason, refused: failure?.refused === true, tone: failure?.refused ? 'warning' as const : 'error' as const }
+  return { item, reason: failure?.reason, refused: failure?.refused === true, tone: failure !== undefined && isWorded(failure) ? 'warning' as const : 'error' as const }
 }))
 const retryRows = computed(() => rows.value.filter((row) => !row.refused))
 const refusedRows = computed(() => rows.value.filter((row) => row.refused))
@@ -123,8 +124,8 @@ function close(): void {
               <KestrelUiRowList>
                 <li v-for="row in group.rows" :key="row.item.key" class="collection-publish__row">
                   <KestrelUiReferenceList :items="[row.item]" />
-                  <KestrelUiNoteLine v-if="row.reason" :tone="row.tone" size="sm" class="collection-publish__reason">
-                    <KestrelUiMessageLines :text="row.reason" />
+                  <KestrelUiNoteLine v-if="row.reason" :tone="row.tone" size="sm" as="div" class="collection-publish__reason">
+                    <KestrelUiMessageLines :text="row.reason" :subject="row.item.label" />
                   </KestrelUiNoteLine>
                 </li>
               </KestrelUiRowList>
@@ -137,7 +138,7 @@ function close(): void {
       <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
         <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
       </KestrelUiField>
-      <KestrelUiAlert v-if="failures.length" :variant="tone">{{ failedSummary }}</KestrelUiAlert>
+      <KestrelUiLiveStatus :message="failures.length ? failedSummary : ''" />
     </div>
     <template #footer>
       <KestrelUiDialogCancel :alone="allRefused || entries.length === 0" :disabled="busy" :label="allRefused || entries.length === 0 ? t('common.close') : undefined" @cancel="close" />

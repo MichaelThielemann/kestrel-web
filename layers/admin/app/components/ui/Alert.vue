@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useQuietDisclosure } from '#kestrel-admin/composables/useQuietDisclosure'
 import { noticeIcon, type NoticeTone } from '../../utils/notice-icon'
 
 const props = withDefaults(
@@ -11,6 +12,8 @@ const props = withDefaults(
   { variant: 'info', live: 'auto', band: false },
 )
 
+const { quiet, onUse, onLeave } = useQuietDisclosure()
+
 const role = computed(() => {
   if (props.live === 'off') return 'note'
   return props.variant === 'error' || props.variant === 'warning' ? 'alert' : 'status'
@@ -18,7 +21,7 @@ const role = computed(() => {
 </script>
 
 <template>
-  <div class="ui-alert" :class="[`ui-alert--${variant}`, { 'ui-alert--band': band }]" :role="role">
+  <div class="ui-alert" :class="[`ui-alert--${variant}`, { 'ui-alert--band': band }]" :role="role" :aria-live="quiet ? 'off' : undefined" @focusin="onUse" @click.capture="onUse" @focusout="onLeave">
     <KestrelUiIcon :name="noticeIcon[variant]" :size="16" class="ui-alert__icon" />
     <div class="ui-alert__content">
       <p v-if="$slots.title?.()?.[0]" class="ui-alert__title"><slot name="title" /></p>

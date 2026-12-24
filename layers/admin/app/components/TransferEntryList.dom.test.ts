@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AdminSchema, TransferReportItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
+import { holdSystemManager } from '../utils/reason-text'
 import TransferEntryList from './TransferEntryList.vue'
 
 const schema: AdminSchema = {
@@ -37,6 +38,23 @@ describe('TransferEntryList', () => {
     expect(wrapper.text()).not.toContain(en['transfer.entry.untitled'])
     expect(wrapper.find('.transfer-entries__area').text()).toBe('Site settings')
     expect(wrapper.find('.transfer-entries__reason').text()).toBe(en['transfer.reason.changed'])
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['who may manage the system', true, 1],
+    ['anybody else', false, 0],
+  ])('words a field the import refused without a known reason, and gives the server text to %s', async (_who, manager, shown) => {
+    holdSystemManager(manager)
+    const refused = item({ outcome: 'failed', failure: { code: 'VALIDATION', fields: [{ field: 'title', message: 'is reserved by the house style' }] } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [refused], total: 1, areaOf } })
+
+    expect(wrapper.find('.transfer-entries__reason .ui-message-lines__message').text()).toContain(en['validation.refused'])
+    expect(wrapper.find('.transfer-entries__reason .ui-message-lines__message').text()).not.toContain('house style')
+    expect(wrapper.findAll('.server-message')).toHaveLength(shown)
+    if (manager) expect(wrapper.find('.server-message').text()).toContain('title: is reserved by the house style')
+    expect(wrapper.find('.transfer-entries__reason').text().includes(en['reason.details.editor'])).toBe(!manager)
+    holdSystemManager(false)
     wrapper.unmount()
   })
 

@@ -1,3 +1,5 @@
+import { textOf } from "./text-of";
+
 /** Whether this runtime's time-zone data knows `name`, such as `Europe/Berlin` or `UTC`. */
 export function isKnownTimeZone(name: string): boolean {
   if (name.trim() === "") return false;
@@ -11,5 +13,5 @@ export function isKnownTimeZone(name: string): boolean {
 
 /** The text of `runtimeConfig.public.kestrelTimeZone`; an empty string means that no site time zone is set. */
 export function timeZoneSetting(value: unknown): string {
-  return String(value ?? "").trim();
+  return textOf(value ?? "").trim();
 }

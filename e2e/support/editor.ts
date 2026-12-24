@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, type Response } from "@playwright/test";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH"]);
-const WRITE_PATH = /^\/api\/(pages|blog|settings|redirects)(\/[^/]+)?$/;
+const WRITE_PATH = /^\/api\/(pages|blog|settings|redirects)(\/(?!presence$)[^/]+)?$/;
 
 /** Matches the save button of a record or System editor whatever state it names, and not its inert copy that only reserves room. */
 export const SAVE_BUTTON = ".ui-save-button__button:not([inert] *)";

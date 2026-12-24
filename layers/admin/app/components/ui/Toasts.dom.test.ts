@@ -295,4 +295,14 @@ describe('Toasts', () => {
     expect(toast?.querySelector('.ui-toast__footer .ui-toast__action')?.textContent?.trim()).toBe('Open entry')
     wrapper.unmount()
   })
+
+  it('does not speak the folded text of the server', async () => {
+    await mountSuspended(Toasts)
+    useToast().error({ message: 'Saving failed.', technical: [{ text: 'the store refuses every call', server: true }] })
+    await nextTick()
+    const spoken = [...document.querySelectorAll('.ui-toasts__live')].map((region) => region.textContent).join(' ')
+
+    expect(spoken).toContain('Saving failed.')
+    expect(spoken).not.toContain('the store refuses')
+  })
 })

@@ -13,7 +13,7 @@ const USED_ON_LIMIT = 3
       <KestrelUiProgressRow truncate :title="row.name" :meta="row.meta" :message="row.message" :tone="row.tone" :status="row.status">
         <template #leading>
           <KestrelMediaThumb v-if="row.entry" :path="row.entry.path" :content-type="row.entry.contentType" alt="" />
-          <KestrelUiIcon v-else :name="row.folder ? 'folder' : 'file-text'" :size="16" />
+          <KestrelUiIcon v-else :name="row.icon ?? (row.folder ? 'folder' : 'file-text')" :size="16" />
         </template>
         <template v-if="row.refs.length" #details>
           <KestrelReferrerList class="media-removal-list__used" :refs="row.refs" :limit="USED_ON_LIMIT" :label="t('media.remove.usedOn')" />

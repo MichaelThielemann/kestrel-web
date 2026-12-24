@@ -18,8 +18,17 @@ describe('KestrelUiProgressRow styles in a narrow container', () => {
     expect(rule(narrow, 'ui-progress-row__line')).toContain('row-gap: var(--k-space-2)')
   })
 
-  it('aligns the leading picture with the line of the name', () => {
-    expect(rule(narrow, 'ui-progress-row__leading')).toContain('align-self: start')
-    expect(narrow).toMatch(/__leading ~ [^{]*\.ui-progress-row__main \{[^}]*align-self: start/)
+  it('leaves the leading picture at the line of the name', () => {
+    expect(rule(narrow, 'ui-progress-row__leading')).not.toContain('align-self: center')
+  })
+})
+
+describe('KestrelUiProgressRow styles', () => {
+  it('holds picture, status and actions at the line of the name, however far the text below grows', () => {
+    expect(rule(css, 'ui-progress-row__body')).toContain('align-items: start')
+    expect(rule(css, 'ui-progress-row--boxed')).toContain('--_box: 2rem')
+    expect(rule(css, 'ui-progress-row__line')).toContain('padding-block: calc((var(--_box, var(--k-leading-md)) - var(--k-leading-md)) / 2)')
+    expect(rule(css, 'ui-progress-row__status')).toContain('min-block-size: var(--_box, 0)')
+    expect(rule(css, 'ui-progress-row__actions')).toContain('min-block-size: 2rem')
   })
 })

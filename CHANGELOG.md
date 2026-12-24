@@ -4,6 +4,9 @@
 
 ### Breaking
 
+- The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
+  the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
+  A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
 - The admin strings that count chosen entries have one key family: `selection.count`, `selection.countPlural`,
   `selection.countHere` and `selection.countHerePlural` replace `list.selected`, `media.selection.count`,
   `media.selection.countPlural`, `media.selection.countHere`, `media.selection.countHerePlural`, `media.pick.count`,
@@ -2800,6 +2803,30 @@
   the error id too. The sign-in page says that the backend is not reachable only when the server did not answer, and
   otherwise that the session could not be checked. The media picker shows a selection it could not check as a failure
   and says what to press, and a translation source that did not load is a warning instead of a note.
+- Admin: the English text of an answer the admin has no wording for, and of an error of the page itself, is no longer
+  part of the sentence. Accounts that may manage the system get it behind "Server message", everybody else reads what
+  failed and that an administrator can check it. A refusal that names fields reads in the admin's words, by field: a
+  schema complaint, a taken address, a reference to a deleted entry; what has no words is treated as above. The page
+  that says the start failed and the boot warnings under Insights follow the same rule: without the right to manage the
+  system the warnings show only their number. A toast that holds a server message stays until it is closed.
+- Admin: a value the server refuses without a known reason reads "The server does not accept this value." at its field,
+  block or row; the notice of the form holds the server's text or whom to ask. An answer the admin has no words for
+  keeps its error id, also as a refusal, and shows as an error instead of a warning. A problem of a field the form does
+  not have counts as one without words, and a refused restore of a version or from the trash names fields by their
+  label and blocks by their name, never by a path.
+- Admin: the messages of kestrel's own input check read in the admin's language, so an empty required field says that
+  it is required. A refused restore lists what is wrong one thing per line, then what to do, then the server's text and
+  the error id. The import report gives accounts that may manage the system the server's text of a field it has no
+  words for. The dialog of a refused bulk publish says its summary once.
+- Admin: a value a field refuses reads once, at the field, without the validator's second "must be null". A refused
+  restore of a version says how to take its content over by hand, and its dialog then only closes. The media trash
+  marks a file as failed only where others went through, and says that no file was deleted where none did. A new
+  message is announced also while the server's text of the one before is open.
+- Admin: a refused restore of a version with an answer the admin has no words for reads as a sentence, a failed delete
+  of a file says that deleting failed, and a page that cannot be deleted for its subpages and its assigned collection
+  names both.
+- Admin: a media text that is too long or carries control characters is refused in the admin's words, with the limit,
+  not with the English message of the server.
 - Admin: System, "Broken references", the media viewer, the media field, the media picker and the editor's load of a
   working copy name the cause of a failed request where the server gives one, not only what failed.
 - Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.

@@ -110,7 +110,7 @@ describe('formMapErrors on a refused save that blames the parent field', () => {
 
   it('reads no reason of a field other than the slug and the parent', () => {
     const state = run(answer([{ field: 'title', message: 'is too long', reason: 'parentMissing' }]))
-    expect(state.fieldErrors).toEqual({ title: 'is too long' })
+    expect(state.fieldErrors).toEqual({ title: 'validation.refused' })
   })
 })
 

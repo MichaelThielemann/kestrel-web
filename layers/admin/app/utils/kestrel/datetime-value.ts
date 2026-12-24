@@ -2,6 +2,7 @@ import { fromDate, parseDate, parseDateTime } from '@internationalized/date'
 import type { DatetimeFieldOptions } from '#kestrel-core/app/utils/field-factories'
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 import { zoneFieldName } from './zone-field'
+import { textOf } from '#kestrel-core/text-of'
 
 type DatetimePrecision = NonNullable<DatetimeFieldOptions['precision']>
 
@@ -60,6 +61,6 @@ const STORED_TEXT_MAX = 80
 
 /** Plain text for a stored datetime value that is not a finite number, cut to a length that fits a notice. */
 export function storedValueText(value: unknown): string {
-  const text = typeof value === 'string' ? value : typeof value === 'object' ? JSON.stringify(value) : String(value)
+  const text = typeof value === 'object' ? JSON.stringify(value) : textOf(value)
   return text.length > STORED_TEXT_MAX ? `${text.slice(0, STORED_TEXT_MAX)}…` : text
 }

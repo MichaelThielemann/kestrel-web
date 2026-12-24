@@ -112,8 +112,7 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
       try {
         return { id, ok: true, value: await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query }) }
       } catch (e) {
-        const { step: _step, ...failure } = toApiFailure(e)
-        return { id, ok: false, ...failure }
+        return { id, ok: false, ...toApiFailure(e) }
       }
     }
 

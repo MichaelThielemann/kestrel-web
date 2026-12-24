@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { compactText, fixOf, isUnworded, partsOf } from '../utils/display-text'
 import { computed } from 'vue'
 import type { TrashDialogState } from '../composables/useCollectionTrash'
 import { countMessage } from '../utils/count-message'
-import type { TrashListRow } from '../utils/collection-trash'
+import type { TrashListRow, TrashProblem } from '../utils/collection-trash'
+import { failedRowStatus } from '../utils/progress-row'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const PREVIEW = 8
@@ -14,7 +16,11 @@ const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
-const onlyServerErrors = computed(() => (props.state?.problems ?? []).every((problem) => problem.server === true))
+const stayKey = computed(() => {
+  const problems = props.state?.problems ?? []
+  if (!problems.every((problem) => problem.server === true)) return 'trash.problems.stay'
+  return problems.some((problem) => problem.named) ? 'trash.problems.stayNamed' : 'trash.problems.stayServer'
+})
 const onlyTranslations = computed(() => (props.state?.rows ?? []).length > 0 && (props.state?.rows ?? []).every((row) => row.translation === true))
 const running = computed(() => props.busy && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
@@ -38,16 +44,20 @@ const rows = computed<TrashListRow[]>(() => {
   const status = mode.value === 'restore' ? { text: t(rowStatus.value), icon: 'globe' as const, tone: 'warning' as const } : undefined
   return (props.state?.rows ?? []).slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, status }))
 })
-const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => ({
-  id: problem.id,
-  name: problem.name,
-  message: problem.text,
-  lines: problem.lines,
-  ...(problem.fix === undefined ? {} : { fix: problem.fix }),
-  tone: 'warning',
-  status: { text: problem.partial ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: 'triangle-alert', tone: 'warning' },
-  ...(problem.holder === undefined ? {} : { holder: problem.holder }),
-})))
+function problemRow(problem: TrashProblem, restored: number): TrashListRow {
+  const tone = isUnworded(problem.text) ? 'danger' as const : 'warning' as const
+  const fix = [fixOf(problem.text), problem.fix].filter(Boolean).join(' ')
+  const status = failedRowStatus(restored, { text: problem.partial ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: tone === 'danger' ? 'circle-x' : 'triangle-alert', tone })
+  return {
+    id: problem.id,
+    name: problem.name,
+    message: compactText({ ...partsOf(problem.text), ...(problem.lines.length ? { lines: problem.lines } : {}), ...(fix ? { fix } : {}) }),
+    tone,
+    ...(status ? { status } : {}),
+    ...(problem.holder === undefined ? {} : { holder: problem.holder }),
+  }
+}
+const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => problemRow(problem, props.state?.restored ?? 0)))
 const stopLabel = computed(() => (props.state?.stoppable ? t('media.remove.stop') : t('common.cancel')))
 const progress = computed(() => props.state?.progress ?? null)
 const progressText = computed(() => (mode.value === 'empty' || !progress.value ? t('trash.emptying') : t('trash.progress', { done: progress.value.done, total: progress.value.total })))
@@ -61,9 +71,8 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
         <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
         <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
         <KestrelUiNoteLine v-else-if="state.offline > 0" tone="warning">{{ countMessage(t, 'trash.problems.offline', state.offline) }}</KestrelUiNoteLine>
-        <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
-        <p>{{ onlyServerErrors ? t('trash.problems.stayServer') : t('trash.problems.stay') }}</p>
+        <p>{{ t(stayKey) }}</p>
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">

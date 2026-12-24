@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail } from './api-failure'
+import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withServerText } from './api-failure'
+import { plainText } from './display-text'
 
 const unsaved = vi.hoisted(() => ({ value: false }))
 
@@ -11,6 +12,18 @@ vi.mock('../composables/useUnsavedGuard', () => ({ hasUnsavedChanges: () => unsa
 describe('api-failure.ts exports', () => {
   it('never exports mediaFileUrl, which would build a download URL without the downloadMedia capability', () => {
     expect('mediaFileUrl' in apiFailureModule).toBe(false)
+  })
+})
+
+describe('a notice that leads to places', () => {
+  const t = (key: string) => key
+  const places = [{ label: 'Title', pointer: '/title' }]
+  const notice = { message: 'Fields: Title.', places }
+
+  it('keeps them where the text of the server is set apart and where the failure is referenced', () => {
+    expect(withServerText(t, notice, 'raw')).toMatchObject({ places })
+    expect(failureDisplay(t, notice, { status: 400, code: 'VALIDATION' })).toMatchObject({ places })
+    expect(failureDisplay(t, notice, { status: 500, code: 'INTERNAL', requestId: 'a1b2' })).toMatchObject({ places })
   })
 })
 
@@ -199,15 +212,16 @@ describe('serverDetail', () => {
 
 describe('answeredMessage', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const asks = (message: string) => ({ message, fix: 'reason.details.editor', unworded: 'all' })
 
-  it('puts the translated lead in front of the message of the answer without its module prefix', () => {
+  it('leaves the message of the answer out of the translated lead', () => {
     expect(answeredMessage(t, { message: 'migrations: apply is running', reached: true }, 'Applying failed.'))
-      .toBe(t('error.detail', { lead: 'Applying failed', detail: 'apply is running' }))
+      .toEqual(asks('Applying failed.'))
   })
 
-  it('drops a trailing colon of the lead', () => {
+  it('ends a lead that had a trailing colon', () => {
     expect(answeredMessage(t, { message: 'disk full' }, 'The status could not be loaded:'))
-      .toBe(t('error.detail', { lead: 'The status could not be loaded', detail: 'disk full' }))
+      .toEqual(asks('The status could not be loaded.'))
   })
 
   it('takes the lead alone when the answer carries no message or no server answered', () => {
@@ -215,8 +229,8 @@ describe('answeredMessage', () => {
     expect(answeredMessage(t, { message: 'Request failed', reached: false }, 'Saving failed.')).toBe('Saving failed.')
   })
 
-  it('takes the message alone without a lead', () => {
-    expect(answeredMessage(t, { message: 'users: name taken' }, '')).toBe('name taken')
+  it('says that the cause is unknown where there is no lead', () => {
+    expect(answeredMessage(t, { message: 'users: name taken' }, '')).toEqual(asks('reason.unknownCause'))
   })
 
   it('words a reason the catalog knows instead of the server message, as a sentence of its own after the lead', () => {
@@ -225,12 +239,11 @@ describe('answeredMessage', () => {
     expect(answeredMessage(t, { details: { reason: 'scope-timeout' } }, '')).toBe('error.reason.scopeTimeout')
   })
 
-  it('keeps the server message for an unknown reason, a missing reason and a sentence as reason', () => {
+  it('words nothing for an unknown reason, a missing reason and a sentence as reason', () => {
     for (const details of [{ reason: 'something-else' }, {}, { reason: 'constructor' }, { reason: 'a whole sentence the server wrote' }]) {
-      expect(answeredMessage(t, { message: 'users: name taken', details }, 'Saving failed.'))
-        .toBe(t('error.detail', { lead: 'Saving failed', detail: 'name taken' }))
+      expect(answeredMessage(t, { message: 'users: name taken', details }, 'Saving failed.')).toEqual(asks('Saving failed.'))
     }
-    expect(answeredMessage(t, { message: 'users: name taken' }, 'Saving failed.')).toBe(t('error.detail', { lead: 'Saving failed', detail: 'name taken' }))
+    expect(answeredMessage(t, { message: 'users: name taken' }, 'Saving failed.')).toEqual(asks('Saving failed.'))
   })
 
   it('puts no reason text where no server answered', () => {
@@ -269,10 +282,9 @@ describe('apiErrorText', () => {
       .toBe(t('error.withReference', { message: 'account.password.failed', reference: reference('3f9a2c7b1e04') }))
   })
 
-  it('names what failed and the message of an answered refusal, without the HTTP status and the error id', () => {
-    const err = new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
-    expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(t('error.detail', { lead: 'account.password.failed', detail: 'current password is wrong' }))
+  it('says whom to ask for an answered refusal that only names a field, with the error id to pass on and without the message or the HTTP status', () => {
+    const err = new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false, undefined, undefined, { field: 'current' }, { requestId: '3f9a2c7b1e04' })
+    expect(apiErrorText(t, err, 'account.password.failed')).toBe(`account.password.failed reason.details.editor ${t('error.idSegment', { id: '3f9a2c7b1e04' })}`)
   })
 
   it('takes the lead in front of the reference when the answer carries no message', () => {
@@ -280,8 +292,8 @@ describe('apiErrorText', () => {
     expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: 'list.loadError', reference: reference('a1b2c3d4e5f6') }))
   })
 
-  it('puts the lead in front of the message of an error that no request threw', () => {
-    expect(apiErrorText(t, new Error('boom'), 'list.loadError')).toBe(t('error.detail', { lead: 'list.loadError', detail: 'boom' }))
+  it('says whom to ask after the lead for an error that no request threw', () => {
+    expect(apiErrorText(t, new Error('boom'), 'list.loadError')).toBe('list.loadError reason.details.editor')
   })
 
   it('keeps the lead in front of the note with the status and the id when the request did not reach the server', () => {
@@ -306,10 +318,10 @@ describe('apiErrorText', () => {
       .toBe(t('error.detail', { lead: 'lead', detail: t('error.referenced_other', { n: 2 }) }))
   })
 
-  it('keeps the server text of a 409 and of a validation answer, but not a bare status phrase', () => {
-    expect(answeredMessage(t, { status: 409, message: 'slug already used', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'slug already used' }))
-    expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: 'title too long' }))
-    expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toBe('lead')
+  it('drops the server text of a validation answer that only names a field, and a bare status phrase', () => {
+    expect(answeredMessage(t, { status: 409, message: 'slug already used', reached: true }, 'lead')).toEqual({ message: 'lead', fix: 'reason.details.editor', unworded: 'all' })
+    expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true, details: { field: 'title' } }, 'lead')).toEqual({ message: 'lead', fix: 'reason.details.editor', unworded: 'all' })
+    expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toEqual({ message: 'lead', unworded: 'all' })
     expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toBe('lead')
   })
 })
@@ -340,3 +352,46 @@ describe('a step the server refuses for the fields of one language', () => {
     expect(apiErrorText(catalogTranslate('en'), error, '')).toContain('DE')
   })
 })
+
+describe('an answer the admin has no words for', () => {
+  const refused = (details?: Record<string, unknown>, step?: string) => new ApiError(400, 'content/default: the stored revision cannot be read back', 'VALIDATION', false, 'run-7', step, details)
+
+  it('keeps the error id of a refusal without words, and drops it from a worded one', () => {
+    expect(apiErrorDisplay(catalogTranslate('de'), refused(), 'Speichern fehlgeschlagen.')).toEqual({
+      message: 'Speichern fehlgeschlagen.',
+      fix: 'Ein Administrator kann das prüfen.',
+      technical: [{ text: catalogTranslate('de')('error.idSegment', { id: 'run-7' }), errorId: 'run-7' }],
+      unworded: 'all',
+    })
+    expect(apiErrorDisplay(catalogTranslate('de'), new ApiError(403, 'x', 'FORBIDDEN', false, 'run-7'), 'Speichern fehlgeschlagen.')).toBeTypeOf('string')
+  })
+
+  it('names the blocks field and the block for a problem whose path starts with a block position', () => {
+    const text = plainText(answeredMessage(catalogTranslate('de'), refused({ problems: [{ path: '/0/props/heading', message: 'must be string' }] }, 'validate.check:pages.body'), 'Fehler.'))
+    expect(text).toContain('Blöcke, Block 1, Heading: ')
+    expect(text).not.toContain('0: ')
+  })
+
+  it('takes a field the caller does not know as one without words', () => {
+    const text = plainText(answeredMessage(catalogTranslate('de'), refused({ problems: [{ path: '/internalKey', message: 'must be string' }] }), 'Fehler.', { field: () => undefined }))
+    expect(text).not.toContain('Internal Key')
+    expect(text).toContain('Ein Administrator kann das prüfen.')
+  })
+
+  it('names the mounted collection of a refused removal, without saying a second time that nothing was deleted', () => {
+    const error = new ApiError(409, 'blocked', 'CONFLICT', false, undefined, undefined, { children: [], mounted: ['blog'] })
+    const text = plainText(answeredMessage(catalogTranslate('de'), error, '„A“ konnte nicht gelöscht werden.', { collection: () => 'Blog' }))
+    expect(text).toContain('Der Seite ist die Sammlung „Blog“ zugeordnet.')
+    expect(text).not.toContain('Sie wurde nicht gelöscht')
+  })
+})
+
+describe('a refusal that names things line by line', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const refusal = { status: 409, code: 'CONFLICT', reached: true, requestId: 'a1b2c3d4e5f6' }
+
+  it('keeps the lines, and puts no sentence in front of them where none was given', () => {
+    expect(failureDisplay(t, { message: '', lines: ['Title: required.'] }, refusal)).toEqual({ message: '', lines: ['Title: required.'] })
+  })
+})
+

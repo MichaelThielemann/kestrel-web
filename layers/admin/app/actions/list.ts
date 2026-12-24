@@ -7,7 +7,7 @@ import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
 import { isAccountRefusal, itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
-import type { DisplayText } from '../utils/display-text'
+import { compactText, fixOf, joinTexts, messageOf, technicalOf, type DisplayText, type TechnicalPart } from '../utils/display-text'
 import { listRefresh } from './steps/route'
 import { errorIdPart, isAnsweredRefusal, type FailureTrace } from '../utils/api-failure'
 import { isStaleConflict, isVersionUnknown, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -72,24 +72,31 @@ function namesOf(t: Translate, items: readonly EachItemResult<unknown>[], names:
   return items.length > NAMES_SHOWN ? t('list.outcomeMore', { names: quoted, n: items.length - NAMES_SHOWN }) : quoted
 }
 
-function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): string {
+function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): DisplayText {
   const counts = { done: report.succeeded, failed: report.failed }
   const head = input.action === undefined ? t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', counts) : t('list.stepOutcome', { ...counts, action: input.action })
   const groups = new Map<string, EachItemResult<unknown>[]>()
+  const server = new Map<string, TechnicalPart>()
+  const reasonsSaid: DisplayText[] = []
   for (const item of report.results) {
     if (item.ok) continue
-    const reason = itemReason(t, item)
+    const said = itemReason(t, item)
+    reasonsSaid.push(said)
+    const reason = [messageOf(said), fixOf(said)].filter(Boolean).join(' ')
+    for (const part of technicalOf(said)) if (part.server) server.set(part.text, part)
     groups.set(reason, [...(groups.get(reason) ?? []), item])
   }
   const reasons = [...groups].map(([reason, items]) => t('list.outcomeGroup', { names: namesOf(t, items, input.names), reason })).join(' ')
-  return t('list.statusOutcome', { head, reasons })
+  const together = joinTexts(reasonsSaid)
+  const unworded = typeof together === 'string' ? undefined : together.unworded
+  return compactText({ message: t('list.statusOutcome', { head, reasons }), technical: [...server.values()], ...(unworded ? { unworded } : {}) })
 }
 
 const OPEN_TOAST_MS = 10_000
 
-function unreachedOutcome(t: Translate, text: string, trace: FailureTrace): DisplayText {
+function unreachedOutcome(t: Translate, text: DisplayText, trace: FailureTrace): DisplayText {
   const id = errorIdPart(t, trace)
-  return id ? { message: text, technical: [id] } : text
+  return id ? { message: messageOf(text), technical: [...technicalOf(text), id] } : text
 }
 
 function toastStatusOutcome() {

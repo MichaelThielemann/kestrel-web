@@ -42,30 +42,19 @@ describe('blockNamer', () => {
 
   it('falls back to the humanized type name of a block without a definition and to the position of a missing block', () => {
     expect(name('en')([0], 'headline')).toEqual({ block: 'Hero 1', field: 'Headline' })
-    expect(name('en')([5], 'headline')).toEqual({ block: 'Block 6', field: 'Headline' })
+    expect(name('en')([5], 'headline')).toEqual({ block: 'Block 6', field: '' })
   })
 })
 
 describe('restoreProblems', () => {
-  it('turns the validator details into lines that name the field by its label', () => {
-    const details = {
-      fields: [{ field: 'title', message: 'required' }],
-      problems: [{ path: '/body/2', message: 'unknown block type' }],
-      refs: [{ field: 'shareImage', to: 'media', id: 'm1' }],
-    }
-    expect(restoreProblems(details, LABELS)).toEqual([
-      'Titel: required',
-      '/body/2: unknown block type',
-      'Teilen-Bild: media/m1',
-    ])
-  })
-
   it('words block problems with the position and field of the block and leaves out a repeated null complaint', () => {
     const wording = {
       message: (text: string) => (text === 'must NOT have more than 2 items' ? 'Use at most 2 items.' : text),
+      missing: 'deleted',
       redundant: (text: string) => text === 'must be null',
       blockName: (location: readonly (string | number)[], prop: string) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop[0]!.toUpperCase() + prop.slice(1) }),
       block: (block: string, field: string, text: string) => `${block}, ${field}: ${text}`,
+      position: () => 'Blocks',
       mediaType: (accept: readonly string[], contentType: string) => `${contentType} is not ${accept.join('/')}`,
     }
     const details = {
@@ -90,12 +79,44 @@ describe('restoreProblems', () => {
     ])
   })
 
-  it('drops the path prefix when the problem has none', () => {
-    expect(restoreProblems({ problems: [{ path: '', message: 'body must be an array' }] }, LABELS)).toEqual(['body must be an array'])
+  it('names a problem outside a block prop by its field label, never by its pointer', () => {
+    const wording = {
+      message: (text: string) => (text === 'must be string' ? 'Required.' : null),
+      missing: 'deleted',
+      redundant: () => false,
+      blockName: () => ({ block: '', field: '' }),
+      block: () => '',
+      mediaType: () => '',
+      position: () => 'Blöcke',
+    }
+    const details = { problems: [{ path: '/title', message: 'must be string' }, { path: '$.shareImage.de', message: 'must be string' }, { path: '/0', message: 'must be string' }, { path: '/title', message: 'cannot be "published"' }] }
+    expect(restoreProblems(details, LABELS, wording)).toEqual(['Titel: Required.', 'Teilen-Bild: Required.', 'Blöcke: Required.'])
+  })
+
+  const plain = { message: (text: string) => text, missing: 'deleted', redundant: () => false, blockName: () => ({ block: '', field: '' }), block: () => '', position: () => 'Blocks', mediaType: () => '' }
+
+  it('names a reference to nothing by the label of its field and says that the entry is gone', () => {
+    expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual(['Teilen-Bild: deleted'])
+  })
+
+  it('places a position by what the refusing step checks', () => {
+    const details = { problems: [{ path: '/1/href', message: 'must be string' }] }
+
+    expect(restoreProblems(details, LABELS, { ...plain, position: (segments) => `at ${segments.join('.')}` })).toEqual(['at 1.href: must be string'])
+  })
+
+  it('names a problem of a field that its own schema checks by the label of that field', () => {
+    const details = { problems: [{ path: '/', message: 'is required' }, { path: '/url', message: 'must be string' }, { path: '/0', message: 'twice' }] }
+
+    expect(restoreProblems(details, LABELS, { ...plain, checked: 'title' })).toEqual(['Titel: is required', 'Titel: must be string', 'Blocks: twice'])
+  })
+
+  it('gives a problem of the whole entry without a place in front', () => {
+    expect(restoreProblems({ problems: [{ path: '', message: 'body must be an array' }] }, LABELS, plain)).toEqual(['body must be an array'])
   })
 
   it('has nothing to say without details', () => {
-    expect(restoreProblems(undefined, LABELS)).toEqual([])
+    expect(restoreProblems(undefined, LABELS, plain)).toEqual([])
   })
 })
 

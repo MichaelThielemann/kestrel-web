@@ -1,7 +1,8 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import type { DisplayText } from './display-text'
-import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
+import type { IconName } from './icons'
+import { failedRowStatus, type ProgressRowStatus, type ProgressRowTone } from './progress-row'
 import { itemCountLabel, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalProblem } from './media-removal'
 
 /** Files listed in the dialog before the rest collapses into a count. */
@@ -16,6 +17,8 @@ export interface RemovalRow {
   /** The file shown as thumbnail; null for a folder and for a file this run did not select, such as one inside a selected folder. */
   entry: RemovalEntry | null
   folder: boolean
+  /** The icon of a row that stands for neither a file nor a folder. */
+  icon?: IconName
   tone: ProgressRowTone
   status?: ProgressRowStatus
   meta?: string
@@ -44,7 +47,7 @@ function title(t: Translate, state: RemovalDialogState): string {
   if (!state.finished) return t(`media.remove.title.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
   const { outcome } = state
   if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
-  if (!outcome) return t('media.remove.title.partial')
+  if (!outcome) return t(state.through === 0 ? 'media.remove.title.noFile' : 'media.remove.title.partial')
   if (outcome.done === 0) return t(state.folders === 0 ? 'media.remove.title.noFile' : 'media.remove.title.none')
   return t('media.remove.title.some', outcome)
 }
@@ -78,8 +81,11 @@ const previewCount = (state: RemovalDialogState) => state.folderRows.length + st
 
 function problemRow(t: Translate, state: RemovalDialogState, problem: RemovalProblem, failed: boolean): RemovalRow {
   const entry = state.entries.find((e) => e.id === problem.id) ?? null
-  const base = { id: problem.id, name: problem.name, entry, folder: entry === null && state.folderRows.some((f) => f.path === problem.id), refs: problem.refs ?? [] }
-  if (failed) return { ...base, tone: 'danger', message: problem.reason, status: { text: t('media.remove.failed'), icon: 'circle-x', tone: 'danger' }, ...(problem.requestId ? { requestId: problem.requestId } : {}) }
+  const base = { id: problem.id, name: problem.name, entry, folder: entry === null && state.folderRows.some((f) => f.path === problem.id), refs: problem.refs ?? [], ...(failed && state.mode === 'empty' ? { icon: 'trash' as const } : {}) }
+  if (failed) {
+    const status = failedRowStatus(state.outcome?.done ?? state.through ?? 0, { text: t('media.remove.failed'), icon: 'circle-x', tone: 'danger' })
+    return { ...base, tone: 'danger', message: problem.reason, ...(status ? { status } : {}), ...(problem.requestId ? { requestId: problem.requestId } : {}) }
+  }
   if (base.refs.length || problem.inUse) return { ...base, tone: 'warning', status: inUseStatus(t), ...(base.refs.length ? {} : { message: problem.reason }) }
   return { ...base, tone: 'default', message: problem.reason, ...(problem.gone ? {} : { status: { text: t('media.remove.kept'), icon: 'info', tone: 'muted' } satisfies ProgressRowStatus }) }
 }

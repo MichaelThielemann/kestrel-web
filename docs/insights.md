@@ -81,7 +81,8 @@ without `recentFailures` renders the empty state instead of failing.
 entries as the core's `kestrel.warnings` — visible above the tabs on every one, for anyone with
 `insights.read`. Each entry is `{ code, message, ...context }`, where every context field besides `code`
 and `message` is a string (a pipeline name, an event, a step, a key). `InsightsBootWarnings.vue` renders
-nothing for an empty list; otherwise a code chip, the message, and a definition list of the context
+nothing for an empty list. The messages are English, so an account that may not manage the system reads only how
+many warnings there are and that an administrator can check them; for the others a code chip, the message, and a definition list of the context
 fields, in the fixed order `pipeline`, `event`, `step`, `key` with a translated label, followed by any
 other field alphabetically under its raw key. This is deliberate: a boot check a later minor adds needs no
 admin change to show up correctly, known field or not.

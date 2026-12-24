@@ -116,7 +116,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
 
     <div class="dash__body">
       <div class="dash__notices">
-        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><p v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></p></KestrelUiAlert>
+        <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><div v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></div></KestrelUiAlert>
         <KestrelUiAlert v-if="brokenError" variant="error" band><KestrelUiMessageLines :text="brokenError" /></KestrelUiAlert>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />

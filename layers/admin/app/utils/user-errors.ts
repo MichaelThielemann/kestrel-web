@@ -2,6 +2,7 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import { pluralRule } from './validation-text'
 import { answeredMessage } from './api-failure'
+import type { DisplayText } from './display-text'
 
 export type UserOperation = 'update' | 'delete' | 'reassign' | 'deactivate' | 'activate' | 'password' | 'resetFactor' | 'issueEnrollmentCode'
 
@@ -45,7 +46,7 @@ export function unknownRolesMessage(t: Translate, failure: UserErrorShape, lang?
   return t(`users.unknownRoles_${pluralRule(lang, unknown.length)}`, { names: unknown.join(', ') })
 }
 
-export function userErrorMessage(t: Translate, operation: UserOperation, failure: UserErrorShape, lang?: string): string {
+export function userErrorMessage(t: Translate, operation: UserOperation, failure: UserErrorShape, lang?: string): DisplayText {
   const lead = t(LEAD_KEY[operation])
   if (failure.reached === false) return lead
   if (failure.code === 'LAST_ADMIN') return t(operation === 'delete' ? 'users.lastAdminDelete' : operation === 'deactivate' ? 'users.lastAdminDeactivate' : 'users.lastAdminRoles')

@@ -9,7 +9,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
 import { folderIsEmpty } from '../utils/library'
 import { countMessage } from '../utils/count-message'
-import { copyFailedMessages, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByRefusal, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
+import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, removalState, reportProblems, splitByRefusal, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
@@ -144,12 +144,13 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
     removed([...report.done, ...goneIds(report)])
-    const problems = reportProblems(t, report, nameOf, 'media.trash.trashFailed', refsOf)
+    const problems = reportProblems(t, report, nameOf, refsOf)
     const left = hasProblems(problems)
     const outcome = trashOutcome(targets, report, before)
     if (outcome.moved || outcome.emptied) undo.offer(trashMessage(outcome), outcome.undoIds, new Map(entries.map((e) => [e.id, e.name])), { hold: left })
     undo.say(copyFailedMessages(t, report, nameOf, 'trash'), undefined, new Map(entries.map((e) => [e.id, e.name])))
-    finish(left ? { ...problems, outcome: { done: outcome.moved + outcome.emptied, total: targets.length } } : null, 'trash')
+    const counted = countIsKnown(report.done.length, report.failed) ? { done: outcome.moved + outcome.emptied, total: targets.length } : null
+    finish(left ? { ...problems, outcome: counted } : null, 'trash')
   }
 
   function trashMessage({ moved, emptied, folders }: TrashOutcome): string {
@@ -192,7 +193,9 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
         .filter((item) => !tried.has(item.id)).map((item) => ({ ...item, reason: t('media.remove.notReached') }))
       : []
     const left = problems.failures.length > 0 || problems.skipped.length > 0 || cancelled
-    const outcome = { done: result.files.succeeded + result.folders.succeeded, total: listed.length + folderPathsOf(targets).length }
+    const done = result.files.succeeded + result.folders.succeeded
+    const failed = [...result.files.results, ...result.folders.results].filter((item) => !item.ok)
+    const outcome = countIsKnown(done, failed) ? { done, total: listed.length + folderPathsOf(targets).length } : null
     finish(left ? { failures: problems.failures, skipped: [...problems.skipped, ...kept, ...notReached], cancelled, outcome } : null, 'delete')
   }
 

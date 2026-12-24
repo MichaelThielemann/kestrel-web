@@ -1,3 +1,5 @@
+import { textOf } from "../../text-of";
+
 /** The request body limits the layer hands to the HTTP handler; a member that is absent keeps Kestrel's default. */
 export interface BodyLimits {
   maxJsonBodyBytes?: number;
@@ -5,7 +7,7 @@ export interface BodyLimits {
 }
 
 function wholeNumber(name: string, variable: string, value: unknown): number | undefined {
-  const text = String(value ?? "").trim();
+  const text = textOf(value ?? "").trim();
   const parsed = text === "" ? 0 : Number(text);
   if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error(`limits: ${name} (${variable}) must be a whole number, 0 or more, got ${JSON.stringify(value)}`);
   return parsed === 0 ? undefined : parsed;

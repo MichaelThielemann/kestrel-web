@@ -9,7 +9,7 @@ import type { ActionDeps, EditFormPort } from './types'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
-import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
@@ -274,8 +274,8 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.rowErrors).toEqual({ rules: { 1: 'from is required' } })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
+    expect(state.formError).toEqual(askPartly('editor.saveFailed'))
   })
 
   it('names only the part of a row message that names no row', async () => {
@@ -284,8 +284,8 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.rowErrors).toEqual({ rules: { 1: 'from is required' } })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'the list is too long'), 400))
+    expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
+    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
   })
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {
@@ -297,7 +297,7 @@ describe('saveRecord', () => {
     expect(state.rowErrors).toEqual({
       blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.minLength:{"min":"1"}' } } } } } } },
     })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.formError).toBe('editor.fixPageField')
   })
 
   it('maps a 400 onto the field its details name, and the message goes to the form error', async () => {
@@ -306,15 +306,15 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.fieldErrors).toEqual({ slug: 'slug must be unique' })
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.fieldErrors).toEqual({ slug: 'validation.refused' })
+    expect(state.formError).toEqual(askPartly('editor.saveFailed'))
   })
 
   it('falls back to the conflict and failure messages', async () => {
     const conflict = fakeDeps([apiError(409, '')])
     const conflictForm = fakeForm()
     await runAction(saveRecord, { deps: conflict.deps, form: conflictForm.form })
-    expect(conflictForm.state.formError).toBe(referencedFailure('editor.saveConflict', 409))
+    expect(conflictForm.state.formError).toEqual({ message: 'editor.saveConflict', unworded: 'all' })
 
     const failure = fakeDeps([apiError(500, '')])
     const failureForm = fakeForm()
@@ -786,9 +786,9 @@ describe('deleteRecord', () => {
     const result = await runAction(deleteRecord, input)
 
     expect(result).toEqual({ ok: false, error: 'pages/p1 is referenced by pages/p2 (body)' })
-    const shown = referencedFailure(ledFailure('editor.deleteFailed:{"id":"p1"}', 'pages/p1 is referenced by pages/p2 (body)'), 409)
+    const shown = askFailure('editor.deleteFailed:{"id":"p1"}')
     expect(toast.error).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(shown, 'warning')
+    expect(ops.setError).toHaveBeenCalledWith(shown)
     expect(navigate).not.toHaveBeenCalled()
   })
 
@@ -841,7 +841,7 @@ describe('deleteRecord', () => {
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
     expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /))
+    expect(toast.error).toHaveBeenCalledWith(askFailure(expect.stringMatching(/^list\.deletePartial:\{"done":2,"total":3\} /)))
     expect(toast.success).not.toHaveBeenCalled()
     expect(navigate).toHaveBeenCalled()
   })
@@ -954,14 +954,14 @@ describe('deleteTranslation', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('shows what failed with the backend message on a 409 and stays in the editor', async () => {
+  it('shows what failed on a 409 and stays in the editor', async () => {
     const { deps, toast } = fakeDeps([apiError(409, 'en is the last translation – remove the document')])
     const { input, navigate } = translationInput(deps)
 
     const result = await runAction(deleteTranslation, input)
 
     expect(result).toEqual({ ok: false, error: 'en is the last translation – remove the document' })
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('editor.translationDeleteFailed', 'en is the last translation – remove the document'), 409))
+    expect(toast.error).toHaveBeenCalledWith(askFailure('editor.translationDeleteFailed'))
     expect(navigate).not.toHaveBeenCalled()
   })
 })

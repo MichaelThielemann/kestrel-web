@@ -7,6 +7,7 @@ import { defineUiStep } from './define'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy } from './steps/notify'
 import type { BusyPort, WithDeps } from './types'
+import { messageOf } from '../utils/display-text'
 
 /** An item the walk could not clean, or whose public copy it could not write, with the message of the store and its reason code. */
 export type StripItemFailure = MediaStripPage['failed'][number]
@@ -96,7 +97,7 @@ const walk = defineUiStep<StripMediaInput, StripReport>('media.strip', async (ct
     const err = toApiError(e)
     const message = answeredMessage(deps.t, err, deps.t('media.strip.failed'))
     ops.setError?.(failureDisplay(deps.t, message, err))
-    ctx.fail(message)
+    ctx.fail(messageOf(message))
   } finally {
     await nameFailures(deps, report)
     ctx.input.report?.(report)

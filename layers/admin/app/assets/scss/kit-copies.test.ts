@@ -330,11 +330,31 @@ function restyled(): Found[] {
 const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
   'utils/api-failure.ts': 'defines both',
   'composables/useSchema.ts': 'the boot failure page, a paragraph of its own',
-  'actions/steps/notify.ts': 'the reasons of a run over several, joined into one sentence and written without error ids',
   'actions/steps/duplicate.ts': 'the error of the action result, which no view shows',
 }
 
+const SERVER_TEXT: Readonly<Record<string, string>> = {
+  'utils/api-failure.ts': 'builds the text of a failed request for every reader',
+  'actions/media.ts': 'an upload refused for a reason the admin does not know, set apart for who manages the system',
+  'actions/steps/form.ts': 'the errors of named fields',
+}
+
+const readsServerText = (code: string): boolean => /\bserverDetail\(|\{\s*text:\s*[\w.]+,\s*server:\s*true\s*\}/.test(code)
+
+const quotesAnswer = (code: string): boolean => /\bt\([^()]*\{[^{}]*\b(?:e|err|error|failure|item)\.message\b/.test(code)
+
+const showsRawMessage = (code: string): boolean => /\bapiErrorMessage\b|\bsetError(?:\?\.)?\(\s*(?:\w+\.)*(?:e|err|error|failure|item|problem|entry|field)\.message\b|\$\{\s*(?:\w+\.)*(?:e|err|error|failure|item|problem|entry|field)\.message\s*\}/.test(code)
+
+const putsDisclosureInline = (code: string): boolean => /<(p|span)\b(?:[^>"]|"[^"]*")*(?<!\/)>(?:(?!<\/\1>)[\s\S])*?<KestrelUiMessageLines\b/.test(code)
+  || [...code.matchAll(/<KestrelUiNoteLine\b((?:[^>"]|"[^"]*")*)>(?:(?!<\/KestrelUiNoteLine>)[\s\S])*?<KestrelUiMessageLines\b/g)].some(([, attributes = '']) => !/\bas="div"/.test(attributes))
+
 const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\(|\bidApart:\s*false\b/.test(code)
+
+const PASSES_MESSAGES_ON: Readonly<Record<string, string>> = {
+  'actions/steps/api.ts': 'hands the failed answer on to whoever words it',
+  'utils/row-errors.ts': 'lists the places of server messages, which only an administrator reads, apart from the sentence',
+  'utils/unworded-entries.ts': 'lists server messages by their field, which only an administrator reads, apart from the sentence',
+}
 
 const BARE_LEADS: Readonly<Record<string, string>> = {
   'actions/mediaReplace.ts': 'its lead is the cause itself: the file is gone',
@@ -380,6 +400,30 @@ describe('copies of kit parts in the admin', () => {
   it('words a failure as one string only where the place takes nothing else, so every box sets cause, fix and error id apart', () => {
     const found = [...sources, ...scripts].filter((source) => wordsInOneLine(source.source)).map((source) => source.name)
     expect(found.sort()).toEqual(Object.keys(ONE_LINE_FAILURES).sort())
+  })
+
+  it('takes the text of the server only where it is worded for the reader, so no view or action shows it on its own', () => {
+    const found = [...sources, ...scripts].filter((source) => readsServerText(source.source)).map((source) => source.name)
+    expect(found.sort()).toEqual(Object.keys(SERVER_TEXT).sort())
+    expect([...sources, ...scripts].filter((source) => quotesAnswer(source.source)).map((source) => source.name)).toEqual([])
+    expect(quotesAnswer("t('x.failed', { reason: err.message })")).toBe(true)
+    expect(readsServerText('{ text: detail, server: true }')).toBe(true)
+    expect(readsServerText('{ lines: [], server: true }')).toBe(false)
+  })
+
+  it('hands no unworded message of a request to the reader', () => {
+    const found = [...sources, ...scripts].filter((source) => !Object.hasOwn(PASSES_MESSAGES_ON, source.name) && showsRawMessage(source.source))
+    expect(found.map((source) => source.name)).toEqual([])
+    for (const code of ['apiErrorMessage(e)', 'ops.setError?.(err.message)', 'ctx.input.ops.setError(failure.message)', '`${lead} ${e.message}`', 'setError(problem.message)', '`${entry.message}`', 'setError(item.field.message)']) expect(showsRawMessage(code)).toBe(true)
+    expect(showsRawMessage('ctx.fail(err.message)')).toBe(false)
+  })
+
+  it('puts no failure text, which may hold a disclosure, inside an element for inline content', () => {
+    expect(sources.filter((source) => putsDisclosureInline(source.source)).map((source) => source.name)).toEqual([])
+    expect(putsDisclosureInline('<p class="a"><KestrelUiMessageLines :text="x" /></p>')).toBe(true)
+    expect(putsDisclosureInline('<p>a</p><div><KestrelUiMessageLines :text="x" /></div>')).toBe(false)
+    expect(putsDisclosureInline('<KestrelUiNoteLine tone="error"><KestrelUiMessageLines :text="x" /></KestrelUiNoteLine>')).toBe(true)
+    expect(putsDisclosureInline('<KestrelUiNoteLine as="div"><KestrelUiMessageLines :text="x" /></KestrelUiNoteLine>')).toBe(false)
   })
 
   it('writes a spinner beside its words as the loading text', () => {

@@ -17,6 +17,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
+import { textOf } from '#kestrel-core/text-of'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | null>()
@@ -30,7 +31,7 @@ const inputLang = computed(() => contentLang(props.field, props.locale))
 const auto = computed(() => {
   const from = fromField.value
   if (!from || !form || !model.value) return false
-  return Boolean(form.following[props.fieldKey ?? props.name]) && slugify(String(form.values[from] ?? '')) === model.value
+  return Boolean(form.following[props.fieldKey ?? props.name]) && slugify(textOf(form.values[from] ?? '')) === model.value
 })
 
 const opts = computed(() => {

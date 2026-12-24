@@ -76,6 +76,10 @@ export interface ApiErrorDetails {
   unknownProperties?: Array<{ path: string, property: string }>
   referrers?: ReferenceTo[]
   referenced?: string[]
+  /** The subpages that block the removal of a page. */
+  children?: Array<{ type: string, id: string }>
+  /** The collections assigned to a page, which block its removal. */
+  mounted?: string[]
   retryAfterSeconds?: number
   /** The size of the snapshot a restore found missing: the version was too large to store. */
   bytes?: number

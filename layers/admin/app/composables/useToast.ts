@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { isSilent, type DisplayText } from '../utils/display-text'
+import { isSilent, technicalOf, type DisplayText } from '../utils/display-text'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -22,7 +22,7 @@ export type ToastHold = 'hover' | 'focus'
 
 interface Timer { handle: ReturnType<typeof setTimeout> | null; remaining: number; startedAt: number; holds: Set<ToastHold> }
 
-/** The toast queue: at most `limit` toasts, a toast with an action is evicted only when every toast carries one, and a held toast does not time out. */
+/** The toast queue: at most `limit` toasts, a toast with an action is evicted only when every toast carries one, a held toast does not time out, and one that carries a folded text of the server stays until it is closed. */
 export function createToastStore(opts: { limit?: number; defaultTimeout?: number } = {}) {
   const limit = opts.limit ?? 4
   const defaultTimeout = opts.defaultTimeout ?? 4000
@@ -69,7 +69,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     if (isSilent(message) && (type === 'error' || type === 'warning')) return id
     if (onClose) closing.set(id, onClose)
     items.push(action ? { id, type, message, action } : { id, type, message })
-    if (timeout > 0) {
+    if (timeout > 0 && !technicalOf(message).some((part) => part.server)) {
       const timer: Timer = { handle: null, remaining: timeout, startedAt: 0, holds: new Set() }
       timers.set(id, timer)
       startTimer(id, timer)

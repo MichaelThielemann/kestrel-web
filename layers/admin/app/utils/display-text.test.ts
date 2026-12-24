@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactText, isSilent, joinTexts, plainText, shownErrorId, withFix, withMessage } from './display-text'
+import { compactText, isSilent, isUnworded, joinTexts, linesOf, plainText, shownErrorId, withFix, withMessage } from './display-text'
 
 const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
 
@@ -49,5 +49,30 @@ describe('display-text', () => {
     expect(isSilent(withMessage(silent, (message) => message))).toBe(true)
     expect(isSilent(withMessage(silent, (message) => `2 of 3 deleted. ${message}`))).toBe(false)
     expect(isSilent(joinTexts([silent, 'Done.']))).toBe(false)
+  })
+})
+
+describe('a text for a failure without words', () => {
+  it('stays marked when it gets a fix, another sentence or company', () => {
+    const text = { message: 'Unknown cause.', unworded: 'all' as const }
+    expect(compactText(text)).toEqual(text)
+    expect(withFix(text, 'Ask.')).toMatchObject({ unworded: 'all' })
+    expect(withMessage(text, (message) => `1 of 2. ${message}`)).toMatchObject({ unworded: 'all' })
+    expect(joinTexts(['A.', text])).toMatchObject({ unworded: 'all' })
+    expect(joinTexts(['A.', { message: 'B.', unworded: 'part' }])).toMatchObject({ unworded: 'part' })
+    expect(isUnworded(text)).toBe(true)
+    expect(isUnworded({ message: 'B.', unworded: 'part' })).toBe(false)
+  })
+})
+
+describe('a failure that names things line by line', () => {
+  const text = { message: 'Not restored.', lines: ['Title: required.'] }
+
+  it('keeps its lines in one string, with a fix and beside other texts', () => {
+    expect(compactText(text)).toEqual(text)
+    expect(plainText(text)).toBe('Not restored. Title: required.')
+    expect(plainText({ message: '', lines: text.lines })).toBe('Title: required.')
+    expect(linesOf(withFix(text, 'Fill it in.'))).toEqual(text.lines)
+    expect(linesOf(joinTexts(['Not published.', text]))).toEqual(text.lines)
   })
 })

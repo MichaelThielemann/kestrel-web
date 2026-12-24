@@ -1,22 +1,25 @@
 <script setup lang="ts">
+import { useQuietDisclosure } from '#kestrel-admin/composables/useQuietDisclosure'
 import { useT } from '#kestrel-admin/composables/useT'
+import { withFix, type DisplayText } from '../utils/display-text'
 
-defineProps<{ error: string | null }>()
+defineProps<{ error: DisplayText | null }>()
 
 const { t } = useT()
+const { quiet, onUse, onLeave } = useQuietDisclosure()
 </script>
 
 <template>
   <div class="admin-portal">
     <div class="boot-failure">
-      <div class="boot-failure__panel" role="alert">
+      <div class="boot-failure__panel" role="alert" :aria-live="quiet ? 'off' : undefined" @focusin="onUse" @click.capture="onUse" @focusout="onLeave">
         <KestrelUiBrand />
         <h1 class="boot-failure__title">
           <KestrelUiIcon name="circle-x" class="boot-failure__icon" :size="20" />
           <span>{{ t('bootFailure.title') }}</span>
         </h1>
-        <p class="boot-failure__message">{{ error }}</p>
-        <p class="boot-failure__hint">{{ t('bootFailure.hint') }}</p>
+        <div v-if="error" class="boot-failure__message"><KestrelUiMessageLines :text="withFix(error, t('bootFailure.hint'))" /></div>
+        <KestrelUiFixLine v-else :fix="t('bootFailure.hint')" />
       </div>
     </div>
   </div>
@@ -64,10 +67,6 @@ const { t } = useT()
     &__message {
       color: var(--k-text);
       white-space: pre-wrap;
-    }
-
-    &__hint {
-      color: var(--k-text-secondary);
     }
   }
 }

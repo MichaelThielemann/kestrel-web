@@ -3,9 +3,11 @@ import { toApiError, UNREACHED_MESSAGE } from '#kestrel-core/app/utils/api-error
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
-import { compactText, plainText, type DisplayText, type FailureParts, type TechnicalPart } from './display-text'
+import { humanizeFieldName } from './humanize'
+import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf } from './display-text'
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
+import { refusalLines, type RefusalLines } from './refusal-lines'
 import { blockText } from './workflow-transitions'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
@@ -110,11 +112,23 @@ function fixKey(trace: FailureTrace): CatalogKey | undefined {
  * to save again with `options.save` and to try again otherwise, with the pipeline, the step and the error id as the
  * technical segments apart from it; no other failure has any.
  */
-export function failureParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
-  const parts = referenceParts(t, message, trace, options)
+export function failureParts(t: Translate, said: DisplayText, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
+  const parts = referenceParts(t, messageOf(said), trace, options)
   const worded = trace.reached === false || parts.fix !== undefined ? null : reasonText(t, trace)
-  if (worded?.fix === undefined || !parts.message.includes(withoutFinalPeriod(worded.message))) return parts
-  return { ...parts, fix: worded.fix }
+  if (worded?.fix === undefined || !parts.message.includes(withoutFinalPeriod(worded.message))) return carrying(t, parts, said, trace, options)
+  return carrying(t, { ...parts, fix: worded.fix }, said, trace, options)
+}
+
+function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: FailureTrace, options: FailureTextOptions): FailureParts {
+  const fix = parts.fix ?? fixOf(said)
+  const unworded = typeof said === 'string' ? undefined : said.unworded
+  const id = unworded && options.id !== false && isAnsweredRefusal(trace) ? errorIdPart(t, trace) : undefined
+  const technical = [...technicalOf(said), ...(parts.technical ?? [])]
+  if (id && !technical.some((part) => part.errorId)) technical.push(id)
+  const lines = linesOf(said)
+  const message = lines.length && !messageOf(said) ? '' : parts.message
+  const places = placesOf(said)
+  return { ...parts, message, ...(lines.length ? { lines } : {}), ...(fix === undefined ? {} : { fix }), ...places, ...(technical.length ? { technical } : {}), ...(unworded ? { unworded } : {}) }
 }
 
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
@@ -131,11 +145,11 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
 }
 
 /** `failureParts` for a toast, an alert or a progress row, with the error id apart unless `idApart` is false: a plain string unless the failure has technical segments. */
-export const failureDisplay = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): DisplayText =>
+export const failureDisplay = (t: Translate, message: DisplayText, trace: FailureTrace, options: FailureTextOptions = {}): DisplayText =>
   compactText(failureParts(t, message, trace, { ...options, idApart: options.idApart ?? true }))
 
 /** `failureParts` in one line, for a place that takes only a string. */
-export const failureText = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string =>
+export const failureText = (t: Translate, message: DisplayText, trace: FailureTrace, options: FailureTextOptions = {}): string =>
   plainText(failureParts(t, message, trace, options))
 
 function failureSentence(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
@@ -196,19 +210,109 @@ export function accountPartialText(t: Translate, code: string | undefined): stri
 }
 
 /** `answeredMessage` for one item of a run over several, where an account refusal says no more than `accountPartialText`. */
-export function itemMessage(t: Translate, item: Parameters<typeof answeredMessage>[1] & { code?: string }, lead: string): string {
+export function itemMessage(t: Translate, item: Parameters<typeof answeredMessage>[1], lead: string, names?: AnswerNames): DisplayText {
   const partial = accountPartialText(t, item.code)
-  return partial === undefined ? answeredMessage(t, item, lead) : withDetail(t, lead, partial)
+  return partial === undefined ? answeredMessage(t, item, lead, names) : withDetail(t, lead, partial)
+}
+
+/** How a caller names what an answer names by its key. */
+export interface AnswerNames {
+  /** The label of a field; `undefined` for a field the reader does not have, which makes its problem one without words. */
+  field?: (field: string) => string | undefined
+  /** The label of a collection. */
+  collection?: (name: string) => string
+}
+
+/** What `answeredMessage` reads of a failed request. */
+export interface Answer {
+  message?: string
+  status?: number
+  code?: string
+  reached?: boolean
+  step?: string
+  details?: ApiErrorDetails
+}
+
+function unworded(t: Translate, lead: string, detail: string): FailureParts {
+  const message = lead ? withDetail(t, lead, '') : t('reason.unknownCause')
+  if (seesServerDetail()) return { message, unworded: 'all', ...(detail ? { technical: [{ text: detail, server: true }] } : {}) }
+  return { message, fix: t('reason.details.editor'), unworded: 'all' }
 }
 
 /**
- * `lead`, the translated text that names what failed, followed by the message of the answer as `serverDetail`
- * shows it, or by the catalog's wording of a `details.reason` it knows as a sentence of its own; `lead` alone when the answer carries no
- * message, when the answer is a 5xx or a bare status phrase, or when no server answered the request. A 409 that names the records referring to the target reads as the number of those records. An answer with a
- * status of 401, 403, 404, 413, 415 or 429 and no known reason reads as the catalog's sentence for that status
- * in place of the English text of the server.
+ * `lead` followed by what the details of a refusal say. Where they say nothing the admin can word, or more than that,
+ * the server's `message` is shown as for any answer without words.
  */
-export function answeredMessage(t: Translate, err: { message?: string, status?: number, reached?: boolean, step?: string, details?: ApiErrorDetails }, lead: string): string {
+export const refusedParts = (t: Translate, lead: string, said: RefusalLines, message: string): DisplayText => refusedDetail(t, lead, said, serverDetail(message))
+
+/** `refusedParts` for text of the server that carries no module prefix, such as a list of places with their messages. */
+export function refusedDetail(t: Translate, lead: string, said: RefusalLines, detail: string): DisplayText {
+  if (said.lines.length === 0) return unworded(t, lead, detail)
+  const worded = withDetail(t, lead, said.lines.join(' '))
+  return said.rest ? withServerText(t, worded, detail) : worded
+}
+
+/**
+ * `said`, the admin's words for part of a failed answer, with `detail`, the text of the server they leave out: apart
+ * from the sentence for accounts that may manage the system, whom to ask for everybody else. A text that already
+ * gives one of both is returned as it is.
+ */
+export function withServerText(t: Translate, said: DisplayText, detail: string): DisplayText {
+  if (typeof said !== 'string' && said.unworded) return said
+  const lines = linesOf(said)
+  const parts: FailureParts = { message: messageOf(said), ...(lines.length ? { lines } : {}), ...placesOf(said), unworded: 'part' }
+  const fix = fixOf(said)
+  if (seesServerDetail()) return { ...parts, ...(fix === undefined ? {} : { fix }), technical: [...technicalOf(said), { text: detail, server: true }] }
+  return { ...parts, fix: fix ?? t('reason.details.editor'), ...(technicalOf(said).length ? { technical: technicalOf(said) } : {}) }
+}
+
+/** `withServerText` for the whole `message` of an answer, without its module prefix, and the `entries` of it that name what the message does not. */
+export const withUnworded = (t: Translate, said: DisplayText, message: string, entries: readonly string[] = []): DisplayText =>
+  withServerText(t, said, [serverDetail(message), ...entries].join('; '))
+
+/** `said` with `detail`, the text of the server: set apart for accounts that may manage the system, whom to ask for everybody else; `said` alone without a detail. */
+export function withServerTextForManagers(t: Translate, said: string, detail: string): DisplayText {
+  if (!detail) return said
+  if (seesServerDetail()) return { message: said, technical: [{ text: detail, server: true }], unworded: 'part' }
+  return { message: said, fix: t('reason.details.editor'), unworded: 'part' }
+}
+
+/** `lead` for an answer the catalog has no words for, whatever its status: the English `message` set apart for accounts that may manage the system, whom to ask for everybody else. */
+export function unwordedAnswer(t: Translate, message: string, lead: string): FailureParts {
+  return unworded(t, lead, serverDetail(message))
+}
+
+const TEXT_LIMIT = /\b(alt|title|description) must be plain text \(max (\d+) chars\)/
+
+const TEXT_LABELS: Readonly<Record<string, CatalogKey>> = { alt: 'mediaViewer.alt', title: 'mediaViewer.titleLabel', description: 'mediaViewer.descriptionLabel' }
+
+function refusedText(t: Translate, lead: string, message: string): FailureParts | null {
+  const [, field = '', max] = TEXT_LIMIT.exec(message) ?? []
+  const label = TEXT_LABELS[field]
+  return label ? { message: withDetail(t, lead, t('media.textRefused', { field: t(label), max })), fix: t('media.textRefused.fix') } : null
+}
+
+function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | undefined, collection: (name: string) => string): FailureParts | null {
+  const children = (details?.children?.length ?? 0) > 0
+  const mounted = details?.mounted ?? []
+  if (mounted.length === 0) return children ? { message: withDetail(t, lead, t('error.removalBlockedChild')), fix: t('reason.site.child.fix') } : null
+  const names = mounted.map((name) => t('list.outcomeName', { name: collection(name) })).join(', ')
+  const one = mounted.length === 1
+  if (!children) return { message: withDetail(t, lead, t(one ? 'error.removalBlockedMount_one' : 'error.removalBlockedMount_other', { names })), fix: t('reason.site.mount.fix') }
+  return { message: withDetail(t, lead, t(one ? 'error.removalBlockedBoth_one' : 'error.removalBlockedBoth_other', { names })), fix: t('error.removalBlockedBoth.fix') }
+}
+
+/**
+ * `lead`, the translated text that names what failed, followed by what the admin can say about the failure: the
+ * catalog's wording of a `details.reason` it knows, the number of records that refer to the target of a 409, or the
+ * catalog's sentence for a status of 401, 403, 404, 413, 415 or 429. `lead` alone when the answer carries no message,
+ * when it is a 5xx or a bare status phrase, or when no server answered the request. The English message of any other
+ * answer, or of an error of the page itself, is for accounts that may manage the system, as a technical segment apart
+ * from the sentence; anybody else is told whom to ask. A refusal whose details name fields reads as sentences built
+ * from those details, each field led by `names.field`, never as its message; only the admin's own refusal for the
+ * account keeps its message in the sentence.
+ */
+export function answeredMessage(t: Translate, err: Answer, lead: string, names: AnswerNames = {}): DisplayText {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   if (reason === 'blocked' && err.details?.code !== undefined) {
@@ -221,14 +325,20 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   if (worded) return withDetail(t, lead, worded.message)
   const status = err.status ?? 0
   if (status === 409) {
+    const blocked = blockedRemoval(t, lead, err.details, names.collection ?? humanizeFieldName)
+    if (blocked) return blocked
     const referrers = uniqueReferrers(referrersOf(err.details))
     if (referrers > 0) return withDetail(t, lead, t(referrers === 1 ? 'error.referenced_one' : 'error.referenced_other', { n: referrers }))
   }
   const sentence = statusSentence(t, status)
   if (sentence !== undefined) return withDetail(t, lead, sentence)
-  if (status >= 500 || !err.message) return withDetail(t, lead, '')
-  const detail = serverDetail(err.message)
-  return withDetail(t, lead, BARE_STATUS_PHRASE.test(detail) ? '' : detail)
+  if (status >= 500) return withDetail(t, lead, '')
+  const text = status === 400 && err.message ? refusedText(t, lead, err.message) : null
+  if (text) return text
+  const detail = serverDetail(err.message ?? '')
+  if (!detail || BARE_STATUS_PHRASE.test(detail)) return isAnsweredRefusal(err) ? { message: withDetail(t, lead, ''), unworded: 'all' } : withDetail(t, lead, '')
+  if (err.code !== undefined && Object.hasOwn(PARTIAL_ACCOUNT_KEYS, err.code)) return withDetail(t, lead, detail)
+  return refusedParts(t, lead, refusalLines(t, err.details, { label: names.field, step: err.step }), err.message ?? '')
 }
 
 /** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone, with a closing colon turned into a period, without a detail. */

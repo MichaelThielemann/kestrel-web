@@ -7,6 +7,7 @@ import { anonymousMediaList, clientIpOptions, listEntries, openAdminWarning, par
 import type { ProbeDetails } from "../utils/probe-details";
 import { secureCookies } from "../../pipelines/ratelimit-buckets";
 import logger from "#kestrel/consumer-logger";
+import { textOf } from "../../text-of";
 
 /** Whether a `site` request from outside the set `admin` list keeps `Authorization` and the session cookie: `admin` strips them, `all` keeps them. */
 export type SiteCredentials = "admin" | "all";
@@ -38,7 +39,7 @@ export function probeDetailsSetting(): ProbeDetails {
 }
 
 function choice<T extends string>(name: string, value: unknown, allowed: readonly [T, ...T[]], fallback: T = allowed[0]): T {
-  const text = String(value ?? "").trim();
+  const text = textOf(value ?? "").trim();
   if (text === "") return fallback;
   const found = allowed.find((option) => option === text);
   if (found === undefined) throw new Error(`ip allowlist: ${name} must be one of ${allowed.map((option) => JSON.stringify(option)).join(", ")}, got ${JSON.stringify(value)}`);

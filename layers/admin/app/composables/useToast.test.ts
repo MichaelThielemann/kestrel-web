@@ -119,4 +119,15 @@ describe('toast onClose', () => {
     store.clear()
     expect(closed).toEqual(['a', 'b', 'c'])
   })
+
+  it('keeps a toast that carries a folded text of the server until it is closed', () => {
+    vi.useFakeTimers()
+    const toasts = createToastStore()
+    toasts.error({ message: 'Saving failed.', technical: [{ text: 'the store refuses every call', server: true }] })
+    toasts.push('warning', { message: 'Not done.', technical: [{ text: 'refused', server: true }] }, 2000)
+    vi.advanceTimersByTime(600_000)
+
+    expect(toasts.items).toHaveLength(2)
+    vi.useRealTimers()
+  })
 })

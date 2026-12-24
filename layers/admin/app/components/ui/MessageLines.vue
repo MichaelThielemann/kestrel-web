@@ -1,34 +1,41 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { fixOf, messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
+import { useSpokenText } from '#kestrel-admin/composables/useQuietDisclosure'
+import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
 import { breakParts } from '../../utils/break-parts'
 import { placeParts } from '../../utils/place-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; linkPlaces?: boolean; localeHref?: (locale: string) => string }>(), { text: null, copyId: true, keepNames: false, linkPlaces: false, localeHref: undefined })
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; subject?: string; linkPlaces?: boolean; localeHref?: (locale: string) => string }>(), { text: null, copyId: true, keepNames: false, subject: undefined, linkPlaces: false, localeHref: undefined })
 const emit = defineEmits<{ place: [pointer: string] }>()
+
+useSpokenText(() => props.text)
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
 const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
+const lines = computed(() => (props.text ? linesOf(props.text) : []))
 const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
-const technical = computed(() => (props.text ? technicalOf(props.text) : []))
+const technical = computed(() => (props.text ? technicalOf(props.text).filter((part) => !part.server) : []))
+const server = computed(() => (props.text ? technicalOf(props.text).filter((part) => part.server) : []))
 const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 </script>
 
 <template>
-  <span class="ui-message-lines">
-    <span class="ui-message-lines__message">
+  <component :is="server.length ? 'div' : 'span'" class="ui-message-lines">
+    <span v-if="message || !lines.length" class="ui-message-lines__message">
       <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
       <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>
+    <span v-for="line in lines" :key="line" class="ui-message-lines__line">{{ line }}</span>
     <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
+    <KestrelServerMessage v-for="(part, i) in server" :key="i" :text="part.text" :label="subject" />
     <span v-if="technical.length" class="ui-message-lines__technical">
       <template v-for="(part, i) in technical" :key="i">
         <template v-if="i > 0">{{ ' ' }}</template>
         <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
       </template>
     </span>
-  </span>
+  </component>
 </template>
 
 <style lang="scss">
@@ -39,6 +46,10 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     display: inline-block;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .ui-message-lines__line {
+    display: block;
   }
 
   .ui-message-lines__technical {
@@ -56,6 +67,8 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
   }
 
   .ui-message-lines__part--id {
+    display: inline-flex;
+    align-items: center;
     overflow-wrap: normal;
     white-space: nowrap;
   }
@@ -68,7 +81,6 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     min-inline-size: var(--k-h-target-min);
     min-block-size: var(--k-h-target-min);
     margin-block: calc((var(--k-leading-sm) - var(--k-h-target-min)) / 2);
-    vertical-align: middle;
   }
 }
 </style>

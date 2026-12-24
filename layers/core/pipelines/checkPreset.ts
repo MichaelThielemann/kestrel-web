@@ -66,6 +66,7 @@ import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unhe
 import type { WorkflowDefinitions } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
+import { textOf } from "../text-of";
 
 export type { CollectionModel } from "./collections";
 
@@ -1547,7 +1548,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (enabledFeatures.has("delivery") && configuredRenderMode(options.modules) === "background" && indexesDelay !== undefined && indexesDelay !== INDEX_EXPORT_DELAYS.background) {
     sink.report({
       code: "preset/index-export-delays",
-      message: `preset: module "${DELIVERY_STATIC_MODULE}" holds back the index export for ${String(indexesDelay)} ms in dependencies.indexesDelayMs, but the preset fixes that delay at ${String(INDEX_EXPORT_DELAYS.background)} ms – leave indexesDelayMs out, or set it to ${String(INDEX_EXPORT_DELAYS.background)}`,
+      message: `preset: module "${DELIVERY_STATIC_MODULE}" holds back the index export for ${textOf(indexesDelay)} ms in dependencies.indexesDelayMs, but the preset fixes that delay at ${String(INDEX_EXPORT_DELAYS.background)} ms – leave indexesDelayMs out, or set it to ${String(INDEX_EXPORT_DELAYS.background)}`,
     });
   }
 

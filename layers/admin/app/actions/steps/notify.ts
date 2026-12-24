@@ -1,14 +1,14 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, failureText, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace } from '../../utils/api-failure'
-import { shownErrorId, withMessage, type DisplayText, withFix } from '../../utils/display-text'
+import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
+import { compactText, fixOf, messageOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
 export interface ToastErrorPick {
   key?: string
-  message?: string
+  message?: DisplayText
   params?: Record<string, unknown>
   status?: number
   runId?: string
@@ -32,8 +32,9 @@ export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text
 type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
 
 function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): void {
-  if (isAnsweredRefusal(trace) && deps.toast.warning) deps.toast.warning(text)
-  else toastFailureText(deps, text, trace)
+  if (!isAnsweredRefusal(trace) || isUnworded(text) || !deps.toast.warning) toastFailureText(deps, text, trace)
+  else if (shownErrorId(text, errorIdOf(trace))) deps.toast.warning(text, FAILURE_TOAST_MS)
+  else deps.toast.warning(text)
 }
 
 /** Whether the request was not carried out because another account is signed in, which a dialog says. */
@@ -62,12 +63,12 @@ export function itemLead(t: Translate, lead: ItemLead, id: string): string {
 
 /**
  * The last failure of `report` as `lead`, followed by the message of its answer and the error id of its request, see
- * `answeredMessage` and `failureText`; null when it has none.
+ * `answeredMessage` and `failureDisplay`; null when it has none.
  */
-export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead): DisplayText | null {
+export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead, names?: AnswerNames): DisplayText | null {
   const last = [...report.results].reverse().find((item) => !item.ok)
   if (!last) return null
-  return failureDisplay(t, answeredMessage(t, last, itemLead(t, lead, last.id)), last)
+  return failureDisplay(t, answeredMessage(t, last, itemLead(t, lead, last.id), names), last)
 }
 
 /** Whether the inline error of a failed run is an expected refusal the editor cannot retry, so it shows as a warning. */
@@ -89,7 +90,7 @@ export function toastPartialFailure<I extends WithDeps>(lead: (input: I) => Item
     const { t } = ctx.input.deps
     const outcome = t('list.deletePartial', { done: report.succeeded, total: report.succeeded + report.failed })
     const named = itemLead(t, lead(ctx.input), last.id)
-    const failure = failureDisplay(t, itemMessage(t, last, named), last)
+    const failure = failureDisplay(t, itemMessage(t, last, named, { collection: ctx.input.deps.collectionLabel }), last)
     toastOutcome(ctx.input.deps, withMessage(failure, (message) => `${outcome} ${message}`), last)
   })
 }
@@ -100,20 +101,21 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
 }
 
 /** Why `item` failed, as one sentence without its error id: a save elsewhere since the list was read, the refusal, the request to try again, or the failed request. */
-export function itemReason(t: Translate, item: EachItemResult<unknown>): string {
+export function itemReason(t: Translate, item: EachItemResult<unknown>): DisplayText {
   const partial = accountPartialText(t, item.code)
-  if (partial !== undefined) return failureText(t, partial, item, { id: false })
+  if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
   if (isStaleConflict(item)) return t('list.statusStale')
   if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
-  return failureText(t, answeredMessage(t, item, ''), item, { id: false })
+  return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })
 }
 
 /** `itemReason` with the error id of a failure that is not an expected refusal as its technical segment. */
 export function itemReasonDisplay(t: Translate, item: EachItemResult<unknown>): DisplayText {
   const reason = itemReason(t, item)
-  const id = isAnsweredRefusal(item) ? undefined : errorIdPart(t, item)
-  return id ? { message: reason, technical: [id] } : reason
+  const unworded = typeof reason === 'string' ? undefined : reason.unworded
+  const id = isAnsweredRefusal(item) && !unworded ? undefined : errorIdPart(t, item)
+  return id ? compactText({ message: messageOf(reason), fix: fixOf(reason), technical: [...technicalOf(reason), id], ...(unworded ? { unworded } : {}) }) : reason
 }
 
 /** `text` followed by `note` as a sentence of its own. */
@@ -126,7 +128,7 @@ export function withNote(text: string, note: string | undefined): string {
 export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => withMessage(text, (message) => withNote(message, note))
 
 /** Toasts `message` as `failureDisplay` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
-export function toastFailure(deps: ToastDeps, message: string, trace: FailureTrace, note?: string, fix?: string): void {
+export function toastFailure(deps: ToastDeps, message: DisplayText, trace: FailureTrace, note?: string, fix?: string): void {
   toastOutcome(deps, withDisplayNote(withFix(failureDisplay(deps.t, message, trace), fix), note), trace)
 }
 

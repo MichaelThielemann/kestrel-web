@@ -34,6 +34,8 @@ const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt:
 const LABELS = { title: 'Title', teaser: 'Teaser' }
 const blockName: BlockNamer = (location, prop) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop })
 
+const BY_HAND = 'revisions.restoreByHand.fix:{"button":"revisions.showDifferences"}'
+
 describe('loadRevisions', () => {
   it('asks for one page of the collection history in the editor locale', async () => {
     const { deps, calls } = fakeDeps([{ items: [], total: 0, head: null }])
@@ -147,6 +149,18 @@ describe('restoreRevision', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it.each<[string, number]>([
+    ['an answer of 400 the admin has no words for', 400],
+    ['an answer of 422 that names no field', 422],
+  ])('says in words that the restore was refused, after %s', async (_name, status) => {
+    const { deps } = fakeDeps([apiError(status, 'content: the stored revision cannot be read back')])
+    const { ops, errors } = fakeOps()
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
+
+    expect(result).toEqual({ ok: false, error: 'revisions.restoreFailed' })
+    expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', fix: 'reason.details.editor', unworded: 'all' })
+  })
+
   it('names a taken path in the admin language instead of calling the version empty', async () => {
     const message = '/ueber-uns (de) is taken by pages "About us"'
     const details = { fields: [{ field: 'slug', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }] }
@@ -155,8 +169,8 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
-    expect(result).toEqual({ ok: false, error: `revisions.restoreFailed. ${taken}` })
-    expect(errors[1]).toBe(`revisions.restoreFailed. ${taken}`)
+    expect(result).toEqual({ ok: false, error: `revisions.restoreFailed ${taken}` })
+    expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', lines: [taken], fix: BY_HAND })
     expect(JSON.stringify(errors)).not.toContain('is taken by')
     expect(JSON.stringify(errors)).not.toContain('skippedCannotRestore')
   })
@@ -169,22 +183,21 @@ describe('restoreRevision', () => {
     const { ops, errors } = fakeOps()
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
-    expect(errors[1]).toBe('revisions.restoreFailed. editor.pathTaken:{"path":"/team","locale":"DE"}')
+    expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', lines: ['editor.pathTaken:{"path":"/team","locale":"DE"}'], fix: BY_HAND })
     expect(JSON.stringify(errors)).not.toContain('Unreleased')
   })
 
   it('keeps the other field messages of a conflict next to the translated path, each once', async () => {
     const taken = '/ueber-uns (de) is taken by pages "About us"'
     const details = {
-      fields: [{ field: 'slug', message: taken, reason: 'taken', path: '/ueber-uns', locale: 'de' }, { field: 'title', message: 'is too long' }],
+      fields: [{ field: 'slug', message: taken, reason: 'taken', path: '/ueber-uns', locale: 'de' }, { field: 'title', message: 'required' }],
       conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us' }],
     }
     const { deps } = fakeDeps([apiError(409, `${taken}; is too long`, details)])
     const { ops, errors } = fakeOps()
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { ...LABELS, title: 'Title' }, blockName, ops, refresh: vi.fn() })
 
-    const text = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"} — Title: is too long'
-    expect(errors[1]).toBe(`revisions.restoreFailed. ${text}`)
+    expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', lines: ['field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}', 'Title: validation.required'], fix: BY_HAND })
   })
 
   it('words a path conflict from its structured values when the field error carries another field name or none', async () => {
@@ -195,19 +208,27 @@ describe('restoreRevision', () => {
       const { deps } = fakeDeps([apiError(409, message, { fields, conflicts })])
       const { ops, errors } = fakeOps()
       await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
-      expect(errors[1]).toBe(`revisions.restoreFailed. ${taken}`)
+      expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', lines: [taken], fix: BY_HAND })
       expect(JSON.stringify(errors)).not.toContain('is taken')
     }
   })
 
-  it('shows the message of a conflict that carries no details, such as a path claimed in the meantime', async () => {
-    const { deps } = fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')])
+  it('says that an address was claimed in the meantime only where the answer says so', async () => {
+    const { deps } = fakeDeps([apiError(409, 'site/default: /a was claimed by a concurrent save; save again', { reason: 'claimed-concurrently' })])
     const { ops, errors } = fakeOps()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
     expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'revisions.pathClaimed'))
-    expect(JSON.stringify(errors)).not.toContain('claimed concurrently')
+    expect(JSON.stringify(errors)).not.toContain('claimed by a concurrent')
+  })
+
+  it('claims no taken address for a conflict the answer does not explain', async () => {
+    const { deps } = fakeDeps([apiError(409, 'revisions: the history is being rebuilt')])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
+
+    expect(JSON.stringify(errors)).not.toContain('revisions.pathClaimed')
   })
 
   it('marks a conflict as a refusal to expect and a validation failure as a failure', async () => {
@@ -216,7 +237,7 @@ describe('restoreRevision', () => {
     expect(conflict.refused).toEqual([true])
 
     const claimed = fakeOps()
-    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'site: a path was claimed concurrently; save again')]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: claimed.ops, refresh: vi.fn() })
+    await runAction(restoreRevision, { deps: fakeDeps([apiError(409, 'site/default: /a was claimed by a concurrent save; save again', { reason: 'claimed-concurrently' })]).deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: claimed.ops, refresh: vi.fn() })
     expect(claimed.refused).toEqual([false])
 
     const invalid = fakeOps()
@@ -224,14 +245,14 @@ describe('restoreRevision', () => {
     expect(invalid.refused).toEqual([false])
   })
 
-  it('refuses a version that breaks the rules of the site as a refusal that names the fields', async () => {
+  it('refuses a version that breaks the rules of the site with one line per field, and asks nobody', async () => {
     const details = { problems: [{ path: '/body/0', message: 'unknown block type "teaserGrid"' }], fields: [{ field: 'title', message: 'required' }] }
     const { deps } = fakeDeps([apiError(400, 'pages.body: invalid', details)])
     const { ops, errors, refused } = fakeOps()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(ledFailure('revisions.restoreRulesRefused', 'Title: validation.required — /body/0: unknown block type "teaserGrid"'))
+    expect(errors[1]).toEqual({ message: 'revisions.restoreRulesRefused', lines: ['Title: validation.required', expect.stringMatching(/: validation\.refused$/)], fix: BY_HAND, unworded: 'part' })
     expect(refused).toEqual([true])
   })
 
@@ -244,7 +265,7 @@ describe('restoreRevision', () => {
     const { ops, errors } = fakeOps()
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName: (location, prop) => ({ block: `Gallery ${Number(location[0]) + 1}`, field: `Label of ${prop}` }), ops, refresh: vi.fn() })
 
-    const text = String(errors[1]).replaceAll('\\', '')
+    const text = JSON.stringify(errors[1]).replaceAll('\\', '')
     expect(text).toContain('"block":"Gallery 2","field":"Label of images"')
     expect(text).toContain('"block":"Gallery 1","field":"Label of image"')
     expect(text).toContain('revisions.restoreMediaType')

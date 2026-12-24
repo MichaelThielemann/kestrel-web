@@ -413,6 +413,39 @@ describe('CollectionTrash', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
+  it('adds only that the entries stay in the trash where nothing came back', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stay']])
+    expect(dialog()?.querySelector('.ui-progress-row__status')).toBeNull()
+  })
+
+  it('gives no advice to try again where a cause is named', async () => {
+    refuse.e1 = { status: 400, data: { error: 'content/default: pages: invalid', code: 'VALIDATION', retryable: false, details: { fields: [{ field: 'title', message: 'is required' }] } } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed']])
+    expect(en['trash.problems.stayServer'].startsWith(en['trash.problems.stayNamed'])).toBe(true)
+  })
+
+  it('shows a refusal without any known reason as an error and not as a warning', async () => {
+    refuse.e1 = { status: 400, data: { error: 'the house style says no', code: 'VALIDATION', retryable: false } }
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    expect(dialog()?.querySelectorAll('.ui-note-line--error')).toHaveLength(1)
+    expect(dialog()?.querySelector('.ui-note-line--warning')).toBeNull()
+  })
+
   it('names the entry that holds the path and links to it', async () => {
     refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home', holderId: 'h1' } } }
     unregisterAll.push(registerEndpoint('/api/admin/pages/h1', { method: 'GET', handler: () => ({ id: 'h1', title: 'Start', updatedAt: 1 }) }))
@@ -436,6 +469,7 @@ describe('CollectionTrash', () => {
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.problems.restored']))
     expect(dialog()?.textContent).toContain(en['trash.problems.title'])
+    expect(dialog()?.querySelector('.ui-progress-row__status')?.textContent).toContain(en['trash.problems.notRestored'])
     expect(useToast().items).toEqual([])
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1))
     const kept = wrapper.findAll<HTMLInputElement>('tbody input[type="checkbox"]')

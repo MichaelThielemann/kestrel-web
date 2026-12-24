@@ -207,7 +207,8 @@ describe('CollectionList bulk bar', () => {
       const row = dialog()?.querySelector('.collection-publish__row')
       expect(row?.textContent).toContain('One')
       expect(row?.querySelector('.collection-publish__reason')?.textContent?.trim()).toBe(en['error.status.403'])
-      expect(dialog()?.querySelector('.ui-alert--warning')).not.toBeNull()
+      expect([...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))).toEqual(['warning', 'warning'])
+      expect(dialog()?.querySelector('.ui-alert')).toBeNull()
       expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
       const footer = [...(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? [])].map((button) => button.textContent?.trim())
       expect(footer).toEqual([en['common.close']])
@@ -246,7 +247,7 @@ describe('CollectionList bulk bar', () => {
       const tones = [...(dialog()?.querySelectorAll('.collection-publish__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))
       expect(tones).toEqual(['error', 'warning'])
       expect(dialog()?.querySelector('.collection-publish__reason .ui-message-lines__part--id')).not.toBeNull()
-      expect(dialog()?.querySelector('.ui-alert--error')).not.toBeNull()
+      expect(dialog()?.querySelector('.ui-alert')).toBeNull()
       expect(dialogButton(`${en['list.bulkPublish']} (2)`)).toBeUndefined()
       expect(useToast().items.filter((toast) => toast.type === 'warning' || toast.type === 'error')).toEqual([])
 

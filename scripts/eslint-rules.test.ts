@@ -262,6 +262,11 @@ const raw = "<b>x</b>"
       expectMessage(messages, "@typescript-eslint/no-floating-promises", "");
     });
 
+    it("kestrel/type-aware-no-object-in-text bans an object turned into text", async () => {
+      const messages = await lintFixtureFile("layers/public/app/__lint_fixtures__/object-in-text.ts");
+      expectMessage(messages, "@typescript-eslint/no-base-to-string", "");
+    });
+
     it("kestrel/type-aware covers packages/create-kestrel/**", async () => {
       const messages = await lintFixtureFile("packages/create-kestrel/__lint_fixtures__/type-aware.ts");
       expectMessage(messages, "@typescript-eslint/no-floating-promises", "");

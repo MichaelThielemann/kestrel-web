@@ -9,7 +9,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
-import { hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
+import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
 import { useMediaUndo } from './useMediaUndo'
@@ -184,7 +184,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     const outcome = (r.ok ? r.result : undefined) ?? reported.report
     if (outcome?.skipped.length) await nameKept(outcome)
     busy.value = false
-    if (outcome) settle(outcome, current.mode)
+    if (outcome) settle(outcome)
   }
 
   async function nameKept(report: BulkReport) {
@@ -196,11 +196,11 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     }
   }
 
-  function settle(report: BulkReport, mode: RemovalDialogState['mode']) {
+  function settle(report: BulkReport) {
     if (report.done.length) toasts.success(countMessage(t, 'media.trash.purged', report.done.length))
-    const problems = reportProblems(t, report, nameOf, mode === 'empty' ? 'media.trash.emptyFailed' : 'media.trash.purgeFailed')
+    const problems = reportProblems(t, report, nameOf)
     if (hasProblems(problems)) {
-      if (dialog.value) dialog.value = { ...dialog.value, ...problems, progress: null, stoppable: false, finished: true }
+      if (dialog.value) dialog.value = { ...dialog.value, ...problems, through: countIsKnown(report.done.length, report.failed) ? report.done.length : undefined, progress: null, stoppable: false, finished: true }
       return
     }
     dialog.value = null

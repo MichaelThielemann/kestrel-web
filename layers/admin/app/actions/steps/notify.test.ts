@@ -158,3 +158,22 @@ describe('the reason of a list item whose request did not reach the server', () 
     expect(messageOf(itemReasonDisplay(t, offline))).toBe(itemReason(t, offline))
   })
 })
+
+describe('a refusal without words', () => {
+  const t = catalogTranslate('en')
+  const trace = { status: 400, code: 'VALIDATION', requestId: 'run-7' }
+
+  it('toasts as a failure that stays, not as a warning', () => {
+    const toast = { error: vi.fn(), warning: vi.fn() }
+    toastFailure({ t, toast }, { message: 'Save failed.', unworded: 'all' }, trace)
+    expect(toast.warning).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith(expect.objectContaining({ technical: [expect.objectContaining({ errorId: 'run-7' })] }), FAILURE_TOAST_MS)
+  })
+
+  it('keeps a partly worded one a warning, which stays while it names an error id', () => {
+    const toast = { error: vi.fn(), warning: vi.fn() }
+    toastFailure({ t, toast }, { message: 'Save failed: Title is required.', unworded: 'part' }, trace)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledWith(expect.objectContaining({ technical: [expect.objectContaining({ errorId: 'run-7' })] }), FAILURE_TOAST_MS)
+  })
+})

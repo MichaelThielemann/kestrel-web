@@ -1,8 +1,9 @@
 import { isAdminPath } from "#kestrel-core/admin-path";
+import { textOf } from "#kestrel-core/text-of";
 
 /** The `Content-Security-Policy-Report-Only` value for `runtimeConfig.kestrel.siteCspReportOnly`, or `undefined` for an empty one, which sends no header. */
 export function siteReportOnlyPolicy(value: unknown): string | undefined {
-  const policy = String(value ?? "").trim();
+  const policy = textOf(value ?? "").trim();
   if (/[^\t\x20-\x7e\x80-\xff]/.test(policy)) throw new Error("site csp: siteCspReportOnly (NUXT_KESTREL_SITE_CSP_REPORT_ONLY) may only hold characters a response header can carry: one line, no characters beyond Latin-1");
   return policy === "" ? undefined : policy;
 }

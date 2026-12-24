@@ -66,7 +66,7 @@ function retry() {
         <span class="media-upload-tile__badge" aria-hidden="true"><KestrelUiIcon :name="state.status.icon ?? 'circle-x'" :size="24" /></span>
       </span>
       <p class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></p>
-      <p class="media-upload-tile__message"><KestrelUiMessageLines :text="item.shortMessage ?? state.message ?? state.status.text" :copy-id="false" /></p>
+      <div class="media-upload-tile__message"><KestrelUiMessageLines :text="item.shortMessage ?? state.message ?? state.status.text" :copy-id="false" :subject="item.filename" /></div>
       <div class="media-upload-tile__actions">
         <KestrelErrorIdCopy v-if="errorId" :id="errorId" variant="ghost" size="sm" />
         <KestrelUiTooltip v-if="retryable">

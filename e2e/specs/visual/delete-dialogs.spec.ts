@@ -323,7 +323,7 @@ for (const setup of SETUPS) {
       await expect(dialog.locator("[data-test=remove-confirm]")).toBeVisible();
       await expect(dialog).toHaveScreenshot(`empty-confirm-${setup.name}.png`);
       await dialog.locator("[data-test=remove-confirm]").click();
-      await expect(page.getByRole("dialog", { name: "Nicht alles wurde entfernt" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Keine Datei gelöscht" })).toBeVisible();
       await expect(dialog).toHaveScreenshot(`empty-result-${setup.name}.png`, { mask: [dialog.locator(".ui-progress-row__message"), dialog.locator(".ui-progress-row__actions")] });
     });
   });

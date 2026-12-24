@@ -27,6 +27,8 @@ defineProps<{ label?: string; plain?: boolean }>()
     align-items: center;
     gap: var(--k-space-4);
     min-block-size: var(--k-h-target-min);
+    margin-inline: calc(-1 * var(--k-space-4));
+    padding-inline: var(--k-space-4);
     list-style: none;
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);

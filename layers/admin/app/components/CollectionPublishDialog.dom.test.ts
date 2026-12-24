@@ -67,6 +67,21 @@ describe('CollectionPublishDialog', () => {
     expect(button(en[key])!.classList).toContain(variant)
   })
 
+  it('shows a refusal without words as an error, in its row and on the dialog', async () => {
+    await open({ failures: [{ id: 'a', reason: { message: 'Unknown cause.', unworded: 'all' }, refused: true }, { id: 'b', reason: 'No', refused: true }] })
+    expect(document.querySelectorAll('.ui-note-line--error')).toHaveLength(1)
+    expect(document.querySelectorAll('.ui-note-line--warning')).toHaveLength(1)
+  })
+
+  it('says the outcome once on screen, in the title, and announces the count without showing it', async () => {
+    await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }], done: 1 })
+    const status = document.querySelector('.ui-dialog__content [role="status"]')
+
+    expect(document.querySelector('.ui-dialog__content .ui-alert')).toBeNull()
+    expect(status?.classList).toContain('ui-live-status')
+    expect(status?.textContent).toBe(en['list.publishFailedSummary'].replace('{done}', '1').replace('{n}', '1'))
+  })
+
   it('lists refused and retried entries as rows', async () => {
     await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }, { id: 'b', reason: 'Busy', refused: false }] })
     expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)

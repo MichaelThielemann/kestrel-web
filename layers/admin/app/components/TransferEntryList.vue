@@ -4,8 +4,10 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileLinking, plannedOut, transferEntryReason } from '#kestrel-admin/utils/transfer'
+import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileLinking, plannedOut, transferEntryReason, transferServerText } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
+import { withServerTextForManagers } from '#kestrel-admin/utils/api-failure'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, choice?: ImportOptions }>()
 
@@ -29,9 +31,10 @@ function title(item: TransferReportItem): string {
   return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
 }
 
-function reasonOf(item: TransferReportItem): string {
+function reasonOf(item: TransferReportItem): DisplayText {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
-  return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing, props.choice)
+  const reason = transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing, props.choice)
+  return withServerTextForManagers(t, reason, transferServerText(item))
 }
 
 function statusName(item: TransferReportItem, value: string): string {
@@ -83,7 +86,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
         <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
         <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
-      <span v-if="hasReason(item)" class="transfer-entries__reason">{{ reasonOf(item) }}</span>
+      <div v-if="hasReason(item)" class="transfer-entries__reason"><KestrelUiMessageLines :text="reasonOf(item)" :subject="title(item)" /></div>
       <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome.fix' : 'transfer.reason.no-outcome.fix')" as="span" />
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>

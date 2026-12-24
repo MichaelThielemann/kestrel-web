@@ -3,6 +3,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { evalObject, unwrap } from "./extract-block";
 import type { Localized } from "../../app/types/kestrel";
 import type { ImageSize } from "../../app/utils/define-image-sizes";
+import { textOf } from "../../text-of";
 
 export const IMAGE_SIZES_FILE = "app/image-sizes.ts";
 
@@ -101,7 +102,7 @@ function normalizeDeclaration(decl: Record<string, unknown>, where: string): Ima
   const height = decl.height === undefined ? undefined : normalizeDimension(decl.height, where, name, "height");
 
   const fit = decl.fit === undefined ? DEFAULT_FIT : decl.fit;
-  if (!isFit(fit)) fail(where, `image size "${name}" fit "${String(fit)}" must be "inside" or "cover"`);
+  if (!isFit(fit)) fail(where, `image size "${name}" fit "${textOf(fit)}" must be "inside" or "cover"`);
   if (fit === "cover" && height === undefined) fail(where, `image size "${name}" uses fit "cover" and must declare a height`);
 
   const quality = decl.quality === undefined ? DEFAULT_QUALITY : decl.quality;

@@ -30,7 +30,7 @@ import {
 } from './system'
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
-import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
@@ -1061,7 +1061,7 @@ describe('prune', () => {
     expect(busyLog).toEqual([true, false])
   })
 
-  it('sets the inline error with the server detail on a 400 without a toast beside it, and clears busy', async () => {
+  it('sets the inline error on a 400 without a toast beside it, and clears busy', async () => {
     const message = 'images: size "thumb" is not a registered size'
     const { deps, toast } = fakeDeps([apiError(400, message)])
     const { ops, errors, busyLog } = fakeOps()
@@ -1070,7 +1070,7 @@ describe('prune', () => {
     const result = await runAction(prune, { deps, sizes: ['thumb'], confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure(ledFailure('images.pruneFailed', 'size "thumb" is not a registered size'), 400))
+    expect(errors).toContainEqual(askFailure('images.pruneFailed'))
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
@@ -1129,8 +1129,8 @@ describe('imagesRetryFailed', () => {
     const result = await runAction(imagesRetryFailed, { deps, variants: 4, confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure(ledFailure('images.retryFailedError', 'shutting down'), 409))
-    expect(toast.error).toHaveBeenCalledWith(referencedFailure(ledFailure('images.retryFailedError', 'shutting down'), 409))
+    expect(errors).toContainEqual(askFailure('images.retryFailedError'))
+    expect(toast.error).toHaveBeenCalledWith(askFailure('images.retryFailedError'))
     expect(refreshCalls.length).toBe(0)
     expect(busyLog).toEqual([true, false])
   })

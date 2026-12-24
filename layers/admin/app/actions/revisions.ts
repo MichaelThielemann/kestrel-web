@@ -1,8 +1,9 @@
 import { boundaryCast } from '#kestrel/cast'
+import { BLOCKS_FIELD } from '../utils/block-fields'
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, withDetail } from '../utils/api-failure'
-import { withFix } from '../utils/display-text'
+import { answeredMessage, failureDisplay, withDetail, withUnworded } from '../utils/api-failure'
+import { messageOf, withFix, type DisplayText, compactText, fixOf, linesOf, partsOf } from '../utils/display-text'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
@@ -10,11 +11,15 @@ import { dataReload } from './steps/route'
 import { gapGroups } from '../utils/gap-places'
 import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
+import { unwordedEntries } from '../utils/unworded-entries'
+import { withoutNullBranch } from '../utils/schema-problems'
+import { checkedField, positionPlace } from '../utils/refusal-lines'
+import { humanizeFieldName } from '../utils/humanize'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
-import type { BusyPort, RefreshPort, WithDeps } from './types'
+import type { ApiFailure, BusyPort, RefreshPort, Translate, WithDeps } from './types'
 
 export interface RevisionScope extends WithDeps {
   collection: string
@@ -25,10 +30,14 @@ export interface RevisionScope extends WithDeps {
 export interface LoadRevisionsInput extends RevisionScope {
   limit: number
   offset: number
+  /** Called with what a failed request says to the reader. */
+  failed?: (text: DisplayText) => void
 }
 
 export interface ReadRevisionInput extends RevisionScope {
   revisionId: string
+  /** Called with what a failed request says to the reader. */
+  failed?: (text: DisplayText) => void
 }
 
 export interface RestorePort extends BusyPort {
@@ -60,6 +69,8 @@ export interface LabelRevisionInput extends RevisionScope {
   ops: BusyPort
 }
 
+const loadFailure = (t: Translate, err: ApiFailure): DisplayText => failureDisplay(t, answeredMessage(t, err, t('revisions.loadFailed')), err)
+
 export const loadRevisions = defineAction<LoadRevisionsInput, RevisionPage>({
   name: 'loadRevisions',
   steps: [
@@ -71,7 +82,10 @@ export const loadRevisions = defineAction<LoadRevisionsInput, RevisionPage>({
       onSuccess: (ctx, page) => {
         ctx.result = page
       },
-      onError: (ctx, err) => ctx.fail(err.message),
+      onError: (ctx, err) => {
+        ctx.input.failed?.(loadFailure(ctx.input.deps.t, err))
+        ctx.fail(err.message)
+      },
     }),
   ],
 })
@@ -87,10 +101,18 @@ export const readRevision = defineAction<ReadRevisionInput, RevisionDetail>({
       onSuccess: (ctx, revision) => {
         ctx.result = revision
       },
-      onError: (ctx, err) => ctx.fail(err.message),
+      onError: (ctx, err) => {
+        ctx.input.failed?.(loadFailure(ctx.input.deps.t, err))
+        ctx.fail(err.message)
+      },
     }),
   ],
 })
+
+const withoutFix = (text: DisplayText): DisplayText => {
+  const { fix: _, ...said } = partsOf(text)
+  return compactText(said)
+}
 
 export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport | null>({
   name: 'restoreRevision',
@@ -130,7 +152,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         }
         const conflict = err.code === 'CONFLICT'
         let refused: boolean
-        let message: string
+        let message: DisplayText
         let fix: string | undefined
         if (conflict && typeof err.details?.bytes === 'number') {
           refused = true
@@ -138,25 +160,38 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         } else {
           const paths = localizedPathProblems(deps, err.details)
           fix = paths.fix
+          const checked = checkedField(err.step)
+          let unsaid = false
           const wording: ProblemWording = {
-            message: (text) => humanizeSchemaMessage(t, deps.lang?.(), text),
+            message: (text) => {
+              if (schemaMessageProblem(text) === null) unsaid = true
+              return humanizeSchemaMessage(t, deps.lang?.(), text)
+            },
+            missing: t('error.refMissing'),
+            checked,
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
             blockName: ctx.input.blockName,
             block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
+            position: (segments) => positionPlace(t, { name: checked === undefined ? undefined : ctx.input.fieldLabels[checked] ?? (checked === BLOCKS_FIELD ? t('error.blocksField') : humanizeFieldName(checked)), block: checked === BLOCKS_FIELD }, segments),
             mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)
           const lines = [...paths.texts, ...others]
-          const brokenRules = (err.code === 'VALIDATION' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0
+          const brokenRules = (err.code === 'VALIDATION' || err.code === 'DANGLING_REF' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0
           refused = (conflict || brokenRules) && lines.length > 0
-          if (paths.texts.length > 0) message = [`${lead.replace(/[.:]$/, '')}. ${paths.texts.join(' ')}`, ...others].join(' — ')
-          else if (conflict) message = withDetail(t, lead, lines.length > 0 ? lines.join(' — ') : t('revisions.pathClaimed'))
-          else if (brokenRules) message = withDetail(t, t('revisions.restoreRulesRefused'), lines.join(' — '))
-          else message = [answeredMessage(t, err, lead), ...lines].join(' — ')
+          const named = paths.texts.length > 0 || (err.details?.refs?.length ?? 0) > 0 || [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some((entry) => schemaMessageProblem(entry.message) !== null)
+          if (lines.length > 0) message = { message: brokenRules && paths.texts.length === 0 ? t('revisions.restoreRulesRefused') : lead, lines }
+          else if (conflict && err.details?.reason === 'claimed-concurrently') message = withDetail(t, lead, t('revisions.pathClaimed'))
+          else message = answeredMessage(t, err, lead)
+          if (unsaid) {
+            const said = withUnworded(t, message, err.message, unwordedEntries(paths.rest, err.details?.problems ?? [], err.message))
+            message = named ? withoutFix(said) : { ...partsOf(said), unworded: 'all' }
+          }
+          if (refused) fix ??= fixOf(message) ?? t('revisions.restoreByHand.fix', { button: t('revisions.showDifferences') })
         }
         ctx.input.ops.setRefused(refused, refused && !conflict)
-        ctx.input.ops.setError?.(refused ? withFix(message, fix) : failureDisplay(t, message, err))
-        ctx.fail(message)
+        ctx.input.ops.setError?.(failureDisplay(t, refused ? withFix(message, fix) : message, err))
+        ctx.fail([messageOf(message), ...linesOf(message)].join(' '))
       },
     }),
     dataReload<RestoreRevisionInput, RestoreReport | null>(),

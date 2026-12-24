@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { useLoadRetry } from './useLoadRetry'
 
 const broken = ref(true)
@@ -111,5 +111,29 @@ describe('useLoadRetry', () => {
     await expect(retry.reload()).rejects.toThrow('gone')
 
     expect(retry.reloading.value).toBe(false)
+  })
+
+  it('says the success of a second retry in the same view again', async () => {
+    const during: string[] = []
+    const retries: ReturnType<typeof useLoadRetry>[] = []
+    const Pair = defineComponent({
+      setup() {
+        const region = ref<HTMLElement | null>(null)
+        const read = async (): Promise<void> => {
+          await nextTick()
+          during.push(region.value?.textContent ?? '')
+        }
+        retries.push(useLoadRetry(read, () => false, ref(null)), useLoadRetry(read, () => false, ref(null)))
+        return () => h('p', { ref: region }, retries[0]?.recovered.value || retries[1]?.recovered.value)
+      },
+    })
+    const wrapper = await mountSuspended(Pair)
+    unmount.push(() => wrapper.unmount())
+
+    await retries[0]?.reload()
+    await retries[1]?.reload()
+
+    expect(during).toEqual(['', ''])
+    expect(wrapper.text()).not.toBe('')
   })
 })

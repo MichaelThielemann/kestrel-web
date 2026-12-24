@@ -55,6 +55,16 @@ export function ledFailure(lead: string, detail: string): string {
   return `error.detail:${JSON.stringify({ lead, detail })}`
 }
 
+/** What an account that may not manage the system reads under the fake `t` of `fakeDeps` for an answer the admin has no wording for. */
+export function askFailure<T>(lead: T): { message: T, fix: string, unworded: 'all' } {
+  return { message: lead, fix: 'reason.details.editor', unworded: 'all' }
+}
+
+/** `askFailure` for an answer the admin words only in part. */
+export function askPartly<T>(lead: T): { message: T, fix: string, unworded: 'part' } {
+  return { message: lead, fix: 'reason.details.editor', unworded: 'part' }
+}
+
 /** A `$fetch` error of a request sent with `requestId` that got no answer at all. */
 export function unansweredFetchError(requestId: string): Error {
   return Object.assign(new Error('[POST] "/admin/api/x": <no response> Failed to fetch'), {

@@ -28,11 +28,13 @@ const { copy } = useClipboardCopy('reason.serverMessageCopied', 'reason.serverMe
   border: var(--k-line) solid var(--k-border);
   border-radius: var(--k-radius-sm);
   background: var(--k-bg-surface);
+  text-align: start;
 }
 
 #{$root} .ui-copy-box .ui-copy-box__text {
   flex: 1 1 auto;
   min-width: 0;
+  padding-block: calc((var(--k-h-control-sm) - var(--k-leading-sm)) / 2);
   hyphens: manual;
   overflow-wrap: anywhere;
   color: var(--k-text-secondary);

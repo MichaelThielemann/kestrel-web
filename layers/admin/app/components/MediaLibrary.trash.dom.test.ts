@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery, getRequestHeader, readBody } from 'h3'
+import { createError, getQuery, getRequestHeader, readBody, setResponseStatus, type H3Event } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
@@ -170,7 +170,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true)
     await vi.waitFor(() => expect(dialog()?.textContent).toContain('b.jpg'))
-    expect(dialog()?.textContent).toContain(en['media.trash.trashFailed'].replace(/\.$/, ''))
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(en['media.remove.failed'])
     expect(dialog()?.textContent).toContain(en['media.failureReason.generic'])
     expect(dialog()?.textContent).not.toContain('store refused')
     expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 1 }))
@@ -312,7 +312,40 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))).toBeDefined())
     dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.remove.deleteFailed']}${text('error.idSegment', { id: sent })}`))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`))
+  })
+
+  const timedOut = { method: 'POST', handler: (event: H3Event) => { setResponseStatus(event, 504); return '<html>Gateway Time-out</html>' } } as const
+
+  it('does not say that nothing went to the trash where a proxy timed out', async () => {
+    serve([media('f1', 'a.jpg')])
+    unregisterAll.push(registerEndpoint('/api/media/trash', timedOut))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('a.jpg'))
+    expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noneMoved'])
+  })
+
+  it('does not say that no file was deleted where a proxy timed out on a delete without the trash', async () => {
+    schema.mediaTrash = false
+    unregisterAll.push(registerEndpoint('/api/media/f1', { ...timedOut, method: 'DELETE' }))
+    serve([media('f1', 'a.jpg')])
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))).toBeDefined())
+    dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))?.click()
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('a.jpg'))
+    expect(dialog()?.textContent).toContain(en['media.remove.title.partial'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noFile'])
   })
 
   it('lists an item whose move failed and keeps it selected while the rest leaves', async () => {
@@ -330,7 +363,7 @@ describe('MediaLibrary with the trash', () => {
     expect(dialog()?.textContent).toContain('drafts')
     expect(dialog()?.textContent).toContain(en['media.remove.failed'])
     expect(sentIds.drafts).toMatch(/^[0-9a-f]{12}$/)
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['media.trash.trashFailed']}${text('error.idSegment', { id: sentIds.drafts ?? '' })}`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sentIds.drafts ?? '' })}`)
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.get('[data-test="folder-drafts"]').attributes('aria-pressed')).toBe('true')
   })
@@ -607,7 +640,7 @@ describe('MediaLibrary copy retry offer', () => {
 
     await vi.waitFor(() => expect(toastText()).toContain(en['media.trash.copyRetryAgain']))
     expect(toastText()).toContain('a.jpg')
-    expect(toastText()).not.toContain(en['media.trash.trashFailed'])
+    expect(toastText()).not.toContain(en['reason.unknownCause'])
   })
 
   it('offers both the undo and the retry inside the picker, and drops the retry with the undo', async () => {

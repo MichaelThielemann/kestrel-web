@@ -247,7 +247,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelUiLiveStatus :message="selectionStatus" />
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelUiAlert v-if="folderFailure && !uploadOpen" :variant="folderFailure.tone ?? 'error'" data-test="media-folder-failure">
-      <span class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></span>
+      <div class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></div>
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">

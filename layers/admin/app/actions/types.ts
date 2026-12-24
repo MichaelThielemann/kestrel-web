@@ -218,6 +218,8 @@ export interface EachItemResult<T> {
   retryable?: boolean
   message?: string
   runId?: string
+  /** The pipeline step that refused the item, which names the field a problem path of `details` is about. */
+  step?: string
   details?: ApiErrorDetails
   /** The `x-request-id` the request was sent with. */
   requestId?: string

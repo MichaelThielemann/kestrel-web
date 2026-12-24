@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { trashComesBack, trashName, trashStatus } from './collection-trash'
+import { trashComesBack, trashName, trashProblems, trashStatus } from './collection-trash'
+import type { TrashRestoreOutcome } from '../actions/collectionTrash'
 
 const workflow = { field: 'status', live: 'published', draft: 'draft' }
 const row = (id: string, kind: 'document' | 'translation', fields: Record<string, unknown>) => ({ id, kind, fields })
@@ -45,5 +46,29 @@ describe('trashName', () => {
   it('falls back to what else names the entry where that field was empty', () => {
     expect(trashName({ fields: { state: 'draft', slug: 'why', question: '' } }, 'Untitled', fields)).toBe('why')
     expect(trashName({ fields: {} }, 'Untitled', fields)).toBe('Untitled')
+  })
+})
+
+describe('trashProblems for a refused row', () => {
+  const t = (key: string) => key
+  const outcome = (over: Partial<TrashRestoreOutcome>): TrashRestoreOutcome => ({ id: 'e1', kind: 'document', restored: false, locales: [], kept: [], lines: ['Title: required.'], refusal: 'other', ...over })
+  const problem = (over: Partial<TrashRestoreOutcome>) => trashProblems(t, [outcome(over)], () => 'Home', () => '/x')[0]
+
+  it('leaves the general sentence out where the lines name the cause, and keeps whom to ask about the rest and the server text', () => {
+    const technical = [{ text: 'raw', server: true }]
+
+    expect(problem({ named: true, message: { message: 'trash.refusal.other', fix: 'reason.details.editor', technical, unworded: 'part' } })?.text)
+      .toEqual({ message: '', technical, fix: 'reason.details.editor', unworded: 'part' })
+  })
+
+  it('keeps both where no line names a cause', () => {
+    const message = { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' as const }
+
+    expect(problem({ message })?.text).toEqual(message)
+  })
+
+  it('asks nobody where the reason of the refusal is a sentence of its own', () => {
+    expect(problem({ refusal: 'references', message: { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' } })?.text)
+      .toEqual({ message: 'trash.refusal.references', unworded: 'part' })
   })
 })

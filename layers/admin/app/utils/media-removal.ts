@@ -4,8 +4,8 @@ import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
-import { shownErrorId, type DisplayText, withFix } from './display-text'
+import { answeredMessage, errorIdOf, failureDisplay, itemMessage, withDetail } from './api-failure'
+import { messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
@@ -46,6 +46,8 @@ export interface RemovalDialogState {
   deletableFolders: number | null
   /** How many of everything selected a final delete deleted; null when the run reports no count. */
   outcome: { done: number; total: number } | null
+  /** How many entries a run that reports no `outcome` got through. */
+  through?: number
   /** Blocks sent so far; shown only when there is more than one. */
   progress: { done: number; total: number } | null
   /** A stop can still take effect: the run has another request to send after the one under way. */
@@ -133,7 +135,8 @@ export const PURGE_KEYS: Readonly<Record<string, { message: CatalogKey; fix: Cat
 /** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
-  const text = failureDisplay(t, answeredMessage(t, shown, lead), shown, options)
+  const said = shown === failure ? answeredMessage(t, failure, lead) : withDetail(t, lead, shown.message)
+  const text = failureDisplay(t, withCause(t, said, failure.reached), shown, options)
   const purge = PURGE_KEYS[failure.code]
   return purge === undefined ? text : withFix(text, t((seesServerDetail() ? purge.adminFix : undefined) ?? purge.fix))
 }
@@ -144,20 +147,27 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
-/** The failed and skipped items of a bulk report, named for the dialog; `leadKey` says what failed for every failed item. */
-export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, leadKey: string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled' | 'sharedRequestId'> {
+function withCause(t: Translate, said: DisplayText, reached: boolean | undefined): DisplayText {
+  return messageOf(said) === '' && reached !== false ? withMessage(said, () => t('reason.unknownCause')) : said
+}
+
+/** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */
+export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled' | 'sharedRequestId'> {
   const ids = report.failed.map((f) => errorIdOf(f)).filter((id): id is string => id !== undefined)
   const shared = ids.length > 1 && ids.every((id) => id === ids[0]) ? ids[0] : undefined
   return {
     ...(shared === undefined ? {} : { sharedRequestId: shared }),
     failures: report.failed.map((f) => ({
-      id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, t(leadKey), shared === undefined ? {} : { id: false }),
+      id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, '', shared === undefined ? {} : { id: false }),
       ...(f.requestId && shared === undefined ? { requestId: f.requestId } : {}),
     })),
     skipped: skippedProblems(t, report, nameOf, refsOf),
     cancelled: report.cancelled,
   }
 }
+
+/** Whether a run can say how far it got: not where nothing went through and a request had no answer, since the server may still be doing its work. */
+export const countIsKnown = (done: number, failed: readonly { reached?: boolean }[]): boolean => done > 0 || failed.every((entry) => entry.reached !== false)
 
 /** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure worded by `failureText`. */
 export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: (id: string) => string): Pick<RemovalDialogState, 'failures' | 'skipped'> {
@@ -170,8 +180,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
       continue
     }
-    const reason = itemMessage(t, item, t('media.remove.deleteFailed'))
-    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, reason, item), ...(item.requestId ? { requestId: item.requestId } : {}) })
+    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, withCause(t, itemMessage(t, item, ''), item.reached), item), ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
 }
@@ -252,7 +261,8 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     const original = group[0]
     if (!original) return []
     const first = worded(t, original)
-    const message = failureDisplay(t, itemMessage(t, first, t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })), first)
+    const lead = t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })
+    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), first)
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }

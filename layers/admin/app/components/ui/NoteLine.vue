@@ -6,7 +6,7 @@ import UiIcon from './Icon.vue'
 withDefaults(defineProps<{
   tone: NoticeTone
   icon?: IconName
-  as?: 'p' | 'span'
+  as?: 'p' | 'span' | 'div'
   size?: 'sm' | 'md'
   toned?: boolean
 }>(), { icon: undefined, as: 'p', size: 'md', toned: false })
@@ -15,7 +15,7 @@ withDefaults(defineProps<{
 <template>
   <component :is="as" class="ui-note-line" :class="[`ui-note-line--${tone}`, { 'ui-note-line--sm': size === 'sm', 'ui-note-line--toned': toned }]" :data-tone="tone">
     <UiIcon :name="icon ?? noticeIcon[tone]" :size="size === 'sm' ? 14 : 16" class="ui-note-line__icon" />
-    <span class="ui-note-line__text"><slot /></span>
+    <component :is="as === 'div' ? 'div' : 'span'" class="ui-note-line__text"><slot /></component>
   </component>
 </template>
 

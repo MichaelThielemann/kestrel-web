@@ -1,5 +1,5 @@
 import type { ApiErrorDetails, EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotRequest, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
-import { withFix } from '../utils/display-text'
+import { messageOf, withFix, withMessage } from '../utils/display-text'
 import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
@@ -428,7 +428,7 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
       onError: (ctx, err) => {
         const message = userErrorMessage(ctx.input.deps.t, ctx.input.active ? 'deactivate' : 'activate', err, ctx.input.deps.lang?.())
         toastFailure(ctx.input.deps, message, err)
-        ctx.fail(message)
+        ctx.fail(messageOf(message))
       },
     }),
     dataReload<UserToggleInput, undefined>(),
@@ -447,9 +447,9 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
-    if (operation === 'update' && isNameTaken(err)) showUsernameError(ctx.input, message)
+    if (operation === 'update' && isNameTaken(err)) showUsernameError(ctx.input, messageOf(message))
     else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
-    ctx.fail(message)
+    ctx.fail(messageOf(message))
   }
 }
 
@@ -509,7 +509,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
     const err = toApiError(e)
     const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
     ops.setError?.(failureDisplay(deps.t, message, err))
-    ctx.fail(message)
+    ctx.fail(messageOf(message))
   }
 })
 
@@ -613,7 +613,7 @@ export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
       onError: (ctx, err) => {
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.pruneFailed'))
         ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
-        ctx.fail(message)
+        ctx.fail(messageOf(message))
       },
     }),
     dataReload<ImagesPruneInput, ImagesPruneResult>(),
@@ -640,7 +640,7 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.retryFailedError'))
         ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
-        ctx.fail(message)
+        ctx.fail(messageOf(message))
       },
     }),
     dataReload<ImagesRetryFailedInput, ImagesRetryFailedResult>(),
@@ -662,7 +662,7 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
         const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
         ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
-        ctx.fail(message)
+        ctx.fail(messageOf(message))
       },
     }),
   ],
@@ -691,12 +691,12 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
         const refused = err.details?.keys?.length ?? 0
         const untried = err.details?.untried
         const lead = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
-        const message = refused === 0 ? lead : `${lead} ${leftText(ctx.input.deps.t, refused, untried)}`
+        const message = refused === 0 ? lead : withMessage(lead, (said) => `${said} ${leftText(ctx.input.deps.t, refused, untried)}`)
         const reasonFix = reasonText(ctx.input.deps.t, { step: err.step ?? 'media', details: err.details })?.fix
         const fix = refused === 0 ? undefined : reasonFix ?? ctx.input.deps.t('media.reconcile.keys.fix')
         ctx.input.ops.setError?.(withFix(failureDisplay(ctx.input.deps.t, message, err), fix))
         toastFailure(ctx.input.deps, message, err, undefined, fix)
-        ctx.fail(message)
+        ctx.fail(messageOf(message))
       },
     }),
   ],

@@ -17,6 +17,23 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must be equal to one of the allowed values$/, () => ({ key: 'validation.allowedValue' })],
   [/^required$/, () => REQUIRED],
   [/^must be null$/, () => ({ key: 'validation.unexpected' })],
+  [/^must be unique\b/, () => ({ key: 'validation.unique' })],
+  [/^is required$/, () => REQUIRED],
+  [/^expected (?:string|number|integer|boolean|array|object|null)(?: or (?:string|number|integer|boolean|array|object|null))*, got (?:null|undefined)$/, () => REQUIRED],
+  [/^expected (?:string|number|integer|boolean|array|object|null)(?: or (?:string|number|integer|boolean|array|object|null))*, got (?:string|number|boolean|array|object)$/, () => ({ key: 'validation.invalidFormat' })],
+  [/^expected (?:one of )?(?:"|-?\d|true$|false$|null$|\{|\[)/, () => ({ key: 'validation.allowedValue' })],
+  [/^does not match /, () => ({ key: 'validation.invalidFormat' })],
+  [/^shorter than minLength (\d+)$/, (m) => ({ key: 'validation.minLength', params: { min: Number(m[1]) } })],
+  [/^longer than maxLength (\d+)$/, (m) => ({ key: 'validation.maxLength', params: { max: Number(m[1]) } })],
+  [/^below minimum (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],
+  [/^above maximum (-?[\d.]+)$/, (m) => ({ key: 'validation.max', params: { max: Number(m[1]) } })],
+  [/^not above exclusiveMinimum (-?[\d.]+)$/, (m) => ({ key: 'validation.greaterThan', params: { min: Number(m[1]) } })],
+  [/^not below exclusiveMaximum (-?[\d.]+)$/, (m) => ({ key: 'validation.lessThan', params: { max: Number(m[1]) } })],
+  [/^fewer than minItems (\d+)$/, (m) => ({ key: 'validation.minEntries', params: { count: Number(m[1]) } })],
+  [/^more than maxItems (\d+)$/, (m) => ({ key: 'validation.maxEntries', params: { count: Number(m[1]) } })],
+  [/^more than maxProperties (\d+)$/, (m) => ({ key: 'validation.maxProperties', params: { max: Number(m[1]) } })],
+  [/^matches \d+ of \d+ oneOf schemas, expected exactly 1$/, () => ({ key: 'validation.invalidFormat' })],
+  [/^(?:is not allowed by additionalProperties: false|is a body member and must not be sent in the query)$/, () => ({ key: 'validation.unexpected' })],
 ]
 
 /** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */
@@ -28,9 +45,10 @@ export function schemaMessageProblem(message: string): ValidationProblem | null 
   return null
 }
 
+/** `message` of the server's schema check in the admin language; one general sentence for a message no rule knows. */
 export function humanizeSchemaMessage(t: Translate, lang: string | undefined, message: string): string {
   const problem = schemaMessageProblem(message)
-  return problem ? validationText(t, lang, problem) : message
+  return problem ? validationText(t, lang, problem) : t('validation.refused')
 }
 
 export function humanizeSchemaProblem(t: Translate, lang: string | undefined, segments: string[], message: string): { segments: string[]; message: string } {

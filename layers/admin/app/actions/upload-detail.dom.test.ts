@@ -12,12 +12,12 @@ describe('the server text of an upload refused for a reason the admin does not k
   it('is told to who may manage the system', () => {
     holdSystemManager(true)
 
-    expect(uploadMessage(t, refused, new File(['x'], 'a.png'))).toBe('media.upload.failedDetail:{"detail":"raise maxFoo in /etc/kestrel"}')
+    expect(uploadMessage(t, refused, new File(['x'], 'a.png'))).toEqual({ message: 'reason.unknownCause', technical: [{ text: 'raise maxFoo in /etc/kestrel', server: true }], unworded: 'all' })
   })
 
   it('is kept from anybody else', () => {
     holdSystemManager(false)
 
-    expect(uploadMessage(t, refused, new File(['x'], 'a.png'))).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] })
+    expect(uploadMessage(t, refused, new File(['x'], 'a.png'))).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [], unworded: 'all' })
   })
 })

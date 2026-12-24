@@ -237,6 +237,12 @@ export default withNuxt(
     },
   },
   {
+    name: 'kestrel/type-aware-no-object-in-text',
+    files: ['layers/**/*.{ts,vue}', 'packages/renderer-nuxt/**/*.ts'],
+    ignores: ['**/*.d.ts', '**/*.test.ts', '**/__fixtures__/**'],
+    rules: { '@typescript-eslint/no-base-to-string': 'error' },
+  },
+  {
     name: 'kestrel/type-aware-project-server',
     files: [
       'layers/*/server/**/*.ts',

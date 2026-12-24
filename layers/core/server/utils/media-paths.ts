@@ -3,6 +3,7 @@ import { MEDIA_PUBLIC_PATH, MOUNT_PATH } from "../../mount-path";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { moduleConfigForStep } from "./modules";
 import type { ConfigEntry, ModulesByUse } from "./modules";
+import { textOf } from "../../text-of";
 
 export interface MediaModuleConfig {
   publicPath?: unknown;
@@ -50,7 +51,7 @@ export function mediaPathProblems(input: MediaPathsInput): string[] {
     if (config === undefined) continue;
     if (config.publicPath !== undefined && config.publicPath !== MEDIA_PUBLIC_PATH) {
       problems.push(
-        `media: ${name} publicPath "${String(config.publicPath)}" is not "${MEDIA_PUBLIC_PATH}", the path this server answers media on – remove the key or set it to "${MEDIA_PUBLIC_PATH}"`,
+        `media: ${name} publicPath "${textOf(config.publicPath)}" is not "${MEDIA_PUBLIC_PATH}", the path this server answers media on – remove the key or set it to "${MEDIA_PUBLIC_PATH}"`,
       );
     }
   }

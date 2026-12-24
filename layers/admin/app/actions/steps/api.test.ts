@@ -94,6 +94,15 @@ describe('api.each', () => {
     expect(result.result.firstFailure?.id).toBe('b')
   })
 
+  it('keeps the step each item was refused in, which says what its problem paths are about', async () => {
+    const refused = Object.assign(new Error('refused'), { status: 400, name: 'ApiError', data: { error: 'refused', code: 'VALIDATION', retryable: false, step: 'validate.check:pages.links' } })
+    const { deps } = fakeDeps([refused])
+
+    const result = await runAction(eachAction('continue', []), { deps, ids: ['a'] })
+
+    expect(result.ok && result.result?.firstFailure?.step).toBe('validate.check:pages.links')
+  })
+
   it('breaks at the first failure when stopping', async () => {
     const { deps, calls } = fakeDeps([apiError(409, 'nope'), null])
     const itemErrors: string[] = []

@@ -1,6 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
 import Alert from './Alert.vue'
+import MessageLines from './MessageLines.vue'
 
 describe('KestrelUiAlert', () => {
   it.each([
@@ -47,5 +49,44 @@ describe('KestrelUiAlert', () => {
     const wrapper = await mountSuspended(Alert, { slots: { default: 'Text' } })
 
     expect(wrapper.find('.ui-alert__actions').exists()).toBe(false)
+  })
+})
+
+describe('KestrelUiAlert with a disclosure in it', () => {
+  const slots = { default: '<details><summary>More</summary>Server text</details><a href="#">away</a>' }
+
+  it('does not announce itself again while the disclosure is in use', async () => {
+    const wrapper = await mountSuspended(Alert, { props: { variant: 'error' }, slots, attachTo: document.body })
+    expect(wrapper.attributes('aria-live')).toBeUndefined()
+    await wrapper.get('summary').trigger('focusin')
+    expect(wrapper.attributes('aria-live')).toBe('off')
+    await wrapper.get('summary').trigger('focusout', { relatedTarget: wrapper.get('a').element })
+    expect(wrapper.attributes('aria-live')).toBe('off')
+    await wrapper.get('summary').trigger('focusout', { relatedTarget: null })
+    expect(wrapper.attributes('aria-live')).toBeUndefined()
+    await wrapper.get('summary').trigger('click')
+    expect(wrapper.attributes('aria-live')).toBe('off')
+    wrapper.unmount()
+  })
+
+  it('announces a new message even while the disclosure is still in use', async () => {
+    const Held = defineComponent({
+      props: { text: { type: String, required: true } },
+      setup: (props) => () => h(Alert, { variant: 'error' }, { default: () => h(MessageLines, { text: { message: props.text, technical: [{ text: 'Server text', server: true }] } }) }),
+    })
+    const wrapper = await mountSuspended(Held, { props: { text: 'First.' }, attachTo: document.body })
+    await wrapper.get('summary').trigger('focusin')
+    expect(wrapper.attributes('aria-live')).toBe('off')
+    await wrapper.setProps({ text: 'First.' })
+    expect(wrapper.attributes('aria-live')).toBe('off')
+    await wrapper.setProps({ text: 'Second.' })
+    expect(wrapper.attributes('aria-live')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('stays as it is for a focus outside a disclosure', async () => {
+    const wrapper = await mountSuspended(Alert, { props: { variant: 'error' }, slots })
+    await wrapper.get('a').trigger('focusin')
+    expect(wrapper.attributes('aria-live')).toBeUndefined()
   })
 })
