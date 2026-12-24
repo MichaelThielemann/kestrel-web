@@ -914,6 +914,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.deliveryEnabled = enabledFeatures.has("delivery");
   context.revisionsRecorded = enabledFeatures.has("revisions");
   context.trashEnabled = enabledFeatures.has("trash");
+  context.workflowEnabled = enabledFeatures.has("workflow");
   context.workingCopies = workingCopiesOf(options.modules);
   context.migrateOnRestore = options.migrateOnRestore !== false && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
@@ -1096,7 +1097,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const inboxEntry = options.modules.find((entry) => entry.use === INBOX_MODULE);
     const configured: unknown = inboxEntry === undefined ? undefined : effectiveModuleConfig(inboxEntry);
     const allowed = typeof configured === "object" && configured !== null && "types" in configured && Array.isArray(configured.types) ? configured.types : [];
-    const missingTypes = inboxEntry === undefined ? [] : inboxTypes(options.modules).filter((type) => !allowed.includes(type));
+    const missingTypes = inboxEntry === undefined ? [] : inboxTypes(options.modules, options.features).filter((type) => !allowed.includes(type));
     if (missingTypes.length > 0) {
       sink.report({
         code: "preset/inbox-needs-types",

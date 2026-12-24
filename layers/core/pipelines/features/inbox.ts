@@ -43,13 +43,18 @@ export function inboxSources(modules: readonly { use: string }[] | undefined): I
 
 const MISSED_PARAMS = "collection,id,locale,transition,plannedAt,blocked.code,blocked.details.locale,blocked.details.total,blocked.details.latenessSeconds";
 
-/** The message types the `inbox-default` entry has to allow so every source composed for `modules` boots. */
-export function inboxTypes(modules: readonly { use: string }[] | undefined): string[] {
+/**
+ * The message types the `inbox-default` entry has to allow so every source composed for `modules` boots. With
+ * `features`, the type of a planned step that was not run is left out while the `workflow` feature is off.
+ */
+export function inboxTypes(modules: readonly { use: string }[] | undefined, features?: readonly string[]): string[] {
   const types = inboxSources(modules).map((source) => source.type);
-  return modules?.some((entry) => entry.use === WORKFLOW_MODULE) === true ? [...types, WORKFLOW_MISSED_EVENT] : types;
+  const planned = modules?.some((entry) => entry.use === WORKFLOW_MODULE) === true && features?.includes("workflow") !== false;
+  return planned ? [...types, WORKFLOW_MISSED_EVENT] : types;
 }
 
 function workflowCollectionsOf(context: PresetContext): string[] {
+  if (context.workflowEnabled !== true) return [];
   const resolved = resolveWorkflowDefinitions(context.modules ?? [], context.collections ?? DEFAULT_COLLECTIONS);
   return resolved !== undefined && "definitions" in resolved ? Object.keys(resolved.definitions) : [];
 }

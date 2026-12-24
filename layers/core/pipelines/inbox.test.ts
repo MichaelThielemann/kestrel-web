@@ -109,6 +109,15 @@ describe("the inbox feature", () => {
     expect(steps(none)).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
   });
 
+  it("needs nothing of a workflow whose module is listed while its feature is off", () => {
+    const features: Feature[] = [...CORE, "inbox"];
+    const modules = modulesFor([...CORE, "workflow", "inbox"]).map((entry) => (entry.use === INBOX ? { use: INBOX, config: { types: ["account.passwordSet", "account.updated"] } } : entry));
+    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    expect(JSON.stringify([preset.pipelines, preset.triggers])).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
+    expect(inboxTypes(modules, features)).toEqual(["account.passwordSet", "account.updated"]);
+    expect(inboxTypes(modules, [...features, "workflow"])).toEqual(["account.passwordSet", "account.updated", "workflow.missed"]);
+  });
+
   it("leaves a failed transfer out of the audit log unless audit.recordTransferFailures is on", () => {
     const off = compose([...CORE, "transfer", "inbox"]);
     expect(off.triggers).toContainEqual({ event: "transfer.finished", pipeline: "auditFinishedTransfers" });
