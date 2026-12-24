@@ -33,7 +33,7 @@ const { t } = useT()
     gap: var(--k-space-8);
     inline-size: fit-content;
     max-inline-size: 100%;
-    min-height: 28px;
+    min-block-size: var(--ui-control-h, 28px);
     padding: 0;
     border: 0;
     border-radius: var(--k-radius-sm);

@@ -1286,7 +1286,7 @@ Kit inventory:
   that fills itself sets it one step stronger than its own ground (the `row-hover`, `selected-row` and
   `selected-accent` mixins do).
   A `sm` button with text, a slim text or number field and a slim select take their height from `--ui-control-h` and
-  are 26 px without it; an icon button keeps the height of its `size`.
+  are 26 px without it, a switch 28 px; an icon button keeps the height of its `size`.
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
