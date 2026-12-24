@@ -154,8 +154,8 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     .ui-reference-list__chip {
       display: flex;
       min-block-size: var(--k-h-control);
-      padding-block: var(--k-space-4);
-      margin-inline: calc(-1 * var(--k-space-6));
+      padding: var(--k-space-4);
+      margin-inline: calc(-1 * var(--k-space-4));
       max-width: none;
       border: 0;
       border-radius: var(--k-radius-md);

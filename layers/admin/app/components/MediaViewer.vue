@@ -383,7 +383,8 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding-inline-end: var(--k-space-4);
+  padding-inline: var(--k-space-4);
+  margin-inline-start: calc(-1 * var(--k-space-4));
 
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
 }

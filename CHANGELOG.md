@@ -2680,6 +2680,8 @@
 - Admin: System, "Broken references", the media viewer, the media field, the media picker and the editor's load of a
   working copy name the cause of a failed request where the server gives one, not only what failed.
 - Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.
+- Admin: the focus ring of a use in the media viewer and in the file details of a phone is shown whole, without a
+  sideways scroll. The rows of the list reach 4 px past their text instead of 6 px; the texts stand where they stood.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and
