@@ -30,7 +30,7 @@ export interface DeliveryLampSource {
   savedAt?: number | null
 }
 
-const UNWORDED_ICONS: Record<LiveTone, IconName> = { blue: 'eye-off', neutral: 'clock', amber: 'rotate-cw', green: 'circle-check', red: 'circle-x' }
+const UNWORDED_ICONS: Partial<Record<LiveTone, IconName>> = { blue: 'eye-off', neutral: 'clock' }
 const TONE_ICONS: Partial<Record<LiveTone, IconName>> = { green: noticeIcon.success, red: noticeIcon.error }
 
 /**

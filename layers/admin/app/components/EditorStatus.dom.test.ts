@@ -197,6 +197,20 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     })
   })
 
+  it.each([
+    ['the delivery the save owes', { deliveryWait: 'pending' as const }],
+    ['its re-render', { delivery: [entry({ stale: true, staleSince: 2 })] }],
+  ])('marks a page waiting for %s the same with and without its word', async (_case, waiting) => {
+    const marks: string[] = []
+    for (const hideLiveWord of [false, true]) {
+      const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', hideLiveWord, ...waiting } })
+      const badge = wrapper.get('.editor-status-live')
+      marks.push(badge.find('svg[data-icon]').exists() ? badge.get('svg[data-icon]').attributes('data-icon') ?? '' : 'dot')
+      wrapper.unmount()
+    }
+    expect(marks[0]).toBe(marks[1])
+  })
+
   it('says the re-render failed without quoting the stored error', async () => {
     expect(await liveLamp(entry({ staleFailed: true, staleError: 'render timed out' }))).toEqual({
       tone: 'red',
