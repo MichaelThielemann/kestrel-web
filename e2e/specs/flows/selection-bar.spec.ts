@@ -154,12 +154,12 @@ test("the mark of a selected row is a straight stripe over its full height", asy
 test("a selected version shows its pills on one line, the current one with an edge, and one bar on a phone as on a wide screen", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "pillen", title: "Pillen", status: "published", body: [] }));
   try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await headerAction(page, "Versionen");
+    const version = page.getByRole("dialog", { name: "Versionen" }).getByRole("option").first();
     for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const where = `at ${String(width)}`;
       await page.setViewportSize({ width, height });
-      await page.goto(`/admin/pages/${id}?locale=de`);
-      await headerAction(page, "Versionen");
-      const version = page.getByRole("dialog", { name: "Versionen" }).getByRole("option").first();
       await version.click();
       await expect(version, where).toHaveClass(/history-tree__row--selected/);
       const pills = version.locator(".ui-badge");
