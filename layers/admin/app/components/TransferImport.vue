@@ -15,7 +15,7 @@ const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable } = transfer
+const { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -147,7 +147,7 @@ async function downloadReport() {
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiAlert v-if="unreachable" variant="error">
         <KestrelUiMessageLines :text="unreachable" />
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="transfer-import__retry" @click="transfer.readNow">{{ t('common.retry') }}</KestrelUiButton>
+        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="transfer-import__retry" :loading="reading" @click="transfer.readNow">{{ t('common.retry') }}</KestrelUiButton>
       </KestrelUiAlert>
       <div class="transfer-import__actions">
         <KestrelUiButton variant="secondary" :disabled="busy" @click="cancelling = true">{{ t(cancelKey('open')) }}</KestrelUiButton>

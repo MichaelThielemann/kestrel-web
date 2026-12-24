@@ -608,7 +608,8 @@
 - An update of a layer project goes back on its own without further setup: the layer's `ops` hook names the tables
   of its modules that hold only instance state in `instanceStateTables`, and `export const instanceStateTables` in
   `kestrel.config.ts` or `shared/model.ts` adds tables of the project's own. It goes back only when the new release
-  saved no stored content, and the first update that adds these tables is held in any case when its verification fails.
+  saved no stored content, and the first update to a release that adds and fills a table at its first start is held
+  when its verification fails, also when the table is named.
 - The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
   in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
   administrator.

@@ -1593,8 +1593,8 @@ answers:
   not the `features` include `migrations` (`docs/migrations.md`);
 - `instanceStateTables`, the tables that hold only instance state: those of every module the layer ships and those
   the project names (`docs/consuming-kestrel-web.md`). The automatic rollback discards them without a question; it
-  goes back only when the new release saved no stored content, and the first update that adds them is held in any
-  case when its verification fails.
+  goes back only when the new release saved no stored content, and the first update to a release that adds and fills
+  a table at its first start is held when its verification fails, also when the table is named.
 
 It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
 read.

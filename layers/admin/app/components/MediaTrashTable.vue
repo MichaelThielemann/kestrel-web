@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DELETE_STARTED_FIXES } from '../utils/media-removal'
 import type { MediaTrashItem } from '#kestrel-admin/types/api'
 import { folderOrigin } from '../utils/library'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -56,7 +57,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
-          <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t('media.trash.deleteStarted.fix')" />
+          <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(DELETE_STARTED_FIXES[inUse.has(item.id) ? 'fixInUse' : 'fix'])" />
           <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>

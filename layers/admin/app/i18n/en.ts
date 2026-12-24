@@ -1441,6 +1441,7 @@ export const en = {
   'media.remove.cancelledTrash': 'Stopped. The remaining files were not moved to the trash.',
   'media.trash.deleteStarted': 'Deleting was started but not finished. The file may be gone, so it cannot be restored.',
   'media.trash.deleteStarted.fix': 'Upload it again if you need it.',
+  'media.trash.deleteStarted.fixInUse': 'Upload it again if you need it, and select it again where it is used.',
   'media.trash.reason.deleteStarted': 'Deleting has begun, the file may be gone',
   'media.trash.deleteUnfinished': 'The file was not deleted completely.',
   'media.trash.deleteIncomplete': 'The file is not deleted, or only in part.',

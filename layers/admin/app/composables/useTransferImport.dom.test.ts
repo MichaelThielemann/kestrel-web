@@ -20,6 +20,7 @@ const schema: AdminSchema = {
     stageTransfer: { method: 'POST', path: '/admin/transfer/uploads/:id/stage' },
     readTransferJob: { method: 'GET', path: '/admin/transfer/jobs/:id' },
     readTransferReport: { method: 'GET', path: '/admin/transfer/jobs/:id/report' },
+    cancelTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/cancel' },
   },
 }
 
@@ -259,5 +260,135 @@ describe('useTransferImport that cannot read the state of a running import', () 
     expect(api.unreachable.value).toBeNull()
     await pass(1500)
     wrapper.unmount()
+  })
+})
+
+describe('useTransferImport polling of a followed import', () => {
+  let reads = 0
+  let answer: 'running' | 'down' | 'gone' = 'running'
+  let hidden = false
+  let gate: Promise<null> | null = null
+
+  beforeEach(() => {
+    reads = 0
+    answer = 'running'
+    hidden = false
+    gate = null
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+    for (const id of ['job-1', 'job-2']) {
+      unregister.push(registerEndpoint(`/api/admin/transfer/jobs/${id}`, {
+        method: 'GET',
+        handler: async (event) => {
+          reads += 1
+          if (gate) await gate
+          if (answer === 'running') return job({ id, phase: 'importing' })
+          setResponseStatus(event, answer === 'gone' ? 404 : 501)
+          return answer === 'gone' ? { code: 'NOT_FOUND', message: 'gone' } : {}
+        },
+      }))
+    }
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/cancel', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 501)
+        return {}
+      },
+    }))
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = job({ phase: 'importing' })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  const leaves: (() => void)[] = []
+  async function mounted() {
+    const view = await mountImport()
+    let left = false
+    const leave = () => {
+      if (!left) view.wrapper.unmount()
+      left = true
+    }
+    leaves.push(leave)
+    return { api: view.api, leave }
+  }
+
+  afterEach(() => {
+    leaves.splice(0).forEach((leave) => leave())
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const next = async (ms: number) => {
+    const before = reads
+    await vi.advanceTimersByTimeAsync(ms - 200)
+    expect(reads).toBe(before)
+    await vi.advanceTimersByTimeAsync(200)
+    await vi.waitFor(() => expect(reads).toBeGreaterThan(before))
+    await vi.advanceTimersByTimeAsync(20)
+  }
+  const visibility = (value: boolean) => {
+    hidden = value
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  it('forgets the failures of an import that is gone before it follows a new upload', async () => {
+    answer = 'down'
+    const { api } = await mounted()
+    await next(1500)
+    await next(3000)
+    await vi.waitFor(() => expect(api.unreachable.value).not.toBeNull())
+    answer = 'gone'
+    await next(6000)
+    await vi.waitFor(() => expect(useTransferTracker().id.value).toBeNull())
+
+    answer = 'running'
+    const done = api.upload()
+    await vi.waitFor(() => expect(creates).toHaveLength(1))
+    creates[0]?.release(job({ id: 'job-2' }))
+    await done
+    useTransferTracker().job.value = job({ id: 'job-2', phase: 'importing' })
+
+    expect(api.unreachable.value).toBeNull()
+    await next(1500)
+  })
+
+  it('asks nothing while the page is hidden, reads on return and stops listening with the view', async () => {
+    const { leave } = await mounted()
+
+    visibility(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reads).toBe(0)
+    visibility(false)
+    await vi.waitFor(() => expect(reads).toBe(1))
+    await next(1500)
+
+    leave()
+    visibility(false)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(reads).toBe(2)
+  })
+
+  it('says that a read runs and sends no second one', async () => {
+    const answered = held<null>()
+    gate = answered.answer
+    const { api } = await mounted()
+
+    const first = api.readNow()
+    await vi.waitFor(() => expect(reads).toBe(1))
+    expect(api.reading.value).toBe(true)
+    await api.readNow()
+    expect(reads).toBe(1)
+
+    answered.release(null)
+    await first
+    expect(api.reading.value).toBe(false)
+  })
+
+  it('goes on polling after a cancel the server did not take', async () => {
+    const { api } = await mounted()
+
+    await api.cancel()
+
+    expect(api.error.value).not.toBeNull()
+    await next(1500)
   })
 })

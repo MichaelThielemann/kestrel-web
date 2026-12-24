@@ -8,7 +8,7 @@ const { t } = useT()
 
 <template>
   <span v-if="inUse" class="media-trash-expiry--kept">{{ t('media.trash.keptInUse') }}</span>
-  <span v-else-if="item.expiresAt <= now">{{ t('media.trash.expiresNext') }}</span>
+  <span v-else-if="item.deleteStarted || item.expiresAt <= now">{{ t('media.trash.expiresNext') }}</span>
   <template v-else-if="inline">
     <time :datetime="new Date(item.expiresAt).toISOString()">{{ label }}</time>
     <span class="media-trash-expiry--date"> ({{ date }})</span>

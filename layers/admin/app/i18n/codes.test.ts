@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { PURGE_REASON_CODES } from '../actions/mediaTrash'
-import { PURGE_KEYS, SKIP_REASON_KEYS } from '../utils/media-removal'
+import { DELETE_STARTED_FIXES, PURGE_KEYS, SKIP_REASON_KEYS } from '../utils/media-removal'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -33,7 +33,7 @@ const limitKeys = (code: string) => (TRANSFER_LIMIT_NAMES.has(code)
   ? [`transfer.limit.${code}`, `transfer.limit.${code}.fix`, `transfer.limit.${code}.adminFix`, ...(code === 'maxEntryBytes' ? [`transfer.limit.${code}.area`, `transfer.limit.${code}.line`] : [])]
   : [])
 const purgeKeys = (reason: string): string[] => Object.values(PURGE_KEYS[PURGE_REASON_CODES[reason] ?? ''] ?? {})
-const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], reason === 'delete_started' ? 'media.trash.deleteStarted.fix' : undefined].filter((key) => key !== undefined)
+const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], ...(reason === 'delete_started' ? Object.values(DELETE_STARTED_FIXES) : [])].filter((key) => key !== undefined)
 
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {

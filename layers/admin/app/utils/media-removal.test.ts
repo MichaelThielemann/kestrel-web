@@ -389,6 +389,12 @@ describe('what a restore skipped', () => {
     expect(message).toEqual({ type: 'warning', message: { message: 'media.trash.notRestored:{"names":"a.png (media.trash.reason.deleteStarted)"}', technical: [], fix: 'media.trash.deleteStarted.fix' } })
   })
 
+  it('adds, for a file that is in use, to select the new upload again', () => {
+    const [message] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a', 'b') }), nameOf, (id) => id === 'b')
+
+    expect(plainText(message!.message)).toContain('media.trash.deleteStarted.fixInUse')
+  })
+
   it('says a shared reason once, names three files and counts the rest', () => {
     const [message, ...others] = restoreMessages(t, report({ skipped: skipped('delete_started', 'a', 'b', 'c', 'd', 'e') }), nameOf)
 

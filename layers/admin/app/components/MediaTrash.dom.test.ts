@@ -495,8 +495,22 @@ describe('MediaTrash with an item whose delete has begun', () => {
 
     expect(wrapper.text()).toContain(en['media.trash.deleteStarted'])
     expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fix'])
+    expect(wrapper.text()).toContain(en['media.trash.expiresNext'])
+    expect(wrapper.findAll('tbody time').map((time) => time.attributes('datetime'))).not.toContain(new Date(items[0]!.expiresAt).toISOString())
     expect(wrapper.find(`[aria-label="${text('media.trash.restoreItem', { name: 'a.png' })}"]`).exists()).toBe(false)
     expect(wrapper.find(`[aria-label="${text('media.trash.purgeItem', { name: 'a.png' })}"]`).exists()).toBe(true)
+  })
+})
+
+describe('MediaTrash with a file in use whose delete has begun', () => {
+  it('says to select the new upload again where the file is used', async () => {
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
+    items = [{ ...trashedItem('f1', 'a.png'), deleteStarted: true }]
+    const wrapper = await mountTrash()
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fixInUse']))
+    expect(wrapper.text()).toContain(en['media.trash.keptInUse'])
   })
 })
 

@@ -45,6 +45,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const error = ref<DisplayText | null>(null)
   const stale = ref(false)
   const unreachable = ref<DisplayText | null>(null)
+  const reading = ref(false)
   let failures = 0
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
@@ -101,11 +102,13 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   function poll() {
     stopPolling()
-    if (disposed) return
+    if (disposed || document.hidden) return
     timer = setTimeout(() => { void tick() }, Math.min(POLL_MS * 2 ** failures, POLL_MAX_MS))
   }
 
   async function tick() {
+    if (reading.value) return
+    reading.value = true
     try {
       await read(true)
       answered()
@@ -113,6 +116,8 @@ export function useTransferImport(areaOf: (area: string) => string) {
       if (apiErrorCode(e) === 'NOT_FOUND') return track(null)
       failures += 1
       if (failures > 1) unreachable.value ??= apiErrorDisplay(t, e, t('transfer.error.load'))
+    } finally {
+      reading.value = false
     }
     if (job.value !== null && isTransferRunning(job.value.phase)) poll()
     else await loadProblems()
@@ -213,7 +218,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
   const cancel = () => run(async () => {
     if (id.value === null) return
     stopPolling()
-    apply(await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value })))
+    try {
+      apply(await deps.api<TransferJob>(deps.capabilities.route('cancelTransferJob', { id: id.value })))
+    } catch (e) {
+      if (job.value !== null && isTransferRunning(job.value.phase)) poll()
+      throw e
+    }
     await loadProblems()
   }, t('transfer.error.cancel'))
 
@@ -265,7 +275,6 @@ export function useTransferImport(areaOf: (area: string) => string) {
     abort = null
     uploading.value = false
     track(null)
-    answered()
     file.value = null
     sent.value = 0
     error.value = null
@@ -283,7 +292,15 @@ export function useTransferImport(areaOf: (area: string) => string) {
     if (running) poll()
   })
 
+  function onVisibility() {
+    if (document.hidden) stopPolling()
+    else if (job.value !== null && isTransferRunning(job.value.phase)) void readNow()
+  }
+
+  watch(id, answered)
+
   onMounted(async () => {
+    document.addEventListener('visibilitychange', onVisibility, { passive: true })
     if (id.value !== null && job.value === null) {
       try {
         await read()
@@ -299,9 +316,10 @@ export function useTransferImport(areaOf: (area: string) => string) {
   onUnmounted(() => {
     stopReporting()
     disposed = true
+    document.removeEventListener('visibilitychange', onVisibility)
     stopPolling()
     abort?.abort()
   })
 
-  return { job, file, sent, uploading, busy, error, stale, unreachable, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, readNow, reset, reportFile }
+  return { job, file, sent, uploading, busy, error, stale, unreachable, reading, items, problems, reportTotal, step, refusal, upload, check, confirm, cancel, retry, readNow, reset, reportFile }
 }
