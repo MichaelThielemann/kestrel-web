@@ -152,7 +152,7 @@ test("shows the width as far from the size buttons as their focus ring needs, an
           beside: Math.round(button.left - (oneRow ? group.right : group.left)),
           before: Math.round(box(".block-preview-bar__dot").left - button.right),
           above: Math.round(group.top - outer.top),
-          below: Math.round(outer.bottom - 1 - Math.max(button.bottom, box(".block-preview-bar__tools").bottom)),
+          below: Math.round(outer.bottom - Math.max(button.bottom, box(".block-preview-bar__tools").bottom)),
         };
       });
     }
