@@ -3675,6 +3675,8 @@
 - Admin: the plus and the three dots of a row in the block tree stand on the centre line of the row, not half a pixel
   above it.
 - Admin: a sorted choice and a gallery without an entry leave no gap above their field.
+- Admin: the note of a translation beside the title of an entry is cut with its full text in a tooltip, and hidden
+  where only a few letters would fit. The arrow back to the list stays in place when the word beside it goes.
 
 ### Upgrading
 

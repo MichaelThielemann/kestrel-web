@@ -28,7 +28,7 @@ defineExpose({ element: titleEl })
         >{{ heading }}</h1>
         <template #content>{{ heading }}</template>
       </KestrelUiTooltip>
-      <p v-if="note" class="record-title__note">{{ note }}</p>
+      <p v-if="note" class="record-title__note"><KestrelUiClipped class="record-title__note-text" :text="note" /></p>
     </div>
   </div>
 </template>
@@ -52,7 +52,6 @@ defineExpose({ element: titleEl })
     &__back {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: var(--k-space-4);
       flex: 0 0 auto;
       min-width: var(--k-h-target-min);
@@ -99,12 +98,13 @@ defineExpose({ element: titleEl })
       margin: 0;
       flex: 0 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       color: var(--k-text-secondary);
+    }
+
+    &__note-text {
+      display: block;
     }
 
     &--fit {
@@ -120,12 +120,15 @@ defineExpose({ element: titleEl })
       }
 
       .record-title__note {
+        container-type: inline-size;
         flex: 1 1 0;
+      }
 
-        &::before {
-          content: '';
-          display: inline-block;
-          inline-size: var(--k-space-6);
+      .record-title__note-text {
+        padding-inline-start: var(--k-space-6);
+
+        @container (max-width: 12ch) {
+          @include mixins.sr-only;
         }
       }
     }
