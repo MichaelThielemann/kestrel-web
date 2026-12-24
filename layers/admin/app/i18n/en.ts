@@ -31,6 +31,7 @@ export const en = {
   'account.write.unchecked': 'The server did not say who is signed in. Nothing was saved.',
   'account.write.uncheckedPartial': 'The server did not say who is signed in.',
   'account.write.uncheckedFix': 'Check the connection, then try again.',
+  'common.notSet': 'not set',
   'common.new': 'New {label}',
   'common.save': 'Save',
   'common.publish': 'Publish',

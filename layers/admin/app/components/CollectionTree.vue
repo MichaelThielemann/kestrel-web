@@ -203,7 +203,7 @@ defineExpose({
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <span v-else>{{ t('tree.noPath') }}</span>
                 <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" aria-hidden="true" /><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="t('tree.statusUnknown')" /></span>
                   <template #content>{{ t('tree.statusUnknown') }}</template>
                 </KestrelUiTooltip>
                 <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
@@ -217,7 +217,7 @@ defineExpose({
           </td>
           <td class="collection-tree__status">
             <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" aria-hidden="true" /><span class="collection-tree__vh">{{ t('tree.statusUnknown') }}</span></span>
+              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="t('tree.statusUnknown')" /></span>
               <template #content>{{ t('tree.statusUnknown') }}</template>
             </KestrelUiTooltip>
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>

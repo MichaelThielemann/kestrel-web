@@ -73,6 +73,20 @@ describe('KestrelUiProgressRow', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
+  it.each([['warning', 'warning'], ['danger', 'error']] as const)('draws a %s reason as a note line, its icon carrying the tone', async (tone, noteTone) => {
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'It could not be restored', tone } })
+
+    const message = wrapper.get('.ui-progress-row__message')
+    expect(message.classes()).toContain(`ui-note-line--${noteTone}`)
+    expect(message.find('.ui-note-line__icon').exists()).toBe(true)
+  })
+
+  it('writes a reason without a tone as plain words', async () => {
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'a.png', message: 'Waiting for its turn' } })
+
+    expect(wrapper.get('.ui-progress-row__message').find('.ui-note-line__icon').exists()).toBe(false)
+  })
+
   it('renders the leading, status and actions slots', async () => {
     const wrapper = await mountSuspended(ProgressRow, {
       props: { title: 'a.png', status: { text: 'ignored' } },

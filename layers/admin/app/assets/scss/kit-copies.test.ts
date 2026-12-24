@@ -80,9 +80,10 @@ function attribute(element: Node, name: string): string {
   }).join(' ')
 }
 
+const expression = (node: Node): string => (typeof node.content === 'object' ? String(Reflect.get(node.content, 'content') ?? '') : '')
+
 function words(element: Node): string {
-  return (element.children ?? []).filter((child) => child.type === INTERPOLATION)
-    .map((child) => (typeof child.content === 'object' ? String(Reflect.get(child.content, 'content') ?? '') : '')).join(' ')
+  return (element.children ?? []).filter((child) => child.type === INTERPOLATION).map(expression).join(' ')
 }
 
 function dismissesByHand(source: string): boolean {
@@ -119,9 +120,37 @@ function emptyLineByHand(source: string): boolean {
 
 const TONE_ICON = /noticeIcon|^'?(triangle-alert|circle-check|circle-x|info)\b|'(triangle-alert|circle-check|circle-x|info)'/
 
-function noteLineByHand(source: string): boolean {
-  return elements(source).some((element) => isRaw(element) && ['p', 'div', 'span'].includes(element.tag ?? '') && (element.children ?? []).some((child) => isWords(child) || child.tag === 'KestrelUiMessageLines')
-    && (element.children ?? []).some((child) => /^(Kestrel)?UiIcon$/.test(child.tag ?? '') && TONE_ICON.test(attribute(child, 'name'))))
+function named(element: Node): string {
+  const [first] = classNames(element)
+  return first ? `.${first}` : (element.tag ?? '')
+}
+
+function noteLinesByHand(source: string): string[] {
+  return elements(source).filter((element) => isRaw(element) && ['p', 'div', 'span'].includes(element.tag ?? '') && (element.children ?? []).some((child) => isWords(child) || child.tag === 'KestrelUiMessageLines')
+    && (element.children ?? []).some((child) => /^(Kestrel)?UiIcon$/.test(child.tag ?? '') && TONE_ICON.test(attribute(child, 'name')))).map(named)
+}
+
+const DASH_STRING = /(['"`])—\1/
+
+function showsDash(element: Node): boolean {
+  const children = element.children ?? []
+  const spoken = children.filter((child) => child.type === TEXT || child.type === INTERPOLATION)
+  return (spoken.length === 1 && spoken[0]?.type === TEXT && String(spoken[0].content).trim() === '—')
+    || children.some((child) => child.type === INTERPOLATION && DASH_STRING.test(expression(child)))
+    || (element.props ?? []).some((prop) => (prop.type === ATTRIBUTE && prop.value?.content === '—') || (prop.type === DIRECTIVE && DASH_STRING.test(prop.exp?.content ?? '')))
+}
+
+function scriptDashes(source: string): string[] {
+  const { script, scriptSetup } = parse(source).descriptor
+  let declared = 'script'
+  return [script?.content ?? '', scriptSetup?.content ?? ''].join('\n').split('\n').flatMap((line) => {
+    declared = /^(?:export\s+)?(?:async\s+)?(?:function|const|let)\s+(\w+)/.exec(line)?.[1] ?? declared
+    return DASH_STRING.test(line.replace(/\/\/.*$/, '')) ? [declared] : []
+  })
+}
+
+function dashesByHand(source: string): string[] {
+  return [...elements(source).filter(showsDash).map(named), ...scriptDashes(source)]
 }
 
 function selectionCountByHand(source: string): boolean {
@@ -226,31 +255,33 @@ const DOT_EXCEPTIONS: Exception[] = []
 const PLACE_EXCEPTIONS: Exception[] = []
 
 const DASH_EXCEPTIONS: Exception[] = [
-  { file: 'components/field/Choice.vue', name: '—', reason: 'the label of the choice that picks nothing, an option of a control' },
-  { file: 'components/field/DateZone.vue', name: '—', reason: 'the value of a read-only control, as the inputs of the kit show it' },
-  { file: 'components/SystemEvents.vue', name: '—', reason: 'the figure of a stat tile, set in the size of the tile' },
-  { file: 'components/SystemImages.vue', name: '—', reason: 'a time inside a sentence' },
-  { file: 'components/SystemReplication.vue', name: '—', reason: 'the figures of stat tiles and a time inside a sentence' },
-  { file: 'components/EditorStatus.vue', name: '—', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
-  { file: 'components/MediaViewer.vue', name: '—', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
+  { file: 'components/field/Choice.vue', name: 'singleOptions', reason: 'the label of the choice that picks nothing, an option of a control' },
+  { file: 'components/field/DateZone.vue', name: 'shown', reason: 'the value of a read-only control, as the inputs of the kit show it' },
+  { file: 'components/SystemEvents.vue', name: 'relative', reason: 'the figure of a stat tile, set in the size of the tile' },
+  { file: 'components/SystemImages.vue', name: 'relative', reason: 'a time inside a sentence' },
+  { file: 'components/SystemReplication.vue', name: 'relative', reason: 'the figure of a stat tile and a time inside a sentence' },
+  { file: 'components/SystemReplication.vue', name: 'absoluteWithZone', reason: 'a time inside a sentence' },
+  { file: 'components/SystemReplication.vue', name: 'KestrelUiStat', reason: 'the figure of a stat tile, set in the size of the tile' },
+  { file: 'components/MediaViewer.vue', name: 'uploaded', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
+  { file: 'components/MediaViewer.vue', name: 'dimensions', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
 ]
 
 const NOTE_EXCEPTIONS: Exception[] = [
-  { file: 'components/CollectionListTable.vue', name: 'line', reason: 'the planned step under a status, muted, with a clock until it is missed' },
-  { file: 'components/DashDeliveryAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashDeliveryStaleAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashImagesFailedAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashReplicationAlert.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'pages/admin/index.vue', name: 'line', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/InsightsBootWarnings.vue', name: 'line', reason: 'the heading of a disclosure, not a line of its body' },
-  { file: 'components/InsightsGraphNode.vue', name: 'line', reason: 'a count on a node of the graph, its words for screen readers only' },
-  { file: 'components/TransferNotice.vue', name: 'line', reason: 'the transfer banner across the page, with its link and dismiss button' },
-  { file: 'components/field/RepeaterRowToggle.vue', name: 'line', reason: 'the mark inside the toggle of a row, part of the button' },
+  { file: 'components/CollectionListTable.vue', name: '.list-table__scheduled', reason: 'the planned step under a status, muted, with a clock until it is missed' },
+  { file: 'components/DashDeliveryAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashDeliveryStaleAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashImagesFailedAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/DashReplicationAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'pages/admin/index.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
+  { file: 'components/InsightsBootWarnings.vue', name: '.insights-warnings__summary-label', reason: 'the heading of a disclosure, not a line of its body' },
+  { file: 'components/InsightsGraphNode.vue', name: '.insights-graph-node__missing', reason: 'a count on a node of the graph, its words for screen readers only' },
+  { file: 'components/TransferNotice.vue', name: '.transfer-notice', reason: 'the transfer banner across the page, with its link and dismiss button' },
+  { file: 'components/field/RepeaterRowToggle.vue', name: '.ui-repeater__marker', reason: 'the mark inside the toggle of a row, part of the button' },
 ]
 
-const withNoteLine: Found[] = outsideKit.filter((source) => noteLineByHand(source.source)).map((source) => ({ file: source.name, name: 'line' }))
+const withNoteLine: Found[] = outsideKit.flatMap((source) => noteLinesByHand(source.source).map((name) => ({ file: source.name, name })))
 
-const withDash: Found[] = outsideKit.filter((source) => source.source.includes('—')).map((source) => ({ file: source.name, name: '—' }))
+const withDash: Found[] = outsideKit.flatMap((source) => dashesByHand(source.source).map((name) => ({ file: source.name, name })))
 
 function subjectOf(selector: string): string {
   const subject = selector.replace(/:(deep|where)\(([^)]*)\)$/, '$2').split(/\s*[\s>+~]\s*/).at(-1) ?? ''
@@ -368,13 +399,21 @@ describe('copies of kit parts in the admin', () => {
     expect(emptyLineByHand('<template><td class="a__none">none</td></template>')).toBe(true)
     expect(emptyLineByHand('<template><div class="a__empty"><KestrelUiEmptyState /></div></template>')).toBe(false)
     expect(emptyLineByHand('<template><KestrelUiEmptyText class="a__empty">{{ a }}</KestrelUiEmptyText></template>')).toBe(false)
-    expect(noteLineByHand('<template><p><KestrelUiIcon name="triangle-alert" />{{ a }}</p></template>')).toBe(true)
-    expect(noteLineByHand('<template><p><KestrelUiIcon :name="noticeIcon[tone]" /><KestrelUiMessageLines :text="a" /></p></template>')).toBe(true)
-    expect(noteLineByHand('<template><p><KestrelUiIcon :name="missed ? \'triangle-alert\' : \'clock\'" />{{ a }}</p></template>')).toBe(true)
-    expect(noteLineByHand('<template><p><KestrelUiIcon name="folder" />{{ a }}</p></template>')).toBe(false)
-    expect(noteLineByHand('<template><p><KestrelUiIcon name="info" /></p></template>')).toBe(false)
+    expect(noteLinesByHand('<template><p class="a__note b"><KestrelUiIcon name="triangle-alert" />{{ a }}</p></template>')).toEqual(['.a__note'])
+    expect(noteLinesByHand('<template><p><KestrelUiIcon :name="noticeIcon[tone]" /><KestrelUiMessageLines :text="a" /></p></template>')).toEqual(['p'])
+    expect(noteLinesByHand('<template><p><KestrelUiIcon :name="missed ? \'triangle-alert\' : \'clock\'" />{{ a }}</p></template>')).toEqual(['p'])
+    expect(noteLinesByHand('<template><p><KestrelUiIcon name="folder" />{{ a }}</p></template>')).toEqual([])
+    expect(noteLinesByHand('<template><p><KestrelUiIcon name="info" /></p></template>')).toEqual([])
     expect(selectionCountByHand('<template><span>{{ countMessage(t, \'selection.count\', n) }}</span></template>')).toBe(true)
     expect(selectionCountByHand('<template><KestrelUiSelectionCount>{{ countMessage(t, \'selection.count\', n) }}</KestrelUiSelectionCount></template>')).toBe(false)
+  })
+
+  it('takes only a text or string that is exactly the dash for a missing value', () => {
+    expect(dashesByHand('<template><td class="a__size">—</td></template>')).toEqual(['.a__size'])
+    expect(dashesByHand('<template><td><A v-if="x" /><template v-else>—</template></td></template>')).toEqual(['template'])
+    expect(dashesByHand('<template><dd>{{ a ?? \'—\' }}</dd><A value="—" /></template>')).toEqual(['dd', 'A'])
+    expect(dashesByHand('<script setup lang="ts">\nfunction at(n: number | null) {\n  return n ?? \'—\'\n}\n</script>')).toEqual(['at'])
+    expect(dashesByHand('<script setup lang="ts">\nconst label = `${a} — ${b}`\n</script><template><p :aria-label="`${a} — ${b}`">{{ a }} — {{ b }}</p><span>one — two</span></template>')).toEqual([])
   })
 
   it('scans the whole app', () => {

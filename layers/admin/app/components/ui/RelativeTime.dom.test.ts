@@ -9,7 +9,7 @@ describe('KestrelUiRelativeTime', () => {
   it('shows a dash for a missing time and no tab stop', async () => {
     const wrapper = await mountSuspended(RelativeTime, { props: { at: null } })
 
-    expect(wrapper.text()).toBe('—')
+    expect(wrapper.text()).toBe('—not set')
     expect(wrapper.find('time').exists()).toBe(false)
   })
 

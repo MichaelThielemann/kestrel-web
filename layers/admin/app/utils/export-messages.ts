@@ -66,7 +66,7 @@ function failureOf(t: Translate, outcome: ExportOutcome): { error: string | null
 function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outcome: ExportOutcome | null, format: ExportFormat, skipped?: (at: string) => string): ExportLine {
   if (outcome === null) return { id, name, tone: 'none', icon: 'info', text: t('delivery.indexExportNone'), error: null, hint: null }
   const at = format.time(outcome.at)
-  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'triangle-alert', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(FAILED_HINT_KEYS[id]) }
+  if (outcome.error !== null) return { id, name, tone: 'failed', icon: 'circle-x', text: t('delivery.indexExportFailed', { at }), ...failureOf(t, outcome), hint: t(FAILED_HINT_KEYS[id]) }
   if (outcome.skipped && skipped !== undefined) return { id, name, tone: 'skipped', icon: 'clock', text: skipped(at), error: null, hint: null }
   const key = outcome.entries === 1 ? 'delivery.indexExportWrittenOne' : 'delivery.indexExportWritten'
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }

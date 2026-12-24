@@ -38,7 +38,7 @@ function upToDateText(t: Translate, status: StaleStatus): string {
 export function staleLines(t: Translate, status: StaleStatus): StaleLine[] {
   const lines: StaleLine[] = []
   if (status.stale > 0) lines.push({ tone: 'waiting', icon: 'clock', text: staleCountText(t, 'waiting', status.stale) })
-  if (status.failed > 0) lines.push({ tone: 'failed', icon: 'triangle-alert', text: staleCountText(t, 'failed', status.failed) })
+  if (status.failed > 0) lines.push({ tone: 'failed', icon: 'circle-x', text: staleCountText(t, 'failed', status.failed) })
   if (status.unknown > 0) lines.push({ tone: 'unknown', icon: 'info', text: staleCountText(t, 'unknown', status.unknown) })
   if (lines.length === 0) lines.push({ tone: 'current', icon: 'check', text: upToDateText(t, status) })
   return lines

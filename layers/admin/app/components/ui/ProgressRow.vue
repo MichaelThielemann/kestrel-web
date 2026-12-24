@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { DisplayText } from '../../utils/display-text'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone } from '../../utils/progress-row'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   meta?: string
   status?: ProgressRowStatus
@@ -11,6 +12,8 @@ withDefaults(defineProps<{
   tone?: ProgressRowTone
   truncate?: boolean
 }>(), { tone: 'default', truncate: false })
+
+const reasonTone = computed(() => (props.tone === 'warning' ? 'warning' : props.tone === 'danger' ? 'error' : null))
 </script>
 
 <template>
@@ -30,7 +33,8 @@ withDefaults(defineProps<{
           :value-text="progress.valueText"
           :tone="progress.tone"
         />
-        <p v-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></p>
+        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></KestrelUiNoteLine>
+        <p v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" /></p>
         <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span
@@ -134,14 +138,6 @@ withDefaults(defineProps<{
 
   .ui-progress-row--muted .ui-progress-row__title {
     color: var(--k-text-secondary);
-  }
-
-  .ui-progress-row--warning .ui-progress-row__message {
-    color: var(--k-warning-text);
-  }
-
-  .ui-progress-row--danger .ui-progress-row__message {
-    color: var(--k-danger-text);
   }
 
   .ui-progress-row__status {

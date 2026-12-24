@@ -119,6 +119,9 @@ describe('SystemDeliveryStale', () => {
     const wrapper = await mountSuspended(SystemDeliveryStale, { attachTo: document.body })
 
     await vi.waitFor(() => expect(wrapper.get('.delivery-stale__line[data-tone="failed"] .fix-line').text()).toContain(en['reason.storage.storage-full.adminFix']))
+    const failure = wrapper.get('.delivery-stale__line[data-tone="failed"]')
+    expect(failure.classes()).toContain('ui-alert--error')
+    expect(failure.attributes('role')).toBe('alert')
     wrapper.unmount()
   })
 

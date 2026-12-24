@@ -6,7 +6,7 @@ import { parse } from 'vue/compiler-sfc'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url))
-const FOLDERS = ['layers', 'playground', 'e2e/fixtures', '.storybook']
+const FOLDERS = ['layers', 'playground', 'e2e/fixtures', '.storybook', 'packages/create-kestrel/template']
 const SKIPPED = /(^|\/)(node_modules|\.nuxt|\.output|dist)\//
 
 const files = FOLDERS.flatMap((folder) => readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
@@ -55,6 +55,6 @@ describe('the styles of the layers', () => {
 
   it('scans every layer', () => {
     expect(files.length).toBeGreaterThan(200)
-    for (const folder of ['layers/admin/', 'layers/public/', 'playground/']) expect(files.some((name) => name.startsWith(folder)), folder).toBe(true)
+    for (const folder of ['layers/admin/', 'layers/public/', 'playground/', 'packages/create-kestrel/template/']) expect(files.some((name) => name.startsWith(folder)), folder).toBe(true)
   })
 })

@@ -89,7 +89,6 @@ const { t } = useT()
     }
 
     &__empty {
-      text-align: center;
       padding: var(--k-space-8);
     }
   }

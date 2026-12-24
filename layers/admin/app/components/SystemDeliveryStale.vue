@@ -77,9 +77,9 @@ async function onRetry() {
     <template v-if="available">
       <p class="delivery-stale__live" role="status" aria-live="polite">{{ announcement }}</p>
       <div class="delivery-stale">
-        <KestrelUiNoteLine v-if="loadError" tone="error" class="delivery-stale__line" data-tone="failed" role="alert">
+        <KestrelUiAlert v-if="loadError" variant="error" class="delivery-stale__line" data-tone="failed">
           <KestrelUiMessageLines :text="loadError" />
-        </KestrelUiNoteLine>
+        </KestrelUiAlert>
         <template v-for="line in lines" :key="line.tone">
           <KestrelUiNoteLine :tone="lineTone[line.tone]" :icon="line.icon" class="delivery-stale__line" :data-tone="line.tone">{{ line.text }}</KestrelUiNoteLine>
           <div v-if="line.tone === 'failed' && canRetry" class="delivery-stale__actions">

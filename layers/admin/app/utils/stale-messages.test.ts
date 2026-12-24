@@ -72,7 +72,7 @@ describe('staleLines', () => {
   it('lists the waiting, failed and untracked counts, each with its icon', () => {
     expect(staleLines(tEn, status({ stale: 1, failed: 2, unknown: 1 }))).toEqual([
       { tone: 'waiting', icon: 'clock', text: staleCountText(tEn, 'waiting', 1) },
-      { tone: 'failed', icon: 'triangle-alert', text: staleCountText(tEn, 'failed', 2) },
+      { tone: 'failed', icon: 'circle-x', text: staleCountText(tEn, 'failed', 2) },
       { tone: 'unknown', icon: 'info', text: staleCountText(tEn, 'unknown', 1) },
     ])
   })

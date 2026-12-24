@@ -37,7 +37,7 @@ describe('InsightsFailures', () => {
     const wrapper = await mountSuspended(InsightsFailures, { props: { failures } })
 
     const cells = wrapper.findAll('tbody tr')[1]!.findAll('td')
-    expect(cells[5]!.text()).toBe('—')
+    expect(cells[5]!.text()).toBe('—not set')
     expect(cells[6]!.text()).toBe('—')
   })
 

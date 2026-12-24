@@ -33,6 +33,7 @@ export const de: Record<CatalogKey, string> = {
   'account.write.unchecked': 'Der Server hat nicht gesagt, wer angemeldet ist. Nichts wurde gespeichert.',
   'account.write.uncheckedPartial': 'Der Server hat nicht gesagt, wer angemeldet ist.',
   'account.write.uncheckedFix': 'Verbindung prüfen, dann erneut versuchen.',
+  'common.notSet': 'keine Angabe',
   'common.new': '{label} anlegen',
   'common.save': 'Speichern',
   'common.publish': 'Veröffentlichen',

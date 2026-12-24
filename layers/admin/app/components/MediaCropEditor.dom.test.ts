@@ -448,6 +448,7 @@ describe('MediaCropEditor', () => {
     fail(Object.assign(new Error('focus.x must be a number from 0 to 1'), { status: 400, name: 'ApiError', data: { error: 'focus.x must be a number from 0 to 1', code: 'VALIDATION' } }))
 
     await vi.waitFor(() => expect(q('[data-test="crop-status"] [data-test="crop-error"]')?.textContent).toContain('focus.x must be a number from 0 to 1'))
+    expect(q('[data-test="crop-error"]')?.classList).toContain('ui-alert--error')
     expect(wrapper.emitted('saved')).toBeUndefined()
     await vi.waitFor(() => expect(document.activeElement).toBe(button(en['common.save'])))
     expect(q('[role="dialog"]')).not.toBeNull()

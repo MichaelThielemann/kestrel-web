@@ -1375,6 +1375,7 @@ Kit inventory:
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
 - `EmptyText.vue` — the muted line that says there is nothing, inside a list, panel or table. Without words it
   draws the dash of a missing value; `value` shows a table cell's or a fact's value and that dash where there is none.
+  The dash is read as "not set", or as `label` where the caller knows why the value is missing.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot. `illustration` turns it into a whole-page empty state with the bird illustration (`MarkIllustration.vue`, decoration only, `aria-hidden`) beside or below the text; use it only where the whole page is empty, panels keep the dashed box.
 - `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
@@ -1411,7 +1412,8 @@ Kit inventory:
 - `Popover.vue` — anchored popover with a trigger slot; `label` names its dialog.
 - `Progress.vue` — progress bar, determinate or indeterminate, `size` `sm|md` and `tone` `default|success|danger`.
 - `NoteLine.vue` — a line with the icon of its `tone` before the words; the icon carries the tone, the words keep
-  the text colour. `icon` replaces the tone's own icon.
+  the text colour. `icon` replaces the tone's own icon. It is for warnings and hints; the failure of an action is
+  `Alert.vue` with `variant="error"`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
   a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. A

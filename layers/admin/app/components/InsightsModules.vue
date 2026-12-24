@@ -109,7 +109,6 @@ const filtered = computed(() => {
     }
 
     &__empty {
-      text-align: center;
       padding: var(--k-space-10);
     }
   }

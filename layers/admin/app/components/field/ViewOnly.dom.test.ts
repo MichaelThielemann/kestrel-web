@@ -54,7 +54,7 @@ describe('fields shown to a reader who may not write', () => {
 
   it('shows a dash for an empty read-only multiple choice', async () => {
     const wrapper = await mountViewOnly(FieldChoice, { field: field({ type: 'choice', options: { choices, multiple: true } }), name: 'Colours', locale: 'en', modelValue: [] })
-    expect(wrapper.get('.ui-value-chips--empty').text()).toBe('—')
+    expect(wrapper.get('.ui-value-chips--empty').text()).toBe('—not set')
   })
 
   it('shows a multiple choice as chips and no checkbox', async () => {

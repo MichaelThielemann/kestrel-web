@@ -157,7 +157,13 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       font-weight: var(--k-weight-semibold);
     }
 
-    &__meta,
+    &__meta {
+      margin: 0;
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
     &__section {
       display: flex;
       flex-direction: column;

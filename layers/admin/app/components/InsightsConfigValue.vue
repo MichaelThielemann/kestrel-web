@@ -89,7 +89,10 @@ function onCopy(): void {
       align-items: flex-start;
     }
 
-    &--redacted,
+    &--redacted {
+      color: var(--k-text-secondary);
+    }
+
     &__text {
       display: inline-block;
       flex: 0 1 auto;

@@ -52,9 +52,9 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="media-crop-status" data-test="crop-status">
-    <KestrelUiNoteLine v-if="error" tone="error" class="media-crop-status__line" data-test="crop-error">
+    <KestrelUiAlert v-if="error" variant="error" live="off" data-test="crop-error">
       <KestrelUiMessageLines :text="error" />
-    </KestrelUiNoteLine>
+    </KestrelUiAlert>
     <slot name="state" />
     <KestrelUiNoteLine v-for="line in lines" :key="line.id" :tone="line.tone" class="media-crop-status__line" v-bind="line.attrs">
       {{ line.text }}

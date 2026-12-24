@@ -22,7 +22,7 @@ const { t } = useT()
 <template>
   <div class="delivery-note" :data-tone="tone">
     <div class="delivery-note__head">
-      <KestrelUiIcon :name="tone === 'failed' ? 'triangle-alert' : 'info'" :size="16" />
+      <KestrelUiIcon :name="tone === 'failed' ? 'circle-x' : 'info'" :size="16" />
       <div class="delivery-note__text">
         <p>{{ text }} <slot /></p>
         <KestrelUiFailureLines v-if="cause || fix || server" :cause="cause" :fix="fix" :server="server" />
