@@ -14,18 +14,45 @@ export interface GapMarks {
   blocks: Map<string, GapMark[]>
 }
 
-export interface MarkedForm {
-  fields: FormDefinitions['fields']
-  blocksField?: string
+export type MarkedForm = FormDefinitions
+
+function fieldIn(fields: FormDefinitions['fields'], path: readonly string[]): FormDefinitions['fields'][string] | undefined {
+  const [name = '', , ...deeper] = path
+  const field = fields[name]
+  return path.length <= 1 ? field : fieldIn(boundaryCast<FormDefinitions['fields']>(field?.options?.fields ?? {}, 'json'), deeper)
+}
+
+function fieldAt(form: MarkedForm, blocks: BlockRow[], path: readonly string[]) {
+  const [name = '', index, ...rest] = path
+  if (name !== form.blocksField) return fieldIn(form.fields, path)
+  let block = blocks[Number(index)]
+  while (rest[0] === 'slots') {
+    const [, slot = '', at] = rest.splice(0, 3)
+    block = boundaryCast<BlockRow[] | undefined>(block?.slots?.[slot], 'json')?.[Number(at)]
+  }
+  return fieldIn(form.blocks.find((def) => def.name === block?.type)?.fields ?? {}, rest.slice(1))
+}
+
+function places(paths: readonly string[], form: MarkedForm, blocks: BlockRow[]): [path: string, oneEnd: boolean][] {
+  const found = new Map<string, number>()
+  const ranges = new Set<string>()
+  for (const path of paths) {
+    const segments = path.split('/').slice(1)
+    const end = segments.at(-1)
+    const range = (end === 'from' || end === 'to') && fieldAt(form, blocks, segments.slice(0, -1))?.type === 'dateRange'
+    const at = range ? path.slice(0, path.lastIndexOf('/')) : path
+    if (range) ranges.add(at)
+    found.set(at, (found.get(at) ?? 0) + 1)
+  }
+  return [...found].map(([path, ends]) => [path, ranges.has(path) && ends === 1])
 }
 
 export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
   const marks: GapMarks = { fields: [], rows: {}, blocks: new Map() }
-  for (const path of paths) {
+  for (const [path, oneEnd] of places(paths, form, blocks)) {
     const [name = '', ...rest] = path.split('/').slice(1)
+    const message = t(oneEnd ? 'validation.dateRangeBothEnds' : 'validation.required')
     if (name === form.blocksField && rest.length) {
-      const range = rest.at(-1) === 'from' || rest.at(-1) === 'to'
-      const message = t(range ? 'validation.dateRangeBothEnds' : 'validation.required')
       const place = blockErrorFromPointer(t, lang, blocks, { pointer: `/${rest.join('/')}`, message })
       if (!place) continue
       const inRows = Number.isInteger(Number(place.path?.[0]))
@@ -33,7 +60,7 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
     } else if (!rest.length) {
       marks.fields.push(name)
     } else if (form.fields[name]?.type === 'repeater') {
-      insert(marks.rows[name] ??= {}, rest, t('validation.required'))
+      insert(marks.rows[name] ??= {}, rest, message)
     } else if (!marks.fields.includes(name)) {
       marks.fields.push(name)
     }

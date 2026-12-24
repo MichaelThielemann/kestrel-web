@@ -333,7 +333,7 @@ function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPor
     .filter((group) => group.locale === undefined || current === undefined || group.locale === current)
     .flatMap((group) => group.paths)
     .filter((path) => form.fieldKeys().includes(path.split('/')[1] ?? ''))
-  const marks = gapMarks(paths, { fields: form.gapSchema?.().fields ?? {}, blocksField: form.blocksField() }, form.blocks(), t, lang)
+  const marks = gapMarks(paths, { fields: form.gapSchema?.().fields ?? {}, blocks: form.gapSchema?.().blocks ?? [], blocksField: form.blocksField() }, form.blocks(), t, lang)
   for (const name of marks.fields) form.setFieldError(name, t('validation.required'))
   for (const [name, rows] of Object.entries(marks.rows)) form.setRowErrors(name, rows)
   if (marks.blocks.size) form.setBlockErrors(marks.blocks)
