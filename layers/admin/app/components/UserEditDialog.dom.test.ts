@@ -41,11 +41,11 @@ function submitForm() {
 }
 
 function roleLabels(): (string | undefined)[] {
-  return [...document.body.querySelectorAll('.ui-checkbox-group__item')].map((item) => item.textContent?.trim())
+  return [...document.body.querySelectorAll('.ui-checkbox-group .ui-checkbox-group__item')].map((item) => item.textContent?.trim())
 }
 
 function roleBox(name: string): HTMLInputElement {
-  const label = [...document.body.querySelectorAll('.ui-checkbox-group__item')].find((item) => item.querySelector('span')?.textContent?.trim() === name)
+  const label = [...document.body.querySelectorAll('.ui-checkbox-group .ui-checkbox-group__item')].find((item) => item.querySelector('span')?.textContent?.trim() === name)
   const box = label?.querySelector('input')
   if (!box) throw new Error(`expected a checkbox for the role ${name}`)
   return box
@@ -270,6 +270,8 @@ describe('UserEditDialog', () => {
     const describedby = activeBox.getAttribute('aria-describedby')
     const hint = describedby ? document.getElementById(describedby) : null
     expect(hint?.textContent).toBe(en['users.selfActiveHint'])
+    expect(activeBox.closest('label')?.textContent?.trim()).toBe(en['users.accountActive'])
+    expect(activeBox.closest('.ui-field')?.querySelector('.ui-field__label')).toBeNull()
   })
 
   it('shows the account\'s own roles with a loading line while the role listing is pending, and the hint without a number', async () => {

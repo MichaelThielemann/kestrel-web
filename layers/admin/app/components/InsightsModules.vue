@@ -33,7 +33,8 @@ const filtered = computed(() => {
       :count="t(`insights.moduleListCount_${pluralRule(lang, modules.length)}`, { shown: filtered.length, total: modules.length })"
     />
 
-    <KestrelUiTableScroll :label="t('insights.tabs.modules')">
+    <KestrelUiEmptyState v-if="filtered.length === 0" icon="search" :title="t('insights.noModules')" />
+    <KestrelUiTableScroll v-else :label="t('insights.tabs.modules')">
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colModule') }}</th>
@@ -75,9 +76,6 @@ const filtered = computed(() => {
               <KestrelUiBadge v-if="m.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
             </td>
           </tr>
-          <tr v-if="filtered.length === 0">
-            <KestrelUiEmptyText as="td" colspan="8" class="insights-modules__empty">{{ t('insights.noModules') }}</KestrelUiEmptyText>
-          </tr>
         </template>
       </KestrelUiTable>
     </KestrelUiTableScroll>
@@ -95,8 +93,8 @@ const filtered = computed(() => {
     flex: 1 1 auto;
     overflow: hidden;
 
-    &__empty {
-      padding: var(--k-space-10);
+    > .ui-empty {
+      margin: var(--k-space-8) var(--k-space-10);
     }
   }
 }

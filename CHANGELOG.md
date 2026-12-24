@@ -2658,6 +2658,17 @@
 - Admin: the line before the bell stands in every page head, also without actions before it, and always 8 px before
   the bell; in the editor it was 2 px. The line under an open tab in "More areas" of System is as much wider than its
   text as under every other tab.
+- Insights and the search of the admin show the dashed empty state where nothing matches or nothing exists, like the
+  other views: "Modules", "Pipelines", "Triggers", "Live" and the page of a module had a line of text.
+  `KestrelUiComboboxList` has a slot `empty` for it. The classes `.insights-modules__empty`,
+  `.insights-pipelines__empty`, `.insights-triggers__empty`, `.insights-live__empty`, `.insights-step-list__empty` and
+  `.insights-module__muted` are gone.
+- Admin: `KestrelUiSwitch` is as wide as its text and its track; in a column its track stood at the far edge, in
+  "Import/Export" about 900 px from the text. `KestrelUiCheckbox` takes a `label` and then stands beside its text, as
+  the lines of `KestrelUiCheckboxGroup` do; "Account active" of the user dialog uses it. The success badge has a bare
+  check instead of a circled one.
+- Admin: a session list and a sign-in page that could not load offer "Retry" in the notice itself, which is as wide as
+  the others.
 
 ### Deprecated
 
@@ -3474,6 +3485,7 @@
   carrying the word "Media", which is no name of the admin.
 - The content of a panel stands 8 px below its head line and 8 px above its end, in every tab of System. It was 4 and
   12, so text stuck to the line and an empty box stood higher than the same box in another tab.
+- Admin: a user name left empty is reported at its field, which gets the focus, instead of above the form.
 
 ### Upgrading
 

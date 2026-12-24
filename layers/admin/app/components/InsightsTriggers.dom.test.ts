@@ -14,4 +14,11 @@ describe('InsightsTriggers', () => {
     expect(wrapper.findAll('.ui-panel__head h2').map((title) => title.text())).toEqual([en['insights.httpTriggers'], en['insights.eventTriggers'], en['insights.cronTriggers']])
     expect(wrapper.findAll('.ui-panel__body--flush tbody tr').map((row) => row.findAll('td')[0]!.text())).toEqual(['POST', 'auth.loggedIn', '0 3 * * *'])
   })
+
+  it('shows the empty state for every kind of trigger that has none', async () => {
+    const wrapper = await mountSuspended(InsightsTriggers, { props: { manifest: manifestWith({ http: [], events: [], crons: [] }) } })
+
+    expect(wrapper.findAll('.ui-panel .ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noHttpTriggers'], en['insights.noEventTriggers'], en['insights.noCronTriggers']])
+    expect(wrapper.find('table').exists()).toBe(false)
+  })
 })

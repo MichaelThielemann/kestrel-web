@@ -36,7 +36,8 @@ const marked = computed(() => shape.value !== 'counter' && shape.value !== 'chip
 const glyph = computed<IconName | undefined>(() => {
   if (props.dot || !marked.value) return undefined
   const tone = tones[shape.value]
-  return props.icon ?? (tone === undefined ? undefined : noticeIcon[tone])
+  if (tone === undefined || props.icon) return props.icon
+  return tone === 'success' ? 'check' : noticeIcon[tone]
 })
 
 const labelEl = ref<HTMLElement | null>(null)

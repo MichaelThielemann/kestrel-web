@@ -9,7 +9,8 @@ const { t } = useT()
 <template>
   <section class="insights-triggers">
     <KestrelUiPanel :title="t('insights.httpTriggers')" flush>
-      <KestrelUiTable class="insights-table" stack>
+      <KestrelUiEmptyState v-if="manifest.triggers.http.length === 0" icon="activity" :title="t('insights.noHttpTriggers')" />
+      <KestrelUiTable v-else class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colMethod') }}</th>
           <th scope="col" class="insights-nowrap">{{ t('insights.colPath') }}</th>
@@ -21,15 +22,13 @@ const { t } = useT()
             <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.path }}</KestrelUiCode></td>
             <td>{{ tr.pipeline }}</td>
           </tr>
-          <tr v-if="manifest.triggers.http.length === 0">
-            <KestrelUiEmptyText as="td" colspan="3" class="insights-triggers__empty">{{ t('insights.noHttpTriggers') }}</KestrelUiEmptyText>
-          </tr>
         </template>
       </KestrelUiTable>
     </KestrelUiPanel>
 
     <KestrelUiPanel :title="t('insights.eventTriggers')" flush>
-      <KestrelUiTable class="insights-table" stack>
+      <KestrelUiEmptyState v-if="manifest.triggers.events.length === 0" icon="activity" :title="t('insights.noEventTriggers')" />
+      <KestrelUiTable v-else class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colEvent') }}</th>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
@@ -39,15 +38,13 @@ const { t } = useT()
             <td>{{ tr.event }}</td>
             <td>{{ tr.pipeline }}</td>
           </tr>
-          <tr v-if="manifest.triggers.events.length === 0">
-            <KestrelUiEmptyText as="td" colspan="2" class="insights-triggers__empty">{{ t('insights.noEventTriggers') }}</KestrelUiEmptyText>
-          </tr>
         </template>
       </KestrelUiTable>
     </KestrelUiPanel>
 
     <KestrelUiPanel :title="t('insights.cronTriggers')" flush>
-      <KestrelUiTable class="insights-table" stack>
+      <KestrelUiEmptyState v-if="manifest.triggers.crons.length === 0" icon="activity" :title="t('insights.noCronTriggers')" />
+      <KestrelUiTable v-else class="insights-table" stack>
         <template #head>
           <th scope="col" class="insights-nowrap">{{ t('insights.colExpression') }}</th>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
@@ -56,9 +53,6 @@ const { t } = useT()
           <tr v-for="tr in manifest.triggers.crons" :key="`${tr.expression}:${tr.pipeline}`">
             <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.expression }}</KestrelUiCode></td>
             <td>{{ tr.pipeline }}</td>
-          </tr>
-          <tr v-if="manifest.triggers.crons.length === 0">
-            <KestrelUiEmptyText as="td" colspan="2" class="insights-triggers__empty">{{ t('insights.noCronTriggers') }}</KestrelUiEmptyText>
           </tr>
         </template>
       </KestrelUiTable>
@@ -75,10 +69,6 @@ const { t } = useT()
     flex-direction: column;
     overflow-y: auto;
     min-height: 0;
-
-    &__empty {
-      padding: var(--k-space-8) var(--k-space-12);
-    }
   }
 }
 </style>

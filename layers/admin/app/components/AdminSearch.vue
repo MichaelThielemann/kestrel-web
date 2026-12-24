@@ -101,7 +101,9 @@ onUnmounted(() => {
         active-first
         @update:query="query = $event"
         @pick="pick"
-      />
+      >
+        <template #empty="{ text }"><KestrelUiEmptyState icon="search" :title="text" /></template>
+      </KestrelUiComboboxList>
       <KestrelUiLoadingText v-if="loading && !busy" silent class="admin-search__busy">{{ t('search.searching') }}</KestrelUiLoadingText>
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">

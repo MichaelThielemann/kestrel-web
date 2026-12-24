@@ -92,4 +92,15 @@ describe('the insights module page', () => {
     wrapper.unmount()
     unregister()
   })
+
+  it('shows the empty state where the module has no variables, no steps and no pipeline', async () => {
+    schemaState.capabilities = { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } }
+    const bare = { ...manifest, steps: [], pipelines: [], modules: manifest.modules.map((module) => ({ ...module, config: { ...module.config, variables: [] } })) }
+    const unregister = registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: () => bare })
+    const wrapper = await mountSuspended(ModulePage)
+
+    expect(wrapper.findAll('.ui-panel .ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noVariables'], en['insights.noSteps'], en['insights.noPipelines']])
+    wrapper.unmount()
+    unregister()
+  })
 })

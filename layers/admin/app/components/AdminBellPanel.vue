@@ -132,6 +132,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
       display: flex;
       flex-wrap: wrap;
       gap: var(--k-space-4);
+      margin-inline-start: calc(-1 * var(--k-space-10));
     }
 
     &__more {

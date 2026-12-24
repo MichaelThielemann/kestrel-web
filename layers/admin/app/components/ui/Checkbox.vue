@@ -9,8 +9,9 @@ const props = withDefaults(
 
     indeterminate?: boolean
     standalone?: boolean
+    label?: string
   }>(),
-  { disabled: false, indeterminate: false, standalone: false },
+  { disabled: false, indeterminate: false, standalone: false, label: undefined },
 )
 
 const model = defineModel<boolean>({ default: false })
@@ -24,7 +25,7 @@ watch(() => props.indeterminate, syncIndeterminate)
 </script>
 
 <template>
-  <label v-if="standalone" class="ui-checkbox-target" :class="{ 'ui-checkbox-target--disabled': disabled }">
+  <label v-if="standalone || label !== undefined" :class="label !== undefined ? 'ui-checkbox-group__item' : ['ui-checkbox-target', { 'ui-checkbox-target--disabled': disabled }]">
     <input
       ref="input"
       v-bind="$attrs"
@@ -33,6 +34,10 @@ watch(() => props.indeterminate, syncIndeterminate)
       :disabled="disabled"
       class="ui-checkbox"
     >
+    <template v-if="label !== undefined">
+      <span>{{ label }}</span>
+      <slot />
+    </template>
   </label>
   <input
     v-else
@@ -130,6 +135,20 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
     }
     .ui-checkbox:is(:disabled, [aria-disabled='true']):is(:checked, :indeterminate)::before {
       background: GrayText;
+    }
+  }
+
+  .ui-checkbox-group__item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--k-space-8);
+    min-block-size: 26px;
+    cursor: pointer;
+
+    &:has(input:disabled) {
+      color: var(--k-disabled-text);
+      cursor: not-allowed;
     }
   }
 

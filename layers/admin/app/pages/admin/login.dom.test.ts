@@ -49,7 +49,7 @@ describe('the sign-in page whose session check failed', () => {
 
     expect(wrapper.get('.ui-alert--error .ui-message-lines__message').text()).toBe('The session could not be checked.')
     expect(wrapper.get('.ui-alert--error .ui-message-lines__technical').text()).toContain('a1b2c3d4e5f6')
-    expect(wrapper.text()).toContain('Retry')
+    expect(wrapper.get('.ui-alert--error .ui-alert__actions .ui-button--sm').text()).toBe('Retry')
     wrapper.unmount()
   })
 })

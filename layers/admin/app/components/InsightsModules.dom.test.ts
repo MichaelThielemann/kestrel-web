@@ -23,6 +23,7 @@ describe('InsightsModules', () => {
 
     await wrapper.get('input').setValue('zzz-no-match')
     expect(wrapper.get('[role="status"]').text()).toBe(`0 of ${total} modules`)
-    expect(wrapper.text()).toContain(en['insights.noModules'])
+    expect(wrapper.get('.ui-empty .ui-empty__title').text()).toBe(en['insights.noModules'])
+    expect(wrapper.find('table').exists()).toBe(false)
   })
 })

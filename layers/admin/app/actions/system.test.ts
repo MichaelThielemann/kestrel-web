@@ -465,6 +465,21 @@ describe('userCreate', () => {
     expect(refreshCalls.length).toBe(0)
   })
 
+  it('reports a blank username at its field instead of the banner when the form has one', async () => {
+    const { deps, calls } = fakeDeps([])
+    const { ops, errors } = fakeOps()
+    const { refresh } = fakeRefresh()
+    const fieldErrors: string[][] = []
+    const fieldError = (...error: string[]) => { fieldErrors.push(error) }
+
+    await runAction(userCreate, { deps, username: '  ', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], fieldError, ops, refresh })
+    await runAction(userUpdate, { deps, userId: 'u1', username: '  ', roles: [], active: true, password: '', passwordConfirm: '', initial: { username: 'bob', roles: [], active: true }, fieldError, ops, refresh })
+
+    expect(fieldErrors).toEqual([['username', 'users.usernameRequired'], ['username', 'users.usernameRequired']])
+    expect(errors).toEqual([])
+    expect(calls.length).toBe(0)
+  })
+
   it('fails validation on a short password without a request', async () => {
     const { deps, calls } = fakeDeps([])
     const { ops, errors } = fakeOps()

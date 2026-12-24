@@ -218,7 +218,8 @@ describe('the admin search', () => {
   it('says so when nothing matches, outside a listbox that stays for the field to control', async () => {
     await open()
     await type('zzz')
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-combobox__note')?.textContent).toBe('No results for “zzz”'))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-empty .ui-empty__title')?.textContent).toBe('No results for “zzz”'))
+    expect(document.body.querySelector('.ui-combobox__note')).toBeNull()
     const list = document.body.querySelector('[role="listbox"]')
     expect(list?.id).toBe(input()?.getAttribute('aria-controls'))
     expect(list?.children).toHaveLength(0)

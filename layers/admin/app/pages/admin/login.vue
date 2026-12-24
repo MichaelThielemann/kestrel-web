@@ -106,8 +106,10 @@ async function retry() {
       <span class="login__brand-word">Kestrel</span>
     </div>
     <h1 class="login__title" tabindex="-1">{{ t('login.signIn') }}</h1>
-    <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="sessionError" /></KestrelUiAlert>
-    <KestrelUiButton variant="primary" :loading="retrying" @click="retry">{{ t('common.retry') }}</KestrelUiButton>
+    <KestrelUiAlert variant="error">
+      <KestrelUiMessageLines :text="sessionError" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="retrying" @click="retry">{{ t('common.retry') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
   </div>
   <div v-else-if="stage.kind !== 'credentials'" ref="root" class="login">
     <div class="login__brand">

@@ -379,8 +379,9 @@ useUnsavedInput(() => restoreAt.value !== null)
       gap: var(--k-space-8);
     }
     &__restore-time-label {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-semibold);
       color: var(--k-text-secondary);
     }
 

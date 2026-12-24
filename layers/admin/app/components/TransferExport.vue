@@ -63,8 +63,8 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
       </KestrelUiFieldset>
       <KestrelUiFieldset :label="t('transfer.export.more')">
         <div class="ui-checkbox-group" role="group">
-          <label v-if="capabilities.has('listMedia')" class="ui-checkbox-group__item"><KestrelUiCheckbox v-model="media" :disabled="busy" /><span>{{ t('transfer.area.media') }}</span></label>
-          <label v-if="capabilities.has('listUsers')" class="ui-checkbox-group__item"><KestrelUiCheckbox v-model="users" :disabled="busy" /><span>{{ t('transfer.area.users') }}</span></label>
+          <KestrelUiCheckbox v-if="capabilities.has('listMedia')" v-model="media" :label="t('transfer.area.media')" :disabled="busy" />
+          <KestrelUiCheckbox v-if="capabilities.has('listUsers')" v-model="users" :label="t('transfer.area.users')" :disabled="busy" />
         </div>
       </KestrelUiFieldset>
       <KestrelUiFieldset v-if="localeOptions.length > 1" :label="t('transfer.export.locales')" :hint="t('transfer.export.localesHint')" hint-visible>

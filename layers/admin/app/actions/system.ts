@@ -364,7 +364,7 @@ export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsAppl
 
 const userCreateValidate: ActionStep<UserCreateInput, undefined> = defineUiStep('user.validate', (ctx) => {
   const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
-  if (!username.trim()) { ops.setError?.(deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
+  if (!username.trim()) { showUsernameError(ctx.input, deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
   if (password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })
@@ -383,7 +383,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         if (isNameTaken(err)) {
-          showNameTaken(ctx.input, t('users.nameTaken'))
+          showUsernameError(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
         ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
@@ -413,7 +413,7 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
   always: [opsBusy<UserToggleInput, undefined>(false)],
 })
 
-function showNameTaken(input: UsernameFieldPort & { ops: BusyPort }, message: string): void {
+function showUsernameError(input: UsernameFieldPort & { ops: BusyPort }, message: string): void {
   if (input.fieldError) input.fieldError('username', message)
   else input.ops.setError?.(message)
 }
@@ -424,7 +424,7 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
-    if (operation === 'update' && isNameTaken(err)) showNameTaken(ctx.input, message)
+    if (operation === 'update' && isNameTaken(err)) showUsernameError(ctx.input, message)
     else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
     ctx.fail(message)
   }
@@ -436,7 +436,7 @@ function rolesChanged(a: readonly string[], b: readonly string[]): boolean {
 
 const userUpdateValidate: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.validate', (ctx) => {
   const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
-  if (!username.trim()) { ops.setError?.(deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
+  if (!username.trim()) { showUsernameError(ctx.input, deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
   if (password.length > 0 && password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })

@@ -87,9 +87,9 @@ useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}`
 
       <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailable')" :disabled="busy" />
 
-      <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :label="t('users.accountActive')" hint-visible :hint="self ? t('users.selfActiveHint') : undefined">
+      <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :hint="self ? t('users.selfActiveHint') : undefined">
         <template #default="f">
-          <KestrelUiCheckbox v-model="active" :disabled="busy || self" v-bind="f" />
+          <KestrelUiCheckbox v-model="active" :label="t('users.accountActive')" :disabled="busy || self" v-bind="f" />
         </template>
       </KestrelUiField>
 

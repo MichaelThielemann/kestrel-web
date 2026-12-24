@@ -69,7 +69,7 @@ describe('KestrelUiBadge', () => {
 
   it.each([
     ['info', 'info'],
-    ['success', 'circle-check'],
+    ['success', 'check'],
     ['warning', 'triangle-alert'],
     ['danger', 'circle-x'],
   ] as const)('marks a %s badge with the icon of its tone instead of a dot', async (variant, icon) => {

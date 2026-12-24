@@ -138,7 +138,8 @@ defineExpose({ focus: () => search.value?.focus() })
         </div>
       </template>
     </div>
-    <p v-if="note" class="ui-combobox__note"><UiSpinner v-if="loading" :size="14" />{{ note }}</p>
+    <slot v-if="note && !loading && $slots.empty" name="empty" :text="note" />
+    <p v-else-if="note" class="ui-combobox__note"><UiSpinner v-if="loading" :size="14" />{{ note }}</p>
     <div v-if="loadFailed && !loading" class="ui-combobox__failure" role="alert">
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
       <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>

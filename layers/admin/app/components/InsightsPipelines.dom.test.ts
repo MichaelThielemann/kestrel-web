@@ -70,7 +70,7 @@ describe('InsightsPipelines trigger chips', () => {
     expect(wrapper.get('input').attributes('aria-label')).toBe(en['insights.filterLabel'])
   })
 
-  it('announces the hit counter and shows an empty row when the filter matches nothing', async () => {
+  it('announces the hit counter and shows the empty state when the filter matches nothing', async () => {
     unregister.push(registerEndpoint('/api/admin/insights/stats', { method: 'GET', handler: () => stats }))
 
     const wrapper = await mountSuspended(InsightsPipelines, { props: { manifest } })
@@ -78,7 +78,8 @@ describe('InsightsPipelines trigger chips', () => {
 
     await wrapper.get('input').setValue('zzz-no-match')
     expect(wrapper.get('[role="status"]').text()).toBe('0 of 1 pipeline')
-    expect(wrapper.get('tbody').text()).toContain(en['insights.noPipelinesMatch'])
+    expect(wrapper.get('.ui-empty .ui-empty__title').text()).toBe(en['insights.noPipelinesMatch'])
+    expect(wrapper.find('table').exists()).toBe(false)
   })
 
   it('renders a pipeline\'s atomic group as a labelled group of chips', async () => {

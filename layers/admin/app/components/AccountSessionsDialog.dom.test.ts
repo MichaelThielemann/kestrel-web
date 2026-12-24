@@ -97,7 +97,7 @@ describe('AccountSessionsDialog', () => {
     await mountOpen()
     await vi.waitFor(() => expect(q('[data-test="sessions-load-error"]')).not.toBeNull())
     listStatus = 200
-    q('[data-test="sessions-retry"]')!.click()
+    q('[data-test="sessions-load-error"] .ui-button--sm[data-test="sessions-retry"]')!.click()
     await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
   })
 })

@@ -24,15 +24,16 @@ function toggle(value: string, checked: boolean) {
 
 <template>
   <div class="ui-checkbox-group" role="group">
-    <label v-for="o in options" :key="o.value" class="ui-checkbox-group__item">
-      <UiCheckbox
-        :model-value="selected.includes(o.value)"
-        :disabled="disabled || o.disabled"
-        @update:model-value="(c) => toggle(o.value, c)"
-      />
-      <span>{{ o.label }}</span>
+    <UiCheckbox
+      v-for="o in options"
+      :key="o.value"
+      :label="o.label"
+      :model-value="selected.includes(o.value)"
+      :disabled="disabled || o.disabled"
+      @update:model-value="(c) => toggle(o.value, c)"
+    >
       <UiBadge v-if="o.badge" variant="warning">{{ o.badge }}</UiBadge>
-    </label>
+    </UiCheckbox>
   </div>
 </template>
 
@@ -44,20 +45,6 @@ function toggle(value: string, checked: boolean) {
     display: flex;
     flex-direction: column;
     gap: var(--k-space-2);
-
-    &__item {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--k-space-8);
-      min-block-size: 26px;
-      cursor: pointer;
-
-      &:has(input:disabled) {
-        color: var(--k-disabled-text);
-        cursor: not-allowed;
-      }
-    }
   }
 }
 </style>

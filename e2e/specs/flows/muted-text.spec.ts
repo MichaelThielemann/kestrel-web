@@ -13,14 +13,14 @@ const look = (text: Locator) => text.evaluate((element) => {
   return { muted: style.color === muted, align: style.textAlign };
 });
 
-test.describe("an empty table says so in the muted colour, in the middle", () => {
+test.describe("an empty list says so in the muted colour, in the middle", () => {
   test.use({ storageState: ADMIN_STATE });
 
   for (const tab of ["modules", "pipelines"]) {
     test(`when the filter of the insights ${tab} matches nothing`, async ({ page }) => {
       await page.goto(`/admin/insights?tab=${tab}`);
       await page.getByRole("textbox", { name: "Filtern" }).fill("nothing-is-called-this");
-      expect(await look(page.locator(`td.insights-${tab}__empty`))).toEqual({ muted: true, align: "center" });
+      expect(await look(page.locator(`.insights-${tab} .ui-empty__title`))).toEqual({ muted: true, align: "center" });
     });
   }
 
@@ -31,9 +31,9 @@ test.describe("an empty table says so in the muted colour, in the middle", () =>
       await route.fulfill({ response: answer, json: isRecord(manifest) ? { ...manifest, triggers: { http: [], events: [], crons: [] } } : manifest });
     });
     await page.goto("/admin/insights?tab=triggers");
-    const cells = page.locator("td.insights-triggers__empty");
-    await expect(cells).toHaveCount(3);
-    expect(await look(cells.first())).toEqual({ muted: true, align: "center" });
+    const titles = page.locator(".insights-triggers .ui-empty__title");
+    await expect(titles).toHaveCount(3);
+    expect(await look(titles.first())).toEqual({ muted: true, align: "center" });
   });
 });
 

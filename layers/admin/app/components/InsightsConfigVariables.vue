@@ -38,7 +38,7 @@ const wrapper = computed(() => (props.scroll
 
 <template>
   <div class="insights-config">
-    <KestrelUiEmptyText v-if="variables.length === 0">{{ t('insights.noVariables') }}</KestrelUiEmptyText>
+    <KestrelUiEmptyState v-if="variables.length === 0" icon="sliders" :title="t('insights.noVariables')" />
     <component :is="scroll ? UiTableScroll : 'div'" v-else v-bind="wrapper">
       <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
         <template #head>

@@ -100,7 +100,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
             <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
             <KestrelUiSwitch v-model="showModules" class="insights-module__switch" :label="t('insights.showModules')" />
           </div>
-          <p v-if="pipelines.length === 0" class="insights-module__muted">{{ t('insights.noPipelines') }}</p>
+          <KestrelUiEmptyState v-if="pipelines.length === 0" icon="graph" :title="t('insights.noPipelines')" />
           <KestrelUiTableScroll v-else :label="t('insights.pipelinesUsingModule')">
             <KestrelUiTable class="insights-table" stack>
               <template #head>
@@ -214,12 +214,6 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     &__missing {
       padding: var(--k-space-8) var(--k-space-12);
       color: var(--k-text-secondary);
-    }
-
-    &__muted {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
   }
 }

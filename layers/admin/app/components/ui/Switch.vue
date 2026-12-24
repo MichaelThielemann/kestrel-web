@@ -30,8 +30,9 @@ const { t } = useT()
   .ui-switch {
     display: inline-flex;
     align-items: center;
-    justify-content: space-between;
     gap: var(--k-space-8);
+    inline-size: fit-content;
+    max-inline-size: 100%;
     min-height: 28px;
     padding: 0;
     border: 0;
@@ -47,7 +48,6 @@ const { t } = useT()
     &::after {
       content: attr(data-word) / '';
       order: 2;
-      margin-inline-start: auto;
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);

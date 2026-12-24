@@ -8,7 +8,7 @@ const { t } = useT()
 
 <template>
   <div class="insights-step-list">
-    <KestrelUiEmptyText v-if="steps.length === 0" class="insights-step-list__empty">{{ t('insights.noSteps') }}</KestrelUiEmptyText>
+    <KestrelUiEmptyState v-if="steps.length === 0" icon="list" :title="t('insights.noSteps')" />
     <KestrelInsightsStepCard v-for="step in steps" :key="step.name" :step="step" />
   </div>
 </template>

@@ -43,7 +43,8 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
       <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
     </KestrelInsightsListBar>
 
-    <KestrelUiTableScroll :label="t('insights.tabs.pipelines')">
+    <KestrelUiEmptyState v-if="filtered.length === 0" icon="search" :title="t('insights.noPipelinesMatch')" />
+    <KestrelUiTableScroll v-else :label="t('insights.tabs.pipelines')">
       <KestrelUiTable class="insights-table insights-pipelines__table" stack>
         <template #head>
           <th scope="col" class="insights-pipelines__name">{{ t('insights.colPipeline') }}</th>
@@ -75,9 +76,6 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.failed" /></td>
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.has(p.name) ? formatMs(statsByName.get(p.name)!.p95Ms, lang) : null" /></td>
           </tr>
-          <tr v-if="filtered.length === 0">
-            <KestrelUiEmptyText as="td" colspan="6" class="insights-pipelines__empty">{{ t('insights.noPipelinesMatch') }}</KestrelUiEmptyText>
-          </tr>
         </template>
       </KestrelUiTable>
     </KestrelUiTableScroll>
@@ -107,8 +105,8 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
       }
     }
 
-    &__empty {
-      padding: var(--k-space-10);
+    > .ui-empty {
+      margin: var(--k-space-8) var(--k-space-10);
     }
   }
 }

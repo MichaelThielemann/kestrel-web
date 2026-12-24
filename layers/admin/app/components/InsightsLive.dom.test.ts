@@ -62,6 +62,8 @@ describe('InsightsLive', () => {
     expect(figures.get('.ui-panel__aside').text()).toContain(en['insights.lastUpdated'].replace('{time}', ''))
     expect(figures.findAll('.ui-stat')).toHaveLength(6)
 
+    expect(wrapper.findAll('.ui-empty .ui-empty__title').map((title) => title.text())).toEqual([en['insights.noFailures'], en['insights.noEvents'], en['insights.noRateLimitBuckets']])
+
     const [runs] = wrapper.findAll('table')
     const numeric = (cells: { attributes: (name: string) => string | undefined }[]) => cells.map((cell) => cell.attributes('data-numeric') !== undefined)
     expect(numeric(runs!.findAll('thead th'))).toEqual([false, true, true, true, true, true, false])

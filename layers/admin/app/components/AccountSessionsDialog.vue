@@ -81,10 +81,10 @@ async function run() {
 <template>
   <KestrelUiDialog :open="open" size="lg" :title="t('account.sessions.title')" :description="t('account.sessions.intro')" @update:open="(v) => (open = v)">
     <KestrelUiLoadingText v-if="state === 'loading' || state === 'idle'">{{ t('account.sessions.loading') }}</KestrelUiLoadingText>
-    <div v-else-if="state === 'failed'" class="sessions__failed">
-      <KestrelUiAlert variant="error" data-test="sessions-load-error"><KestrelUiMessageLines :text="loadFailure" /></KestrelUiAlert>
-      <KestrelUiButton variant="secondary" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton>
-    </div>
+    <KestrelUiAlert v-else-if="state === 'failed'" variant="error" data-test="sessions-load-error">
+      <KestrelUiMessageLines :text="loadFailure" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="sessions-retry" @click="load">{{ t('common.retry') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
     <template v-else>
       <ul ref="listEl" class="sessions__list" :aria-label="t('account.sessions.listLabel')">
         <li v-for="s in sessions" :key="s.id" class="sessions__item" :data-current="s.current || undefined">
@@ -112,7 +112,6 @@ async function run() {
 </template>
 
 <style lang="scss" scoped>
-.sessions__failed { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-8); }
 .sessions__list {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: max-content max-content 1fr auto; gap: var(--k-space-8);
