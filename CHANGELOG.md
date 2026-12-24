@@ -3449,6 +3449,8 @@
   are not cut.
 - System, "Broken references": a file that no longer exists reads "File “harbour.jpg”, no longer exists" instead of
   carrying the word "Media", which is no name of the admin.
+- The content of a panel stands 8 px below its head line and 8 px above its end, in every tab of System. It was 4 and
+  12, so text stuck to the line and an empty box stood higher than the same box in another tab.
 
 ### Upgrading
 
