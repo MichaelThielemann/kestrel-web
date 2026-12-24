@@ -67,7 +67,6 @@ function onOverflow(row: Record<string, unknown>, value: string) {
 }
 
 const secondaryColumns = computed(() => props.columns.filter((c) => c.key !== 'title'))
-const statusInSub = computed(() => secondaryColumns.value.some((column) => column.key === 'status'))
 
 const colLabel = (col: ListColumn) => columnLabel(col, t)
 
@@ -152,16 +151,15 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
             <KestrelPresenceMark v-if="presence.enabled(collection)" class="list-table__presence" :class="{ 'presence-mark--wide': secondaryColumns.length }" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
-            <span v-if="secondaryColumns.length" class="list-table__sub" :class="{ 'list-table__signed': !statusInSub }">
+            <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="sub in secondaryColumns" :key="sub.key">
-                <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card list-table__signed">
+                <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card">
                   <KestrelUiBadge :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
                   <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
-                  <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
                 </span>
-                <span v-else :class="[`list-table__sub-${sub.key}`, { 'list-table__signed': sub.key === 'status' }]">{{ cellText(sub, row) }}<KestrelPresenceMark v-if="sub.key === 'status' && presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" /></span>
+                <span v-else :class="`list-table__sub-${sub.key}`">{{ cellText(sub, row) }}</span>
               </template>
-              <KestrelPresenceMark v-if="!statusInSub && presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
+              <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             </span>
             <span v-if="schedules?.[String(row.id)]" class="list-table__scheduled" :data-missed="schedules[String(row.id)]?.missed || undefined">
               <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
@@ -245,20 +243,18 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
       line-height: var(--k-leading-sm);
     }
 
-    .list-table__signed {
-      padding-inline-end: calc(var(--k-space-4) + 14px);
-    }
-
-    .list-table__status > .presence-mark {
-      margin-inline-start: calc(-1 * var(--k-space-2));
-    }
-
     .list-table__sub > .presence-mark {
       margin-inline-start: calc(-1 * var(--k-space-8));
+      z-index: 1;
     }
 
-    .list-table__col--title:not(:has(.list-table__sub)) {
-      padding-inline-end: calc(var(--k-space-4) + 14px);
+    .list-table tbody tr:has(.presence-mark__button) > .ui-table__col--actions {
+      z-index: auto;
+    }
+
+    .list-table tbody tr:has(.presence-mark__button) > .ui-table__col--actions .ui-button {
+      position: relative;
+      z-index: 1;
     }
 
     .list-table__sub > span:not(.presence-mark) {

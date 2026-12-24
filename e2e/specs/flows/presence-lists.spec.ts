@@ -276,14 +276,41 @@ async function unreachable(page: Page): Promise<string[]> {
   return misses;
 }
 
-async function awayFromBadge(page: Page): Promise<string[]> {
+async function awayFromEnd(page: Page): Promise<string[]> {
   return page.locator("main tbody tr:has(.presence-mark__button:visible)").evaluateAll((rows) => rows.flatMap((row) => {
-    const shown = (selector: string): DOMRect | undefined => Array.from(row.querySelectorAll(selector), (element) => element.getBoundingClientRect()).find((box) => box.width > 0);
-    const badge = shown(".ui-badge");
-    const icon = shown(".presence-mark svg");
-    const follows = badge && icon && icon.left >= badge.right - 0.5 && icon.left - badge.right <= 8 && Math.abs((icon.top + icon.bottom) / 2 - (badge.top + badge.bottom) / 2) <= 4;
+    const sub = row.querySelector(".list-table__sub, .collection-tree__sub");
+    const last = Array.from(sub?.children ?? []).filter((element) => !element.matches(".presence-mark")).at(-1)?.getClientRects();
+    const end = last?.[last.length - 1];
+    const icon = Array.from(row.querySelectorAll(".presence-mark svg"), (element) => element.getBoundingClientRect()).find((box) => box.width > 0);
+    const follows = end && icon && icon.left >= end.right - 0.5 && icon.left - end.right <= 8 && Math.abs((icon.top + icon.bottom) / 2 - (end.top + end.bottom) / 2) <= 4;
     return follows ? [] : [row.querySelector("a[href], td:nth-child(2)")?.textContent ?? "row"];
   }));
+}
+
+async function takenFromActions(page: Page): Promise<string[]> {
+  const buttons = page.locator("main tbody tr:has(.presence-mark__button:visible) .ui-button:not(.presence-mark__button):visible");
+  const taken: string[] = [];
+  for (let i = 0; i < await buttons.count(); i++) {
+    const button = buttons.nth(i);
+    await button.scrollIntoViewIfNeeded();
+    taken.push(...await button.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const points = [[box.left + 0.5, box.top + box.height / 2], [box.left + 0.5, box.bottom - 6], [box.left + 6, box.bottom - 0.5], [box.left + box.width / 2, box.top + box.height / 2]] as const;
+      return points.every(([x, y]) => !document.elementFromPoint(x, y)?.closest(".presence-mark")) ? [] : [element.getAttribute("aria-label") ?? element.tagName];
+    }));
+  }
+  return taken;
+}
+
+async function rowHeights(page: Page): Promise<number[]> {
+  await page.locator("main .list-table__sub-updatedAt").evaluateAll((dates) => {
+    for (const date of dates) date.textContent = "01.01.2026, 00:00:00";
+  });
+  return page.locator("main tbody tr").evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+}
+
+async function reserved(page: Page): Promise<string[]> {
+  return page.locator("main .list-table__sub, main .list-table__sub > *, main .collection-tree__sub, main td.list-table__col--title > *").evaluateAll((elements: Element[]) => elements.filter((element) => getComputedStyle(element).paddingInlineEnd !== "0px" && !element.matches(".ui-badge, .list__badge")).map((element) => element.getAttribute("class") ?? element.tagName));
 }
 
 async function indented(page: Page): Promise<number[]> {
@@ -295,32 +322,66 @@ async function indented(page: Page): Promise<number[]> {
   }));
 }
 
-test("on phones the sign follows the status and stays clear of the row's actions, whatever the address", async ({ page }) => {
-  const admin = await new Api(URL).login(ADMIN.username, ADMIN.password);
-  const ada = people[0];
-  if (!ada) throw new Error("the accounts are not there");
+async function addresses(url: string): Promise<string[]> {
+  const admin = await new Api(url).login(ADMIN.username, ADMIN.password);
   const made: string[] = [];
-  for (let length = 18; length <= 29; length++) {
+  for (let length = 10; length <= 29; length++) {
     const slug = `adresse-${String(length)}-abcdefghijklmnopqrstuvwxyz`.slice(0, length - 1);
     for (const collection of ["blog", "pages"]) {
-      const path = `/${collection}/${idOf(await admin.call("POST", `/${collection}`, { locale: "de", slug: collection === "blog" ? slug : `s-${slug}`.slice(0, length - 1), title: `Länge ${String(length)}`, status: "draft" }))}`;
-      await ada.call("POST", `${path}/presence`);
-      made.push(path);
+      made.push(`/${collection}/${idOf(await admin.call("POST", `/${collection}`, { locale: "de", slug: (collection === "blog" ? slug : `s-${slug}`.slice(0, length - 1)).replace(/-$/, "x"), title: `Länge ${String(length)}`, status: "draft" }))}`);
     }
   }
-  await signIn(page);
-  for (const width of [390, 420]) {
+  return made;
+}
+
+const PHONES = [320, 390, 420] as const;
+const PHONE_LISTS = ["/admin/blog", "/admin/pages"] as const;
+
+test("on phones no row is taller for the sign, which ends the lines under the title and leaves the row's actions free", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const ada = people[0];
+  if (!ada) throw new Error("the accounts are not there");
+  await addresses(OFF_URL);
+  const made = await addresses(URL);
+  await signIn(page, OFF_URL);
+  const without = new Map<string, number[]>();
+  for (const width of PHONES) {
     await page.setViewportSize({ width, height: 844 });
-    for (const path of ["/admin/blog", "/admin/pages"]) {
+    for (const path of PHONE_LISTS) {
+      await page.goto(`${OFF_URL}${path}`);
+      await expect(page.locator("main tbody tr").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      without.set(`${path} ${String(width)}`, await rowHeights(page));
+      expect(await reserved(page), `${path} without signs at ${String(width)}`).toEqual([]);
+    }
+  }
+  await page.goto("about:blank");
+  await context.clearCookies();
+
+  for (const path of made) await ada.call("POST", `${path}/presence`);
+  await signIn(page);
+  for (const width of PHONES) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of PHONE_LISTS) {
+      const at = `${path} at ${String(width)}`;
       await page.goto(path);
       await expect(page.getByRole("button", { name: "Länge 29: wird gerade von Ada Lovelace bearbeitet" })).toBeAttached();
       await page.waitForLoadState("networkidle");
       await shot(page, `${path.endsWith("blog") ? "list" : "tree"}-light-${String(width)}-addresses`);
-      expect(await unreachable(page), `${path} at ${String(width)}`).toEqual([]);
-      expect(await awayFromBadge(page), `${path} at ${String(width)}`).toEqual([]);
-      expect(await covered(page), `${path} at ${String(width)}`).toEqual([]);
+      expect(await rowHeights(page), at).toEqual(without.get(`${path} ${String(width)}`));
+      expect(await unreachable(page), at).toEqual([]);
+      expect(await awayFromEnd(page), at).toEqual([]);
+      expect(await takenFromActions(page), at).toEqual([]);
+      expect(await covered(page), at).toEqual([]);
       if (path === "/admin/pages") expect(await indented(page), `wrapped status at ${String(width)}`).toEqual([]);
     }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  for (const path of PHONE_LISTS) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Länge 29: wird gerade von Ada Lovelace bearbeitet" })).toBeAttached();
+    await shot(page, `${path.endsWith("blog") ? "list" : "tree"}-dark-390-addresses`);
   }
   for (const path of made) await ada.call("DELETE", `${path}/presence`);
 });

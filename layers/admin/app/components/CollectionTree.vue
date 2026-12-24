@@ -351,9 +351,15 @@ defineExpose({
     .collection-tree__status {
       display: none;
     }
+    .collection-tree__sub > .presence-mark {
+      z-index: 1;
+    }
+    .collection-tree__row:has(.presence-mark__button) .collection-tree__actions .ui-button {
+      position: relative;
+      z-index: 1;
+    }
     .collection-tree__sub {
       display: block;
-      padding-inline-end: calc(var(--k-space-4) + 14px);
     }
   }
 }
