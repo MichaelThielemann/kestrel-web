@@ -137,7 +137,7 @@ describe('WorkflowDialog', () => {
   })
 
   it('says why a planned step would not go live as it is, with what to do, and still plans it', async () => {
-    await open({ kind: 'schedule', action: 'Publish', comment: 'none', blocked: { cause: 'Would not go live as it is.', fix: 'Fill in the fields.' } })
+    await open({ kind: 'schedule', action: 'Publish', comment: 'none' }, { blocked: { cause: 'Would not go live as it is.', fix: 'Fill in the fields.' } })
 
     const alert = document.querySelector('.ui-dialog__content [role="status"], .ui-dialog__content [role="alert"]')
     expect(alert?.textContent).toContain('Would not go live as it is.')

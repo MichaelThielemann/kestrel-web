@@ -258,6 +258,7 @@ async function toList() {
     </Suspense>
     <KestrelWorkflowDialog
       :request="steps.request.value"
+      :blocked="steps.blocked.value"
       :busy="steps.dialogBusy.value"
       :dirty="editorRef?.dirty ?? false"
       @run="steps.confirmRun"

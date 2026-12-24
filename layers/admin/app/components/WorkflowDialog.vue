@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
-import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
+import type { ScheduleReason, WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
@@ -9,6 +9,7 @@ const props = defineProps<{
   request: WorkflowDialogRequest | null
   busy: boolean
   dirty: boolean
+  blocked?: ScheduleReason | null
 }>()
 const emit = defineEmits<{
   run: [comment: string]
@@ -95,7 +96,7 @@ function close(): void {
   <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value) close() }" @open-auto-focus="focusFirstField">
     <div v-if="request" ref="body" class="ui-dialog__stack">
       <template v-if="scheduling">
-        <KestrelUiAlert v-if="request.blocked" variant="warning"><KestrelUiFailureLines v-bind="request.blocked" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="blocked" variant="warning"><KestrelUiFailureLines v-bind="blocked" /></KestrelUiAlert>
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
         <KestrelUiField v-slot="fieldProps" :label="t('workflow.scheduleWhen')" :hint="t('workflow.scheduleZone', { zone })" hint-visible :error="whenProblem" required>

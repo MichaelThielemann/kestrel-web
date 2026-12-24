@@ -15,6 +15,8 @@ export interface GapGroup {
   locale?: string
   paths: string[]
   total: number
+  /** The document of this language, where the groups do not share one. */
+  document?: Record<string, unknown>
 }
 
 /** The definitions the labels of a place come from. */
@@ -91,9 +93,9 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
 
 /** The places of empty required fields for a sentence, at most three over all languages; a language is named when it is not `shown`. */
 export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const listed = groups.flatMap((group) => group.paths.map((path) => ({ path, locale: group.locale }))).slice(0, SHOWN)
-  const places = listed.map(({ path, locale }) => {
-    const place = placeOf(path, document, schema, lang, t)
+  const listed = groups.flatMap((group) => group.paths.map((path) => ({ path, locale: group.locale, held: group.document ?? document }))).slice(0, SHOWN)
+  const places = listed.map(({ path, locale, held }) => {
+    const place = placeOf(path, held, schema, lang, t)
     return locale === undefined || locale === shown ? place : `${place} (${locale.toUpperCase()})`
   }).join(', ')
   const rest = groups.reduce((sum, group) => sum + group.total, 0) - listed.length

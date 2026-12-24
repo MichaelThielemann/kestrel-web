@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { EditorExpose } from '../utils/editor-expose'
+import { useSchema } from './useSchema'
 import { useToast } from './useToast'
 import { useWorkflowControls } from './useWorkflowControls'
 
@@ -123,17 +124,31 @@ describe('useWorkflowControls', () => {
     wrapper.unmount()
   })
 
-  it('asks for a time with the empty required fields of the stored entry named', async () => {
+  it('says why at once, names the places from the entry read fresh and leaves the request alone', async () => {
+    let reads = 0
+    let title = 'title'
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [{ name: 'blog', capabilities: { readAny: { method: 'GET', path: '/admin/blog/:id' } } }], features: [], capabilities: {} }) })
     registerEndpoint('/api/admin/blog/b3/workflow', {
       method: 'GET',
-      handler: () => ({ collection: 'blog', documentId: 'b3', locale: 'de', state: 'draft', schedules: [], options: [{ transition: 'publish', to: 'published', blocked: { code: 'incomplete', details: { locale: 'de', gaps: [{ locale: 'de', paths: ['/title'], total: 1 }], total: 1 } } }] }),
+      handler: () => {
+        reads += 1
+        return { collection: 'blog', documentId: 'b3', locale: 'de', state: 'draft', schedules: [], options: [{ transition: 'publish', to: 'published', blocked: { code: 'incomplete', details: { gaps: [{ locale: 'de', paths: [`/${reads > 1 ? 'teaser' : title}`], total: 1 }, { locale: 'en', paths: ['/days/0/label'], total: 1 }], total: 2 } } }] }
+      },
     })
-    registerEndpoint('/api/admin/blog/b3', { method: 'GET', handler: () => ({ id: 'b3', updatedAt: 1 }) })
-    const withRead = boundaryCast<AdminCollection>({ ...collection, capabilities: { readAny: { method: 'GET', path: '/admin/blog/:id' } }, fields: { title: { type: 'text', label: 'Title', required: true, unique: false } } }, 'json')
+    const asked: unknown[] = []
+    registerEndpoint('/api/admin/blog/b3', {
+      method: 'GET',
+      handler: (event) => {
+        asked.push(getQuery(event).locale)
+        return { id: 'b3', updatedAt: 1, days: [{}] }
+      },
+    })
+    await useSchema().load()
+    const withFields = boundaryCast<AdminCollection>({ ...collection, translatable: true, fields: { title: { type: 'text', label: 'Title', required: true, unique: false }, teaser: { type: 'text', label: 'Teaser', required: true, unique: false } } }, 'json')
     let controls: ReturnType<typeof useWorkflowControls> | undefined
     const Probe = defineComponent({
       setup() {
-        controls = useWorkflowControls({ collection: ref(withRead), id: 'b3', locale: () => 'de', editor: () => null })
+        controls = useWorkflowControls({ collection: ref(withFields), id: 'b3', locale: () => 'de', editor: () => null })
         return () => null
       },
     })
@@ -141,12 +156,42 @@ describe('useWorkflowControls', () => {
     await controls?.reload()
 
     controls?.schedule('publish')
+    const request = controls?.request.value
+    expect(controls?.blocked.value?.cause).toContain('Title')
 
-    await vi.waitFor(() => expect(controls?.request.value?.blocked).toEqual({
-      cause: en['workflow.scheduleGaps'].replace('{places}', 'Title'),
+    await vi.waitFor(() => expect(controls?.blocked.value).toEqual({
+      cause: en['workflow.scheduleGaps'].replace('{places}', 'Teaser, Days › Row 1 › Label (EN)'),
       fix: en['workflow.scheduleGaps.fix'],
     }))
+    expect(controls?.request.value).toBe(request)
+    expect(asked).toEqual(['de', 'en'])
+    wrapper.unmount()
+    useSchema().clear()
+  })
+
+  it('reads the workflow again after a save', async () => {
+    let reads = 0
+    registerEndpoint('/api/admin/blog/b4/workflow', {
+      method: 'GET',
+      handler: () => {
+        reads += 1
+        return { collection: 'blog', documentId: 'b4', locale: 'de', state: 'draft', options: [], schedules: [] }
+      },
+    })
+    const version = ref<number | null>(null)
+    const editor = boundaryCast<EditorExpose>({ get pageUpdatedAt() { return version.value } }, 'json')
+    const Probe = defineComponent({
+      setup() {
+        useWorkflowControls({ collection: ref(collection), id: 'b4', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+
+    version.value = 1
+    await nextTick()
+    version.value = 2
+    await vi.waitFor(() => expect(reads).toBe(1))
     wrapper.unmount()
   })
 })
-

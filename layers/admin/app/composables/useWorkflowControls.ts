@@ -2,9 +2,10 @@ import type { Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { EditorExpose } from '../utils/editor-expose'
+import { gapGroups } from '../utils/gap-places'
 import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
 import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
-import { scheduleBlock, stateLabel, transitionLabel, transitionViews, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
 import { useBlocks } from './useBlocks'
@@ -31,6 +32,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const active = computed(() => opts.collection.value?.transitions !== undefined)
   const running = ref<string | null>(null)
   const request = ref<WorkflowDialogRequest | null>(null)
+  const blocked = shallowRef<ScheduleReason | null>(null)
   const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
   const dialogBusy = ref(false)
   let failureToasts: number[] = []
@@ -131,29 +133,47 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     }
     const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
     pending.value = { kind, name }
+    blocked.value = null
     request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
     if (kind === 'schedule') void explainBlock(name, request.value)
   }
 
-  async function explainBlock(name: string, asked: WorkflowDialogRequest | null): Promise<void> {
-    const block = state.status.value?.options.find((option) => option.transition === name)?.blocked
+  const blockOf = (name: string) => state.status.value?.options.find((option) => option.transition === name)?.blocked
+
+  function reasonFor(name: string, documents: Record<string, Record<string, unknown>>): ScheduleReason | null {
+    const block = blockOf(name)
     const collection = opts.collection.value
-    if (!block || collection === null) return
-    let stored: Record<string, unknown> = {}
-    if (block.code === 'incomplete' && deps.capabilities.hasVerb(collection.name, 'readAny')) {
+    return !block || collection === null ? null : scheduleBlock(block, documents, { fields: collection.fields, blocks: blocks.value }, lang.value, t, opts.locale())
+  }
+
+  async function storedEntries(name: string): Promise<Record<string, Record<string, unknown>>> {
+    const block = blockOf(name)
+    const collection = opts.collection.value
+    const documents: Record<string, Record<string, unknown>> = {}
+    if (block?.code !== 'incomplete' || collection === null || !deps.capabilities.hasVerb(collection.name, 'readAny')) return documents
+    const locales = collection.translatable ? [...new Set(gapGroups(block.details?.gaps).map((group) => group.locale ?? opts.locale()))] : ['']
+    for (const locale of locales) {
       try {
-        stored = await deps.api<Record<string, unknown>>(deps.capabilities.verbRoute(collection.name, 'readAny', { id: opts.id }), collection.translatable ? { query: { locale: opts.locale() } } : undefined)
+        documents[locale] = await deps.api<Record<string, unknown>>(deps.capabilities.verbRoute(collection.name, 'readAny', { id: opts.id }), locale === '' ? undefined : { query: { locale } })
       } catch {
-        stored = {}
+        continue
       }
     }
-    if (request.value !== asked || asked === null) return
-    request.value = { ...asked, blocked: scheduleBlock(block, stored, { fields: collection.fields, blocks: blocks.value }, lang.value, t, opts.locale()) }
+    return documents
+  }
+
+  async function explainBlock(name: string, asked: WorkflowDialogRequest | null): Promise<void> {
+    blocked.value = reasonFor(name, {})
+    await state.reload()
+    if (request.value !== asked) return
+    const documents = await storedEntries(name)
+    if (request.value === asked) blocked.value = reasonFor(name, documents)
   }
 
   function close(): void {
     request.value = null
     pending.value = null
+    blocked.value = null
   }
 
   async function confirmRun(comment: string, withoutInput = false): Promise<void> {
@@ -215,8 +235,12 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     }
   }
 
+  watch(() => opts.editor()?.pageUpdatedAt, (next, previous) => {
+    if (previous != null && next != null && next !== previous) void state.reload()
+  })
+
   return {
-    active, views, stateWord, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
+    blocked, active, views, stateWord, schedules, request, busy, running, dialogBusy, savedState, status: state.status, statusFailed: state.failed,
     reload: state.reload, actionOf, canCancel,
     run: (name: string) => ask('run', name),
     schedule: (name: string) => ask('schedule', name),

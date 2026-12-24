@@ -39,8 +39,6 @@ export interface WorkflowDialogRequest {
   refused?: DisplayText
   /** The time the step is already planned for, which a new plan replaces. */
   existingAt?: number
-  /** Why the planned step would not run on the stored entry as it is today. */
-  blocked?: { cause: string, fix?: string }
 }
 
 export interface Block {
@@ -118,11 +116,14 @@ export function blockText(block: Block, t: (key: string, params?: Record<string,
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
 }
 
+/** Why the planned step would not run on the stored entry as it is today, and what to do about it. */
+export interface ScheduleReason { cause: string, fix?: string }
+
 /** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
-export function scheduleBlock(block: Block, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown: string): { cause: string, fix?: string } {
-  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps) : []
+export function scheduleBlock(block: Block, documents: Readonly<Record<string, Record<string, unknown>>>, schema: GapSchema, lang: string, t: Translate, shown: string): ScheduleReason {
+  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? {} })) : []
   if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
-  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, document, schema, lang, t, shown) })
+  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, {}, schema, lang, t, shown) })
   return { cause, fix: t('workflow.scheduleGaps.fix') }
 }
 

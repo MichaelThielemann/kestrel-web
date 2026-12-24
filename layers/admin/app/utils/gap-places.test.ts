@@ -58,6 +58,11 @@ describe('gapPlaces', () => {
     expect(named(['/title'], 1, 'en', 'de')).toBe('Title (EN)')
   })
 
+  it('names the places of each language from the document that came with it', () => {
+    const groups = [{ locale: 'de', paths: ['/body/0/props/heading'], total: 1, document: { body: [{ id: 'a', type: 'teaser' }] } }, { locale: 'en', paths: ['/body/0/props/heading'], total: 1, document: { body: [{ id: 'b', type: 'columns' }] } }]
+    expect(gapPlaces(groups, {}, schema, 'en', t, 'de')).toBe(`${at('Teaser', 1)} › Heading, ${at('Columns', 1)} › Heading (EN)`)
+  })
+
   it('reads the groups of an answer and nothing else', () => {
     expect(gapGroups([{ locale: 'de', paths: ['/title'], total: 1 }, { paths: 'x' }, null])).toEqual([{ locale: 'de', paths: ['/title'], total: 1 }])
     expect(gapGroups(undefined)).toEqual([])
