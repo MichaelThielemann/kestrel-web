@@ -132,7 +132,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
   .seo-fields {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-10);
+    gap: var(--k-space-8);
 
     &__section-label {
       justify-content: flex-start;

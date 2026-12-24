@@ -104,7 +104,7 @@ const up = (s: string) => s.toUpperCase()
 
       &--active {
         padding: var(--k-space-4) var(--k-space-6);
-        border-radius: var(--k-radius-sm);
+        border-radius: var(--k-radius-md);
         background: var(--k-accent-tint);
         border: 1px solid var(--k-accent);
         box-shadow: inset 0 0 0 1px var(--k-accent);
@@ -138,7 +138,7 @@ const up = (s: string) => s.toUpperCase()
       gap: var(--k-space-4);
       padding: var(--k-space-4) var(--k-space-6);
       border: 1px solid var(--k-border-strong);
-      border-radius: var(--k-radius-sm);
+      border-radius: var(--k-radius-md);
       background: transparent;
       color: var(--k-text-secondary);
       text-decoration: none;

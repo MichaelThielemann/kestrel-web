@@ -207,7 +207,6 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
   .ui-link__type {
     inline-size: max-content;
     max-inline-size: 100%;
-    margin-block-end: var(--k-space-6);
   }
   .ui-link__row {
     display: flex;

@@ -38,6 +38,17 @@ describe('a date field with a zoneField', () => {
     wrapper.unmount()
   })
 
+  it('leaves no empty row where the zone field stands in the layout, at the top level and in a group', async () => {
+    const rows = [{ kind: 'row' as const, fields: ['starts'], tracks: [1] }, { kind: 'row' as const, fields: ['zone'], tracks: [1] }]
+    const fields = { starts, zone: zone() }
+    const values = { starts: NOON_UTC, zone: null }
+    for (const layout of [rows, [{ kind: 'group' as const, label: 'Date', rows }]]) {
+      const wrapper = await mountSuspended(Layout, { props: { layout, fields, values, locale: 'en' } })
+      expect(wrapper.findAll('.ui-field-row').map((row) => row.findAll('.ui-field-cell').length)).toEqual([1, 1])
+      wrapper.unmount()
+    }
+  })
+
   it('shows and enters the date in the zone of the sibling, null meaning the site zone', async () => {
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: NOON_UTC, zone: 'Asia/Tokyo' })
     const picker = wrapper.getComponent(UiDatePicker)

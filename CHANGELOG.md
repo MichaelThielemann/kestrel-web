@@ -1875,6 +1875,9 @@
   badge any more. The `detail` of a chosen `FieldOption` shows on the field of every single choice.
 - The version history marks a version with the status pills of the lists, states its status once in the details, and the
   section heads of the differences are smaller than the title of the dialog.
+- A field whose time zone stands elsewhere in the layout, and a hidden field, leave no empty row behind: the distance
+  between two fields is 8 px everywhere, also among the search engine fields and under the kind of a link. The language
+  buttons of the inspector have the corners of the other controls and the label of a field.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device

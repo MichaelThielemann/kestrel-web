@@ -52,6 +52,21 @@ describe('the columns of a field row', () => {
   })
 })
 
+describe('a field with a condition', () => {
+  const extra: FieldDef = { type: 'text', required: false, unique: false, label: 'Extra', condition: { field: 'slug', is: 'more' } }
+  const title: FieldDef = { type: 'text', required: false, unique: false, label: 'Title' }
+
+  it('takes its row with it while it is hidden and leaves the controls after it in place', async () => {
+    const wrapper = await mountSuspended(Layout, { props: { fields: { slug, extra, title }, values: { slug: 'start' }, locale: 'en' } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.findAll('.ui-field-row')).toHaveLength(2)
+    const input = wrapper.get('[data-field-key="title"] input').element
+    await wrapper.setProps({ values: { slug: 'more' } })
+    expect(wrapper.findAll('.ui-field-row')).toHaveLength(3)
+    expect(wrapper.get('[data-field-key="title"] input').element).toBe(input)
+  })
+})
+
 describe('the source of a localized field', () => {
   const title: FieldDef = { type: 'text', required: true, unique: false, label: 'Title', localized: true }
   const source = (values: Record<string, unknown>) => ({ locale: 'de', values, copy: () => undefined })

@@ -36,8 +36,8 @@ const nodes = computed<LayoutNode[]>(() =>
   props.layout ?? Object.keys(props.fields).map((f) => ({ kind: 'row', fields: [f], tracks: [1] })),
 )
 
-interface RenderRow { fields: string[]; cols: string; zone?: string }
-type RenderNode = { kind: 'row'; row: RenderRow } | { kind: 'group'; label: Localized; hint?: Localized; rows: RenderRow[] }
+interface RenderRow { key: string; fields: string[]; cols: string; zone?: string }
+type RenderNode = { kind: 'row'; key: string; row: RenderRow } | { kind: 'group'; key: string; label: Localized; hint?: Localized; rows: RenderRow[] }
 
 const zoneOwned = computed(() => zoneFieldsOf(props.fields))
 const isVisible = (name: string) => !!props.fields[name] && !zoneOwned.value.has(name) && isFieldVisible(props.fields[name], props.values)
@@ -113,13 +113,13 @@ const trackToCss = (t: LayoutTrack, field: FieldDef | undefined): string => {
   return longest === undefined ? `${t}fr` : `minmax(min(${longest + CHOICE_CHROME_CH}ch, 50%), ${t}fr)`
 }
 
-function pruneRow(fields: string[], tracks: LayoutTrack[] = []): RenderRow {
+function pruneRow(index: number, fields: string[], tracks: LayoutTrack[] = []): RenderRow {
   const kept: string[] = []
   const cols: string[] = []
   fields.forEach((name, i) => {
     if (isVisible(name)) { kept.push(name); cols.push(trackToCss(tracks[i] ?? 1, props.fields[name])) }
   })
-  return { fields: kept, cols: cols.join(' ') || '1fr' }
+  return { key: `row ${index}`, fields: kept, cols: cols.join(' ') || '1fr' }
 }
 
 const renderNodes = computed<RenderNode[]>(() => {
@@ -129,28 +129,28 @@ const renderNodes = computed<RenderNode[]>(() => {
       const zone = zoneFieldName(props.fields[name]!)
       if (zone === undefined || !zoneOwned.value.has(zone) || placed.has(zone)) return []
       placed.add(zone)
-      return [{ fields: [], cols: '1fr', zone }]
+      return [{ key: `zone ${zone}`, fields: [], cols: '1fr', zone }]
     })
-    return [...zones, row]
+    return row.fields.length ? [...zones, row] : zones
   }
-  return nodes.value.flatMap((node): RenderNode[] =>
+  return nodes.value.flatMap((node, i): RenderNode[] =>
     node.kind === 'group'
-      ? [{ kind: 'group', label: node.label, ...(node.hint ? { hint: node.hint } : {}), rows: node.rows.flatMap((r) => withZones(pruneRow(r.fields, r.tracks))) }]
-      : withZones(pruneRow(node.fields, node.tracks)).map((row): RenderNode => ({ kind: 'row', row })),
+      ? [{ kind: 'group', key: `group ${i}`, label: node.label, ...(node.hint ? { hint: node.hint } : {}), rows: node.rows.flatMap((r, at) => withZones(pruneRow(at, r.fields, r.tracks))) }]
+      : withZones(pruneRow(i, node.fields, node.tracks)).map((row): RenderNode => ({ kind: 'row', key: row.key, row })),
   )
 })
 </script>
 
 <template>
-  <template v-for="(node, i) in renderNodes" :key="i">
+  <template v-for="node in renderNodes" :key="node.key">
 
     <fieldset v-if="node.kind === 'group'" class="ui-field-group">
       <legend class="ui-field-group__legend">
         <KestrelSectionLabel :label="resolveLocalized(node.label, lang) ?? ''" :hint="resolveLocalized(node.hint, lang)" />
       </legend>
       <div
-        v-for="(row, r) in node.rows"
-        :key="r"
+        v-for="row in node.rows"
+        :key="row.key"
         class="ui-field-row"
         :style="{ '--ui-field-cols': row.cols }"
       >
