@@ -2742,6 +2742,7 @@ export const en = {
   'media.reconcile.deleteConfirm_other': 'Delete {count} files that no media entry points at? This cannot be undone.',
   'media.reconcile.deleteDone_one': '1 orphaned file deleted.',
   'media.reconcile.deleteDone_other': '{count} orphaned files deleted.',
+  'media.reconcile.keysRefused': 'Files left in the storage: {count}. Delete again. If it stays, check the file storage.',
   'media.reconcile.failed': 'The storage check failed.',
   'media.strip.title': 'Image metadata',
   'media.strip.desc': 'Remove location data, camera details and other embedded metadata from the images stored before the removal was switched on.',

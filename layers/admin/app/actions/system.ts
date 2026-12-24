@@ -657,7 +657,9 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
         ctx.input.deps.toast.success(ctx.input.deps.t(value.blobsWithoutRow.length === 1 ? 'media.reconcile.deleteDone_one' : 'media.reconcile.deleteDone_other', { count: value.blobsWithoutRow.length }))
       },
       onError: (ctx, err) => {
-        const message = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
+        const refused = err.details?.keys?.length ?? 0
+        const lead = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
+        const message = refused === 0 ? lead : `${lead} ${ctx.input.deps.t('media.reconcile.keysRefused', { count: refused })}`
         ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
         toastFailure(ctx.input.deps, message, err)
         ctx.fail(message)

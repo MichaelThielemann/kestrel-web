@@ -256,3 +256,11 @@ describe('a failed write-back', () => {
     expect(note({ reason: 'storage-full', failing: false }).summaryKey).toBe('replication.notes.write-back-failed.held')
   })
 })
+
+describe('a failed write-back of unknown cause', () => {
+  it('has the fix of an administrator while writing fails, and none once it works again', () => {
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-unknown', failing: true }).fixKey).toBe('replication.fix.support')
+    expect(replicationNoteView('write-back-failed', '', { failing: true }).fixKey).toBe('replication.fix.support')
+    expect(replicationNoteView('write-back-failed', '', { reason: 'storage-unknown', failing: false }).fixKey).toBeUndefined()
+  })
+})

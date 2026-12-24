@@ -1441,3 +1441,16 @@ describe('eventsRetryOne', () => {
     expect(refreshCalls.length).toBe(0)
   })
 })
+
+describe('mediaReconcileDelete refused by the file storage', () => {
+  it('says how many files stay, without their keys', async () => {
+    const setError = vi.fn()
+    const { deps } = fakeDeps([new ApiError(503, 'media/default: 2 of 3 files could not be deleted', 'TRANSIENT', true, undefined, undefined, { keys: ['media/a.png', 'media/b.png'] })])
+
+    await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 3, ops: { setBusy: vi.fn(), busy: () => false, setError } })
+
+    const said = JSON.stringify(setError.mock.calls.at(-1))
+    expect(said).toContain('media.reconcile.keysRefused')
+    expect(said).not.toContain('media/a.png')
+  })
+})

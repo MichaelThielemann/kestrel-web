@@ -2744,6 +2744,7 @@ export const de: Record<CatalogKey, string> = {
   'media.reconcile.deleteConfirm_other': '{count} Dateien löschen, auf die kein Medieneintrag zeigt? Das lässt sich nicht rückgängig machen.',
   'media.reconcile.deleteDone_one': '1 verwaiste Datei gelöscht.',
   'media.reconcile.deleteDone_other': '{count} verwaiste Dateien gelöscht.',
+  'media.reconcile.keysRefused': 'Nicht gelöschte Dateien im Speicher: {count}. Erneut löschen. Bleibt es dabei, den Dateispeicher prüfen.',
   'media.reconcile.failed': 'Der Speicher-Abgleich ist fehlgeschlagen.',
   'media.strip.title': 'Bildmetadaten',
   'media.strip.desc': 'Standort, Kameradaten und andere eingebettete Metadaten aus Bildern entfernen, die vor dem Einschalten der Entfernung gespeichert wurden.',

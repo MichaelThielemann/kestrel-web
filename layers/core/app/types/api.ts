@@ -85,6 +85,8 @@ export interface ApiErrorDetails {
   row?: number
   field?: string
   reason?: string
+  /** The stored files a reconcile could not delete. */
+  keys?: string[]
   /** The setting whose limit refused a transfer, beside `reason: "limit"`. */
   limit?: string
   /** The phase of the transfer job that does not allow the request, beside `reason: "phase"`. */

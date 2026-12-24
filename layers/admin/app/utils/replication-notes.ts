@@ -104,7 +104,9 @@ export function replicationNoteView(code: string | null, text: string, facts: Re
   if (!isNoteCode(code)) return { code, summaryKey: UNKNOWN_SUMMARY, tone: 'warning', text }
   const tone = REPLICATION_NOTE_TONES[code]
   if (code === 'write-back-failed') {
-    const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[facts.reason ?? '']
+    const reason = facts.reason ?? ''
+    const unknownCause = facts.failing !== true || Object.hasOwn(WRITE_BACK_SUMMARIES, reason) ? undefined : 'replication.fix.support'
+    const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[reason] ?? unknownCause
     return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), tone, text }
   }
   if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }
