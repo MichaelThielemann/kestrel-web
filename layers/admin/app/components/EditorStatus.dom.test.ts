@@ -355,7 +355,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
       wrapper.unmount()
       return seen
     }
-    expect(await lamp({ status: 'live', delivery: [] })).toEqual({ tone: 'neutral', label: `${en['editorStatus.word.notDelivered']} — ${en['editorStatus.delivery.firstPending']}` })
+    expect(await lamp({ status: 'live', delivery: [] })).toEqual({ tone: 'neutral', label: `${en['editorStatus.word.waiting']} — ${en['editorStatus.delivery.firstPending']}` })
     expect(await lamp({ status: 'entwurf', delivery: [] })).toBeNull()
     expect(await lamp({ status: 'live', delivery: null })).toBeNull()
   })

@@ -913,7 +913,6 @@ export const en = {
   'editorStatus.word.notPublished': 'Not published',
   'editorStatus.word.notBuilt': 'Not built',
   'editorStatus.word.notLive': 'Not live',
-  'editorStatus.word.notDelivered': 'Not delivered yet',
   'editorStatus.word.error': 'Error',
   'editorStatus.word.redirected': 'Redirected',
   'editorStatus.word.gone': 'Address removed',

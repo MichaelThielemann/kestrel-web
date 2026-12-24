@@ -915,7 +915,6 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.word.notPublished': 'Nicht veröffentlicht',
   'editorStatus.word.notBuilt': 'Nicht gebaut',
   'editorStatus.word.notLive': 'Nicht live',
-  'editorStatus.word.notDelivered': 'Noch nicht ausgeliefert',
   'editorStatus.word.error': 'Fehler',
   'editorStatus.word.redirected': 'Umgeleitet',
   'editorStatus.word.gone': 'Adresse entfernt',

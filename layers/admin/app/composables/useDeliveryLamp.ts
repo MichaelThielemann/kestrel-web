@@ -73,7 +73,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
       if (deliveryLoading) return { tone: 'neutral', word: t('editorStatus.word.loading'), detail: t('editorStatus.live.unknown') }
       if (!delivery) return null
       return workflow !== undefined && status === workflow.live
-        ? { tone: 'neutral', word: t('editorStatus.word.notDelivered'), detail: t('editorStatus.delivery.firstPending') }
+        ? { tone: 'neutral', word: t('editorStatus.word.waiting'), detail: t('editorStatus.delivery.firstPending') }
         : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
     }
     if (withdrawalFailed(delivered)) return withdrawalLamp(t, delivered, rights.value)

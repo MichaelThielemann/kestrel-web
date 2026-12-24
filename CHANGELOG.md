@@ -2840,12 +2840,12 @@
   from the one loaded when the editor opened, so a delivery started elsewhere meanwhile (such as a publish that
   came with a conflict) left a stale "Live" next to a page just taken offline. `EditFormPort.trackDelivery` takes
   the `updatedAt` of the save instead of the earlier entry, and `EditFormPort.deliveryEntry` is removed. The header
-  no longer reads "Unknown" for the delivery: a page without a delivery entry yet reads "Not delivered yet" in a
+  no longer reads "Unknown" for the delivery: a page without a delivery entry yet reads "Delivery pending" in a
   neutral lamp when its stored status is live and as not live otherwise, a delivery status that could not be loaded
   shows no lamp, and a failed reload keeps the entries known before. A save that answers no `updatedAt` is followed
   without any entry counting as written after it, so the lamp stays waiting until the follow gives up;
-  `trackDelivery` takes `null` for it. New strings `editorStatus.delivery.firstPending` and
-  `editorStatus.word.notDelivered`; `editorStatus.word.unknown` is removed.
+  `trackDelivery` takes `null` for it. New string `editorStatus.delivery.firstPending`;
+  `editorStatus.word.unknown` is removed.
 - A publish or unpublish in the editor that fails (a field the save refuses, a server that does not answer) puts
   the status back in the form. Until now the form kept the new status as an unsaved change while the header showed
   the old one, so the next "Save" published or took the entry offline unasked. The notice above the form now leads

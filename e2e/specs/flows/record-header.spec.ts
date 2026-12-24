@@ -355,7 +355,7 @@ test("stays one row beside a navigation rail the person opened", async ({ page }
   }
 });
 
-for (const [word, change] of [["Noch nicht ausgeliefert", null], ["Neu-Rendern fehlgeschlagen", { state: "live", stale: true, staleFailed: true }]] as const) {
+for (const [word, change] of [["Auslieferung wartet", null], ["Neu-Rendern fehlgeschlagen", { state: "live", stale: true, staleFailed: true }]] as const) {
   test(`stays one row when the delivery reads "${word}"`, async ({ page }) => {
     await signIn(page);
     await page.route(/\/publish-status\//, async (route) => {
