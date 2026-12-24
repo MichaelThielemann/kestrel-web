@@ -998,18 +998,21 @@ describe("feature gating: events-queue and migrations", () => {
     }
   });
 
+  const published = { field: "status", equals: "published" };
+  const liveWhen = { blog: published, departments: true, pages: published, redirects: true, settings: true, team: published };
+
   it("appends migrations-default with the migrations the option carries", () => {
     const migration = { id: "0001-seed", collection: "pages", up: () => undefined };
     const modules = presetModuleConfig({ ...playgroundOptions(), features: ["migrations"], migrations: { migrations: [migration], mode: "check" } });
 
     expect(moduleNames(modules).at(-1)).toBe("@michaelthielemann/kestrel-migrations-default");
-    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [migration], mode: "check", liveWhen: expect.any(Object) });
+    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [migration], mode: "check", liveWhen });
   });
 
   it("omits the migrations mode when the option leaves it out", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), features: ["migrations"], migrations: { migrations: [] } });
 
-    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [], liveWhen: expect.any(Object) });
+    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [], liveWhen });
   });
 });
 
