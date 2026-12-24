@@ -124,7 +124,7 @@ test("keeps the actions of the record head in one row on every phone width", asy
   try {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/admin/pages/${id}?locale=de`);
-    const buttons = page.locator(".record-actions__main button, .record-actions__more-phone");
+    const buttons = page.locator(".record-actions__main button, .record-actions__more-phone, .record-actions__menu-phone > button");
     await expect(buttons.first()).toBeVisible();
     for (const width of [320, 343, 346, 359, 360, 390]) {
       await page.setViewportSize({ width, height: 844 });

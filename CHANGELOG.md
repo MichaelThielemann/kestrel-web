@@ -4,6 +4,11 @@
 
 ### Breaking
 
+- The admin strings that count chosen entries have one key family: `selection.count`, `selection.countPlural`,
+  `selection.countHere` and `selection.countHerePlural` replace `list.selected`, `media.selection.count`,
+  `media.selection.countPlural`, `media.selection.countHere`, `media.selection.countHerePlural`, `media.pick.count`,
+  `media.pick.countPlural` and `combobox.selected_count`, and every list and picker reads "{n} selected". A text of
+  your own for one of the old keys is not shown any more; give it under the new key. Upgrade rule: none, by hand.
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
   loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one
@@ -1701,8 +1706,16 @@
   rich text toolbar is the menu of the kit, loading lines carry the spinner beside their words, a count on an icon
   (bell, System, filters) has one size, the chips and marks of Insights, the version history, the page list and the
   "Alt text missing" mark are the kit badge. A rule of your own on the classes `list__badge`, `history-tree__badge`,
-  `insights-chip`, `insights-badge`, `rail__badge` or `block-tree__btn` meets a kit badge or button now, and
-  `block-tree__btn` is gone.
+  `insights-chip`, `insights-badge`, `rail__badge`, `block-tree__btn`, `block-tree__error-dot`,
+  `collection-tree__fallback`, `media-alt-missing`, `insights-config-table__required` or `media-grid__menu-trigger`
+  meets a kit part now. `block-tree__btn`, `block-tree__add-btn--active` and the modifiers `insights-chip--*` and
+  `insights-badge--*` are gone. The menu of a tile in the media library is 26 px instead of 28 px.
+- The fill of an icon button under the pointer, and of one whose menu is open, is one step stronger than the ground it
+  lies on, so it shows in a hovered and in a selected row too. A row of your own that carries icon buttons sets
+  `--ui-button-hover` to the fill it wants.
+- Dialogs cancel with one borderless button, a notice is closed by one button, the marks of the module contracts are
+  the same in the module list, on the module page and beside the graph, and "required" is drawn the same way in the
+  configuration table and in a configuration schema.
 - The dialog of a workflow step of the admin's own words asks like publishing and withdrawing do ("Approve 2
   entries?"). Closing a workflow dialog that holds a typed comment or a chosen time asks first.
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and

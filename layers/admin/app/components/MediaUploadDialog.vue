@@ -146,7 +146,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
       </KestrelUiField>
     </template>
     <template #footer>
-      <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="emit('update:open', false)" />
       <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading || busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

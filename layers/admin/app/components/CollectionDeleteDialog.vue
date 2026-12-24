@@ -177,7 +177,7 @@ onUnmounted(() => {
       </template>
     </div>
     <template #footer>
-      <KestrelUiButton :variant="closeOnly ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('update:open', false)">{{ closeOnly ? t('list.close') : t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :alone="closeOnly" :disabled="busy" :label="closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
       <template v-if="closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
         <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">

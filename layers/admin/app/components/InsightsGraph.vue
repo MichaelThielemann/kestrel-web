@@ -118,7 +118,7 @@ const listShown = computed(() => view.value === 'list')
           <ClientOnly v-else>
             <InsightsGraphCanvas ref="canvas" class="insights-graph__canvas" :nodes="graph.nodes" :edges="graph.edges" :selected-id="selectedId" :dimmed="matchIds" @select="select" />
             <template #fallback>
-              <KestrelUiLoadingText class="insights-graph__loading">{{ t('insights.graph.loading') }}</KestrelUiLoadingText>
+              <KestrelUiLoadingText silent class="insights-graph__loading">{{ t('insights.graph.loading') }}</KestrelUiLoadingText>
             </template>
           </ClientOnly>
         </div>

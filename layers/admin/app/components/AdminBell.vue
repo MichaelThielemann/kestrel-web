@@ -82,7 +82,7 @@ function cancelRemoveAll(value: boolean): void {
 
     <KestrelUiDialog :open="confirmRemoveAll" :title="t('inbox.removeAllTitle')" :description="t('inbox.removeAllText')" @update:open="cancelRemoveAll">
       <template #footer>
-        <KestrelUiButton variant="secondary" @click="cancelRemoveAll(false)">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel @cancel="cancelRemoveAll(false)" />
         <KestrelUiButton variant="danger-primary" data-test="inbox-remove-all-confirm" @click="removeAll">{{ t('inbox.removeAllConfirm') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

@@ -11,7 +11,7 @@ const { t } = useT()
     <p class="working-copy-discard__body">{{ t(offline ? 'workingCopy.discardBodyOffline' : 'workingCopy.discardBody') }}</p>
     <KestrelUiAlert v-if="dirty" variant="warning" class="working-copy-discard__alert">{{ t('workingCopy.discardDirty') }}</KestrelUiAlert>
     <template #footer>
-      <KestrelUiButton variant="ghost" data-test="working-copy-discard-cancel" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel data-test="working-copy-discard-cancel" :disabled="busy" @cancel="emit('cancel')" />
       <KestrelUiButton variant="danger-primary" data-test="working-copy-discard-confirm" :loading="busy" @click="emit('confirm')">{{ t('workingCopy.discard') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

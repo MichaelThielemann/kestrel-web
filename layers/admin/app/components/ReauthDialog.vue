@@ -73,7 +73,7 @@ function onOpen(open: boolean) {
       </KestrelUiField>
     </form>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="reauth.settle(false)">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="reauth.settle(false)" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('reauth.confirm') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

@@ -117,9 +117,7 @@ onUpdated(labelCells)
     }
 
     tbody tr {
-      @include mixins.hover {
-        background: var(--k-bg-subtle);
-      }
+      @include mixins.row-hover;
     }
 
     &--plain {
@@ -134,6 +132,7 @@ onUpdated(labelCells)
 
       tbody tr {
         @include mixins.hover {
+          --ui-button-hover: initial;
           background: transparent;
         }
       }

@@ -27,8 +27,8 @@ onUnmounted(() => clearInterval(clock))
 const back = computed(() => (typeof route.query.folder === 'string' && route.query.folder ? `/admin/media?folder=${encodeURIComponent(route.query.folder)}` : '/admin/media'))
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
 const restorable = computed(() => items.value.filter((item) => selection.selected.has(item.id) && !item.deleteStarted).map((item) => item.id))
-const label = computed(() => countMessage(t, 'media.selection.count', selectedIds.value.length))
-const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'media.selection.count', n), () => t('media.selection.cleared'))
+const label = computed(() => countMessage(t, 'selection.count', selectedIds.value.length))
+const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'selection.count', n), () => t('media.selection.cleared'))
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 
 const focus = useListFocusReturn({

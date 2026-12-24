@@ -261,7 +261,7 @@ async function onLabel(label: string | null): Promise<void> {
       <template #footer>
         <KestrelUiButton v-if="staleRefusal" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
         <template v-else>
-          <KestrelUiButton :id="cancelId" variant="ghost" :disabled="history.busy.value" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
+          <KestrelUiDialogCancel :id="cancelId" :disabled="history.busy.value" @cancel="confirmOpen = false" />
           <KestrelUiButton :variant="offlineChange && !intoCopy ? 'danger' : 'primary'" :loading="history.busy.value" :disabled="history.restoreRefused.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
         </template>
       </template>

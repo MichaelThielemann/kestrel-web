@@ -372,14 +372,15 @@ function onOverflowSelect(value: string) {
             <KestrelUiButton type="button" variant="icon" size="md" icon="history" :disabled="saving" :aria-label="t('revisions.open')" class="record-actions__more-phone" @click="emit('history')" />
             <template #content>{{ t('revisions.open') }}</template>
           </KestrelUiTooltip>
-          <KestrelUiActionMenu
-            v-else-if="overflowItems.length"
-            :items="overflowItems"
-            :label="t('editor.moreActions')"
-            :busy="duplicating || deleting || !!stepping"
-            trigger-class="ui-button--icon ui-button--icon-md record-actions__more-phone"
-            @select="onOverflowSelect"
-          ><KestrelUiSpinner v-if="duplicating || deleting || stepping" :size="16" /><KestrelUiIcon v-else name="more-horizontal" :size="18" /></KestrelUiActionMenu>
+          <span v-else-if="overflowItems.length" class="record-actions__menu-phone">
+            <KestrelUiActionMenu
+              :items="overflowItems"
+              :label="t('editor.moreActions')"
+              :busy="duplicating || deleting || !!stepping"
+              size="md"
+              @select="onOverflowSelect"
+            />
+          </span>
         </template>
       </div>
     </template>
@@ -417,7 +418,13 @@ function onOverflowSelect(value: string) {
       flex-shrink: 0;
     }
 
-    &__more-phone {
+    &__menu-phone {
+      display: flex;
+      flex: none;
+    }
+
+    &__more-phone,
+    &__menu-phone > .ui-button--icon {
       min-inline-size: 32px;
       min-block-size: 32px;
     }

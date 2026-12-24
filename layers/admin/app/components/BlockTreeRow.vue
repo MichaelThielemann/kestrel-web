@@ -103,7 +103,8 @@ function onMenu(action: string): void {
     <span v-else class="block-tree__gutter" aria-hidden="true" />
     <KestrelUiButton
       v-if="collapsible"
-      variant="bare"
+      variant="icon"
+      size="xs"
       class="block-tree__toggle"
       :aria-expanded="expanded"
       :aria-label="t(expanded ? 'blocks.collapse' : 'blocks.expand', { name })"
@@ -365,23 +366,6 @@ function onMenu(action: string): void {
       width: var(--k-h-target-min);
       height: var(--k-h-target-min);
     }
-    &__toggle {
-      @include mixins.focus-ring;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      color: var(--k-text-muted);
-      cursor: pointer;
-
-      @include mixins.hover {
-        background: var(--k-bg-active);
-        color: var(--k-text);
-      }
-    }
-
     &__actions {
       position: absolute;
       top: 0;
@@ -399,21 +383,21 @@ function onMenu(action: string): void {
     &__row-more {
       transition: opacity var(--k-duration) var(--k-ease);
     }
+    &__row {
+      @include mixins.row-hover;
+    }
     @media (hover: hover) {
-      &__row:hover {
-        background: var(--k-bg-subtle);
-      }
-      &__row:not(:hover, :focus-within, .block-tree__row--touch) .block-tree__row-more {
+      &__row:not(:hover, :focus-within, .block-tree__row--touch, :has([aria-expanded='true'])) .block-tree__row-more {
         opacity: 0;
         pointer-events: none;
       }
     }
     &__row.block-tree__row--selected {
-      background: var(--k-accent-tint);
-      @include mixins.selected-mark;
+      @include mixins.selected-accent;
     }
     @media (hover: hover) {
       &__row.block-tree__row--selected:hover {
+        --ui-button-hover: var(--k-accent-tint-active);
         background: var(--k-accent-tint-hover);
       }
     }

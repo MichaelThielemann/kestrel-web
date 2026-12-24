@@ -34,7 +34,7 @@ const atMaxDepth = computed(() => props.depth >= MAX_DEPTH)
     <li v-for="(propSchema, name) in properties" :key="name" class="insights-schema__item">
       <KestrelUiCode plain class="insights-schema__name">{{ name }}</KestrelUiCode>
       <span class="insights-schema__type">{{ typeLabel(propSchema) }}</span>
-      <KestrelUiBadge v-if="requiredKeys.has(String(name))" variant="outline" tone="accent" class="insights-badge">{{ t('insights.schemaRequired') }}</KestrelUiBadge>
+      <KestrelUiBadge v-if="requiredKeys.has(String(name))" variant="outline" tone="strong" class="insights-badge">{{ t('insights.schemaRequired') }}</KestrelUiBadge>
       <p v-if="propSchema.description" class="insights-schema__desc"><KestrelInlineCodeText :text="String(propSchema.description)" /></p>
       <KestrelInsightsSchema v-if="propSchema.properties || propSchema.oneOf || propSchema.anyOf" :schema="propSchema" :depth="depth + 1" />
       <template v-if="propSchema.items">

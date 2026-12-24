@@ -12,6 +12,7 @@ defineProps<{ plain?: boolean }>()
 
 #{$root-where} .ui-code {
   font-family: var(--k-font-mono);
+  font-weight: var(--k-weight-regular);
   min-inline-size: 0;
   overflow-wrap: break-word;
 

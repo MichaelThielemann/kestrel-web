@@ -92,7 +92,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
         <KestrelUiButton variant="secondary" @click="emit('cancel')">{{ t('list.close') }}</KestrelUiButton>
       </template>
       <template v-else>
-        <KestrelUiButton variant="ghost" :disabled="busy && !state?.stoppable" @click="emit('cancel')">{{ stopLabel }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="busy && !state?.stoppable" :label="stopLabel" @cancel="emit('cancel')" />
         <KestrelUiButton :variant="mode === 'restore' ? 'primary' : 'danger-primary'" :loading="busy" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
       </template>
     </template>

@@ -315,7 +315,7 @@ useUnsavedInput(() => restoreAt.value !== null)
         </template>
       </p>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="restoreBusy !== null" @click="closeConfirm">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="restoreBusy !== null" @cancel="closeConfirm" />
         <KestrelUiButton variant="danger-primary" :loading="confirmBusy" @click="confirmRestore">
           {{ t('replication.restore') }}
         </KestrelUiButton>

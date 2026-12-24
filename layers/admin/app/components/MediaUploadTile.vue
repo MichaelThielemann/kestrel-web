@@ -55,14 +55,10 @@ function retry() {
         <template #content>{{ fullMessage }}</template>
       </KestrelUiTooltip>
       <p class="media-upload-tile__name">{{ item.filename }}</p>
-      <KestrelUiButton
+      <KestrelUiDismissButton
         class="media-upload-tile__dismiss"
-        type="button"
-        variant="ghost"
-        size="sm"
-        icon="x"
-        :aria-label="t('media.upload.dismiss', { name: item.filename })"
-        @click="emit('dismiss', item.id)"
+        :label="t('media.upload.dismiss', { name: item.filename })"
+        @dismiss="emit('dismiss', item.id)"
       />
     </div>
     <div v-else-if="failed" class="media-upload-tile__failed" :class="{ 'media-upload-tile__failed--muted': state.tone === 'muted' }">
@@ -83,13 +79,9 @@ function retry() {
           />
           <template #content>{{ t('common.retry') }}</template>
         </KestrelUiTooltip>
-        <KestrelUiButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          icon="x"
-          :aria-label="t('media.upload.dismiss', { name: item.filename })"
-          @click="emit('dismiss', item.id)"
+        <KestrelUiDismissButton
+          :label="t('media.upload.dismiss', { name: item.filename })"
+          @dismiss="emit('dismiss', item.id)"
         />
       </div>
     </div>

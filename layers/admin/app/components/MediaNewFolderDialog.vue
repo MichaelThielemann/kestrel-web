@@ -58,7 +58,7 @@ useUnsavedInput(() => props.open && name.value.trim() !== '')
     </div>
     <KestrelUiAlert v-if="error" class="folder-alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
-      <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="emit('update:open', false)" />
       <KestrelUiButton variant="primary" :loading="busy" :disabled="busy || !canCreate" @click="onCreate">{{ t('common.create') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

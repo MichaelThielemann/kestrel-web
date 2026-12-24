@@ -80,7 +80,7 @@ const selection = useMediaSelection({
 const canHoldSelection = (item: LibraryItem) => mode === 'library' || item.type === 'file'
 const columnShowsSelection = computed(() => mode === 'library' && detailWide.value && selection.count.value === 1 && detail.selected.value !== null)
 const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0 && !columnShowsSelection.value)
-const selectionLabel = (n: number) => countMessage(t, mode === 'pick-multi' ? 'media.selection.countHere' : 'media.selection.count', n)
+const selectionLabel = (n: number) => countMessage(t, mode === 'pick-multi' ? 'selection.countHere' : 'selection.count', n)
 const selectionStatus = useSelectionAnnouncement(() => selection.count.value, selectionLabel, () => t('media.selection.cleared'))
 
 const pickState = useMediaPick({
@@ -247,7 +247,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelUiLiveStatus :message="selectionStatus" />
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelUiAlert v-if="folderFailure && !uploadOpen" :variant="folderFailure.tone ?? 'error'" data-test="media-folder-failure">
-      <span class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiButton size="sm" variant="ghost" icon="x" :aria-label="t('toast.dismiss')" @click="onDismissFolderFailure" /></span>
+      <span class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></span>
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">

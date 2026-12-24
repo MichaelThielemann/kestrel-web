@@ -96,7 +96,6 @@ const { listEl, dragIndex, dragOffset, showsGap, onHandleDown, onHandleMove, onH
   },
 })
 
-
 function onKeydown(event: KeyboardEvent): void {
   const target = event.target
   if (!props.root || !(target instanceof HTMLElement) || !target.classList.contains('block-tree__node-label')) return

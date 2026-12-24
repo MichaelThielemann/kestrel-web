@@ -71,7 +71,7 @@ describe('KestrelAdminBar, tabbed', () => {
     expect(wrapper.get('.admin-bar__secondary').attributes('inert')).toBeDefined()
     expect(wrapper.get('.admin-bar__primary').attributes('inert')).toBeUndefined()
     expect(wrapper.get('.admin-bar__primary').text()).toBe('Save')
-    expect(wrapper.get('.admin-bar__more').attributes('aria-label')).toBe('More actions')
+    expect(wrapper.get('.admin-bar__more button').attributes('aria-label')).toBe('More actions')
     wrapper.unmount()
   })
 

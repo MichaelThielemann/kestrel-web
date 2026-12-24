@@ -85,7 +85,7 @@ async function confirm() {
         <KestrelUiButton variant="primary" @click="close">{{ t('common.close') }}</KestrelUiButton>
       </template>
       <template v-else>
-        <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{ t('events.abandonRun') }}</KestrelUiButton>
       </template>
     </template>

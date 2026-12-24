@@ -225,9 +225,9 @@ onUnmounted(stopFit)
                   </div>
                 </template>
                 <template v-else-if="fit === 'more'">
-                  <KestrelUiActionMenu v-if="collapsed" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" trigger-class="ui-button--icon ui-button--icon-sm admin-bar__more" @select="emit('moreSelect', $event)">
-                    <KestrelUiIcon name="more-horizontal" :size="16" />
-                  </KestrelUiActionMenu>
+                  <span v-if="collapsed" class="admin-bar__more">
+                    <KestrelUiActionMenu :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
+                  </span>
                 </template>
                 <div v-else :ref="setPrimary" class="admin-bar__primary">
                   <slot :primary-first="primaryFirst" />
@@ -368,6 +368,11 @@ onUnmounted(stopFit)
       justify-content: flex-end;
       gap: var(--k-space-8);
       min-width: 0;
+    }
+
+    &__more {
+      display: flex;
+      flex: none;
     }
 
     &__secondary,

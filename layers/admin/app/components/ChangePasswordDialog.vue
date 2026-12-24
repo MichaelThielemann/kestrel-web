@@ -92,7 +92,7 @@ useUnsavedInput(() => `${current.value}${next.value}${confirm.value}` !== '')
       </KestrelUiField>
     </form>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="open = false" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countMessage } from '../../utils/media-removal'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import UiBadge from './Badge.vue'
 import UiComboboxDetail from './ComboboxDetail.vue'
@@ -143,7 +144,7 @@ defineExpose({ focus: () => search.value?.focus() })
       <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
     </div>
     <div v-if="multiple" class="ui-combobox__foot">
-      <span class="ui-combobox__count">{{ t('combobox.selected_count', { count }) }}</span>
+      <span class="ui-combobox__count">{{ countMessage(t, 'selection.count', count) }}</span>
       <UiButton type="button" size="sm" variant="secondary" :disabled="count === 0" @click="emit('clear')">{{ t('combobox.clear_all') }}</UiButton>
     </div>
   </div>

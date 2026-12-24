@@ -88,7 +88,7 @@ async function rebuild() {
     <KestrelUiDialog :open="confirmOpen" :title="t('paths.rebuild')" :locked="busy" @update:open="(v) => { if (!v && !busy) confirmOpen = false }">
       <p>{{ t('paths.confirmRebuild') }}</p>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="busy" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="busy" @cancel="confirmOpen = false" />
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="rebuild">{{ t('paths.rebuild') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countMessage } from '../utils/media-removal'
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
@@ -155,7 +156,7 @@ const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value
 const srStatus = computed(() => {
   if (duplicating.value) return t('duplicate.running')
   if (checking.value) return t('list.checkingDelete')
-  return selected.size ? t('list.selected', { n: selected.size }) : searchStatus.value
+  return selected.size ? countMessage(t, 'selection.count', selected.size) : searchStatus.value
 })
 
 const root = ref<HTMLElement | null>(null)

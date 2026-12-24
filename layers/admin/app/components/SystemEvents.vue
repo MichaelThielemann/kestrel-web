@@ -236,7 +236,7 @@ async function retryOne(event: DeadEvent) {
         <KestrelUiAlert v-if="retryAllError" :variant="retryAllTone ?? 'error'"><KestrelUiMessageLines :text="retryAllError" /></KestrelUiAlert>
       </div>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="retryAllBusy" @click="confirmRetryAll = false">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="retryAllBusy" @cancel="confirmRetryAll = false" />
         <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

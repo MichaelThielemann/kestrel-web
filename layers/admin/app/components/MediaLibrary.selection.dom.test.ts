@@ -147,19 +147,19 @@ describe('MediaLibrary selection in the grid', () => {
     await checkbox(wrapper, 'a.jpg').setValue(true)
 
     expect(wrapper.get('.media-toolbar__context').attributes('inert')).toBeUndefined()
-    expect(bar(wrapper).attributes('aria-label')).toBe(en['media.selection.count'])
+    expect(bar(wrapper).attributes('aria-label')).toBe(en['selection.count'])
     expect(wrapper.get('.ui-live-status').element).toBe(status.element)
-    expect(status.text()).toBe(en['media.selection.count'])
+    expect(status.text()).toBe(en['selection.count'])
     expect(wrapper.find('.media-library__follow-up[role="status"]').exists()).toBe(true)
     expect(wrapper.get('.media-pathbar').element.closest('.media-toolbar')).toBe(wrapper.get('.media-toolbar').element)
     expect(bar(wrapper).element.parentElement).toBe(wrapper.get('.media-library__main').element)
     expect(bar(wrapper).element.nextElementSibling).toBe(wrapper.get('.list__pager').element)
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 2 }))
 
     await barButton(wrapper, text('media.selection.selectAllOnPage', { n: 3 }))?.trigger('click')
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 3 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 3 }))
     expect(barButton(wrapper, text('media.selection.selectAllOnPage', { n: 3 }))).toBeUndefined()
 
     await barButton(wrapper, en['media.selection.clear'])?.trigger('click')
@@ -203,7 +203,7 @@ describe('MediaLibrary selection in the grid', () => {
     await wrapper.get('[data-test="folder-docs"]').trigger('click')
 
     expect(wrapper.get('[data-test="folder-docs"]').attributes('aria-pressed')).toBe('true')
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 2 }))
   })
 
   it('renders no delete action in the bar without the delete capability', async () => {
@@ -242,7 +242,7 @@ describe('MediaLibrary selection in the grid', () => {
 
     expect(wrapper.get('[data-test="file-f1"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('.ui-live-status').text()).not.toBe(en['media.selection.cleared'])
-    expect(wrapper.get('.ui-live-status').text()).toBe(en['media.selection.count'])
+    expect(wrapper.get('.ui-live-status').text()).toBe(en['selection.count'])
   })
 
   it('keeps an already selected file selected when it is opened by a double click', async () => {
@@ -257,7 +257,7 @@ describe('MediaLibrary selection in the grid', () => {
     await tile.trigger('dblclick')
 
     expect(wrapper.get('[data-test="file-f1"]').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.get('.ui-live-status').text()).toBe(en['media.selection.count'])
+    expect(wrapper.get('.ui-live-status').text()).toBe(en['selection.count'])
     expect(wrapper.get('.ui-live-status').text()).not.toBe(en['media.selection.cleared'])
   })
 
@@ -275,7 +275,7 @@ describe('MediaLibrary selection in the grid', () => {
 
     expect(wrapper.get('[data-test="file-f2"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('[data-test="file-f1"]').attributes('aria-pressed')).toBe('true')
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 2 }))
     expect(wrapper.get('.ui-live-status').text()).not.toBe(en['media.selection.cleared'])
   })
 
@@ -313,7 +313,7 @@ describe('MediaLibrary selection in the grid', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
     expect(wrapper.get('[data-test="file-f2"]').attributes('aria-pressed')).toBe('true')
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(en['media.selection.count'])
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(en['selection.count'])
   })
 
   it('prunes the selection to the listed items when the folder changes', async () => {
@@ -322,11 +322,11 @@ describe('MediaLibrary selection in the grid', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
     await wrapper.get('[data-test="file-f1"]').trigger('click')
-    expect(wrapper.get('.media-pick-bar').text()).toContain(en['media.pick.count'])
+    expect(wrapper.get('.media-pick-bar').text()).toContain(en['selection.count'])
     await wrapper.get('[data-test="folder-docs"]').trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
-    expect(wrapper.get('.media-pick-bar').text()).toContain(text('media.pick.countPlural', { n: 0 }))
+    expect(wrapper.get('.media-pick-bar').text()).toContain(text('selection.countPlural', { n: 0 }))
   })
 })
 
@@ -436,15 +436,15 @@ describe('MediaLibrary keyboard selection', () => {
     await key(first, { key: ' ' })
     await key(first, { key: 'ArrowRight', shiftKey: true })
     expect(focused()).toBe(wrapper.get('[data-test="file-f2"]').element)
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 2 }))
 
     await key(focused()!, { key: 'Escape' })
     expect(bar(wrapper).exists()).toBe(false)
 
     await key(focused()!, { key: 'a', ctrlKey: true })
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 3 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 3 }))
     await key(focused()!, { key: 'a', metaKey: true })
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 3 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 3 }))
   })
 
   it('opens the delete dialog for the selection with Delete or Backspace', async () => {
@@ -489,7 +489,7 @@ describe('MediaLibrary keyboard selection', () => {
     box.element.focus()
     await box.setValue(true)
     await key(box, { key: 'a', ctrlKey: true })
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 3 }))
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 3 }))
     await key(box, { key: 'Escape' })
     expect(bar(wrapper).exists()).toBe(false)
 
@@ -581,9 +581,9 @@ describe('MediaLibrary multi-pick selection', () => {
     const wrapper = await mountLibrary({ pick: true, multiple: true, initialSelected: ['elsewhere', 'f1'] })
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
 
-    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(en['media.selection.countHere'])
+    expect(bar(wrapper).get('.ui-bulkbar__count').text()).toBe(en['selection.countHere'])
     expect(wrapper.find('input[type="search"]').exists()).toBe(true)
-    expect(wrapper.get('.media-pick-bar').text()).toContain(text('media.pick.countPlural', { n: 2 }))
+    expect(wrapper.get('.media-pick-bar').text()).toContain(text('selection.countPlural', { n: 2 }))
   })
 
   it('leaves the picks alone when Delete is pressed on a folder, which a multi-pick cannot select', async () => {
@@ -604,7 +604,7 @@ describe('MediaLibrary multi-pick selection', () => {
 
     expect(document.body.querySelector('.ui-dialog__content')).toBeNull()
     expect(deleted).toEqual([])
-    expect(wrapper.get('.media-pick-bar').text()).toContain(text('media.pick.countPlural', { n: 2 }))
+    expect(wrapper.get('.media-pick-bar').text()).toContain(text('selection.countPlural', { n: 2 }))
   })
 
   it('has no checkboxes when picking a single file', async () => {

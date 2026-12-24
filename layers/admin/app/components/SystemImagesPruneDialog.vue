@@ -29,7 +29,7 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="emit('close')" />
       <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('confirm')">{{ busy ? t('images.pruneBusy') : t('images.pruneOrphans') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

@@ -230,7 +230,7 @@ function onOpen(open: boolean): void {
           <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ saveMineWord }}</KestrelUiButton>
         </template>
         <template v-else>
-          <KestrelUiButton variant="secondary" :disabled="busy" @click="emit('close')">{{ t(loading ? 'common.cancel' : 'editor.conflictKeepEditing') }}</KestrelUiButton>
+          <KestrelUiDialogCancel :disabled="busy" :label="t(loading ? 'common.cancel' : 'editor.conflictKeepEditing')" @cancel="emit('close')" />
           <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
           <KestrelUiButton v-else-if="blocks && loading" variant="primary" :disabled="busy" @click="emit('saveMine')">{{ t('workingCopy.load') }}</KestrelUiButton>
           <template v-else-if="blocks">

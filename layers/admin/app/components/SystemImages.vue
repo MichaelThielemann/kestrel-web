@@ -278,7 +278,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     <KestrelUiDialog :open="retryConfirmOpen" :title="t('images.retryFailed')" :locked="retryBusy" @update:open="(v) => { if (!v) closeRetry() }">
       <p>{{ t('images.retryFailedConfirm', { variants: failedVariants }) }}</p>
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="retryBusy" @click="closeRetry">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="retryBusy" @cancel="closeRetry" />
         <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t('images.retryFailed') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

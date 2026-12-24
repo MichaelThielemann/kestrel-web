@@ -148,7 +148,7 @@ onUnmounted(() => {
         <KestrelUiIcon name="chevron-right" class="transfer-notice__go" />
       </NuxtLink>
     </span>
-    <KestrelUiButton class="transfer-notice__close" size="sm" variant="ghost" icon="x" :aria-label="t('transfer.notice.dismiss')" @click="dismiss" />
+    <KestrelUiDismissButton class="transfer-notice__close" :label="t('transfer.notice.dismiss')" @dismiss="dismiss" />
   </div>
 </template>
 

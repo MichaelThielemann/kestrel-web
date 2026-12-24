@@ -257,7 +257,7 @@ onUnmounted(() => {
       color: var(--k-text-secondary);
       cursor: pointer;
 
-      @include mixins.hover { background: var(--k-bg-subtle); color: var(--k-text); }
+      @include mixins.hover { background: var(--ui-button-hover, var(--k-bg-subtle)); color: var(--k-text); }
       &:active { background: var(--k-bg-active); color: var(--k-text); }
     }
   }

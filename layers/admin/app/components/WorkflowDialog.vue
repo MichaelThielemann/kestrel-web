@@ -128,7 +128,7 @@ function close(): void {
       </template>
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
       <KestrelUiButton v-if="request?.refused" variant="danger-primary" :loading="busy" @click="confirmWithoutInput">{{ t('workflow.withoutInput') }}</KestrelUiButton>
       <KestrelUiButton v-else variant="primary" :loading="busy" @click="confirm">{{ scheduling ? t('workflow.scheduleConfirm') : (request?.action ?? '') }}</KestrelUiButton>
     </template>

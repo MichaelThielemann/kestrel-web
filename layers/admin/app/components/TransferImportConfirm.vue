@@ -61,7 +61,7 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="error" :variant="stale ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiButton :variant="stale ? 'secondary' : 'ghost'" :disabled="busy" @click="emit('close')">{{ stale ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :alone="stale" :disabled="busy" :label="stale ? t('common.close') : undefined" @cancel="emit('close')" />
       <KestrelUiButton v-if="!stale" :variant="overwrites ? 'danger-primary' : 'primary'" :disabled="overwrites && !understood" :loading="busy" @click="emit('confirm')">{{ t('transfer.confirm.start') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

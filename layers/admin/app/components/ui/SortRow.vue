@@ -236,7 +236,7 @@ function step(dir: -1 | 1) {
 
   .ui-sort-row__btn:not(:disabled, [aria-disabled='true']) {
     @include mixins.hover {
-      background: var(--k-bg-subtle);
+      background: var(--ui-button-hover, var(--k-bg-subtle));
       color: var(--k-text);
     }
 

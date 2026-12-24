@@ -43,7 +43,7 @@ const { t } = useT()
       outline-offset: calc(-1 * var(--k-focus-width));
     }
     @include mixins.hover {
-      background: var(--k-bg-subtle);
+      background: var(--ui-button-hover, var(--k-bg-subtle));
       color: var(--k-text);
     }
     &:active {

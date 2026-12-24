@@ -26,7 +26,7 @@ const live = computed(() => (props.inline || props.refusal.quiet ? 'off' : 'auto
   <KestrelUiAlert variant="warning" :live="live" class="media-upload-refused" :class="{ 'media-upload-refused--inline': inline }">
     <span class="media-upload-refused__row">
       <span class="media-upload-refused__text" data-test="media-upload-refused">{{ sentence.before }}<template v-for="(name, i) in shown" :key="i"><span class="media-upload-refused__name"><bdi>{{ name }}</bdi>{{ i < shown.length - 1 ? ',' : '' }}</span>{{ i < shown.length - 1 ? ' ' : '' }}</template>{{ more }}{{ sentence.after }}</span>
-      <KestrelUiButton v-if="!inline" size="sm" variant="ghost" icon="x" :aria-label="t('toast.dismiss')" data-test="media-upload-refused-dismiss" @click="emit('dismiss')" />
+      <KestrelUiDismissButton v-if="!inline" data-test="media-upload-refused-dismiss" @dismiss="emit('dismiss')" />
     </span>
   </KestrelUiAlert>
 </template>

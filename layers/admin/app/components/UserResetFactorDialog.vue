@@ -96,7 +96,7 @@ async function confirm() {
     </template>
     <template #footer>
       <template v-if="enrollmentCode === null">
-        <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{ t(text.action) }}</KestrelUiButton>
       </template>
       <template v-else-if="lossWarning">

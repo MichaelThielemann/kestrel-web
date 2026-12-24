@@ -49,17 +49,17 @@ const filtered = computed(() => {
             <td>{{ m.version ?? '—' }}</td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <KestrelUiBadge v-for="c in m.provides" :key="c" variant="outline" tone="accent" tinted wrap class="insights-chip">{{ c }}</KestrelUiBadge>
+                <KestrelInsightsContractChips kind="provides" :names="m.provides" />
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <KestrelUiBadge v-for="c in m.requires" :key="c" variant="outline" wrap class="insights-chip">{{ c }}</KestrelUiBadge>
+                <KestrelInsightsContractChips kind="requires" :names="m.requires" />
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <KestrelUiBadge v-for="c in m.optional" :key="c" variant="outline" dashed wrap class="insights-chip">{{ c }}</KestrelUiBadge>
+                <KestrelInsightsContractChips kind="optional" :names="m.optional" />
               </div>
             </td>
             <td class="insights-num">{{ m.steps.length }}</td>

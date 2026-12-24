@@ -2,7 +2,6 @@
 import { ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { Primitive, DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuSeparator } from 'reka-ui'
 import UiButton from './Button.vue'
-import UiIcon from './Icon.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import UiTooltip from './Tooltip.vue'
 import type { MenuItem } from './Menu.vue'
@@ -74,9 +73,7 @@ function returnFocus(event: Event) {
           <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
             <slot />
           </button>
-          <UiButton v-else variant="icon" :size="size ?? 'sm'" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
-            <UiIcon v-if="!busy" name="more-horizontal" :size="16" />
-          </UiButton>
+          <UiButton v-else variant="icon" :size="size ?? 'sm'" icon="more-horizontal" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" />
         </slot>
       </DropdownMenuTrigger>
       <template v-if="tooltip" #content>{{ tooltip }}</template>

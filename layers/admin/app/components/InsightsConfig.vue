@@ -100,8 +100,8 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
         >
           {{ t(modulesWithoutConfig.length === 1 ? 'insights.modulesWithoutConfig_one' : 'insights.modulesWithoutConfig_other', { count: modulesWithoutConfig.length }) }}
         </KestrelUiButton>
-        <div v-show="showModulesWithoutConfig" id="insights-config-without" class="insights-chips insights-config-tab__rest-list">
-          <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-config-tab__rest-link" :to="moduleRoute(m.name)"><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ m.name }}</KestrelUiBadge></NuxtLink>
+        <div v-show="showModulesWithoutConfig" id="insights-config-without" class="insights-config-tab__rest-list">
+          <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-config-tab__rest-link" :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>
         </div>
       </div>
     </div>
@@ -165,13 +165,18 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     }
 
     &__rest-list {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--k-space-12);
       padding-block-end: var(--k-space-6);
     }
 
     &__rest-link {
       display: inline-flex;
+      align-items: center;
       max-width: 100%;
-      text-decoration: none;
+      min-block-size: var(--k-h-target-min);
+      overflow-wrap: anywhere;
     }
   }
 

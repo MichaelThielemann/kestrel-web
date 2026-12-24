@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useT } from '#kestrel-admin/composables/useT'
+
+defineProps<{ label?: string; alone?: boolean; disabled?: boolean }>()
+const emit = defineEmits<{ cancel: [] }>()
+
+const { t } = useT()
+
+const button = ref<{ focus: () => void } | null>(null)
+defineExpose({ focus: () => button.value?.focus() })
+</script>
+
+<template>
+  <KestrelUiButton ref="button" :variant="alone ? 'secondary' : 'ghost'" :disabled="disabled" @click="emit('cancel')">{{ label ?? t('common.cancel') }}</KestrelUiButton>
+</template>

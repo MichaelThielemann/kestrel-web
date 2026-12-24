@@ -201,7 +201,7 @@ async function onSave(): Promise<void> {
       <KestrelUiLiveStatus :message="status" />
     </div>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="saving || busy" @click="onOpenChange(false)">{{ rendering.active.value ? t('common.close') : t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="saving || busy" :label="rendering.active.value ? t('common.close') : undefined" @cancel="onOpenChange(false)" />
       <p class="media-crop__rendering" data-test="crop-rendering">{{ progress }}</p>
       <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>

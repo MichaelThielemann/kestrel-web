@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countMessage } from '../utils/media-removal'
 import { computed, onUnmounted, ref } from 'vue'
 import type { BulkAction } from '../utils/bulk-actions'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
@@ -32,7 +33,7 @@ onUnmounted(() => clearInterval(clock))
 
 const back = computed(() => `/admin/${props.collection}${props.locale ? `?locale=${props.locale}` : ''}`)
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
-const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => t('list.selected', { n }), () => t('media.selection.cleared'))
+const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'selection.count', n), () => t('media.selection.cleared'))
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
 
 const focus = useListFocusReturn({

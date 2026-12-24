@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countMessage } from '../utils/media-removal'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ count: number; blocked: boolean; busy?: boolean; confirming: boolean; refusal: string }>()
@@ -10,7 +11,7 @@ const { t } = useT()
   <div class="media-pick-bar">
     <KestrelUiAlert v-if="refusal" variant="warning">{{ refusal }}</KestrelUiAlert>
     <div class="media-pick-bar__actions">
-      <span class="media-pick-bar__count">{{ count === 1 ? t('media.pick.count') : t('media.pick.countPlural', { n: count }) }}</span>
+      <span class="media-pick-bar__count">{{ countMessage(t, 'selection.count', count) }}</span>
       <div class="media-pick-bar__buttons">
         <KestrelUiButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
         <KestrelUiButton variant="primary" :disabled="!count || blocked || busy" :loading="confirming" @click="emit('confirm')">{{ t('media.useSelected') }}</KestrelUiButton>

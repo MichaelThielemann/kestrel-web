@@ -54,7 +54,7 @@ const panelId = `${useId()}-info`
     color: var(--k-text-muted);
 
     @include mixins.hover {
-      background: var(--k-bg-subtle);
+      background: var(--ui-button-hover, var(--k-bg-subtle));
       color: var(--k-text);
     }
     &:active {

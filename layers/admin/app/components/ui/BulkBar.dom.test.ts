@@ -58,7 +58,7 @@ describe('BulkBar', () => {
     ]
     const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions } })
 
-    expect(wrapper.get('.ui-bulkbar__count').text()).toBe(en['list.selected'].replace('{n}', '2'))
+    expect(wrapper.get('.ui-bulkbar__count').text()).toBe(en['selection.countPlural'].replace('{n}', '2'))
     const [restore, purge, clear] = wrapper.findAll('button')
     expect(restore?.classes()).toContain('ui-button--secondary')
     expect(purge?.classes()).toContain('ui-button--danger')

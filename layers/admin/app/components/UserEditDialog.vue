@@ -107,7 +107,7 @@ useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}`
       </template>
     </form>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="close">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

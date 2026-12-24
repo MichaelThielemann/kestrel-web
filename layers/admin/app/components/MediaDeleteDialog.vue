@@ -53,7 +53,7 @@ watch(() => props.state, (next, prev) => {
     </template>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
-      <KestrelUiButton ref="cancelButton" :variant="closing ? 'secondary' : 'ghost'" data-test="remove-cancel" :disabled="busy && !stoppable" @click="emit('cancel')">{{ cancelLabel }}</KestrelUiButton>
+      <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
       <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" data-test="remove-confirm" @click="emit('confirm', recursive)">{{ view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

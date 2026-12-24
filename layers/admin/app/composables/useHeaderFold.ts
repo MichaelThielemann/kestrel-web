@@ -65,7 +65,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
 
   let held = false
 
-  const menuTrigger = (): HTMLElement | null | undefined => root.value?.querySelector<HTMLElement>('.record-actions__more, .record-actions__more-phone')
+  const menuTrigger = (): HTMLElement | null | undefined => root.value?.querySelector<HTMLElement>('.record-actions__more, .record-actions__more-phone, .record-actions__menu-phone > button')
 
   function focusMenuIfHidden(): void {
     const active = document.activeElement

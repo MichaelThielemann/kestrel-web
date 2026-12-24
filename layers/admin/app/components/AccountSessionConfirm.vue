@@ -24,7 +24,7 @@ const label = computed(() => (props.target?.kind === 'others' ? t('account.sessi
       <KestrelUiAlert v-if="error" variant="error" class="session-confirm__alert"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </template>
     <template #footer>
-      <KestrelUiButton variant="ghost" data-test="session-cancel" :disabled="busy" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel data-test="session-cancel" :disabled="busy" @cancel="emit('cancel')" />
       <KestrelUiButton variant="danger-primary" data-test="session-confirm" :loading="busy" @click="emit('confirm')">{{ label }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

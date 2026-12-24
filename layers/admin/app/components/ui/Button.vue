@@ -223,7 +223,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
 
       @include mixins.hover {
         &#{$idle} {
-          background: var(--k-bg-subtle);
+          background: var(--ui-button-hover, var(--k-bg-subtle));
         }
       }
       &:active#{$idle} {
@@ -359,6 +359,10 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   min-inline-size: calc(var(--k-h-control) + var(--k-space-8));
   min-block-size: calc(var(--k-h-control) + var(--k-space-8));
 }
+#{$root} :where(.ui-button--icon[aria-haspopup][aria-expanded='true']) {
+  background: var(--ui-button-hover, var(--k-bg-subtle));
+  color: var(--k-text);
+}
 #{$root} :where(.ui-button--icon[aria-pressed='true']) {
   background: var(--k-accent-tint);
   box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
@@ -366,7 +370,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
 }
 @media (hover: hover) {
   #{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
-    background: var(--k-bg-subtle);
+    background: var(--ui-button-hover, var(--k-bg-subtle));
     color: var(--k-text);
   }
   #{$root} :where(.ui-button--icon[aria-pressed='true']:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {

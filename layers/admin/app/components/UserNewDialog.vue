@@ -96,7 +96,7 @@ useUnsavedInput(() => `${username.value}${password.value}${passwordConfirm.value
       <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
     </form>
     <template #footer>
-      <KestrelUiButton variant="ghost" :disabled="busy" @click="open = false">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="open = false" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.create') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

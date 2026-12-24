@@ -95,6 +95,13 @@
   }
 }
 
+@mixin row-hover {
+  @include hover {
+    --ui-button-hover: var(--k-bg-active);
+    background: var(--k-bg-subtle);
+  }
+}
+
 @mixin sr-only {
   font: var(--k-weight-regular) var(--k-text-md) / var(--k-leading-md) var(--k-font);
   letter-spacing: normal;
@@ -148,6 +155,7 @@
 }
 
 @mixin selected-accent {
+  --ui-button-hover: var(--k-accent-tint-active);
   background: var(--k-accent-tint);
   @include selected-mark;
 
@@ -158,6 +166,7 @@
 
 @mixin selected-row {
   > td {
+    --ui-button-hover: var(--k-accent-tint-active);
     background: var(--k-accent-tint);
   }
 

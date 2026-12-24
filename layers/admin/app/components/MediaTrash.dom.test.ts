@@ -300,7 +300,7 @@ describe('MediaTrash', () => {
     const status = wrapper.get('.ui-live-status')
 
     await select(wrapper, 'a.png')
-    expect(status.text()).toBe(en['media.selection.count'])
+    expect(status.text()).toBe(en['selection.count'])
     await button(wrapper, en['media.selection.clear'])?.trigger('click')
     expect(wrapper.get('.ui-live-status').element).toBe(status.element)
     expect(status.text()).toBe(en['media.selection.cleared'])

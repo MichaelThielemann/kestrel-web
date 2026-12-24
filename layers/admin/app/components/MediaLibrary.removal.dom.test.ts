@@ -266,7 +266,7 @@ describe('MediaLibrary undo after a move to the trash', () => {
     await barButton(wrapper, en['media.selection.trash'])?.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-undo"]').exists()).toBe(true))
-    expect(wrapper.get('.media-pick-bar').text()).toContain(text('media.pick.countPlural', { n: 0 }))
+    expect(wrapper.get('.media-pick-bar').text()).toContain(text('selection.countPlural', { n: 0 }))
   })
 })
 
@@ -683,7 +683,7 @@ describe('MediaLibrary selection keys in the bar and the folders', () => {
 
     await key(boundaryCast<HTMLElement>(barButton(wrapper, en['media.selection.clear'])?.element, 'dom'), { key: 'a', ctrlKey: true })
 
-    expect(wrapper.get('[data-test="media-selection-bar"] .ui-bulkbar__count').text()).toBe(text('media.selection.countPlural', { n: 2 }))
+    expect(wrapper.get('[data-test="media-selection-bar"] .ui-bulkbar__count').text()).toBe(text('selection.countPlural', { n: 2 }))
   })
 
   it('opens a folder with Enter while something is selected', async () => {
@@ -704,10 +704,10 @@ describe('MediaLibrary selection keys in the bar and the folders', () => {
     const wrapper = await mountLibrary({ pick: true, multiple: true, initialSelected: ['elsewhere'] })
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await wrapper.get('[data-test="file-f1"]').trigger('click')
-    expect(wrapper.get('.media-pick-bar').text()).toContain(text('media.pick.countPlural', { n: 2 }))
+    expect(wrapper.get('.media-pick-bar').text()).toContain(text('selection.countPlural', { n: 2 }))
 
     await barButton(wrapper, en['media.selection.clear'])?.trigger('click')
 
-    expect(wrapper.get('.media-pick-bar').text()).toContain(en['media.pick.count'])
+    expect(wrapper.get('.media-pick-bar').text()).toContain(en['selection.count'])
   })
 })

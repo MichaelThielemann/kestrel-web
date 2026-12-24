@@ -20,6 +20,12 @@ beforeAll(() => {
 })
 
 describe('ActionMenu trigger', () => {
+  it('draws its dots as the icon of its button, so they take the size of the button', async () => {
+    const menu = await mountSuspended(ActionMenu, { props: { items: [{ label: 'Edit', value: 'edit' }], label: 'Actions', size: 'md' }, attachTo: document.body })
+    onTestFinished(() => menu.unmount())
+    expect(menu.find('.ui-button--icon-md .ui-button__icon').exists()).toBe(true)
+  })
+
   it('keeps its tab stop and gets the focus back once the menu closes', async () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())

@@ -150,7 +150,7 @@ onUnmounted(() => {
       </div>
     </div>
     <template #footer>
-      <KestrelUiButton v-if="!busy" variant="ghost" @click="confirmOpen = false">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel v-if="!busy" @cancel="confirmOpen = false" />
       <KestrelUiButton v-else variant="ghost" :disabled="stopping" data-test="strip-stop" @click="stop">{{ t('media.strip.stop') }}</KestrelUiButton>
       <KestrelUiButton variant="danger-primary" :loading="busy" data-test="strip-confirm" @click="run">{{ busy ? t('media.strip.busy') : t('media.strip.run') }}</KestrelUiButton>
     </template>

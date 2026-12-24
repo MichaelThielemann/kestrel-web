@@ -171,6 +171,7 @@ function uploadProcessing(upload: UploadItem): boolean {
   z-index: 1;
   display: inline-flex;
   background: var(--k-bg-surface);
+  border-radius: var(--k-radius-md);
 }
 .media-grid__check { border-radius: var(--k-radius-sm); opacity: 0; transition: opacity var(--k-duration) var(--k-ease); }
 .media-grid__cell:hover .media-grid__check,
@@ -183,7 +184,6 @@ function uploadProcessing(upload: UploadItem): boolean {
 @media (prefers-reduced-motion: reduce) {
   .media-grid__check { transition: none; }
 }
-.media-grid__menu { border-radius: var(--k-radius-full); }
 .media-grid__tile { display: flex; flex-direction: column; gap: var(--k-space-6); width: 100%; padding: 0; border: 0; border-radius: var(--k-radius-md); background: transparent; color: var(--k-text); cursor: pointer; text-align: left; }
 .media-grid__tile:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-space-4); }
 .media-grid__tile :deep(.media-grid__thumb-wrap) { border-radius: var(--k-radius-md); transition: box-shadow var(--k-duration) var(--k-ease); }

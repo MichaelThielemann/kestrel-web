@@ -42,7 +42,6 @@ function pasteFromPicker(): void {
       size="md"
       icon="plus"
       class="block-tree__add-btn"
-      :class="{ 'block-tree__add-btn--active': picking }"
       :disabled="disabled"
       :aria-label="addLabel"
       aria-haspopup="dialog"
@@ -54,7 +53,6 @@ function pasteFromPicker(): void {
       variant="icon"
       size="xs"
       class="block-tree__add-btn block-tree__add-btn--icon"
-      :class="{ 'block-tree__add-btn--active': picking }"
       :disabled="disabled"
       :aria-label="addLabel"
       aria-haspopup="dialog"
@@ -87,11 +85,6 @@ function pasteFromPicker(): void {
     &__add {
       position: relative;
       flex-shrink: 0;
-    }
-
-    &__add-btn--icon.block-tree__add-btn--active {
-      background: var(--k-bg-active);
-      color: var(--k-text);
     }
   }
 }

@@ -413,7 +413,7 @@ describe('CollectionTrash', () => {
     await select(wrapper, 'Home')
 
     const bar = wrapper.get('.ui-bulkbar')
-    expect(bar.get('.ui-bulkbar__count').text()).toBe(text('list.selected', { n: 1 }))
+    expect(bar.get('.ui-bulkbar__count').text()).toBe(text('selection.count'))
     expect(bar.element.nextElementSibling?.classList.contains('list__pager')).toBe(true)
     expect(wrapper.get('.collection-trash__bar').text()).toBe(en['trash.emptyAll'])
     expect(wrapper.find('.ui-table-scroll table').exists()).toBe(true)

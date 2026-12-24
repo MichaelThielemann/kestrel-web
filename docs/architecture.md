@@ -1275,6 +1275,9 @@ Kit inventory:
   `danger` only, and `size="sm"` for a count that sits on an icon. A caller places a badge and never restyles it. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
+  The fill of an icon button under the pointer, or with its menu or popover open, is `--ui-button-hover`; a row
+  that fills itself sets it one step stronger than its own ground (the `row-hover`, `selected-row` and
+  `selected-accent` mixins do).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
   button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
@@ -1348,6 +1351,9 @@ Kit inventory:
   invalid with a message under it and emits `invalid` (`false` again once the text is a time or the bound value is set);
   `showModel()`, exposed, shows the bound value again and drops a pending typed text. The date picker calls it on Now. `field/Datetime.vue` holds back the
   field's own error while its time is typed invalid.
+- `DialogCancel.vue` — the button of a dialog footer that leaves without doing anything: "Cancel", or `label` where
+  the word differs; `alone` draws it with a border for a footer that has nothing else to press.
+- `DismissButton.vue` — the cross that closes a notice, named "Dismiss" unless `label` says more.
 - `Dialog.vue` — modal with title, optional description, footer slot and `md|lg|xl|screen` sizes. It
   re-emits `openAutoFocus` (prevent it and focus another element to choose where focus starts) and
   `escapeKeyDown` (prevent it to keep the dialog open, e.g. while Escape first clears a selection). A long

@@ -33,7 +33,7 @@ useUnsavedInput(() => props.open && draft.value !== props.name)
     </KestrelUiField>
     <KestrelUiAlert v-if="error" class="media-rename__alert" :variant="tone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template #footer>
-      <KestrelUiButton :disabled="busy" @click="emit('update:open', false)">{{ t('common.cancel') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :disabled="busy" @cancel="emit('update:open', false)" />
       <KestrelUiButton variant="primary" :loading="busy" :disabled="busy || !canRename" @click="submit">{{ t('media.rename') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

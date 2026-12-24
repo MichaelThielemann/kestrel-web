@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countMessage } from '../../utils/media-removal'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { BULK_MORE, useBulkBarFit, type BulkMenu } from '#kestrel-admin/composables/useBulkBarFit'
 import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'
@@ -17,7 +18,7 @@ const emit = defineEmits<{ clear: [] }>()
 useHoldLayout()
 
 const { t } = useT()
-const text = computed(() => props.label ?? t('list.selected', { n: props.count ?? 0 }))
+const text = computed(() => props.label ?? countMessage(t, 'selection.count', props.count ?? 0))
 const clearText = computed(() => props.clearLabel ?? t('list.clearSelection'))
 
 const bar = ref<HTMLElement | null>(null)

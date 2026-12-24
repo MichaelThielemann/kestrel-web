@@ -286,7 +286,7 @@ function onKeydown(e: KeyboardEvent) {
     color: var(--k-text-secondary);
     border-radius: var(--k-radius-sm);
 
-    @include mixins.hover { background: var(--k-bg-subtle); color: var(--k-text); }
+    @include mixins.hover { background: var(--ui-button-hover, var(--k-bg-subtle)); color: var(--k-text); }
     &:active { background: var(--k-bg-active); color: var(--k-text); }
 
     &:disabled {

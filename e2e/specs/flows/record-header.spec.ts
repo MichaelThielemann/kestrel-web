@@ -379,7 +379,7 @@ test("hands the focus of an action to More when the window shrinks to the phone 
     await page.setViewportSize({ width: 2400, height: 900 });
     await actions.getByRole("button", { name, exact: true }).focus();
     await page.setViewportSize({ width: 600, height: 900 });
-    await expect(page.locator(".record-actions__more-phone"), name).toBeFocused();
+    await expect(page.locator(".record-actions__more-phone, .record-actions__menu-phone > button"), name).toBeFocused();
   }
 });
 
