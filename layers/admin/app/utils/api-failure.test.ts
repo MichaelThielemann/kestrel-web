@@ -325,3 +325,10 @@ describe('a sentence about a request that did not reach the server, apart from i
     expect(failureText(catalogTranslate('en'), 'Saving failed.', { status: 502, requestId: 'a1b2c3d4e5f6', reached: false }, { id: false })).toBe(`Saving failed. ${unreached}.`)
   })
 })
+
+describe('a step the server refuses for the fields of one language', () => {
+  it('names that language, which the refusal carries one level further down', () => {
+    const error = new ApiError(409, 'blocked', 'CONFLICT', false, undefined, undefined, { reason: 'blocked', code: 'incomplete', details: { locale: 'de' } })
+    expect(apiErrorText(catalogTranslate('en'), error, '')).toContain('DE')
+  })
+})

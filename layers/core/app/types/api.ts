@@ -99,9 +99,10 @@ export interface ApiErrorDetails {
   limit?: string
   /** The phase of the transfer job that does not allow the request, beside `reason: "phase"`. */
   phase?: string
-  /** What blocks a workflow transition, beside `reason: "blocked"`, and the language it concerns when it is the language's required fields. */
+  /** What blocks a workflow transition, beside `reason: "blocked"`. */
   code?: string
-  locale?: string
+  /** What the block says about itself, such as the language whose required fields are empty. */
+  details?: Record<string, unknown>
   path?: string
   /** The id of the document that holds the public path a restore from the trash found taken. */
   holderId?: string

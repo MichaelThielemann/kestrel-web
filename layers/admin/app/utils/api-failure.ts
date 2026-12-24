@@ -212,7 +212,7 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   if (reason === 'blocked' && err.details?.code !== undefined) {
-    const why = blockText({ code: err.details.code, ...(err.details.locale === undefined ? {} : { details: { locale: err.details.locale } }) }, t)
+    const why = blockText({ code: err.details.code, ...(err.details.details === undefined ? {} : { details: err.details.details }) }, t)
     return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: why }) : why
   }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
