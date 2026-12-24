@@ -97,10 +97,7 @@
       display: flex;
       align-items: center;
       gap: var(--k-space-8);
-    }
-
-    .admin-bell {
-      margin-block: calc(-1 * var(--k-space-2));
+      block-size: 28px;
     }
 
     &__divider {
@@ -136,10 +133,10 @@
   @media (min-width: 40.0625rem) {
     .admin-bar--tabbed {
       --admin-bar-divider: calc(var(--k-line) + var(--k-space-8));
-      --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--admin-bar-divider) + 28px);
+      --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control) + var(--k-space-8) + var(--admin-bar-divider) + 28px);
 
       &:has(.admin-bell) {
-        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--admin-bar-divider) + 28px + var(--k-h-control) + var(--k-space-8));
+        --admin-bar-reserve: calc(var(--admin-bar-primary, 17.5rem) + var(--k-space-8) + var(--k-h-control) + var(--k-space-8) + var(--admin-bar-divider) + 28px + var(--k-h-control) + var(--k-space-8));
       }
       display: grid;
       grid-template-columns: auto minmax(0, max-content) minmax(var(--admin-bar-reserve), 1fr);
@@ -280,6 +277,10 @@
         flex-basis: 100%;
         margin-inline-end: calc(var(--admin-bar-tools-room) - var(--k-space-8));
       }
+
+      .admin-bar__tools {
+        inset-block-start: calc(var(--k-space-10) + (var(--k-leading-lg) - 28px) / 2);
+      }
     }
 
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit):not(:has(.editor-status-copy)) {
@@ -338,12 +339,12 @@
     }
 
     .admin-bar--tabbed {
-      --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8));
+      --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control) + var(--k-space-8));
       position: relative;
       padding-inline-end: var(--admin-bar-tools);
 
       &:has(.admin-bell) {
-        --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control-sm) + var(--k-space-8) + var(--k-h-control) + var(--k-space-8));
+        --admin-bar-tools: calc(var(--k-space-8) + 28px + var(--k-space-8) + var(--k-h-control) + var(--k-space-8) + var(--k-h-control) + var(--k-space-8));
       }
 
       .admin-bar__end {
@@ -352,11 +353,12 @@
 
       .admin-bar__head {
         flex-grow: 1;
+        padding-block: var(--k-space-4);
       }
 
       .admin-bar__tools {
         position: absolute;
-        inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
+        inset-block-start: calc((var(--k-h-bar) - 28px) / 2);
         inset-inline-end: var(--k-space-8);
       }
 

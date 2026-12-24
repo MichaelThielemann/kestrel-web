@@ -29,7 +29,7 @@ const { keys, shortcut } = useSearchKey()
   <KestrelUiTooltip v-else side="bottom">
     <KestrelUiButton
       variant="icon"
-      size="sm"
+      size="md"
       icon="search"
       class="admin-search-trigger"
       :aria-label="`${t('search.label')} ${keys}`"

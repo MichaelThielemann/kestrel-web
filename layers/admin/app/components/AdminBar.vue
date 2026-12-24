@@ -226,7 +226,7 @@ onUnmounted(stopFit)
                 </template>
                 <template v-else-if="fit === 'more'">
                   <span v-if="collapsed" class="admin-bar__more">
-                    <KestrelUiActionMenu :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
+                    <KestrelUiActionMenu size="md" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
                   </span>
                 </template>
                 <div v-else :ref="setPrimary" class="admin-bar__primary">

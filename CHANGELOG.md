@@ -1766,7 +1766,8 @@
   and the link row of the rich text field set it to the 30 px of a field, so a `size="sm"` button of your own inside one
   of them is 30 px high now. The new `KestrelUiControlRow` does it for a field and its buttons in a view of your own.
   The undocumented `--ui-select-slim-height` is gone.
-- Every bar and every panel head of the admin is 38 px high.
+- Every bar and every panel head of the admin is 38 px high. In the header on a phone the search button is 30 px like
+  the bell, the menu of an entry 30 px instead of 32 px, and the title stands on the line of the buttons.
 - A restore from the trash that brings back entries with empty required fields says so in a warning that stays until it is
   closed: the entries or the empty places, whether they are offline now, and what to do. When the restore also reports
   refused entries, the warning is part of that dialog.

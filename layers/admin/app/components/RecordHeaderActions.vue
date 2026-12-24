@@ -300,12 +300,6 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
       flex: none;
     }
 
-    &__more-phone,
-    &__menu-phone > .ui-button--icon {
-      min-inline-size: 32px;
-      min-block-size: 32px;
-    }
-
     &__hint {
       @include mixins.sr-only;
     }
