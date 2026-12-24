@@ -10,14 +10,14 @@ import type { Seed } from "../../support/seed.ts";
 test.use({ storageState: ADMIN_STATE });
 
 const EXCEPTIONS: LineException[] = [
-  { element: ".admin-account__trigger", board: "every board, header: the initials are a circle of 28 px beside the 30 px bell" },
-  { element: ".ui-field-help", board: "components board, field label: the help button is 24 px, the smallest target" },
-  { element: ".editor-status", board: "page editor board, header: the button for the status details is 24 px beside the actions" },
-  { element: ".block-preview-bar .ui-button--icon-sm", board: "page editor board, preview bar: icon buttons of 26 px beside the size switch" },
-  { element: ".insights-graph-toolbar .ui-button--icon-sm", board: "module graph board, toolbar: icon buttons of 26 px beside the zoom field" },
-  { element: ".block-tree__toggle", board: "page editor board, structure: a toggle of 24 px in a tree row of 28 px" },
-  { element: ".ui-tabs, .ui-tabs__more", board: "insights and system boards, header: tabs are as high as the header" },
-  { element: ".ui-repeater__toggle", board: "page editor board, repeater: the row itself is the toggle and holds icon buttons of 26 px" },
+  { element: ".admin-account__trigger", height: 28, reason: "every board, header: the initials are a circle beside the 30 px bell" },
+  { element: ".ui-field-help", height: 24, reason: "components board, field label: the help button has the smallest target" },
+  { element: ".editor-status", height: 24, reason: "page editor board, header: the button for the status details beside the actions" },
+  { element: ".block-preview-bar .ui-button--icon-sm", height: 26, reason: "page editor board, preview bar: icon buttons beside the size switch" },
+  { element: ".insights-graph-toolbar .ui-button--icon-sm", height: 26, reason: "module graph board, toolbar: icon buttons beside the zoom field" },
+  { element: ".block-tree__toggle", height: 24, reason: "the toggle of a tree row has the smallest target of the kit" },
+  { element: ".ui-tabs, .ui-tabs__more", height: 43, reason: "insights and system boards, header: tabs are as high as the header" },
+  { element: ".ui-repeater__toggle", height: 28, reason: "page editor board, repeater: the row itself is the toggle and holds icon buttons of 26 px" },
 ];
 
 interface View {
@@ -27,11 +27,15 @@ interface View {
   widths?: readonly number[];
 }
 
-const WIDTHS = [1440, 390];
+const WIDTHS = [1440, 1050, 390];
 const SHEET = '[role="dialog"]:visible, [role="alertdialog"]:visible';
 
+async function showOnPhone(page: Page, pane: "Struktur" | "Bearbeiten"): Promise<void> {
+  if ((page.viewportSize()?.width ?? 0) < 700) await page.getByRole("button", { name: pane, exact: true }).click();
+}
+
 async function editBlock(page: Page, label: string, index = 0): Promise<void> {
-  if ((page.viewportSize()?.width ?? 0) < 700) await page.getByRole("button", { name: "Struktur", exact: true }).click();
+  await showOnPhone(page, "Struktur");
   await page.locator(".block-tree__node-label").filter({ hasText: label }).nth(index).click();
 }
 
@@ -66,6 +70,9 @@ function viewsOf(seed: Seed, page: string): View[] {
     { name: "every field, filled", url: editor, act: async (p) => { await editBlock(p, "Alle Feldarten"); for (const open of await p.getByRole("button", { name: "Alle ausklappen" }).all()) await open.click(); } },
     { name: "every field, empty", url: editor, act: (p) => editBlock(p, "Alle Feldarten", 1) },
     { name: "rich text link", url: editor, act: async (p) => { await editBlock(p, "Fließtext"); await p.locator(".ProseMirror").first().click(); await p.keyboard.press("Control+a"); await p.locator(".ui-rt-toolbar").getByRole("button", { name: "Link", exact: true }).first().click(); } },
+    { name: "rich text in full screen", url: editor, act: async (p) => { await editBlock(p, "Fließtext"); await p.getByRole("button", { name: "Vollbild", exact: true }).first().click(); await expect(p.locator(SHEET).locator(".ui-save-button")).toBeVisible(); } },
+    { name: "open select", url: editor, act: async (p) => { await showOnPhone(p, "Bearbeiten"); await p.getByRole("combobox", { name: /^Status/ }).first().click(); await expect(p.getByRole("option", { selected: true })).toBeVisible(); } },
+    { name: "open list of times", url: editor, act: async (p) => { await editBlock(p, "Termin"); await p.getByRole("button", { name: "Zeiten anzeigen" }).filter({ visible: true }).nth(1).click(); await expect(p.getByRole("option", { selected: true })).toBeVisible(); } },
     { name: "free preview width", url: editor, widths: [1440], act: (p) => p.getByRole("button", { name: /^Breite einstellen/ }).first().click() },
     { name: "media picker", url: editor, act: async (p) => { await editBlock(p, "Alle Feldarten", 1); await p.getByRole("button", { name: "Mediathek, Bild", exact: true }).click(); await expect(p.locator(SHEET).locator("img").first()).toBeVisible(); } },
     { name: "media", url: "/admin/media" },
@@ -74,9 +81,10 @@ function viewsOf(seed: Seed, page: string): View[] {
     { name: "media crop", url: "/admin/media", act: async (p) => { await p.getByRole("button", { name: /^landscape\.png/ }).first().dblclick(); await p.locator(SHEET).getByRole("button", { name: /Zuschneiden/ }).first().click(); await expect(p.locator(".media-crop-tiles")).toBeVisible(); } },
     { name: "media trash", url: "/admin/media?trash=1", act: (p) => p.getByRole("checkbox").nth(1).check({ force: true }) },
     ...tab("system", "users", "transfer", "references", "delivery", "paths", "replication", "migrations", "events", "images", "settings", "redirects"),
+    { name: "restore without a date", url: "/admin/system?tab=replication", act: async (p) => { await p.locator(".replication .ui-time__input").first().fill("10:00"); await p.locator(".replication .ui-time__input").first().blur(); await expect(p.getByText(/^Datum fehlt/)).toBeVisible(); } },
     { name: "new user", url: "/admin/system?tab=users", act: (p) => p.getByRole("button", { name: "Benutzer anlegen" }).first().click() },
     ...tab("insights", "live", "config", "modules", "pipelines", "graph", "triggers", "contracts"),
-    { name: "module in the graph", url: "/admin/insights?tab=graph", widths: [1440], act: (p) => p.locator(".insights-graph-node").first().click() },
+    { name: "module in the graph", url: "/admin/insights?tab=graph", widths: [1440, 1050], act: (p) => p.locator(".insights-graph-node").first().click() },
   ];
 }
 
@@ -93,7 +101,7 @@ function fields(seed: Seed): Record<string, unknown> {
 }
 
 test("controls in one row share their edges, and what stands beside them shares their centre", async ({ page, seed, adminApi }) => {
-  test.setTimeout(480_000);
+  test.setTimeout(720_000);
   page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.clear());
   const pages: string[] = [];
@@ -138,7 +146,7 @@ test("controls in one row share their edges, and what stands beside them shares 
       }
     }
     expect([...broken.values()]).toEqual([]);
-    expect(EXCEPTIONS.filter((exception) => !excused.has(exception.element)).map((exception) => `no longer needed: ${exception.element} (${exception.board})`)).toEqual([]);
+    expect(EXCEPTIONS.filter((exception) => !excused.has(exception.element)).map((exception) => `no longer needed: ${exception.element} (${exception.reason})`)).toEqual([]);
     expect(compared).toBeGreaterThan(1000);
   } finally {
     await adminApi.raw("DELETE", `/pages/${pages[0] ?? ""}`);
@@ -146,4 +154,38 @@ test("controls in one row share their edges, and what stands beside them shares 
     await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: pages });
     await adminApi.raw("POST", "/media/trash/purge", { ids: media });
   }
+});
+
+test("the check of the lines sees a shifted icon in a menu, a notice whose icon left its text and a button that outgrew its exception", async ({ page, seed }) => {
+  const restyle = (selector: string, style: string): Promise<void> => page.locator(selector).filter({ visible: true }).first().evaluate((el, rules) => { if (el instanceof HTMLElement || el instanceof SVGElement) el.style.cssText = rules; }, style);
+  const broken = async (): Promise<string[]> => (await controlLines(page, EXCEPTIONS)).broken;
+
+  await page.goto("/admin");
+  await quiet(page);
+  await page.locator(".admin-bell:visible").evaluate((bell) => {
+    const count = Object.assign(document.createElement("span"), { className: "ui-badge admin-bell__count", textContent: "3" });
+    count.dataset.variant = "counter";
+    bell.querySelector(".admin-bell__count")?.remove();
+    bell.append(count);
+  });
+  await expect(page.locator(".admin-bell__count")).toBeVisible();
+  await page.locator(".admin-account__trigger:visible").click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  expect(await broken()).toEqual([]);
+  await restyle("[role=menuitem] svg", "position: relative; top: 4px");
+  expect(await broken()).toEqual([expect.stringMatching(/^inside div\.admin-account__item.* differs in centre by 4$/)]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/insights?tab=graph");
+  await quiet(page);
+  expect(await broken()).toEqual([]);
+  await restyle(".insights-graph__phone-hint", "display: block");
+  expect(await broken()).toEqual([expect.stringMatching(/^notice div\.ui-alert.* is not on the first line/)]);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await quiet(page);
+  expect(await broken()).toEqual([]);
+  await restyle(".block-preview-bar .ui-button--icon-sm", "block-size: 34px");
+  expect((await broken()).join("\n")).toMatch(/is 34 high, its exception allows 26/);
 });

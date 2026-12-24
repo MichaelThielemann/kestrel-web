@@ -4,8 +4,10 @@ import type { Page } from "@playwright/test";
 export interface LineException {
   /** The control, as a selector. */
   element: string;
+  /** The only height it may have, in pixels. */
+  height: number;
   /** Why it differs, and the board that draws it so. */
-  board: string;
+  reason: string;
 }
 
 /** What `controlLines` found in one state of a page. */
@@ -20,16 +22,17 @@ export interface LineReport {
 
 /**
  * Compares what stands next to each other on one line in every row of the page. Controls (a field, a select, a
- * button, an icon button, a segmented switch) have the same top and bottom edge; one that matches an exception only
- * has the same centre. A line of text, a badge, an icon or a checkbox next to a control has the centre of the control,
- * and so do the icon and the text inside a button. A dialog and a popover are looked at on their own, never against what
- * lies behind them.
+ * button, an icon button, a segmented switch) have the same top and bottom edge; one that matches an exception has the
+ * height the exception allows and the same centre. A line of text, a badge, an icon or a checkbox next to a control has
+ * the centre of the control, and so do the icon and the text inside a button, a menu item and an option; a count on the
+ * corner of a button is not part of its line. The icon of a notice has the centre of the first line of its text. A
+ * dialog and a popover are looked at on their own, never against what lies behind them.
  */
 export async function controlLines(page: Page, exceptions: readonly LineException[]): Promise<LineReport> {
-  return page.evaluate((selectors) => {
+  return page.evaluate((allowed) => {
     const LAYER = "[role=dialog], [role=alertdialog], [data-reka-popper-content-wrapper]";
     const FRAME = ".ui-datepicker__field, .ui-combobox__anchor, .ui-number-wrap, .ui-btngroup:not(.ui-btngroup--pills), .field-slug, .ui-time__control, .ui-link__text-wrap, .ui-input-wrap, .ui-tabs";
-    const CONTROL = "button, a.ui-button, a.ui-button--icon, a.ui-button--bare, [role=combobox], select, textarea, input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range])";
+    const CONTROL = "button, a.ui-button, a.ui-button--icon, a.ui-button--bare, [role=combobox], [role^=menuitem], [role=option], select, textarea, input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range])";
     const MARK = ".ui-badge, .ui-kbd, .ui-checkbox, .ui-switch__track, input[type=radio], svg";
     const EDGE = 0.5;
     const CENTRE = 0.75;
@@ -110,7 +113,7 @@ export async function controlLines(page: Page, exceptions: readonly LineExceptio
     const broken = new Set<string>();
     const excused = new Set<string>();
     let compared = 0;
-    const excuse = (el: Element): string | undefined => selectors.find((selector) => el.matches(selector));
+    const excuse = (atom: Atom): LineException | undefined => allowed.find((exception) => atom.el.matches(exception.element));
 
     function compare(a: Atom, b: Atom): void {
       const row = rowOf(a.el, b.el);
@@ -129,10 +132,12 @@ export async function controlLines(page: Page, exceptions: readonly LineExceptio
         const top = round(b.top - a.top);
         const bottom = round(b.bottom - a.bottom);
         if (Math.abs(top) <= EDGE && Math.abs(bottom) <= EDGE) return;
-        const reason = excuse(a.el) ?? excuse(b.el);
-        if (reason === undefined) broken.add(`${where} are ${round(height(a))} and ${round(height(b))} high, top edge ${top}, bottom edge ${bottom}`);
+        const named = [a, b].flatMap((atom) => { const exception = excuse(atom); return exception ? [{ atom, exception }] : []; });
+        const grown = named.find(({ atom, exception }) => Math.abs(height(atom) - exception.height) > EDGE);
+        if (named.length === 0) broken.add(`${where} are ${round(height(a))} and ${round(height(b))} high, top edge ${top}, bottom edge ${bottom}`);
+        else if (grown) broken.add(`${where}: ${labelOf(grown.atom)} is ${round(height(grown.atom))} high, its exception allows ${grown.exception.height}`);
         else if (Math.abs(off) > EDGE) broken.add(`${where} differ in centre by ${off}`);
-        else excused.add(reason);
+        else for (const { exception } of named) excused.add(exception.element);
       } else if (Math.abs(off) > CENTRE) {
         broken.add(`${where} differ in centre by ${off}`);
       }
@@ -162,11 +167,20 @@ export async function controlLines(page: Page, exceptions: readonly LineExceptio
         const parts = collect(control.el, [], true);
         if (textLines(parts) > 1) continue;
         for (const part of parts) {
+          if (part.el.matches(".ui-badge") && getComputedStyle(part.el).position === "absolute") continue;
           const off = round(middle(part) - middleWithinBorders(control.el));
           if (part.kind !== "control" && Math.abs(off) > CENTRE) broken.add(`inside ${labelOf(control)}: ${labelOf(part)} differs in centre by ${off}`);
         }
       }
     }
+    for (const notice of document.querySelectorAll(".ui-alert")) {
+      const parts = collect(notice, [], true);
+      const icon = parts.find((part) => part.kind === "mark" && part.el.matches(".ui-alert__icon"));
+      const line = parts.filter((part) => part.kind === "text").sort((one, other) => one.top - other.top)[0];
+      if (!icon || !line) continue;
+      compared += 1;
+      if (Math.abs(middle(icon) - middle(line)) > CENTRE || icon.right > line.left) broken.add(`notice ${labelOf({ ...icon, el: notice })}: its icon is not on the first line of its text, centre off by ${round(middle(line) - middle(icon))}`);
+    }
     return { broken: [...broken], excused: [...excused], compared };
-  }, exceptions.map((exception) => exception.element));
+  }, exceptions);
 }

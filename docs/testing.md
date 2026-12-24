@@ -80,8 +80,9 @@ podman and network access for the first image build; Playwright's flags pass thr
   the answer without judging it, for a save that is meant to fail.
 - `e2e/support/control-lines.ts` — `controlLines(page, exceptions)` compares neighbours in every row of the open page:
   controls share their top and bottom edge, and text, badges, icons and checkboxes share the centre of the control
-  beside them. `control-lines.spec.ts` runs it over all views of the admin and names every control that differs on
-  purpose; an exception that no view needs any more fails the spec. A new view goes into its list.
+  beside them, also inside a button, a menu item and an option. `control-lines.spec.ts` runs it over all views of the
+  admin and names every control that differs on purpose with the height it may have; an exception that no view needs
+  any more fails the spec. A new view goes into its list.
 - `e2e/specs/fresh/` — specs that read the seeded state unchanged: accessibility of the admin (axe, WCAG 2.2 AA)
   and of the public site (`site-accessibility.spec.ts`: axe on the home page, a German page, an English page and
   the 404 page in the light and the dark scheme, the skip link as first tab stop with and without focus,
