@@ -35,8 +35,8 @@ test("centres the mark of a row on a column of the row buttons beside it", async
   await page.goto("/admin/system?tab=redirects");
   const add = page.getByRole("button", { name: "Zeile hinzufügen" });
   await add.click();
-  await page.getByRole("textbox", { name: "Von" }).fill("/marke-a");
-  await page.getByRole("textbox", { name: "Nach" }).fill("/team");
+  await page.getByRole("textbox", { name: "Von" }).last().fill("/marke-a");
+  await page.getByRole("textbox", { name: "Nach" }).last().fill("/team");
   await add.click();
   await page.getByRole("textbox", { name: "Von" }).last().fill("/marke-b");
   await page.locator(".record-actions button[type=submit], button[type=submit]").locator("visible=true").first().click();
