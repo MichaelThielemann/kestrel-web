@@ -133,6 +133,38 @@ describe('restoreTrash', () => {
     expect(outcome?.fix).toBeUndefined()
   })
 
+  it.each([
+    ['a translation of an entry with a state', 'translation', true, 'trash.refusal.languageFix'],
+    ['a translation of an entry without one', 'translation', false, undefined],
+    ['a whole entry', 'document', true, undefined],
+  ] as const)('advises to take the entry offline first only for %s', async (_what, kind, stateful, fix) => {
+    const refusal = apiError(400, 'VALIDATION', 'server text', { reason: 'incomplete', fields: [{ field: 'slug', message: 'server text', reason: 'translationIncomplete', locale: 'de' }] })
+    const { deps } = fakeDeps(kind === 'translation' ? [stored(40), refusal] : [refusal])
+    const workflow = stateful ? { field: 'status', live: 'published', draft: 'draft' } : undefined
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ kind, locale: 'de' })], refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.lines).toEqual(['languageRefusal.incomplete:{"locales":"DE"}'])
+    expect(outcome?.fix).toBe(fix)
+  })
+
+  it('names no empty field of a language that came back after the entry', async () => {
+    const gaps = [{ locale: 'de', paths: ['/title'], total: 1 }, { locale: 'fr', paths: ['/title'], total: 1 }]
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const live = row({ fields: { title: 'Home', status: 'published' }, translations: [{ id: 'e2', locale: 'de' }, { id: 'e3', locale: 'fr' }] })
+    const answers = [{ ...stored(10), status: 'draft', _incomplete: { gaps } }, { ...stored(20), status: 'draft' }]
+    const restored = async (last: unknown) => {
+      const result = await runAction(restoreTrash, { deps: fakeDeps([...answers, last]).deps, collection: 'pages', confirmed: true, workflow, items: [live], refresh: vi.fn(() => undefined) })
+      return result.ok ? result.result?.outcomes[0] : undefined
+    }
+
+    const whole = await restored({ ...stored(30), status: 'draft' })
+    expect(whole).toMatchObject({ offline: true, locales: ['en', 'de', 'fr'] })
+    expect(whole?.gaps).toBeUndefined()
+    expect((await restored(apiError(500, 'INTERNAL', 'boom')))?.gaps?.map((group) => group.locale)).toEqual(['fr'])
+  })
+
   it('words a refused page tree like the editor does, without the server text or an English field name', async () => {
     const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'server text', { fields: [{ field: 'parent', message: 'server text only', reason: 'tooDeep', count: 2, maxDepth: 3 }] })])
 

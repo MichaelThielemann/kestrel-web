@@ -108,6 +108,7 @@ interface Refused {
   definitions: readonly SerializedBlock[]
   item: CollectionTrashItem
   parent?: string | null
+  hasState?: boolean
 }
 
 interface ProblemLines {
@@ -118,7 +119,7 @@ interface ProblemLines {
   fix?: string
 }
 
-function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fields, definitions, item, parent = null }: Refused): ProblemLines {
+function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fields, definitions, item, parent = null, hasState = false }: Refused): ProblemLines {
   const { details } = err
   const { t } = deps
   const lang = deps.lang?.() ?? 'en'
@@ -154,7 +155,8 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const others = details === undefined ? [] : restoreProblems({ ...details, refs: otherType ? refs : [], fields: outside }, names, wording)
   const found = withoutNullBranch(details?.problems ?? [])
   const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
-  return { lines: [...problems.texts, ...others, ...labels], unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(problems.fix === undefined ? {} : { fix: problems.fix }) }
+  const fix = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : undefined)
+  return { lines: [...problems.texts, ...others, ...labels], unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
 }
 
 function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, raw }: ProblemLines): DisplayText {
@@ -226,7 +228,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { holderId, ...said } = refusalOf(deps, e, { ...names, item, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
+    const { holderId, ...said } = refusalOf(deps, e, { ...names, item, hasState: workflow !== undefined, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, names.fields)
     return { ...outcome, ...said, ...(holder === undefined ? {} : { holder }) }
   }
@@ -247,6 +249,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     try {
       const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
       updatedAt = answer.updatedAt
+      gaps.delete(sibling.locale)
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {

@@ -3713,6 +3713,7 @@ export const de: Record<CatalogKey, string> = {
   'trash.refusal.stale': 'Der Eintrag wurde inzwischen von jemand anderem gespeichert. Laden Sie den Papierkorb neu und versuchen Sie es erneut.',
   'trash.refusal.gone': 'Der Eintrag, zu dem dies gehört, oder der Papierkorb-Eintrag selbst existiert nicht mehr.',
   'trash.refusal.references': 'Er verweist in diesen Feldern auf Einträge oder Dateien, die es nicht mehr gibt:',
+  'trash.refusal.languageFix': 'Den Eintrag offline nehmen, dann die Übersetzung wiederherstellen.',
   'trash.refusal.other': 'Er konnte nicht wiederhergestellt werden.',
   'trash.dialog.emptyTitle': 'Papierkorb leeren?',
   'trash.dialog.purgeTitleNamed': '„{name}“ endgültig löschen?',

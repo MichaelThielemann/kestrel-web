@@ -3711,6 +3711,7 @@ export const en = {
   'trash.refusal.stale': 'The entry was saved by someone else meanwhile. Reload the trash and try again.',
   'trash.refusal.gone': 'The entry this belongs to, or the trash entry itself, no longer exists.',
   'trash.refusal.references': 'It points at entries or files that no longer exist, in these fields:',
+  'trash.refusal.languageFix': 'Take the entry offline, then restore the translation.',
   'trash.refusal.other': 'It could not be restored.',
   'trash.dialog.emptyTitle': 'Empty the trash?',
   'trash.dialog.purgeTitleNamed': 'Delete “{name}” permanently?',
