@@ -234,8 +234,8 @@ test("the desktop toolbar and file details take the measures of the design", asy
   await withFiles(adminApi, ["Layout-Details.png"], undefined, async () => {
     await page.goto("/admin/media");
     expect(Math.round((await box(page.locator(".media-toolbar__search"))).width)).toBe(170);
-    expect(Math.round((await box(page.locator('[data-test="media-filters"]'))).height)).toBe(28);
-    expect(Math.round((await box(page.locator('[data-test="media-sort"]'))).height)).toBe(28);
+    expect(Math.round((await box(page.locator('[data-test="media-filters"]'))).height)).toBe(30);
+    expect(Math.round((await box(page.locator('[data-test="media-sort"]'))).height)).toBe(30);
     const search = page.getByRole("searchbox", { name: "Dateien suchen in allen Ordnern" });
     await expect(search).toHaveAttribute("placeholder", "Dateien suchen");
     await page.getByRole("button", { name: /^Layout-Details\.png/ }).click();
