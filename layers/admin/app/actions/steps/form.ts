@@ -175,8 +175,29 @@ function mapRowError(t: Translate, lang: string | undefined, form: EditFormPort,
   return shown.map(([, text]) => text)
 }
 
+function shownFieldDetails(form: EditFormPort, details: ApiErrorDetails | undefined): ApiErrorDetails | undefined {
+  const shown = form.locales?.().locale
+  const schema = form.gapSchema?.().fields ?? {}
+  return details?.fields && shown !== undefined
+    ? { ...details, fields: details.fields.filter((entry) => !entry.locale || entry.locale === shown || schema[entry.field]?.localized !== true) }
+    : details
+}
+
+function withLanguagePlaces(form: EditFormPort, details: ApiErrorDetails | undefined, text: string): DisplayText {
+  const where = form.locales?.()
+  const named = [...(details?.fields ?? []), ...(details?.conflicts ?? [])].flatMap((entry) => (entry.locale && entry.locale !== where?.locale && where?.locales.includes(entry.locale) ? [entry.locale] : []))
+  const places = [...new Set(named)].map((locale) => ({ label: locale.toUpperCase(), locale })).filter((place) => text.includes(place.label))
+  return places.length ? { message: text, places: places.sort((a, b) => text.indexOf(a.label) - text.indexOf(b.label)) } : text
+}
+
+function pathNotice(t: Translate, form: EditFormPort, details: ApiErrorDetails | undefined, text: string, change: Change): DisplayText {
+  const lead = refusedLead(t, change)
+  const said = withLanguagePlaces(form, details, text)
+  return lead ? joinTexts([lead, said]) : said
+}
+
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
-  const fields = fieldErrorsFromDetails(details, form.fieldKeys(), form.locales?.())
+  const fields = fieldErrorsFromDetails(shownFieldDetails(form, details), form.fieldKeys(), form.locales?.())
   const dangling = new Set((details?.refs ?? []).filter((ref) => ref.accept === undefined).map((ref) => ref.field))
   return fields.map(({ field, message, reason }) => {
     let text: string
@@ -461,7 +482,7 @@ function showSaveFailure(
   if (code === 'VALIDATION' || code === 'DANGLING_REF') {
     const problems = localizedPathProblems(deps, details)
     fix = problems.fix
-    const shown = problems.text || answered(saveFailed)
+    const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(saveFailed)
     if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
     if (mapBodyError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
     if (mapAliasError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
@@ -513,7 +534,7 @@ function showSaveFailure(
     const problems = localizedPathProblems(deps, details)
     fix = problems.fix
     mapFieldDetails(t, deps.lang?.(), form, problems, unsaid)
-    setFormError(problems.text || answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
+    setFormError(problems.text ? pathNotice(t, form, details, problems.text, change) : answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
     return
   }
 
