@@ -95,6 +95,7 @@ function close(): void {
   <KestrelUiDialog :open="open" :title="title" ignore-double-click @update:open="(value) => { if (!value) close() }" @open-auto-focus="focusFirstField">
     <div v-if="request" ref="body" class="ui-dialog__stack">
       <template v-if="scheduling">
+        <KestrelUiAlert v-if="request.blocked" variant="warning"><KestrelUiFailureLines v-bind="request.blocked" /></KestrelUiAlert>
         <KestrelUiAlert v-if="dirty" variant="info">{{ t('workflow.scheduleDirty') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="request.existingAt !== undefined" variant="warning">{{ t('workflow.scheduleReplaceBody', { action: request.action, when: existingWords }) }}</KestrelUiAlert>
         <KestrelUiField v-slot="fieldProps" :label="t('workflow.scheduleWhen')" :hint="t('workflow.scheduleZone', { zone })" hint-visible :error="whenProblem" required>

@@ -4,9 +4,10 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import type { EditorExpose } from '../utils/editor-expose'
 import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
 import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
-import { stateLabel, transitionLabel, transitionViews, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { scheduleBlock, stateLabel, transitionLabel, transitionViews, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
+import { useBlocks } from './useBlocks'
 import { useToast } from './useToast'
 import { useT } from './useT'
 import { useWorkflowStatus } from './useWorkflowStatus'
@@ -24,6 +25,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const toasts = useToast()
   const { t, lang } = useT()
   const { formatMoment } = useAdminFormat()
+  const { blocks } = useBlocks()
   const state = useWorkflowStatus(opts.collection, opts.id, opts.locale)
 
   const active = computed(() => opts.collection.value?.transitions !== undefined)
@@ -130,6 +132,23 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
     pending.value = { kind, name }
     request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
+    if (kind === 'schedule') void explainBlock(name, request.value)
+  }
+
+  async function explainBlock(name: string, asked: WorkflowDialogRequest | null): Promise<void> {
+    const block = state.status.value?.options.find((option) => option.transition === name)?.blocked
+    const collection = opts.collection.value
+    if (!block || collection === null) return
+    let stored: Record<string, unknown> = {}
+    if (block.code === 'incomplete' && deps.capabilities.hasVerb(collection.name, 'readAny')) {
+      try {
+        stored = await deps.api<Record<string, unknown>>(deps.capabilities.verbRoute(collection.name, 'readAny', { id: opts.id }), collection.translatable ? { query: { locale: opts.locale() } } : undefined)
+      } catch {
+        stored = {}
+      }
+    }
+    if (request.value !== asked || asked === null) return
+    request.value = { ...asked, blocked: scheduleBlock(block, stored, { fields: collection.fields, blocks: blocks.value }, lang.value, t) }
   }
 
   function close(): void {

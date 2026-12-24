@@ -1,6 +1,7 @@
 import type { DisplayText } from './display-text'
 import type { AdminCollection, AdminTransition, Localized } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
+import { gapGroups, gapPlaces, type GapSchema } from './gap-places'
 import { formatSpan } from './insights-format'
 import { resolveLocalized } from './localized'
 import { unknownCause } from './reason-text'
@@ -38,6 +39,8 @@ export interface WorkflowDialogRequest {
   refused?: DisplayText
   /** The time the step is already planned for, which a new plan replaces. */
   existingAt?: number
+  /** Why the planned step would not run on the stored entry as it is today. */
+  blocked?: { cause: string, fix?: string }
 }
 
 export interface Block {
@@ -113,6 +116,15 @@ const localeName = (details: Record<string, unknown> | undefined): string => (ty
 export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
   if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale: localeName(block.details) })
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
+}
+
+/** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
+export function scheduleBlock(block: Block, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { cause: string, fix?: string } {
+  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps) : []
+  if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
+  const { locale, places } = gapPlaces(groups, document, schema, lang, t)
+  const cause = locale === undefined ? t('workflow.scheduleGaps', { places }) : t('workflow.scheduleGaps.locale', { locale, places })
+  return { cause, fix: t('workflow.scheduleGaps.fix') }
 }
 
 /** Why a planned step was not run, and what to do about it where something is likely to help. */

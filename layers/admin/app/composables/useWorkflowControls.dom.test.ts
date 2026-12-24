@@ -122,4 +122,31 @@ describe('useWorkflowControls', () => {
     expect(controls?.request.value).toBeNull()
     wrapper.unmount()
   })
+
+  it('asks for a time with the empty required fields of the stored entry named', async () => {
+    registerEndpoint('/api/admin/blog/b3/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b3', locale: 'de', state: 'draft', schedules: [], options: [{ transition: 'publish', to: 'published', blocked: { code: 'incomplete', details: { locale: 'de', gaps: [{ locale: 'de', paths: ['/title'], total: 1 }], total: 1 } } }] }),
+    })
+    registerEndpoint('/api/admin/blog/b3', { method: 'GET', handler: () => ({ id: 'b3', updatedAt: 1 }) })
+    const withRead = boundaryCast<AdminCollection>({ ...collection, capabilities: { readAny: { method: 'GET', path: '/admin/blog/:id' } }, fields: { title: { type: 'text', label: 'Title', required: true, unique: false } } }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(withRead), id: 'b3', locale: () => 'de', editor: () => null })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    await controls?.reload()
+
+    controls?.schedule('publish')
+
+    await vi.waitFor(() => expect(controls?.request.value?.blocked).toEqual({
+      cause: en['workflow.scheduleGaps.locale'].replace('{locale}', 'DE').replace('{places}', 'Title'),
+      fix: en['workflow.scheduleGaps.fix'],
+    }))
+    wrapper.unmount()
+  })
 })
+

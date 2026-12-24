@@ -135,4 +135,13 @@ describe('WorkflowDialog', () => {
     expect(confirm).toHaveBeenCalledWith(en['editor.discardConfirm'])
     expect(wrapper.emitted('cancel')).toEqual(discard ? [[]] : undefined)
   })
+
+  it('says why a planned step would not go live as it is, with what to do, and still plans it', async () => {
+    await open({ kind: 'schedule', action: 'Publish', comment: 'none', blocked: { cause: 'Would not go live as it is.', fix: 'Fill in the fields.' } })
+
+    const alert = document.querySelector('.ui-dialog__content [role="status"], .ui-dialog__content [role="alert"]')
+    expect(alert?.textContent).toContain('Would not go live as it is.')
+    expect(alert?.textContent).toContain(`${en['fix.label']}: Fill in the fields.`)
+    expect(button(en['workflow.scheduleConfirm'])?.disabled).toBe(false)
+  })
 })
