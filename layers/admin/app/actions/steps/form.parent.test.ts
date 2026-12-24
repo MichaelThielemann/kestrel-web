@@ -5,6 +5,7 @@ import { noConflict } from '../__fixtures__/conflict-port'
 import { describe, expect, it, vi } from 'vitest'
 import type { ActionContext } from '#kestrel-core/app/utils/actions'
 import type { ApiFieldError } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
 import { answeredFailure } from '../__fixtures__/error-answers'
@@ -134,6 +135,14 @@ describe('a refusal for empty required fields', () => {
     const state = run(refused, { workflow: () => published }, { status: 'published', previousStatus: 'draft' })
 
     expect(state.formError).toEqual({ message: 'editor.notPublished gaps.empty_one:{"places":"Title"}', fix: 'gaps.fix.fields_one', places: [{ label: 'Title', pointer: '/title' }] })
+  })
+
+  it('calls a field hidden only where the form tells its values', () => {
+    const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text', condition: { field: 'kind', is: 'long' } }, kind: { type: 'text' } }, 'json')
+    const said = (values?: Record<string, unknown>) => run(refused, { gapSchema: () => ({ fields, blocks: [] }), ...(values === undefined ? {} : { values: () => values }) }).formError
+
+    expect(JSON.stringify(said({ kind: 'short' }))).toContain('gaps.hidden')
+    expect(said()).toMatchObject({ message: 'editor.notSaved gaps.empty_one:{"places":"Title"}' })
   })
 
   it('says that the version online stays where the entry is live', () => {

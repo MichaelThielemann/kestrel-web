@@ -415,7 +415,7 @@ function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
 
 function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, gaps: unknown, change: Change): void {
   const write = refusedWrite(form, change)
-  const named = [gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale] as const
+  const named = [gaps, form.fieldKeys(), form.values?.() ?? null, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale] as const
   const paths = gapGroups(gaps).flatMap((group) => group.paths)
   const shown = form.locales?.().locale
   const groups = gapGroups(gaps)
