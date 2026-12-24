@@ -83,6 +83,7 @@ const { level } = useHeaderFold(
   computed(() => (!isPhone.value && narrow.value ? 5 : 0)),
   computed(() => (isPhone.value || narrow.value ? 'wraps' : 'beside')),
   computed(() => moreRef.value?.isOpen() === true || phoneMoreRef.value?.isOpen() === true),
+  toRef(props, 'dirty'),
 )
 const folded = computed(() => ({
   duplicate: level.value >= 1,

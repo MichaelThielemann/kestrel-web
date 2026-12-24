@@ -6,6 +6,9 @@ export const FOLD_STEPS = 11
 
 const TIGHT_STEP = 8
 
+const TITLE_STEPS = 5
+const TITLE_CAP_REM = 16
+
 /** Which room a record header's actions have: beside the title, or one that wraps by itself. */
 export type FoldRoom = 'beside' | 'wraps'
 
@@ -15,14 +18,15 @@ function widthOf(bar: Element, selector: string): number {
   return bar.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
 }
 
-function roomFor(bar: HTMLElement): number {
+function roomFor(bar: HTMLElement, titleWidth: number): number {
   const style = getComputedStyle(bar)
   const text = bar.querySelector<HTMLElement>('.record-title__text')
+  const kept = Math.min(titleWidth, TITLE_CAP_REM * (px(getComputedStyle(document.documentElement).fontSize) || 16))
   const title = bar.querySelector<HTMLElement>('.record-title')
   const titleGap = title ? px(getComputedStyle(title).columnGap) : 0
   const sep = bar.querySelector<HTMLElement>('.record-title__sep')
   const separated = sep && getComputedStyle(sep).position !== 'absolute' ? sep.offsetWidth + titleGap : 0
-  const head = widthOf(bar, '.record-title__back') + separated + (text ? px(getComputedStyle(text).minWidth) : 0) + titleGap
+  const head = widthOf(bar, '.record-title__back') + separated + Math.max(text ? px(getComputedStyle(text).minWidth) : 0, kept) + titleGap
   const end = bar.querySelector<HTMLElement>('.admin-bar__end')
   const endGap = end ? px(getComputedStyle(end).columnGap) : 0
   const line = widthOf(bar, '.admin-bar__divider')
@@ -49,14 +53,18 @@ function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
  * to the list is an arrow without its text. The bar carries `data-tight` from step 8 on, and focus on an
  * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. While
  * `open` is true, as for an open menu whose entries follow the fold, nothing is measured; it happens once it is false.
+ * The first five steps make room for the whole title, up to 16rem of it; while `unsaved` is true the title is being
+ * typed, and the width it had before stays reserved.
  */
-export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>) {
+export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>, unsaved?: Ref<boolean>) {
   const level = ref(floor.value)
   let observer: ResizeObserver | null = null
   let running = false
   let again = false
   let disposed = false
   let postponed = false
+  let titleWidth: number | null = null
+  let titleObserver: MutationObserver | null = null
 
   function barOf(): HTMLElement | null {
     return root.value?.closest<HTMLElement>('.admin-bar') ?? null
@@ -68,10 +76,15 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     await nextTick()
   }
 
+  function titleReserve(bar: HTMLElement): number {
+    if (titleWidth === null || unsaved?.value !== true) titleWidth = bar.querySelector<HTMLElement>('.record-title__heading')?.scrollWidth ?? 0
+    return level.value < TITLE_STEPS ? titleWidth : 0
+  }
+
   function fits(): boolean {
     const bar = barOf()
     if (!root.value || !bar || bar.clientWidth === 0) return true
-    return !overflows(root.value.scrollWidth + reservedWidth(root.value), roomFor(bar))
+    return !overflows(root.value.scrollWidth + reservedWidth(root.value), roomFor(bar, titleReserve(bar)))
   }
 
   let held = false
@@ -132,6 +145,7 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     postponed = false
     void fit()
   }, { flush: 'post' })
+  const stopSaved = unsaved === undefined ? undefined : watch(unsaved, (now) => { if (!now) void fit() }, { flush: 'post' })
   const stopHold = watch([floor, room], () => {
     held = root.value?.contains(document.activeElement) === true
   }, { flush: 'sync' })
@@ -141,6 +155,11 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => { void fit() })
       for (const el of [barOf(), root.value]) if (el) observer.observe(el)
+    }
+    const title = barOf()?.querySelector('.record-title')
+    if (title && typeof MutationObserver !== 'undefined') {
+      titleObserver = new MutationObserver(() => { if (unsaved?.value !== true) void fit() })
+      titleObserver.observe(title, { subtree: true, childList: true, characterData: true })
     }
     void fit()
     void document.fonts?.ready.then(() => {
@@ -152,9 +171,12 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     disposed = true
     stopHold()
     stopResume?.()
+    stopSaved?.()
     stop()
     observer?.disconnect()
     observer = null
+    titleObserver?.disconnect()
+    titleObserver = null
   })
 
   return { level }
