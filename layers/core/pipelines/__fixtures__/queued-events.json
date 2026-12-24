@@ -2461,11 +2461,11 @@
       "pipeline": "eventsAbandon"
     },
     {
-      "cron": "5 3 * * *",
+      "cron": "5 4 * * *",
       "pipeline": "scanReferences"
     },
     {
-      "cron": "0 3 * * *",
+      "cron": "0 4 * * *",
       "pipeline": "checkLinks"
     },
     {
@@ -2489,19 +2489,19 @@
       "pipeline": "resumeImages"
     },
     {
-      "cron": "30 3 * * *",
+      "cron": "30 4 * * *",
       "pipeline": "reconcileMedia"
     },
     {
-      "cron": "45 3 * * *",
+      "cron": "45 4 * * *",
       "pipeline": "syncPublicMedia"
     },
     {
-      "cron": "0 4 * * *",
+      "cron": "50 4 * * *",
       "pipeline": "purgeExpiredMedia"
     },
     {
-      "cron": "10 4 * * *",
+      "cron": "55 4 * * *",
       "pipeline": "purgeExpiredTrash"
     },
     {
@@ -2513,11 +2513,11 @@
       "pipeline": "replicate"
     },
     {
-      "cron": "15 4 * * *",
+      "cron": "58 4 * * *",
       "pipeline": "purgeEvents"
     },
     {
-      "cron": "15 3 * * *",
+      "cron": "15 4 * * *",
       "pipeline": "pruneRevisions"
     },
     {
@@ -3021,7 +3021,7 @@
       "pipeline": "auditUsers"
     },
     {
-      "cron": "45 3 * * *",
+      "cron": "45 4 * * *",
       "pipeline": "pruneAudit"
     },
     {
@@ -3269,7 +3269,7 @@
       "pipeline": "removeUserInbox"
     },
     {
-      "cron": "20 3 * * *",
+      "cron": "20 4 * * *",
       "pipeline": "pruneInbox"
     },
     {

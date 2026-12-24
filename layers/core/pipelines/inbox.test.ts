@@ -59,7 +59,7 @@ describe("the inbox feature", () => {
     const preset = compose([...CORE, "inbox"]);
     expect(stepsOf(preset, "removeUserInbox")).toEqual(["inbox.removeUser"]);
     expect(stepsOf(preset, "pruneInbox")).toEqual(["inbox.prune"]);
-    expect(preset.triggers).toEqual(expect.arrayContaining([{ event: "user.deleted", pipeline: "removeUserInbox" }, { cron: "20 3 * * *", pipeline: "pruneInbox" }]));
+    expect(preset.triggers).toEqual(expect.arrayContaining([{ event: "user.deleted", pipeline: "removeUserInbox" }, { cron: "20 4 * * *", pipeline: "pruneInbox" }]));
   });
 
   it("makes a message only for a change by another person to the account, never for the actor", () => {

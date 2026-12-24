@@ -53,7 +53,7 @@ describe("media trash pipelines", () => {
     expect(triggersOf(preset, "restoreMedia")).toEqual([{ http: "POST /media/trash/restore", pipeline: "restoreMedia" }]);
     expect(triggersOf(preset, "purgeMedia")).toEqual([{ http: "POST /media/trash/purge", pipeline: "purgeMedia" }]);
     expect(triggersOf(preset, "emptyMediaTrash")).toEqual([{ http: "POST /media/trash/empty", pipeline: "emptyMediaTrash" }]);
-    expect(triggersOf(preset, "purgeExpiredMedia")).toEqual([{ cron: "0 4 * * *", pipeline: "purgeExpiredMedia" }]);
+    expect(triggersOf(preset, "purgeExpiredMedia")).toEqual([{ cron: "50 4 * * *", pipeline: "purgeExpiredMedia" }]);
   });
 
   it("lists the trash routes before GET /media/:id", () => {

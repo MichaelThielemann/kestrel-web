@@ -27,7 +27,7 @@ import { blockLayoutGaps, collectBlockSfcs, extractBlocks } from "../modules/blo
 import { BLOCK_LOCK_FILE } from "../modules/blocks/lock";
 import { blockLockState } from "../modules/blocks/lock-apply";
 import { configuredMigrationsDir } from "./contentMigrations";
-import { nuxtLayerRoots } from "./layerRoots";
+import { nuxtLayerRoots, nuxtSiteTimeZone } from "./layerRoots";
 import type { CollectionModel } from "../pipelines/collections";
 import { stampBlockFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
 import { FIELD_TYPES_ENTRY, loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
@@ -71,6 +71,10 @@ export interface LayerProjectData {
   contentTypes?: Record<string, FieldTypesModel>;
   /** The field types of `shared/field-types.ts`. */
   fieldTypes?: FieldTypes;
+  /** The site time zone of the Nuxt config or the environment. */
+  siteTimeZone?: string;
+  /** `cron.timezone` as `kestrel.config.ts` itself names it, without the site time zone. */
+  projectCronTimeZone?: string;
 }
 
 type Jiti = ReturnType<typeof createJiti>;
@@ -348,6 +352,13 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
 
     const blockLock = await checkBlockLock(scratch, fieldTypes ?? {}, issues);
 
+    let siteTimeZone = "";
+    try {
+      siteTimeZone = await nuxtSiteTimeZone(scratch);
+    } catch (err) {
+      issues.push({ file: "nuxt.config.ts", message: err instanceof Error ? err.message : String(err) });
+    }
+
     const data: LayerProjectData = {
       presetProblems,
       presetWarnings,
@@ -362,10 +373,12 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
       ...(siteData === undefined ? {} : { siteData }),
       ...(capture.captured.last === undefined ? {} : { presetOptions: capture.captured.last.options }),
+      ...(siteTimeZone === "" ? {} : { siteTimeZone }),
+      ...(config.cron?.timezone === undefined ? {} : { projectCronTimeZone: config.cron.timezone }),
     };
 
     const project: LoadedProject = {
-      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas }), root: scratch, warnings: hostWarnings.collectedHostWarnings() },
+      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas, timeZone: siteTimeZone }), root: scratch, warnings: hostWarnings.collectedHostWarnings() },
       kind: "kestrel-web",
       configFile,
       moduleFiles,

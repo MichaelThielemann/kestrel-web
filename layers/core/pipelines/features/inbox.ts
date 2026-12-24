@@ -73,7 +73,7 @@ export default function inbox(context: PresetContext): FeatureModule {
     { http: "POST /admin/inbox/read", pipeline: "markInboxRead" },
     { http: "POST /admin/inbox/remove", pipeline: "removeInboxMessages" },
     { event: "user.deleted", pipeline: INBOX_REMOVE_USER_PIPELINE },
-    { cron: "20 3 * * *", pipeline: INBOX_PRUNE_PIPELINE },
+    { cron: "20 4 * * *", pipeline: INBOX_PRUNE_PIPELINE },
     ...sources.map((source): TriggerConfig => ({ event: source.event, pipeline: source.pipeline })),
     ...planned.map(({ pipeline }): TriggerConfig => ({ event: WORKFLOW_MISSED_EVENT, pipeline })),
   ];

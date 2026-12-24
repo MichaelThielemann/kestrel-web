@@ -211,7 +211,7 @@ file switches the check off.
   second time alongside the first. Raise `lockTtlSeconds` (`eventsQueue` option of `presetModuleConfig()`) when a rebuild of
   your content takes longer.
 - While the index rebuilds run, and until the next check: `links.rebuild` writes every link unchecked,
-  so **Broken links** is empty until the next `checkLinks` (daily at 03:00). `references.scan` restores
+  so **Broken links** is empty until the next `checkLinks` (daily at 04:00). `references.scan` restores
   **Broken references** right after `references.rebuild`. The rebuild replaces each document's entries
   in place, so the delete guards of pages and media keep seeing the references while it runs.
 - **System → Migrations** (admins, visible only with the feature on) shows the ledger and the pending

@@ -104,7 +104,7 @@ export default function audit(context: PresetContext): FeatureModule {
 
   if (hasRetention(context.modules)) {
     pipelines[AUDIT_PRUNE_PIPELINE] = ["audit.prune"];
-    triggers.push({ cron: "45 3 * * *", pipeline: AUDIT_PRUNE_PIPELINE });
+    triggers.push({ cron: "45 4 * * *", pipeline: AUDIT_PRUNE_PIPELINE });
   }
 
   return { modules: [AUDIT_MODULE], pipelines, patches: [], triggers };

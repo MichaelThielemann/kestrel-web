@@ -866,7 +866,7 @@
       "pipeline": "refreshRedirects"
     },
     {
-      "cron": "30 3 * * *",
+      "cron": "30 4 * * *",
       "pipeline": "reconcileMedia"
     },
     {

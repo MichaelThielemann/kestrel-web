@@ -104,11 +104,11 @@ export function duplicateLocaleProblem(locales, prefix) {
 }
 
 export function timeZoneProblem(timeZone) {
+  const problem = `"${timeZone}" is not a time zone name (e.g. Europe/Berlin or UTC).`;
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone });
-    return null;
+    return /^[+-]/.test(new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone) ? problem : null;
   } catch {
-    return `"${timeZone}" is not a time zone name (e.g. Europe/Berlin or UTC).`;
+    return problem;
   }
 }
 

@@ -163,7 +163,7 @@ describe("trash feature", () => {
       { http: "POST /admin/pages/trash/purge", pipeline: "purgePagesTrash" },
       { http: "POST /admin/pages/trash/empty", pipeline: "emptyPagesTrash" },
       { http: "POST /admin/pages/trash/:entry/restore", pipeline: "restorePageFromTrash" },
-      { cron: "10 4 * * *", pipeline: "purgeExpiredTrash" },
+      { cron: "55 4 * * *", pipeline: "purgeExpiredTrash" },
     ]));
   });
 

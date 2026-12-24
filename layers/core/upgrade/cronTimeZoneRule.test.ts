@@ -16,14 +16,14 @@ const modules = [
 
 const options = { modules, features: [] };
 
-function contextFor(triggers: KestrelConfigInput["triggers"], extra: { cron?: { timezone?: string }; presetOptions?: Record<string, unknown> } = {}): RuleContext {
+function contextFor(triggers: KestrelConfigInput["triggers"], extra: { siteTimeZone?: string; projectCronTimeZone?: string; presetOptions?: Record<string, unknown> } = {}): RuleContext {
   const project: LoadedProject = {
-    input: { config: { modules: [], triggers, http: null, ...(extra.cron === undefined ? {} : { cron: extra.cron }) }, modules: {}, pipelines: [] },
+    input: { config: { modules: [], triggers, http: null, ...(extra.siteTimeZone === undefined ? {} : { cron: { timezone: extra.projectCronTimeZone ?? extra.siteTimeZone } }) }, modules: {}, pipelines: [] },
     kind: "kestrel-web",
     configFile: "/fake/kestrel.config.ts",
     moduleFiles: new Map(),
     pipelineFiles: [],
-    data: { presetProblems: [], ...(extra.presetOptions === undefined ? {} : { presetOptions: extra.presetOptions }) },
+    data: { presetProblems: [], ...extra },
   };
   return { root: "/fake", scratch: "/fake", project, bootCheck: { errors: [], warnings: [], notChecked: [] }, readFile: () => undefined, answers: new Map() };
 }
@@ -54,10 +54,26 @@ describe("config/cron-time-zone", () => {
     expect(findings[0]?.message).toContain('"0 3 * * *" (nightly)');
   });
 
+  it("still lists a schedule when only the site zone reached the loaded config", async () => {
+    const findings = await cronTimeZoneRule.check(contextFor([{ cron: "0 3 * * *", pipeline: "nightly" }], { siteTimeZone: "Europe/Berlin" }));
+    expect(findings[0]?.message).toContain('"0 3 * * *" (nightly)');
+  });
+
+  it.each([
+    ["Asia/Kolkata", "0 * * * *"],
+    ["Asia/Kathmandu", "*/10 * * * *"],
+    ["Australia/Lord_Howe", "0 * * * *"],
+  ])("lists an hourly schedule whose minutes move in %s", async (siteTimeZone, cron) => {
+    const findings = await cronTimeZoneRule.check(contextFor([{ cron, pipeline: "hourly" }], { siteTimeZone }));
+    expect(findings[0]?.message).toContain(`"${cron}" (hourly)`);
+  });
+
   it.each([
     ["the preset's schedules only", contextFor(presetTriggers, { presetOptions: options })],
     ["a schedule that runs every hour alike", contextFor([{ cron: "*/10 * * * *", pipeline: "poll" }])],
-    ["a project that names the zone itself", contextFor([{ cron: "0 3 * * *", pipeline: "nightly" }], { cron: { timezone: "UTC" } })],
+    ["a project that names the zone itself", contextFor([{ cron: "0 3 * * *", pipeline: "nightly" }], { siteTimeZone: "Europe/Berlin", projectCronTimeZone: "UTC" })],
+    ["an hourly schedule in a zone of whole hours", contextFor([{ cron: "0 * * * *", pipeline: "hourly" }], { siteTimeZone: "Europe/Berlin" })],
+    ["a schedule that a half-hour offset leaves alike", contextFor([{ cron: "*/5 * * * *", pipeline: "poll" }, { cron: "*/10 * * * *", pipeline: "often" }], { siteTimeZone: "Asia/Kolkata" })],
   ])("says nothing for %s", async (_, ctx) => {
     expect(await cronTimeZoneRule.check(ctx)).toEqual([]);
   });

@@ -16,8 +16,10 @@
 - The cron triggers are read in the site time zone (`public.kestrelTimeZone`) where one is set, no longer in the time
   zone of the server: on a server in UTC the nightly runs and your own schedules move by the difference. A time in the
   hour that zone skips for daylight saving time does not run that day, a time in the repeated hour runs twice. A
-  `cron: { timezone }` in `kestrel.config.ts` wins. The preset's `scanReferences` runs at `5 3 * * *`, before at
-  `30 2 * * *`. The triggers view of the system area names the zone (text keys `insights.cronZone`,
+  `cron: { timezone }` in `kestrel.config.ts` wins. All daily runs of the preset lie between 04:00 and 04:59, an hour
+  no time zone skips or repeats (several change their clocks at 03:00): `checkLinks` 04:00, `scanReferences` 04:05,
+  `pruneRevisions` 04:15, `pruneInbox` 04:20, `reconcileMedia` 04:30, `syncPublicMedia` and `pruneAudit` 04:45,
+  `purgeExpiredMedia` 04:50, `purgeExpiredTrash` 04:55, `purgeEvents` 04:58. The triggers view of the system area names the zone (text keys `insights.cronZone`,
   `insights.cronServerZone`). Upgrade rule: `config/cron-time-zone`
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.

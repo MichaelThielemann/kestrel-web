@@ -2251,7 +2251,7 @@ fields on every save, per collection, document and locale. The `revisions` featu
   snapshot's fields the model no longer has (the restore leaves them out instead of failing),
   `missing` the fields added since, which keep their current value. `GET …/revisions/:revisionId`
   carries the same analysis next to the snapshot.
-- `pruneRevisions` (`revisions.prune`, cron `15 3 * * *`) applies retention across the whole store.
+- `pruneRevisions` (`revisions.prune`, cron `15 4 * * *`) applies retention across the whole store.
 - `presetModuleConfig` passes `keep`, `maxSnapshotBytes`, `pruneOnWrite` and `maxLimit` through from
   `options.revisions`, and derives `statusField`/`liveStatuses` from the collections' workflow
   (`resolveWorkflow`), so "never prune a state that was live" follows a custom workflow instead of the

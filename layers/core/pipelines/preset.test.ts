@@ -558,7 +558,7 @@ describe("definePreset option handling", () => {
   it("schedules reconcileMedia nightly and report-only without any feature", () => {
     const preset = definePreset({ modules: baseModules, features: [] });
     expect(preset.pipelines.find((pipeline) => pipeline.name === "reconcileMedia")?.steps).toEqual(["media.reconcile"]);
-    expect(preset.triggers.find((trigger) => trigger.pipeline === "reconcileMedia")).toEqual({ cron: "30 3 * * *", pipeline: "reconcileMedia" });
+    expect(preset.triggers.find((trigger) => trigger.pipeline === "reconcileMedia")).toEqual({ cron: "30 4 * * *", pipeline: "reconcileMedia" });
   });
 
   it("offers the admin routes for the reconcile report and the orphan deletion", () => {
@@ -973,7 +973,7 @@ describe("definePreset eventsQueue feature", () => {
     expect(preset.triggers).toContainEqual({ http: "GET /admin/events/dead", pipeline: "eventsDead" });
     expect(preset.triggers).toContainEqual({ http: "POST /admin/events/retry", pipeline: "eventsRetryDead" });
     expect(preset.triggers).toContainEqual({ http: "POST /admin/events/dead/:id/retry", pipeline: "eventsRetryOne" });
-    expect(preset.triggers).toContainEqual({ cron: "15 4 * * *", pipeline: "purgeEvents" });
+    expect(preset.triggers).toContainEqual({ cron: "58 4 * * *", pipeline: "purgeEvents" });
   });
 
   it("boots with no event trigger at all, an idle queue being a valid configuration", () => {
@@ -1194,7 +1194,7 @@ describe("definePreset revisions feature", () => {
   it("routes the history under the collection's admin path and prunes on a cron", () => {
     expect(preset.triggers).toContainEqual({ http: "GET /admin/pages/:id/revisions", pipeline: "pageRevisions" });
     expect(preset.triggers).toContainEqual({ http: "POST /admin/news/:id/revisions/:revisionId/restore", pipeline: "restoreNewsRevision" });
-    expect(preset.triggers).toContainEqual({ cron: "15 3 * * *", pipeline: "pruneRevisions" });
+    expect(preset.triggers).toContainEqual({ cron: "15 4 * * *", pipeline: "pruneRevisions" });
   });
 
   it("leaves every revision step out when the feature is off", () => {
@@ -1385,7 +1385,7 @@ describe("definePreset user deletion", () => {
       features: ["audit"],
     });
     expect(stepsOf(withRetention, "pruneAudit")).toEqual(["audit.prune"]);
-    expect(withRetention.triggers).toContainEqual({ cron: "45 3 * * *", pipeline: "pruneAudit" });
+    expect(withRetention.triggers).toContainEqual({ cron: "45 4 * * *", pipeline: "pruneAudit" });
   });
 
   it("reschedules the audit prune cron and explains a schedule without retentionDays", () => {

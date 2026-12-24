@@ -1453,7 +1453,7 @@ or a retry actually runs.
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
 | `migrations` | kestrel-migrations-default | `listMigrations`, `applyMigrations` (`GET /admin/migrations`, `POST /admin/migrations/apply`), and on `migrations.applied` `rebuildPathsAfterMigrations` (with a `pages` collection) and `rebuildIndexesAfterMigrations` (`references.rebuild` and `references.scan` with `references`, `links.rebuild` with `links`; composed only with one of the two) |
-| `audit` | kestrel-audit-persistence | `auditAuth` (on `auth.loggedIn`/`auth.loggedOut`), `auditUsers` (on `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`), the module's own security entries (`auth.failed` for a failed sign-in or password check with the attempted username, `access.denied` for a 403, `access.rateLimited` for a 429), every entry with the client address, `anonymizeAuditUser` (on `user.deleted`), `retryAnonymizeAuditUser` (`POST /admin/users/:id/audit/anonymize`, `users.manage`), `auditUserRepairs` (on `user.auditAnonymizeRetried`, and on `user.revisionsReassignRetried` with `revisions`; records the caller without the user the repair was about), with `audit: { recordChanges: true }` in `definePreset()` (default off; see the deployment guide, "Security events") one pipeline per kind of change that cannot be taken back or concerns the whole site, each left out with `exclude`: `auditContentDeletions` (on `<event>.deleted` and `<event>.translationRemoved` of every multi collection), `auditMediaDeletions` (on `media.deleted`, and `media.trashed` with a media trash), `auditSettings` (on `settings.updated`), `auditRedirects` (on `redirects.updated` and `redirects.autoRemoved`, with `redirects`), `auditRestore` (on `replication.restorePrepared`, with `replication`) and `auditMigrations` (on `migrations.applied`, with `migrations`), and `pruneAudit` (cron `45 3 * * *`) as soon as `audit: { retentionDays }` is configured (the module's own default is 90 days, but without the key the preset adds no `pruneAudit`), and with `transfer` `auditTransfers` (on `transfer.started`, `transfer.confirmed`, `transfer.cancelled`) and `auditFinishedTransfers` (on `transfer.finished`, and on `transfer.failed` with `audit: { recordTransferFailures: true }`, with the user who started the job) |
+| `audit` | kestrel-audit-persistence | `auditAuth` (on `auth.loggedIn`/`auth.loggedOut`), `auditUsers` (on `user.created`, `user.updated`, `user.deactivated`, `user.activated`, `user.passwordSet`, `user.passwordChanged`), the module's own security entries (`auth.failed` for a failed sign-in or password check with the attempted username, `access.denied` for a 403, `access.rateLimited` for a 429), every entry with the client address, `anonymizeAuditUser` (on `user.deleted`), `retryAnonymizeAuditUser` (`POST /admin/users/:id/audit/anonymize`, `users.manage`), `auditUserRepairs` (on `user.auditAnonymizeRetried`, and on `user.revisionsReassignRetried` with `revisions`; records the caller without the user the repair was about), with `audit: { recordChanges: true }` in `definePreset()` (default off; see the deployment guide, "Security events") one pipeline per kind of change that cannot be taken back or concerns the whole site, each left out with `exclude`: `auditContentDeletions` (on `<event>.deleted` and `<event>.translationRemoved` of every multi collection), `auditMediaDeletions` (on `media.deleted`, and `media.trashed` with a media trash), `auditSettings` (on `settings.updated`), `auditRedirects` (on `redirects.updated` and `redirects.autoRemoved`, with `redirects`), `auditRestore` (on `replication.restorePrepared`, with `replication`) and `auditMigrations` (on `migrations.applied`, with `migrations`), and `pruneAudit` (cron `45 4 * * *`) as soon as `audit: { retentionDays }` is configured (the module's own default is 90 days, but without the key the preset adds no `pruneAudit`), and with `transfer` `auditTransfers` (on `transfer.started`, `transfer.confirmed`, `transfer.cancelled`) and `auditFinishedTransfers` (on `transfer.finished`, and on `transfer.failed` with `audit: { recordTransferFailures: true }`, with the user who started the job) |
 | `mfa` | kestrel-mfa-totp | a second sign-in factor: `mfa.check` after `authn.login` in `login` (a time-based code from an authenticator app, or a recovery code, in the login body's `code`), `setupSecondFactor` (`POST /login/second-factor`, rate-limited like the login unless `unlimitedLogin: true`), `secondFactorUsers` (`GET /users/second-factor`, `users.manage`), `secondFactorStates` (`GET /users/second-factor/states`, `users.manage`; the state of each account's factor, `confirmed`, `pending` after a set-up or reset that is not confirmed yet, or none), `resetSecondFactor` (`DELETE /users/:id/second-factor`, `users.manage` and a recent password check; ends the account's sessions, emits `user.secondFactorReset` and answers a new enrollment code, also for an account that has no factor set up, whose earlier code it replaces) and `forgetSecondFactor` (on `user.deleted`). Needs `KESTREL_MFA_KEY` in production (§3, option `mfa`); every account sets up its factor at its next sign-in unless `enforce` says otherwise |
 | `insights` | kestrel-insights (optional peer) | `insightsManifest`, `insightsStats` (`GET /admin/insights/manifest`, `GET /admin/insights/stats`, `insights.read`); the `/admin/insights` page |
 | `eventsQueue` | kestrel-events-queue (instead of kestrel-events-direct) | Adds `eventsQueueStatus`, `eventsDead`, `eventsRetryDead`, `eventsRetryOne`, `eventsRunning`, `eventsAbandon` (`/admin/events/*`, `system.manage`), and `purgeEvents` (cron) — see the note below the table |
@@ -1587,7 +1587,7 @@ its error. A delivery failure therefore never fails the write request — the re
 `_events.status` says so. `GET /admin/publish-status/pages/:id` remains the authoritative per-locale
 publish status; the write response's `_events` is about the delivery *run*, not the page's live state.
 `delivery` also gains `repairPublicMedia` (`POST /admin/media/repair-public`, `media.manage`, exposed in the
-admin as "Repair public media copies") and the nightly cron `syncPublicMedia` (`45 3 * * *`), both
+admin as "Repair public media copies") and the nightly cron `syncPublicMedia` (`45 4 * * *`), both
 `media.syncPublic` and, with `images`, `images.syncPublic` as well: both reconcile the static export's media
 copies with the stored items — writing what is missing, removing what no longer exists — and are the backstop
 for §6's media URLs, not something a normal deployment needs to run by hand.
@@ -1768,7 +1768,7 @@ version history stays until the entry is gone, so `revisions.remove` is not comp
 collection (`POST /admin/<c>/trash/:entry/restore-translation`, `<c>.write`; the `content.update` of it requires
 `?expectedUpdatedAt` like every other write), `purge<Names>Trash` (`POST /admin/<c>/trash/purge` with `{ ids }`) and
 `empty<Names>Trash` (`POST /admin/<c>/trash/empty`), both `<c>.delete`; plus `purgeExpiredTrash` (cron
-`10 4 * * *`, rescheduled through `schedules`) for every collection. Deleting needs `<c>.delete` whether a trash
+`55 4 * * *`, rescheduled through `schedules`) for every collection. Deleting needs `<c>.delete` whether a trash
 catches it or not. A restore writes the document back under its old id through `content.createWithId` and the
 checks an import runs (`content.planImport`, `site.planImport` for a routed collection, `references.check`);
 a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The restored
@@ -1816,7 +1816,7 @@ const modules = presetModuleConfig({
 cannot be restored. Beyond `keep`, retention always keeps every revision that was ever live, every
 named one, the head, every branch tip and every branch point, and re-parents the survivors so the
 tree keeps its shape. `pruneOnWrite` (default true) prunes the document's own group on every save;
-`pruneRevisions` (cron `15 3 * * *`, rescheduled through `schedules`) prunes the whole store.
+`pruneRevisions` (cron `15 4 * * *`, rescheduled through `schedules`) prunes the whole store.
 
 "Was live" is read from the collection's workflow (§3.5): `presetModuleConfig` derives the module's
 `statusField` and `liveStatuses` from it, so a custom workflow such as
@@ -2156,7 +2156,7 @@ graph tab of `/admin/insights`: without them the page still works and the tab sh
 instead of the graph, and they stay out of your bundle and your Vite `optimizeDeps`.
 
 Base pipelines — always present, no feature needed: auth (`login`, `logout`, `me`, `changePassword`, user
-management), `getSettings`/`setSettings`, media CRUD + folders, and `reconcileMedia` (cron `30 3 * * *`,
+management), `getSettings`/`setSettings`, media CRUD + folders, and `reconcileMedia` (cron `30 4 * * *`,
 report-only: it compares the blobs under the media prefix with the stored media items and returns
 `{ blobsWithoutRow, rowsWithoutBlob }` without deleting anything). The same comparison is available to
 the admin as `reconcileMediaReport` (`POST /admin/media/reconcile`) and `reconcileMediaDelete`
@@ -2223,7 +2223,7 @@ unless `media.trashRetentionDays` is `0`), the preset composes seven more media 
 | `listMediaTrash` | `GET /media/trash` (`q`, `limit`, `offset`, `locale`) | `media.write` | the trashed items, most recently trashed first, with `trashedAt`, `expiresAt` and `path: null` |
 | `purgeMedia` | `POST /media/trash/purge` (`{ ids }`) | `media.delete` | deletes the given trashed items for good, emits `media.deleted` |
 | `emptyMediaTrash` | `POST /media/trash/empty` | `media.delete` | deletes every trashed item for good, emits `media.deleted` |
-| `purgeExpiredMedia` | cron `0 4 * * *` | — | deletes the items trashed at least `trashRetentionDays` ago, emits `media.deleted` |
+| `purgeExpiredMedia` | cron `50 4 * * *` | — | deletes the items trashed at least `trashRetentionDays` ago, emits `media.deleted` |
 
 A trashed item leaves the library, the picker, the search and the public copy at once, and with `images` its
 variants are no longer served or exported; its URL, folder, texts and variants come back unchanged on a
@@ -2744,8 +2744,9 @@ fields show no value and take no input; `formatFieldDate` then formats in UTC an
 
 **Schedules and the site time zone.** The cron triggers, those of the preset and your own, are read in the site time zone, and in the time zone of the server
 while none is set. A `cron: { timezone: "…" }` in `kestrel.config.ts` wins over the site zone. A time in the hour the
-zone skips for daylight saving time does not run that day, and a time in the hour it repeats runs twice; the nightly
-schedules of the preset avoid both in zones that change between 01:00 and 03:00. The system view of the triggers names
+zone skips for daylight saving time does not run that day, and a time in the hour it repeats runs twice. The daily
+runs of the preset lie between 04:00 and 04:59, which no zone skips or repeats; several zones, among them
+`Europe/Athens` and `Europe/Helsinki`, change their clocks at 03:00. The system view of the triggers names
 the zone. The site zone is an IANA name; the server does not start with a fixed offset such as `+01:00`.
 
 Every factory also takes `required`, `unique`, `label` (a string or a `{ locale: string }` map),
@@ -5272,7 +5273,10 @@ import of a 3.x export file is not converted: its check reports the entry as inv
 it, where 3.x read them in the time zone of the server (§5, "Schedules and the site time zone"). On a server in UTC and
 with `Europe/Berlin` as the site zone, `0 3 * * *` runs at 02:00 UTC in winter and 01:00 UTC in summer. Move a time
 that falls into the clock change of your zone, in `Europe/Berlin` between 02:00 and 03:00, or keep UTC with
-`cron: { timezone: "UTC" }`. A schedule whose hour and day fields are all `*` is not listed.
+`cron: { timezone: "UTC" }`. A schedule whose hour and day fields are all `*` is listed only where the site zone stands
+apart from whole hours and its minutes therefore move, such as `0 * * * *` in `Asia/Kolkata`. The daily runs of the
+preset moved to the hour from 04:00 (§5), so that no zone skips or repeats them; a job of your own that expects one of
+them to have run needs a later time.
 
 #### config-site-time-zone
 

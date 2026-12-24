@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { detectPackageManager, duplicateLocaleProblem, parseArgs, resolveOptions, toPackageName } from "./src/args.mjs";
+import { detectPackageManager, duplicateLocaleProblem, parseArgs, resolveOptions, timeZoneProblem, toPackageName } from "./src/args.mjs";
+import { isKnownTimeZone } from "../../layers/core/time-zone.ts";
 
 const NO_ENV = {};
 
@@ -79,9 +80,13 @@ describe("resolveOptions", () => {
     expect(resolveOptions(["--time-zone", "Europe/Berlin"], NO_ENV)).toMatchObject({ options: { timeZone: "Europe/Berlin" }, errors: [] });
     expect(resolveOptions(["--time-zone= UTC "], NO_ENV)).toMatchObject({ options: { timeZone: "UTC" }, errors: [] });
     expect(resolveOptions([], NO_ENV).options.timeZone).toBeNull();
-    for (const zone of ["Europe/Berln", "Berlin", ""]) {
+    for (const zone of ["Europe/Berln", "Berlin", "", "+01:00", "-0100"]) {
       expect(resolveOptions([`--time-zone=${zone}`], NO_ENV).errors, zone).toEqual([`"${zone}" is not a time zone name (e.g. Europe/Berlin or UTC).`]);
     }
+  });
+
+  it.each(["Europe/Berlin", "UTC", "Etc/GMT+1", "Europe/Berln", "+01:00", "-0100", "\u221201:00"])("judges %j as the layer judges the site time zone", (zone) => {
+    expect(timeZoneProblem(zone) === null).toBe(isKnownTimeZone(zone));
   });
 
   it("names a locale listed twice in the words of its caller", () => {
