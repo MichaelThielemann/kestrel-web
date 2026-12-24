@@ -80,18 +80,15 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 @use '../assets/scss/mixins';
 
 .media-trash-table__name {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--k-space-6);
+  @include mixins.first-line-row(auto minmax(0, 1fr), '.media-trash-table__file');
+  column-gap: var(--k-space-6);
 }
 .media-trash-table__icon {
   flex: 0 0 auto;
   width: 1.5rem;
   height: 1.5rem;
-  margin-block: calc((var(--k-leading-md) - 1.5rem) / 2);
 }
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
-.media-trash-table__file { min-inline-size: 0; }
 .media-trash-table__col-date { white-space: nowrap; }
 .media-trash-table__col-folder { min-inline-size: 7rem; }
 .media-trash-table tbody tr.is-selected { @include mixins.selected-row; }

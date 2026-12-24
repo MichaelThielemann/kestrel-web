@@ -94,9 +94,9 @@ defineExpose({ focusTitle: () => title.value?.focus() })
         <dt>{{ t('revisions.branch') }}</dt>
         <dd>{{ t('revisions.branchN', { n: branch }) }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template></dd>
         <dt>{{ t('revisions.status') }}</dt>
-        <dd>
+        <dd class="history-details__status">
           <KestrelUiEmptyText as="span" :value="summary.status ? statusLabel(statusChoices, summary.status, lang) : null" />
-          <KestrelUiBadge v-if="summary.live" variant="outline" tone="success" class="history-details__live">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
+          <KestrelUiBadge v-if="summary.live" variant="outline" tone="success">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
         </dd>
         <dt>{{ t('revisions.size') }}</dt>
         <dd>{{ formatSize(summary.bytes) }}</dd>
@@ -194,8 +194,11 @@ defineExpose({ focusTitle: () => title.value?.focus() })
   line-height: var(--k-leading-lg);
   font-weight: var(--k-weight-bold);
 }
-.history-details__live {
-  margin-inline-start: var(--k-space-4);
+.history-details__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--k-space-8);
 }
 .history-details__section {
   display: flex;

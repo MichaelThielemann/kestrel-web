@@ -43,6 +43,7 @@ const panelId = `${useId()}-info`
   &__title {
     flex: 1 1 auto;
     min-width: 0;
+    padding-block: var(--k-space-2);
   }
 
   &__button {

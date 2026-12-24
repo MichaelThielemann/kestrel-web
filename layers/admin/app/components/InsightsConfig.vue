@@ -208,6 +208,10 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       flex-wrap: wrap;
       gap: var(--k-space-4) var(--k-space-6);
 
+      > .ui-badge {
+        align-self: center;
+      }
+
       code {
         font-size: var(--k-text-md);
         line-height: var(--k-leading-md);

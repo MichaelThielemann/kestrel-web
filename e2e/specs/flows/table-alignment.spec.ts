@@ -10,7 +10,9 @@ test.use({ storageState: ADMIN_STATE });
 const views = [
   { name: "list", url: "/admin/blog?locale=de", table: ".list-table" },
   { name: "trash", url: "/admin/pages?trash=1&locale=de", table: ".collection-trash-table" },
+  { name: "tree", url: "/admin/pages?locale=de", table: ".collection-tree" },
   { name: "media", url: "/admin/media", table: ".media-table" },
+  { name: "media trash", url: "/admin/media?trash=1", table: ".media-trash-table" },
   { name: "users", url: "/admin/system?tab=users", table: ".users__table" },
 ];
 
@@ -62,6 +64,7 @@ test("the cells of a table row share one middle line, and folded rows keep their
   await page.addInitScript(() => localStorage.setItem("kestrel-media-view", "table"));
   const posts: string[] = [];
   const trashed: string[] = [];
+  const media: string[] = [];
   try {
     for (let n = 1; n <= 3; n++) {
       posts.push(idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: `mitte-${n}`, title: `Mitte ${n}`, status: "draft", body: [] })));
@@ -69,7 +72,8 @@ test("the cells of a table row share one middle line, and folded rows keep their
       await adminApi.call("DELETE", `/pages/${id}`);
       trashed.push(id);
     }
-    idOf(await adminApi.upload("mitte.png", gradientPng(60, 40, [10, 120, 200], [200, 10, 90])));
+    for (const name of ["mitte.png", "mitte-weg.png"]) media.push(idOf(await adminApi.upload(name, gradientPng(60, 40, [10, 120, 200], [200, 10, 90]))));
+    await adminApi.call("POST", "/media/trash", { ids: media.slice(1) });
 
     const found: string[] = [];
     for (const width of [1440, 390]) {
@@ -95,7 +99,9 @@ test("the cells of a table row share one middle line, and folded rows keep their
     expect(found).toEqual([]);
   } finally {
     for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
-    await adminApi.raw("POST", "/pages/trash/purge", { ids: trashed });
+    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: trashed });
+    await adminApi.raw("POST", "/media/trash", { ids: media });
+    await adminApi.raw("POST", "/media/trash/purge", { ids: media });
   }
 });
 

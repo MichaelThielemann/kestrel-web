@@ -261,6 +261,10 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     width: 16px;
     flex-shrink: 0;
     color: var(--k-accent);
+
+    > * {
+      display: flex;
+    }
   }
   .admin-account__item-icon {
     flex-shrink: 0;

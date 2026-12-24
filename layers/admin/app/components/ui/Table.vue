@@ -88,6 +88,11 @@ onUpdated(labelCells)
       vertical-align: middle;
     }
 
+    td > .ui-badge:only-child {
+      display: flex;
+      inline-size: fit-content;
+    }
+
     thead th {
       padding: var(--k-space-6) var(--k-space-10);
       color: var(--k-text-muted);

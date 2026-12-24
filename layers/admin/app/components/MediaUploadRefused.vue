@@ -32,9 +32,9 @@ const live = computed(() => (props.inline || props.refusal.quiet ? 'off' : 'auto
 </template>
 
 <style lang="scss" scoped>
-.ui-alert.media-upload-refused { padding: var(--k-space-4) var(--k-space-4) var(--k-space-4) var(--k-space-10); }
+@use '../assets/scss/mixins';
+
 .ui-alert.media-upload-refused--inline { margin-block-end: var(--k-space-8); padding: var(--k-space-6) var(--k-space-10); }
-.media-upload-refused__row { display: flex; align-items: center; gap: var(--k-space-6); }
-.media-upload-refused__text { flex: 1 1 auto; min-inline-size: 0; }
+.media-upload-refused__row { @include mixins.first-line-row(minmax(0, 1fr) auto, '.media-upload-refused__text'); }
 .media-upload-refused__name { display: inline-block; max-inline-size: 100%; overflow-wrap: anywhere; }
 </style>

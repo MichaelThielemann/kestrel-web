@@ -57,13 +57,14 @@ async function close(): Promise<void> {
     <KestrelUiAlert variant="info" live="off">
       <div class="presence-notice__row">
         <span class="presence-notice__text">{{ text }}</span>
-        <KestrelUiDismissButton class="presence-notice__close" @dismiss="close" />
+        <KestrelUiDismissButton @dismiss="close" />
       </div>
     </KestrelUiAlert>
   </div>
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -71,20 +72,11 @@ async function close(): Promise<void> {
     display: contents;
 
     &__row {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-8);
+      @include mixins.first-line-row(minmax(0, 1fr) auto, '.presence-notice__text');
     }
 
     &__text {
-      flex: 1 1 auto;
-      min-width: 0;
       overflow-wrap: anywhere;
-    }
-
-    &__close {
-      flex: none;
-      margin-block: calc((var(--k-leading-md) - var(--k-h-control-sm)) / 2);
     }
   }
 }

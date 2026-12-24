@@ -60,12 +60,12 @@ const closing = computed(() => {
 
     &__icon {
       flex: none;
-      margin-block-start: var(--k-space-2);
+      block-size: var(--k-leading-md);
       color: var(--k-danger-text);
     }
 
     &__row--jump > .render-failure__icon {
-      margin-block-start: calc((var(--k-h-target-min) - 14px) / 2);
+      block-size: var(--k-h-target-min);
     }
 
     &__text {

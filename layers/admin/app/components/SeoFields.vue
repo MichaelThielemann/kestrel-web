@@ -125,6 +125,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -141,15 +142,9 @@ const descLen = computed(() => (props.value.description ?? '').length)
     }
 
     &__noindex {
-      display: inline-flex;
-      align-items: flex-start;
-      gap: var(--k-space-8);
+      @include mixins.first-line-row(auto minmax(0, 1fr), span);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-
-      > .ui-checkbox {
-        margin-block-start: calc((var(--k-leading-md) - 18px) / 2);
-      }
     }
     &__noindex:is(label) {
       cursor: pointer;

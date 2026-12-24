@@ -51,7 +51,9 @@ const { keys, shortcut } = useSearchKey()
     flex: none;
 
     &__keys {
+      display: flex;
       flex: none;
+      align-items: center;
       overflow: visible;
       color: var(--k-text-muted);
     }

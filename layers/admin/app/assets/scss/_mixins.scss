@@ -93,6 +93,23 @@
   }
 }
 
+@mixin first-line-row($columns, $text) {
+  display: grid;
+  grid-template: var(--k-leading-md) auto / $columns;
+  column-gap: var(--k-space-8);
+
+  > * {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  > #{$text} {
+    grid-row: 1 / span 2;
+    align-self: start;
+    min-inline-size: 0;
+  }
+}
+
 @mixin list-bar {
   @include control-line;
   @include bar-height;
