@@ -105,7 +105,7 @@ test("the times of the event deliveries wrap within a 320 px wide viewport", asy
 
 test("a refused redirect row keeps the redirects tab within a 320 px wide viewport", async ({ page }) => {
   await page.goto("/admin/system?tab=redirects");
-  await page.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
   await page.getByRole("textbox", { name: "Von" }).last().fill("/admin/x");
   await page.getByRole("textbox", { name: "Nach" }).last().fill("/team");
   const response = await submitSave(page);

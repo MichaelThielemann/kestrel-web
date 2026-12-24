@@ -6,7 +6,7 @@ test.use({ storageState: ADMIN_STATE });
 
 test("a redirect source under a path the server answers itself is refused at its row", async ({ page }) => {
   await page.goto("/admin/system?tab=redirects");
-  await page.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
   const from = page.getByRole("textbox", { name: "Von" });
   await from.fill("/admin/x");
   await page.getByRole("textbox", { name: "Nach" }).fill("/team");
@@ -25,7 +25,7 @@ test("a redirect source under a path the server answers itself is refused at its
 
 test("a redirect source under the build assets path is refused at its row", async ({ page }) => {
   await page.goto("/admin/system?tab=redirects");
-  await page.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
   const from = page.getByRole("textbox", { name: "Von" });
   await from.fill("/_nuxt/entry.js");
   await page.getByRole("textbox", { name: "Nach" }).fill("/team");
@@ -37,7 +37,7 @@ test("a redirect source under the build assets path is refused at its row", asyn
 
 test("a redirect source that only shares characters with a reserved path is saved", async ({ page }) => {
   await page.goto("/admin/system?tab=redirects");
-  await page.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
   await page.getByRole("textbox", { name: "Von" }).fill("/administration");
   await page.getByRole("textbox", { name: "Nach" }).fill("/team");
   const response = await submitSave(page);

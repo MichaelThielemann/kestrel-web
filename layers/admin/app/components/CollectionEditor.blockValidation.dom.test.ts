@@ -96,7 +96,7 @@ describe('a block with an empty required field', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required fields are empty: Hero (position 2) › Heading.'))
+    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required field is empty: Hero (position 2) › Heading.'))
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
     expect(wrapper.get('[data-block-id="b1"]').classes()).not.toContain('block-tree__node--error')

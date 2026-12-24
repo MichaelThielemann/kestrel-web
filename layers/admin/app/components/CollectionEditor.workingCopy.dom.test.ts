@@ -128,8 +128,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['editor.notApplied']))
-    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notApplied']} ${interpolate(en['gaps.empty'], { places: 'Title' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`)
-    expect(fixLine(wrapper)).toContain(en['reason.content.incomplete.fix'])
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notApplied']} ${interpolate(en['gaps.empty_one'], { places: 'Title' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`)
+    expect(fixLine(wrapper)).toContain(en['gaps.fix.fields_one'])
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(wrapper.get('input[type=text]').attributes('aria-invalid')).toBe('true')
   })

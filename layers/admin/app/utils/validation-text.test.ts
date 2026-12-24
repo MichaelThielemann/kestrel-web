@@ -26,10 +26,10 @@ describe('validationText', () => {
   })
 
   it('takes the plural form of an item count', () => {
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 1 } })).toBe('Mindestens 1 Eintrag hinzufügen.')
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 2 } })).toBe('Mindestens 2 Einträge hinzufügen.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxItems', params: { count: 1 } })).toBe('Use at most 1 item.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxItems', params: { count: 4 } })).toBe('Use at most 4 items.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 1 } })).toBe('Mindestens 1 Zeile hinzufügen.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 2 } })).toBe('Mindestens 2 Zeilen hinzufügen.')
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxItems', params: { count: 1 } })).toBe('Use at most 1 row.')
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxItems', params: { count: 4 } })).toBe('Use at most 4 rows.')
   })
 
   it('needs no params for a problem without any', () => {

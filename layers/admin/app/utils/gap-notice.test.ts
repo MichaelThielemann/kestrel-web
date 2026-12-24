@@ -15,11 +15,16 @@ describe('the fix of a refused write', () => {
   })
 
   it('offers to hide a block with a gap, at any depth of slots', () => {
-    expect(fix(['/body/0/slots/main/1/props/heading'])).toBe(t('gaps.fix.block'))
+    expect(fix(['/body/0/slots/main/1/props/heading', '/body/1/props/heading'])).toBe(t('gaps.fix.block'))
   })
 
   it('offers both', () => {
     expect(fix(['/rules/0/to', '/body/0/props/heading'])).toBe(t('gaps.fix.both'))
-    expect(fix(['/body/0/props/items/1/title'])).toBe(t('gaps.fix.both'))
+    expect(fix(['/body/0/props/items/1/title', '/body/0/props/items/2/title'])).toBe(t('gaps.fix.both'))
+  })
+
+  it('speaks of one field where one place is empty', () => {
+    expect(fix(['/title'])).toBe(t('gaps.fix.fields_one'))
+    expect(fix(['/rules/1/to'])).toBe(t('gaps.fix.row_one'))
   })
 })

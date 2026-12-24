@@ -20,6 +20,7 @@ export interface RefusedPlaces {
 }
 
 function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
+  const one = refused?.paths.length === 1
   let row = false
   let block = false
   for (const path of refused?.paths ?? []) {
@@ -29,9 +30,10 @@ function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
     const fields = inBlock ? rest.slice(rest.lastIndexOf('props') + 1) : rest
     row ||= fields.some((segment) => Number.isInteger(Number(segment)))
   }
-  if (row && block) return t('gaps.fix.both')
-  if (row) return t('gaps.fix.row')
-  return t(block ? 'gaps.fix.block' : 'reason.content.incomplete.fix')
+  if (row && block) return t(one ? 'gaps.fix.both_one' : 'gaps.fix.both')
+  if (row) return t(one ? 'gaps.fix.row_one' : 'gaps.fix.row')
+  if (block) return t(one ? 'gaps.fix.block_one' : 'gaps.fix.block')
+  return t(one ? 'gaps.fix.fields_one' : 'reason.content.incomplete.fix')
 }
 
 /** The notice of a write refused for empty required fields; without `places`, that one would be empty. */
@@ -40,7 +42,7 @@ export function incompleteNotice(t: Translate, write: RefusedWrite, places: stri
     ...(write.lead === 'editor.notApplied' ? ['gaps.copyKept' as const] : []),
     ...(write.online ? ['gaps.previousOnline' as const] : []),
   ]
-  const cause = places ? t('gaps.empty', { places }) : t('reason.content.incomplete')
+  const cause = places ? t(refused?.paths.length === 1 ? 'gaps.empty_one' : 'gaps.empty', { places }) : t('reason.content.incomplete')
   return { message: [...(write.lead ? [t(write.lead)] : []), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused), ...(refused?.links?.length ? { places: refused.links } : {}) }
 }
 

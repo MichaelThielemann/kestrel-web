@@ -345,7 +345,7 @@ describe('a required field that is stored empty', () => {
     expect(await form.applyWorkingCopy()).toBe(false)
     expect(sent).toHaveLength(1)
     expect(form.errors.level).toBe(en['validation.required'])
-    expect(form.formError.value).toEqual({ message: `${en['editor.notApplied']} ${interpolate(en['gaps.empty'], { places: 'Level' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`, fix: en['reason.content.incomplete.fix'], places: [{ label: 'Level', pointer: '/level' }] })
+    expect(form.formError.value).toEqual({ message: `${en['editor.notApplied']} ${interpolate(en['gaps.empty_one'], { places: 'Level' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`, fix: en['gaps.fix.fields_one'], places: [{ label: 'Level', pointer: '/level' }] })
     expect(form.formErrorTone.value).toBe('warning')
     form.setField('level', 'low')
     expect(await form.applyWorkingCopy()).toBe(true)

@@ -20,8 +20,8 @@ describe('conflictValueText', () => {
     expect(conflictValueText(t, 'en', choice, 'a')).toBe('Apple')
     expect(conflictValueText(t, 'en', choice, ['a', 'b'])).toBe('Apple, b')
     expect(conflictValueText(t, 'en', field('boolean'), true)).toBe('Yes')
-    expect(conflictValueText(t, 'en', field('repeater'), [{}, {}])).toBe('2 entries')
-    expect(conflictValueText(t, 'en', field('repeater'), [{}])).toBe('1 entry')
+    expect(conflictValueText(t, 'en', field('repeater'), [{}, {}])).toBe('2 rows')
+    expect(conflictValueText(t, 'en', field('repeater'), [{}])).toBe('1 row')
     expect(conflictValueText(t, 'en', field('seo'), { title: 'x' })).toBe('Changed content')
   })
 })
@@ -63,7 +63,7 @@ describe('conflictValuePair', () => {
   })
 
   it('says how many entries of two lists differ and which parts of two objects', () => {
-    expect(conflictValuePair(t, 'en', field('repeater'), [{ a: 1 }, { a: 2 }, { a: 3 }], [{ a: 1 }, { a: 5 }, { a: 3 }]).difference).toBe('1 of 3 entries differ')
+    expect(conflictValuePair(t, 'en', field('repeater'), [{ a: 1 }, { a: 2 }, { a: 3 }], [{ a: 1 }, { a: 5 }, { a: 3 }]).difference).toBe('1 of 3 rows differ')
     expect(conflictValuePair(t, 'en', field('seo'), { title: 'x', description: 'y' }, { title: 'x', description: 'z' }).difference).toBe('Different: Description')
   })
 
@@ -78,15 +78,15 @@ describe('conflictValuePair', () => {
     const stored = [{ from: '/a', to: '/b', status: '301' }, { from: '/old', to: '/new', status: '301', _key: 'r2' }]
     const mine = [{ from: '/a', to: '/b', status: '301' }, { from: '/old', to: '/newer', status: '302' }, { from: '/x', to: '/y', status: '301' }]
     expect(conflictValuePair(t, 'en', rules, stored, mine).items).toEqual([
-      { label: 'Entry 2', stored: 'From: /old; To: /new; Status: 301 – permanent', mine: 'From: /old; To: /newer; Status: 302 – temporary' },
-      { label: 'Entry 3', stored: '(not present)', mine: 'From: /x; To: /y; Status: 301 – permanent' },
+      { label: 'Row 2', stored: 'From: /old; To: /new; Status: 301 – permanent', mine: 'From: /old; To: /newer; Status: 302 – temporary' },
+      { label: 'Row 3', stored: '(not present)', mine: 'From: /x; To: /y; Status: 301 – permanent' },
     ])
   })
 
   it('shows at most five differing entries', () => {
     const pair = conflictValuePair(t, 'en', field('repeater'), Array.from({ length: 8 }, (_, i) => ({ a: i })), Array.from({ length: 8 }, (_, i) => ({ a: i + 1 })))
-    expect(pair.items.map((item) => item.label)).toEqual(['Entry 1', 'Entry 2', 'Entry 3', 'Entry 4', 'Entry 5'])
-    expect(pair.difference).toBe('8 of 8 entries differ')
-    expect(pair.items[0]).toEqual({ label: 'Entry 1', stored: 'Changed content', mine: 'Changed content' })
+    expect(pair.items.map((item) => item.label)).toEqual(['Row 1', 'Row 2', 'Row 3', 'Row 4', 'Row 5'])
+    expect(pair.difference).toBe('8 of 8 rows differ')
+    expect(pair.items[0]).toEqual({ label: 'Row 1', stored: 'Changed content', mine: 'Changed content' })
   })
 })

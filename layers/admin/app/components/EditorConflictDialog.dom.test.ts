@@ -91,10 +91,10 @@ describe('EditorConflictDialog', () => {
     onTestFinished(() => wrapper.unmount())
     await nextTick()
     const item = dialog().querySelector('.conflict__items li')
-    expect(item?.querySelector('.conflict__item-label')?.textContent).toBe(en['editor.conflictItem'].replace('{n}', '1'))
+    expect(item?.querySelector('.conflict__item-label')?.textContent).toBe(en['editor.conflictRow'].replace('{n}', '1'))
     expect([...(item?.querySelectorAll('dd') ?? [])].map((dd) => dd.textContent)).toEqual(['From: /a; To: /theirs', 'From: /a; To: /mine'])
     expect([...dialog().querySelectorAll('.conflict__field > .conflict__values > dt')].map((dt) => dt.textContent)).toEqual([en['editor.conflictDiffersLabel']])
-    expect(dialog().textContent).toContain(en['editor.conflictDiffersEntries_one'].replace('{n}', '1').replace('{total}', '1'))
+    expect(dialog().textContent).toContain(en['editor.conflictDiffersRows_one'].replace('{n}', '1').replace('{total}', '1'))
   })
 
   it('shows both versions of every overlapping field in readable form, marks the chosen one with a check and saves only after each field got a choice', async () => {

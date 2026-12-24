@@ -53,7 +53,8 @@ export function conflictValueText(t: Translate, lang: string, field: SerializedF
   if (Array.isArray(value)) {
     if (value.length === 0) return t('editor.conflictValueEmpty')
     if (field?.type === 'choice' && value.every((entry) => typeof entry === 'string')) return shortened(value.map((entry) => choiceLabel(field, entry, lang)).join(', '))
-    return t(pluralRule(lang, value.length) === 'one' ? 'editor.conflictValueEntries_one' : 'editor.conflictValueEntries', { n: value.length })
+    const counted = field?.type === 'repeater' ? 'editor.conflictValueRows' : 'editor.conflictValueEntries'
+    return t(pluralRule(lang, value.length) === 'one' ? `${counted}_one` : counted, { n: value.length })
   }
   return t('editor.conflictValueOther')
 }
@@ -93,7 +94,7 @@ function differingItems(t: Translate, lang: string, field: SerializedField | und
   const items: ConflictItemPair[] = []
   for (let i = 0; i < Math.max(stored.length, mine.length) && items.length < MAX_ITEMS; i++) {
     if (valuesEqual(stored[i], mine[i])) continue
-    items.push({ label: t('editor.conflictItem', { n: i + 1 }), stored: itemText(t, lang, field, stored[i]), mine: itemText(t, lang, field, mine[i]) })
+    items.push({ label: t(field?.type === 'repeater' ? 'editor.conflictRow' : 'editor.conflictItem', { n: i + 1 }), stored: itemText(t, lang, field, stored[i]), mine: itemText(t, lang, field, mine[i]) })
   }
   return items
 }
@@ -132,7 +133,8 @@ export function conflictValuePair(t: Translate, lang: string, field: SerializedF
   if (Array.isArray(stored) && Array.isArray(mine) && field?.type !== 'choice') {
     const total = Math.max(stored.length, mine.length)
     const n = differingEntries(stored, mine)
-    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? 'editor.conflictDiffersEntries_one' : 'editor.conflictDiffersEntries', { n, total }), items: differingItems(t, lang, field, stored, mine) }
+    const counted = field?.type === 'repeater' ? 'editor.conflictDiffersRows' : 'editor.conflictDiffersEntries'
+    return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? `${counted}_one` : counted, { n, total }), items: differingItems(t, lang, field, stored, mine) }
   }
   if (isRecord(stored) && isRecord(mine) && field?.type !== 'dateRange') {
     const parts = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))

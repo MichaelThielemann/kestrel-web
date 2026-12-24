@@ -12,7 +12,7 @@ async function secondEditor(browser: Browser, baseURL: string | undefined, csp: 
 }
 
 async function addRule(page: Page, from: string): Promise<void> {
-  await page.getByRole("button", { name: "Eintrag hinzufügen" }).click();
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
   await page.getByRole("textbox", { name: "Von" }).last().fill(from);
   await page.getByRole("textbox", { name: "Nach" }).last().fill("/team");
 }
@@ -23,7 +23,7 @@ test("two editors who opened the redirects before they were ever stored: the lat
   try {
     for (const editor of [page, other]) {
       await editor.goto("/admin/system?tab=redirects");
-      await expect(editor.getByRole("button", { name: "Eintrag hinzufügen" })).toBeVisible();
+      await expect(editor.getByRole("button", { name: "Zeile hinzufügen" })).toBeVisible();
     }
 
     await addRule(other, "/alt-b");

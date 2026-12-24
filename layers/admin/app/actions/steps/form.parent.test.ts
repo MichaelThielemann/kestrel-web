@@ -121,7 +121,7 @@ describe('formMapErrors on a save that would empty a required field of a live en
     const state = run(refused)
 
     expect(state.tone).toBe('warning')
-    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty:{"places":"Title"}', fix: 'reason.content.incomplete.fix', places: [{ label: 'Title', pointer: '/title' }] })
+    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty_one:{"places":"Title"}', fix: 'gaps.fix.fields_one', places: [{ label: 'Title', pointer: '/title' }] })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
   })
 })
@@ -133,13 +133,13 @@ describe('a refusal for empty required fields', () => {
   it('says that a publish did not publish', () => {
     const state = run(refused, { workflow: () => published }, { status: 'published', previousStatus: 'draft' })
 
-    expect(state.formError).toEqual({ message: 'editor.notPublished gaps.empty:{"places":"Title"}', fix: 'reason.content.incomplete.fix', places: [{ label: 'Title', pointer: '/title' }] })
+    expect(state.formError).toEqual({ message: 'editor.notPublished gaps.empty_one:{"places":"Title"}', fix: 'gaps.fix.fields_one', places: [{ label: 'Title', pointer: '/title' }] })
   })
 
   it('says that the version online stays where the entry is live', () => {
     const state = run(refused, { workflow: () => published }, { status: 'published', previousStatus: 'published' })
 
-    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty:{"places":"Title"} gaps.previousOnline', fix: 'reason.content.incomplete.fix', places: [{ label: 'Title', pointer: '/title' }] })
+    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty_one:{"places":"Title"} gaps.previousOnline', fix: 'gaps.fix.fields_one', places: [{ label: 'Title', pointer: '/title' }] })
   })
 })
 
