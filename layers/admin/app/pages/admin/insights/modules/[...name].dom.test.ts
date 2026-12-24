@@ -1,6 +1,7 @@
 import { computed, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { useNuxtApp } from '#app'
 import type { AdminSchema, InsightsManifest } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
@@ -72,6 +73,34 @@ describe('the insights module page whose manifest could not be loaded', () => {
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
     wrapper.unmount()
     unregister()
+  })
+})
+
+describe('the insights module page opened directly', () => {
+  afterEach(() => {
+    schemaState.capabilities = {}
+    clearInsightsState()
+  })
+
+  it('names the module and shows a loading line, not a missing module, until the first answer', async () => {
+    schemaState.capabilities = { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } }
+    const app = useNuxtApp()
+    const before = app.isHydrating
+    app.isHydrating = true
+    onTestFinished(() => { app.isHydrating = before })
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    onTestFinished(registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: async () => { await gate; return manifest } }))
+
+    const wrapper = await mountSuspended(ModulePage, { route: { path: '/admin/insights/modules/authn/multi' } })
+    onTestFinished(() => wrapper.unmount())
+    expect(wrapper.get('h1').text()).toBe('authn/multi')
+    expect(wrapper.get('.ui-loading-text').text()).toBe(en['common.loading'])
+    expect(wrapper.find('.ui-empty').exists()).toBe(false)
+
+    release()
+    await vi.waitFor(() => expect(wrapper.find('.insights-module__head').exists()).toBe(true))
+    expect(wrapper.find('.insights-module__loading').exists()).toBe(false)
   })
 })
 

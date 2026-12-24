@@ -2753,6 +2753,8 @@
   in the row of the language and of "Tree" and "List", as an icon like in the media library. The bar over the entries is
   the new component `KestrelCollectionListBar`; its classes `list-bar__search` and `list-bar__trash` replace
   `list__search` and `list__trash`, and `list__bar` and `list__locales` are gone.
+- Admin: a list of entries, a singleton and the insights, opened by their address, show the rail, their title and a
+  loading line until the first answer, instead of an empty window. New string: `common.loading`.
 - Admin: the empty detail column of the media library is the dashed box with an icon, as beside the module graph, and
   the texts of both have one form.
 - System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new

@@ -48,6 +48,7 @@ export const de: Record<CatalogKey, string> = {
   'common.create': 'Anlegen',
   'common.delete': 'Löschen',
   'common.close': 'Schließen',
+  'common.loading': 'Wird geladen …',
   'common.retry': 'Erneut versuchen',
   'common.reloaded': 'Wieder geladen.',
   'table.scrollHint': 'Seitlich scrollen für weitere Spalten',

@@ -5,6 +5,7 @@ import type { InsightsPipelineStep } from '#kestrel-admin/types/api'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
+import { useOpenedDirectly } from '#kestrel-admin/composables/useOpenedDirectly'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -16,13 +17,16 @@ const capabilities = useCapabilities()
 const hasManifestCapability = computed(() => capabilities.has('insightsManifest'))
 const { manifest, moduleByName, availability, error, loadManifest } = useInsights()
 
-if (hasManifestCapability.value) await loadManifest()
+const openedDirectly = useOpenedDirectly()
+const loaded = hasManifestCapability.value ? loadManifest() : null
+if (!openedDirectly) await loaded
 
 const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
+const loading = computed(() => hasManifestCapability.value && !manifest.value && availability.value === 'unknown')
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
-useAdminTitle(() => (hasManifestCapability.value && module.value ? `${module.value.name} · ${t('insights.title')}` : t('insights.title')))
+useAdminTitle(() => (hasManifestCapability.value && (module.value || loading.value) ? `${name.value} · ${t('insights.title')}` : t('insights.title')))
 const showModules = ref(false)
 const title = ref<{ element: HTMLElement | null } | null>(null)
 const { reloading, recovered, reload } = useLoadRetry(() => loadManifest(true), () => availability.value === 'error', computed(() => ({ focusTitle: () => title.value?.element?.focus() })))
@@ -41,7 +45,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
           ref="title"
           focusable
           :heading="hasManifestCapability ? module?.name ?? name : t('insights.title')"
-          :generic="hasManifestCapability && !module"
+          :generic="hasManifestCapability && !module && !loading"
           :list-path="hasManifestCapability ? '/admin/insights?tab=modules' : '/admin'"
           :plural="hasManifestCapability ? t('insights.title') : t('nav.dashboard')"
         />
@@ -55,6 +59,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     <div class="insights-module__body">
       <KestrelUiLiveStatus :message="recovered" />
       <p v-if="!hasManifestCapability" class="insights-module__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelUiLoadingText v-else-if="loading" class="insights-module__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
       <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="availability === 'error'" variant="error">
@@ -209,6 +214,10 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       @media (min-width: 64rem) {
         min-width: 12rem;
       }
+    }
+
+    &__loading {
+      padding: var(--k-space-12);
     }
 
     &__missing {

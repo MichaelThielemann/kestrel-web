@@ -46,6 +46,7 @@ export const en = {
   'common.create': 'Create',
   'common.delete': 'Delete',
   'common.close': 'Close',
+  'common.loading': 'Loading…',
   'common.retry': 'Retry',
   'common.reloaded': 'Loaded again.',
   'table.scrollHint': 'Scroll sideways for more columns',

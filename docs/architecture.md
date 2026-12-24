@@ -1217,6 +1217,14 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   request per folder, no per-item loop); file rename/move stays `PATCH /media/:id`. On disk a file's blob
   key is `<folder>/<filename>` (no folder → `<filename>`), so a folder rename moves every blob under it.
 
+### A page that waits for its data
+
+`useOpenedDirectly()` tells whether a page is the first one of the visit. A list of entries, a singleton and the
+insights then show the rail, their title and a loading line until the first answer, because there is no earlier page to
+keep on screen. Opened from another page they wait for their data, so that page stays and the progress line runs. The page
+of a collection does it with a `<Suspense>` that is `suspensible` unless the page was opened directly; the insights
+pages await their manifest only when they were not. The value is read in the setup before the first `await`.
+
 ### UI kit first
 `layers/admin/app/components/ui/` is the admin UI kit. Admin components, layouts and pages use it instead of raw
 `<table>`, `<button>`, `<input>`, `<select>`, `<textarea>` and `<dialog>`; those elements belong to the kit

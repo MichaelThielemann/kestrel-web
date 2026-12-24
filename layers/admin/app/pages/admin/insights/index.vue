@@ -3,6 +3,7 @@ import { INSIGHTS_TABS, insightsTabFromQuery, isInsightsTab, type InsightsTabId 
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInsights } from '#kestrel-admin/composables/useInsights'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
+import { useOpenedDirectly } from '#kestrel-admin/composables/useOpenedDirectly'
 import { useT } from '#kestrel-admin/composables/useT'
 import { configNotOkCount } from '#kestrel-admin/utils/insights-config'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -16,7 +17,9 @@ const capabilities = useCapabilities()
 const hasManifestCapability = computed(() => capabilities.has('insightsManifest'))
 const { manifest, availability, error, loadManifest } = useInsights()
 
-if (hasManifestCapability.value) await loadManifest()
+const openedDirectly = useOpenedDirectly()
+const loaded = hasManifestCapability.value ? loadManifest() : null
+if (!openedDirectly) await loaded
 
 const view = computed(() => {
   if (!hasManifestCapability.value) return 'missing'
@@ -75,7 +78,8 @@ function onTabSelect(id: string) {
       <KestrelUiLiveStatus :message="recovered" />
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
-      <p v-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelUiLoadingText v-if="view === 'loading'" class="insights__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
+      <p v-else-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
       <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="view === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
       <KestrelUiAlert v-else-if="view === 'error'" variant="error">
@@ -117,6 +121,10 @@ function onTabSelect(id: string) {
 
       > :not(.insights__tabs) {
         margin: var(--k-space-8) var(--k-space-8) 0;
+      }
+
+      > .insights__loading {
+        margin: var(--k-space-12);
       }
     }
 
