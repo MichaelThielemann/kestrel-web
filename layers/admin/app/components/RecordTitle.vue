@@ -121,7 +121,12 @@ defineExpose({ element: titleEl })
 
       .record-title__note {
         flex: 1 1 0;
-        text-indent: var(--k-space-6);
+
+        &::before {
+          content: '';
+          display: inline-block;
+          inline-size: var(--k-space-6);
+        }
       }
     }
 

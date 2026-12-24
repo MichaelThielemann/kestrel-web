@@ -145,7 +145,9 @@ test("a page deleted while it was edited keeps the form, offers no delete or pub
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Gerettete Fassung");
 
     await page.setViewportSize({ width: 1100, height: 900 });
-    await expect(page.locator(".record-actions").getByRole("button", { name: "Löschen", exact: true })).toBeDisabled();
+    await page.locator(".record-actions__more").click();
+    await expect(page.getByRole("menuitem", { name: "Löschen" })).toBeDisabled();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
     const created = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/pages");
     await page.getByRole("button", { name: "Neu anlegen" }).click();
