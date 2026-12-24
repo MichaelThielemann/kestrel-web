@@ -123,6 +123,24 @@ describe('useEditFormLocale', () => {
     expect(form.primaryTitle.value).toBe('Hello')
   })
 
+  it('names the primary version of a record without a title by its first text field', async () => {
+    const form = useEditFormLocale({
+      deps: deps({ api: vi.fn().mockResolvedValue({ floor: 3, name: 'Planning' }) }),
+      collection: 'departments',
+      id: 'd1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+      fields: ref({ floor: { type: 'number' }, name: { type: 'text' } }),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(form.primaryTitle.value).toBe('Planning')
+  })
+
   it('keeps the whole primary-locale document as the source of a translation', async () => {
     const api = vi.fn().mockImplementation((_route: unknown, options?: { query?: { locale?: string } }) => Promise.resolve(options?.query?.locale === 'en' ? { id: 'p1', title: 'Hello', teaser: 'Hi' } : { locales: {} }))
     const form = useEditFormLocale({

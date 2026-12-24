@@ -124,12 +124,12 @@ async function restoreTranslation(deps: ActionDeps, collection: string, entry: s
   return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: confirmed ? { ...(query ?? {}), confirmed: true } : query })
 }
 
-async function holderOf(deps: ActionDeps, collection: string, id: string): Promise<{ id: string, name: string } | undefined> {
+async function holderOf(deps: ActionDeps, collection: string, id: string, fields: Record<string, SerializedField>): Promise<{ id: string, name: string } | undefined> {
   const { capabilities } = deps
   if (!capabilities.hasVerb(collection, 'readAny')) return undefined
   try {
     const doc = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id }))
-    return { id, name: trashName({ fields: doc }, deps.t('common.untitled')) }
+    return { id, name: trashName({ fields: doc }, deps.t('common.untitled'), fields) }
   } catch {
     return undefined
   }
@@ -137,13 +137,13 @@ async function holderOf(deps: ActionDeps, collection: string, id: string): Promi
 
 const PARENT_REASONS = ['homeHasNoChildren', 'tooDeep']
 
-async function parentTitleOf(deps: ActionDeps, collection: string, item: CollectionTrashItem, e: unknown): Promise<string | null> {
+async function parentTitleOf(deps: ActionDeps, collection: string, item: CollectionTrashItem, e: unknown, fields: Record<string, SerializedField>): Promise<string | null> {
   const id = item.fields.parent
   if (typeof id !== 'string' || !(toApiError(e).details?.fields ?? []).some((field) => PARENT_REASONS.includes(field.reason ?? ''))) return null
   if (!deps.capabilities.hasVerb(collection, 'readAny')) return null
   try {
     const doc = await deps.api<Document>(deps.capabilities.verbRoute(collection, 'readAny', { id }))
-    return trashName({ fields: doc }, '') || null
+    return trashName({ fields: doc }, '', fields) || null
   } catch {
     return null
   }
@@ -163,8 +163,8 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { refusal, path, holderId, lines, message, fix } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e))
-    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId)
+    const { refusal, path, holderId, lines, message, fix } = refusalOf(deps, e, fields, await parentTitleOf(deps, collection, item, e, fields))
+    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, fields)
     return { ...outcome, refusal, lines, message, ...(fix === undefined ? {} : { fix }), ...(path === undefined ? {} : { path }), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true

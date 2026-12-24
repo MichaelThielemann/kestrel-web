@@ -178,7 +178,7 @@ async function geometry(page: Page, view: View): Promise<number[][]> {
     for (const date of dates) date.textContent = "01.01.2026, 00:00:00";
   });
   return rows.evaluateAll((elements) => elements.slice(0, 6).map((row) => {
-    const parts = row.querySelectorAll("td, .ui-stat__body > *, td.list-table__col--title > span:first-child, .collection-tree__label, td .ui-button:not(.presence-mark__button)");
+    const parts = row.querySelectorAll("td, .ui-stat__body > *, td .record-name, td .ui-button:not(.presence-mark__button)");
     return [row, ...parts].flatMap((element) => {
       const box = element.getBoundingClientRect();
       return [box.left, box.top, box.width, box.height].map(Math.round);

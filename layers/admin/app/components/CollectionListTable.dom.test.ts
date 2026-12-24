@@ -1,7 +1,18 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { computed } from 'vue'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
+import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import CollectionListTable from './CollectionListTable.vue'
+
+const schema: AdminSchema = { locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {} }
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed(() => schema),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 const props = {
   columns: [{ key: 'title' as const, labelKey: 'list.col.title', sortable: true }],
@@ -93,6 +104,28 @@ describe('CollectionListTable', () => {
     const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows } })
     expect(wrapper.get('td.list-table__col--title').text()).toContain('Our story')
     expect(wrapper.html()).not.toContain('&lt;h1')
+    wrapper.unmount()
+  })
+
+  it('names the rows of a collection without a title by its name field and links the name to the editor', async () => {
+    schema.collections = [{
+      name: 'people', mode: 'multi', translatable: true, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
+      blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', fields: {}, capabilities: { readAny: { method: 'GET', path: '/admin/people/:id' } },
+    }]
+    onTestFinished(() => { schema.collections = [] })
+    const rows = [
+      { id: 'a', fullName: 'Ada', _translations: { en: true } },
+      { id: 'b', fullName: null, _translations: { en: false } },
+      { id: 'c', fullName: '', _translations: { en: true } },
+    ]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, collection: 'people', columns: [{ key: 'title' as const, field: 'fullName', labelKey: 'list.col.title', label: 'Full name', sortable: true }], rows, fallbackTitles: { b: 'Berta' } } })
+    const names = wrapper.findAll('td.list-table__col--title .record-name')
+    expect(names.map((name) => name.text())).toEqual(['Ada', 'Berta', en['common.untitled']])
+    expect(names.map((name) => name.classes('record-name--untitled'))).toEqual([false, false, true])
+    expect(names.map((name) => name.attributes('href'))).toEqual(['a', 'b', 'c'].map((id) => `/admin/people/${id}?locale=en`))
+    expect(wrapper.get('th.list-table__col--title').text()).toBe('Full name')
+    await wrapper.get('th.list-table__col--title button').trigger('click')
+    expect(wrapper.emitted('sort')).toEqual([['fullName']])
     wrapper.unmount()
   })
 })

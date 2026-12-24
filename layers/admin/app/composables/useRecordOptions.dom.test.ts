@@ -38,7 +38,7 @@ function collection(name: string, withWorkflow: boolean, readable = false): Admi
 
 const schema: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-  collections: [collection('pages', true), collection('tags', false), collection('news', false, true)],
+  collections: [collection('pages', true), collection('tags', false), collection('news', false, true), { ...collection('people', false), fields: { fullName: { type: 'text', required: false, unique: false } } }],
   features: [],
   capabilities: {},
 }
@@ -118,6 +118,14 @@ describe('useRecordOptions status hints', () => {
     const { host, api } = await setup('tags')
     await expect.poll(() => api.options.length).toBe(2)
     expect(api.options.every((o) => !('hint' in o) || o.hint === undefined)).toBe(true)
+    host.unmount()
+  })
+
+  it('names the records of a collection without a title by the field its editor shows, and never by their id', async () => {
+    unregister.push(registerEndpoint('/api/admin/people', { method: 'GET', handler: () => ({ items: [{ id: 'p1', fullName: 'Ada' }, { id: 'p2', fullName: null }], total: 2 }) }))
+    const { host, api } = await setup('people')
+    await expect.poll(() => api.options.length).toBe(2)
+    expect(api.options.map((o) => o.label)).toEqual(['Ada', 'Untitled'])
     host.unmount()
   })
 

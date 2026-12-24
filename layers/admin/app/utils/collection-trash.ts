@@ -5,11 +5,14 @@ import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTra
 import type { Translate } from '../actions/types'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
 import type { DisplayText } from './display-text'
+import { recordTitle } from './record-title'
 
 const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
 
-/** What a row is called: its title, name or slug as it was, else the first plain text it held; `fallback` for an entry that held none. */
-export function trashName(item: Pick<CollectionTrashItem, 'fields'>, fallback: string): string {
+/** What a row is called: the name its editor showed, else its title, name or slug as it was, else the first plain text it held; `fallback` for an entry that held none. */
+export function trashName(item: Pick<CollectionTrashItem, 'fields'>, fallback: string, fields: Record<string, { type: string }> = {}): string {
+  const own = recordTitle(fields, item.fields)
+  if (own !== '') return own
   for (const key of NAME_FIELDS) {
     const value = titleText(item.fields[key]).trim()
     if (value !== '') return value

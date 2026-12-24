@@ -81,7 +81,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <KestrelUiTableScroll v-else class="collection-trash__table" :label="t('trash.title')">
       <KestrelCollectionTrashTable
         :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
-        :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now"
+        :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now" :fields="schema?.fields"
         :workflow="workflow" :status-choices="choices" :records-actor="recordsActor"
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />

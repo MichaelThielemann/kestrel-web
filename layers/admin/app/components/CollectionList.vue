@@ -4,7 +4,7 @@ import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { stringOrEmpty } from '../utils/list-cell'
-import { titleKeyOf } from '../utils/record-title'
+import { titleKeyOf, titleOf } from '../utils/record-title'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -43,6 +43,7 @@ const trashCount = useCollectionTrashCount(collection)
 const trashLink = computed(() => `/admin/${collection.value}?${props.locale ? `locale=${props.locale}&` : ''}trash=1`)
 
 const columns = listColumns(props.schema)
+const titleKey = () => titleKeyOf(props.schema.fields)
 const hasTree = computed(() => capabilities.hasVerb(collection.value, 'tree'))
 const view = ref<string>(hasTree.value ? 'tree' : 'list')
 const viewOptions = computed(() => [
@@ -63,8 +64,8 @@ const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRow
   page,
   perPage,
   locale: () => props.locale,
+  titleKey,
   clampPage: (p: number) => { void clampPage(p) },
-
   onLoaded: () => clearSelection(),
 })
 
@@ -86,7 +87,7 @@ const { results: filteredRows, scope: searchScope, progress: searchProgress, tit
   rows,
   total,
   fallbackTitles,
-  titleKey: () => titleKeyOf(props.schema.fields),
+  titleKey,
 })
 const searchAcross = computed(() => searchScope.value === 'loading' || (searchScope.value === 'all' && total.value > perPage.value))
 const searchFailed = computed(() => searchScope.value === 'page' && !error.value)
@@ -112,12 +113,10 @@ function setLocale(loc: string | string[] | null | undefined) {
   if (typeof loc === 'string' && loc !== props.locale) void navigateTo(`/admin/${collection.value}?locale=${loc}`)
 }
 
-function rowOf(id: string) {
-  return filteredRows.value.find((r) => String(r.id) === id) ?? rows.value.find((r) => String(r.id) === id)
-}
+const rowOf = (id: string) => [...filteredRows.value, ...rows.value].find((r) => String(r.id) === id)
 function rowName(id: string): string | undefined {
   const row = rowOf(id)
-  return titleText(row?.title) || titleText(fallbackTitles.value[id]) || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
+  return titleOf(titleKey(), row ?? {}) || titleText(fallbackTitles.value[id]) || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
 }
 function rowState(id: string): string | undefined {
   const field = workflow.value?.field
@@ -125,8 +124,8 @@ function rowState(id: string): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 function rowUpdatedAt(id: string): number | null {
-  const row = rowOf(id)
-  return row && typeof row.updatedAt === 'number' ? row.updatedAt : null
+  const updatedAt = rowOf(id)?.updatedAt
+  return typeof updatedAt === 'number' ? updatedAt : null
 }
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, checking, deleteConflicts, deleteOutcome, askDelete, confirmDelete,

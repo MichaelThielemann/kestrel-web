@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ADMIN_DATE_TIME } from './date-format'
-import { cellDisplay } from './list-cell'
-import { listColumns } from './list-columns'
+import { cellDisplay, columnLabel } from './list-cell'
+import { listColumns, sortableKeys } from './list-columns'
+import { titleOf } from './record-title'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 
 const path = { key: 'path', labelKey: 'list.col.path', sortable: false } as const
@@ -47,5 +48,40 @@ describe('the path column', () => {
     }
     expect(listColumns(routed).map((c) => c.key)).toEqual(['title', 'path', 'updatedAt'])
     expect(listColumns({ ...routed, routed: false }).map((c) => c.key)).toEqual(['title', 'slug', 'updatedAt'])
+  })
+})
+
+describe('the name column', () => {
+  const text = (label: string) => ({ type: 'text' as const, label: { en: label, de: `${label} (de)` }, required: false, unique: false })
+  const people: SerializedCollection = {
+    name: 'people', mode: 'multi', translatable: true, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
+    blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
+    fields: { age: { type: 'number', required: false, unique: false }, fullName: text('Full name'), role: text('Role') },
+  }
+  const t = (key: string) => key
+
+  it('comes first in a collection without a title and names the record by the field its editor shows', () => {
+    const [name] = listColumns(people)
+    expect(name).toMatchObject({ key: 'title', field: 'fullName', sortable: true })
+    expect(cellDisplay(name!, { fullName: 'Ada', role: 'Lead' })).toBe('Ada')
+    expect(titleOf(name!.field, { fullName: '<p>Ada <em>L.</em></p>' })).toBe('Ada L.')
+  })
+
+  it('is headed by the label of that field, and by the word for a title where the field is the title', () => {
+    const { fullName, ...rest } = people.fields
+    expect(columnLabel(listColumns(people)[0]!, t, 'de')).toBe('Full name (de)')
+    expect(columnLabel(listColumns({ ...people, fields: { ...rest, firstName: { ...fullName!, label: undefined } } })[0]!, t, 'de')).toBe('Role (de)')
+    expect(columnLabel(listColumns({ ...people, fields: { firstName: { ...fullName!, label: undefined } } })[0]!, t, 'de')).toBe('First Name')
+    expect(columnLabel(listColumns({ ...people, fields: { ...people.fields, title: text('Heading') } })[0]!, t, 'de')).toBe('list.col.title')
+  })
+
+  it('sorts by the field it shows', () => {
+    expect([...sortableKeys(people)]).toEqual(['fullName', 'updatedAt'])
+  })
+
+  it('stays without a sort in a collection that has no text field at all', () => {
+    const [name] = listColumns({ ...people, fields: { age: people.fields.age! } })
+    expect(name).toMatchObject({ key: 'title', labelKey: 'list.col.title', sortable: false })
+    expect(name!.field).toBeUndefined()
   })
 })

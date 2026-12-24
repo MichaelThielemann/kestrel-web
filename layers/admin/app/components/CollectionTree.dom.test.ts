@@ -283,7 +283,7 @@ describe('CollectionTree', () => {
     const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
     await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
     expect(wrapper.text()).not.toContain('3f2b7c1e')
-    expect(wrapper.findAll('.collection-tree__label--untitled').map((item) => item.text())).toEqual([en['common.untitled']])
+    expect(wrapper.findAll('.record-name--untitled').map((item) => item.text())).toEqual([en['common.untitled']])
     wrapper.unmount()
   })
 

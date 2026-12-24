@@ -5,6 +5,7 @@ import type { ActionDeps } from '../actions/types'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
+import { recordTitle } from '../utils/record-title'
 
 export interface UseEditFormLocaleOptions {
   deps: ActionDeps
@@ -15,6 +16,8 @@ export interface UseEditFormLocaleOptions {
   locale: Ref<string>
   primaryLocale: Ref<string>
   contentLocales: Ref<string[]>
+  /** The collection's fields, which tell how a record is named; without them the name is the `title`. */
+  fields?: Ref<Record<string, { type: string }>>
 }
 
 export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
@@ -26,7 +29,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const source = shallowRef<Document | null>(null)
   const sourceFailure = ref<DisplayText>('')
   const staleByLocale = ref<Record<string, boolean>>({})
-  const primaryTitle = computed(() => (typeof source.value?.title === 'string' ? source.value.title : ''))
+  const primaryTitle = computed(() => recordTitle(opts.fields?.value ?? { title: { type: 'text' } }, source.value ?? {}))
 
   const missingTranslation = computed(
     () => mode.value === 'multi' && id !== 'new' && translatable.value && translations.value[locale.value] === false,

@@ -202,8 +202,7 @@ defineExpose({
               <KestrelUiIcon v-if="row.children.length > 0" :name="isOpen(row) ? 'chevron-down' : 'chevron-right'" />
             </span>
             <span class="collection-tree__text">
-              <NuxtLink v-if="canEdit" class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
-              <span v-else class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }">{{ labelOf(row) }}</span>
+              <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
               <KestrelUiTooltip v-if="fallbackOf(row)" touch>
                 <KestrelUiBadge variant="outline" class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</KestrelUiBadge>
                 <template #content>{{ t('list.missingTranslation') }}</template>
@@ -270,7 +269,7 @@ defineExpose({
     min-height: 0;
     overflow: auto;
 
-    &__row--context .collection-tree__label {
+    &__row--context .collection-tree__label:not(.record-name--untitled) {
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-regular);
     }
@@ -304,21 +303,6 @@ defineExpose({
       cursor: pointer;
       color: var(--k-text-secondary);
       vertical-align: middle;
-    }
-    &__label {
-      color: var(--k-text);
-      font-weight: var(--k-weight-medium);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      text-decoration: none;
-
-      @include mixins.hover {
-        text-decoration: underline;
-      }
-    }
-    &__label--untitled,
-    &__row--context .collection-tree__label--untitled {
-      color: var(--k-text-muted);
     }
     &__unknown {
       color: var(--k-text-muted);

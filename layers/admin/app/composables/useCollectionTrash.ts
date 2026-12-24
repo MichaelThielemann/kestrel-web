@@ -113,7 +113,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const nameOf = (id: string) => names.get(id) ?? id
 
   function remember(): void {
-    names = new Map(items.value.map((item) => [item.id, trashName(item, untitled())]))
+    names = new Map(items.value.map((item) => [item.id, trashName(item, untitled(), opts.fields?.value)]))
   }
 
   async function load() {
@@ -233,7 +233,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     pending = ids
     const rows = ids.flatMap((id) => {
       const item = items.value.find((entry) => entry.id === id)
-      return item ? [{ id, name: trashName(item, untitled()), locales: trashLocales(item) }] : []
+      return item ? [{ id, name: trashName(item, untitled(), opts.fields?.value), locales: trashLocales(item) }] : []
     })
     dialog.value = dialogState('purge', { rows, total: rows.length })
   }

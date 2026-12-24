@@ -111,7 +111,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     translations, primaryTitle, source, sourceFailure, retrySource, staleByLocale, currentStale, applyState, refreshState,
     missingTranslation, copySourceLocales, copySourceDefault, showCopyTranslation,
     setTranslations, loadTranslationContext, markCopied,
-  } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales })
+  } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales, fields })
 
   const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))

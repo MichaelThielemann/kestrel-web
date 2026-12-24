@@ -66,6 +66,43 @@ beforeEach(() => stubMatchMedia(false))
 const opened: unknown[] = []
 mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
 
+describe('CollectionList of a collection without a title', () => {
+  const people: SerializedCollection = { ...widgetsCollection, translatable: true, fields: { age: { type: 'number', required: false, unique: false }, fullName: { ...titleField, label: 'Full name' } } }
+
+  async function mounted(rows: Record<string, unknown>[]) {
+    const queries: Record<string, unknown>[] = []
+    schema.locales = { all: ['de', 'en'], primary: 'de', prefixPrimary: false }
+    onTestFinished(registerEndpoint('/api/admin/widgets', { method: 'GET', handler: (event): ListPage<unknown> => {
+      const query = getQuery(event)
+      queries.push(query)
+      return { items: query.locale === 'de' ? rows.map((row) => ({ ...row, fullName: `${String(row.id)} (primary)` })) : rows, total: rows.length }
+    } }))
+    const { capabilities } = schema.collections[0]!
+    schema.collections[0]!.capabilities = { ...capabilities, readAny: { method: 'GET', path: '/admin/widgets/:id' } }
+    onTestFinished(() => {
+      schema.locales = { all: ['en'], primary: 'en', prefixPrimary: false }
+      schema.collections[0]!.capabilities = capabilities
+    })
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: people, locale: 'en' } })
+    onTestFinished(() => wrapper.unmount())
+    return { wrapper, queries, names: () => wrapper.findAll('tbody .record-name').map((name) => name.text()) }
+  }
+
+  it('lists the names, finds them and names the row in its actions, with one read where every row has a name', async () => {
+    const { wrapper, queries, names } = await mounted([{ id: 'a', fullName: 'Ada', updatedAt: 0 }, { id: 'b', fullName: 'Berta', updatedAt: 0 }])
+    expect(names()).toEqual(['Ada', 'Berta'])
+    expect(queries).toHaveLength(1)
+    expect(wrapper.find('[aria-label="Edit Ada"]').exists()).toBe(true)
+    await wrapper.get('input[type="search"]').setValue('ber')
+    await expect.poll(names).toEqual(['Berta'])
+  })
+
+  it('takes the name of the primary language for a row that has none in this one', async () => {
+    const { names } = await mounted([{ id: 'a', fullName: 'Ada', updatedAt: 0 }, { id: 'b', fullName: null, updatedAt: 0 }])
+    await expect.poll(names).toEqual(['Ada', 'b (primary)'])
+  })
+})
+
 describe('CollectionList bulk bar', () => {
   const unregisterAll: (() => void)[] = []
 

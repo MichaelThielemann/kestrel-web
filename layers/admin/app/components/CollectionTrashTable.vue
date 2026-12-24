@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
-import type { Workflow } from '#kestrel-admin/types/kestrel'
+import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { trashLocales, trashName, trashStatus } from '../utils/collection-trash'
 import { statusLabel, type StatusChoice } from '../utils/workflow-status'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
@@ -15,6 +15,7 @@ const props = defineProps<{
   canRestore: boolean
   canPurge: boolean
   now: number
+  fields?: Record<string, SerializedField>
   workflow?: Workflow
   statusChoices?: StatusChoice[]
   recordsActor?: boolean
@@ -25,7 +26,7 @@ const { t, lang } = useT()
 const { formatDateTime, formatDate } = useAdminFormat()
 const DAY_MS = 86_400_000
 
-const nameOf = (item: CollectionTrashItem) => trashName(item, t('common.untitled'))
+const nameOf = (item: CollectionTrashItem) => trashName(item, t('common.untitled'), props.fields)
 const deletedOn = (item: CollectionTrashItem) => formatDateTime(item.deletedAt)
 const deletedBy = (item: CollectionTrashItem) => item.deletedBy.name ?? t('trash.deletedByUnknown')
 const expired = (item: CollectionTrashItem) => item.expiresAt <= props.now
@@ -59,7 +60,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
             @update:model-value="(v) => emit('toggleRow', item.id, v)" />
         </td>
         <td>
-          <span class="collection-trash-table__name">{{ nameOf(item) }}</span>
+          <KestrelRecordName class="collection-trash-table__name" :name="nameOf(item)" />
           <span class="collection-trash-table__line collection-trash-table__chips">
             <KestrelUiBadge v-if="item.kind === 'translation'" variant="warning">{{ kindText(item) }}</KestrelUiBadge>
             <template v-else>{{ kindText(item) }}</template>

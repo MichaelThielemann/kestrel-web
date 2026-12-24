@@ -3,7 +3,8 @@ import { titleText } from '#kestrel-core/app/utils/title-text'
 import { sortDirection } from '../utils/list-query'
 import { cellDisplay, columnLabel } from '../utils/list-cell'
 import { boundaryCast } from '#kestrel/cast'
-import type { ListColumn } from '../utils/list-columns'
+import { columnField, type ListColumn } from '../utils/list-columns'
+import { titleOf } from '../utils/record-title'
 import { statusLabel as labelOf } from '../utils/workflow-status'
 import type { StatusChoice } from '../utils/workflow-status'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
@@ -48,6 +49,7 @@ const emit = defineEmits<{
 const { t, lang } = useT()
 const capabilities = useCapabilities()
 const canEdit = computed(() => capabilities.hasVerb(props.collection, 'readAny'))
+const editTo = (row: Record<string, unknown>) => `/admin/${props.collection}/${String(row.id)}${props.localeQuery}`
 const canDelete = computed(() => capabilities.hasVerb(props.collection, 'delete'))
 const working = (row: Record<string, unknown>) => props.duplicatingId === String(row.id) || props.checkingId === String(row.id)
 
@@ -68,24 +70,29 @@ function onOverflow(row: Record<string, unknown>, value: string) {
 
 const secondaryColumns = computed(() => props.columns.filter((c) => c.key !== 'title'))
 
-const colLabel = (col: ListColumn) => columnLabel(col, t)
+const colLabel = (col: ListColumn) => columnLabel(col, t, lang.value)
+const nameField = computed(() => {
+  const column = props.columns.find((c) => c.key === 'title')
+  return column ? columnField(column) : 'title'
+})
+const ownName = (row: Record<string, unknown>) => titleOf(nameField.value, row)
 
 function untranslated(row: Record<string, unknown>): boolean {
   if (!props.locale) return false
   const flags = boundaryCast<Record<string, boolean> | undefined>(row._translations, 'json')
-  return flags ? flags[props.locale] === false : row.title == null
+  return flags ? flags[props.locale] === false : row[nameField.value] == null
 }
 
 const canDuplicateRow = (row: Record<string, unknown>): boolean => props.canDuplicate === true && !untranslated(row)
 
 function rowTitle(row: Record<string, unknown>): string {
-  return titleText(row.title) || titleText(props.fallbackTitles?.[String(row.id)]) || t('common.untitled')
+  return ownName(row) || titleText(props.fallbackTitles?.[String(row.id)]) || t('common.untitled')
 }
 const rowLabel = (row: Record<string, unknown>) => rowTitle(row)
-const isUntitledRow = (row: Record<string, unknown>) => !titleText(row.title) && !props.fallbackTitles?.[String(row.id)]
+const isUntitledRow = (row: Record<string, unknown>) => !ownName(row) && !props.fallbackTitles?.[String(row.id)]
 
 const fallbackLocale = (row: Record<string, unknown>) =>
-  !row.title && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''
+  !ownName(row) && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''
 
 function statusLabel(value: unknown): string {
   return labelOf(props.statusChoices, String(value ?? props.workflow?.draft ?? ''), lang.value)
@@ -120,8 +127,8 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         />
       </th>
 
-      <th v-for="c in columns" :key="c.key" scope="col" :class="`list-table__col--${c.key}`" :aria-sort="c.sortable ? ariaSort(c.key) : undefined">
-        <KestrelUiTableSort v-if="c.sortable" :field="c.key" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
+      <th v-for="c in columns" :key="c.key" scope="col" :class="`list-table__col--${c.key}`" :aria-sort="c.sortable ? ariaSort(columnField(c)) : undefined">
+        <KestrelUiTableSort v-if="c.sortable" :field="columnField(c)" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
         <span v-else>{{ colLabel(c) }}</span>
       </th>
       <th class="ui-table__col--actions" scope="col">
@@ -140,7 +147,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         </td>
         <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
           <template v-if="c.key === 'title'">
-            <span :class="{ 'list-table__untitled': isUntitledRow(row) }">{{ rowTitle(row) }}</span>
+            <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
             <KestrelUiTooltip v-if="fallbackLocale(row)" touch>
               <KestrelUiBadge variant="outline" class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</KestrelUiBadge>
               <template #content>{{ t('list.missingTranslation') }}</template>
@@ -174,7 +181,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
-            <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
+            <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
               <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" @select="(value: string) => onOverflow(row, value)" />
             </template>
@@ -264,10 +271,6 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
 
   .list-table tbody tr.is-selected {
     @include mixins.selected-row;
-  }
-
-  .list-table__untitled {
-    color: var(--k-text-muted);
   }
 
   .list-table__stale {

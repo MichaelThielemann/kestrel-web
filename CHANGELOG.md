@@ -2736,6 +2736,12 @@
 - Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.
 - Admin: the focus ring of a use in the media viewer and in the file details of a phone is shown whole, without a
   sideways scroll. The rows of the list reach 4 px past their text instead of 6 px; the texts stand where they stood.
+- Admin: the list of a collection without a `title` field starts with a column that names the entry as the head of its
+  editor does, by the first text field, under the label of that field and sortable by it. It showed status and date
+  only. The name in every list links to the editor, as in the page tree. The trash names an entry by the same field
+  before its slug, a record picker of a relation without `labelField` does too, and says "Untitled" instead of showing
+  the id, and the editor of a missing translation names the entry in the primary language. `list-table__untitled` and
+  `collection-tree__label--untitled` are now `record-name--untitled`.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

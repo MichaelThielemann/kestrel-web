@@ -15,6 +15,7 @@ interface ListRowsOptions {
   page: ComputedRef<number>
   perPage: ComputedRef<number>
   locale: () => string | undefined
+  titleKey?: () => string | undefined
 
   clampPage: (page: number) => void
 
@@ -52,14 +53,18 @@ export function useListRows(opts: ListRowsOptions): {
   async function loadFallbackTitles(items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number) {
     fallbackTitles.value = {}
     if (!locale || locale === primary.value) return
-    if (!items.some((r) => r.title == null)) return
+    const key = opts.titleKey?.() ?? 'title'
+    if (!items.some((r) => r[key] == null)) return
     try {
       const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, 'listAll'), {
         query: query(primary.value, offset),
       })
       if (mine !== seq) return
       const map: Record<string, string> = {}
-      for (const r of res.items) if (typeof r.title === 'string' && r.title) map[String(r.id)] = r.title
+      for (const r of res.items) {
+        const name = r[key]
+        if (typeof name === 'string' && name) map[String(r.id)] = name
+      }
       fallbackTitles.value = map
     } catch {
       fallbackTitles.value = {}

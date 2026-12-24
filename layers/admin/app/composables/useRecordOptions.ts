@@ -7,6 +7,7 @@ import type { FieldOption } from '../utils/field-component'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { statusHint } from '../utils/workflow-status'
+import { titleKeyOf } from '../utils/record-title'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -57,7 +58,7 @@ export function useRecordOptions(
 
   const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? standIn(value)))
 
-  const labelKey = () => labelField?.value ?? 'title'
+  const labelKey = () => labelField?.value ?? titleKeyOf(schema.value?.fields ?? {}) ?? 'title'
 
   function rawLabel(doc: ListedRecord): string | null {
     const raw = titleText(doc[labelKey()])
@@ -68,7 +69,7 @@ export function useRecordOptions(
     const own = rawLabel(doc)
     if (own) return own
     const inherited = primary.get(doc.id)
-    return inherited ? `${inherited} (${primaryLocale.value.toUpperCase()})` : doc.id
+    return inherited ? `${inherited} (${primaryLocale.value.toUpperCase()})` : t('common.untitled')
   }
 
   let run = 0

@@ -49,6 +49,7 @@ export function useListSearch(opts: ListSearchOptions) {
   let timer: ReturnType<typeof setTimeout> | null = null
 
   const query = computed(() => normalizeSearch(opts.search.value))
+  const titleKey = () => opts.titleKey?.() ?? 'title'
   const needsAll = computed(() => query.value !== '' && opts.enabled() && opts.total.value > opts.perPage.value)
 
   async function readAll(locale: string | undefined, mine: number, onBatch: (items: Row[]) => void): Promise<boolean> {
@@ -79,10 +80,13 @@ export function useListSearch(opts: ListSearchOptions) {
         loaded.value = [...items]
       })
       if (!complete) return
-      if (locale && locale !== primary.value && items.some((row) => row.title == null)) {
+      if (locale && locale !== primary.value && items.some((row) => row[titleKey()] == null)) {
         const titles: Record<string, string> = {}
         const done = await readAll(primary.value, mine, (batch) => {
-          for (const row of batch) if (typeof row.title === 'string' && row.title) titles[String(row.id)] = row.title
+          for (const row of batch) {
+            const name = row[titleKey()]
+            if (typeof name === 'string' && name) titles[String(row.id)] = name
+          }
         })
         if (!done) return
         loadedTitles.value = titles
@@ -160,9 +164,7 @@ export function useListSearch(opts: ListSearchOptions) {
   const results = computed<Row[]>(() => {
     const q = query.value
     if (q === '') return opts.rows.value
-    const key = opts.titleKey?.()
-    const own = key === undefined || key === 'title' ? undefined : key
-    return pool.value.filter((row) => searchMatches(q, [row.title ?? titles.value[String(row.id)], row.slug, own === undefined ? undefined : row[own]]))
+    return pool.value.filter((row) => searchMatches(q, [row[titleKey()] ?? titles.value[String(row.id)], row.slug]))
   })
 
   const progress = computed(() => ({ done: Math.min(loaded.value.length, opts.total.value), total: opts.total.value }))
