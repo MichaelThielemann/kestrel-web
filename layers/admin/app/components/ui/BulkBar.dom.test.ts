@@ -1,8 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { h } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
+import type { BulkAction } from '#kestrel-admin/utils/bulk-actions'
 import BulkBar from './BulkBar.vue'
 
 describe('BulkBar', () => {
@@ -164,7 +165,57 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
-  it('shows the short label of an action in the tight form, keeping a name that holds it', async () => {
+  describe('without the room for its actions', () => {
+    const inRow = '.ui-bulkbar__actions button:not(.ui-bulkbar__away)'
+
+    async function squeezed(room: number, actions: BulkAction[]) {
+      const needed = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+        return Array.from(this.querySelectorAll(inRow)).reduce((sum, button) => sum + (button.textContent?.trim().length ?? 0) * 10 + 20, 0)
+      })
+      const given = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(room)
+      const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, attachTo: document.body })
+      onTestFinished(() => { wrapper.unmount(); needed.mockRestore(); given.mockRestore() })
+      await flushPromises()
+      return { wrapper, shown: () => wrapper.findAll(inRow).map((button) => button.text() || button.attributes('aria-label')) }
+    }
+
+    const restore = { key: 'restore', label: 'Restore', run: () => {} }
+    const purge = (run = () => {}) => ({ key: 'purge', label: 'Delete for good', danger: true, run })
+
+    it('keeps the first action in the row and puts the destructive one into the menu, where it still runs', async () => {
+      const run = vi.fn()
+      const { wrapper, shown } = await squeezed(200, [restore, purge(run)])
+      expect(shown()).toEqual(['Restore', en['editor.moreActions']])
+      expect(wrapper.get('[role="toolbar"]').attributes('data-tight')).toBeUndefined()
+
+      await wrapper.get('.ui-bulkbar__more').trigger('click')
+      await flushPromises()
+      const item = document.querySelector<HTMLElement>('[role="menuitem"]')
+      expect(item?.textContent?.trim()).toBe('Delete for good')
+      expect(item?.classList.contains('ui-menu__item--danger')).toBe(true)
+      item?.click()
+      await flushPromises()
+      expect(run).toHaveBeenCalledOnce()
+    })
+
+    it('leaves its only action in the row, destructive or not', async () => {
+      const { shown } = await squeezed(60, [purge()])
+      expect(shown()).toEqual(['Delete for good'])
+    })
+
+    it('shortens a label that has a short form before it puts the destructive action into the menu', async () => {
+      const { shown } = await squeezed(260, [{ key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }, { ...purge(), label: 'Delete' }])
+      expect(shown()).toEqual(['Select all', 'Delete'])
+    })
+
+    it('shortens a label that has a short form before it folds the action that carries it', async () => {
+      const all = { key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }
+      const { shown } = await squeezed(340, [{ key: 'details', label: 'Details', run: () => {} }, all, { ...purge(), label: 'Delete' }])
+      expect(shown()).toEqual(['Details', 'Select all', 'Delete'])
+    })
+  })
+
+  it('shows the short label of an action in the narrow forms, keeping a name that holds it', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
     const actions = [{ key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }]

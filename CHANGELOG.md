@@ -2749,6 +2749,9 @@
   cell and `--ui-table-head` holds the height of the head.
 - Admin: the list view of the media library shows its marks beside each other: below 48rem of room it leaves out the
   type column, as it did below 40rem, so that the name has the width.
+- Admin: the selection bar under a list keeps its padding and gaps at every width. Where its actions do not fit, more of
+  them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
+  stays in the bar, and a bar with one action keeps it.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

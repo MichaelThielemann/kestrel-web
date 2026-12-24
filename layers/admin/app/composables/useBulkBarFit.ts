@@ -11,11 +11,11 @@ export interface BulkMenu {
   close: () => void
 }
 
-interface Form { stacked: boolean; folded: number; bare?: boolean; snug?: boolean; tight?: boolean; squeeze?: boolean }
+interface Form { stacked: boolean; folded: number; short?: boolean; bare?: boolean; tight?: boolean }
 
 interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[]; order: string[] }
 
-/** Picks the widest form of a selection bar in which its content fits two lines, and keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one that is not destructive, or to the clear button. */
+/** Picks the widest form of a selection bar in which its content fits two lines: the actions after the first fold into a menu, the destructive ones last, and the spacing stays the same in every form. Keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one that is not destructive, or to the clear button. */
 export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => readonly BulkAction[]) {
   const form = ref<Form>({ stacked: false, folded: 0 })
   const settled = ref(0)
@@ -24,9 +24,12 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   const menu = ref<BulkMenu | null>(null)
 
   const foldable = computed(() => actions().filter((action, index) => index > 0 && !action.danger))
-  const keysFolded = (count: number) => count > 0 ? foldable.value.slice(-count).map((action) => action.key) : []
+  const dangers = computed(() => actions().filter((action, index) => index > 0 && action.danger))
+  const menuAt = computed(() => (foldable.value.at(-1) ?? dangers.value[0])?.key)
+  const foldedActions = (count: number) => count > 0 ? [...foldable.value.slice(-count), ...(count > foldable.value.length ? dangers.value : [])] : []
+  const keysFolded = (count: number) => foldedActions(count).map((action) => action.key)
   const folded = computed(() => new Set(keysFolded(form.value.folded)))
-  const inMenu = computed(() => settled.value > 0 ? foldable.value.slice(-settled.value) : [])
+  const inMenu = computed(() => foldedActions(settled.value))
 
   let run = 0
   let before: Before | null = null
@@ -93,13 +96,14 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
     const current = ++run
     before ??= snapshot()
     const count = foldable.value.length
+    const all = count + (dangers.value.length > 0 ? 1 : 0)
     const forms: Form[] = [
       { stacked: false, folded: 0 },
-      ...Array.from({ length: count + 1 }, (_, index) => ({ stacked: true, folded: index })),
-      { stacked: true, folded: count, bare: true },
-      { stacked: true, folded: count, bare: true, snug: true },
-      { stacked: true, folded: count, bare: true, snug: true, tight: true },
-      { stacked: true, folded: count, bare: true, snug: true, tight: true, squeeze: true },
+      { stacked: true, folded: 0 },
+      ...Array.from({ length: count + 1 }, (_, index) => ({ stacked: true, folded: index, short: true })),
+      { stacked: true, folded: count, bare: true, short: true },
+      { stacked: true, folded: all, bare: true, short: true },
+      { stacked: true, folded: all, bare: true, short: true, tight: true },
     ]
     for (const next of forms) {
       form.value = next
@@ -134,5 +138,5 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
     target.focus({ preventScroll: true })
   }
 
-  return { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed }
+  return { form, folded, inMenu, menuAt, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed }
 }

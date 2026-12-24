@@ -24,15 +24,15 @@ const clearText = computed(() => props.clearLabel ?? t('list.clearSelection'))
 const bar = ref<HTMLElement | null>(null)
 let resizes: ResizeObserver | null = null
 
-const { form, folded, inMenu, foldable, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(bar, () => props.actions ?? [])
-const menuItems = computed(() => inMenu.value.map((action) => ({ label: action.label, value: action.key, disabled: props.busy || action.disabled || action.loading })))
+const { form, folded, inMenu, menuAt, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(bar, () => props.actions ?? [])
+const menuItems = computed(() => inMenu.value.map((action) => ({ label: action.label, value: action.key, danger: action.danger, disabled: props.busy || action.disabled || action.loading })))
 
 function chooseFromMenu(key: string) {
   const action = props.actions?.find((candidate) => candidate.key === key)
   if (action) runListed(action)
 }
 
-const shortened = (action: BulkAction) => (form.value.tight ? action.short : undefined)
+const shortened = (action: BulkAction) => (form.value.short ? action.short : undefined)
 
 function dropRepeatedEnter(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !event.repeat) return
@@ -99,9 +99,7 @@ onUnmounted(() => {
     :data-stacked="form.stacked || undefined"
     :data-fold="actions?.length ? '' : undefined"
     :data-bare="form.bare || undefined"
-    :data-snug="form.snug || undefined"
     :data-tight="form.tight || undefined"
-    :data-squeeze="form.squeeze || undefined"
     data-toast-clear
     @keydown.capture="dropRepeatedEnter"
   >
@@ -109,7 +107,7 @@ onUnmounted(() => {
     <div class="ui-bulkbar__actions">
       <slot name="extra" />
       <template v-for="(action, index) in actions" :key="action.key">
-        <KestrelUiActionMenu v-if="menuUsed && action.key === foldable.at(-1)?.key" :ref="setMenu" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu" @close-auto-focus="onMenuCloseFocus">
+        <KestrelUiActionMenu v-if="menuUsed && action.key === menuAt" :ref="setMenu" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu" @close-auto-focus="onMenuCloseFocus">
           <template #trigger>
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
@@ -120,7 +118,7 @@ onUnmounted(() => {
             size="sm"
             :variant="action.danger ? 'danger' : 'secondary'"
             :icon="action.icon"
-            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__danger': action.danger, 'ui-bulkbar__over': action.loading && (!action.icon || form.bare) }"
+            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__over': action.loading && (!action.icon || form.bare) }"
             :data-bulk-key="action.key"
             :disabled="(busy && !action.loading) || action.disabled"
             :loading="action.loading"
@@ -220,31 +218,8 @@ onUnmounted(() => {
     display: none;
   }
 
-  &[data-snug] {
-    max-width: calc(100% - 2 * var(--k-space-2));
-    margin-inline: var(--k-space-2);
-    padding-inline: var(--k-space-2);
-  }
-
-  &[data-snug] &__count {
-    padding-inline-start: var(--k-space-4);
-  }
-
-  &[data-snug] &__actions {
-    gap: var(--k-space-4);
-  }
-
-  &[data-snug] &__actions :deep(.ui-button) {
-    padding-inline: var(--k-space-4);
-  }
-
-  &[data-squeeze] &__actions :deep(.ui-bulkbar__danger) {
-    flex: 0 1 auto;
-    min-inline-size: 0;
-  }
-
   &[data-tight] &__actions :deep(.ui-bulkbar__first) {
-    flex: 0 1000 auto;
+    flex: 0 1 auto;
     min-inline-size: 5rem;
   }
 

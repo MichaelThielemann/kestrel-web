@@ -109,46 +109,57 @@ function cut(page: Page): Promise<string[]> {
   return page.locator(`${BAR} .ui-button__label`).evaluateAll((labels) => labels.filter((label) => label.getBoundingClientRect().width > 0 && label.scrollWidth > label.clientWidth).map((label) => label.textContent?.trim() ?? ""));
 }
 
-test("the trash at 320 shows both labels whole", async ({ page, adminApi }) => {
+test("the trash at 320 shows whole labels, the destructive action in the menu", async ({ page, adminApi }) => {
   await withRows(adminApi, async () => {
     await tick(page, TRASH, 320);
     expect(await cut(page)).toEqual([]);
+    const bar = page.locator(BAR);
+    await expect(bar.getByRole("button", { name: "Wiederherstellen" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Endgültig löschen" })).toBeHidden();
+    await bar.getByRole("button", { name: MORE }).click();
+    await page.getByRole("menuitem", { name: "Endgültig löschen" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 });
 
-test("a cut label is shown in a tooltip on focus, and the first button keeps a few letters beside a long danger label", async ({ page, adminApi }) => {
+const LONG = "Zur fachlichen und rechtlichen Prüfung einreichen";
+
+const longStep = (collection: Record<string, unknown>) => {
+  reviewSteps(collection);
+  if (collection.name === "blog") collection.workflowLabels = { transitions: { submit: { de: LONG } } };
+};
+
+test("a cut label is shown in a tooltip on focus, and the first button keeps a few letters", async ({ page, adminApi }) => {
   await withRows(adminApi, async () => {
-    await patchSchema(page, reviewSteps);
-    await tick(page, LIST, 330);
+    await patchSchema(page, longStep);
+    await tick(page, LIST, 320);
     const first = page.locator(`${BAR} .ui-bulkbar__first`);
-    await page.locator(`${BAR} .ui-button--danger .ui-button__label`).evaluate((label) => { label.textContent = "Endgültig und unwiderruflich löschen"; });
-    await resize(page, 320);
-    expect(await cut(page)).toContain("Zur Prüfung einreichen");
+    expect(await cut(page)).toEqual([LONG]);
     expect((await first.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(64);
     expect(await geometry(page)).toEqual([]);
     await page.locator(`${BAR} .ui-bulkbar__clear`).focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Shift+Tab");
     await expect(first).toBeFocused();
-    await expect(page.getByRole("tooltip")).toContainText("Zur Prüfung einreichen");
+    await expect(page.getByRole("tooltip")).toContainText(LONG);
   });
 });
 
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });
 
-  for (const [name, button] of [["first", ".ui-bulkbar__first"], ["destructive", ".ui-button--danger"]] as const) {
+  for (const [name, view, change] of [["first", LIST, longStep], ["destructive", TRASH, purgeOnly]] as const) {
     test(`a tap on the cut ${name} label that opens a dialog leaves no tooltip over it`, async ({ page, adminApi }) => {
       await withRows(adminApi, async () => {
-        await patchSchema(page, reviewSteps);
-        await tick(page, LIST, 330);
-        await page.locator(LIST.rows).nth(1).getByRole("checkbox").check();
-        if (name === "destructive") await page.locator(`${BAR} ${button} .ui-button__label`).evaluate((node) => { node.textContent = "Endgültig und unwiderruflich löschen"; });
+        await patchSchema(page, change);
+        await tick(page, view, 330);
+        await page.locator(view.rows).nth(1).getByRole("checkbox").check();
+        const button = page.locator(`${BAR} .ui-bulkbar__first`);
+        if (name === "destructive") await button.locator(".ui-button__label").evaluate((node) => { node.textContent = "Endgültig und unwiderruflich löschen"; });
         await resize(page, 320);
-        const label = await page.locator(`${BAR} ${button} .ui-button__label`).textContent();
+        const label = await button.locator(".ui-button__label").textContent();
         expect(await cut(page)).toContain(label?.trim());
-        await page.locator(`${BAR} ${button}`).tap();
+        await button.tap();
         await expect(page.getByRole("dialog")).toBeVisible();
         await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
         await expect(page.getByRole("tooltip")).toHaveCount(0);
@@ -157,13 +168,23 @@ test.describe("on a touch screen", () => {
   }
 });
 
-test("count and first button start on one line in the narrowest form", async ({ page, adminApi }) => {
+test("the bar keeps its spacing at every width", async ({ page, adminApi }) => {
+  const spacing = () => page.locator(BAR).evaluate((bar) => {
+    const buttons = Array.from(bar.querySelectorAll<HTMLElement>(".ui-bulkbar__actions button")).filter((button) => button.getClientRects().length > 0 && !button.classList.contains("ui-bulkbar__more"));
+    const { paddingLeft, paddingTop, marginLeft } = getComputedStyle(bar);
+    return { paddingLeft, paddingTop, marginLeft, gap: getComputedStyle(bar.querySelector(".ui-bulkbar__actions") ?? bar).columnGap, button: [...new Set(buttons.map((button) => getComputedStyle(button).paddingLeft))] };
+  });
   await withRows(adminApi, async () => {
-    await tick(page, TRASH, 320);
-    await expect(page.locator(`${BAR}[data-snug]`)).toBeVisible();
-    const start = (selector: string) => page.locator(selector).first().evaluate((node) => Math.round(node.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(node).paddingLeft)));
-    expect(await start(`${BAR} .ui-bulkbar__count`)).toBe(await start(`${BAR} .ui-bulkbar__actions button`));
-    expect(await geometry(page)).toEqual([]);
+    for (const view of [LIST, TRASH]) {
+      await tick(page, view);
+      const wide = await spacing();
+      for (const width of [1100, 390, 320]) {
+        await resize(page, width);
+        await expect.poll(spacing, { message: `${view.url} at ${width}` }).toEqual(wide);
+        expect(await cut(page), `${view.url} at ${width}`).toEqual([]);
+        expect(await geometry(page), `${view.url} at ${width}`).toEqual([]);
+      }
+    }
   });
 });
 
