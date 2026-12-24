@@ -377,3 +377,14 @@ describe('the ids a purge did not delete', () => {
     expect(problem?.reason).toBe('reason.unknownCause')
   })
 })
+
+describe('a restore that skips a file whose delete has begun', () => {
+  const skipped = { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'delete_started' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }
+  const t = (key: string) => key
+
+  it.each([[true, 'media.trash.deleteStarted.fix'], [false, 'reason.askAdministrator']])('says what to do to who may delete for good: %s', (canPurge, fix) => {
+    const [message] = restoreMessages(t, skipped, () => 'a.png', canPurge)
+
+    expect(message?.message).toEqual({ message: 'media.trash.notRestored', technical: [], fix })
+  })
+})

@@ -236,11 +236,12 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
 }
 
 /** What a restore did, in words: how many came back, which were skipped and why, which failed, with the message of the answer and, unless the server answered with a 400, 409 or 422, the error id of their request, and which came back under a new name. Says nothing about success when nothing came back. A failure whose message names an error id stays until it is dismissed. */
-export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string): RunMessage[] {
+export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: string) => string, canPurge = false): RunMessage[] {
   const skipped = skippedProblems(t, report, nameOf)
   const messages: RunMessage[] = []
   if (report.done.length) messages.push({ type: 'success', message: countMessage(t, 'media.trash.restored', report.done.length) })
-  if (skipped.length) messages.push({ type: 'info', message: t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${plainText(p.reason)})`).join(', ') }) })
+  const begun = report.skipped.some((s) => s.reason === 'delete_started') ? t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator') : undefined
+  if (skipped.length) messages.push({ type: 'info', message: withFix(t('media.trash.notRestored', { names: skipped.map((p) => `${p.name} (${plainText(p.reason)})`).join(', ') }), begun) })
   messages.push(...restoreFailures(t, report.failed, nameOf))
   if (report.renamed.length) messages.push({ type: 'info', message: t('media.trash.renamed', { names: report.renamed.map((rn) => `${rn.from} → ${rn.to}`).join(', ') }) })
   messages.push(...copyFailedMessages(t, report, nameOf, 'restore'))

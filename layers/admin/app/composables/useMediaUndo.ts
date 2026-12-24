@@ -141,7 +141,7 @@ export function useMediaUndo(opts: { inline: boolean; onRestored?: (fileIds: rea
     toastUnexpected(deps, r)
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
-    say(copies ? copyRetryMessages(t, report, nameIn(names), 'restore') : restoreMessages(t, report, nameIn(names)), undefined, names)
+    say(copies ? copyRetryMessages(t, report, nameIn(names), 'restore') : restoreMessages(t, report, nameIn(names), capabilities.has('purgeMedia')), undefined, names)
     if (report.done.length) opts.onRestored?.(report.done)
   }
 

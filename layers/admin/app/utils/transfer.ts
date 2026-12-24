@@ -148,7 +148,8 @@ export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'memb
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
 }
 
-const LIMITS = new Set(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])
+/** The limits a refused transfer names that the admin words as such; `maxOpenUploads` reads as the reason `too-many-uploads`. */
+export const TRANSFER_LIMIT_NAMES: ReadonlySet<string> = new Set(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])
 
 interface LimitedEntry { limit?: string, member?: string, line?: number }
 
@@ -160,7 +161,7 @@ function limitMessage(t: Translate, { limit, member, line }: LimitedEntry, areaO
 
 function limitText(t: Translate, refusal: LimitedEntry, areaOf: (area: string) => string): { message: string, fix: string } | null {
   const { limit } = refusal
-  if (limit === undefined || !LIMITS.has(limit)) return null
+  if (limit === undefined || !TRANSFER_LIMIT_NAMES.has(limit)) return null
   return { message: limitMessage(t, refusal, areaOf), fix: t(`transfer.limit.${limit}.${seesServerDetail() ? 'adminFix' : 'fix'}`) }
 }
 

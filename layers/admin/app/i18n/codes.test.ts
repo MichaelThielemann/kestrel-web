@@ -6,11 +6,12 @@ import { imageFailureKeys } from '../utils/image-failures'
 import { redirectRuleError } from '../utils/redirect-rule-errors'
 import { replicationNoteView } from '../utils/replication-notes'
 import { serverReasonKeys, type ReasonArea } from '../utils/server-reasons'
+import { TRANSFER_LIMIT_NAMES } from '../utils/transfer'
 import { de } from './de'
 import { en } from './en'
 
 const scope = fileURLToPath(new URL('../../../../node_modules/@michaelthielemann/', import.meta.url))
-const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS))\b/g
+const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRANSFER_LIMITS)\b/g
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
 const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported'])
 const refusalKeys = (code: string) => [
@@ -24,6 +25,19 @@ const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'un
 interface Wording {
   keysOf: (code: string) => string[]
   belongs: (key: string) => boolean
+}
+
+const limitKeys = (code: string) => (TRANSFER_LIMIT_NAMES.has(code)
+  ? [`transfer.limit.${code}`, `transfer.limit.${code}.fix`, `transfer.limit.${code}.adminFix`, ...(code === 'maxEntryBytes' ? [`transfer.limit.${code}.area`, `transfer.limit.${code}.line`] : [])]
+  : [])
+const PURGE_KEYS: Record<string, string[]> = {
+  'delete-failed': ['media.trash.deleteUnfinished', 'media.trash.deleteUnfinished.fix', 'media.trash.deleteUnfinished.adminFix'],
+  'not-tried': ['media.trash.notTried', 'media.trash.notTried.fix'],
+}
+const SKIP_KEYS: Record<string, string[]> = {
+  not_found: ['media.trash.reason.notFound'],
+  not_trashed: ['media.trash.reason.notTrashed'],
+  delete_started: ['media.trash.reason.deleteStarted', 'media.trash.deleteStarted.fix'],
 }
 
 const reasons = (area: ReasonArea): Wording => ({
@@ -58,6 +72,18 @@ const wordings: Record<string, Wording> = {
   TRANSFER_ENTRY_REASONS: {
     keysOf: (code) => [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`],
     belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
+  },
+  TRANSFER_LIMITS: {
+    keysOf: (code) => (code === 'maxOpenUploads' ? reasons('transfer').keysOf('too-many-uploads') : limitKeys(code)),
+    belongs: (key) => key.startsWith('transfer.limit.'),
+  },
+  PURGE_FAILURE_REASONS: {
+    keysOf: (code) => PURGE_KEYS[code] ?? [],
+    belongs: () => false,
+  },
+  TRASH_SKIP_REASONS: {
+    keysOf: (code) => SKIP_KEYS[code] ?? [],
+    belongs: (key) => key.startsWith('media.trash.reason.') && key !== 'media.trash.reason.referenced',
   },
   SITE_REASONS: reasons('site'),
   WORKFLOW_REASONS: reasons('workflow'),
@@ -108,7 +134,7 @@ async function codesOf(list: string, file: string): Promise<string[]> {
 
 const catalogs = { en: Object.keys(en), de: Object.keys(de) }
 
-describe('the code lists the installed kestrel packages export under a name ending in _CODES or _REASONS', () => {
+describe('the code lists the installed kestrel packages export under a name ending in _CODES or _REASONS, and TRANSFER_LIMITS', () => {
   it('finds the lists the admin words', () => {
     expect(lists.map(({ list }) => list)).toEqual(expect.arrayContaining(Object.keys(wordings)))
   })

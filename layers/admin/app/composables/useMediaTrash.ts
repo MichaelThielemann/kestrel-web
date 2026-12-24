@@ -141,7 +141,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     const report = (r.ok ? r.result : undefined) ?? reported.report
     if (!report) return
     const left = leftOut === 0 ? [] : [{ type: 'info' as const, message: countMessage(t, 'media.trash.leftOut', leftOut) }]
-    undo.say([...restoreMessages(t, report, (id) => names.get(id) ?? id), ...left], undefined, names)
+    undo.say([...restoreMessages(t, report, (id) => names.get(id) ?? id, canPurge.value), ...left], undefined, names)
     opts.onSettled?.()
   }
 
