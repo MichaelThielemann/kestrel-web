@@ -1789,6 +1789,8 @@
 
 ### Changed
 
+- A failure in the admin says what failed and why in two sentences, such as "Saving failed. The entry does not exist any
+  more.", where a dash joined them. Changed default: `error.detail`.
 - The admin asks for the required fields of blocks and repeater rows only when a save goes live; a draft or a working
   copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
   with a gap says at its mark which fields are missing, and on a narrow screen such a row shows its delete button beside
@@ -2325,7 +2327,7 @@
   follows: after a save that the entries are kept and can be saved again later, after any other action to try again
   later, each with the request to report the error id when there is one. A technical line below names the pipeline,
   the step that ran and the error id, each kept whole on a line, with a button that copies the error id. The admin
-  never repeats such a write by itself. New admin strings: `error.reason.scopeTimeout`, `error.leadReason`,
+  never repeats such a write by itself. New admin strings: `error.reason.scopeTimeout`,
   `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
   `error.scopeTimeoutHint`, `error.scopeTimeoutHintNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
   failure, plain or with its technical line; the toast, inline error and progress row ports take either.

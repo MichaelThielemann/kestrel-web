@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { de } from '../i18n/de'
+import { en } from '../i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withServerText } from './api-failure'
+import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withDetail, withServerText } from './api-failure'
 import { plainText } from './display-text'
 
+const catalogs = { de, en }
 const unsaved = vi.hoisted(() => ({ value: false }))
 
 vi.mock('../composables/useUnsavedGuard', () => ({ hasUnsavedChanges: () => unsaved.value }))
@@ -24,6 +27,27 @@ describe('a notice that leads to places', () => {
     expect(withServerText(t, notice, 'raw')).toMatchObject({ places })
     expect(failureDisplay(t, notice, { status: 400, code: 'VALIDATION' })).toMatchObject({ places })
     expect(failureDisplay(t, notice, { status: 500, code: 'INTERNAL', requestId: 'a1b2' })).toMatchObject({ places })
+  })
+})
+
+describe('withDetail', () => {
+  it.each([
+    ['Saving failed.', 'Saving failed. The entry is gone.'],
+    ['Saving failed', 'Saving failed. The entry is gone.'],
+    ['The status could not be loaded:', 'The status could not be loaded. The entry is gone.'],
+    ['Restore “Home”?', 'Restore “Home”? The entry is gone.'],
+    ['', 'The entry is gone.'],
+  ])('says what failed and why in two sentences: %j', (lead, said) => {
+    for (const lang of ['de', 'en'] as const) expect(withDetail(catalogTranslate(lang), lead, 'The entry is gone.')).toBe(said)
+  })
+
+  it('takes only causes that stand as a sentence after the lead', () => {
+    const causes = /^(error\.(status|referenced|removalBlocked|reason)|reason\.(site|content|workflow|media)|languageRefusal|account\.write|redirects\.(reason|rowReason)|workflow\.blocked|revisions\.pathClaimed)/
+    for (const lang of ['de', 'en'] as const) {
+      const said = Object.entries(catalogs[lang]).filter(([key]) => causes.test(key) && !/fix$/i.test(key))
+      expect(said.length).toBeGreaterThan(40)
+      expect(said.filter(([, text]) => !/^["„“{\p{Lu}\d]/u.test(text)).map(([key]) => key)).toEqual([])
+    }
   })
 })
 
@@ -235,7 +259,7 @@ describe('answeredMessage', () => {
 
   it('words a reason the catalog knows instead of the server message, as a sentence of its own after the lead', () => {
     expect(answeredMessage(t, { message: 'persistence-sqlite: query took longer than the scope allows', details: { reason: 'scope-timeout' } }, 'Saving failed.'))
-      .toBe(t('error.leadReason', { lead: 'Saving failed', reason: 'error.reason.scopeTimeout' }))
+      .toBe(t('error.detail', { lead: 'Saving failed', detail: 'error.reason.scopeTimeout' }))
     expect(answeredMessage(t, { details: { reason: 'scope-timeout' } }, '')).toBe('error.reason.scopeTimeout')
   })
 
@@ -356,7 +380,7 @@ describe('a step the server refuses for the fields of one language', () => {
 describe('a write the server refuses because a language cannot go live', () => {
   it('names the language after the lead, with what to do apart, whatever the action', () => {
     const error = new ApiError(400, 'server text', 'VALIDATION', false, undefined, 'site.indexPath:pages', { fields: [{ field: 'slug', message: 'server text', reason: 'ownSlugMissing', locale: 'de' }] })
-    expect(answeredMessage(catalogTranslate('en'), error, 'Copying failed.')).toEqual({ message: 'Copying failed — The address is missing in DE.', fix: 'Enter the address in DE.' })
+    expect(answeredMessage(catalogTranslate('en'), error, 'Copying failed.')).toEqual({ message: 'Copying failed. The address is missing in DE.', fix: 'Enter the address in DE.' })
     expect(answeredMessage(catalogTranslate('en'), error, '')).toEqual({ message: 'The address is missing in DE.', fix: 'Enter the address in DE.' })
   })
 })

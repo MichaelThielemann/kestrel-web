@@ -318,10 +318,10 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   const reason = err.details?.reason
   if (reason === 'blocked' && err.details?.code !== undefined) {
     const why = blockText({ code: err.details.code, ...(err.details.details === undefined ? {} : { details: err.details.details }) }, t)
-    return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: why }) : why
+    return withDetail(t, lead, why)
   }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
-  if (key) return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: t(key) }) : t(key)
+  if (key) return withDetail(t, lead, t(key))
   const language = languageRefusal(t, err.details)
   if (language) return { message: withDetail(t, lead, language.message), fix: language.fix }
   const worded = reasonText(t, err)
@@ -344,9 +344,13 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   return refusedParts(t, lead, refusalLines(t, err.details, { label: names.field, step: err.step }), err.message ?? '')
 }
 
-/** `lead` followed by `detail` as given, without `serverDetail`'s prefix removal; `lead` alone, with a closing colon turned into a period, without a detail. */
+/**
+ * `lead` as a sentence of its own, followed by the sentence `detail` as given, without `serverDetail`'s prefix removal.
+ * A closing colon of the lead turns into a period, a question mark stays; `lead` alone without a detail.
+ */
 export function withDetail(t: Translate, lead: string, detail: string): string {
   if (!detail) return lead.replace(/:$/, '.')
+  if (/[?!…]$/.test(lead)) return `${lead} ${detail}`
   return lead ? t('error.detail', { lead: lead.replace(/[.:]$/, ''), detail }) : detail
 }
 

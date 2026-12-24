@@ -64,8 +64,8 @@ describe('runTransition', () => {
     const { deps, toast } = fakeDeps([apiError(400, 'server text', { fields: field('ownSlugMissing') }), apiError(400, 'server text', { fields: field('translationIncomplete'), reason: 'translationFieldsEmpty' })])
     for (let i = 0; i < 2; i++) await runAction(runTransition, { deps: { ...deps, t: catalogTranslate('de') }, ...base, action: 'Veröffentlichen', expectedUpdatedAt: 7, stateAfter: 'Published' })
 
-    expect(toast.error.mock.calls[0]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war — In DE fehlt die Adresse.', fix: 'Die Adresse in DE eintragen.' })
-    expect(toast.error.mock.calls[1]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war — In DE sind übersetzte Felder leer.', fix: 'Die leeren Felder in DE ausfüllen.' })
+    expect(toast.error.mock.calls[0]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war. In DE fehlt die Adresse.', fix: 'Die Adresse in DE eintragen.' })
+    expect(toast.error.mock.calls[1]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war. In DE sind übersetzte Felder leer.', fix: 'Die leeren Felder in DE ausfüllen.' })
   })
 
   it('does not report success when the transition is refused', async () => {
