@@ -2847,7 +2847,17 @@ that removes comments breaks the hydration of such a page, as it does for the co
 The same holds for data a page needs on the server and fails to load: when a media item read by `useMediaItem()`, a
 collection read by `useCollectionData()` or the site settings answer with an error other than `404`, the server log names
 the item, the collection or the settings and the page path, the header counts it, and the page renders without the image,
-the entries or the site texts. A hook of the head that fails
+the entries or the site texts. For a collection a `404` counts too: the server answers from the database, so no file means
+that the site does not publish this data. The log then names the cause and the fix, and rendering the page again does not
+help:
+
+| Code | Cause |
+|---|---|
+| `ERR_DATA_ROUTE` | nothing answers `/_data/…` with a data file: the pipeline `serveData` is not composed, or a route or a middleware of your own answers first |
+| `ERR_DATA_COLLECTION` | `delivery-static` publishes no data files of the collection |
+| `ERR_DATA_LOCALE` | the option `locale` of `useCollectionData()` names a language the site does not have |
+
+A hook of the head that fails
 (`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
 head does not wait for its hooks, so one that fails after the page is sent is only logged. An error a block handles itself,
 such as the `error` of a `useFetch()` it shows a text for, is no failure (see "Letting a block handle its own error").
@@ -2864,7 +2874,7 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
   the structure, where each failed block is marked; of failures beyond the first ten both give the number. After the
   last attempt a user who may write the collection and read its publish status finds **Render page again** there and at each marked block, for this
   page alone. It is not offered for an unknown block type or a failed layout, which a new attempt cannot
-  repair. The status never quotes the error message, not to an administrator either, and names the server log to an
+  repair, nor for data of a collection the site does not publish. The status never quotes the error message, not to an administrator either, and names the server log to an
   administrator only.
 - The stored delivery status holds one line per failure, up to ten, with what failed, its place and a short cause: a
   system code such as `ECONNREFUSED`, the status of an answer or the name of the error class. The error message is not
@@ -2876,6 +2886,7 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
   Block "banner" (position 4.left.1, id c2) has no component in app/blocks/
   Block "offers" (position 5, id d9) could not read its data source: ECONNREFUSED
   Request for media "m1" failed: HTTP 503; the server log has the message
+  Request for data "team" failed: ERR_DATA_COLLECTION; the server log has the message
   ```
 
   The position counts the blocks from 1 as the editor does, hidden ones included; a block in a slot follows its parent
@@ -4412,7 +4423,7 @@ first new entry gets it afterwards. After a failed search the field gets it, sin
 | Returned | |
 |---|---|
 | `items`, `item`, `total` | the listed entries, the first of them, and how many `filter` and `query` leave |
-| `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails; for a query or a filter whose entries could not be loaded it is empty, so nobody looks like an answer to it. A file the list only wanted in the background fails without a word |
+| `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection; during the server render the export also refuses the page) or `error`. `items` keeps what is listed while more loads and when loading fails; for a query or a filter whose entries could not be loaded it is empty, so nobody looks like an answer to it. A file the list only wanted in the background fails without a word |
 | `error` | why loading failed; of a failure during the server render, a production build tells the page only the status and its standard text |
 | `refresh()` | reads the files again: after an error, or to follow a change while the page is open. When that fails, `status` is `error` and the list stays |
 | `showMore()` | lists the next `limit` entries. The promise of both resolves once the entries are listed, or once loading them failed |

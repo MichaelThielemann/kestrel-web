@@ -636,28 +636,33 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(await inState(id, "live")).toMatchObject({ error: null });
       }, 180_000);
 
-      it("keeps a page whose collection data cannot be read, names the data, and exports the page once it can be read", async () => {
+      it.each([
+        ["cannot be read", "503", "HTTP 503"],
+        ["the site does not serve", "404", "ERR_DATA_ROUTE"],
+      ])("keeps a page whose collection data %s, names the data, and exports the page once it can be read", async (_case, status, code) => {
         const down = join(workDir ?? "", "data-down");
         const list: Json = { id: "l", type: "team-list", props: { heading: "LISTED" } };
-        const id = await create("fault-data", [prose("a", "<p>BEFORE</p>"), list]);
-        await until("the first export", () => html("/fault-data").includes("BEFORE") && html("/fault-data").includes("Ada Beispiel"));
+        const id = await create(`fault-data-${status}`, [prose("a", "<p>BEFORE</p>"), list]);
+        const path = `/fault-data-${status}`;
+        await until("the first export", () => html(path).includes("BEFORE") && html(path).includes("Ada Beispiel"));
         await settled(admin(), mode);
-        const kept = html("/fault-data");
+        const kept = html(path);
 
-        writeFileSync(down, "");
+        writeFileSync(down, status);
         await change(id, { body: [prose("a", "<p>AFTER</p>"), list] });
         const { error } = await inState(id, "error");
-        expect(renderFailureOf(String(error))).toEqual({ blocks: [], requests: ["data"], others: 0 });
-        expect(error).toContain('Request for data "team" failed: HTTP 503');
+        const failure = renderFailureOf(String(error));
+        expect(failure).toMatchObject({ blocks: [], others: 0 });
+        expect(failure?.requests.map((request) => `${request.subject} ${request.name}: ${request.code}`).sort()).toEqual([`data departments: ${code}`, `data team: ${code}`]);
         expect(error).not.toContain("SECRETKEY");
-        expect(html("/fault-data")).toBe(kept);
-        const shown = await (await fetch(`${base}/fault-data`)).text();
+        expect(html(path)).toBe(kept);
+        const shown = await (await fetch(`${base}${path}`)).text();
         expect(shown).toContain("AFTER");
         expect(shown).not.toContain("SECRETKEY");
 
         rmSync(down);
         await change(id, { body: [prose("a", "<p>AGAIN</p>"), list] });
-        await until("the export with the entries", () => html("/fault-data").includes("AGAIN") && html("/fault-data").includes("Ada Beispiel"));
+        await until("the export with the entries", () => html(path).includes("AGAIN") && html(path).includes("Ada Beispiel"));
         expect(await inState(id, "live")).toMatchObject({ error: null });
       }, 180_000);
 

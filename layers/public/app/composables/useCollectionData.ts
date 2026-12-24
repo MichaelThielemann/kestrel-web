@@ -1,16 +1,17 @@
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, toValue, unref, useId, watch, type ComputedRef, type Ref } from 'vue'
 import { dataFilePath, type DataItem } from '@michaelthielemann/kestrel-delivery-static/data-format'
+import { locales } from '~~/shared/model'
 import type data from '#kestrel/consumer-data'
 import type fieldTypes from '#kestrel/field-types'
 import type { DataItemOf } from '#kestrel/collections-ui'
-import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import type { CollectionDataStatus, CollectionDataUse, CollectionTextPath } from '../utils/collection-data-options'
-import { orderByField, parseDataFile, readEntries, textAt, valueAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
+import { orderByField, readEntries, textAt, valueAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
 import { useEntryAnchor } from '../utils/entry-anchor'
 import { reportLargeList, reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
+import { MissingDataError, servedDataReader } from '../utils/served-data'
 import { createSiteSearchIndex, markHtml, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
 import { useSiteLocale } from './useSite'
 
@@ -65,16 +66,6 @@ const SEARCH_AFTER_MS = 150
 const SEARCH_FROM = 2
 const MATCHING = { prefix: true, fuzzy: 0.2, infix: true, boost: { title: 4, headings: 2, description: 1.5, text: 1 } }
 
-async function readOnServer(path: string) {
-  try {
-    const answer: unknown = await $fetch<unknown>(path)
-    return parseDataFile(typeof answer === 'object' && answer !== null ? { ...answer } : null)
-  } catch (error) {
-    if (apiErrorStatus(error) === 404) return null
-    throw error
-  }
-}
-
 /**
  * Lists the entries of a collection from the data files of the export, without a request to the API. The server render
  * carries the first entries in the page. The browser loads the files only when more is asked for: by `showMore()`,
@@ -103,10 +94,9 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
   }
 
   const read = (count: number, again = false): Promise<CollectionEntries | null> => {
-    const readPart: ReadPart = (part, renew) => {
-      const path = dataFilePath(name, locale.value, part)
-      return reader ? reader.read(path, renew) : readOnServer(path)
-    }
+    const readPart: ReadPart = reader
+      ? (part, renew) => reader.read(dataFilePath(name, locale.value, part), renew)
+      : servedDataReader(name, locale.value, locales, (path) => $fetch<unknown>(path))
     return readEntries(readPart, count, again)
   }
 
@@ -125,6 +115,7 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
         return { items, matching: ordered ? listed.length : found.total, complete: found.complete && !ordered && items.length === found.items.length, total: found.total }
       } catch (error) {
         if (import.meta.server) reportRequestProblem(nuxtApp, `data "${name}"`, route, requestFailure(error), error)
+        if (error instanceof MissingDataError) return null
         throw error
       }
     },

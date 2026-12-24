@@ -41,7 +41,7 @@ export interface DeliveryReader {
 function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReader): RenderFailureView | undefined {
   if (output.what !== 'render') return undefined
   const entry = { error: output.error, staleError: null, stale: true, staleFailed: output.attemptsLeft === 0 }
-  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: repairStep({ canWrite: reader.canWrite(output.type), savesCopy: reader.savesCopy(output.type), copy: undefined }) }
+  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: repairStep({ canWrite: reader.canWrite(output.type), savesCopy: reader.savesCopy(output.type), copy: undefined }), collectionLabel: reader.typeLabel }
   return renderFailureView(t, entry, options, failedBlockName(t, '', [], {}))
 }
 

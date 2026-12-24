@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderProblemsReason, type RenderProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { MISSING_DATA_CODES, renderProblemsReason, type RenderProblem } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { BlockRow } from './block-tree'
@@ -123,9 +123,31 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(view([MEDIA, { ...MEDIA, type: 'media "m2"' }, { ...MEDIA, type: 'site settings' }, { ...MEDIA, type: 'data "team"' }, { ...MEDIA, type: 'data "departments"' }])?.rows).toEqual([
       { key: 'media', name: 'Media of the page', cause: 'Data source not reachable.' },
       { key: 'site settings', name: 'Website settings', cause: 'Data source not reachable.' },
-      { key: 'data', name: 'Data of the collections', cause: 'Data source not reachable.' },
+      { key: 'data team', name: 'Data of the collection “Team”', cause: 'Data source not reachable.' },
+      { key: 'data departments', name: 'Data of the collection “Departments”', cause: 'Data source not reachable.' },
     ])
     expect(view([{ ...LAYOUT, cause: 'source' }])?.rows).toEqual([{ key: 'page', name: 'Page', cause: 'Data source not reachable.' }])
+  })
+
+  it('calls a collection what the admin calls it, once however often its data was asked for', () => {
+    const problems: RenderProblem[] = [{ ...MEDIA, type: 'data "team"' }, { ...MEDIA, type: 'data "team"' }]
+    const options = { ...optionsOf({}), collectionLabel: (name: string) => `The ${name}` }
+    expect(renderFailureView(t, entryOf(problems, false), options, nameOf)?.rows).toEqual([{ key: 'data team', name: 'Data of the collection “The team”', cause: 'Data source not reachable.' }])
+  })
+
+  it('says of data the site does not have that rendering again does not help, and whom it takes', () => {
+    const missing = (code: string): RenderProblem => ({ kind: 'request', type: 'data "team"', code })
+    const name = 'Data of the collection “Team”'
+    const [route, collection, locale] = MISSING_DATA_CODES
+    for (const code of [route, collection]) {
+      expect(view([missing(code)])).toEqual({ rows: [{ key: 'data team', name, cause: 'The website does not deliver this data.' }], fix: 'Look up the cause in the server log and repair it in the code of the website.' })
+    }
+    expect(view([missing(locale)])?.rows[0]?.cause).toBe('There is no data in the requested language.')
+    expect(view([missing(route)], { log: false })?.fix).toBe('An administrator can repair this.')
+    expect(view([missing(route)], { retried: true })?.fix).toBe('Look up the cause in the server log and repair it in the code of the website.')
+    expect(offersRender(entryOf([missing(route)], false), true)).toBe(false)
+    expect(offersRender(entryOf([{ ...missing(route), code: 'HTTP 503' }], false), true)).toBe(true)
+    expect(renderFailedText(t, { ...entryOf([missing(route)], false), publishedAt: 1, state: 'error' })).toBe('Rendering the page failed: 1 part of the page with an error. The previous version stays online.')
   })
 
   it('names no layout for the head or another part outside the blocks, and offers to render again', () => {

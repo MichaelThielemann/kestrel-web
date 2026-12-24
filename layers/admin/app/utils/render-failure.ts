@@ -1,4 +1,4 @@
-import { renderFailureOf, type FailedBlock, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
@@ -50,13 +50,15 @@ export interface RenderFailureView {
 /** The step that puts a repaired page online: saving, publishing the working copy the save goes into, leaving that to another person, or none for a person who may not change the page. */
 export type RepairStep = 'save' | 'publishCopy' | 'handOver' | 'none'
 
-/** What the signed-in person may do about a failed render. */
+/** What the text about a failed render depends on: what the signed-in person may do, and how the admin calls a collection. */
 export interface FailureOptions {
   /** May render the page again. */
   retry: boolean
   /** May read the server's state, and is told that the server log has the cause. */
   log: boolean
   step: RepairStep
+  /** The name of a collection as a person reads it; its technical name spelled out without. */
+  collectionLabel?: (name: string) => string
 }
 
 type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'> & Partial<Pick<DeliveryEntry, 'reason' | 'staleReason'>>
@@ -81,8 +83,8 @@ export function failedBlockName(t: Translate, lang: string, rows: readonly Block
 const REQUEST_NAMES: Readonly<Record<string, string>> = {
   media: 'editorStatus.failure.media',
   'site settings': 'editorStatus.failure.settings',
-  data: 'editorStatus.failure.data',
 }
+const COLLECTION_DATA = 'data'
 
 const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)
 
@@ -93,6 +95,10 @@ export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | nu
   return reason ? reasonText(t, { step: 'delivery.output', details: { reason } }) : null
 }
 
+const isMissingData = ({ code }: FailedRequest): boolean => MISSING_DATA_CODES.some((known) => known === code)
+
+const requestKey = ({ subject, name }: FailedRequest): string => (subject === COLLECTION_DATA && name !== undefined ? `${subject} ${name}` : subject)
+
 const isRetried = (entry: Omit<FailedEntry, 'error' | 'staleError'>): boolean => entry.stale && !entry.staleFailed
 
 /** The step of {@link RepairStep} the header offers for the form as it is. */
@@ -102,12 +108,12 @@ export function repairStep(form: { canWrite: boolean, savesCopy: boolean, copy: 
   return form.copy?.mayApply === false || (form.copy?.blocked ?? null) !== null ? 'handOver' : 'publishCopy'
 }
 
-/** Whether the editor offers to render the page again: to a person who may, once no attempt is left, unless a part failed that only a change of the page repairs. */
+/** Whether the editor offers to render the page again: to a person who may, once no attempt is left, unless a part failed that only a change of the page or of the website repairs. */
 export function offersRender(entry: FailedEntry, may: boolean): boolean {
   if (!may || isRetried(entry)) return false
   const failure = failureOf(entry)
   if (failure === undefined) return entry.staleFailed
-  return failure.outside !== 'layout' && !failure.blocks.some(({ kind }) => kind === 'unknown')
+  return failure.outside !== 'layout' && !failure.blocks.some(({ kind }) => kind === 'unknown') && !failure.requests.some(isMissingData)
 }
 
 function changeFix(t: Translate, key: string, step: RepairStep): string {
@@ -119,6 +125,25 @@ function sourceText(t: Translate, entry: FailedEntry, options: FailureOptions): 
   if (isRetried(entry)) return { cause }
   if (offersRender(entry, options.retry)) return { cause, fix: t('editorStatus.failure.fixSource') }
   return options.retry ? { cause } : { cause, fix: t('editorStatus.delivery.askAdmin') }
+}
+
+function requestText(t: Translate, entry: FailedEntry, request: FailedRequest, options: FailureOptions): FailureText {
+  if (!isMissingData(request)) return sourceText(t, entry, options)
+  return {
+    cause: t(request.code === 'ERR_DATA_LOCALE' ? 'editorStatus.failure.noDataLocale' : 'editorStatus.failure.noData'),
+    fix: t(options.log ? 'editorStatus.failure.fixCode' : 'editorStatus.failure.adminRepairs'),
+  }
+}
+
+function requestName(t: Translate, { subject, name }: FailedRequest, collectionLabel: (name: string) => string = humanizeFieldName): string {
+  if (subject === COLLECTION_DATA && name !== undefined) return t('editorStatus.failure.data', { collection: collectionLabel(name) })
+  return t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page')
+}
+
+function requestRows(t: Translate, entry: FailedEntry, requests: readonly FailedRequest[], options: FailureOptions): RenderFailureRow[] {
+  const ordered = [...requests].sort((one, other) => Number(isMissingData(one)) - Number(isMissingData(other)))
+  const byKey = new Map(ordered.map((request) => [requestKey(request), request]))
+  return [...byKey].map(([key, request]) => ({ key, name: requestName(t, request, options.collectionLabel), ...requestText(t, entry, request, options) }))
 }
 
 function blockSourceText(t: Translate, entry: FailedEntry, options: FailureOptions): FailureText {
@@ -164,7 +189,7 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
     parts.push({ key: 'page', ...name, cause: t('editorStatus.failure.outside'), ...(unnamedFix === undefined ? {} : { fix: unnamedFix }) })
   }
   if (failure.outside === 'source') parts.push({ key: 'page', name: t('editorStatus.failure.page'), ...source })
-  for (const subject of failure.requests) parts.push({ key: subject, name: t(REQUEST_NAMES[subject] ?? 'editorStatus.failure.page'), ...source })
+  parts.push(...requestRows(t, entry, failure.requests, options))
   const outside = errorOutside(failure)
   const errors = failure.blocks.filter(({ kind }) => kind === 'error').length + (outside === undefined ? 0 : 1) + failure.others
   const onlyAdminRepairs = errors === 1 && outside !== undefined && outside !== 'layout' && !options.log
@@ -199,8 +224,8 @@ export function unmarkedFailures(entry: FailedEntry | null): number {
 
 function failureCause(t: Translate, failure: RenderFailure): string {
   const { blocks, outside, requests, others } = failure
-  const elsewhere = requests.length + (outside === undefined ? 0 : 1)
-  if (others === 0 && errorOutside(failure) === undefined && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
+  const elsewhere = new Set(requests.map(requestKey)).size + (outside === undefined ? 0 : 1)
+  if (others === 0 && errorOutside(failure) === undefined && !requests.some(isMissingData) && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
   if (others === 0 && elsewhere === 0) return countedText(t, 'editorStatus.failed.blocks', blocks.length)
   if (outside === 'layout' && others + blocks.length + requests.length === 0) return t('editorStatus.failed.layout')
   return countedText(t, 'editorStatus.failed.parts', blocks.length + elsewhere + others)

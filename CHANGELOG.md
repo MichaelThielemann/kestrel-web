@@ -6,8 +6,8 @@
 
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
-  loaded, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one of your own included, that threw. The exported file stays as it was, a page
-  never exported is not written, the delivery status turns to failed and the render is repeated by the rules of
+  loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one
+  of your own included, that threw. The exported file stays as it was, a page never exported is not written, the delivery status turns to failed and the render is repeated by the rules of
   `delivery-static`; a deployment that repairs the block renders every such page again. Before, the page went live with
   a gap over the previous file and its status said live. There is no switch. The way out for a hook of the head is to
   catch the error inside the hook. The ways out for a block are to fix it, to hide or remove it on the page, to let it

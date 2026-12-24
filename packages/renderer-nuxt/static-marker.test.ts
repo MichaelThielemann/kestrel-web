@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countedProblemsReason, renderFailureOf, renderProblemsReason, type RenderProblem } from "./static-marker.ts";
+import { countedProblemsReason, MISSING_DATA_CODES, renderFailureOf, renderProblemsReason, type RenderProblem } from "./static-marker.ts";
 
 const block = (position: string, code = "TypeError"): RenderProblem => ({ kind: "error", type: "hero", id: `b${position}`, position, code });
 
@@ -19,9 +19,19 @@ describe("a render failure read back from its stored reason", () => {
         { kind: "source", type: "hero", id: "b4", position: "4" },
         { kind: "unknown", type: 'odd "type"', position: "1.left.2" },
       ],
-      requests: ["media", "site settings"],
+      requests: [
+        { subject: "media", name: "m1", code: "HTTP 500" },
+        { subject: "media", name: "m2", code: "HTTP 500" },
+        { subject: "site settings", name: "de", code: "HTTP 500" },
+      ],
       others: 0,
     });
+  });
+
+  it("names the data a page asked for and why the site has none", () => {
+    const requestsOf = (...codes: (string | undefined)[]) => renderFailureOf(renderProblemsReason("/a", codes.map((code): RenderProblem => ({ kind: "request", type: 'data "team"', ...(code === undefined ? {} : { code }) }))))?.requests;
+    for (const code of [...MISSING_DATA_CODES, "HTTP 503", "ECONNREFUSED"]) expect(requestsOf(code)).toEqual([{ subject: "data", name: "team", code }]);
+    expect(requestsOf(undefined, "HTTP 503", undefined)).toEqual([{ subject: "data", name: "team" }, { subject: "data", name: "team", code: "HTTP 503" }, { subject: "data", name: "team" }]);
   });
 
   it("tells an error of the layout, of the head and of another part outside the blocks from a source it could not read", () => {

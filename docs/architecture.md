@@ -3152,7 +3152,10 @@ announcer nor the plugin reaches it: its `<main id="site-main" tabindex="-1">` t
 after hydration. `#site-main:focus` has no outline: the landmark is no control, and the skip link keeps its own focus style.
 
 `useMediaItem()`, `useSiteSettings()` and `useCollectionData()` treat a `404` as "nothing there": the media item is `null`,
-the settings are empty and the collection is `unavailable`, without an error. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
+the settings are empty and the collection is `unavailable`, without an error. During the server render the `404` of a
+collection is a render problem all the same (`servedDataReader()` in `layers/public/app/utils/served-data.ts`): the data
+route answers from the database, so it means wrong wiring or an unknown language, each with a code of its own in
+`MISSING_DATA_CODES` of `renderer-nuxt`'s `static-marker`. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
 the empty settings). During the server render it also records a render problem for the page, which the response
 header `x-kestrel-render-problems` counts like a block that was left out; a page rendered on request still answers `200`
 without the image, the share image or the site texts, and the export refuses it. The settings are shared by the layout, the page and the preview, so one failed read is recorded once per render.
