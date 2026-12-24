@@ -50,7 +50,7 @@ const REASONS = {
     'invalid-entry': { cause: 'transfer.refused.invalid-entry' },
     'duplicate-id': { cause: 'transfer.refused.duplicate-id' },
     checksum: { cause: 'transfer.refused.checksum' },
-    limit: { cause: 'transfer.refused.limit' },
+    limit: { cause: 'transfer.refused.limit', fix: 'transfer.refused.limit.fix' },
     unsupported: { cause: 'transfer.refused.unsupported' },
     phase: { cause: 'reason.transfer.phase', fix: 'reason.transfer.phase.fix' },
     order: { cause: 'reason.transfer.order', fix: 'reason.transfer.order.fix' },

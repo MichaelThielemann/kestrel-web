@@ -130,7 +130,8 @@ describe('a transfer stopped by time or by a limit', () => {
   })
 
   it('does not claim what a limit is about', () => {
-    expect(transferRefusalText({ reason: 'limit' }, t, (area) => area, 'export')).toBe('A limit of this website is exceeded.')
+    expect(transferRefusalText({ reason: 'limit' }, t, (area) => area, 'export')).toBe('The file exceeds a limit of this website, such as its size or the number of entries.')
+    for (const kind of ['import', 'export'] as const) expect(transferRequestText('limit', t, (area) => area, kind).fix).toBe(en['transfer.refused.limit.fix'])
   })
 })
 

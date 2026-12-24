@@ -1120,3 +1120,14 @@ describe('setMediaFraming', () => {
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 })
+
+describe('a folder refused as a conflict', () => {
+  it.each([['into-itself', 'reason.media.into-itself'], ['not-empty', 'reason.media.not-empty'], ['exists', 'media.folderConflict']])('is worded by its reason %s', async (reason, key) => {
+    const setError = vi.fn()
+    const { deps } = fakeDeps([new ApiError(409, 'media/default: refused', 'CONFLICT', false, undefined, undefined, { reason })])
+
+    await runAction(createFolder, { deps, path: 'a/b', ops: { setBusy: vi.fn(), busy: () => false, setError }, refresh: vi.fn() })
+
+    expect(JSON.stringify(setError.mock.calls.at(-1))).toContain(key)
+  })
+})

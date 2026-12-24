@@ -1,4 +1,5 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
+import { hasReasonText, reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail } from '../utils/api-failure'
 import { withMessage, type DisplayText } from '../utils/display-text'
@@ -90,10 +91,19 @@ const warning = (on: boolean): [] | ['warning'] => (on ? ['warning'] : [])
 const isRefusal = (err: { status: number, reached: boolean }): boolean => err.reached && err.status >= 400 && err.status < 500
 const isConflict = (err: { code: string }): boolean => err.code === 'CONFLICT'
 
-function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean, details?: ApiErrorDetails }, lead: string): string {
+function wordedRefusal(t: Translate, err: { step?: string, details?: ApiErrorDetails }): string | undefined {
+  const source = { step: err.step ?? 'media', details: err.details }
+  const worded = hasReasonText(source) ? reasonText(t, source) : null
+  return worded === null ? undefined : [worded.message, worded.fix].filter((part) => part !== undefined).join(' ')
+}
+
+function folderErrorMessage(t: Translate, err: { code: string, message: string, reached?: boolean, step?: string, details?: ApiErrorDetails }, lead: string): string {
   if (err.code === 'NOT_FOUND') return t('media.folderNotFound')
   if (isNameTaken(err)) return t('media.fileConflict')
-  if (isConflict(err)) return t('media.folderConflict')
+  if (isConflict(err)) {
+    const reason = err.details?.reason
+    return reason === undefined || reason === 'exists' ? t('media.folderConflict') : wordedRefusal(t, err) ?? t('media.folderConflict')
+  }
   return answeredMessage(t, err, lead)
 }
 
@@ -376,6 +386,8 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
   if (isNameTaken(e)) return t('media.upload.exists')
+  const worded = wordedRefusal(t, e)
+  if (worded !== undefined) return worded
   if (e.status >= 500) return t('media.upload.serverFailed')
   const detail = humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')

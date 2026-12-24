@@ -66,6 +66,14 @@ export function readerFailure(t: Translate, server: string | null, reason: strin
   return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor'), server: null }
 }
 
+/** Whether the catalog has a sentence of its own for the `details.reason` of a failed answer. */
+export function hasReasonText(source: ReasonSource): boolean {
+  const reason = source.details?.reason
+  if (reason === undefined || reason === '') return false
+  const area = areaOf(reason, source.step ?? '')
+  return area !== null && serverReasonKeys(area, reason).cause !== 'reason.unrecognised'
+}
+
 /**
  * The wording of the `details.reason` of a failed answer; `null` without a reason, or for one that belongs to no module
  * this admin words. Somebody who may not manage the system reads no log and no reason name, and is referred to an

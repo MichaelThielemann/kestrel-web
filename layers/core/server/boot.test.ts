@@ -251,7 +251,7 @@ describe("boot", () => {
     });
 
     it("keeps atomic-safe.ts's step set in sync with every module's atomicSafe declaration", async () => {
-      const booted = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"] });
+      const booted = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer", "workflow", "mfa"], mfa: { secretKey: "5a".repeat(32) }, migrations: { migrations: [] } });
       try {
         const manifest = booted.kestrel.describe();
         const atomicSafeInManifest = new Set(manifest.steps.filter((step) => step.description.atomicSafe === true).map((step) => step.name));

@@ -141,7 +141,7 @@ export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'm
 
 /** What to do about a stopped export, where its reason says so. */
 export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string): string | undefined {
-  if (['expired', 'model', 'route', 'plan', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
+  if (['limit', 'expired', 'model', 'route', 'plan', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
   if (refusal.reason !== 'forbidden') return undefined
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
@@ -167,7 +167,7 @@ export function transferFailureText(
   const cause = refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
   const lastRead = refusal.reason === 'expired' && refusal.progressAt !== undefined ? t('transfer.refused.expired.lastRead', { time: formatTime(refusal.progressAt) }) : undefined
   const message = [transferRefusalText(refusal, t, areaOf, kind), cause?.message, lastRead].filter((part) => part !== undefined).join(' ')
-  const fix = cause?.fix ?? (kind === 'export' ? exportRefusalFix(refusal, t, areaOf) : undefined)
+  const fix = cause?.fix ?? (kind === 'export' || refusal.reason === 'limit' ? exportRefusalFix(refusal, t, areaOf) : undefined)
   return { message, ...(fix === undefined ? {} : { fix }) }
 }
 
@@ -178,7 +178,7 @@ export function transferRequestText(reason: string, t: Translate, areaOf: (area:
   if (limit !== null) return limit
   const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })
   if (worded !== null) return worded
-  const fix = kind === 'export' ? exportRefusalFix({ reason }, t, areaOf) : undefined
+  const fix = kind === 'export' || reason === 'limit' ? exportRefusalFix({ reason }, t, areaOf) : undefined
   return { message: transferRefusalText({ reason }, t, areaOf, kind), ...(fix === undefined ? {} : { fix }) }
 }
 

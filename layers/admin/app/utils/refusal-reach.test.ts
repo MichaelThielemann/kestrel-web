@@ -2,7 +2,10 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '../i18n/en'
-import { reasonText } from './reason-text'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { uploadMessage } from '../actions/media'
+import { plainText } from './display-text'
+import { exportLines } from './export-messages'
 import { transferRequestText } from './transfer'
 
 const t = (key: string, params: Record<string, unknown> = {}) =>
@@ -19,11 +22,19 @@ describe('a refusal reaches its own sentence', () => {
     expect(said).not.toContain(t('reason.unknownCause'))
   })
 
-  it.each([
-    ['delivery.export', 'render-timeout', 'reason.delivery.render-timeout'],
-    ['media.replace', 'stale', 'reason.media.stale'],
-    ['transfer.startExport', 'export-running', 'reason.transfer.export-running'],
-  ] as const)('for %s refused as %s', (step, reason, key) => {
-    expect(reasonText(t, { step, details: { reason } })?.message).toBe(en[key])
+  const refused = (reason: string, step: string) => new ApiError(409, 'media/default: something in English', 'CONFLICT', false, undefined, step, { reason })
+
+  it.each(['stale', 'replace-in-progress', 'replace-disabled'])('in the upload message of a replacement refused as %s', (reason) => {
+    const said = plainText(uploadMessage(t, refused(reason, 'media.replace'), new File(['x'], 'a.png')))
+
+    expect(said).toContain(t(`reason.media.${reason}`))
+    expect(said).not.toContain('media/default')
+  })
+
+  it('in the export line of an export the server could not write', () => {
+    const exports = { indexes: { at: 1, entries: 0, error: 'late', reason: 'render-timeout' as const, skipped: false }, llmsFull: null, search: null, data: null }
+    const [line] = exportLines(t, exports, { time: String, list: (items) => items.join() }, { sitemap: true, robots: true, llmsFull: false, search: false })
+
+    expect(line?.cause).toBe(en['reason.delivery.render-timeout'])
   })
 })

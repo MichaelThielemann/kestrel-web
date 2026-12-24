@@ -18,7 +18,7 @@ const refusalKeys = (code: string) => [
   ...(FIXED_REFUSALS.has(code) ? [`transfer.refused.${code}.fix`] : []),
   ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
 ]
-const FIXED_REFUSALS = new Set(['forbidden', 'expired', 'model', 'route', 'plan', 'attempts'])
+const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts'])
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
 
 interface Wording {
