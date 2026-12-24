@@ -15061,10 +15061,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -15074,16 +15118,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -15268,10 +15332,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -15281,16 +15389,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -15497,10 +15625,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -15510,16 +15682,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -15970,10 +16162,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -15983,16 +16219,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -16199,10 +16455,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -16212,16 +16512,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -16423,10 +16743,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -16436,16 +16800,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -16661,10 +17045,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -16674,16 +17102,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -17046,10 +17494,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -17059,16 +17551,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -17262,10 +17774,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -17275,16 +17831,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -17583,10 +18159,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -17596,16 +18216,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
@@ -17807,10 +18447,54 @@ export interface operations {
                         } | null;
                         id: string;
                         includeBroken: boolean;
-                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, in total and per area of summary, counted with includeBroken and removeHiddenBlocks on; null before it and for an export. The entry's problems.incomplete names the fields */
+                        /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. The entry's problems.incomplete names the fields */
                         incomplete: {
                             areas: {
                                 [key: string]: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            total: {
+                                both: {
                                     /** @description entries an import with conflictMode skip or stop writes in the initial state */
                                     offline: number;
                                     /** @description the same with conflictMode overwrite */
@@ -17820,16 +18504,36 @@ export interface operations {
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
-                            };
-                            total: {
-                                /** @description entries an import with conflictMode skip or stop writes in the initial state */
-                                offline: number;
-                                /** @description the same with conflictMode overwrite */
-                                offlineOverwrite: number;
-                                /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
-                                skipped: number;
-                                /** @description the same with conflictMode overwrite */
-                                skippedOverwrite: number;
+                                includeBroken: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                neither: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                                removeHiddenBlocks: {
+                                    /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                    offline: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    offlineOverwrite: number;
+                                    /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
                             };
                         } | null;
                         /** @enum {string} */
