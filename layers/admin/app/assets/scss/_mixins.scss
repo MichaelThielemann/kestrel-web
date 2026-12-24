@@ -87,6 +87,22 @@
   border-block-end: var(--k-line) solid var(--k-border);
 }
 
+@mixin folded-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--k-space-8);
+  margin-block-start: var(--k-space-4);
+  color: var(--k-text-muted);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+
+  > .presence-mark {
+    margin-inline-start: calc(-1 * var(--k-space-8));
+    z-index: 1;
+  }
+}
+
 @mixin hover {
   @media (hover: hover) {
     &:hover {

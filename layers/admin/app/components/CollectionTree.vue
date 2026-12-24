@@ -179,7 +179,7 @@ defineExpose({
         <th scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
         <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.workflow' : 'tree.col.live') }}</th>
-        <th scope="col"><span class="collection-tree__vh">{{ t('a11y.rowActions') }}</span></th>
+        <th class="ui-table__col--actions collection-tree__actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
       </template>
       <template #body>
         <tr
@@ -224,7 +224,7 @@ defineExpose({
               </span>
             </span>
           </td>
-          <td class="collection-tree__path">
+          <td class="collection-tree__path ui-table__cell--meta">
             <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
@@ -235,22 +235,24 @@ defineExpose({
             </KestrelUiTooltip>
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
-          <td class="collection-tree__actions">
-            <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
-            <KestrelUiActionMenu
-              v-if="isPhone && overflowItems(row).length > 0"
-              :items="overflowItems(row)"
-              :label="t('list.rowMore', { name: labelOf(row) })"
-              :disabled="busy && checkingId !== row.node.id"
-              :busy="working(row.node.id)"
-              :trigger-tabindex="row.node.id === activeId ? 0 : -1"
-              @select="(value: string) => onOverflow(row, value)"
-            />
-            <template v-else>
-              <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
-              <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="busy && checkingId !== row.node.id" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
-            </template>
+          <td class="collection-tree__actions ui-table__col--actions">
+            <div class="ui-table__actions">
+              <KestrelUiButton v-if="canEdit" :to="editTo(row)" variant="ghost" size="sm" icon="pencil" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowEdit', { name: labelOf(row) })" />
+              <KestrelUiActionMenu
+                v-if="isPhone && overflowItems(row).length > 0"
+                :items="overflowItems(row)"
+                :label="t('list.rowMore', { name: labelOf(row) })"
+                :disabled="busy && checkingId !== row.node.id"
+                :busy="working(row.node.id)"
+                :trigger-tabindex="row.node.id === activeId ? 0 : -1"
+                @select="(value: string) => onOverflow(row, value)"
+              />
+              <template v-else>
+                <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
+                <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
+                <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="busy && checkingId !== row.node.id" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+              </template>
+            </div>
           </td>
         </tr>
       </template>
@@ -315,23 +317,13 @@ defineExpose({
     }
     &__path {
       width: 30%;
-      padding-inline-start: var(--k-space-16) !important;
-      color: var(--k-text-secondary);
-      text-align: end;
       overflow-wrap: anywhere;
     }
-    &__actions {
-      white-space: nowrap;
+    &__actions.ui-table__col--actions {
+      position: static;
     }
     &__sub {
       display: none;
-
-      > :first-child {
-        margin-inline-end: var(--k-space-6);
-      }
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
       overflow-wrap: anywhere;
     }
   }
@@ -341,15 +333,12 @@ defineExpose({
     .collection-tree__status {
       display: none;
     }
-    .collection-tree__sub > .presence-mark {
-      z-index: 1;
-    }
     .collection-tree__row:has(.presence-mark__button) .collection-tree__actions .ui-button {
       position: relative;
       z-index: 1;
     }
     .collection-tree__sub {
-      display: block;
+      @include mixins.folded-line;
     }
   }
 }

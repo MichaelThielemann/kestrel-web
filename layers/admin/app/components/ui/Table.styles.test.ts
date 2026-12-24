@@ -72,6 +72,20 @@ describe('table rows and number columns', () => {
   })
 })
 
+describe('the parts every table shares', () => {
+  const css = compiledStyles('./Table.vue')
+
+  it('gives the head one height, with a checkbox in it or without', () => {
+    expect(css).toMatch(/--ui-table-head: calc\(var\(--k-h-target-min\) \+ 2 \* var\(--k-space-4\) \+ var\(--k-line\)\);/)
+    expect(css).toMatch(/thead th \{[^}]*block-size: var\(--ui-table-head\);/)
+    expect(css).toMatch(/thead th\.ui-table__col--select \{[^}]*padding-block: var\(--k-space-4\);/)
+  })
+
+  it('sets the actions of a row as close as the buttons of a toolbar', () => {
+    expect(css).toMatch(/\.ui-table__actions \{[^}]*gap: var\(--k-space-2\);/)
+  })
+})
+
 describe('stacked table cards', () => {
   const css = compiledStyles('./Table.vue')
   const panel = compiledStyles('./Panel.vue')

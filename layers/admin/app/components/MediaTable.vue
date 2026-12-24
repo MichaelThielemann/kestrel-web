@@ -124,14 +124,14 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             :label="t('media.selection.selectItem', { name: name(item) })" @select="(m) => emit('select', item, m)" />
         </td>
         <template v-if="item.type === 'folder'">
-          <td><span class="media-table__up media-table__up--folder"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" /><span class="media-table__folder-name"><KestrelUiClipped wrap :text="item.folder.name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></KestrelUiClipped></span></span></td>
+          <td><span class="media-table__up media-table__up--folder"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" /><KestrelRecordName class="media-table__folder-name" :name="item.folder.name"><KestrelUiClipped wrap :text="item.folder.name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></KestrelUiClipped></KestrelRecordName></span></td>
           <td v-if="showFolder" class="media-table__col-folder"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
           <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-dimensions"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-uploaded"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
           <td>
-            <span class="media-table__name"><template v-for="(part, n) in nameParts(item.file.filename)" :key="n">{{ part }}<wbr></template></span>
+            <KestrelRecordName class="media-table__name" :name="item.file.filename"><template v-for="(part, n) in nameParts(item.file.filename)" :key="n">{{ part }}<wbr></template></KestrelRecordName>
             <span v-if="showFolder" class="media-table__folder-line"><KestrelUiClipped wrap :text="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></KestrelUiClipped></span>
             <span v-if="searchTerm && textHit(item.file, searchTerm)" class="media-table__hit" data-test="text-hit">{{ t(`media.search.hit.${textHit(item.file, searchTerm)}`) }}</span>
             <span class="media-table__size-line">{{ formatSize(item.file.size) }}</span>
@@ -145,12 +145,12 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
               <KestrelMediaTableVariant v-else-if="chipFor(item.file)" v-bind="chipFor(item.file)!" />
             </span>
           </td>
-          <td v-if="showFolder" class="media-table__col-folder"><span class="media-table__folder"><KestrelUiClipped wrap :text="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></KestrelUiClipped></span></td>
+          <td v-if="showFolder" class="media-table__col-folder ui-table__cell--meta"><span class="media-table__folder"><KestrelUiClipped wrap :text="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></KestrelUiClipped></span></td>
           <td class="media-table__col-type">{{ typeLabel(item.file, t('media.typeFile')) }}</td>
           <td class="media-table__col-size">{{ formatSize(item.file.size) }}</td>
           <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><KestrelUiEmptyText v-else as="span" /></td>
           <td class="media-table__col-dimensions"><KestrelUiEmptyText as="span" :value="dimensionsLabel(item.file)" /></td>
-          <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
+          <td class="media-table__col-uploaded ui-table__cell--meta">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
             <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"
               :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)" />
@@ -175,7 +175,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__row:focus-visible > td:last-child { box-shadow: inset calc(-1 * var(--k-focus-width)) 0 0 var(--_ring), inset 0 var(--k-focus-width) 0 var(--_ring), inset 0 calc(-1 * var(--k-focus-width)) 0 var(--_ring); }
 .media-table__hit { display: block; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 .media-table__folder { display: block; min-inline-size: 6rem; max-inline-size: 12rem; }
-.media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+.media-table__folder-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
 .media-table__name { overflow-wrap: anywhere; }
 .media-table__up { display: inline-flex; align-items: center; gap: var(--k-space-6); overflow-wrap: anywhere; }
 .media-table__up--folder { overflow-wrap: normal; }
@@ -187,7 +187,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 td .media-table__usage-line { display: none; }
 .media-table__col-usage :deep(.media-usage-mark) { line-height: var(--k-leading-md); }
 .media-table__size-line,
-.media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+.media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
 .media-table__processing { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
 td > .media-table__up { display: flex; }
 td > .media-table__up--folder { inline-size: 12rem; min-inline-size: 100%; }
@@ -196,10 +196,13 @@ td > .media-table__up--folder { inline-size: 12rem; min-inline-size: 100%; }
   .media-table__col-dimensions { display: none; }
 }
 
+@container media-items (max-width: 48rem) {
+  .media-table__col-type { display: none; }
+}
+
 @container media-items (max-width: 40rem) {
   .media-table__row > td { vertical-align: top; }
   .media-table__col-folder,
-  .media-table__col-type,
   .media-table__col-uploaded,
   .media-table__col-usage { display: none; }
   .media-table__uploaded-line,

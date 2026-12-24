@@ -77,11 +77,11 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
           <KestrelUiBadge v-if="status(item)" :variant="status(item)?.live ? 'success' : 'muted'">{{ status(item)?.label }}</KestrelUiBadge>
           <KestrelUiEmptyText v-else as="span" />
         </td>
-        <td class="collection-trash-table__col-wide">
+        <td class="collection-trash-table__col-wide ui-table__cell--meta">
           <span class="collection-trash-table__date">{{ deletedOn(item) }}</span>
           <span v-if="recordsActor" class="collection-trash-table__by">{{ t('trash.deletedBy', { name: deletedBy(item) }) }}</span>
         </td>
-        <td class="collection-trash-table__col-wide">
+        <td class="collection-trash-table__col-wide ui-table__cell--meta">
           <template v-if="expired(item)">{{ t('trash.expiresNext') }}</template>
           <KestrelUiTooltip v-else touch>
             <time :datetime="new Date(item.expiresAt).toISOString()" class="collection-trash-table__tip" tabindex="0">{{ expiresIn(item) }}</time>
@@ -111,7 +111,6 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 }
 .collection-trash-table__by {
   display: block;
-  color: var(--k-text-secondary);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
 }
@@ -125,7 +124,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
   align-items: center;
   flex-wrap: wrap;
   gap: var(--k-space-6);
-  color: var(--k-text-secondary);
+  color: var(--k-text-muted);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
 }

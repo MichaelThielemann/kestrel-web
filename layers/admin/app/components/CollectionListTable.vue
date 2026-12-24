@@ -68,6 +68,7 @@ function onOverflow(row: Record<string, unknown>, value: string) {
   else if (value === 'delete') emit('delete', [String(row.id)])
 }
 
+const META: ReadonlySet<ListColumn['key']> = new Set(['path', 'slug', 'updatedAt'])
 const secondaryColumns = computed(() => props.columns.filter((c) => c.key !== 'title'))
 
 const colLabel = (col: ListColumn) => columnLabel(col, t, lang.value)
@@ -145,7 +146,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
             @update:model-value="(v) => emit('toggleRow', String(row.id), v)"
           />
         </td>
-        <td v-for="c in columns" :key="c.key" :class="`list-table__col--${c.key}`">
+        <td v-for="c in columns" :key="c.key" :class="[`list-table__col--${c.key}`, { 'ui-table__cell--meta': META.has(c.key) }]">
           <template v-if="c.key === 'title'">
             <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
             <KestrelUiTooltip v-if="fallbackLocale(row)" touch>
@@ -240,19 +241,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     }
 
     .list-table__sub {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 var(--k-space-8);
-      margin-top: var(--k-space-4);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-
-    .list-table__sub > .presence-mark {
-      margin-inline-start: calc(-1 * var(--k-space-8));
-      z-index: 1;
+      @include mixins.folded-line;
     }
 
     .list-table tbody tr:has(.presence-mark__button) > .ui-table__col--actions {

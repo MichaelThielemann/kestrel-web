@@ -54,16 +54,16 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
         <td>
           <span class="media-trash-table__name">
             <KestrelMediaThumb class="media-trash-table__icon" :path="null" :content-type="item.contentType" />
-            <span class="media-trash-table__file">{{ item.filename }}</span>
+            <KestrelRecordName class="media-trash-table__file" :name="item.filename" />
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
           <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(DELETE_STARTED_FIXES[inUse.has(item.id) ? 'fixInUse' : 'fix'])" />
           <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
-        <td class="media-trash-table__col-wide">{{ origin(item) }}</td>
-        <td class="media-trash-table__col-wide">{{ trashedOn(item) }}</td>
-        <td class="media-trash-table__col-wide"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
+        <td class="media-trash-table__col-wide ui-table__cell--meta">{{ origin(item) }}</td>
+        <td class="media-trash-table__col-wide ui-table__cell--meta">{{ trashedOn(item) }}</td>
+        <td class="media-trash-table__col-wide ui-table__cell--meta"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canRestore && !item.deleteStarted" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
@@ -92,19 +92,17 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 }
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
 .media-trash-table__file { overflow-wrap: anywhere; }
-@media (hover: hover) {
-  .media-trash-table tbody tr:hover .media-trash-table__size { color: var(--k-text); }
-}
 .media-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .media-trash-table__size,
 .media-trash-table__started,
 .media-trash-table__line {
   display: block;
   padding-inline-start: calc(1.5rem + var(--k-space-6));
-  color: var(--k-text-secondary);
+  color: var(--k-text-muted);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
 }
+.media-trash-table__started { color: var(--k-text-secondary); }
 .media-trash-table__line { display: none; }
 @media (max-width: 40rem) {
   .media-trash-table__col-wide { display: none; }

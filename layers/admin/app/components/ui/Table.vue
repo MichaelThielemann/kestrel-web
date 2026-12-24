@@ -64,6 +64,7 @@ onUpdated(labelCells)
   .ui-table {
     --ui-table-select-w: 2.75rem;
     --ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));
+    --ui-table-head: calc(var(--k-h-target-min) + 2 * var(--k-space-4) + var(--k-line));
 
     width: 100%;
     border-collapse: separate;
@@ -90,6 +91,11 @@ onUpdated(labelCells)
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
       background: var(--k-bg-surface);
+      block-size: var(--ui-table-head);
+    }
+
+    thead th.ui-table__col--select {
+      padding-block: var(--k-space-4);
     }
 
     td.ui-table__cell--meta {
@@ -135,6 +141,7 @@ onUpdated(labelCells)
 
     &--plain {
       --ui-table-row: auto;
+      --ui-table-head: auto;
 
       th,
       td {
@@ -181,7 +188,7 @@ onUpdated(labelCells)
     &__actions {
       display: inline-flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-2);
     }
 
     &__action-gap {

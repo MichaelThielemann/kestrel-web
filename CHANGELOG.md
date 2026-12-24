@@ -2742,6 +2742,13 @@
   before its slug, a record picker of a relation without `labelField` does too, and says "Untitled" instead of showing
   the id, and the editor of a missing translation names the entry in the primary language. `list-table__untitled` and
   `collection-tree__label--untitled` are now `record-name--untitled`.
+- Admin: the page tree and every list have rows and heads of one build. A table head is 33 px high with a checkbox in it
+  or without, the actions of a row stand 2 px apart at the right edge in the tree too, names are set in medium weight,
+  and paths, folders and times are muted. On a phone the path and state of the tree have the size they have in the
+  list, and its actions stand on the line of the name. The new class `ui-table__cell--meta` of `KestrelUiTable` mutes a
+  cell and `--ui-table-head` holds the height of the head.
+- Admin: the list view of the media library shows its marks beside each other: below 48rem of room it leaves out the
+  type column, as it did below 40rem, so that the name has the width.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

@@ -98,3 +98,41 @@ test("the cells of a table row share one middle line, and folded rows keep their
     await adminApi.raw("POST", "/pages/trash/purge", { ids: trashed });
   }
 });
+
+type RowBuild = { head: number; edge: number; gaps: number[]; meta: string[]; name: string; sub: string };
+
+function rowBuild(page: Page): Promise<RowBuild> {
+  return page.locator("main .ui-table").first().evaluate((table) => {
+    const box = (element: Element) => element.getBoundingClientRect();
+    const shown = (element: Element) => element.checkVisibility({ opacityProperty: true }) && box(element).width > 1;
+    const style = (element: Element | undefined | null) => (element ? getComputedStyle(element) : undefined);
+    const row = Array.from(table.querySelectorAll("tbody tr")).find((candidate) => Array.from(candidate.querySelectorAll(".ui-table__actions :is(a, button)")).filter(shown).length > 1) ?? table;
+    const buttons = Array.from(row.querySelectorAll(".ui-table__actions :is(a, button)")).filter(shown).map(box);
+    const sub = style(Array.from(row.querySelectorAll(".list-table__sub, .collection-tree__sub")).find(shown));
+    return {
+      head: box(table.querySelector("thead tr") ?? table).height,
+      edge: Math.round(box(table).right - (buttons.at(-1)?.right ?? 0)),
+      gaps: buttons.slice(1).map((button, n) => Math.round((button.left - (buttons[n]?.right ?? 0)) * 10) / 10),
+      meta: [...new Set(Array.from(row.querySelectorAll("td.ui-table__cell--meta")).filter(shown).map((cell) => style(cell)?.color ?? ""))],
+      name: [style(row.querySelector(".record-name"))].map((name) => `${name?.fontWeight} ${name?.fontSize}`).join(""),
+      sub: sub === undefined ? "" : `${sub.fontSize} ${sub.lineHeight} ${sub.color} ${sub.columnGap}`,
+    };
+  });
+}
+
+test("the pages as a tree and as a list have rows and heads of the same build", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/pages?locale=de");
+    await expect(page.locator(".collection-tree tbody tr").first()).toBeVisible();
+    await quiet(page);
+    const tree = await rowBuild(page);
+    await page.getByText("Liste", { exact: true }).click();
+    await expect(page.locator(".list-table tbody tr").first()).toBeVisible();
+    await quiet(page);
+    expect(tree, `at ${width}`).toEqual(await rowBuild(page));
+    expect(tree, `at ${width}`).toMatchObject({ head: 33, edge: 10, name: "500 14px" });
+    expect(new Set(tree.gaps), `at ${width}`).toEqual(new Set([2]));
+    expect(tree.sub === "", `at ${width}`).toBe(width > 768);
+  }
+});
