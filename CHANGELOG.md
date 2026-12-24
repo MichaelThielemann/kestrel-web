@@ -1744,6 +1744,10 @@
 
 ### Changed
 
+- The admin asks for the required fields of blocks and repeater rows only when a save goes live; a draft or a working
+  copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
+  with a gap says at its mark which fields are missing, and on a narrow screen such a row shows its delete button beside
+  the mark. A repeater reports under its list only problems of the list itself.
 - A restore from the trash that brings back entries with empty required fields says so in a warning that stays until it is
   closed: the entries or the empty places, whether they are offline now, and what to do. When the restore also reports
   refused entries, the warning is part of that dialog.

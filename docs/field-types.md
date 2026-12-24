@@ -172,10 +172,13 @@ was added to the type after the entry was stored, too; such a field is empty in 
 A condition reads the same values: `is: false` does not match a boolean stored as `null`, `empty` does.
 
 A required field that is stored empty and that the editor left alone does not refuse the save of a draft or of a working
-copy; the save marks it as a gap. A save that makes the content live or leaves it live refuses it, as does applying a
-working copy, and so does every save of a single entry or of a collection without a workflow. A required field that was
-emptied in the form, a new entry and a new translation are refused in every state. The rule stands in
-`useEditFormValidation.ts` (`emptyFields()`, `openGaps()`); the fields inside blocks are checked on every save.
+copy; the save marks it as a gap. A field that was emptied in the form, a new entry and a new translation need the
+collection's own required fields in every state. The props of a block and the fields of a repeater row, at any depth, are
+asked for only by a save that goes live: publishing, saving a live entry, saving a single entry or an entry of a
+collection without a workflow, and applying a working copy. Hidden blocks are not asked. Such a refusal marks each place,
+names up to three of them in the notice, and the names lead to the field. The rules stand in `useEditFormValidation.ts`
+(`emptyFields()`, `openGaps()`, `validateBlocksClientSide()`); `utils/form-gaps.ts` finds the places and is held to the
+server's `completeness@1` by a test.
 
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
@@ -237,9 +240,9 @@ block got the prop stays live. A stored `null` is empty all the same, and a defa
 stored. A field in a row of a repeater has to be stored whatever its default is, because a stored row gets none.
 Whoever reads the content API gets the block as it is stored: without the prop, and without the default.
 
-The schema asks only that a required value is there and not `null`. The admin goes further: it refuses to save a
-required field, on the page or in a block, that is blank — no value (and no default of a block prop), `null`, `''` or
-an empty list. A write through the API is not checked for that: it may store `''` or `[]` in a required field.
+The schema asks only that a required value is there and not `null`, so a draft may store `''` or `[]` in a required
+field. What goes live is judged by `content.complete`, and by the admin before it sends such a save: no value (and no
+default of a block prop), `null`, `''` and an empty list are all empty.
 
 ## How the admin picks a component
 
