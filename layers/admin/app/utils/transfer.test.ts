@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, exportRefusalFix } from './transfer'
+import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
+import { boundaryCast } from '#kestrel/cast'
 import type { TransferReportItem } from '../types/api'
 
 const t = (key: string, params?: Record<string, unknown>) => translate(en, en, key, params)
@@ -157,5 +158,46 @@ describe('transferRefusalText for a reason that carries the area', () => {
 
     expect(said).not.toBe(`transfer.refused.${reason}.area`)
     expect(said).toContain('Pages')
+  })
+})
+
+describe('a refusal that names more than its reason', () => {
+  const area = () => 'Pages'
+
+  it.each(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])('says which limit %s is, without its setting name', (limit) => {
+    const said = transferFailureText({ reason: 'limit', limit }, t, area, 'import')
+
+    expect(said.message).toBe(t(`transfer.limit.${limit}`))
+    expect(`${said.message} ${said.fix}`).not.toContain(limit)
+    expect(said.fix).toBeDefined()
+  })
+
+  it('adds why an area could not be read, where the server names it', () => {
+    const said = transferFailureText({ reason: 'read', member: 'content/pages.ndjson', cause: 'storage-unreachable' }, t, area, 'export')
+
+    expect(said.message).toContain('Pages')
+    expect(said.message).toContain(en['reason.storage.storage-unreachable'])
+  })
+
+  it('says when an export that ran out of time last got further', () => {
+    const said = transferFailureText({ reason: 'expired', progressAt: 5 }, t, area, 'export', (ms) => `<${ms}>`)
+
+    expect(said.message).toContain('<5>')
+  })
+
+  it('says that a job was cancelled where a request finds it in that phase', () => {
+    expect(transferRequestText('phase', t, area, 'import', { phase: 'cancelled' }).message).toBe(en['transfer.phase.cancelled'])
+    expect(transferRequestText('phase', t, area, 'import', { phase: 'checked' }).message).toBe(en['reason.transfer.phase'])
+  })
+
+  it('says of an entry that its unique values lead to different stored ones', () => {
+    const item = boundaryCast<TransferReportItem>({ outcome: null, check: 'conflict', reason: null, failure: null, notes: [], problems: { matches: ['a', 'b'] } }, 'json')
+
+    expect(transferEntryReason(item, t, 'Pages')).toBe(t('transfer.reason.matches', { n: 2 }))
+    expect(transferEntryReason(item, t, 'Pages')).not.toContain('a, b')
+  })
+
+  it.each(['model', 'plan'])('counts %s as something the editor can act on', (reason) => {
+    expect(isExpectedRefusal({ reason })).toBe(true)
   })
 })

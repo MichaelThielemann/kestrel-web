@@ -1,4 +1,4 @@
-import { reasonText } from './reason-text'
+import { reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
 import { compactText, type DisplayText } from './display-text'
 import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
@@ -79,9 +79,9 @@ export function replacesUnder(item: TransferReportItem, options: OverwriteOption
 }
 
 /** What a failed job shows: the refusal alone when the editor can act on it, else with the job id as the error id a support report names. */
-export function transferFailureDisplay(refusal: TransferRefusal, text: string, jobId: string, t: Translate, fix?: string): DisplayText {
+export function transferFailureDisplay(refusal: TransferRefusal, { message, fix }: { message: string, fix?: string }, jobId: string, t: Translate): DisplayText {
   const technical = isExpectedRefusal(refusal) ? [] : [{ text: t('error.idSegment', { id: jobId }), errorId: jobId }]
-  return compactText({ message: text, technical, ...(fix === undefined ? {} : { fix }) })
+  return compactText({ message, technical, ...(fix === undefined ? {} : { fix }) })
 }
 
 /** The file's counts per area in the shape of a summary, for the table of a staged file. */
@@ -112,6 +112,8 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
     return t(`transfer.failure.${code}`, { area: areaLabel })
   }
   const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
+  const matches = item.problems.matches?.length ?? 0
+  if (matches > 1) return t('transfer.reason.matches', { n: matches })
   if (item.reason !== null) {
     const reason = item.reason === 'differs' ? 'changed' : item.reason
     return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
@@ -122,7 +124,7 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   return t(unknown)
 }
 
-const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated'])
+const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'model', 'plan'])
 
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
@@ -145,8 +147,35 @@ export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'memb
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
 }
 
+const LIMITS = new Set(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])
+
+function limitText(t: Translate, limit: string | undefined): { message: string, fix: string } | null {
+  if (limit === undefined || !LIMITS.has(limit)) return null
+  return { message: t(`transfer.limit.${limit}`), fix: t(`transfer.limit.${limit}.${seesServerDetail() ? 'adminFix' : 'fix'}`) }
+}
+
+/** Why a job ended and what to do, with the limit, the cause of a failed read and the last progress where the server names them. */
+export function transferFailureText(
+  refusal: Pick<TransferRefusal, 'reason' | 'member' | 'limit' | 'cause' | 'progressAt'>,
+  t: Translate,
+  areaOf: (area: string) => string,
+  kind: 'import' | 'export',
+  formatTime: (ms: number) => string = String,
+): { message: string, fix?: string } {
+  const limit = refusal.reason === 'limit' ? limitText(t, refusal.limit) : null
+  if (limit !== null) return limit
+  const cause = refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
+  const lastRead = refusal.reason === 'expired' && refusal.progressAt !== undefined ? t('transfer.refused.expired.lastRead', { time: formatTime(refusal.progressAt) }) : undefined
+  const message = [transferRefusalText(refusal, t, areaOf, kind), cause?.message, lastRead].filter((part) => part !== undefined).join(' ')
+  const fix = cause?.fix ?? (kind === 'export' ? exportRefusalFix(refusal, t, areaOf) : undefined)
+  return { message, ...(fix === undefined ? {} : { fix }) }
+}
+
 /** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
-export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): { message: string, fix?: string } {
+export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string, phase?: string } = {}): { message: string, fix?: string } {
+  if (reason === 'phase' && details.phase === 'cancelled') return { message: t('transfer.phase.cancelled'), fix: t('transfer.phase.cancelled.fix') }
+  const limit = reason === 'limit' ? limitText(t, details.limit) : null
+  if (limit !== null) return limit
   const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })
   if (worded !== null) return worded
   const fix = kind === 'export' ? exportRefusalFix({ reason }, t, areaOf) : undefined

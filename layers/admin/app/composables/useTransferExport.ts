@@ -83,9 +83,10 @@ export function useTransferExport(areaOf: (area: string) => string) {
   }
 
   function fail(e: unknown, lead: string) {
-    const reason = apiErrorDetails(e)?.reason
-    if (typeof reason === 'string' && reason !== 'phase') {
-      error.value = compactText(transferRequestText(reason, t, areaOf, 'export'))
+    const details = apiErrorDetails(e)
+    const reason = details?.reason
+    if (typeof reason === 'string' && (reason !== 'phase' || details?.phase === 'cancelled')) {
+      error.value = compactText(transferRequestText(reason, t, areaOf, 'export', details))
     } else error.value = apiErrorDisplay(t, e, lead)
   }
 

@@ -4,7 +4,7 @@ import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/uti
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
-import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferRefusalText, transferRequestText } from '../utils/transfer'
+import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
 import { compactText } from '../utils/display-text'
 import { useActionDeps } from './useActionDeps'
 import { useTransferTracker } from './useTransferTracker'
@@ -62,7 +62,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const refusal = computed<DisplayText | null>(() => {
     const failed = job.value
-    return failed?.failure ? transferFailureDisplay(failed.failure, transferRefusalText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
+    return failed?.failure ? transferFailureDisplay(failed.failure, transferFailureText(failed.failure, t, areaOf, 'import'), failed.id, t) : null
   })
 
   const stopReporting = beforeAccountLeave(() => Promise.resolve(uploading.value && file.value !== null ? [{ kind: 'upload' as const, what: file.value.name, done: () => !uploading.value && error.value === null && job.value !== null && job.value.phase !== 'uploading' }] : []))
@@ -108,14 +108,15 @@ export function useTransferImport(areaOf: (area: string) => string) {
   }
 
   function fail(e: unknown, lead: string) {
-    const reason = apiErrorDetails(e)?.reason
+    const details = apiErrorDetails(e)
+    const reason = details?.reason
     if (apiErrorCode(e) === 'CONFLICT' && (reason === undefined || reason === 'phase')) {
-      error.value = t('transfer.error.phase')
+      error.value = details?.phase === 'cancelled' ? compactText(transferRequestText('phase', t, areaOf, 'import', details)) : t('transfer.error.phase')
       stale.value = true
       void read(true).catch(() => undefined)
       return
     }
-    error.value = typeof reason === 'string' && reason !== 'phase' ? compactText(transferRequestText(reason, t, areaOf, 'import')) : apiErrorDisplay(t, e, lead)
+    error.value = typeof reason === 'string' && reason !== 'phase' ? compactText(transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
   }
 
   async function run(action: () => Promise<void>, lead: string) {

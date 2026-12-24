@@ -57,7 +57,7 @@ const wordings: Record<string, Wording> = {
   },
   TRANSFER_ENTRY_REASONS: {
     keysOf: (code) => [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`],
-    belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing',
+    belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
   },
   SITE_REASONS: reasons('site'),
   WORKFLOW_REASONS: reasons('workflow'),

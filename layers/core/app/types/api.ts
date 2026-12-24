@@ -85,6 +85,10 @@ export interface ApiErrorDetails {
   row?: number
   field?: string
   reason?: string
+  /** The setting whose limit refused a transfer, beside `reason: "limit"`. */
+  limit?: string
+  /** The phase of the transfer job that does not allow the request, beside `reason: "phase"`. */
+  phase?: string
   /** What blocks a workflow transition, beside `reason: "blocked"`, and the language it concerns when it is the language's required fields. */
   code?: string
   locale?: string
