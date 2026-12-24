@@ -81,6 +81,7 @@ export function failedBlockName(t: Translate, lang: string, rows: readonly Block
 const REQUEST_NAMES: Readonly<Record<string, string>> = {
   media: 'editorStatus.failure.media',
   'site settings': 'editorStatus.failure.settings',
+  data: 'editorStatus.failure.data',
 }
 
 const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)

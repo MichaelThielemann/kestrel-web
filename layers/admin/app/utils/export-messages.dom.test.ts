@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { exportAnnouncement, exportLines, exportStatusPill, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine } from './export-messages'
+import { exportAnnouncement, exportLines, exportStatusPill, codeSegments, exportsRecordedSince, fileNameSegments, robotsPolicyLine, type ExportOutcome } from './export-messages'
 import { holdSystemManager } from './reason-text'
 
 function tFor(catalog: Record<string, string>) {
@@ -232,6 +232,33 @@ describe('an export that failed for a reason of the storage', () => {
   it('reads the known cause out, not the text of the server', () => {
     expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).toContain(en['reason.storage.storage-full'])
     expect(exportAnnouncement(tFor(en), exports(), failed, format, all)).not.toContain('blobstore/s3')
+  })
+})
+
+describe('a failed export of the search index or the data files', () => {
+  const writing = { ...noLlmsFull, search: true, data: true }
+  const failure = (reason?: ExportOutcome['reason']): ExportOutcome => ({ at: 5, entries: 0, error: 'blobstore/s3: put "k" failed', skipped: false, ...(reason === undefined ? {} : { reason }) })
+  const lines = (reason?: ExportOutcome['reason'], catalog = en) => exportLines(tFor(catalog), exports({ search: failure(reason), data: failure(reason) }), format, writing).slice(1)
+
+  it('says the cause and the fix in words, in English and German, beside what visitors find', () => {
+    for (const catalog of [en, de]) {
+      for (const line of lines('storage-full', catalog)) {
+        expect(line).toMatchObject({ cause: catalog['reason.storage.storage-full'], error: 'blobstore/s3: put "k" failed' })
+        expect(line.fix).toBeTruthy()
+        expect(line.hint).toBeTruthy()
+      }
+    }
+  })
+
+  it('keeps the text of the server from who may not manage the system', () => {
+    holdSystemManager(false)
+    for (const line of lines('storage-full')) expect(line).toMatchObject({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], error: null })
+    for (const line of lines()) expect(line).toMatchObject({ cause: en['reason.unknownCause'], fix: en['reason.details.editor'], error: null })
+  })
+
+  it('reads out the cause, not the text of the server', () => {
+    const said = exportAnnouncement(tFor(en), exports(), exports({ data: failure('storage-full') }), format, writing)
+    expect(said).toBe(`Data files of the collections: Export failed at <5>: ${en['reason.storage.storage-full']}`)
   })
 })
 

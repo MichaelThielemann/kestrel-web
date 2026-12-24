@@ -120,9 +120,10 @@ describe('what the editor says about a page its render left parts out of', () =>
 
   it('names the layout, a failed request and the page itself', () => {
     expect(view([LAYOUT])).toEqual({ rows: [{ key: 'layout', cause: 'The layout could not be rendered.' }], where: IN_LOG, fix: FIX.layout })
-    expect(view([MEDIA, { ...MEDIA, type: 'media "m2"' }, { ...MEDIA, type: 'site settings' }])?.rows).toEqual([
+    expect(view([MEDIA, { ...MEDIA, type: 'media "m2"' }, { ...MEDIA, type: 'site settings' }, { ...MEDIA, type: 'data "team"' }, { ...MEDIA, type: 'data "departments"' }])?.rows).toEqual([
       { key: 'media', name: 'Media of the page', cause: 'Data source not reachable.' },
       { key: 'site settings', name: 'Website settings', cause: 'Data source not reachable.' },
+      { key: 'data', name: 'Data of the collections', cause: 'Data source not reachable.' },
     ])
     expect(view([{ ...LAYOUT, cause: 'source' }])?.rows).toEqual([{ key: 'page', name: 'Page', cause: 'Data source not reachable.' }])
   })

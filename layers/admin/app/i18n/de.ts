@@ -940,6 +940,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.failure.outside': 'Ein Teil der Seite außerhalb der Blöcke konnte nicht gerendert werden.',
   'editorStatus.failure.media': 'Medien der Seite',
   'editorStatus.failure.settings': 'Einstellungen der Website',
+  'editorStatus.failure.data': 'Daten der Sammlungen',
   'editorStatus.failure.partsOne': '1 Teil der Seite konnte nicht gerendert werden.',
   'editorStatus.failure.parts': '{count} Teile der Seite konnten nicht gerendert werden.',
   'editorStatus.failure.more': 'Weitere Teile der Seite konnten nicht gerendert werden.',

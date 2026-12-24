@@ -938,6 +938,7 @@ export const en = {
   'editorStatus.failure.outside': 'A part of the page outside the blocks could not be rendered.',
   'editorStatus.failure.media': 'Media of the page',
   'editorStatus.failure.settings': 'Website settings',
+  'editorStatus.failure.data': 'Data of the collections',
   'editorStatus.failure.partsOne': '1 part of the page could not be rendered.',
   'editorStatus.failure.parts': '{count} parts of the page could not be rendered.',
   'editorStatus.failure.more': 'More parts of the page could not be rendered.',

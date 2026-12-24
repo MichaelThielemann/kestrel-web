@@ -74,8 +74,9 @@ function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outc
 
 /**
  * One line for the last export of the index files the site writes (sitemap.xml, robots.txt, llms.txt) and, while
- * `files.llmsFull`, `files.search` or `files.data` says the site writes them, one each for llms-full.txt, the search index
- * and the data files of all collections: when, how many entries, or why not. A skipped index export keeps sitemap.xml and llms.txt and still writes robots.txt.
+ * `files.llmsFull`, `files.search` or `files.data` says the site writes them, one each for llms-full.txt, the search
+ * index and the data files of all collections: when, how many entries, or why not. A skipped index export keeps
+ * sitemap.xml and llms.txt and still writes robots.txt.
  */
 export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles): ExportLine[] {
   const kept = [...(files.sitemap ? ['sitemap.xml'] : []), 'llms.txt']

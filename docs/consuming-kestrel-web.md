@@ -4413,7 +4413,7 @@ first new entry gets it afterwards. After a failed search the field gets it, sin
 |---|---|
 | `items`, `item`, `total` | the listed entries, the first of them, and how many `filter` and `query` leave |
 | `status` | `loading`, `ready`, `unavailable` (the site serves no data file of the collection) or `error`. `items` keeps what is listed while more loads and when loading fails; for a query or a filter whose entries could not be loaded it is empty, so nobody looks like an answer to it. A file the list only wanted in the background fails without a word |
-| `error` | why loading failed |
+| `error` | why loading failed; of a failure during the server render, a production build tells the page only the status and its standard text |
 | `refresh()` | reads the files again: after an error, or to follow a change while the page is open. When that fails, `status` is `error` and the list stays |
 | `showMore()` | lists the next `limit` entries. The promise of both resolves once the entries are listed, or once loading them failed |
 | `reveal(id)` | shows the list up to an entry and loads what that needs; resolves to `false` when the list has no such entry, also because `filter` or `query` leaves it out |

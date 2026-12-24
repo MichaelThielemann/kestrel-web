@@ -3,13 +3,13 @@ import { dataFilePath, type DataItem } from '@michaelthielemann/kestrel-delivery
 import type data from '#kestrel/consumer-data'
 import type fieldTypes from '#kestrel/field-types'
 import type { DataItemOf } from '#kestrel/collections-ui'
-import { apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { boundaryCast } from '#kestrel-core/app/utils/cast'
 import type { CollectionDataStatus, CollectionDataUse, CollectionTextPath } from '../utils/collection-data-options'
 import { orderByField, parseDataFile, readEntries, textAt, valueAt, type CollectionEntries, type ReadPart } from '../utils/collection-items'
 import { dataFileReader } from '../utils/data-files'
 import { useEntryAnchor } from '../utils/entry-anchor'
-import { reportLargeList, reportRequestProblem } from '../utils/render-problems'
+import { reportLargeList, reportRequestProblem, requestFailure } from '../utils/render-problems'
 import { loadSearchEngine } from '../utils/search-engine'
 import { createSiteSearchIndex, markHtml, markTerms, normalizeSearchToken, runSiteSearch, type SearchSegment, type SiteSearchIndex } from '../utils/site-search'
 import { useSiteLocale } from './useSite'
@@ -124,7 +124,7 @@ export function useCollectionData<Name extends CollectionDataName>(name: Name, o
         if (import.meta.server && !Number.isFinite(limit)) reportLargeList(nuxtApp, name, items.length, route)
         return { items, matching: ordered ? listed.length : found.total, complete: found.complete && !ordered && items.length === found.items.length, total: found.total }
       } catch (error) {
-        if (import.meta.server) reportRequestProblem(nuxtApp, `data of "${name}"`, route, apiErrorMessage(error), error)
+        if (import.meta.server) reportRequestProblem(nuxtApp, `data "${name}"`, route, requestFailure(error), error)
         throw error
       }
     },

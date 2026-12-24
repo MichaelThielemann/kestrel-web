@@ -72,8 +72,8 @@ fetched 16 at a time and stay in memory for the life of the process.
 **Parts a page leaves out.** kestrel-web's public layer sets the response header
 `x-kestrel-render-problems` (`RENDER_PROBLEMS_HEADER` in `static-marker`) on a page whose server render left
 parts out: a block that threw while rendering, a stored block type without a component in `app/blocks/`, or data
-that failed to load (a media item or the site settings answering with an error other than 404).
-Its value is the number of such parts and nothing else; the server log names each one and the page path.
+that failed to load (a media item, a collection's data file or the site settings answering with an error other than
+404). Its value is the number of such parts and nothing else; the server log names each one and the page path.
 
 The renderer answers such a page with `RENDER_FAILED`, so `delivery-static` keeps the previous export, records the
 error and repeats the render by its own rules. What failed reaches the renderer through the second argument of
