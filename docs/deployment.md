@@ -662,7 +662,8 @@ Points that matter:
   | `kestrel-preview-viewport` | admin, in the browser | size of the preview pane | `SameSite=Strict`, `Path=/`, `Secure` on HTTPS |
 
   Each of the six preference cookies is set only when somebody chooses the setting. Without the cookie, or with a value
-  of no use in it, the admin shows the default and writes nothing. The six cannot be `HttpOnly`: the admin reads and
+  of no use in it, the admin shows the default and writes nothing; only a stored language without a catalog shows the
+  English texts instead of the browser's language. The six cannot be `HttpOnly`: the admin reads and
   writes them in the browser, and the server reads them only to render the same state on the first response. They hold
   a display setting each and no secret, no identity and nothing the server trusts. They carry `Secure` whenever the page
   is served over HTTPS and stay without it over plain `http://` development. The session and device cookies are never

@@ -3353,7 +3353,7 @@
 - Admin: when the browser's cookies are deleted while the admin is open, the lists show 25 entries per page again. They
   showed and remembered one entry per page, the block preview stopped with an error, and the texts turned to English.
   The six preference cookies are set only when somebody chooses the setting, and a value of no use in them reads as
-  the default. A size remembered in a list with a higher maximum stays remembered when a list serves fewer.
+  the default; a stored language without a catalog still shows the English texts. A size remembered in a list with a higher maximum stays remembered when a list serves fewer.
   `clampPerPage()` gives the default for a number below 1, and `rememberedPerPage(stored, maxLimit)` reads a stored one.
 - In Insights at 641 to 860 px the version line gives way, so the title keeps clear of the sections and their names
   are not cut.
