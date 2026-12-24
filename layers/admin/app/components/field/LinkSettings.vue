@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import UiButton from '../ui/Button.vue'
+import UiField from '../ui/Field.vue'
 import UiTextInput from '../ui/TextInput.vue'
 import UiPopover from '../ui/Popover.vue'
 import UiStatusDot from '../ui/StatusDot.vue'
@@ -36,21 +37,18 @@ const open = ref(false)
         />
       </template>
 
-      <UiTextInput
-        v-if="currentType === 'internal'"
-        v-model="hash"
-        :disabled="disabled"
-        :placeholder="t('field.link.hash_placeholder')"
-        :aria-label="t('field.link.hash_placeholder')"
-      />
-
-      <UiTextInput
-        v-model="label"
-        :lang="lang"
-        :disabled="disabled"
-        :placeholder="t('field.link.label_placeholder')"
-        :aria-label="t('field.link.label_placeholder')"
-      />
+      <div class="u-stack">
+        <UiField v-if="currentType === 'internal'" :label="t('field.link.anchor')">
+          <template #default="f">
+            <UiTextInput v-model="hash" :disabled="disabled" :placeholder="t('field.link.hash_placeholder')" v-bind="f" />
+          </template>
+        </UiField>
+        <UiField :label="t('field.link.text')">
+          <template #default="f">
+            <UiTextInput v-model="label" :lang="lang" :disabled="disabled" :placeholder="t('field.link.label_placeholder')" v-bind="f" />
+          </template>
+        </UiField>
+      </div>
     </UiPopover>
     <UiStatusDot v-if="active" tone="accent" class="ui-link-settings__mark" />
   </span>

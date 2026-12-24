@@ -2777,6 +2777,9 @@
   `KestrelUiDisclosure` starts its chevron at the edge of the text around it and takes `v-model:open`. The classes
   `block-alias__toggle` and `block-alias__panel` are gone.
 - A repeater without rows holds its add button in the box that says so.
+- The options of a link have visible labels, "Anchor" and "Link text"; `field.link.hash_placeholder` and
+  `field.link.label_placeholder` are only the example in the empty field now, so an override of them no longer names
+  it.
 
 ### Deprecated
 

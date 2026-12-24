@@ -19,6 +19,11 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+function settingsInput(name: string): HTMLInputElement | null {
+  const label = [...document.body.querySelectorAll<HTMLLabelElement>('.ui-popover label, [role="dialog"] label')].find((node) => node.textContent.trim() === name)
+  return label ? document.body.querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`) : null
+}
+
 async function openSettings(field: FieldDef) {
   const wrapper = await mountSuspended(Link, {
     props: { field, name: 'Link', locale: 'en', modelValue: { type: 'external', url: 'https://example.com', label: 'Read on' } },
@@ -26,8 +31,7 @@ async function openSettings(field: FieldDef) {
   })
   await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
   await new Promise((resolve) => setTimeout(resolve, 50))
-  const label = document.body.querySelector<HTMLInputElement>(`input[aria-label="${en['field.link.label_placeholder']}"]`)
-  return { wrapper, label }
+  return { wrapper, label: settingsInput(en['field.link.text']) }
 }
 
 describe('field/Link language of the edited content', () => {
@@ -91,7 +95,16 @@ describe('field/Link type segment', () => {
     await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.body.querySelectorAll(`[aria-label="${en['field.link.link_type']}"]`)).toHaveLength(1)
-    expect(document.body.querySelector(`input[aria-label="${en['field.link.label_placeholder']}"]`)).not.toBeNull()
+    expect(settingsInput(en['field.link.text'])).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('labels the link text and the anchor of an internal link, each with an example in the empty field', async () => {
+    const wrapper = await mountLink({ type: 'link', options: { types: ['internal'] } }, { type: 'internal', collection: 'pages', id: 'p1' })
+    await wrapper.get(`button[aria-label="${en['field.link.settings']}"]`).trigger('click')
+    await vi.waitFor(() => expect(settingsInput(en['field.link.text'])).not.toBeNull())
+    expect(settingsInput(en['field.link.text'])?.placeholder).toBe(en['field.link.label_placeholder'])
+    expect(settingsInput(en['field.link.anchor'])?.placeholder).toBe(en['field.link.hash_placeholder'])
     wrapper.unmount()
   })
 })
