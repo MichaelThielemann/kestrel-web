@@ -1,8 +1,9 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { boot, defineConfig, type Logger } from "@michaelthielemann/kestrel";
+import { boot, defineConfig, effectiveModuleConfig, localStartRequested, type Logger } from "@michaelthielemann/kestrel";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
@@ -34,9 +35,10 @@ afterEach(() => {
 interface StartedProject {
   warnings: readonly unknown[];
   logged: string[];
+  replica: unknown;
 }
 
-async function startProject(options: { localStart: boolean }): Promise<StartedProject> {
+async function startProject(): Promise<StartedProject> {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
@@ -61,23 +63,28 @@ async function startProject(options: { localStart: boolean }): Promise<StartedPr
   const logger: Logger = { step: () => {}, info: () => {}, warn: collect, error: collect };
   const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: presetModules(config.modules), pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger });
   try {
-    await kestrel.start({ localStart: options.localStart });
-    return { warnings: kestrel.warnings, logged };
+    await kestrel.start({ localStart: localStartRequested() });
+    const replica = modules.find((entry) => entry.use === "@michaelthielemann/kestrel-replication-sqlite");
+    return { warnings: kestrel.warnings, logged, replica: replica === undefined ? undefined : effectiveModuleConfig(replica) };
   } finally {
     await kestrel.stop();
   }
 }
 
 describe("a local start of a copy of a project that replicates", () => {
-  it("boots on the facts of the layer alone and leaves the replica of the deployed site as it was", async () => {
+  it("boots in the environment of the update's local start and leaves the replica of the deployed site as it was", async () => {
     const deployed = { blobs: join(work, "deployed-blobs"), database: join(work, "deployed.db") };
     vi.stubEnv("KESTREL_BLOBSTORE", "filesystem");
     vi.stubEnv("KESTREL_BLOBS_DIR", deployed.blobs);
     vi.stubEnv("KESTREL_DATABASE_FILE", deployed.database);
     vi.stubEnv(SITE_ID_NAME, "production");
-    await startProject({ localStart: false });
-    const listed = (): string[] => readdirSync(deployed.blobs, { recursive: true, encoding: "utf8" }).sort();
-    const before = listed();
+    vi.stubEnv("KESTREL_LOCAL_START", undefined);
+    await startProject();
+    const stored = (): string[] => readdirSync(deployed.blobs, { recursive: true, encoding: "utf8" })
+      .filter((key) => statSync(join(deployed.blobs, key)).isFile())
+      .map((key) => `${key} ${createHash("sha256").update(readFileSync(join(deployed.blobs, key))).digest("hex")}`)
+      .sort();
+    const before = stored();
 
     const copy = { database: join(work, "copy.db"), blobs: join(work, "copy-blobs") };
     copyFileSync(deployed.database, copy.database);
@@ -86,11 +93,13 @@ describe("a local start of a copy of a project that replicates", () => {
     for (const [name, value] of Object.entries(layerOpsFacts(join(work, "project")).localBootEnv ?? {})) vi.stubEnv(name, value);
     vi.stubEnv("KESTREL_DATABASE_FILE", copy.database);
     vi.stubEnv("KESTREL_BLOBS_DIR", copy.blobs);
-    const { warnings, logged } = await startProject({ localStart: true });
+    vi.stubEnv("KESTREL_LOCAL_START", "1");
+    const { warnings, logged, replica } = await startProject();
 
     expect(warnings).toEqual([]);
     expect(logged.filter((message) => message.includes("replication"))).toEqual([]);
-    expect(JSON.parse(readFileSync(resolve(copy.blobs, "replica", "replica.json"), "utf8"))).toEqual({ siteId: envReplication().siteId });
-    expect(listed()).toEqual(before);
+    expect(replica).toMatchObject({ siteId: "local-start" });
+    expect(before).not.toEqual([]);
+    expect(stored()).toEqual(before);
   }, 30000);
 });

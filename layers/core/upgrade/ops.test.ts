@@ -251,24 +251,6 @@ describe("the content migrations of the release", () => {
   });
 });
 
-describe("the replica site id of a local start", () => {
-  const siteId = (source: string): string | undefined => layerOpsFacts(project({ "shared/model.ts": source })).localBootEnv?.KESTREL_REPLICA_SITE_ID;
-
-  it("is a stand-in for a project whose features include replication", () => {
-    expect(siteId('export const features = ["references", "replication"] as const;\n')).toBe("local-start");
-  });
-
-  it("is left out for readable features without replication and for a project that declares none", () => {
-    expect(siteId('export const features = ["references"] as const;\n')).toBeUndefined();
-    expect(layerOpsFacts(project({ "kestrel.config.ts": "export default {};\n" })).localBootEnv).not.toHaveProperty("KESTREL_REPLICA_SITE_ID");
-  });
-
-  it("is a stand-in when the features cannot be read statically", () => {
-    expect(siteId('export const features = defineFeatures(["references"]);\n')).toBe("local-start");
-    expect(siteId('import { base } from "./base";\nexport const features = [...base] as const;\n')).toBe("local-start");
-  });
-});
-
 describe("the blob store a deployed environment selects", () => {
   it("is built from the given map, not from process.env", () => {
     expect(facts().blobstoreFromEnv?.(S3_ENV)).toEqual({

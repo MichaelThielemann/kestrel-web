@@ -10,7 +10,7 @@ import eventsQueueModule from "@michaelthielemann/kestrel-events-queue";
 import { checkPreset, delaysFor, lanesFor, presetSchemas, referenceSchemas } from "./index";
 import type { Feature } from "./index";
 import type { CollectionModel } from "./collections";
-import { deviceKeys } from "../config";
+import { deviceKeys, envReplication } from "../config";
 import { canonicalUrl } from "../app/utils/canonical";
 import { resolveStorageTypes } from "../field-types";
 import { contentModel, contentTypes, features } from "../../../playground/shared/model";
@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.stubEnv("NUXT_APP_BUILD_ASSETS_DIR", undefined);
   vi.stubEnv("KESTREL_STORAGE_MIGRATIONS", undefined);
   vi.stubEnv("KESTREL_MIGRATIONS", undefined);
+  vi.stubEnv("KESTREL_LOCAL_START", undefined);
   vi.stubEnv("KESTREL_DATABASE_FILE", undefined);
   vi.stubEnv("KESTREL_RECOVERY_USERNAME", undefined);
   vi.stubEnv("KESTREL_RECOVERY_PASSWORD_HASH", undefined);
@@ -253,6 +254,42 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
   it("does not derive the replication siteId from the site URL", () => {
     vi.stubEnv("NUXT_PUBLIC_SITE_URL", "https://example.test");
     expect(entryOf(presetModuleConfig(playgroundOptions()), "replication-sqlite")?.config).toBeUndefined();
+  });
+
+  describe("the replication siteId in a local start", () => {
+    const siteIdOf = (options: Partial<PresetModuleConfigOptions> = {}): unknown => fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), features: ["references", "replication"], ...options }), "replication-sqlite"), "siteId");
+    const computed = (): Feature[] => ["references", "replication"];
+    const DECLARED: readonly Feature[] = ["references", "replication"];
+
+    it.each([["declared as a constant", DECLARED], ["written inline", ["references", "replication"] as const], ["computed by a function", computed()]])("is the stand-in for features %s that include replication", (_, enabled) => {
+      vi.stubEnv("KESTREL_LOCAL_START", "1");
+
+      expect(siteIdOf({ features: enabled })).toBe("local-start");
+      expect(siteIdOf({ features: enabled, replication: {} })).toBe("local-start");
+    });
+
+    it("gives way to a siteId the project passes", () => {
+      vi.stubEnv("KESTREL_LOCAL_START", "1");
+
+      expect(siteIdOf({ replication: { siteId: "production" } })).toBe("production");
+    });
+
+    it("is left out without the replication feature, with envReplication() passing nothing", () => {
+      vi.stubEnv("KESTREL_LOCAL_START", "1");
+      vi.stubEnv("KESTREL_REPLICA_SITE_ID", undefined);
+
+      const modules = presetModuleConfig({ ...playgroundOptions(), features: ["references"], replication: envReplication() });
+
+      expect(moduleNames(modules)).not.toContain("@michaelthielemann/kestrel-replication-sqlite");
+    });
+
+    it.each([undefined, "", "0"])("is not there outside a local start, where the preset still refuses the missing value (KESTREL_LOCAL_START %j)", (value) => {
+      vi.stubEnv("KESTREL_LOCAL_START", value);
+      const modules = presetModuleConfig({ ...playgroundOptions(), features: ["references", "replication"] });
+
+      expect(fieldOf(configFor(modules, "replication-sqlite"), "siteId")).toBeUndefined();
+      expect(checkPreset({ modules, features: ["references", "replication"], collections: contentTypes, fieldTypes }).problems.map((problem) => problem.code)).toContain("preset/replica-site-id-unset");
+    });
   });
 
   it("refuses an empty replication siteId, and one without the replication feature", () => {

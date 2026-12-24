@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { effectiveModuleConfig, localStartRequested } from "@michaelthielemann/kestrel";
 import { mediaTypeAllowed } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";
 import { normalizeSiteUrl } from "@michaelthielemann/kestrel-delivery-static/site-url";
 import { MEDIA_PUBLIC_PATH, MOUNT_PATH, MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS, envBuildAssetsPath, servedPathPrefixes } from "../mount-path";
@@ -208,7 +208,9 @@ export interface PresetReplication {
    * Names the site the replica belongs to, passed to `kestrel-replication-sqlite` as `siteId`: a start whose replica
    * names another site refuses to run, and a replica without a name takes this one at the first start. Give each
    * environment its own value; `envReplication()` reads it from `KESTREL_REPLICA_SITE_ID`. Needs the `replication`
-   * feature. Without it the replica carries no name and a warning at boot says so.
+   * feature. Without it `definePreset()` refuses the start with `preset/replica-site-id-unset`, except in a local start
+   * (`KESTREL_LOCAL_START`, which `kestrel update` sets for its start on a copy of the data), which takes the stand-in
+   * `local-start`.
    */
   siteId?: string;
 }
@@ -727,9 +729,11 @@ function renderDependencies(queued: boolean, queue: PresetEventsQueue | undefine
 
 let warnedWithoutSiteUrl = false;
 
+const LOCAL_START_SITE_ID = "local-start";
+
 function replicaSiteId(options: PresetModuleConfigOptions, replicating: boolean): string | undefined {
   const siteId = options.replication?.siteId;
-  if (siteId === undefined) return undefined;
+  if (siteId === undefined) return replicating && localStartRequested() ? LOCAL_START_SITE_ID : undefined;
   if (typeof siteId !== "string" || siteId === "") throw new Error(`presetModuleConfig: replication.siteId must be a non-empty string, not ${JSON.stringify(siteId)}`);
   if (!replicating) throw new Error('presetModuleConfig: replication.siteId needs the "replication" feature');
   return siteId;

@@ -98,6 +98,6 @@ test("the refusal to restore a page shows the whole focus ring of the entry that
     await expectWholeRings(page, refusal.locator("a.ui-reference-list__chip"), "trash refusal");
   } finally {
     if (second !== "") await adminApi.raw("DELETE", `/pages/${second}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [first] });
+    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [first, second].filter((id) => id !== "") });
   }
 });

@@ -120,9 +120,10 @@
   value in each backup and refuses `kestrel restore` and `kestrel update rollback` into a replica whose `replica.json`
   names another site, so the commands of `docs/deployment.md` install `kestrel-ops@7`. Upgrade rule: `preset/problem`,
   which reports the missing value as `preset/replica-site-id-unset`, and Kestrel's `replication/site-id` for a
-  `replication-sqlite` entry of `kestrel.config.*` that you write by hand. The local start of `kestrel update prepare`
-  and `kestrel update deploy` gets a stand-in value from the layer's operations facts and writes it into the local blob
-  directory only; a project that reads the id from a variable of its own sets that variable in `update.localBoot.env`.
+  `replication-sqlite` entry of `kestrel.config.*` that you write by hand. In a local start (`KESTREL_LOCAL_START`), as
+  `kestrel update prepare` and `kestrel update deploy` run one, `presetModuleConfig()` takes the stand-in `local-start`
+  where no `siteId` is passed. That start does not prove the value of the platform: set `KESTREL_REPLICA_SITE_ID` there
+  before the deploy. An entry written by hand gets no stand-in; give its value in `update.localBoot.env`.
 - The layer requires Kestrel 7: every `@michaelthielemann/kestrel*` dependency is `^7.0.0`, the `kestrel` field declares
   `engine: "^7.0.0"` and plugin API 9. `presetModules()` returns a record keyed by the `use` of each `config.modules`
   entry instead of a list in the order of the entries, and `layerBootInput()`, `boot()` and the upgrade plugin's
