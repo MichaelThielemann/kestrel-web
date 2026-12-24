@@ -69,6 +69,7 @@ provide(heldRowKey, (token, holds) => {
   outer?.(token, holds)
 })
 const invalid = computed(() => props.error || held.size > 0)
+const marked = computed(() => invalid.value || !!props.gapText)
 const closedNote = computed(() => (props.open || invalid.value ? undefined : props.note))
 const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled: props.disabled, duplicateBlocked: props.duplicateBlocked }))
 </script>
@@ -77,7 +78,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
   <UiSortRow
     as="div"
     class="ui-repeater__row"
-    :class="{ 'is-open': open, 'is-invalid': invalid && !open, 'ui-repeater__row--readonly': readonly }"
+    :class="{ 'is-open': open, 'is-invalid': invalid && !open, 'ui-repeater__row--readonly': readonly, 'ui-repeater__row--marked': marked }"
     role="group"
     :aria-label="name"
     :data-row-invalid="invalid || undefined"
@@ -125,7 +126,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
       <RepeaterRowActions v-bind="actions" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template v-if="!readonly" #menu>
-      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" :total="total" @move="(dir) => emit('move', dir)" @duplicate="emit('duplicate')" @remove="emit('remove')" />
+      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" :total="marked ? total : undefined" @move="(dir) => emit('move', dir)" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
       <KestrelUiNoteLine v-if="closedNote" :id="noteId" tone="warning" size="sm" class="ui-repeater__marker--note"><span class="ui-repeater__note">{{ closedNote }}</span></KestrelUiNoteLine>
@@ -156,7 +157,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     }
 
     @include mixins.sort-list-narrow {
-      &__row > .ui-sort-row__head > :is([data-sort='up'], [data-sort='down']) {
+      &__row--marked > .ui-sort-row__head > :is([data-sort='up'], [data-sort='down']) {
         display: none;
       }
     }

@@ -37,7 +37,7 @@ function lead(pointer: string) {
 
 <template>
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
-  <div v-show="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
+  <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places @place="lead" />
       <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>

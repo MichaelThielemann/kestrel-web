@@ -62,14 +62,14 @@ describe('Repeater row marks', () => {
     expect(beside).toHaveLength(1)
     expect(row(wrapper, 0).find('.ui-sort-row__narrow .ui-repeater__remove').exists()).toBe(false)
     const menus = wrapper.findAllComponents(ActionMenu).filter((menu) => /\/(a|c)\b/.test(String(menu.props('label')))).map((menu) => boundaryCast<{ value: string }[]>(menu.props('items'), 'host').map((item) => item.value))
-    expect(menus).toEqual([['up', 'down', 'duplicate', 'remove'], ['up', 'down', 'duplicate']])
+    expect(menus).toEqual([['duplicate', 'remove'], ['up', 'down', 'duplicate']])
 
     await beside[0]!.trigger('click')
     expect(wrapper.findAll('.ui-repeater__rows > .ui-repeater__row-wrap')).toHaveLength(1)
   })
 
-  it('moves a row from its menu', async () => {
-    const wrapper = await mountRepeater({})
+  it('moves a marked row from its menu', async () => {
+    const wrapper = await mountRepeater({ 0: { fields: { to: required } } })
     const menu = wrapper.findAllComponents(ActionMenu).find((found) => /\/a\b/.test(String(found.props('label'))))!
 
     const events = boundaryCast<{ $emit: (name: string, value: unknown) => void }>(menu.vm, 'host')

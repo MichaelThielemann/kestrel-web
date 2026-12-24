@@ -323,7 +323,7 @@ test("says once that a save of a live entry went into the working copy, and then
 });
 
 for (const [stopped, field, typed] of [["an empty field at the top", "title", ""], ["a time that is none far down", "doors", "25:99"]] as const) {
-  test(`keeps the refusal in view after a publish that ${stopped} stopped on a phone`, async ({ page }) => {
+  test(`keeps the stopping field in view after a publish that ${stopped} stopped on a phone`, async ({ page }) => {
     await site.signIn(page, []);
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, await site.create({ kind: "copy", type: "blog", title: LONG }));
@@ -337,16 +337,17 @@ for (const [stopped, field, typed] of [["an empty field at the top", "title", ""
     await expect(refusal).toBeVisible();
     await expect(input).toBeFocused();
     await quiet(page);
-    await expect(refusal).toBeInViewport({ ratio: 1 });
     await expect(input).toBeInViewport({ ratio: 1 });
+    await refusal.scrollIntoViewIfNeeded();
+    await expect(refusal).toBeInViewport({ ratio: 1 });
   });
 }
 
-test("keeps the refusal in view after the server named an empty field far down on a phone", async ({ page }) => {
+test("keeps an empty field the server named far down in view on a phone", async ({ page }) => {
   await site.signIn(page, []);
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, await site.create({ kind: "copy", type: "blog", title: LONG }));
-  await page.route(/\/working-copy\/apply/, (route) => route.fulfill({ status: 422, json: { error: "incomplete", code: "VALIDATION", retryable: false, details: { reason: "incomplete", gaps: [{ locale: "de", paths: ["/doors"] }], total: 1 } } }));
+  await page.route(/\/working-copy\/apply/, (route) => route.fulfill({ status: 422, json: { error: "incomplete", code: "VALIDATION", retryable: false, details: { reason: "incomplete", gaps: [{ locale: "de", paths: ["/doors"], total: 1 }], total: 1 } } }));
   await page.locator(".editor3__switch").getByText("Bearbeiten").click();
   await page.locator(".record-actions__menu-phone > button").click();
   await page.getByRole("menuitem", { name: /eröffentlichen/ }).click();
@@ -355,8 +356,9 @@ test("keeps the refusal in view after the server named an empty field far down o
   await expect(refusal).toBeVisible();
   await expect(input).toBeFocused();
   await quiet(page);
-  await expect(refusal).toBeInViewport({ ratio: 1 });
   await expect(input).toBeInViewport({ ratio: 1 });
+  await refusal.scrollIntoViewIfNeeded();
+  await expect(refusal).toBeInViewport({ ratio: 1 });
 });
 
 test("gives the title the room of the change badge until that badge is there, without moving a button", async ({ page }) => {

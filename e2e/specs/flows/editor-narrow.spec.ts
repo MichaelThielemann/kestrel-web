@@ -139,7 +139,7 @@ test("keeps the actions of the record head in one row on every phone width", asy
 });
 
 test("lets a refusal scroll away and keeps the field it leads to clear of the sticky head, on small and low screens", async ({ page, adminApi }) => {
-  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "abgelehnt", title: "Abgelehnt", status: "draft" }));
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "abgelehnt", title: "Abgelehnt", status: "published" }));
   try {
     for (const viewport of [{ width: 390, height: 480 }, { width: 320, height: 256 }, { width: 1100, height: 400 }]) {
       const at = `${viewport.width}x${viewport.height}`;
