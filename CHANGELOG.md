@@ -2635,6 +2635,13 @@
 - The media viewer shows the status "Unsaved" with its explanation in the footer while the texts or the origin of the file have unsaved changes, and "Saving…" while the save runs, like the editors do.
 - The path bar of the media library offers its folder suggestions as a combobox: the arrow keys move through them, Enter takes the active one or the typed path, Escape still closes the editor, shows the typed part of each suggestion, says "No folder found" when nothing matches, and a screen reader hears the number of suggestions and the active one.
 - The media library searches the alt text, title and description of the files as well as their names, with the `texts` parameter of Kestrel 7. A role whose field grant for media does not cover a text field gets the search by file name only, without an error; a note then says that only file names were searched. A hit by a text says which text matched under the file, or that a text in another language matched.
+- Insights: the sections of "Live", "Triggers" and a module's page have the panel head of System, 14/600 over a line,
+  and all their texts and tables start at one edge, that of the page title. "Reload" and the time of the last update
+  of "Live" stand in the head of its figures. The classes `.insights-live__bar`, `__content`, `__section` and
+  `__title`, `.insights-triggers__section` and `__title` and `.insights-module__section` and `__section-title` are
+  gone; the parts are those of `KestrelUiPanel`.
+- Admin: the icon of a notice across the page starts at the edge of the page title, a badge at the edge of its column,
+  the line above a trash and its button too. The icon of a notice stood 2 px further in, in a box 1 px.
 
 ### Deprecated
 

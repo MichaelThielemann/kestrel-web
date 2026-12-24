@@ -66,12 +66,12 @@
     padding: var(--k-space-8) var(--k-space-10);
   }
 
-  .ui-empty:not(.ui-empty--page) {
+  :where(.ui-empty:not(.ui-empty--page)) {
     margin: var(--k-space-8) var(--k-space-10);
   }
 
   @media (max-width: 40rem) {
-    .ui-table--stack tbody {
+    :where(.ui-table--stack tbody) {
       padding: var(--k-space-8) var(--k-space-10);
     }
   }

@@ -98,10 +98,6 @@ function keyOf(warning: InsightsBootWarning): string {
       flex-direction: column;
       align-items: flex-start;
       gap: var(--k-space-4);
-
-      .insights-badge {
-        margin-inline-start: 0;
-      }
     }
 
     &__message {

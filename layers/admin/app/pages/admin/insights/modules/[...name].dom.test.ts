@@ -1,10 +1,14 @@
 import { computed, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { AdminSchema, InsightsManifest } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
+import manifestFixture from '../../../../utils/__fixtures__/insights-manifest.json'
 import ModulePage from './[...name].vue'
 import { clearInsightsState } from '#kestrel-admin/composables/useInsights'
+
+const manifest = boundaryCast<InsightsManifest>(manifestFixture, 'json')
 
 const { rawSchemaState } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = {}
@@ -18,6 +22,8 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
+
+mockNuxtImport('useRoute', () => () => ({ params: { name: ['authn', 'multi'] }, query: {}, path: '/admin/insights/modules', fullPath: '/admin/insights/modules' }))
 
 describe('the insights module page without the manifest capability', () => {
   afterEach(() => {
@@ -64,6 +70,25 @@ describe('the insights module page whose manifest could not be loaded', () => {
     await retry.trigger('click')
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    wrapper.unmount()
+    unregister()
+  })
+})
+
+describe('the insights module page', () => {
+  afterEach(() => {
+    schemaState.capabilities = {}
+    clearInsightsState()
+  })
+
+  it('heads configuration, steps and pipelines like the panels of the other views, their tables at the panel edges', async () => {
+    schemaState.capabilities = { insightsManifest: { method: 'GET', path: '/admin/insights/manifest' } }
+    const unregister = registerEndpoint('/api/admin/insights/manifest', { method: 'GET', handler: () => manifest })
+    const wrapper = await mountSuspended(ModulePage)
+
+    const panels = wrapper.findAll('.ui-panel')
+    expect(panels.map((panel) => panel.get('.ui-panel__head h2').text())).toEqual([en['insights.tabs.config'], en['insights.stepsTitle'], en['insights.pipelinesUsingModule']])
+    expect(panels.map((panel) => panel.find('.ui-panel__body--flush').exists())).toEqual([true, false, true])
     wrapper.unmount()
     unregister()
   })

@@ -101,12 +101,13 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 .media-trash__lede {
   flex-shrink: 0;
   margin: 0;
-  padding: var(--k-space-8) var(--k-space-10);
+  padding: var(--k-space-8) var(--k-space-12);
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 }
 .media-trash__bar {
   @include mixins.list-bar;
+  padding-inline-start: var(--k-space-4);
 }
 </style>

@@ -185,7 +185,7 @@ async function setTab(value: unknown) {
     }
 
     &__presence-lists {
-      margin-block-start: var(--k-space-16);
+      margin-block-start: var(--k-space-12);
     }
 
     &__presence-hint {

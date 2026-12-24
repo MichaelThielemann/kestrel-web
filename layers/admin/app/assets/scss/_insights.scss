@@ -45,7 +45,7 @@
   }
 }
 
-#{$root} :where(.insights-badge) {
+#{$root} :where(.insights-badge:not(:first-child)) {
   margin-inline-start: var(--k-space-4);
 }
 

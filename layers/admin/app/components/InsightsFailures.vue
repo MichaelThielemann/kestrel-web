@@ -10,8 +10,7 @@ const { t } = useT()
 </script>
 
 <template>
-  <div class="insights-live__section">
-    <h2 class="insights-live__title">{{ t('insights.failuresTitle') }}</h2>
+  <KestrelUiPanel :title="t('insights.failuresTitle')" flush>
     <KestrelUiEmptyState v-if="failures.length === 0" icon="check" :title="t('insights.noFailures')" :description="t('insights.noFailuresHint')" />
     <KestrelUiTableScroll v-else :label="t('insights.failuresTitle')">
       <KestrelUiTable class="insights-table" stack>
@@ -39,7 +38,7 @@ const { t } = useT()
         </template>
       </KestrelUiTable>
     </KestrelUiTableScroll>
-  </div>
+  </KestrelUiPanel>
 </template>
 
 <style lang="scss">

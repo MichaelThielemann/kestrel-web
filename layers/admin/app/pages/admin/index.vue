@@ -197,7 +197,6 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       align-items: flex-start;
       gap: var(--k-space-8);
       padding: var(--k-space-8) var(--k-space-12);
-      padding-inline-start: calc(var(--k-space-12) + var(--k-line-strong));
       border: 0;
       border-block-end: var(--k-line) solid var(--k-border);
       background: var(--k-warning-tint);

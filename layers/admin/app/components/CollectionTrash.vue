@@ -107,7 +107,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 
 .collection-trash__intro {
   flex-shrink: 0;
-  padding: var(--k-space-8) var(--k-space-10);
+  padding: var(--k-space-8) var(--k-space-12);
 }
 
 .collection-trash__lede {
@@ -118,6 +118,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 }
 .collection-trash__bar {
   @include mixins.list-bar;
+  padding-inline-start: var(--k-space-4);
 }
 .collection-trash__loading {
   padding: var(--k-space-12) var(--k-space-10);

@@ -8,8 +8,7 @@ const { t } = useT()
 
 <template>
   <section class="insights-triggers">
-    <div class="insights-triggers__section">
-      <h2 class="insights-triggers__title">{{ t('insights.httpTriggers') }}</h2>
+    <KestrelUiPanel :title="t('insights.httpTriggers')" flush>
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colMethod') }}</th>
@@ -27,10 +26,9 @@ const { t } = useT()
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiPanel>
 
-    <div class="insights-triggers__section">
-      <h2 class="insights-triggers__title">{{ t('insights.eventTriggers') }}</h2>
+    <KestrelUiPanel :title="t('insights.eventTriggers')" flush>
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colEvent') }}</th>
@@ -46,10 +44,9 @@ const { t } = useT()
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiPanel>
 
-    <div class="insights-triggers__section">
-      <h2 class="insights-triggers__title">{{ t('insights.cronTriggers') }}</h2>
+    <KestrelUiPanel :title="t('insights.cronTriggers')" flush>
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col" class="insights-nowrap">{{ t('insights.colExpression') }}</th>
@@ -65,7 +62,7 @@ const { t } = useT()
           </tr>
         </template>
       </KestrelUiTable>
-    </div>
+    </KestrelUiPanel>
   </section>
 </template>
 
@@ -76,20 +73,11 @@ const { t } = useT()
   .insights-triggers {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-8);
     overflow-y: auto;
     min-height: 0;
 
-    &__title {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      margin: 0;
-      padding: var(--k-space-8) var(--k-space-10) var(--k-space-6);
-    }
-
     &__empty {
-      padding: var(--k-space-8);
+      padding: var(--k-space-8) var(--k-space-12);
     }
   }
 }

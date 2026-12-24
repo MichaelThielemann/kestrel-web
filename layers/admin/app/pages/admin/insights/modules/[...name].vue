@@ -87,15 +87,15 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
           <KestrelUiBadge v-if="module.atomicScope" variant="outline" tone="accent" class="insights-badge">{{ t('insights.atomicScopeBadge') }}</KestrelUiBadge>
         </header>
 
-        <KestrelInsightsConfigVariables :variables="module.config.variables" />
+        <KestrelUiPanel :title="t('insights.tabs.config')" :flush="module.config.variables.length > 0">
+          <KestrelInsightsConfigVariables :variables="module.config.variables" />
+        </KestrelUiPanel>
 
-        <section class="insights-module__section">
-          <h2 class="insights-module__section-title">{{ t('insights.stepsTitle') }}</h2>
+        <KestrelUiPanel :title="t('insights.stepsTitle')">
           <KestrelInsightsStepList :steps="steps" />
-        </section>
+        </KestrelUiPanel>
 
-        <section class="insights-module__section">
-          <h2 class="insights-module__section-title">{{ t('insights.pipelinesUsingModule') }}</h2>
+        <KestrelUiPanel :title="t('insights.pipelinesUsingModule')" :flush="pipelines.length > 0">
           <div v-if="pipelines.length" class="insights-module__bar">
             <KestrelInsightsAtomicLegend v-if="hasAtomicGroup" />
             <KestrelUiSwitch v-model="showModules" class="insights-module__switch" :label="t('insights.showModules')" />
@@ -143,7 +143,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
               </template>
             </KestrelUiTable>
           </KestrelUiTableScroll>
-        </section>
+        </KestrelUiPanel>
       </template>
     </div>
   </section>
@@ -159,13 +159,22 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     &__body {
       @include mixins.page-body;
+      gap: 0;
+      padding: 0;
       background: var(--k-bg-surface);
+      --ui-table-sticky-top: 0px;
+
+      > :is(.ui-alert, .ui-empty) {
+        margin: var(--k-space-8) var(--k-space-12);
+      }
     }
 
     &__head {
       display: flex;
       flex-direction: column;
       gap: var(--k-space-6);
+      padding: var(--k-space-8) var(--k-space-12);
+      border-block-end: var(--k-line) solid var(--k-border);
 
       > .insights-badge {
         align-self: flex-start;
@@ -187,19 +196,9 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       margin-inline-end: var(--k-space-4);
     }
 
-    &__section-title {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
-      margin: 0 0 var(--k-space-6);
-    }
-
     &__bar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--k-space-8);
-      margin-bottom: var(--k-space-8);
+      @include mixins.list-bar;
+      padding-inline: var(--k-space-12);
     }
 
     &__switch {
@@ -213,6 +212,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
     }
 
     &__missing {
+      padding: var(--k-space-8) var(--k-space-12);
       color: var(--k-text-secondary);
     }
 

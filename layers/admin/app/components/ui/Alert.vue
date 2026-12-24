@@ -40,7 +40,6 @@ const role = computed(() => {
     align-items: flex-start;
     gap: var(--k-space-8);
     padding: var(--k-space-8) var(--k-space-10);
-    padding-inline-start: calc(var(--k-space-10) + var(--k-line));
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
     background: var(--_tint);
@@ -72,7 +71,7 @@ const role = computed(() => {
     }
 
     &--band {
-      padding-inline: calc(var(--k-space-12) + var(--k-line-strong)) var(--k-space-12);
+      padding-inline: var(--k-space-12);
       border-width: 0;
       border-block-end: var(--k-line) solid var(--k-border);
       border-radius: 0;
