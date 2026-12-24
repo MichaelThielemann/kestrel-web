@@ -2765,6 +2765,8 @@
 - System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new
   class `ui-table__cell--meta` of `KestrelUiTable` mutes a cell.
 - The menus of a block in the tree and of a repeater row draw an icon before each entry, as the other menus do.
+- A date field starts its text where the time field beside it does, with digits of the same width and a muted
+  placeholder throughout. "Clear" stands at the end of the calendar.
 
 ### Deprecated
 
