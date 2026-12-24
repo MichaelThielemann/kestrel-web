@@ -402,13 +402,18 @@ describe('fieldErrorsFromDetails', () => {
 
 describe('bodyErrorsOf', () => {
   const pointers = [
-    { pointer: '/0/props', message: "must have required property 'heading'" },
+    { pointer: '/0/props/heading', message: 'must be string' },
     { pointer: '/1/props/heading', message: 'must be string' },
-    { pointer: '/2/slots/items/0/props', message: "must have required property 'heading'" },
+    { pointer: '/2/slots/items/0/props/heading', message: 'must be string' },
   ]
 
   it('reads the block problems of a booted kestrel\'s answer from its problems, whatever its message says', () => {
     expect(bodyErrorsOf({ ...answeredFailure('blockSchema'), message: 'refused' }, 'pages.body')).toEqual(pointers)
+  })
+
+  it('reads one problem of a value that fits neither its type nor the null branch', () => {
+    const problems = [{ path: '/0/props/heading', message: 'must be string' }, { path: '/0/props/heading', message: 'must be null' }]
+    expect(bodyErrorsOf({ message: 'refused', step: 'validate.check:pages.body', details: { problems } }, 'pages.body')).toEqual([{ pointer: '/0/props/heading', message: 'must be string' }])
   })
 
   it('reads nothing from the message of an answer without step or problems', () => {

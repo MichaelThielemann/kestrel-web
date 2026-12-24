@@ -2307,7 +2307,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
-      { atomic: ["references.check:pages", "content.create:pages", "revisions.record:pages", "references.index:pages", "links.extract:pages", "site.indexPath:pages"] },
+      { atomic: ["references.check:pages", "content.complete:pages?status=published&initial=draft&origin=new", "content.create:pages", "revisions.record:pages", "references.index:pages", "links.extract:pages", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.emit:page.created",
       "events.relay",
@@ -3133,6 +3133,31 @@ without a derived schema as `preset/field-bounds-schema`, and a references entry
 bound, `data/media-type` for a file of another type than a collection field or a block prop accepts, and `data/block-body`
 for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and a restore or an import of such a document is refused, naming the field. Correct those documents in the admin.
+
+### Required fields of live content
+
+A required field of a collection, a required block prop and a required field of a repeater row may be empty in a draft
+and never in live content. Publishing and approving, a planned publish, applying a working copy, saving a live entry,
+saving a single entry or the redirects, restoring a version and importing all check the document as it would stand
+live, at every depth; hidden blocks are skipped. A refusal names the places in `details.gaps`. Saving a draft or a
+working copy, planning, unpublishing, deleting and removing a translation are never refused. An entry restored from the
+trash with an empty required field comes back unpublished where its collection has a state that is not live, and the
+answer names the places as `_incomplete`.
+
+Content that is live today stays live and is never withdrawn. Without working copies, a live page with an empty
+required field can be saved again only once the field is filled, the row removed or the block hidden. Run
+`kestrel upgrade data` against a copy of the database before you update: it lists every such entry as the warning
+`data/required-gaps` and writes nothing.
+
+`definePreset()` puts `content.complete` before every content write of its own pipelines. An override that writes a
+document keeps that step, directly before the write and in its atomic group, or the preset reports
+`preset/live-write-not-judged`. A schema you write by hand, such as `schemas/<name>.body.json` or the one of your own
+field type, names what live content needs with `x-kestrel-filled` beside `required`; without it the preset warns with
+`preset/required-not-judged`, and nothing inside that field is checked:
+
+```json
+{ "type": "object", "required": ["title"], "x-kestrel-filled": ["title"] }
+```
 
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`

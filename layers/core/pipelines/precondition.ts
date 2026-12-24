@@ -69,8 +69,9 @@ function transitionsOf(entry: PresetEntry): string[] {
 
 function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
   const target = guardedWriteTarget(step);
-  if (target === undefined || lastWriteWins.has(target) || step.includes("?")) return step;
-  return `${step}?${PRECONDITION_REQUIRED}`;
+  if (target === undefined || lastWriteWins.has(target)) return step;
+  if (step.endsWith("?origin=trash")) return step.replace("?", `?${PRECONDITION_REQUIRED}&`);
+  return step.includes("?") ? step : `${step}?${PRECONDITION_REQUIRED}`;
 }
 
 /**

@@ -99,7 +99,7 @@ describe("blockSchema marks where ids of other documents live", () => {
       fields: { items: { type: "repeater", required: true, unique: false, options: { fields: { picture: { type: "media", required: true, unique: false } } } } },
     };
     const items = at(props(blockSchema([slides]), "slides"), "items");
-    expect(at(items, "items", "properties", "picture")).toEqual({ type: "string", "x-kestrel-ref": "media" });
+    expect(branch(at(branch(items), "items", "properties", "picture"))).toEqual({ type: "string", "x-kestrel-ref": "media" });
   });
 
   it("still validates marked fields like plain strings", () => {
@@ -138,7 +138,10 @@ describe("blockSchema and a prop with a default, which the component fills in wh
   const ends = { none: { from: null, to: null }, one: { from: 0, to: null }, both: { from: 0, to: 1 } };
   const ranges = Object.entries(ends).map(([name, value]): SerializedBlock => ({ name: `range-${name}`, fields: { period: { type: "dateRange", required: true, unique: false, default: value } } }));
   let defaults: Validator;
-  const accepts = (props: Record<string, unknown>, type = "defaulted"): boolean => defaults.check("pages.body", [{ type, props }]).ok;
+  const accepts = (props: Record<string, unknown>, type = "defaulted"): boolean => {
+    const body = [{ type, props }];
+    return defaults.check("pages.body", body).ok && defaults.gaps("pages.body", body, 0).total === 0;
+  };
 
   beforeAll(async () => {
     defaults = await createValidator({ schemas: { "pages.body": blockSchema([defaulted, ...hollow, ...ranges]) }, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
@@ -299,7 +302,7 @@ describe("blockSchema states the bounds a field declares", () => {
 
   it("marks every item of a multiple media field with its accept list", () => {
     const multiple: SerializedBlock[] = [{ name: "reel", fields: { clips: { type: "media", required: true, unique: false, options: { multiple: true, accept: ["video/*"] } } } }];
-    const schema = boundaryCast<{ $defs: { reel: { properties: { props: { properties: { clips: { items: Record<string, unknown> } } } } } } }>(blockSchema(multiple), "json");
-    expect(schema.$defs.reel.properties.props.properties.clips.items).toMatchObject({ "x-kestrel-ref": "media", "x-kestrel-accept": ["video/*"] });
+    const schema = boundaryCast<{ $defs: { reel: { properties: { props: { properties: { clips: unknown } } } } } }>(blockSchema(multiple), "json");
+    expect(boundaryCast<{ anyOf: { items: unknown }[] }>(schema.$defs.reel.properties.props.properties.clips, "json").anyOf[0]?.items).toMatchObject({ "x-kestrel-ref": "media", "x-kestrel-accept": ["video/*"] });
   });
 });

@@ -120,6 +120,7 @@
       {
         "atomic": [
           "references.check:blog",
+          "content.complete:blog?status=published&initial=draft&origin=new",
           "content.create:blog",
           "revisions.record:blog",
           "references.index:blog",
@@ -138,6 +139,7 @@
       {
         "atomic": [
           "references.check:departments",
+          "content.complete:departments?origin=new",
           "content.create:departments",
           "revisions.record:departments",
           "references.index:departments"
@@ -163,6 +165,7 @@
       {
         "atomic": [
           "references.check:pages",
+          "content.complete:pages?status=published&initial=draft&origin=new",
           "content.create:pages",
           "revisions.record:pages",
           "references.index:pages",
@@ -182,6 +185,7 @@
       {
         "atomic": [
           "references.check:team",
+          "content.complete:team?status=published&initial=draft&origin=new",
           "content.create:team",
           "revisions.record:team",
           "references.index:team"
@@ -1305,7 +1309,7 @@
       "content.loadTrash:blog?kind=document",
       "content.planImport:blog",
       "site.planImport:blog",
-      "content.requireRestorable:blog?liveField=status&live=published",
+      "content.requireRestorable:blog?liveField=status&live=published&initial=draft",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -1317,7 +1321,8 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.createWithId:blog",
+          "content.complete:blog?status=published&initial=draft&origin=trash",
+          "content.createWithId:blog?origin=trash",
           "content.dropTrash:blog",
           "revisions.record:blog",
           "references.index:blog",
@@ -1345,6 +1350,7 @@
       {
         "atomic": [
           "references.check:blog",
+          "content.complete:blog?status=published&initial=draft&origin=revision",
           "content.update:blog?expectedUpdatedAt=required",
           "revisions.record:blog",
           "references.index:blog",
@@ -1362,7 +1368,7 @@
       "authz.requireRole",
       "authz.require:blog.write",
       "content.loadTrash:blog?kind=translation",
-      "content.requireRestorable:blog?liveField=status&live=published",
+      "content.requireRestorable:blog?liveField=status&live=published&initial=draft",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -1374,7 +1380,8 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.update:blog?expectedUpdatedAt=required",
+          "content.complete:blog?status=published&initial=draft&origin=trash",
+          "content.update:blog?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:blog",
           "revisions.record:blog",
           "references.index:blog",
@@ -1396,7 +1403,8 @@
       {
         "atomic": [
           "references.check:departments",
-          "content.createWithId:departments",
+          "content.complete:departments?origin=trash",
+          "content.createWithId:departments?origin=trash",
           "content.dropTrash:departments",
           "revisions.record:departments",
           "references.index:departments"
@@ -1413,6 +1421,7 @@
       {
         "atomic": [
           "references.check:departments",
+          "content.complete:departments?origin=revision",
           "content.update:departments?expectedUpdatedAt=required",
           "revisions.record:departments",
           "references.index:departments"
@@ -1431,7 +1440,8 @@
       {
         "atomic": [
           "references.check:departments",
-          "content.update:departments?expectedUpdatedAt=required",
+          "content.complete:departments?origin=trash",
+          "content.update:departments?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:departments",
           "revisions.record:departments",
           "references.index:departments"
@@ -1455,7 +1465,7 @@
       "content.loadTrash:pages?kind=document",
       "content.planImport:pages",
       "site.planImport:pages",
-      "content.requireRestorable:pages?liveField=status&live=published",
+      "content.requireRestorable:pages?liveField=status&live=published&initial=draft",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -1463,7 +1473,8 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.createWithId:pages",
+          "content.complete:pages?status=published&initial=draft&origin=trash",
+          "content.createWithId:pages?origin=trash",
           "content.dropTrash:pages",
           "revisions.record:pages",
           "references.index:pages",
@@ -1487,6 +1498,7 @@
       {
         "atomic": [
           "references.check:pages",
+          "content.complete:pages?status=published&initial=draft&origin=revision",
           "content.update:pages?expectedUpdatedAt=required",
           "revisions.record:pages",
           "references.index:pages",
@@ -1504,7 +1516,7 @@
       "authz.requireRole",
       "authz.require:pages.write",
       "content.loadTrash:pages?kind=translation",
-      "content.requireRestorable:pages?liveField=status&live=published",
+      "content.requireRestorable:pages?liveField=status&live=published&initial=draft",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -1512,7 +1524,8 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.update:pages?expectedUpdatedAt=required",
+          "content.complete:pages?status=published&initial=draft&origin=trash",
+          "content.update:pages?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:pages",
           "revisions.record:pages",
           "references.index:pages",
@@ -1530,12 +1543,13 @@
       "authz.require:team.write",
       "content.loadTrash:team?kind=document",
       "content.planImport:team",
-      "content.requireRestorable:team?liveField=status&live=published",
+      "content.requireRestorable:team?liveField=status&live=published&initial=draft",
       "validate.sanitizeHtml:bio",
       {
         "atomic": [
           "references.check:team",
-          "content.createWithId:team",
+          "content.complete:team?status=published&initial=draft&origin=trash",
+          "content.createWithId:team?origin=trash",
           "content.dropTrash:team",
           "revisions.record:team",
           "references.index:team"
@@ -1553,6 +1567,7 @@
       {
         "atomic": [
           "references.check:team",
+          "content.complete:team?status=published&initial=draft&origin=revision",
           "content.update:team?expectedUpdatedAt=required",
           "revisions.record:team",
           "references.index:team"
@@ -1567,12 +1582,13 @@
       "authz.requireRole",
       "authz.require:team.write",
       "content.loadTrash:team?kind=translation",
-      "content.requireRestorable:team?liveField=status&live=published",
+      "content.requireRestorable:team?liveField=status&live=published&initial=draft",
       "validate.sanitizeHtml:bio",
       {
         "atomic": [
           "references.check:team",
-          "content.update:team?expectedUpdatedAt=required",
+          "content.complete:team?status=published&initial=draft&origin=trash",
+          "content.update:team?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:team",
           "revisions.record:team",
           "references.index:team"
@@ -1666,7 +1682,12 @@
       "authz.require:redirects.write",
       "validate.check:redirects.rules",
       "redirects.validate",
-      "content.set:redirects?expectedUpdatedAt=required",
+      {
+        "atomic": [
+          "content.complete:redirects",
+          "content.set:redirects?expectedUpdatedAt=required"
+        ]
+      },
       "references.index:redirects",
       "redirects.export",
       "events.emit:redirects.updated",
@@ -1680,6 +1701,7 @@
       "validate.check:settings.mounts",
       {
         "atomic": [
+          "content.complete:settings",
           "content.set:settings?expectedUpdatedAt=required",
           "site.indexMounts"
         ]
@@ -1827,6 +1849,7 @@
       {
         "atomic": [
           "references.check:blog",
+          "content.complete:blog?status=published&initial=draft",
           "content.update:blog?expectedUpdatedAt=required",
           "revisions.record:blog",
           "references.index:blog",
@@ -1845,6 +1868,7 @@
       {
         "atomic": [
           "references.check:departments",
+          "content.complete:departments",
           "content.update:departments?expectedUpdatedAt=required",
           "revisions.record:departments",
           "references.index:departments"
@@ -1872,6 +1896,7 @@
       {
         "atomic": [
           "references.check:pages",
+          "content.complete:pages?status=published&initial=draft",
           "content.update:pages?expectedUpdatedAt=required",
           "revisions.record:pages",
           "references.index:pages",
@@ -1891,6 +1916,7 @@
       {
         "atomic": [
           "references.check:team",
+          "content.complete:team?status=published&initial=draft",
           "content.update:team?expectedUpdatedAt=required",
           "revisions.record:team",
           "references.index:team"

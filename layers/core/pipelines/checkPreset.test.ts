@@ -331,7 +331,7 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
       modules: modules(features, { render: "background" }),
       features,
       collections,
-      overrides: { setProfile: ["authn.requireUser", { atomic: ["content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] },
+      overrides: { setProfile: ["authn.requireUser", { atomic: ["content.complete:profile", "content.set:profile?expectedUpdatedAt=required"] }, "events.relay"] },
     }));
     expect(problems.map((p) => p.code).sort()).toEqual([
       "preset/generate-image-variants-lane",
@@ -699,7 +699,7 @@ describe("write companion steps an override drops", () => {
     pages: { kind: "multi", fields: { slug: { type: "slug" }, title: {}, body: {}, status: {} } },
     news: { kind: "multi", fields: { title: {}, status: {} } },
   };
-  const updateNewsWithoutRevision = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.update:news?expectedUpdatedAt=required"] }, "events.emit:news.updated", "events.relay"];
+  const updateNewsWithoutRevision = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.complete:news", "content.update:news?expectedUpdatedAt=required"] }, "events.emit:news.updated", "events.relay"];
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -743,7 +743,7 @@ describe("write companion steps an override drops", () => {
   });
 
   it("leaves a dropped validate.sanitize: step to the guard problem alone", () => {
-    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.update:pages?expectedUpdatedAt=required", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
+    const steps = ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", { atomic: ["content.complete:pages", "content.update:pages?expectedUpdatedAt=required", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.updated", "events.relay"];
     const testOptions = options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides: { updatePage: steps } });
     expect(companionProblems(testOptions)).toEqual([]);
     expect(checkPreset(testOptions).problems.map((problem) => problem.code)).toEqual(["preset/override-drops-guard"]);
@@ -811,7 +811,7 @@ describe("a field schema no write pipeline checks", () => {
   });
 
   it("leaves an override that drops the composed step to the guard problem", () => {
-    const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.create:news"] }, "events.emit:news.created"];
+    const createNews = ["authn.requireUser", "authz.requireRole", "authz.require:news.write", { atomic: ["content.complete:news?origin=new", "content.create:news"] }, "events.emit:news.created"];
     const { problems, warnings } = checkPreset(options({ ...base, fieldTypes, overrides: { createNews } }));
     expect(problems.map((problem) => problem.code)).not.toContain("preset/unchecked-field-schema");
     expect(warnings).toEqual([]);

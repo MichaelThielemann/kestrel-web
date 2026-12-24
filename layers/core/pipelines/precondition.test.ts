@@ -37,12 +37,12 @@ describe("content writes require the stored version", () => {
   });
 
   it("reports an override that writes without requiring it, naming both ways out, and accepts one written with requirePrecondition()", () => {
-    const steps: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.set:profile"] }, "events.emit:profile.updated", "events.relay"];
+    const steps: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.complete:profile", "content.set:profile"] }, "events.emit:profile.updated", "events.relay"];
     const { problems } = checkPreset({ ...base, overrides: { setProfile: steps } });
     const reported = problems.filter((problem) => problem.code === "preset/write-without-precondition");
     expect(reported.map((problem) => problem.pipeline)).toEqual(["setProfile"]);
     expect(reported[0]?.message).toContain('write "content.set:profile?expectedUpdatedAt=required" (requirePrecondition()), or list "profile" in lastWriteWins');
-    const fixed: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: [requirePrecondition("content.set:profile")] }, "events.emit:profile.updated", "events.relay"];
+    const fixed: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:profile.write", { atomic: ["content.complete:profile", requirePrecondition("content.set:profile")] }, "events.emit:profile.updated", "events.relay"];
     expect(checkPreset({ ...base, overrides: { setProfile: fixed } }).problems).toEqual([]);
     expect(checkPreset({ ...base, overrides: { setProfile: steps }, lastWriteWins: ["profile"] }).problems).toEqual([]);
   });

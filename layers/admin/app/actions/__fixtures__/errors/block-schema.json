@@ -5,7 +5,7 @@
   },
   "status": 400,
   "body": {
-    "error": "pages.body: /0/props must have required property 'heading'; /1/props/heading must be string; /2/slots/items/0/props must have required property 'heading'",
+    "error": "pages.body: /0/props/heading must be string; /0/props/heading must be null; /1/props/heading must be string; /1/props/heading must be null; /2/slots/items/0/props/heading must be string; /2/slots/items/0/props/heading must be null",
     "code": "VALIDATION",
     "retryable": false,
     "runId": "<runId>",
@@ -13,16 +13,28 @@
     "details": {
       "problems": [
         {
-          "path": "/0/props",
-          "message": "must have required property 'heading'"
+          "path": "/0/props/heading",
+          "message": "must be string"
+        },
+        {
+          "path": "/0/props/heading",
+          "message": "must be null"
         },
         {
           "path": "/1/props/heading",
           "message": "must be string"
         },
         {
-          "path": "/2/slots/items/0/props",
-          "message": "must have required property 'heading'"
+          "path": "/1/props/heading",
+          "message": "must be null"
+        },
+        {
+          "path": "/2/slots/items/0/props/heading",
+          "message": "must be string"
+        },
+        {
+          "path": "/2/slots/items/0/props/heading",
+          "message": "must be null"
         }
       ]
     }

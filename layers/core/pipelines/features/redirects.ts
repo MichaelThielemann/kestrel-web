@@ -63,7 +63,7 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
         ...htmlSanitizeSteps(htmlFields?.redirects),
         ...customFieldChecks("redirects", customFields?.redirects, htmlFields?.redirects),
         "redirects.validate",
-        "content.set:redirects",
+        { atomic: ["content.set:redirects"] },
         "redirects.export",
         ...(auditChanges === true || delivered ? [`events.emit:${REDIRECTS_UPDATED_EVENT}` as const] : []),
       ],
@@ -74,7 +74,7 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
     },
     triggers: [{ http: "POST /admin/redirects/match", pipeline: REDIRECTS_MATCH_PIPELINE }, ...automatic.triggers, ...requeued.triggers],
     patches: [
-      { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "after", anchor: "content.set:redirects" },
+      { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "before", anchor: "redirects.export" },
       { pipeline: "resolvePage", steps: ["redirects.lookup"], at: "before", anchor: `${resolveStep}:pages?${pageRules(homeSlug, models, collectionsUi)}` },
       { pipeline: "publishAllPages", steps: ["redirects.export"], when: "delivery", at: "end" },
     ],

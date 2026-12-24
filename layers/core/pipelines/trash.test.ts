@@ -152,7 +152,7 @@ describe("trash feature", () => {
 
   it("requires expectedUpdatedAt on the translation restore, like every content write", () => {
     const steps = pipelineSteps(presetOf(["trash"], { collections }).pipelines.find((pipeline) => pipeline.name === "restoreNewsTranslationFromTrash")?.steps ?? []);
-    expect(steps.filter((step) => step.startsWith("content.update:"))).toEqual(["content.update:news?expectedUpdatedAt=required"]);
+    expect(steps.filter((step) => step.startsWith("content.update:"))).toEqual(["content.update:news?expectedUpdatedAt=required&origin=trash"]);
   });
 });
 

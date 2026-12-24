@@ -451,10 +451,10 @@ describe("definePreset option handling", () => {
       modules: baseModules,
       features: [],
       overrides: {
-        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", { atomic: ["content.set:pages?expectedUpdatedAt=required"] }, "events.emit:page.created", "events.relay"],
+        createPage: ["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "validate.check:pages.body", "validate.sanitize:pages.body", { atomic: ["content.complete:pages?status=published&initial=draft&origin=new", "content.set:pages?expectedUpdatedAt=required"] }, "events.emit:page.created", "events.relay"],
       },
     });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "createPage")?.steps).toContainEqual({ atomic: ["content.set:pages?expectedUpdatedAt=required"] });
+    expect(preset.pipelines.find((pipeline) => pipeline.name === "createPage")?.steps).toContainEqual({ atomic: ["content.complete:pages?status=published&initial=draft&origin=new", "content.set:pages?expectedUpdatedAt=required"] });
   });
 
   it("rejects an override that keeps the emit but drops events.relay", () => {
@@ -1173,7 +1173,7 @@ describe("definePreset revisions feature", () => {
       "authz.requireRole",
       "authz.require:pages.write",
       "revisions.restore:pages",
-      ...stepsOf("updatePage").slice(3, -2),
+      ...stepsOf("updatePage").slice(3, -2).map((step) => (typeof step === "string" && step.startsWith("content.complete:") ? `${step}&origin=revision` : step)),
       "revisions.reportRestore",
       "events.emit:page.restored",
       "events.relay",
@@ -1509,7 +1509,8 @@ describe("definePreset HTML fields outside body", () => {
     expect(steps).toContain("validate.sanitizeHtml:intro");
     const at = steps.indexOf("validate.sanitize:redirects.note");
     expect(steps.slice(at - 1, at + 2)).toEqual(["validate.check:redirects.note", "validate.sanitize:redirects.note", "validate.check:redirects.note"]);
-    expect(steps.indexOf("validate.sanitizeHtml:intro")).toBeLessThan(steps.indexOf("content.set:redirects?expectedUpdatedAt=required"));
+    const flat = steps.flatMap((entry) => (typeof entry === "string" ? [entry] : [...entry.atomic]));
+    expect(flat.indexOf("validate.sanitizeHtml:intro")).toBeLessThan(flat.indexOf("content.set:redirects?expectedUpdatedAt=required"));
   });
 
   it("leaves body to its own checks and adds no sanitize step to a collection without HTML fields", () => {

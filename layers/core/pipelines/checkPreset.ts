@@ -52,6 +52,8 @@ import transfer from "./features/transfer";
 import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
+import { unjudgedWrites, withLiveWritesJudged } from "./live-writes";
+import { requiredNotJudged } from "./required-schemas";
 import { fieldBoundSchemaMismatches, referenceAcceptMismatches } from "./field-bound-schemas";
 import { fieldBoundSchemas } from "../field-bounds";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
@@ -1057,6 +1059,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  pipelines = withLiveWritesJudged(pipelines, { collections, collectionsUi: options.collectionsUi });
+
   const definitions = enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE) ? checkWorkflow(options.modules, collections, options.collectionsUi, sink) : {};
   if (enabledFeatures.has("delivery") && definitions !== undefined) {
     for (const finding of deliveryLiveFindings(options.modules, definitions, collections, options.collectionsUi)) sink.report(finding);
@@ -1313,6 +1317,16 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  for (const name of Object.keys(overrides)) {
+    for (const { collection, expected } of unjudgedWrites(pipelines[name] ?? [], { collections, collectionsUi: options.collectionsUi })) {
+      sink.report({
+        code: "preset/live-write-not-judged",
+        pipeline: name,
+        message: `preset: override for "${name}" writes "${collection}" without "content.complete:${collection}" before the write – an empty required field goes live unnoticed. Fix: run "${expected}" directly before the write, in its atomic group`,
+      });
+    }
+  }
+
   const adminSchemaModel = pipelines.adminSchemaModel;
   if (adminSchemaModel !== undefined && !pipelineSteps(adminSchemaModel).includes("authz.describePipelineAccess")) {
     sink.report({ code: "preset/override-drops-schema-access", pipeline: "adminSchemaModel", message: 'preset: override for "adminSchemaModel" drops "authz.describePipelineAccess" – the admin reads the caller\'s pipeline access from it' });
@@ -1397,6 +1411,13 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     sink.warn({
       code: "preset/field-bounds-schema",
       message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the bounds its collectionsUi override declares – the server then enforces the schema you wrote, so state the bounds in it as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()`,
+    });
+  }
+
+  for (const key of requiredNotJudged(options.modules, collections, options.fieldTypes ?? {})) {
+    sink.warn({
+      code: "preset/required-not-judged",
+      message: `preset: the schema of "${key}" names "required" but no "x-kestrel-filled" – an empty required place inside this field goes live unnoticed. Fix: add x-kestrel-filled beside required`,
     });
   }
 

@@ -39,13 +39,13 @@ export function dateRangeMode(options: unknown): DateRangeMode {
 
 /**
  * The JSON Schema of a `dateRange` value: numbers for `datetime` and `date`, `HH:mm` texts for `time`; `required`
- * makes both ends mandatory. `x-kestrel-ascending` lets a `kestrel-validate-jsonschema` that knows the keyword refuse a
- * `to` before `from`; one that does not ignores it.
+ * asks for both ends in live content (`x-kestrel-filled`), either may be `null` in a draft. `x-kestrel-ascending`
+ * lets a `kestrel-validate-jsonschema` that knows the keyword refuse a `to` before `from`; one that does not ignores it.
  */
 export function dateRangeSchema(required = false, mode: DateRangeMode = "datetime"): Record<string, unknown> {
   const value = mode === "time" ? { type: "string", pattern: TIME_OF_DAY_PATTERN } : { type: "number" };
-  const end = required ? value : { anyOf: [value, { type: "null" }] };
-  return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false, "x-kestrel-ascending": ["from", "to"] };
+  const end = { anyOf: [value, { type: "null" }] };
+  return { type: "object", properties: { from: end, to: end }, required: ["from", "to"], additionalProperties: false, "x-kestrel-ascending": ["from", "to"], ...(required ? { "x-kestrel-filled": ["from", "to"] } : {}) };
 }
 
 /** What the build and the boot say about a date field with the removed precision `time`. */

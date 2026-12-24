@@ -154,7 +154,7 @@ describe("blockSchema with declared field types", () => {
     expect(defs.hero?.properties.props.properties.accent).toEqual({
       anyOf: [{ type: "string", pattern: "^#[0-9a-f]{6}$" }, { type: "null" }],
     });
-    expect(defs.badge?.properties.props.properties.accent).toEqual({ type: "string", pattern: "^#[0-9a-f]{6}$" });
+    expect(defs.badge?.properties.props.properties.accent).toEqual(defs.hero?.properties.props.properties.accent);
   });
 
   it("stays open when the type is not declared", () => {
@@ -184,7 +184,7 @@ describe("the built-in dateRange type", () => {
   async function check(target: string, value: unknown): Promise<boolean> {
     const validator = await createValidator({ schemas: fieldTypeSchemas(events, {}), maxDepth: 8, maxNodes: 100 }, process.cwd(), silentLogger);
     try {
-      return validator.check(target, value).ok;
+      return validator.check(target, value).ok && validator.gaps(target, value, 0).total === 0;
     } finally {
       validator.close();
     }
@@ -222,7 +222,7 @@ describe("the built-in dateRange type", () => {
   it("gives a block prop in mode time the schema of times of day", () => {
     const blocks: SerializedBlock[] = [{ name: "hours", fields: { open: { type: "dateRange", required: true, unique: false, options: { mode: "time" } } } }];
     const props = boundaryCast<{ properties: Record<string, unknown> }>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs.hours?.properties.props, "json");
-    expect(props.properties.open).toEqual(fieldTypeSchemas({ x: { kind: "multi", fields: { open: { type: "dateRange", required: true } } } }, {}, { x: { fieldOverrides: { open: { options: { mode: "time" } } } } })["x.open"]);
+    expect(props.properties.open).toEqual({ anyOf: [fieldTypeSchemas({ x: { kind: "multi", fields: { open: { type: "dateRange", required: true } } } }, {}, { x: { fieldOverrides: { open: { options: { mode: "time" } } } } })["x.open"], { type: "null" }] });
   });
 
   it("asks a required block prop with a condition for both ends only while its condition shows it", async () => {
@@ -235,13 +235,14 @@ describe("the built-in dateRange type", () => {
     }];
     const props = boundaryCast<Record<string, unknown>>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs.event?.properties.props, "json");
     const validator = await createValidator({ schemas: { "event.props": props }, maxDepth: 8, maxNodes: 100 }, process.cwd(), silentLogger);
+    const stands = (value: unknown): boolean => validator.check("event.props", value).ok && validator.gaps("event.props", value, 0).total === 0;
     try {
-      expect(validator.check("event.props", { dated: true, period: { from: 1_000, to: 2_000 } }).ok).toBe(true);
-      expect(validator.check("event.props", { dated: true, period: { from: null, to: null } }).ok).toBe(false);
-      expect(validator.check("event.props", { dated: true, period: { from: 1_000, to: null } }).ok).toBe(false);
-      expect(validator.check("event.props", { dated: true }).ok).toBe(false);
-      expect(validator.check("event.props", { dated: false, period: { from: null, to: null } }).ok).toBe(true);
-      expect(validator.check("event.props", { dated: false }).ok).toBe(true);
+      expect(stands({ dated: true, period: { from: 1_000, to: 2_000 } })).toBe(true);
+      expect(stands({ dated: true, period: { from: null, to: null } })).toBe(false);
+      expect(stands({ dated: true, period: { from: 1_000, to: null } })).toBe(false);
+      expect(stands({ dated: true })).toBe(false);
+      expect(stands({ dated: false, period: { from: null, to: null } })).toBe(true);
+      expect(stands({ dated: false })).toBe(true);
     } finally {
       validator.close();
     }
@@ -251,7 +252,7 @@ describe("the built-in dateRange type", () => {
     const blocks: SerializedBlock[] = [{ name: "event", fields: { period: { type: "dateRange", required: false, unique: false }, run: { type: "dateRange", required: true, unique: false } } }];
     const props = boundaryCast<{ properties: Record<string, unknown> }>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs.event?.properties.props, "json");
     expect(props.properties.period).toEqual({ anyOf: [fieldTypeSchemas(events, {})["events.period"], { type: "null" }] });
-    expect(props.properties.run).toEqual(fieldTypeSchemas(events, {})["events.run"]);
+    expect(props.properties.run).toEqual({ anyOf: [fieldTypeSchemas(events, {})["events.run"], { type: "null" }] });
   });
 });
 
@@ -299,11 +300,11 @@ describe("the built-in time and timeZone types", () => {
     return boundaryCast<{ properties: Record<string, unknown> }>(boundaryCast<{ $defs: Record<string, { properties: { props: unknown } }> }>(blockSchema(blocks), "json").$defs[name]?.properties.props, "json");
   }
 
-  it("gives a block prop the same checks, null only while it is optional", () => {
+  it("gives a block prop the same checks, null in a draft also while it is required", () => {
     const blocks: SerializedBlock[] = [{ name: "hours", fields: { opens: { type: "time", required: false, unique: false }, closes: { type: "time", required: true, unique: false }, zone: { type: "timeZone", required: false, unique: false } } }];
     const props = propsOf(blocks, "hours");
     expect(props.properties.opens).toEqual({ anyOf: [{ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, { type: "null" }] });
-    expect(props.properties.closes).toEqual({ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" });
+    expect(props.properties.closes).toEqual({ anyOf: [{ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, { type: "null" }] });
     expect(props.properties.zone).toEqual({ anyOf: [{ type: "string", format: "timezone" }, { type: "null" }] });
   });
 

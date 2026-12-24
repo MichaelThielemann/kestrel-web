@@ -59,12 +59,12 @@ describe("references wiring of single collections", () => {
     const settings = flat(stepsOf(preset, "setSettings"));
     expect(settings.indexOf("references.index:settings")).toBe(settings.indexOf("events.emit:settings.updated") - 1);
     expect((stepsOf(preset, "setSettings") ?? []).filter((entry) => typeof entry !== "string").flatMap((entry) => [...entry.atomic])).not.toContain("references.index:settings");
-    const redirects = flat(stepsOf(preset, "setRedirects"));
-    expect(redirects.indexOf("references.index:redirects")).toBe(redirects.indexOf("content.set:redirects?expectedUpdatedAt=required") + 1);
+    const redirects = stepsOf(preset, "setRedirects") ?? [];
+    expect(redirects[redirects.findIndex((entry) => typeof entry !== "string" && entry.atomic.includes("content.set:redirects?expectedUpdatedAt=required")) + 1]).toBe("references.index:redirects");
     const footer = stepsOf(preset, "setFooter") ?? [];
     expect(footer[footer.findIndex((entry) => typeof entry !== "string" && entry.atomic.includes("content.set:footer?expectedUpdatedAt=required")) + 1]).toBe("references.index:footer");
     const queued = definePreset({ modules: [...modules.filter((entry) => !entry.use.endsWith("events-direct")), { use: "@michaelthielemann/kestrel-events-queue" }], features: [...features, "eventsQueue"], collections });
-    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] });
+    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] });
     expect(flat(stepsOf(queued, "setSettings"))).toContain("references.index:settings");
   });
 });

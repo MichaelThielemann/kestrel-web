@@ -84,12 +84,12 @@ function guardedForTrash(entries: readonly PresetEntry[], name: string): PresetE
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 
-type LiveRule = { field: string; value: string } | "always" | undefined;
+type LiveRule = { field: string; value: string; initial: string } | "always" | undefined;
 
 function requireRestorable(name: string, live: LiveRule): string {
   if (live === undefined) return `content.requireRestorable:${name}`;
   if (live === "always") return `content.requireRestorable:${name}?always=true`;
-  return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}`;
+  return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}&initial=${encodeURIComponent(live.initial)}`;
 }
 
 function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: LiveRule): PresetEntry[] {
@@ -104,7 +104,7 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     ...(routed ? [`site.planImport:${name}`] : []),
     requireRestorable(name, live),
   ];
-  const body = guardedForTrash(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}`, `content.dropTrash:${name}`]), name);
+  const body = guardedForTrash(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
@@ -117,7 +117,7 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, requireRestorable(name, live)];
   const target = bodyOf(update, 2, 1).flatMap((entry) => (isAtomicGroup(entry) ? entry.atomic : [entry])).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);
-  const body = guardedForTrash(withInGroup(bodyOf(update, 2, 1), target, [target, `content.dropTrash:${name}`]), name);
+  const body = guardedForTrash(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, updated];
 }
 
@@ -164,7 +164,7 @@ export default function trash(context: PresetContext): FeatureModule {
         const update = composed[`update${singular}`];
         const workflow = resolveWorkflow(name, model, context.collectionsUi?.[name]);
         const routed = isRoutedCollection(name, model);
-        const live: LiveRule = workflow === undefined ? (routed ? "always" : undefined) : { field: workflow.field, value: workflow.live };
+        const live: LiveRule = workflow === undefined ? (routed ? "always" : undefined) : { field: workflow.field, value: workflow.live, initial: workflow.draft };
         if (create !== undefined) derived[names.restore] = restoreDocument(name, create, routed, live);
         if (update !== undefined && hasLocalizedField(model)) derived[names.restoreTranslation] = restoreTranslation(name, update, live);
       }

@@ -89,9 +89,14 @@ describe("a page stored before its block got required props with a default", () 
     expect(saved.status, saved.error).toBe(200);
   });
 
-  it("is refused with one of them emptied", async () => {
-    const refused = await update(ids.saved, { body: body({ layout: null }) });
-    expect([refused.status, refused.error]).toEqual([400, expect.stringContaining("/0/props/layout")]);
+  it("is kept as a draft with one of them emptied, and refused going live that way", async () => {
+    const drafted = await update(ids.saved, { body: body({ layout: null }) });
+    expect(drafted.status, drafted.error).toBe(200);
+    const refused = await call("transitionPagePublish", "POST /admin/pages/:id/transitions/publish", {
+      params: { id: ids.saved },
+      query: { locale: "de", expectedUpdatedAt: String((await current(ids.saved)).updatedAt) },
+    });
+    expect([refused.status, refused.error]).toEqual([409, expect.stringContaining("required fields are empty")]);
   });
 
   it("is published by the transition the list runs", async () => {

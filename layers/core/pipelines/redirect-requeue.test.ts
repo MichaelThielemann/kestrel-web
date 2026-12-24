@@ -88,7 +88,7 @@ describe("definePreset overriding a pipeline that changes redirects", () => {
   const findings = (name: string, change: (steps: readonly PresetStep[]) => readonly unknown[]) => {
     const own = composed.find((pipeline) => pipeline.name === name);
     if (own === undefined) throw new Error(`no pipeline ${name}`);
-    const overrides = { [name]: boundaryCast<PresetStep[]>(change(boundaryCast<PresetStep[]>(pipelineSteps(own.steps), "host")), "host") };
+    const overrides = { [name]: boundaryCast<PresetStep[]>(own.steps.flatMap((entry): readonly unknown[] => (typeof entry === "string" ? change([boundaryCast<PresetStep>(entry, "host")]) : [{ atomic: change(boundaryCast<PresetStep[]>(entry.atomic, "host")) }])), "host") };
     return checkPreset({ ...base, overrides }).problems.filter((problem) => problem.pipeline === name);
   };
 
@@ -109,7 +109,7 @@ describe("definePreset overriding a pipeline that changes redirects", () => {
     });
 
     it("is not reported while the override keeps the event", () => {
-      expect(findings(name, (steps) => steps)).toEqual([]);
+    expect(findings(name, (steps) => steps)).toEqual([]);
     });
   });
 });

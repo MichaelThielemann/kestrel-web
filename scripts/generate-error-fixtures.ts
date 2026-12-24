@@ -84,9 +84,9 @@ async function collect(base: string): Promise<Map<string, Fixture>> {
   out.set("block-schema", await call("POST", "/pages", {
     locale: "de", slug: "bloecke", title: "Blöcke", status: "draft",
     body: [
-      { id: "b1", type: "hero", props: { lead: "Lead" } },
+      { id: "b1", type: "hero", props: { heading: true, lead: "Lead" } },
       { id: "b2", type: "hero", props: { heading: 5 } },
-      { id: "b3", type: "section", props: {}, slots: { items: [{ id: "b4", type: "hero", props: {} }] } },
+      { id: "b3", type: "section", props: {}, slots: { items: [{ id: "b4", type: "hero", props: { heading: 7 } }] } },
     ],
   }));
   out.set("block-unknown-property", await call("POST", "/pages", {

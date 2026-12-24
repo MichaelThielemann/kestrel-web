@@ -12,6 +12,7 @@ import { defaultFillsRequired } from "./prop-default";
 type Schema = Record<string, unknown>;
 
 const NODE_REF = { $ref: "#/$defs/node" };
+const FILLED = "x-kestrel-filled";
 
 /** The JSON Schema of a stored link value: its `type` and `label`, the one member its type stores, and an external `url` restricted to `SAFE_LINK_URL_PATTERN`. */
 export function linkValueSchema(): Schema {
@@ -38,7 +39,7 @@ function acceptKeyword(field: SerializedField): Schema {
 }
 
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string): Schema {
-  const nullable = (schema: Schema): Schema => (field.required ? schema : { anyOf: [schema, { type: "null" }] });
+  const nullable = (schema: Schema): Schema => ({ anyOf: [schema, { type: "null" }] });
   switch (field.type) {
     case "richtext":
       return nullable({ type: "string", format: "html" });
@@ -156,37 +157,43 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
   const zone = zoneFieldProblems(fields, where, "")[0];
   if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
-  const required: string[] = [];
+  const filled: string[] = [];
   const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
     const problem = conditionProblem(name, field, where);
     if (problem !== undefined) throw new Error(problem);
-    const mustBeStored = !(name in defaults && defaultFillsRequired(field));
-    if (field.required && field.condition !== undefined) {
-      properties[name] = fieldSchema({ ...field, required: false }, fieldTypes, `${where}, field "${name}"`);
-      const present = field.type === "dateRange" ? dateRangeSchema(true, dateRangeMode(field.options)) : { not: { type: "null" } };
-      conditional.push({ if: conditionSchema(field.condition, defaults), then: { ...(mustBeStored ? { required: [name] } : {}), properties: { [name]: present } } });
+    const hasDefault = name in defaults && defaultFillsRequired(field);
+    const conditionalField = field.required && field.condition !== undefined;
+    properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`);
+    if (!field.required) continue;
+    const when: Schema[] = [...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]), ...(hasDefault ? [{ required: [name] }] : [])];
+    const [first, ...others] = when;
+    if (first === undefined) {
+      filled.push(name);
       continue;
     }
-    properties[name] = fieldSchema(field, fieldTypes, `${where}, field "${name}"`);
-    if (field.required && mustBeStored) required.push(name);
+    const range = conditionalField && field.type === "dateRange" ? { properties: { [name]: { [FILLED]: ["from", "to"] } } } : {};
+    conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } });
   }
-  return { type: "object", properties, ...(required.length ? { required } : {}), ...(conditional.length ? { allOf: conditional } : {}), additionalProperties: false };
+  return { type: "object", properties, ...(filled.length ? { [FILLED]: filled } : {}), ...(conditional.length ? { allOf: conditional } : {}), additionalProperties: false };
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
   const slots: Record<string, Schema> = {};
   for (const slot of block.slots ?? []) slots[slot] = { type: "array", items: NODE_REF };
+  const props = propsSchema(block.fields, fieldTypes, `Block "${block.name}"`, propDefaults(block.fields));
   return {
     type: "object",
     properties: {
       id: { type: "string" },
       type: { const: block.name },
-      props: propsSchema(block.fields, fieldTypes, `Block "${block.name}"`, propDefaults(block.fields)),
+      props,
       slots: { type: "object", properties: slots, additionalProperties: false },
       [HIDDEN_BLOCK_KEY]: { ...HIDDEN_BLOCK_SCHEMA },
     },
     required: ["type"],
+    ...(FILLED in props ? { [FILLED]: ["props"] } : {}),
+    "x-kestrel-filled-unless": { properties: { [HIDDEN_BLOCK_KEY]: { const: true } }, required: [HIDDEN_BLOCK_KEY] },
     additionalProperties: false,
   };
 }

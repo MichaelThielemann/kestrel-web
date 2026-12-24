@@ -17,6 +17,7 @@ const RELAY = "events.relay";
 const EMIT = "events.emit:";
 
 const isEmit = (step: string): boolean => step.startsWith(EMIT);
+const isJudge = (step: string): boolean => step.startsWith("content.complete:");
 const isInlineExport = (step: string | undefined): boolean => step === INLINE_EXPORT || (step?.startsWith(`${INLINE_EXPORT}?`) ?? false);
 const eventOf = (step: string): string => step.slice(EMIT.length).split("?")[0] ?? "";
 
@@ -67,7 +68,7 @@ function planFor(defaults: readonly PipelineEntry[], own: readonly PipelineEntry
   const group = defaults.find(isGroupEntry);
   const after = missing(defaults.filter((entry): entry is string => typeof entry === "string"));
   if (group !== undefined) {
-    const members = group.atomic.filter((step) => !isEmit(step));
+    const members = group.atomic.filter((step) => !isEmit(step) && !isJudge(step));
     return { anchor: { kind: "group", members }, inGroup: missing(group.atomic), groupEvents: new Set(group.atomic.filter(isEmit).map(eventOf)), after, dropExport };
   }
   const firstEmit = defaults.findIndex((entry) => typeof entry === "string" && isEmit(entry));
@@ -129,7 +130,8 @@ function locateAnchor(source: string, pipelineName: string, arrayStart: number, 
   const from = at[0]?.[0] ?? -1;
   const exact = from >= 0 && at.every((indices, i) => indices.length === 1 && indices[0] === from + i);
   if (!exact) return `the write steps ${anchor.members.map((m) => `"${m}"`).join(", ")} sit in the override neither in an atomic group nor as one run in the default's order`;
-  return { array, values, anchorIndex: from, run: { from, to: from + anchor.members.length - 1 } };
+  const start = isJudge(values[from - 1] ?? "") ? from - 1 : from;
+  return { array, values, anchorIndex: start, run: { from: start, to: from + anchor.members.length - 1 } };
 }
 
 function quoteOf(source: string, array: AstNode): string {

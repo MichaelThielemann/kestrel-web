@@ -81,8 +81,8 @@ function presetWith(steps: string): string {
 }
 
 const SWITCH_PART = "kestrel.config.ts's overrides, their emits inside the write's group";
-const WRITE_THEN_EMIT = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required"] }, "events.emit:settings.updated", "events.relay"]`;
-const EMIT_IN_GROUP = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] }, "events.relay"]`;
+const WRITE_THEN_EMIT = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required"] }, "events.emit:settings.updated", "events.relay"]`;
+const EMIT_IN_GROUP = `["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", { atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] }, "events.relay"]`;
 
 async function placement(source: string): Promise<Edit[]> {
   return (await layerSwitchEdits(contextFor(source, DIRECT, "setSettings"), [])).parts[SWITCH_PART] ?? [];
@@ -96,7 +96,7 @@ async function switched(source: string): Promise<string> {
 
 describe("the emit of an override on the switch to the queue", () => {
   it("goes inside the write's group when the override drops it", async () => {
-    const source = presetWith(`["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", "content.set:settings?expectedUpdatedAt=required", "delivery.exportLlms"]`);
+    const source = presetWith(`["authn.requireUser", "authz.require:settings.write", "validate.check:settings.navigation", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "delivery.exportLlms"]`);
     const text = await switched(source);
     expect(text).toBe(presetWith(EMIT_IN_GROUP));
     expect(problemsOf(text, QUEUE, "setSettings")).toEqual([]);

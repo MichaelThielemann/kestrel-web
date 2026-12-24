@@ -25,6 +25,8 @@ export interface BootOptions {
   /** Turns the `migrations` feature on with these content migrations. */
   migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
   migrateOnRestore?: boolean;
+  /** Turns working copies of published pages on. */
+  workingCopy?: boolean;
   /** Secondary indexes per collection of the playground's content model. */
   indexes?: Readonly<Record<string, readonly (readonly string[])[]>>;
   /** The `audit` option of `definePreset()`. */
@@ -50,6 +52,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     collectionsUi,
     fieldTypes,
     media: { replaceOriginals: true },
+    ...(options.workingCopy === true ? { revisions: { workingCopy: true } } : {}),
     roles,
     replication: { siteId: "test-site" },
     bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },

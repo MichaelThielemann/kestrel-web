@@ -57,7 +57,7 @@
     ]
   },
   "createPage": {
-    "reason": "the playground has the accent field and its validation; the preset does not compose content.complete yet, which refuses a live entry with an empty required field",
+    "reason": "the playground has the accent field and its validation",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -67,6 +67,7 @@
       "validate.check:pages.body",
       "validate.check:pages.accent",
       "references.check:pages",
+      "content.complete:pages?status=published&initial=draft&origin=new",
       "content.create:pages",
       "revisions.record:pages",
       "references.index:pages",
@@ -362,7 +363,7 @@
     ]
   },
   "restorePageRevision": {
-    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade; the preset requires expectedUpdatedAt on the write; the preset does not compose content.complete yet, which refuses a live entry with an empty required field",
+    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -373,6 +374,7 @@
       "validate.check:pages.body",
       "validate.check:pages.accent",
       "references.check:pages",
+      "content.complete:pages?status=published&initial=draft&origin=revision",
       "content.update:pages?expectedUpdatedAt=required",
       "revisions.record:pages",
       "references.index:pages",
@@ -433,13 +435,14 @@
     ]
   },
   "setRedirects": {
-    "reason": "the preset indexes the references of the redirect rules, requires expectedUpdatedAt on the write and emits redirects.updated, which re-renders the pages a rule covers",
+    "reason": "the preset checks the required fields before the write, indexes the references of the redirect rules, requires expectedUpdatedAt on the write and emits redirects.updated, which re-renders the pages a rule covers",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.write",
       "validate.check:redirects.rules",
       "redirects.validate",
+      "content.complete:redirects",
       "content.set:redirects?expectedUpdatedAt=required",
       "references.index:redirects",
       "redirects.export",
@@ -461,13 +464,14 @@
     ]
   },
   "setSettings": {
-    "reason": "the playground configures navigation mounts, which the preset indexes and announces; the preset requires expectedUpdatedAt on the write; the preset does not compose content.complete yet, which refuses a live entry with an empty required field",
+    "reason": "the playground configures navigation mounts, which the preset indexes and announces; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
+      "content.complete:settings",
       "content.set:settings?expectedUpdatedAt=required",
       "site.indexMounts",
       "site.announcePaths",
@@ -491,7 +495,7 @@
     ]
   },
   "updatePage": {
-    "reason": "the playground has the accent field and its validation; the preset requires expectedUpdatedAt on the write; the preset does not compose content.complete yet, which refuses a live entry with an empty required field",
+    "reason": "the playground has the accent field and its validation; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -501,6 +505,7 @@
       "validate.check:pages.body",
       "validate.check:pages.accent",
       "references.check:pages",
+      "content.complete:pages?status=published&initial=draft",
       "content.update:pages?expectedUpdatedAt=required",
       "revisions.record:pages",
       "references.index:pages",

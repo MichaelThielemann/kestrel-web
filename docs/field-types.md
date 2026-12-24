@@ -221,12 +221,18 @@ the admin's fallback, below — and it hands the map to `layers/core/block-schem
 }
 ```
 
-A required prop drops the `null` branch; a required prop with a `condition` keeps it and is required through an
-`if`/`then` on the condition instead. A type that was never declared still falls back to `{}`, and
-`additionalProperties: false` still rejects props the block does not declare.
+A required prop keeps the `null` branch too, so a draft with an empty one is saved. The schema names the required places
+with `x-kestrel-filled`, in the `then` of a condition for a prop with a `condition`, and both ends of a required date
+range; `completeness@1` reads it when content goes live. A block marked `hidden` carries `x-kestrel-filled-unless`, so
+nothing inside it is judged. A type that was never declared still falls back to `{}`, and `additionalProperties: false`
+still rejects props the block does not declare. In the preview of a draft a block can therefore get an empty required
+prop.
+
+`required` means: never live and empty, a draft may be. See "Required fields of live content" in
+`consuming-kestrel-web.md`.
 
 A required prop with a `default` may be missing, since the block renders with the default: a page stored before the
-block got the prop stays valid. A stored `null` is refused all the same, and a default that is empty itself (`null`,
+block got the prop stays live. A stored `null` is empty all the same, and a default that is empty itself (`null`,
 `''`, `[]`, or a date range without both ends) does not count. A `condition` reads the default of a prop that is not
 stored. A field in a row of a repeater has to be stored whatever its default is, because a stored row gets none.
 Whoever reads the content API gets the block as it is stored: without the prop, and without the default.

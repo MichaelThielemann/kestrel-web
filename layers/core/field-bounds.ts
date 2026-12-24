@@ -1,5 +1,6 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
+import { rowGapSchema } from "./row-gaps";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
 type Schema = Record<string, unknown>;
@@ -67,14 +68,24 @@ function shownAs(raw: unknown, override: Record<string, unknown> | undefined): {
   return { stored, type: typeof overridden === "string" ? overridden : adminTypeForStorage(stored), options: override?.options };
 }
 
-function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }): Schema | undefined {
+const SHIPPED_SCHEMAS = new Set(["settings.navigation", "redirects.rules"]);
+
+function repeaterSchema(options: unknown, where: string): Schema | undefined {
+  const bounds = itemsBounds(options);
+  const rows = SHIPPED_SCHEMAS.has(where) ? undefined : rowGapSchema(isObject(options) ? options.fields : undefined, where);
+  if (rows === undefined) return withNull("array", bounds);
+  return { ...(Object.keys(bounds).length === 0 ? {} : { type: ["array", "null"], ...bounds }), items: rows };
+}
+
+function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }, where: string): Schema | undefined {
   const { stored, type, options } = shown;
   const multiple = isObject(options) && options.multiple === true;
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return withNull("number", numberBounds(options));
   if (stored !== "json") return undefined;
   if (type === "media" && multiple) return mediaListSchema(options);
-  if (type === "repeater" || (type === "choice" && multiple)) return withNull("array", itemsBounds(options));
+  if (type === "repeater") return repeaterSchema(options, where);
+  if (type === "choice" && multiple) return withNull("array", itemsBounds(options));
   return undefined;
 }
 
@@ -93,15 +104,17 @@ function withNull(type: string, bounds: Schema): Schema | undefined {
  * One schema per collection field, keyed `<collection>.<field>`, that states the bounds the field declares in
  * `collectionsUi.<collection>.fieldOverrides.<field>.options` for the server: `maxLength` of a text field, `min` and
  * `max` of a number field, and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with
- * `multiple`); a media field with `multiple` also states the id of each file as a reference to the media target with its `accept`. The fewest entries, the shortest length and a value that is not empty stay with the admin. A field of
- * a declared field type, and a field with no bound, has no entry.
+ * `multiple`); a media field with `multiple` also states the id of each file as a reference to the media target with its
+ * `accept`, and a repeater with required row fields names them with `x-kestrel-filled`, so live content has no empty
+ * row. The fewest entries and the shortest length stay with the admin. A field of a declared field type, and a field
+ * with no bound and no required row field, has no entry.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};
   for (const [collection, model] of Object.entries(types)) {
     for (const [field, raw] of Object.entries(model.fields)) {
       const shown = shownAs(raw, overrideOf(collectionsUi, collection, field));
-      const schema = shown === undefined ? undefined : boundsOf(shown);
+      const schema = shown === undefined ? undefined : boundsOf(shown, `${collection}.${field}`);
       if (schema !== undefined) schemas[`${collection}.${field}`] = schema;
     }
   }

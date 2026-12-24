@@ -14,6 +14,17 @@
   dots goes into the `trigger` slot, with its own `class`, `aria-label` and content. With that slot the menu's
   `disabled` and `triggerTabindex` have no effect: set them on your own button. Without the slot the menu draws its own
   button, sized by `size`. Upgrade rule: none, by hand.
+- A required field may be empty in a draft and never in live content, at every depth: the fields of a collection, block
+  props and the fields of repeater rows. Publishing, saving a live entry, saving a single entry, applying a working
+  copy, restoring a version and importing refuse or hold back what has an empty required field; content that is live
+  today stays live. A restore from the trash is never refused and answers `_incomplete`. The generated page-body schema
+  no longer refuses a missing or `null` required prop, so a draft with one is saved and a block in the preview of a
+  draft can get an empty required prop. Upgrade rule: `data/required-gaps`.
+- A pipeline override that writes a document needs `content.complete` before the write; the preset reports
+  `preset/live-write-not-judged` without it. `setRedirects` writes inside an atomic group, which an override keeps.
+  A module list written by hand needs the row schema of every repeater with a required row field, which the preset
+  otherwise reports as `preset/field-bounds-schema`. Upgrade rule: `preset/problem`.
+
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
   loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one
@@ -582,6 +593,8 @@
 
 ### Added
 
+- `kestrel upgrade data` lists live entries with an empty required field as `data/required-gaps`, and the preset warns
+  with `preset/required-not-judged` about a hand-written schema that names `required` without `x-kestrel-filled`.
 - The admin words the reason the server names for a failure: what failed, why, and a fix where one is likely right,
   in German and English. Somebody who may not manage the system reads no log and no reason name and is referred to an
   administrator.

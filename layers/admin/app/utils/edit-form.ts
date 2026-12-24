@@ -1,7 +1,7 @@
 import type { Translate } from '../actions/types'
 import { humanizeSchemaMessage } from './schema-messages'
 import { toRaw } from 'vue'
-import type { ApiErrorDetails, Document } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, ApiSchemaProblem, Document } from '#kestrel-admin/types/api'
 import type { FieldDef, SerializedField } from '#kestrel-admin/types/kestrel'
 import { resolveFieldEmpty } from '#kestrel-admin/utils/field-empty'
 import { boundaryCast } from '#kestrel/cast'
@@ -171,7 +171,8 @@ export interface BodyError { pointer: string; message: string }
 export function bodyErrorsOf(failure: { message: string, step?: string, details?: ApiErrorDetails }, blocksField: string): BodyError[] {
   const problems = schemaProblemsOf(failure, blocksField)
   if (problems === null) return []
-  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/').map((problem) => ({ pointer: problem.path, message: problem.message }))
+  const emptyBranch = (problem: ApiSchemaProblem) => problem.message === 'must be null' && problems.some((other) => other !== problem && other.path === problem.path)
+  return problems.filter((problem) => problem.path.startsWith('/') && problem.path !== '/' && !emptyBranch(problem)).map((problem) => ({ pointer: problem.path, message: problem.message }))
 }
 
 export interface RowError { row: number; message: string }

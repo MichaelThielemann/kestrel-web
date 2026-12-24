@@ -64,7 +64,12 @@ afterAll(() => {
   validator.close();
 });
 
-const accepts = (i: number, props: Record<string, unknown>): boolean => validator.check("pages.body", [{ type: `c${String(i)}`, props }]).ok;
+const stands = (type: string, props: Record<string, unknown>): boolean => {
+  const body = [{ type, props }];
+  return validator.check("pages.body", body).ok && validator.gaps("pages.body", body, 0).total === 0;
+};
+
+const accepts = (i: number, props: Record<string, unknown>): boolean => stands(`c${String(i)}`, props);
 
 describe("a required block field with a condition", () => {
   it("is required by the server exactly where the admin shows it, Unicode patterns and astral characters included", () => {
@@ -85,7 +90,7 @@ describe("a required block field with a condition", () => {
       defaults.forEach((fallback, d) => {
         for (const sample of samples) {
           const shown = evaluateCondition(condition, { a: fallback, ...sample });
-          const accepted = validator.check("pages.body", [{ type: `c${String(i)}d${String(d)}`, props: sample }]).ok;
+          const accepted = stands(`c${String(i)}d${String(d)}`, sample);
           if (accepted === shown) mismatches.push(`${JSON.stringify(condition)} with ${JSON.stringify(sample)} and the default ${JSON.stringify(fallback)}`);
         }
       });
