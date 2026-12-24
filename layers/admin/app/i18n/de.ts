@@ -3182,7 +3182,7 @@ export const de: Record<CatalogKey, string> = {
   'insights.graph.fitView': 'Einpassen',
   'insights.graph.loading': 'Graph wird geladen…',
   'insights.graph.unavailable': 'Graph nicht verfügbar: @vue-flow/core und @dagrejs/dagre installieren, um ihn zu aktivieren.',
-  'insights.graph.selectHint': 'Modul auswählen, um Details zu sehen.',
+  'insights.graph.selectHint': 'Wählen Sie ein Modul, um seine Details zu sehen.',
   'insights.graph.openModule': 'Modul öffnen',
   'insights.graph.steps_one': '{count} Step',
   'insights.graph.steps_other': '{count} Steps',

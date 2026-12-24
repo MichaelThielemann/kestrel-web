@@ -2749,6 +2749,8 @@
   it, instead of a table with the numbers at the far edge. The text keys `transfer.staged.entries_one` and
   `transfer.staged.entries_other` replace `transfer.status.entries` and `transfer.staged.summary`.
 - Insights: on a phone the search over a list takes the whole row, and the count starts below it at the left.
+- Admin: the empty detail column of the media library is the dashed box with an icon, as beside the module graph, and
+  the texts of both have one form.
 - System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new
   class `ui-table__cell--meta` of `KestrelUiTable` mutes a cell.
 

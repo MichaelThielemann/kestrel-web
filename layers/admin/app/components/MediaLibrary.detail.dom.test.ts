@@ -322,6 +322,14 @@ describe('the library while the column shows the selected file', () => {
     expect(wrapper.get('[data-test="media-detail-empty"]').text()).toBe('2 selected')
   })
 
+  it('asks for a choice in the box of an empty area, as the module graph does', async () => {
+    const wrapper = await mountLibrary()
+    const empty = wrapper.get('[data-test="media-detail-empty"]')
+    expect(empty.classes()).toContain('ui-empty')
+    expect(empty.find('.ui-empty__icon').exists()).toBe(true)
+    expect(empty.text()).toBe(en['mediaDetail.empty'])
+  })
+
   it('shows no file count in the title bar below 64 rem', async () => {
     stubWide(false)
     const wrapper = await mountLibrary()

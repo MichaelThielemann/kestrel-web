@@ -3180,7 +3180,7 @@ export const en = {
   'insights.graph.fitView': 'Fit view',
   'insights.graph.loading': 'Loading graph…',
   'insights.graph.unavailable': 'Graph unavailable: install @vue-flow/core and @dagrejs/dagre to enable it.',
-  'insights.graph.selectHint': 'Select a module to see details.',
+  'insights.graph.selectHint': 'Select a module to see its details.',
   'insights.graph.openModule': 'Open module',
   'insights.graph.steps_one': '{count} step',
   'insights.graph.steps_other': '{count} steps',

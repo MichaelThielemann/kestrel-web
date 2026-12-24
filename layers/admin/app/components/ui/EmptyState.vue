@@ -31,6 +31,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
     justify-content: center;
     padding: calc(var(--k-space-12) + var(--k-space-2)) var(--k-space-10);
     text-align: center;
+    text-wrap: balance;
     border: var(--k-line-strong) dashed var(--k-border-strong);
     border-radius: var(--k-radius-md);
     background: var(--k-bg-surface);
@@ -69,6 +70,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
       border: 0;
       background: transparent;
       text-align: start;
+      text-wrap: wrap;
 
       .ui-empty__body {
         position: relative;
