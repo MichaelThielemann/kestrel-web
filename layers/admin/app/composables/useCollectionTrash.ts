@@ -195,11 +195,11 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (!first?.gaps) return null
     const offline = offlineCount(outcomes)
     const back = restoredCount(outcomes)
-    const fix = t('reason.content.incomplete.fix')
+    const fix = t(offline > 0 && opts.comesBack?.value !== 'draft' ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix')
     if (back === 1) {
       const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
       const places = gapPlaces(first.gaps, {}, schema, lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
-      return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].one[offline ? 1 : 0], { places }), fix }
+      return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].one[offline ? 1 : 0], { name: cut(nameOf(first.id)), places }), fix }
     }
     const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
     const places = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
@@ -289,8 +289,13 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       return
     }
     const settled = dialog.value?.finished === true
+    const done = dialog.value?.mode === 'restore' ? carry : []
     carry = []
     dialog.value = null
+    if (done.length) {
+      finishRestore(done)
+      return
+    }
     if (settled) opts.onSettled?.()
   }
 

@@ -351,7 +351,24 @@ describe('SystemTransfer overwrite and stop', () => {
     const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.problems']))
-    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([`${en['fix.label']}: ${en['reason.content.incomplete.fix']}`]))
+    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([`${en['fix.label']}: ${en['transfer.report.gapsFix.written']}`]))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['skipped', ['skipped'] as const, 'transfer.report.gapsFix.skipped' as const],
+    ['written and skipped', ['created', 'skipped'] as const, 'transfer.report.gapsFix.both' as const],
+  ])('words the fix of the report for %s entries', async (_name, outcomes, key) => {
+    const problems = (action: 'offline' | 'skip') => ({ incomplete: { action, total: 1, gaps: [{ paths: ['/title'], total: 1 }] } })
+    const items = outcomes.map((outcome, i) => item(i + 1, outcome === 'skipped' ? { outcome, reason: 'incomplete', problems: problems('skip') } : { outcome, problems: problems('offline') }))
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'finished', conflictMode: 'skip' }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
+
+    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toContain(`${en['fix.label']}: ${en[key]}`))
     wrapper.unmount()
   })
 
@@ -509,6 +526,7 @@ describe('TransferImportConfirm', () => {
     expect(text).toContain('Page 5 (EN)')
     const start = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === en['transfer.confirm.start'])
     expect(start?.disabled).toBe(true)
+    expect(document.body.querySelector('.ui-dialog__footer .transfer-confirm__tick')).not.toBeNull()
     document.body.querySelector<HTMLInputElement>('.transfer-confirm__tick input')?.click()
     await vi.waitFor(() => expect(start?.disabled).toBe(false))
     wrapper.unmount()

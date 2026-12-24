@@ -303,6 +303,8 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([
       text('trash.restoredGapsPluralAllOffline', { n: 2, places: '“Home”, “About”' }),
     ]))
+    expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([expect.stringContaining('Required fields are empty in: “Home”, “About”.')])
+    expect(useToast().items.map((toast) => fixOf(toast.message))).toEqual([en['reason.content.incomplete.fix']])
   })
 
   it('says the empty required fields inside the dialog and in no toast when an entry was refused', async () => {
@@ -314,10 +316,33 @@ describe('CollectionTrash', () => {
     for (const name of ['Home', 'About']) await select(wrapper, name)
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.problems.gaps', { places: 'Status' })))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.problems.gaps', { name: 'About', places: 'Status' })))
     expect(dialog()?.textContent).toContain(en['reason.content.incomplete.fix'])
     expect(dialog()?.textContent).not.toContain(en['trash.problems.restored'])
     expect(useToast().items).toEqual([])
+  })
+
+  it('asks to publish again where a caller who may publish got an entry back offline', async () => {
+    restoredStatus = 'draft'
+    incomplete = { e2: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }
+    const wrapper = await mountTrash('publisher')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['trash.restore'])?.click()
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => fixOf(toast.message))).toEqual([en['trash.restoredGaps.publishFix']]))
+  })
+
+  it('still says what came back when the second question is cancelled', async () => {
+    const wrapper = await mountTrash('writer')
+    await select(wrapper, 'Home')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(en['common.cancel'])?.click()
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toEqual([en['trash.restored']]))
   })
 
   it('names each restored entry that has empty required fields', async () => {
