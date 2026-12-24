@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { quiet } from "../../support/quiet.ts";
+import type { Seed } from "../../support/seed.ts";
 
 test.use({ storageState: ADMIN_STATE, viewport: { width: 390, height: 844 } });
 
@@ -27,18 +28,33 @@ async function tabIds(page: Page, area: "system" | "insights"): Promise<string[]
   return ids;
 }
 
-test("no admin page is taller than a phone user can scroll", async ({ page, seed }) => {
-  test.setTimeout(240_000);
+async function everyView(page: Page, seed: Seed): Promise<string[]> {
   const urls = ["/admin", "/admin/pages", `/admin/pages/${seed.about}?locale=de`, "/admin/blog?locale=de", `/admin/blog/${seed.post}?locale=de`, "/admin/media", "/admin/media?trash=1", "/admin/pages?trash=1", "/admin/references"];
   for (const area of ["system", "insights"] as const) urls.push(...(await tabIds(page, area)).map((tab) => `/admin/${area}?tab=${tab}`));
   await settled(page, "/admin/insights?tab=modules");
   const modules = await page.locator('main a[href^="/admin/insights/modules/"]').evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href") ?? ""))]);
   expect(modules.length).toBeGreaterThan(5);
-  urls.push(...modules);
+  return [...urls, ...modules];
+}
 
-  for (const url of urls) {
+test("no admin page is taller than a phone user can scroll", async ({ page, seed }) => {
+  test.setTimeout(240_000);
+  for (const url of await everyView(page, seed)) {
     await settled(page, url);
     expect.soft(await unreachable(page), url).toBeLessThanOrEqual(FOCUS_ROOM);
+  }
+});
+
+test("no admin page is wider than its room on a wide screen, a small one and a phone", async ({ page, seed }) => {
+  test.setTimeout(240_000);
+  for (const url of [...await everyView(page, seed), "/admin/pages/new?locale=de"]) {
+    await settled(page, url);
+    for (const width of [390, 1100, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+      const wider = await page.locator("html, main, main > *").evaluateAll((frames) => frames.map((frame) => frame.scrollWidth - frame.clientWidth).filter((excess) => excess > 0));
+      expect.soft(wider, `${url} at ${String(width)}`).toEqual([]);
+    }
   }
 });
 

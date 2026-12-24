@@ -322,9 +322,6 @@ async function toList() {
     flex-direction: column;
     overflow: hidden;
     background: var(--k-bg-surface);
-    @include mixins.focus-room;
-    margin-block-end: 0;
-    padding-block-end: 0;
 
     &__loading {
       padding: var(--k-space-16) var(--k-space-12);

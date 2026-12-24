@@ -3604,6 +3604,8 @@
 - Insights, "Module graph": on a phone the notice about the list has its icon beside its text instead of above it.
 - System, "Replication": on a phone each restore point is a card, as in the other tables of System, instead of a row
   that scrolls sideways.
+- The record editor is as wide as its room. It was 4 px wider, so the whole view could shift sideways, for example while
+  selecting text.
 
 ### Upgrading
 
