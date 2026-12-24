@@ -261,8 +261,8 @@ defineExpose({ clearSelection: selection.clearListed })
           <template v-if="lib.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <template v-else>
-        <KestrelMediaNoResults v-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable data-test="media-usage-empty" @reset="onResetFilters" />
-        <KestrelMediaNoResults v-else-if="typeEmpty" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable @reset="onResetFilters" />
+        <KestrelMediaNoResults v-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :query="search.trim()" resettable data-test="media-usage-empty" @reset="onResetFilters" />
+        <KestrelMediaNoResults v-else-if="typeEmpty" :type-filter="lib.typeFilter.value" :query="search.trim()" resettable @reset="onResetFilters" />
         <KestrelMediaGrid v-if="showList && view === 'grid'" :items="items" :is-selected="selection.isSelected" :drop-target-path="dropFolder" :parent-path="parentPath" :show-folder="searchActive" :search-term="searchActive && searchListed ? search : ''" :up-label="t('media.parentFolder')" :pick="pick"
           :uploads="gridTileUploads" :upload-preview="previewFor" :can-retry-upload="mediaUploads.canRetry" :variant-override="variantResults" :stalled-ids="stalledIds" :stored-ids="storedIds" :accept-patterns="acceptPatterns" :type-refused-label="typeRefusedLabel"
           :roving-key="keyboard.activeKey.value" :checkboxes="mode !== 'pick-single'" :selecting="mode === 'library' && selection.count.value > 0" :is-selectable="canHoldSelection" :tile-menu="tileMenu" :usage-of="usageOf" :usage-pending="usagePending"
@@ -274,7 +274,7 @@ defineExpose({ clearSelection: selection.clearListed })
         <KestrelUiLoadingText v-if="loading && !files.length" class="media-library__empty" :class="{ 'media-library__empty--after': showList }">{{ t('media.loading') }}</KestrelUiLoadingText>
         <KestrelUiLoadingText v-else-if="!items.length && listedItems.length && usagePending" class="media-library__empty">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
         <KestrelMediaEmpty v-else-if="libraryEmpty" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :accept="lib.accept" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
-        <KestrelMediaNoResults v-else-if="!items.length && !usageHidesAll && !typeEmpty && !(view === 'grid' && gridTileUploads.length)" :type-filter="lib.typeFilter.value" :searching="searchActive" :resettable="false" />
+        <KestrelMediaNoResults v-else-if="!items.length && !usageHidesAll && !typeEmpty && !(view === 'grid' && gridTileUploads.length)" :type-filter="lib.typeFilter.value" :query="search.trim()" :resettable="false" />
         </template>
       </div>
     </KestrelUiMenu>

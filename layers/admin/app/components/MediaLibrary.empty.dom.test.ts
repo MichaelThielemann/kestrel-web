@@ -68,8 +68,8 @@ describe('MediaLibrary with nothing in it', () => {
     expect(wrapper.get('.media-library__empty').text()).toBe(en['media.folderEmpty'])
     expect(wrapper.find('.media-library__empty .ui-empty__icon').exists()).toBe(true)
 
-    await wrapper.get('input[type="search"]').setValue('nothing')
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
+    await wrapper.get('input[type="search"]').setValue(' nothing ')
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty'].replace('{query}', 'nothing')))
     expect(wrapper.get('.media-library__empty .ui-empty__title').text()).toBe(en['media.noMatch.title'])
     expect(wrapper.find('.media-library__empty .ui-empty__icon').exists()).toBe(true)
   })
@@ -85,12 +85,12 @@ describe('MediaLibrary with nothing in it', () => {
     expect(wrapper.get('.media-library__empty').classes()).toContain('ui-empty')
 
     await wrapper.get('input[type="search"]').setValue('nothing')
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeSearchEmpty.video']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeSearchEmpty.video'].replace('{query}', 'nothing')))
     expect(wrapper.get('.media-library__empty .ui-empty__title').text()).toBe(en['media.noMatch.title'])
 
     await wrapper.get('[data-test="media-filter-reset"]').trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty'].replace('{query}', 'nothing')))
     expect(type(en['mediaToolbar.filterAll'])?.attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(false)
   })

@@ -4,17 +4,17 @@ import type { MediaTypeFilter } from '../utils/library'
 import type { MediaUsageFilter } from '../composables/useMediaUsage'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ usageFilter?: MediaUsageFilter; usageUnknown?: boolean; typeFilter: MediaTypeFilter; searching: boolean; resettable: boolean }>()
+const props = defineProps<{ usageFilter?: MediaUsageFilter; usageUnknown?: boolean; typeFilter: MediaTypeFilter; query: string; resettable: boolean }>()
 const emit = defineEmits<{ reset: [] }>()
 const { t } = useT()
 
 const reason = computed(() => {
   if (props.usageFilter === 'used') return t('media.usage.filterEmptyUsed')
   if (props.usageFilter === 'unused') return t('media.usage.filterEmptyUnused')
-  if (props.typeFilter === 'image') return props.searching ? t('media.typeSearchEmpty.image') : t('media.typeEmpty.image')
-  if (props.typeFilter === 'video') return props.searching ? t('media.typeSearchEmpty.video') : t('media.typeEmpty.video')
-  if (props.typeFilter === 'other') return props.searching ? t('media.typeSearchEmpty.other') : t('media.typeEmpty.other')
-  return props.searching ? t('media.searchEmpty') : null
+  if (props.typeFilter === 'image') return props.query ? t('media.typeSearchEmpty.image', { query: props.query }) : t('media.typeEmpty.image')
+  if (props.typeFilter === 'video') return props.query ? t('media.typeSearchEmpty.video', { query: props.query }) : t('media.typeEmpty.video')
+  if (props.typeFilter === 'other') return props.query ? t('media.typeSearchEmpty.other', { query: props.query }) : t('media.typeEmpty.other')
+  return props.query ? t('media.searchEmpty', { query: props.query }) : null
 })
 const state = computed(() => {
   if (props.usageUnknown) return { icon: 'search' as const, title: t('media.usage.filterUnknown') }

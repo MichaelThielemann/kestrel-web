@@ -184,13 +184,13 @@ describe('MediaLibrary search', () => {
     expect(wrapper.find('.media-grid__folder').exists()).toBe(false)
   })
 
-  it('says that nothing matches instead of calling the folder empty', async () => {
+  it('says that nothing matches the words of the search instead of calling the folder empty', async () => {
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-a"]').exists()).toBe(true))
 
     await search(wrapper, 'zzz')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty'].replace('{query}', 'zzz')))
   })
 
   it('names the scope in the field, its label, the count and the empty answer', async () => {
