@@ -1,6 +1,8 @@
 import { reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
 import { compactText, type DisplayText } from './display-text'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { failureParts } from './api-failure'
 import type { TransferConflictMode, TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { gapPlaces, type GapSchema } from './gap-places'
@@ -269,6 +271,12 @@ export function transferRequestText(reason: string, t: Translate, areaOf: (area:
   if (worded !== null) return worded
   const fix = kind === 'export' || reason === 'limit' ? exportRefusalFix({ reason }, t, areaOf) : undefined
   return { message: transferRefusalText({ reason }, t, areaOf, kind), ...(fix === undefined ? {} : { fix }) }
+}
+
+/** A request kestrel refused with a known cause: `lead` says what failed, `said` why and what to do; a server failure also names its error id. */
+export function transferFailedDisplay(t: Translate, e: unknown, lead: string, said: { message: string, fix?: string }): DisplayText {
+  const parts = failureParts(t, `${lead} ${said.message}`, toApiError(e), { idApart: true })
+  return compactText(said.fix === undefined ? parts : { ...parts, fix: said.fix })
 }
 
 /** The bytes of a file in parts of at most `size` bytes. */

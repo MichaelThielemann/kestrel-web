@@ -4,7 +4,7 @@ import { apiErrorCode, apiErrorDetails, toApiError, apiErrorStatus } from '#kest
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
-import { fileParts, isTransferProblem, isTransferRunning, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
+import { fileParts, isTransferProblem, isTransferRunning, transferFailedDisplay, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
 import { compactText, withMessage } from '../utils/display-text'
 import { useActionDeps } from './useActionDeps'
 import { useTransferTracker } from './useTransferTracker'
@@ -151,7 +151,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       void read(true).catch(() => undefined)
       return
     }
-    error.value = typeof reason === 'string' && reason !== 'phase' ? compactText(transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
+    error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
   }
 
   async function run(action: () => Promise<void>, lead: string) {

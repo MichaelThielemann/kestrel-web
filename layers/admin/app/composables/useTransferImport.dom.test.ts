@@ -206,7 +206,24 @@ describe('useTransferImport upload refused as too large', () => {
     const { wrapper, api } = await mountImport()
     await api.upload()
 
-    expect(api.error.value).toEqual({ message: en['transfer.limit.maxArchiveBytes'], fix: en['transfer.limit.maxArchiveBytes.fix'] })
+    expect(api.error.value).toEqual({ message: `${en['transfer.error.upload']} ${en['transfer.limit.maxArchiveBytes']}`, fix: en['transfer.limit.maxArchiveBytes.fix'] })
+    wrapper.unmount()
+  })
+
+  it('keeps what failed and the error id of a server failure with a known cause', async () => {
+    unregister.push(registerEndpoint('/api/admin/transfer/uploads', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 500)
+        return { error: 'disk full', code: 'INTERNAL', retryable: false, details: { reason: 'storage-full' } }
+      },
+    }))
+    const { wrapper, api } = await mountImport()
+    await api.upload()
+
+    const said = plainText(api.error.value ?? '')
+    expect(said).toContain(`${en['transfer.error.upload']} `)
+    expect(technicalOf(api.error.value ?? '').map((part) => part.errorId)).toEqual([expect.stringMatching(/./)])
     wrapper.unmount()
   })
 
