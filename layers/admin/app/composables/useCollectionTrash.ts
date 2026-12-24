@@ -37,6 +37,11 @@ export function useCollectionTrashCount(collection: Ref<string>) {
   return { count, refresh }
 }
 
+const GAP_KEYS = {
+  toast: { one: ['trash.restoredGaps', 'trash.restoredGaps.offline'], many: ['trash.restoredGapsPlural', 'trash.restoredGapsPluralAllOffline', 'trash.restoredGapsPluralOffline'] },
+  dialog: { one: ['trash.problems.gaps', 'trash.problems.gaps.offline'], many: ['trash.problems.gapsPlural', 'trash.problems.gapsPlural.offline', 'trash.problems.gapsPlural.someOffline'] },
+} as const
+
 const NAMED = 3
 const NAME_LENGTH = 30
 const cut = (name: string): string => (name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}…` : name)
@@ -58,11 +63,16 @@ export interface TrashDialogState {
   /** For `outcome`: how many entries were deleted and how many stayed, whether the run was stopped, and the text of the failure that ended it. */
   outcome: { purged: number, remaining: number, failure: string | null } | null
   problems: TrashProblem[]
+  /** For `problems`: what to say about the required fields the restored entries leave empty. */
+  gaps: GapNotice | null
   finished: boolean
 }
 
+/** A warning about empty required fields: what happened and what is empty, and what to do. */
+export interface GapNotice { message: string, fix: string }
+
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], comesBack: 'live', total: 0, attempted: 0, restored: 0, offline: 0, progress: null, stoppable: false, outcome: null, problems: [], finished: false, ...init }
+  return { mode, rows: [], comesBack: 'live', total: 0, attempted: 0, restored: 0, offline: 0, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
@@ -164,11 +174,12 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const problems = trashProblems(t, outcomes, nameOf, (id) => `/admin/${collection.value}/${id}`)
     if (problems.length) {
       toasts.clear()
-      warnGaps(outcomes)
-      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineCount(outcomes), finished: true })
+      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineCount(outcomes), gaps: gapNotice(outcomes, true), finished: true })
       return
     }
-    if (warnGaps(outcomes)) {
+    const notice = gapNotice(outcomes, false)
+    if (notice) {
+      toasts.warning(notice, 0)
       opts.onSettled?.()
       return
     }
@@ -178,21 +189,22 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     opts.onSettled?.()
   }
 
-  function warnGaps(outcomes: TrashRestoreOutcome[]): boolean {
+  function gapNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): GapNotice | null {
     const found = outcomes.filter((outcome) => outcome.gaps)
     const [first] = found
-    if (!first?.gaps) return false
+    if (!first?.gaps) return null
     const offline = offlineCount(outcomes)
-    const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
-    const placesOf = (outcome: TrashRestoreOutcome, gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps, {}, schema, lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
-    if (restoredCount(outcomes) === 1) {
-      toasts.warning({ message: t(offline ? 'trash.restoredGaps.offline' : 'trash.restoredGaps', { places: placesOf(first, first.gaps) }), fix: t('reason.content.incomplete.fix') }, 0)
-      return true
+    const back = restoredCount(outcomes)
+    const fix = t('reason.content.incomplete.fix')
+    if (back === 1) {
+      const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
+      const places = gapPlaces(first.gaps, {}, schema, lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
+      return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].one[offline ? 1 : 0], { places }), fix }
     }
     const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
-    const listed = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
-    toasts.warning({ message: t(offline ? 'trash.restoredGapsPluralOffline' : 'trash.restoredGapsPlural', { n: restoredCount(outcomes), offline, places: listed }), fix: t('reason.content.incomplete.fix') }, 0)
-    return true
+    const places = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
+    const state = offline === 0 ? 0 : offline === back ? 1 : 2
+    return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].many[state], { n: back, offline, places }), fix }
   }
 
   function restoredText(outcomes: TrashRestoreOutcome[]): string {

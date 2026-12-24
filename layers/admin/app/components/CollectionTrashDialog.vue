@@ -58,8 +58,9 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
   <KestrelUiDialog :open="open" :title="title" :locked="busy && !state?.stoppable" @update:open="(v) => { if (!v) emit('cancel') }">
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
-        <p v-if="state.restored > 0" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
-        <p v-if="state.offline > 0" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" />{{ countMessage(t, 'trash.problems.offline', state.offline) }}</p>
+        <p v-if="state.restored > 0 && !state.gaps" class="collection-trash-dialog__done"><KestrelUiIcon name="circle-check" :size="16" />{{ countMessage(t, 'trash.problems.restored', state.restored) }}</p>
+        <div v-if="state.gaps" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" /><KestrelUiFailureLines :cause="state.gaps.message" :fix="state.gaps.fix" /></div>
+        <p v-else-if="state.offline > 0" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" />{{ countMessage(t, 'trash.problems.offline', state.offline) }}</p>
         <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <p>{{ onlyServerErrors ? t('trash.problems.stayServer') : t('trash.problems.stay') }}</p>
@@ -108,7 +109,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
 }
 .collection-trash-dialog__offline {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--k-space-6);
 }
 .collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }

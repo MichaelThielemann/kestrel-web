@@ -291,6 +291,35 @@ describe('CollectionTrash', () => {
     expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([expect.stringContaining('“Harbour festival of the whole…”')])
   })
 
+  it('says in one sentence that all restored entries are offline', async () => {
+    restoredStatus = 'draft'
+    const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'published' } }))
+    for (const n of [1, 2]) post(`/admin/pages/trash/e${n}/restore`, () => ({ id: `d-e${n}`, updatedAt: 10, status: 'draft', _incomplete: gaps }))
+    const wrapper = await mountTrash('writer')
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([
+      text('trash.restoredGapsPluralAllOffline', { n: 2, places: '“Home”, “About”' }),
+    ]))
+  })
+
+  it('says the empty required fields inside the dialog and in no toast when an entry was refused', async () => {
+    const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _incomplete: gaps }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.problems.gaps', { places: 'Status' })))
+    expect(dialog()?.textContent).toContain(en['reason.content.incomplete.fix'])
+    expect(dialog()?.textContent).not.toContain(en['trash.problems.restored'])
+    expect(useToast().items).toEqual([])
+  })
+
   it('names each restored entry that has empty required fields', async () => {
     incomplete = { e1: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }
     items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'draft' } })]
