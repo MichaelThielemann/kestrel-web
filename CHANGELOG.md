@@ -1890,6 +1890,8 @@
   of a `KestrelUiProgressRow`, the size of a file in the upload dialog, stands at the end of its line.
 - The link panels of the rich text field have 10 px of room inside the frame, the field over the whole width of the
   inspector and "Apply" at the end of a line of its own, with "Remove link" at its start.
+- A horizontal list of tiles scrolls by itself, so its arrows stand at the edge they lead to; the crop dialog on a phone
+  showed them at the wrong one.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device

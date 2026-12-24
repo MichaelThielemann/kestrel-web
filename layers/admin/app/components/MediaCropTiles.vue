@@ -159,9 +159,8 @@ onUnmounted(stopReveal)
   .media-crop-tiles {
     --ui-tabs-tile-width: 10.5rem;
 
-    padding-bottom: var(--k-space-8);
-    overflow-x: auto;
-    overflow-y: hidden;
+    padding: var(--k-space-2) var(--k-space-2) var(--k-space-4);
+    overflow: visible;
   }
   .media-crop-tiles__tile { grid-template-columns: minmax(0, 1fr); }
   .media-crop-tiles__thumb { width: 100%; height: 4rem; }

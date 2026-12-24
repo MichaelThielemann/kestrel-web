@@ -585,6 +585,10 @@ export type { TabListItem } from '../../utils/tab-list'
   &[data-orientation='horizontal'] {
     grid-auto-flow: column;
     grid-auto-columns: var(--ui-tabs-tile-width, minmax(8rem, 9rem));
+    padding: var(--k-space-4);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
   }
 }
 

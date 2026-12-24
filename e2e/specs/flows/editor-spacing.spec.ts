@@ -81,6 +81,23 @@ test("the side panels of the crop dialog have the same room left and right", asy
   expect(panel.right - tile.right).toBe(tile.x - panel.x);
 });
 
+test("on a phone the tiles of the crop dialog scroll under an arrow at the edge it leads to", async ({ page, seed }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await page.locator(".editor3__switch button").first().click();
+  await treeBlock(page, "Bild").click();
+  await page.locator(".field-media__crop").first().click();
+  const strip = page.locator(".media-crop-tiles .ui-tabs");
+  const [start, end] = [page.locator(".media-crop-tiles .ui-tabs-frame__cue--start"), page.locator(".media-crop-tiles .ui-tabs-frame__cue--end")];
+  await strip.evaluate((element) => { element.scrollTo({ left: 0 }); });
+  await expect(start).toHaveCount(0);
+  const room = await boxOf(strip);
+  expect((await boxOf(end)).right).toBe(room.right);
+  await strip.evaluate((element) => { element.scrollTo({ left: element.scrollWidth }); });
+  await expect(end).toHaveCount(0);
+  expect((await boxOf(start)).x).toBe(room.x);
+});
+
 test("the buttons of the media picker stand under each other at full width on a phone", async ({ page, adminApi, seed }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openBlocks(page, adminApi, [gallery(seed)]);
