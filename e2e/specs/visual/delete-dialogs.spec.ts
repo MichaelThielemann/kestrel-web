@@ -204,7 +204,7 @@ for (const setup of SETUPS) {
       const dialog = page.getByRole("dialog");
       await settled(dialog);
       await confirm(dialog);
-      await expect(page.getByRole("dialog", { name: "Nicht alles wurde entfernt" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nicht alles in den Papierkorb verschoben" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Rückgängig" })).toBeVisible();
       await shot(dialog, "trash-result");
     });
