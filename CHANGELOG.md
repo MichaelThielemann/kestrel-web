@@ -1054,9 +1054,9 @@
   the block's type name at the top-left corner of the selection frame (`.block-marker__name`, `aria-hidden`).
   `KestrelBlockPreviewBar` is the preview toolbar. The admin strings `preview.device.free` and `preview.scaleLabel`
   name the free size and write the scale.
-- The width beside the size buttons of the live preview is a button, named by the admin strings `preview.setWidth` and
+- The width beside the size buttons of the live preview is a button with a pencil, named by the admin strings `preview.setWidth` and
   `preview.setWidthNamed`: it chooses "Free" with the width shown and puts the focus into the width field.
-  `KestrelUiButton` has the variant `quiet` for such a button inside a line of muted text.
+  `KestrelUiButton` has the variant `quiet` for such a button inside a line of muted text. In "Free" the width and height fields stand before the scale.
 - Dialogs sit on whole pixels at odd window and content sizes. A centred dialog that holds its lower edge after a
   confirmation carries `data-pinned`; it has no inline `transform` any more.
 - `KestrelBlockAlias` (`alias`, `disabled`, event `update`) is the alias of a block as a section the inspector folds

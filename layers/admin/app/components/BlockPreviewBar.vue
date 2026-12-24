@@ -47,14 +47,6 @@ function onMode(next: string | string[] | null | undefined): void {
   <div class="block-preview-bar">
     <div class="block-preview-bar__row">
     <KestrelUiButtonGroup :model-value="mode" :options="options" :aria-label="t('preview.deviceLabel')" @update:model-value="onMode" />
-    <div class="block-preview-bar__size">
-      <KestrelUiTooltip v-if="mode !== 'free'" side="bottom">
-        <KestrelUiButton type="button" variant="quiet" size="sm" :aria-label="t('preview.setWidthNamed', { size: widthLabel })" @click="setWidthByHand">{{ widthLabel }}</KestrelUiButton>
-        <template #content>{{ t('preview.setWidth') }}</template>
-      </KestrelUiTooltip>
-      <span class="block-preview-bar__scale"><span v-if="mode !== 'free'" class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
-    </div>
-
     <div v-if="mode === 'free'" ref="dims" class="block-preview-bar__dims">
       <KestrelUiNumberInput
         slim
@@ -78,6 +70,14 @@ function onMode(next: string | string[] | null | undefined): void {
         @change="emit('commit-dim', 'h', $event)"
       />
       <span class="block-preview-bar__unit" aria-hidden="true">px</span>
+    </div>
+
+    <div class="block-preview-bar__size">
+      <KestrelUiTooltip v-if="mode !== 'free'" side="bottom">
+        <KestrelUiButton type="button" variant="quiet" size="sm" :aria-label="t('preview.setWidthNamed', { size: widthLabel })" @click="setWidthByHand">{{ widthLabel }}<KestrelUiIcon name="pencil" :size="14" /></KestrelUiButton>
+        <template #content>{{ t('preview.setWidth') }}</template>
+      </KestrelUiTooltip>
+      <span class="block-preview-bar__scale"><span v-if="mode !== 'free'" class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
     </div>
 
     <div class="block-preview-bar__tools">
@@ -114,41 +114,47 @@ function onMode(next: string | string[] | null | undefined): void {
     &__row {
       display: grid;
       grid-template-columns: auto auto minmax(0, 1fr) auto;
-      grid-template-areas: 'mode size dims tools';
+      grid-template-areas: 'mode size . tools';
       align-items: center;
       gap: var(--k-space-6) var(--k-space-8);
 
-      @container (34rem < width <= 41rem) {
-        &:has(> .block-preview-bar__dims) {
-          grid-template-areas:
-            'mode size . tools'
-            'dims dims dims dims';
-        }
-      }
       @container (max-width: 34rem) {
-        grid-template-areas:
-          'mode size . tools'
-          'dims dims dims dims';
-      }
-      @container (max-width: 32rem) {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
           'mode mode'
-          'size tools'
-          'dims dims';
+          'size tools';
+      }
+
+      &:has(> .block-preview-bar__dims) {
+        grid-template-columns: max-content minmax(0, max-content) auto minmax(max-content, 1fr);
+        grid-template-areas: 'mode dims size tools';
+
+        @container (max-width: 42.25rem) {
+          grid-template-columns: max-content auto minmax(max-content, 1fr);
+          grid-template-areas:
+            'mode mode mode'
+            'dims size tools';
+        }
+        @container (max-width: 24rem) {
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            'mode mode'
+            'dims dims'
+            'size tools';
+        }
       }
     }
     &__row > .ui-btngroup {
       grid-area: mode;
       justify-self: start;
 
-      @container (max-width: 35rem) {
+      @container (max-width: 38rem) {
         .ui-btngroup__item {
           gap: var(--k-space-4);
           padding-inline: var(--k-space-4);
         }
       }
-      @container (max-width: 18rem) {
+      @container (max-width: 18.25rem) {
         .ui-btngroup__item svg {
           display: none;
         }
@@ -159,7 +165,7 @@ function onMode(next: string | string[] | null | undefined): void {
       grid-area: size;
       display: flex;
       align-items: center;
-      gap: var(--k-space-4);
+      gap: var(--k-space-8);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-variant-numeric: tabular-nums;
@@ -167,7 +173,9 @@ function onMode(next: string | string[] | null | undefined): void {
       white-space: nowrap;
     }
     &__size > .ui-button {
-      margin-inline-start: calc(-1 * var(--k-space-4));
+      @container (max-width: 34rem) {
+        margin-inline-start: calc(-1 * var(--k-space-4));
+      }
     }
     &__dot {
       margin-inline-end: var(--k-space-8);

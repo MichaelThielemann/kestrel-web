@@ -233,11 +233,17 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
     &--quiet {
       padding-inline: var(--k-space-4);
       background: transparent;
-      color: var(--k-text-muted);
+      color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       font-weight: var(--k-weight-regular);
       font-variant-numeric: tabular-nums;
       line-height: var(--k-leading-sm);
+
+      > .ui-button__label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--k-space-4);
+      }
 
       @include mixins.hover {
         &#{$idle} {

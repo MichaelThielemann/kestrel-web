@@ -44,6 +44,20 @@ describe('BlockPreviewBar', () => {
     expect(scale()).toBe('·100 %')
   })
 
+  it('draws a pencil after the width, as the sign that it can be set', async () => {
+    const wrapper = await mountBar()
+    const label = wrapper.get('.block-preview-bar__size button .ui-button__label').element
+    expect(label.textContent?.trim()).toBe('1440 px')
+    expect(label.lastElementChild?.getAttribute('aria-hidden')).toBe('true')
+    expect(label.lastElementChild?.tagName.toLowerCase()).toBe('svg')
+  })
+
+  it('puts the size fields before the scale, where the width stood', async () => {
+    const wrapper = await mountBar({ mode: 'free' })
+    const parts = [...wrapper.get('.block-preview-bar__row').element.children].map((part) => part.className.split(' ').pop())
+    expect(parts.slice(1)).toEqual(['block-preview-bar__dims', 'block-preview-bar__size', 'block-preview-bar__tools'])
+  })
+
   it('asks for the free size from the width and puts the focus into the width field with its content selected', async () => {
     const chosen: string[] = []
     const wrapper = await mountSuspended(BlockPreviewBar, {

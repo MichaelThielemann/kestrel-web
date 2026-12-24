@@ -86,26 +86,79 @@ test("keeps the parts of the preview bar apart and inside the window", async ({ 
   }
 });
 
-test("keeps the size buttons in one row at every width of the preview bar", async ({ page, adminApi }) => {
+test("lays out the preview bar at every width without overlapping, cutting or wrapping a group", async ({ page, adminApi, context }) => {
+  test.slow();
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "leistenbreiten", title: "Leistenbreiten", status: "draft" }));
   try {
-    await page.goto(`/admin/pages/${id}?locale=de`);
-    await expect(page.locator(".block-preview-bar__size button")).toBeVisible();
-    const wrapped = await page.locator(".block-preview-bar").evaluate((bar) => {
-      const found: number[] = [];
-      bar.style.alignSelf = "flex-start";
-      for (const scale of ["53 %", "100 %"]) {
-        const text = bar.querySelector(".block-preview-bar__scale")?.lastChild;
-        if (text) text.textContent = scale;
-        for (let width = 320; width <= 760; width += 2) {
-          bar.style.width = `${width}px`;
-          const tops = [...bar.querySelectorAll(".ui-btngroup__item")].map((item) => Math.round(item.getBoundingClientRect().top));
-          if (new Set(tops).size > 1) found.push(width);
-        }
+    const found: Record<string, string> = {};
+    const expected: typeof found = {};
+    for (const lang of ["de", "en"]) {
+      await context.addCookies([{ name: "kestrel-admin-lang", value: lang, url: BASE_URL }]);
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      const items = page.locator(".block-preview-bar .ui-btngroup__item");
+      await expect(items).toHaveCount(4);
+      for (const mode of [0, 1, 2, 3]) {
+        await items.nth(mode).click();
+        await expect(items.nth(mode)).toHaveAttribute("aria-pressed", "true");
+        found[`${lang} ${mode}`] = await page.locator(".block-preview-bar").evaluate((bar) => {
+          const scale = bar.querySelector(".block-preview-bar__scale")?.lastChild;
+          if (scale) scale.textContent = "100 %";
+          const bad: string[] = [];
+          bar.style.alignSelf = "flex-start";
+          for (let width = 280; width <= 760; width += 1) {
+            bar.style.width = `${width}px`;
+            const outer = bar.getBoundingClientRect();
+            const parts = [...bar.querySelectorAll(".ui-btngroup__item, .block-preview-bar__size > *, .block-preview-bar__dims > *, .block-preview-bar__tools > *")];
+            const boxes = parts.map((part) => part.getBoundingClientRect()).filter((box) => box.width > 0);
+            const overlaps = boxes.some((a, i) => boxes.some((b, j) => i < j && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5));
+            const cut = boxes.some((box) => box.left < outer.left - 0.5 || box.right > outer.right + 0.5) || parts.some((part) => part instanceof HTMLButtonElement && part.scrollWidth > part.clientWidth + 1);
+            const wrapped = [".ui-btngroup__item", ".block-preview-bar__size > *", ".block-preview-bar__dims > *", ".block-preview-bar__tools > *"].some((group) => {
+              const middles = [...bar.querySelectorAll(group)].map((part) => part.getBoundingClientRect()).map((box) => (box.top + box.bottom) / 2);
+              return middles.length > 0 && Math.max(...middles) - Math.min(...middles) > 2;
+            });
+            if (overlaps || cut || wrapped) bad.push(`${width}${overlaps ? " overlaps" : ""}${cut ? " cut" : ""}${wrapped ? " wrapped" : ""}`);
+          }
+          bar.style.width = "";
+          bar.style.alignSelf = "";
+          return bad.slice(0, 8).join(", ");
+        });
+        expected[`${lang} ${mode}`] = "";
       }
-      return found;
-    });
-    expect(wrapped).toEqual([]);
+    }
+    expect(found).toEqual(expected);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("shows the width as far from the size buttons as their focus ring needs, and leaves no empty row", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "leistenluft", title: "Leistenluft", status: "draft" }));
+  try {
+    const found: Record<number, { beside: number; before: number; above: number; below: number }> = {};
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      const show = page.locator(".editor3__preview-toggle");
+      await expect(page.locator(".editor3__preview")).toBeVisible();
+      if (width === 390) await show.click();
+      await expect(page.locator(".block-preview-bar__size button")).toBeVisible();
+      found[width] = await page.locator(".block-preview-bar").evaluate((bar) => {
+        const box = (selector: string) => bar.querySelector(selector)!.getBoundingClientRect();
+        const outer = bar.getBoundingClientRect();
+        const button = box(".block-preview-bar__size button");
+        const group = box(".ui-btngroup");
+        const oneRow = button.top < group.bottom;
+        return {
+          beside: Math.round(button.left - (oneRow ? group.right : group.left)),
+          before: Math.round(box(".block-preview-bar__dot").left - button.right),
+          above: Math.round(group.top - outer.top),
+          below: Math.round(outer.bottom - 1 - Math.max(button.bottom, box(".block-preview-bar__tools").bottom)),
+        };
+      });
+    }
+    expect(found[1440]).toMatchObject({ beside: 8, before: 8 });
+    expect(found[390]).toMatchObject({ beside: -4, before: 8 });
+    expect(found[390]!.below).toBe(found[390]!.above);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
