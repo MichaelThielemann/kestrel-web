@@ -213,7 +213,7 @@ export function checkCollectionData(input: CollectionDataCheck, sink: PresetSink
     return;
   }
   if (!input.served) {
-    sink.report({ code: "preset/data-route-excluded", pipeline: DATA_FILE_PIPELINE, message: `preset: exclude names "${DATA_FILE_PIPELINE}", which answers the data files of ${names.join(", ")}, so the server renders a page that lists them without the entries and the export refuses it (fix: take "${DATA_FILE_PIPELINE}" out of exclude, or remove data from presetModuleConfig() and definePreset())` });
+    sink.report({ code: "preset/data-route-excluded", pipeline: DATA_FILE_PIPELINE, message: `preset: exclude names "${DATA_FILE_PIPELINE}", which answers the data files of ${names.join(", ")}, so the server renders a page that lists them without the entries and the export refuses it (fix: take "${DATA_FILE_PIPELINE}" out of exclude, answer the route with a pipeline of your own through overrides, or remove data from presetModuleConfig() and definePreset())` });
   }
   const unchecked = names.filter((name) => !Object.hasOwn(input.data?.collections ?? {}, name));
   if (unchecked.length > 0) {

@@ -190,8 +190,14 @@ describe("the preset with data files", () => {
 
   it("stops when serveData is excluded, since a page would be rendered without the entries it lists", () => {
     const excluded = (given: CollectionData | undefined) => checkPreset({ modules: presetModuleConfig(options(given)), features, collections: types, collectionsUi, fieldTypes, ...(given === undefined ? {} : { data: given }), exclude: ["serveData"] }).problems.filter(({ code }) => code.startsWith("preset/data-"));
-    expect(excluded(data)).toEqual([{ code: "preset/data-route-excluded", pipeline: "serveData", message: 'preset: exclude names "serveData", which answers the data files of team, departments, blog, so the server renders a page that lists them without the entries and the export refuses it (fix: take "serveData" out of exclude, or remove data from presetModuleConfig() and definePreset())' }]);
+    expect(excluded(data)).toEqual([{ code: "preset/data-route-excluded", pipeline: "serveData", message: 'preset: exclude names "serveData", which answers the data files of team, departments, blog, so the server renders a page that lists them without the entries and the export refuses it (fix: take "serveData" out of exclude, answer the route with a pipeline of your own through overrides, or remove data from presetModuleConfig() and definePreset())' }]);
     expect(excluded(undefined)).toEqual([]);
+  });
+
+  it("accepts a pipeline of the project that answers the data files through overrides", () => {
+    const { problems, preset } = checkPreset({ modules: presetModuleConfig(options(data)), features, collections: types, collectionsUi, fieldTypes, data, overrides: { serveData: ["delivery.readData"] } });
+    expect(problems.filter(({ code }) => code === "preset/data-route-excluded")).toEqual([]);
+    expect(preset.pipelines.find(({ name }) => name === "serveData")?.steps).toEqual(["delivery.readData"]);
   });
 });
 

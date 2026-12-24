@@ -15,7 +15,7 @@ import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
 import { collectionZoneFieldProblems } from "../../field-types";
-import { siteDataProblem } from "../utils/site-data";
+import { siteDataOf, siteDataProblem } from "../utils/site-data";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
 import { bodyLimits } from "../utils/body-limits";
@@ -111,7 +111,7 @@ export function getKestrel(): Promise<Kestrel> {
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
-      const siteData = siteDataProblem(config.modules, collectionData);
+      const siteData = siteDataProblem(config.modules, siteDataOf(collectionData));
       if (siteData.failure !== undefined) throw new Error(siteData.failure);
       if (siteData.warning !== undefined) logger.warn?.(siteData.warning);
       const unwired = migrationsNotWired(config.modules, migrationFiles);

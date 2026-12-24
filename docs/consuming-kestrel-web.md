@@ -4323,7 +4323,7 @@ public, and warns when the site search does not name a collection with `search` 
 is off (`preset/data-search-off`).
 
 The rest of the wiring is compared too. The start stops when `exclude` of `definePreset()` names `serveData`, which answers
-the data files (`preset/data-route-excluded`), and when `shared/data.ts` names a collection `delivery-static` writes no data
+the data files (`preset/data-route-excluded`; a pipeline of your own for that route belongs in `overrides`), and when `shared/data.ts` names a collection `delivery-static` writes no data
 files of: a page that lists it would have no entries. It warns the other way round, when data files are written of a
 collection `definePreset()` does not get (`preset/data-not-passed`) or `shared/data.ts` does not name. `kestrel check`
 reports the comparison with `shared/data.ts` as `site-data`.

@@ -18,7 +18,7 @@ import { presetOverridesObjects } from "./locators";
 import type { CapturedPreset } from "./pipelinesCapture";
 import { layerBootInput } from "../server/utils/boot-input";
 import type { SchemaBundle } from "../server/utils/bundled-schemas";
-import type { SiteData } from "../server/utils/site-data";
+import { SITE_DATA_ENTRY, siteDataOf, type SiteData } from "../server/utils/site-data";
 import type { SiteModel } from "../server/utils/site-model";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
@@ -74,8 +74,6 @@ export interface LayerProjectData {
 
 type Jiti = ReturnType<typeof createJiti>;
 
-const SITE_DATA_ENTRY = "shared/data.ts";
-
 async function importIfPresent(jiti: Jiti, file: string | undefined): Promise<Record<string, unknown> | undefined> {
   if (file === undefined || !existsSync(file)) return undefined;
   const mod = await jiti.import<unknown>(pathToFileURL(file).href);
@@ -92,12 +90,9 @@ function siteModelOf(value: Record<string, unknown> | undefined): SiteModel | un
   return { prefixPrimary: value.prefixPrimary, homeSlug: value.homeSlug };
 }
 
-async function siteDataOf(jiti: Jiti, scratch: string): Promise<SiteData> {
+async function loadSiteData(jiti: Jiti, scratch: string): Promise<SiteData> {
   const file = join(scratch, SITE_DATA_ENTRY);
-  if (!existsSync(file)) return { collections: {} };
-  const exported = (await importIfPresent(jiti, file))?.default;
-  if (!isRecord(exported) || !isRecord(exported.collections)) throw new Error(`${SITE_DATA_ENTRY} has no default export of defineCollectionData() (fix: export default defineCollectionData(contentTypes, { … }))`);
-  return { collections: exported.collections };
+  return existsSync(file) ? siteDataOf((await importIfPresent(jiti, file))?.default) : { collections: {} };
 }
 
 interface ServerInputs {
@@ -343,7 +338,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
 
     let siteData: SiteData | undefined;
     try {
-      siteData = await siteDataOf(jiti, scratch);
+      siteData = await loadSiteData(jiti, scratch);
     } catch (err) {
       issues.push({ file: SITE_DATA_ENTRY, message: err instanceof Error ? err.message : String(err) });
     }

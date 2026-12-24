@@ -15,7 +15,7 @@ import type { KestrelHandlers } from "../utils/kestrel-handlers";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const consumer = vi.hoisted(() => {
-  const state: { logger: unknown; config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; data: Record<string, unknown>; migrationFiles: string[] } = { logger: undefined, config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, data: {}, migrationFiles: [] };
+  const state: { logger: unknown; config: unknown; pipelines: unknown[]; modules: unknown[]; schemas: Record<string, unknown>; contentTypes: Record<string, unknown>; data: unknown; migrationFiles: string[] } = { logger: undefined, config: undefined, pipelines: [], modules: [], schemas: {}, contentTypes: {}, data: { collections: {} }, migrationFiles: [] };
   return state;
 });
 
@@ -27,7 +27,7 @@ vi.mock("#kestrel/build-assets", () => ({ default: [] }));
 vi.mock("#kestrel/schemas", () => ({ get default() { return { mode: "inline", schemas: consumer.schemas }; } }));
 vi.mock("#kestrel/consumer-pipelines", () => ({ get pipelines() { return consumer.pipelines; } }));
 vi.mock("#kestrel/consumer-modules", () => ({ get default() { return consumer.modules; } }));
-vi.mock("#kestrel/consumer-data", () => ({ get default() { return { collections: consumer.data }; } }));
+vi.mock("#kestrel/consumer-data", () => ({ get default() { return consumer.data; } }));
 vi.mock("#kestrel/consumer-logger", () => ({ get default() { return consumer.logger ?? consoleLogger; } }));
 vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
 vi.mock("#kestrel/migration-files", () => ({ get migrationFiles() { return consumer.migrationFiles; } }));
@@ -45,7 +45,7 @@ afterEach(async () => {
   consumer.logger = undefined;
   consumer.schemas = {};
   consumer.contentTypes = {};
-  consumer.data = {};
+  consumer.data = { collections: {} };
   consumer.migrationFiles = [];
 });
 
@@ -278,12 +278,21 @@ describe("the kestrel Nitro plugin", () => {
   });
 
   it("refuses to start when shared/data.ts names a collection no data files are written of", async () => {
-    consumer.data = { team: { fields: ["name"] } };
+    consumer.data = { collections: { team: { fields: ["name"] } } };
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
     vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     const { getKestrel } = await startedPlugin(tempAppRoot());
 
-    await expect(getKestrel()).rejects.toThrow(/shared\/data\.ts names team, but delivery-static writes no data files/);
+    await expect(getKestrel()).rejects.toThrow(/shared\/data\.ts names team, but the site has no delivery-static/);
+  });
+
+  it("refuses to start with the cause and the fix when shared/data.ts has no default export", async () => {
+    consumer.data = undefined;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
+    vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const { getKestrel } = await startedPlugin(tempAppRoot());
+
+    await expect(getKestrel()).rejects.toThrow(/shared\/data\.ts has no default export of defineCollectionData\(\) \(fix: /);
   });
 
   describe("the migrations wiring check at the start", () => {
