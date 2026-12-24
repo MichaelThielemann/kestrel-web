@@ -421,6 +421,18 @@ describe('the notice of a save refused for empty required fields', () => {
     expect(form.formError.value).toBe('')
   })
 
+  it('drops the gap marks of a block that is hidden, also where no notice is held', async () => {
+    registerEndpoint('/api/admin/listPages/p1', { method: 'GET', handler: () => storedPage({ body: [{ id: 'b1', type: 'hero', props: { heading: '' } }], links: [] }) })
+    const { form } = await mountBlocksForm('listPages')
+    form.markInvalid('title', Symbol('title'), true)
+    expect((await form.submit()).ok).toBe(false)
+    expect(form.blockErrors.value.has('b1')).toBe(true)
+
+    form.setField('body', [{ id: 'b1', type: 'hero', hidden: true, props: { heading: '' } }], 'content:hidden:b1')
+
+    expect(form.blockErrors.value.has('b1')).toBe(false)
+  })
+
   it('marks the row that is empty after a removal is undone', async () => {
     const form = await refused()
     form.setField('links', [{ title: '' }])

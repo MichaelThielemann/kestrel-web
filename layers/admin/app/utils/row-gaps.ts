@@ -4,7 +4,8 @@ import type { Translate } from '../actions/types'
 import { gapPlaces } from './gap-places'
 import type { RepeaterRowError } from './row-errors'
 
-const isGapMessage = (t: Translate, message: string) => message === t('validation.required') || message === t('validation.dateRangeBothEnds')
+/** Whether a mark says that its required place is empty. */
+export const isGapMessage = (t: Translate, message: string) => message === t('validation.required') || message === t('validation.dateRangeBothEnds')
 
 function emptyText(pointers: string[], fields: Record<string, unknown>, t: Translate, lang: string): string {
   if (!pointers.length) return ''

@@ -43,6 +43,7 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { gapPlaceLinks, gapPlaces, type GapGroup } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
+import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
 import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -333,10 +334,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     versions.bump(name)
 
     if (name === blocksField.value && blockErrors.value.size) {
-      const editedId = /^content:prop:([^:]+):/.exec(coalesceAs)?.[1]
+      const [, edit, editedId] = /^content:(prop|hidden):([^:]+)/.exec(coalesceAs) ?? []
       if (editedId && blockErrors.value.has(editedId)) {
         const next = new Map(blockErrors.value)
-        const left = stillEmpty(editedId, next.get(editedId) ?? [])
+        const marks = next.get(editedId) ?? []
+        const others = edit === 'hidden' ? marks.filter((mark) => !isGapMessage(deps.t, mark.message)) : []
+        const left = [...others, ...stillEmpty(editedId, marks)]
         if (left.length) next.set(editedId, left)
         else next.delete(editedId)
         blockErrors.value = next
