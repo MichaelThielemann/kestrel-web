@@ -1504,7 +1504,7 @@ limit, or a document imported above it can no longer be saved), two open uploads
 kept for a day and jobs for 30 days. The admin sends a file in parts of at most 4 MiB, or of the media upload limit
 when that is smaller. An import never deletes anything: what the file does not contain stays as it is.
 
-The admin's System area shows an **Import and export** tab to an account with `transfer.import` or `transfer.export`.
+The admin's System area shows an **Import/Export** tab to an account with `transfer.import` or `transfer.export`.
 An import first checks the file and writes nothing; before an import that replaces stored entries it names each of
 them and asks the editor to confirm. Which import this admin follows is kept per browser, so the notice on every
 admin page that an import still runs appears in the browser that started it.
@@ -3644,7 +3644,7 @@ cannot be loaded from a scratch copy.
 ## 7.5 Importing content
 
 Between two kestrel-web sites, content, settings, media and users move with the `transfer` feature (§3, Features):
-export the file from System → Import and export on one site and import it on the other. The rest of this section is
+export the file from System → Import/Export on one site and import it on the other. The rest of this section is
 for content from another source.
 
 kestrel-web has no import tool for other sources. Moving the content of an older site into a new one is a script

@@ -99,6 +99,7 @@ async function downloadReport() {
 
 <template>
   <KestrelUiPanel :title="t('transfer.import.title')">
+    <template #help>{{ t('transfer.import.help') }}</template>
     <template v-if="step === 'choose'">
       <p class="transfer-import__lead">{{ t('transfer.import.lead') }}</p>
       <div class="transfer-import__file">

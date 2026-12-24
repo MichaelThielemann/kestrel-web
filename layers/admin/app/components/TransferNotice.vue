@@ -143,7 +143,7 @@ onUnmounted(() => {
     <KestrelUiIcon name="info" class="transfer-notice__icon" />
     <span class="transfer-notice__text">
       <span class="transfer-notice__line">{{ shownSentence }}</span>
-      <NuxtLink to="/admin/system?tab=transfer" class="transfer-notice__link">
+      <NuxtLink to="/admin/system?tab=transfer" class="transfer-notice__link" :aria-label="t('transfer.notice.openLabel')">
         <span class="transfer-notice__open">{{ t('transfer.notice.open') }}</span>
         <KestrelUiIcon name="chevron-right" class="transfer-notice__go" />
       </NuxtLink>

@@ -55,6 +55,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
 
 <template>
   <KestrelUiPanel :title="t('transfer.export.title')">
+    <template #help>{{ t('transfer.export.help') }}</template>
     <template v-if="job === null">
       <p class="transfer-export__lead">{{ t('transfer.export.lead') }}</p>
       <KestrelUiFieldset v-if="contentOptions.length" :label="t('transfer.export.content')">
