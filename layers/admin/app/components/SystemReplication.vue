@@ -79,9 +79,13 @@ const snapshotReplacesRestore = computed(() => notes.value.some((note) => note.c
 async function askSnapshot() {
   if (snapshotChecking.value) return
   snapshotChecking.value = true
-  const read = await deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')).catch(() => null)
-  if (read !== null) status.value = read
+  await load()
   snapshotChecking.value = false
+  if (loadError.value !== null || notFound.value) {
+    await nextTick()
+    if (document.activeElement === document.body) statusPanel.value?.focusTitle()
+    return
+  }
   if (snapshotReplacesRestore.value) confirmSnapshot.value = true
   else await snapshotNow()
 }

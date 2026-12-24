@@ -647,13 +647,16 @@ describe('SystemReplication', () => {
       wrapper.unmount()
     })
 
-    it('takes the snapshot unasked when the status cannot be read again', async () => {
+    it('takes no snapshot and shows the load error when the status cannot be read again', async () => {
       const { wrapper, taken } = await mountThenRead(() => {
         throw new Error('down')
       })
 
-      await vi.waitFor(() => expect(taken()).toBe(1))
+      await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+      expect(wrapper.get('.ui-alert--error').text()).toContain(en['replication.loadError'])
+      expect(wrapper.find('.ui-alert--error .ui-alert__actions button').text()).toBe(en['common.retry'])
       expect(document.querySelector('.ui-dialog__content')).toBeNull()
+      expect(taken()).toBe(0)
       wrapper.unmount()
     })
 
