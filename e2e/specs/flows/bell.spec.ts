@@ -121,6 +121,44 @@ test("a change an administrator makes to an account reaches that account's bell,
   await expect(bell).toBeFocused();
 });
 
+test("the keyboard reaches the messages while the list is still loading, and a second Enter removes nothing", async ({ page }) => {
+  const { api: own } = await reader(await admin());
+  await own.call("POST", "/admin/inbox/remove", { all: true });
+  await signIn(page, READER);
+  await page.route("**/api/admin/inbox?*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.fulfill({ json: { items: [{ id: "m1", type: "account.updated", params: {}, createdAt: Date.now(), read: false }], total: 1, unread: 1 } });
+  });
+  const bell = page.locator('[data-test="inbox-bell"]');
+  const panel = page.getByRole("dialog", { name: "Benachrichtigungen" });
+  const title = panel.getByText("Benachrichtigungen", { exact: true });
+  const message = panel.getByRole("button", { name: /Ihr Konto wurde von jemand anderem geändert/ });
+
+  await bell.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText("Benachrichtigungen werden geladen …")).toBeVisible();
+  await expect(title).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(title).toBeFocused();
+
+  await expect(message).toBeVisible();
+  await expect(title).toBeFocused();
+  for (const next of [panel.getByRole("button", { name: "Alle als gelesen markieren" }), panel.getByRole("button", { name: "Alle entfernen" }), message]) {
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+  }
+  await page.keyboard.press("Escape");
+  await expect(bell).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(title).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(message).toBeVisible();
+  await expect(title).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Alle Benachrichtigungen entfernen?" })).toHaveCount(0);
+});
+
 test("a password an administrator sets reaches the account, and a change a person makes to their own account makes no message", async () => {
   const api = await admin();
   const { id, api: own } = await reader(api);

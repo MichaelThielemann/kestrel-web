@@ -23,6 +23,8 @@ const { rowOf } = useInboxTexts(() => props.items, () => props.inBackground)
 const entries = computed(() => props.items.map((message) => ({ message, row: rowOf(message) })))
 const hasItems = computed(() => props.items.length > 0)
 const listless = computed(() => props.status === 'error' && !hasItems.value)
+const nothingToReach = computed(() => !hasItems.value && props.status !== 'error')
+const title = useTemplateRef<HTMLElement>('title')
 const rows = useTemplateRef<{ $el: unknown }>('rows')
 const list = computed(() => elementOf(rows.value))
 const more = ref(false)
@@ -40,6 +42,10 @@ function observe(): void {
   observer.observe(list.value)
 }
 
+function onTitleTab(event: KeyboardEvent): void {
+  if (event.shiftKey || nothingToReach.value) event.preventDefault()
+}
+
 onMounted(() => {
   observe()
   measure()
@@ -54,12 +60,14 @@ const stopItems = watch([list, () => props.items.length], async () => {
   measure()
 })
 onUnmounted(stopItems)
+
+defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
 </script>
 
 <template>
   <div class="bell-panel">
     <header class="bell-panel__head">
-      <p class="bell-panel__title">{{ t('inbox.title') }}</p>
+      <p ref="title" class="bell-panel__title" tabindex="-1" @keydown.tab="onTitleTab">{{ t('inbox.title') }}</p>
       <div class="bell-panel__actions">
         <KestrelUiButton variant="ghost" size="sm" :disabled="unread === 0 || listless || status === 'loading'" data-test="inbox-mark-all" @click="emit('markAll')">{{ t('inbox.markAll') }}</KestrelUiButton>
         <KestrelUiButton variant="danger-ghost" size="sm" :disabled="!hasItems" data-test="inbox-remove-all" @click="emit('removeAll')">{{ t('inbox.removeAll') }}</KestrelUiButton>

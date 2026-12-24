@@ -172,6 +172,32 @@ describe('the bell', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
   })
 
+  it('puts the focus on its title when it opens, never on an action, and keeps the tabulator there while there is nothing to go to', async () => {
+    let release: () => void = () => {}
+    backend.holdList = new Promise<void>((resolve) => { release = resolve })
+    backend.messages = [msg('a', 'account.updated')]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    const title = () => panel()?.querySelector<HTMLElement>('.bell-panel__title') ?? null
+    const tab = () => {
+      const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      title()?.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    await vi.waitFor(() => expect(document.activeElement).toBe(title()))
+    expect(tab()).toBe(true)
+
+    release()
+    await flushPromises()
+    expect(document.activeElement).toBe(title())
+    expect(tab()).toBe(false)
+
+    await openPanel(wrapper)
+    expect(panel()).toBeNull()
+    await openPanel(wrapper)
+    await vi.waitFor(() => expect(document.activeElement).toBe(title()))
+  })
+
   it('shows a loading state while the list loads, then the empty state', async () => {
     let release: () => void = () => {}
     backend.holdList = new Promise<void>((resolve) => { release = resolve })
