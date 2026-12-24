@@ -97,15 +97,17 @@ describe('SystemDeliveryStale', () => {
     wrapper.unmount()
   })
 
-  it('says the failed pages once, in the notes, with the retry below them', async () => {
+  it('says the failed pages once, in the notes, with the retry below the failures', async () => {
     listedFailures = [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'storage is full', since: 1, attemptsLeft: 0 }]
 
-    const wrapper = await mountWith(staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } }))
+    const wrapper = await mountWith(staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 }, orphans: { at: 1, count: 2 } }))
 
     const note = await vi.waitFor(() => wrapper.get('.delivery-note:has(li)'))
     expect(wrapper.find('.delivery-stale__line[data-tone="failed"]').exists()).toBe(false)
     const actions = wrapper.get('.delivery-stale__actions').element
     expect(note.element.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const orphans = wrapper.get('.delivery-note[data-tone="info"]').element
+    expect(actions.compareDocumentPosition(orphans) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     wrapper.unmount()
   })
 

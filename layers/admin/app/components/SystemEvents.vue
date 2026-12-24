@@ -204,7 +204,7 @@ async function retryOne(event: DeadEvent) {
               <tr v-for="event in dead" :key="event.id">
                 <td class="events__mono">{{ event.name }}</td>
                 <td class="events__mono">{{ event.pipeline || '—' }}</td>
-                <td class="events__mono">{{ event.runId || '—' }}</td>
+                <td class="events__mono events__run">{{ event.runId || '—' }}</td>
                 <td>{{ event.attempts }}</td>
                 <td class="events__error"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
@@ -258,6 +258,10 @@ async function retryOne(event: DeadEvent) {
 
     &__mono.events__mono {
       font-family: var(--k-font-mono);
+    }
+
+    &__run {
+      min-width: 9rem;
     }
 
     &__error {

@@ -1,9 +1,18 @@
 <script setup lang="ts">
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { noticeIcon } from '../utils/notice-icon'
 import type { RenderFailureView } from '../utils/render-failure'
 
-defineProps<{ failure: RenderFailureView }>()
+const props = defineProps<{ failure: RenderFailureView }>()
 const emit = defineEmits<{ jump: [id: string] }>()
+
+const capabilities = useCapabilities()
+const looksUp = computed(() => capabilities.has('eventsDeliveryStatus'))
+const closing = computed(() => {
+  const { where, fix } = props.failure
+  if (looksUp.value) return { where, fix }
+  return { where: undefined, fix: [fix, where].filter(Boolean).join(' ') || undefined }
+})
 </script>
 
 <template>
@@ -19,8 +28,8 @@ const emit = defineEmits<{ jump: [id: string] }>()
       </li>
     </KestrelUiRowList>
     <p v-if="failure.more" class="render-failure__more">{{ failure.more }}</p>
-    <p v-if="failure.where" class="render-failure__where">{{ failure.where }}</p>
-    <KestrelUiFixLine v-if="failure.fix" :fix="failure.fix" />
+    <p v-if="closing.where" class="render-failure__where">{{ closing.where }}</p>
+    <KestrelUiFixLine v-if="closing.fix" :fix="closing.fix" />
   </div>
 </template>
 

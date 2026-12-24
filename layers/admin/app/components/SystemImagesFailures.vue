@@ -13,13 +13,18 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
 const capabilities = useCapabilities()
 const canFix = computed(() => capabilities.has('eventsDeliveryStatus'))
 const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.code, canFix.value)
+const saysNothing = (failure: ImagesFailedVariant) => !failure.error && !partsOf(failure).fix && imageFailureKeys(failure.code).cause === 'images.failureGeneric'
+const countKey = computed(() => {
+  const form = pluralRule(lang.value, props.variants)
+  return form !== 'one' && props.recent.length === 1 ? 'images.failedCountNewest' : `images.failedCount_${form}`
+})
 </script>
 
 <template>
   <div class="images-failures">
     <KestrelUiEmptyState v-if="recent.length === 0" icon="check" :title="t('images.noFailures')" :description="t('images.noFailuresHint')" />
     <template v-else>
-      <p class="images-failures__count">{{ t(`images.failedCount_${pluralRule(lang, variants)}`, { variants, shown: recent.length }) }}</p>
+      <p class="images-failures__count">{{ t(countKey, { variants, shown: recent.length }) }}</p>
       <KestrelUiTableScroll :label="t('images.failedTitle')">
         <KestrelUiTable stack :sticky="false" class="images-failures__table">
           <template #head>
@@ -39,12 +44,8 @@ const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.c
               <td>{{ f.size }}</td>
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
-                <KestrelReplicationNote v-if="f.error" :note="f.error" :summary="partsOf(f).message" :fix="partsOf(f).fix" :label="t('images.colError')" />
-                <template v-else-if="partsOf(f).fix || imageFailureKeys(f.code).cause !== 'images.failureGeneric'">
-                  <p><KestrelInlineCodeText :text="partsOf(f).message" /></p>
-                  <KestrelUiFixLine v-if="partsOf(f).fix" :fix="partsOf(f).fix ?? ''" />
-                </template>
-                <template v-else>—</template>
+                <template v-if="saysNothing(f)">—</template>
+                <KestrelUiFailureLines v-else :cause="partsOf(f).message" :fix="partsOf(f).fix" :server="f.error" />
               </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>
             </tr>
@@ -70,10 +71,6 @@ const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.c
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
-    }
-
-    &__error > p + .fix-line {
-      margin-top: var(--k-space-6);
     }
 
     &__table {

@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, watch } from 'vue'
-import type { AdminSchema, StaleStatus } from '#kestrel-admin/types/api'
+import type { AdminSchema, StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { useStaleStatus } from './useStaleStatus'
 import { holdSystemManager } from '../utils/reason-text'
@@ -462,5 +462,54 @@ describe('useStaleStatus', () => {
     expect(api.loadError.value).toBeNull()
     schema.collections = []
     wrapper.unmount()
+  })
+
+  describe('with the lists of the content types', () => {
+    const collection = (name: string) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json')
+    const listed = (path: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type: 'pages', docId: path, locale: '', path: '/a', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } })
+    const failing = (total: number): StaleStatus => staleStatus({ stale: 1, failed: total, failures: { total, retrying: 0, withoutType: 0 } })
+
+    beforeEach(() => { schema.collections = [collection('pages'), collection('posts')] })
+    afterEach(() => { schema.collections = [] })
+
+    it('holds the counts back until the lists are there, on the first load and on later polls', async () => {
+      vi.useFakeTimers()
+      let status = failing(1)
+      const gates: (() => void)[] = []
+      apiHandler.fn = (path) => (path === '/admin/publish-status/pages'
+        ? Promise.resolve(status)
+        : new Promise((resolve) => { gates.push(() => resolve(listed(path))) }))
+      const release = async () => {
+        for (const open of gates.splice(0)) open()
+        await vi.advanceTimersByTimeAsync(0)
+      }
+      const { wrapper, api } = await mountProbe()
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(api.status.value).toBeNull()
+      await release()
+      expect(api.status.value?.failed).toBe(1)
+      expect(api.failedOutputs.value).toHaveLength(2)
+
+      status = failing(2)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(api.status.value?.failed).toBe(1)
+      await release()
+      expect(api.status.value?.failed).toBe(2)
+      wrapper.unmount()
+    })
+
+    it('shows the lists that answer while another one fails', async () => {
+      apiHandler.fn = (path) => {
+        if (path === '/admin/publish-status/pages') return Promise.resolve(failing(1))
+        return path.endsWith('posts') ? Promise.reject(new Error('down')) : Promise.resolve(listed(path))
+      }
+      const { wrapper, api } = await mountProbe()
+
+      await vi.waitFor(() => expect(api.status.value?.failed).toBe(1))
+      expect(api.failedOutputs.value.map((output) => output.docId)).toEqual(['/admin/delivery-status/pages'])
+      expect(api.loadError.value).toBeNull()
+      wrapper.unmount()
+    })
   })
 })

@@ -94,7 +94,6 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       color: var(--k-text-secondary);
     }
 
-    &__cause,
     &__hint {
       color: var(--k-text);
       overflow-wrap: anywhere;

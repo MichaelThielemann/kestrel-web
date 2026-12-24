@@ -4,7 +4,7 @@ import type { ReplicationNoteBody } from '../utils/replication-note-body'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{ note: string; summaryId?: string; summary?: string; label?: string; body?: ReplicationNoteBody; compact?: boolean; fix?: string; kind?: 'message' | 'details' }>(), { summaryId: undefined, summary: undefined, label: undefined, body: undefined, fix: undefined, kind: 'message' })
+const props = withDefaults(defineProps<{ note: string; summaryId?: string; summary?: string; label?: string; body?: ReplicationNoteBody; compact?: boolean; kind?: 'message' | 'details' }>(), { summaryId: undefined, summary: undefined, label: undefined, body: undefined, kind: 'message' })
 
 const { t } = useT()
 const { copy } = useClipboardCopy('replication.noteCopied', 'replication.noteCopyFailed')
@@ -16,10 +16,7 @@ const copyLabel = computed(() => t(props.kind === 'details' ? 'replication.detai
 <template>
   <div class="replication-note">
     <KestrelReplicationNoteBody v-if="body" :body="body" :summary-id="summaryId" :compact="compact" />
-    <template v-else>
-      <p :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
-      <KestrelUiFixLine v-if="fix" :fix="fix" />
-    </template>
+    <p v-else :id="summaryId" class="replication-note__summary"><KestrelInlineCodeText :text="summary ?? t('replication.noteAction')" /></p>
     <KestrelUiDisclosure v-if="!(compact && body?.brief)" :label="label ? `${heading}: ${plain(label)}` : undefined" plain>
       <template #summary>{{ heading }}</template>
       <div class="replication-note__raw">

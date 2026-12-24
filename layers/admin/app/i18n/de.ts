@@ -2567,6 +2567,7 @@ export const de: Record<CatalogKey, string> = {
   'images.failedDesc': 'Varianten, die nach der eingestellten Anzahl Versuche aufgegeben haben. Ein neuer Versuch stellt sie zurück in die Warteschlange.',
   'images.failedCount_one': '1 fehlgeschlagene Variante.',
   'images.failedCount_other': '{variants} fehlgeschlagene Varianten, die neuesten {shown} werden gezeigt.',
+  'images.failedCountNewest': '{variants} fehlgeschlagene Varianten, die neueste wird gezeigt.',
   'images.retryFailed': 'Fehlgeschlagene erneut versuchen',
   'images.retryFailedConfirm': 'Fehlgeschlagene Varianten neu erzeugen ({variants} insgesamt)? Eine Variante, deren Original sich nicht dekodieren lässt, bleibt fehlgeschlagen und wird nicht erneut versucht.',
   'images.retryFailedQueued': '{variants} aus {media} erneut eingereiht.',

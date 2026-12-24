@@ -96,7 +96,7 @@ describe('image failure messages', () => {
   })
 
   it('gives an unknown failure an ending only for who cannot look into the system', () => {
-    expect(imageFailureParts(echo, 'unknown', true)).toEqual({ message: 'images.failureGeneric', fix: undefined })
+    expect(imageFailureParts(echo, 'unknown', true)).toEqual({ message: 'reason.seeServerMessage', fix: undefined })
     expect(imageFailureParts(echo, 'unknown', false)).toEqual({ message: 'images.failureGeneric', fix: 'images.fixUpload' })
   })
 

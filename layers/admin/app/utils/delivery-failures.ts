@@ -20,6 +20,8 @@ export interface DeliveryNote {
   failure?: RenderFailureView
   rows: WithheldRow[]
   more: number
+  /** Says pages whose render failed, so rendering them again belongs after it. */
+  renders?: true
 }
 
 /** What a note about failed outputs depends on: who reads it, which entries they open and what a type is called. */
@@ -55,6 +57,7 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     key,
     tone: 'failed',
     text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
+    ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
     ...(failure
       ? { failure }
       : reader.manages
@@ -85,7 +88,7 @@ export function deliveryNotes(t: Translate, status: StaleStatus | null, listed: 
   const notes = failureGroups(t, listed, reader)
   const hidden = status.failures.total - status.failures.withoutType - listed.length
   const referral = reader.manages ? {} : { fix: t('reason.details.editor') }
-  if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), ...referral, rows: [], more: 0 })
+  if (hidden > 0) notes.push({ key: 'hidden', tone: 'failed', text: counted(t, 'delivery.failuresUnlisted', hidden), renders: true, ...referral, rows: [], more: 0 })
   if (status.failures.withoutType > 0) {
     notes.push({
       key: 'withoutType',

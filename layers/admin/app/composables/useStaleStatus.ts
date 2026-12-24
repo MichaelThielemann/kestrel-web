@@ -82,6 +82,8 @@ export function useStaleStatus() {
     try {
       const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
       if (disposed) return
+      const listed = await listTypes(next)
+      if (disposed) return
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
@@ -95,9 +97,8 @@ export function useStaleStatus() {
       if (exportWait !== null && exportsRecordedSince(exportWait.since, next.exports, exportWait.ids)) exportWait = null
       status.value = next
       loadError.value = null
+      types.value = listed
       total.value = next.stale === 0 ? 0 : Math.max(total.value, next.stale)
-      const listed = await listTypes(next)
-      if (!disposed) types.value = listed
     } catch (e) {
       if (!disposed) loadError.value = apiErrorDisplay(t, e, t('delivery.staleLoadError'))
     }

@@ -105,7 +105,7 @@ describe('SystemImagesFailures', () => {
       await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
 
       const cells = wrapper.findAll('tbody tr .images-failures__error')
-      expect(cells.map((cell) => cell.find('.replication-note__summary').exists() ? cell.get('.replication-note__summary').text() : cell.get('p').text())).toEqual([
+      expect(cells.map((cell) => cell.get('.ui-failure-lines__cause').text())).toEqual([
         en['images.failure.render-timeout'],
         en['images.failure.undecodable'],
         en['images.failure.storage-write-failed'],
@@ -126,11 +126,27 @@ describe('SystemImagesFailures', () => {
       expect(wrapper.text()).not.toContain('disk-full')
     })
 
+    it('says to who may change the system that the server names no known reason', async () => {
+      schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [recent[0]!] } })
+
+      const cell = wrapper.get('.images-failures__error')
+      expect(cell.get('.ui-failure-lines__cause').text()).toBe(en['reason.seeServerMessage'])
+      expect(cell.get('.server-message code').text()).toBe('render timed out after 30000ms')
+      delete schema.capabilities.eventsDeliveryStatus
+    })
+
+    it('counts a single shown failure in the singular', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent: [recent[0]!] } })
+
+      expect(wrapper.get('.images-failures__count').text()).toBe((en['images.failedCountNewest'] ?? '—').replace('{variants}', '7'))
+    })
+
     it('gives the two disclosures of one row different accessible names', async () => {
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent: [{ ...recent[0]!, mediaId: 'med-2' }] } })
       await vi.waitFor(() => expect(wrapper.find('.images-failures__media details').exists()).toBe(true))
 
-      const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label'))
+      const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label') ?? summary.text())
       expect(labels).toHaveLength(2)
       expect(new Set(labels).size).toBe(2)
       expect(labels.map((label) => label?.split(':')[0]).toSorted()).toEqual([en['reason.serverMessage'], en['replication.noteDetails']].toSorted())
@@ -232,7 +248,7 @@ describe('SystemImagesFailures', () => {
       schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [failure('render-over-memory', 'large')] } })
 
-      expect(wrapper.get('.replication-note__summary').text()).toBe(en['images.failure.render-over-memory'])
+      expect(wrapper.get('.ui-failure-lines__cause').text()).toBe(en['images.failure.render-over-memory'])
       expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${plain(en['images.fix.render-over-memory'])}`)
       expect(wrapper.get('.fix-line code').text()).toBe('isolation.memoryLimitMb')
     })

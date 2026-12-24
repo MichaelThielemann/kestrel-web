@@ -38,6 +38,8 @@ const typeLabel = (type: string): string => collectionTypeLabel(collections.valu
 const withheld = computed(() => withheldGroups(t, status.value, withheldOutputs.value, canOpen))
 const notes = computed(() => deliveryNotes(t, status.value, failedOutputs.value, { manages: deps.capabilities.has('eventsDeliveryStatus'), canOpen, canWrite, savesCopy, typeLabel, canRender }))
 
+const retryAfter = computed(() => (saidByNotes.value && canRetry.value ? notes.value.findLast((note) => note.renders)?.key : undefined))
+
 const undelivered = computed(() => undeliveredLines(t, status.value, {
   type: typeLabel,
   locale: (locale) => languageName(lang.value, locale),
@@ -90,10 +92,12 @@ async function onRetry() {
         <p v-if="progress" class="delivery-stale__progress-text">{{ progressText }}</p>
         <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       </div>
-      <KestrelDeliveryNote v-for="note in notes" :key="note.key" :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :server="note.server" :failure="note.failure" :rows="note.rows" :more="note.more" />
-      <div v-if="saidByNotes && canRetry" class="delivery-stale__actions">
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
-      </div>
+      <template v-for="note in notes" :key="note.key">
+        <KestrelDeliveryNote :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :server="note.server" :failure="note.failure" :rows="note.rows" :more="note.more" />
+        <div v-if="note.key === retryAfter" class="delivery-stale__actions">
+          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
+        </div>
+      </template>
       <KestrelDeliveryNote v-for="group in withheld" :key="group.reason" tone="info" :text="group.text" :rows="group.rows" :more="group.more">
         <NuxtLink v-if="group.reason === 'redirected' && canReadRules" to="/admin/system?tab=redirects">{{ t('redirects.note.open') }}</NuxtLink>
       </KestrelDeliveryNote>

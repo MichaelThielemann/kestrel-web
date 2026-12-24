@@ -2565,6 +2565,7 @@ export const en = {
   'images.failedDesc': 'Variants that gave up after the configured number of attempts. Retrying puts them back in the queue.',
   'images.failedCount_one': '1 failed variant.',
   'images.failedCount_other': '{variants} failed variants, showing the most recent {shown}.',
+  'images.failedCountNewest': '{variants} failed variants, showing the most recent one.',
   'images.retryFailed': 'Retry failed variants',
   'images.retryFailedConfirm': 'Regenerate the failed variants ({variants} in total)? A variant whose original cannot be decoded stays failed and is not retried.',
   'images.retryFailedQueued': '{variants} across {media} queued again.',

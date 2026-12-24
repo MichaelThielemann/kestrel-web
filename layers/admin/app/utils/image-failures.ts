@@ -54,5 +54,6 @@ export function imageFailureParts(t: (key: string) => string, code: string | nul
   const { cause, editorCause, fix, editorFix } = imageFailureKeys(code)
   const editorKey = cause === GENERIC.cause ? 'images.fixUpload' : editorFix ?? 'images.fixAsk'
   const key = canFix ? fix : editorKey
-  return { message: t(canFix ? cause : editorCause ?? cause), fix: key === undefined ? undefined : t(key) }
+  const said = canFix && cause === GENERIC.cause ? 'reason.seeServerMessage' : cause
+  return { message: t(canFix ? said : editorCause ?? cause), fix: key === undefined ? undefined : t(key) }
 }
