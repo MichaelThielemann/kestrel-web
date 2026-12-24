@@ -12,7 +12,7 @@ How to cut a release of this repository. `@michaelthielemann/kestrel-web` (the l
    overrides. An installed `node_modules` does the same without a lockfile: pnpm reads its pins from
    `node_modules/.pnpm/lock.yaml`, and when nothing else changed it reports `Already up to date` and writes no
    `pnpm-lock.yaml` at all. The new lockfile goes into the release commit.
-2. `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm build:packages`
+2. `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm build:packages`
 3. `./scripts/smoke-consumer.sh` – packs both packages, installs the tarballs into a throwaway Nuxt app
    outside the workspace that extends the layer, builds it, boots it and requests a few pages. This is
    the only check that sees the published shape (`files`, peer dependencies, the layer under `node_modules`).

@@ -1,5 +1,6 @@
 // @ts-check
 import { fileURLToPath } from 'node:url'
+import eslintConfigPrettier from 'eslint-config-prettier'
 import { rules as regexpRules } from 'eslint-plugin-regexp'
 import withNuxt from './.nuxt/eslint.config.mjs'
 import { explicitLayerImportsPlugin } from '../scripts/explicit-layer-imports-rule.mjs'
@@ -317,4 +318,5 @@ export default withNuxt(
       },
     },
   },
+  eslintConfigPrettier,
 )

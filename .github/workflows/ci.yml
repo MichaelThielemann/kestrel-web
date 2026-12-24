@@ -30,6 +30,7 @@ jobs:
           sparse-checkout: examples/minimal/manifest.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
+      - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: nginx -v || (sudo apt-get update && sudo apt-get install --yes nginx)
