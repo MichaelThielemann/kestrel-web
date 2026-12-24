@@ -9,6 +9,7 @@ import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
 import { refusalLines, type RefusalLines } from './refusal-lines'
 import { blockText } from './workflow-transitions'
+import { languageRefusal } from './language-refusal'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -304,13 +305,13 @@ function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | u
 
 /**
  * `lead`, the translated text that names what failed, followed by what the admin can say about the failure: the
- * catalog's wording of a `details.reason` it knows, the number of records that refer to the target of a 409, or the
- * catalog's sentence for a status of 401, 403, 404, 413, 415 or 429. `lead` alone when the answer carries no message,
- * when it is a 5xx or a bare status phrase, or when no server answered the request. The English message of any other
- * answer, or of an error of the page itself, is for accounts that may manage the system, as a technical segment apart
- * from the sentence; anybody else is told whom to ask. A refusal whose details name fields reads as sentences built
- * from those details, each field led by `names.field`, never as its message; only the admin's own refusal for the
- * account keeps its message in the sentence.
+ * languages that cannot go live, the catalog's wording of a `details.reason` it knows, the number of records that refer
+ * to the target of a 409, or the catalog's sentence for a status of 401, 403, 404, 413, 415 or 429. `lead` alone when
+ * the answer carries no message, when it is a 5xx or a bare status phrase, or when no server answered the request. The
+ * English message of any other answer, or of an error of the page itself, is for accounts that may manage the system,
+ * as a technical segment apart from the sentence; anybody else is told whom to ask. A refusal whose details name
+ * fields reads as sentences built from those details, each field led by `names.field`, never as its message; only the
+ * admin's own refusal for the account keeps its message in the sentence.
  */
 export function answeredMessage(t: Translate, err: Answer, lead: string, names: AnswerNames = {}): DisplayText {
   if (err.reached === false) return withDetail(t, lead, '')
@@ -321,6 +322,8 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return lead ? t('error.leadReason', { lead: withoutFinalPeriod(lead.replace(/:$/, '')), reason: t(key) }) : t(key)
+  const language = languageRefusal(t, err.details)
+  if (language) return { message: withDetail(t, lead, language.message), fix: language.fix }
   const worded = reasonText(t, err)
   if (worded) return withDetail(t, lead, worded.message)
   const status = err.status ?? 0

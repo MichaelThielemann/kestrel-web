@@ -353,6 +353,14 @@ describe('a step the server refuses for the fields of one language', () => {
   })
 })
 
+describe('a write the server refuses because a language cannot go live', () => {
+  it('names the language after the lead, with what to do apart, whatever the action', () => {
+    const error = new ApiError(400, 'server text', 'VALIDATION', false, undefined, 'site.indexPath:pages', { fields: [{ field: 'slug', message: 'server text', reason: 'ownSlugMissing', locale: 'de' }] })
+    expect(answeredMessage(catalogTranslate('en'), error, 'Copying failed.')).toEqual({ message: 'Copying failed — The address is missing in DE.', fix: 'Enter the address in DE.' })
+    expect(answeredMessage(catalogTranslate('en'), error, '')).toEqual({ message: 'The address is missing in DE.', fix: 'Enter the address in DE.' })
+  })
+})
+
 describe('an answer the admin has no words for', () => {
   const refused = (details?: Record<string, unknown>, step?: string) => new ApiError(400, 'content/default: the stored revision cannot be read back', 'VALIDATION', false, 'run-7', step, details)
 

@@ -3,6 +3,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { runTransition, scheduleTransition, unscheduleTransition } from './workflow'
 import { fakeDeps } from './__fixtures__/fake-deps'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
 const transition: AdminTransition = {
   name: 'publish',
@@ -56,6 +57,15 @@ describe('runTransition', () => {
     const message = String(toast.error.mock.calls[0]?.[0])
     expect(message).toContain('Title: validation.required')
     expect(message.endsWith('.')).toBe(true)
+  })
+
+  it('names the language a step cannot take live, and what to fill in', async () => {
+    const field = (reason: string) => [{ field: 'slug', message: 'server text', reason, locale: 'de' }]
+    const { deps, toast } = fakeDeps([apiError(400, 'server text', { fields: field('ownSlugMissing') }), apiError(400, 'server text', { fields: field('translationIncomplete'), reason: 'translationFieldsEmpty' })])
+    for (let i = 0; i < 2; i++) await runAction(runTransition, { deps: { ...deps, t: catalogTranslate('de') }, ...base, action: 'Veröffentlichen', expectedUpdatedAt: 7, stateAfter: 'Published' })
+
+    expect(toast.error.mock.calls[0]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war — In DE fehlt die Adresse.', fix: 'Die Adresse in DE eintragen.' })
+    expect(toast.error.mock.calls[1]?.[0]).toEqual({ message: 'Nicht ausgeführt: Veröffentlichen. Der Eintrag bleibt, wie er war — In DE sind übersetzte Felder leer.', fix: 'Die leeren Felder in DE ausfüllen.' })
   })
 
   it('does not report success when the transition is refused', async () => {

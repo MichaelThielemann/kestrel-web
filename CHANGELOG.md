@@ -2859,9 +2859,9 @@
 - Admin: the live preview does not flash white while its page loads, in the dark theme neither, and a reload keeps the
   shown page until the new one is ready. A preview page that never reports ready shows a moment after it has loaded.
   The first size of the preview is not animated.
-- A save or a publish refused because another language would go online without its translated texts or without an address
-  says so in the admin's words, with what to do, where it showed that the address cannot be used. Publishing several
-  entries names the empty required places of each entry.
+- A save, a publish, a workflow step or a restore refused because a language would go online without its translated texts
+  or without an address says so in the admin's words, with the languages and what to do, where it showed that the address
+  cannot be used. Publishing several entries names the empty required places of each entry.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The
