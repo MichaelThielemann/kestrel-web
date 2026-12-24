@@ -133,7 +133,7 @@ const { formatDateTime } = useAdminFormat()
           </template>
           <template #body>
             <tr v-for="u in users" :key="u.id">
-              <td><KestrelRecordName :name="u.username"><KestrelUiClipped :text="u.username" limited /></KestrelRecordName></td>
+              <td><KestrelRecordName :name="u.username" file /></td>
               <td><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
               <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
               <td v-if="factors !== null">
@@ -185,6 +185,10 @@ const { formatDateTime } = useAdminFormat()
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .users__table .record-name {
+    overflow-wrap: break-word;
+  }
+
   .users {
     display: flex;
     flex-direction: column;

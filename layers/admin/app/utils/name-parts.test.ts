@@ -14,6 +14,10 @@ describe('nameParts', () => {
     expect(nameParts('archive.tar.gz')).toEqual(['archive.', 'tar.gz'])
   })
 
+  it('splits an e-mail address after its sign and its hyphens', () => {
+    expect(nameParts('ada-marie@example-company.org')).toEqual(['ada-', 'marie@', 'example-', 'company.org'])
+  })
+
   it('returns a name without separators as one part and an empty name as one empty part', () => {
     expect(nameParts('Gruppenfoto')).toEqual(['Gruppenfoto'])
     expect(nameParts('')).toEqual([''])

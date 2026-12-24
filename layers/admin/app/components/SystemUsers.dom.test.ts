@@ -96,15 +96,15 @@ describe('SystemUsers status columns', () => {
     wrapper.unmount()
   })
 
-  it('keeps the table in a region that can scroll, with each username in an element that cuts it', async () => {
+  it('keeps the table in a region that can scroll and shows each username whole', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
     unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemUsers)
-    expect(wrapper.findAll('.ui-table-scroll tbody .ui-clipped').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
-    expect(wrapper.findAll('tbody tr > td:first-child .record-name .ui-clipped')).toHaveLength(3)
+    expect(wrapper.findAll('.ui-table-scroll tbody tr > td:first-child .record-name--file').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
+    expect(wrapper.find('tbody tr > td:first-child .ui-clipped').exists()).toBe(false)
     expect(wrapper.findAll('tbody .users__date').map((date) => date.element.closest('td')?.classList.contains('ui-table__cell--meta'))).toEqual([true, true, true])
     wrapper.unmount()
   })
