@@ -46,7 +46,7 @@ test("the media viewer replaces a file after a warning, keeps its URL, refuses a
   await dialog.locator('input[type="file"]').setInputFiles({ name: "neu.png", mimeType: "image/png", buffer: gradientPng(800, 400, [200, 60, 60], [250, 250, 250]) });
   await confirm.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "Datei ersetzt. Die Bildgrößen werden neu berechnet." })).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "Datei ersetzt. Die Bildgrößen werden neu erzeugt." })).toHaveCount(1);
 
   const replaced = await adminApi.call("GET", `/media/${id}`);
   expect(replaced).toMatchObject({ id, path, filename: "ersetzen.png", width: 800, height: 400 });
