@@ -49,8 +49,19 @@ describe('gapPlaces', () => {
     expect(gapPlaces([{ locale: 'de', paths: ['/title', '/days/0/label'], total: 5 }, { locale: 'en', paths: ['/title', '/days/1/label'], total: 4 }], document, schema, 'en', t, 'de')).toBe('Title, Days › Row 1 › Label, Title (EN) and 6 more')
   })
 
-  it('numbers a block whose type it does not know and never shows a raw field key', () => {
-    expect(named(['/body/5/props/subHeading', '/body/0/slots/main/4/props/heading', '/openingHours'])).toBe(`${at('Block', 6)} › Sub Heading, ${at('Columns', 1)} › ${at('Block', 5)} › Heading, Opening Hours`)
+  it('takes the label of a field in a block of unknown type only when every type with that field names it alike', () => {
+    expect(named(['/body/5/props/subHeading', '/body/0/slots/main/4/props/heading', '/openingHours'])).toBe(`${at('Block', 6)}, ${at('Columns', 1)} › ${at('Block', 5)} › Heading, Opening Hours`)
+    const quote = boundaryCast<SerializedBlock>({ name: 'quote', label: 'Quote', fields: { heading: field('text', 'Headline') } }, 'json')
+    expect(gapPlaces([{ paths: ['/body/5/props/heading'], total: 1 }], {}, { fields: schema.fields, blocks: [...schema.blocks, quote] }, 'en', t)).toBe(at('Block', 6))
+  })
+
+  it('names the gaps of one block once when nothing tells them apart, in the list and in the count', () => {
+    expect(named(['/body/5/props/first', '/body/5/props/second', '/title'], 10)).toBe(`${at('Block', 6)}, Title and 7 more`)
+  })
+
+  it('names a block by its type alone, without its excerpt or alias', () => {
+    const body = [{ id: 'a', type: 'teaser', alias: 'Intro', props: { heading: 'Welcome' } }]
+    expect(gapPlaces([{ paths: ['/body/0/props/heading'], total: 1 }], { body }, schema, 'en', t)).toBe(`${at('Teaser', 1)} › Heading`)
   })
 
   it('names a language only when it is not the one shown', () => {

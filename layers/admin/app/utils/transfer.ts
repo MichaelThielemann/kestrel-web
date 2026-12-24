@@ -102,10 +102,10 @@ const leftAlone = (item: TransferReportItem, conflictMode: TransferConflictMode 
   item.outcome === null && conflictMode !== undefined && conflictMode !== 'overwrite' && (item.check === 'changed' || item.check === 'conflict')
 
 /** The line of an entry whose file leaves required fields of live content empty, naming the places; null when the report says nothing to add. `stateName` words a stored state value. */
-export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string, conflictMode: TransferConflictMode | undefined): string | null {
+export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, schema: GapSchema, stateName: (value: string) => string, conflictMode: TransferConflictMode | undefined): string | null {
   const found = item.problems.incomplete
   if (found === undefined) return null
-  const places = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t, item.locale ?? undefined)
+  const places = gapPlaces(found.gaps, {}, schema, lang, t, item.locale ?? undefined)
   const skips = found.action === 'skip'
   if (item.outcome === null) {
     if (leftAlone(item, conflictMode)) return t(skips ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })

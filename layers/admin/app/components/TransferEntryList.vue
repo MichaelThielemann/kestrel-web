@@ -3,12 +3,14 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferConflictMode, TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { contentArea, incompleteLine, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, conflictMode?: TransferConflictMode }>()
 
 const { t, lang } = useT()
+const { blocks } = useBlocks()
 const { collections } = useCollections()
 const SHOWN = 50
 
@@ -39,7 +41,7 @@ function statusName(item: TransferReportItem, value: string): string {
 
 function incomplete(item: TransferReportItem): string | null {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
-  return incompleteLine(item, t, lang.value, fields, (value) => statusName(item, value), props.replacing ? 'overwrite' : props.conflictMode)
+  return incompleteLine(item, t, lang.value, { fields, blocks: blocks.value }, (value) => statusName(item, value), props.replacing ? 'overwrite' : props.conflictMode)
 }
 
 function hasReason(item: TransferReportItem): boolean {

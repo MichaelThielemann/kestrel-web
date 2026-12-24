@@ -2,7 +2,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { BLOCKS_FIELD } from './block-fields'
-import { blockLabel } from './conflict-blocks'
+import { blockTypeLabel } from './block-tree'
 import { humanizeFieldName } from './humanize'
 import type { Translate } from '../actions/types'
 import { resolveLocalized } from './localized'
@@ -39,9 +39,10 @@ export function gapGroups(value: unknown): GapGroup[] {
 
 const nodeOf = (value: unknown): BlockNode | undefined => (isRecord(value) && typeof value.type === 'string' ? boundaryCast<BlockNode>(value, 'json') : undefined)
 
-const aliasOf = (node: BlockNode): string | undefined => {
-  const alias: unknown = Reflect.get(node, 'alias')
-  return typeof alias === 'string' ? alias : undefined
+function sharedLabel(blocks: readonly SerializedBlock[], name: string, lang: string): string | null {
+  const labels = new Set(blocks.flatMap((def) => (def.fields[name] ? [resolveLocalized(def.fields[name].label, lang)] : [])))
+  const [label] = labels
+  return labels.size === 1 ? label ?? null : null
 }
 
 function placeOf(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
@@ -71,7 +72,9 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
       continue
     }
     let node = nodeOf(row)
-    const named = (entry: BlockNode | undefined, position: number) => (entry ? blockLabel(t, lang, defs, entry, aliasOf(entry), { position, order: 0 }) : unnamed(position))
+    const named = (entry: BlockNode | undefined, position: number) => (entry
+      ? t('editor.conflictBlockLabel', { block: blockTypeLabel({ id: entry.id ?? '', type: entry.type, props: {} }, defs[entry.type], lang), position })
+      : unnamed(position))
     parts.push(named(node, index + 1))
     while (tokens[i] === 'slots') {
       const slot = tokens[i + 1] ?? ''
@@ -85,19 +88,24 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
       i += 3
     }
     if (tokens[i] === 'props') i += 1
-    fields = node ? defs[node.type]?.fields ?? {} : {}
-    value = node?.props
+    if (!node) {
+      const shared = sharedLabel(schema.blocks, tokens[i] ?? '', lang)
+      if (shared !== null) parts.push(shared)
+      break
+    }
+    fields = defs[node.type]?.fields ?? {}
+    value = node.props
   }
   return parts.join(' › ')
 }
 
-/** The places of empty required fields for a sentence, at most three over all languages; a language is named when it is not `shown`. */
+/** The places of empty required fields for a sentence, at most three over all languages; places that read alike are named once and a language is named when it is not `shown`. */
 export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const listed = groups.flatMap((group) => group.paths.map((path) => ({ path, locale: group.locale, held: group.document ?? document }))).slice(0, SHOWN)
-  const places = listed.map(({ path, locale, held }) => {
-    const place = placeOf(path, held, schema, lang, t)
-    return locale === undefined || locale === shown ? place : `${place} (${locale.toUpperCase()})`
-  }).join(', ')
-  const rest = groups.reduce((sum, group) => sum + group.total, 0) - listed.length
+  const all = [...new Set(groups.flatMap((group) => group.paths.map((path) => {
+    const place = placeOf(path, group.document ?? document, schema, lang, t)
+    return group.locale === undefined || group.locale === shown ? place : `${place} (${group.locale.toUpperCase()})`
+  })))]
+  const places = all.slice(0, SHOWN).join(', ')
+  const rest = all.length - Math.min(all.length, SHOWN) + groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
   return rest > 0 ? t('gaps.more', { places, n: rest }) : places
 }
