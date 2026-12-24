@@ -169,6 +169,35 @@ describe('useWorkflowControls', () => {
     useSchema().clear()
   })
 
+  it('keeps the reason it knows when the status cannot be read again', async () => {
+    let reads = 0
+    registerEndpoint('/api/admin/blog/b5/workflow', {
+      method: 'GET',
+      handler: () => {
+        reads += 1
+        if (reads > 1) throw createError({ statusCode: 500 })
+        return { collection: 'blog', documentId: 'b5', locale: 'de', state: 'draft', schedules: [], options: [{ transition: 'publish', to: 'published', blocked: { code: 'incomplete', details: { gaps: [{ locale: 'de', paths: ['/title'], total: 1 }], total: 1 } } }] }
+      },
+    })
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref({ ...collection, fields: {} }), id: 'b5', locale: () => 'de', editor: () => null })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    await controls?.reload()
+
+    controls?.schedule('publish')
+    const known = controls?.blocked.value
+    await vi.waitFor(() => expect(reads).toBe(2))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(known).toBeTruthy()
+    expect(controls?.blocked.value).toEqual(known)
+    wrapper.unmount()
+  })
+
   it('reads the workflow again after a save', async () => {
     let reads = 0
     registerEndpoint('/api/admin/blog/b4/workflow', {

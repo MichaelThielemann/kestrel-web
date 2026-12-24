@@ -165,7 +165,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   async function explainBlock(name: string, asked: WorkflowDialogRequest | null): Promise<void> {
     blocked.value = reasonFor(name, {})
     await state.reload()
-    if (request.value !== asked) return
+    if (request.value !== asked || state.failed.value) return
     const documents = await storedEntries(name)
     if (request.value === asked) blocked.value = reasonFor(name, documents)
   }
