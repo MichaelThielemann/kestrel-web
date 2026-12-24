@@ -381,6 +381,31 @@ test("gives the title the room of the change badge until that badge is there, wi
   expect(after.title, "the title gives way").toBeLessThan(before.title);
 });
 
+test("shows the change badge on the line of the state on a phone, with no empty row before and no taller head after", async ({ page }) => {
+  await site.signIn(page, []);
+  for (const width of [360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, await site.create({ kind: "live", type: "blog", title: LONG }));
+    await settled(page);
+    const head = () => page.locator("main header.admin-bar").first().evaluate((bar) => {
+      const box = bar.getBoundingClientRect();
+      const shown = Array.from(bar.querySelectorAll(".editor-status-group > *"))
+        .filter((part) => part.checkVisibility({ opacityProperty: true }))
+        .map((part) => part.getBoundingClientRect())
+        .filter((part) => part.width > 2);
+      return { height: box.height, below: box.bottom - Math.max(...shown.map((part) => part.bottom)) };
+    });
+    const before = await head();
+    expect(before.below, `${String(width)}: room below the state`).toBeLessThan(16);
+    await page.locator(".editor3__switch").getByText("Bearbeiten").click();
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} neu`);
+    await expect(page.locator(".record-actions .editor-status-copy__badge")).toBeVisible();
+    await settled(page);
+    expect((await head()).height, `${String(width)}: height of the head`).toBe(before.height);
+    await expect(page.locator(".record-actions .editor-status-pill")).toHaveText("Veröffentlicht");
+  }
+});
+
 test("keeps the open menu as it is while the window changes, and folds once it is closed", async ({ page }) => {
   await site.signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });

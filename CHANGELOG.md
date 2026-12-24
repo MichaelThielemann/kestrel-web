@@ -2786,6 +2786,8 @@
 - In a field of several files the picture of a row opens the crop editor, marked by a small icon, instead of a button
   of its own, which leaves the file name more room. The size of a file no longer breaks before its unit.
 - On a phone the fields of the editor start at the same edge as its header, its notices and the block tree.
+- The header of the editor on a phone keeps no empty row for "Changes not live": the badge stands on the line of the
+  state, which is its mark alone while the badge shows.
 
 ### Deprecated
 

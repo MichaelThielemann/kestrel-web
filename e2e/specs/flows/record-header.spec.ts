@@ -280,7 +280,7 @@ test("takes no room for notices where there is none", async ({ page }) => {
   }
 });
 
-test("puts a failed delivery on the second row of a phone head, not below the place of the change badge", async ({ page }) => {
+test("puts a failed delivery on the second row of a phone head, and keeps no empty row there for the change badge", async ({ page }) => {
   await site.signIn(page, []);
   await page.route(/\/publish-status\//, async (route) => {
     const entries: unknown = await (await route.fetch()).json();
@@ -293,7 +293,6 @@ test("puts a failed delivery on the second row of a phone head, not below the pl
   await settled(page);
   const lead = await page.locator(".record-actions .editor-status-lead").boundingBox();
   const lamp = await failed.boundingBox();
-  const place = await page.locator(".record-actions .editor-status-copy").boundingBox();
   expect((lamp?.y ?? 0) - ((lead?.y ?? 0) + (lead?.height ?? 0)), "no empty row above the failure").toBeLessThan(lamp?.height ?? 0);
-  expect(place?.y, "the reserved place comes last").toBeGreaterThanOrEqual(lamp?.y ?? 0);
+  await expect(page.locator(".record-actions .editor-status-copy")).toBeHidden();
 });

@@ -612,7 +612,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 describe('EditorStatus with a working copy', () => {
   const live: Workflow = { field: 'status', live: 'published', draft: 'draft' }
 
-  async function shown(props: { dirty?: boolean, copy?: boolean, copySlot?: boolean, copyInfo?: string }) {
+  async function shown(props: { dirty?: boolean, copy?: boolean, copySlot?: boolean, copyInfo?: string, briefWithCopy?: boolean }) {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow: live, status: 'published', ...props }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     return wrapper
@@ -632,6 +632,16 @@ describe('EditorStatus with a working copy', () => {
     expect(slot.attributes('aria-hidden')).toBe('true')
     expect(slot.attributes('inert')).toBeDefined()
     expect(slot.text()).toBe(en['workingCopy.word.saved'])
+  })
+
+  it('shortens the state to its mark where it shares the line with the badge, and keeps the word for assistive technology', async () => {
+    const wrapper = await shown({ briefWithCopy: true })
+    expect(wrapper.get('.editor-status-pill').classes()).not.toContain('ui-badge--wordless')
+    await wrapper.setProps({ copy: true })
+    expect(wrapper.get('.editor-status-pill').classes()).toContain('ui-badge--wordless')
+    expect(wrapper.get('.editor-status-pill').text()).toBe(en['editorStatus.word.published'])
+    await wrapper.setProps({ briefWithCopy: false })
+    expect(wrapper.get('.editor-status-pill').classes()).not.toContain('ui-badge--wordless')
   })
 
   it('shows no room for an entry whose saves do not go into a working copy', async () => {

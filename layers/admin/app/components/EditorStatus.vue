@@ -29,6 +29,7 @@ const props = defineProps<DeliveryLampSource & {
   hideOpen?: boolean
 
   hideLiveWord?: boolean
+  briefWithCopy?: boolean
 }>()
 const emit = defineEmits<{ showBlock: [id: string]; retried: [] }>()
 const { t } = useT()
@@ -58,6 +59,8 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
   if (published.value) return { word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
   return props.stateWord === undefined ? null : { word: props.stateWord, detail: t('editorStatus.detail.state') }
 })
+
+const pillBrief = computed(() => props.briefWithCopy === true && props.copy === true && published.value)
 
 const state = computed(() => {
   if (props.saving) return 'saving'
@@ -105,7 +108,10 @@ function onClosed(event: Event): void {
     <span class="editor-status-sr" role="status" aria-live="polite">{{ detail }}</span>
 
     <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead">
-      <KestrelUiBadge v-if="pill" class="editor-status-pill" :variant="published ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
+      <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
+        <KestrelUiBadge class="editor-status-pill" :wordless="pillBrief" :variant="published ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
+        <template #content>{{ pill.word }}</template>
+      </KestrelUiTooltip>
 
       <KestrelUiPopover v-if="!neverSaved || lamp" v-model:open="open" side="bottom" align="start" :tooltip="tip" @close-auto-focus="onClosed">
         <template #trigger>

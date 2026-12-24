@@ -74,6 +74,7 @@ const emit = defineEmits<{
 const { t } = useT()
 const isPhone = useIsPhone()
 const narrow = useMediaQuery('(max-width: 1099px)')
+const sharedStatusLine = useMediaQuery('(min-width: 360px) and (max-width: 640px)')
 const root = ref<HTMLElement | null>(null)
 type Menu = { isOpen: () => boolean }
 const moreRef = shallowRef<Menu | null>(null)
@@ -192,6 +193,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           :copy-info="copyInfo"
           :hide-open="folded.open"
           :hide-live-word="folded.quiet"
+          :brief-with-copy="sharedStatusLine"
           :delivery-enabled="deliveryEnabled"
           :delivery="delivery"
           :delivery-loading="deliveryLoading"
@@ -376,6 +378,14 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
 
       .editor-status-copy--empty {
         position: absolute;
+      }
+    }
+  }
+
+  @media (min-width: 360px) and (max-width: 640px) {
+    .record-actions__status {
+      .editor-status-copy--empty {
+        display: none;
       }
     }
   }
