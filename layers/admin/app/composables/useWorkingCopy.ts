@@ -118,6 +118,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   function drop(): Document | null {
     generation += 1
     copy.value = null
+    if (page !== null) reads.set(page, { page, copy: null })
     return page
   }
 
@@ -228,7 +229,6 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         }
         outcome = code === 'CONFLICT' ? 'stale' : 'gone'
       }
-      discardOpen.value = false
       if (outcome === 'discarded') deps.toast.success(t('workingCopy.discarded'))
       const cause = outcome === 'discarded' ? null : t(outcome === 'stale' ? 'workingCopy.discardStale' : 'workingCopy.discardGone')
       try {
@@ -241,6 +241,8 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         const entry = drop()
         if (entry !== null) opts.takeUnread(entry)
         return
+      } finally {
+        discardOpen.value = false
       }
       if (cause !== null) opts.warn(currentView(cause, t(outcome === 'stale' ? 'workingCopy.discardStale.fix' : 'workingCopy.applyCopyGone.fix')))
     } finally {

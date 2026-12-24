@@ -9,7 +9,7 @@ defineProps<{
   error?: DisplayText
   tone?: 'error' | 'warning'
   jumps: boolean
-  reload?: boolean
+  unread?: DisplayText
 }>()
 const emit = defineEmits<{ jump: [place: LimitPlace], reveal: [] }>()
 
@@ -23,7 +23,10 @@ const reloadPage = () => reloadNuxtApp({ force: true })
   <KestrelUiAlert v-if="error" :variant="tone ?? 'error'" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="error" />
     <KestrelUiButton v-if="jumps" type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
-    <KestrelUiButton v-if="reload" type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton>
+  </KestrelUiAlert>
+  <KestrelUiAlert v-if="unread" variant="warning" class="editor__error">
+    <KestrelUiMessageLines class="editor__error-text" :text="unread" />
+    <KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton>
   </KestrelUiAlert>
 </template>
 

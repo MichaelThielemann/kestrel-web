@@ -81,7 +81,7 @@ async function mountCopy(handlers: {
   discard?: Parameters<typeof registerEndpoint>[1]
   page?: Parameters<typeof registerEndpoint>[1]
   copy?: Parameters<typeof registerEndpoint>[1]
-}) {
+}, shows = 'Copy title') {
   const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1', handlers.page ?? { method: 'GET', handler: () => record() }))
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
@@ -91,7 +91,7 @@ async function mountCopy(handlers: {
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
-  await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title'))
+  await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', shows))
   return { wrapper, editor }
 }
 
@@ -235,11 +235,34 @@ describe('CollectionEditor when a working copy could not be published', () => {
     expect(notice(wrapper)).not.toContain(en['workingCopy.viewCurrent'])
     expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(true)
 
+    await wrapper.get('input[type=text]').setValue('Typed after the refusal')
+
+    expect(notice(wrapper)).toContain(en['workingCopy.viewUnread'])
+    expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(true)
+
     state.refused = false
     await editor.sync()
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(false))
     expect(notice(wrapper)).not.toContain(en['workingCopy.applyCopyChanged'])
+  })
+
+  it('marks the language it published when the entry cannot be read back', async () => {
+    const state = { applied: false }
+    const { editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.applied) return record({ _translations: { en: false } })
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      apply: { method: 'POST', handler: () => { state.applied = true; return record({ title: 'Copy title', updatedAt: 40 }) } },
+    })
+    expect(editor.translations.en).toBe(false)
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    expect(editor.translations.en).toBe(true)
   })
 })
 
@@ -304,6 +327,55 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
     await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Old title'))
     expect(editor.dirty).toBe(false)
+    expect(wrapper.get('.editor__notices').text()).toBe('')
+  })
+
+  it('keeps the dialog open and busy until the entry has been read again', async () => {
+    const state = { discarded: false }
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => { answer = resolve })
+    const { editor, wrapper } = await mountCopy({
+      page: { method: 'GET', handler: async () => {
+        if (state.discarded) await answered
+        return record()
+      } },
+      copy: { method: 'GET', handler: () => (state.discarded ? null : { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title' }, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }) },
+      discard: { method: 'DELETE', handler: () => { state.discarded = true; return {} } },
+    })
+    editor.askDiscardWorkingCopy()
+    const button = () => document.body.querySelector<HTMLButtonElement>('[data-test="working-copy-discard-confirm"]')
+    await vi.waitFor(() => expect(button()).not.toBeNull())
+    button()!.click()
+    await vi.waitFor(() => expect(state.discarded).toBe(true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    expect(button()?.getAttribute('aria-busy')).toBe('true')
+    expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title')
+
+    answer()
+
+    await vi.waitFor(() => expect(button()).toBeNull())
+    expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Old title')
+  })
+
+  it('does not bring the copy of an offline entry back when reading it again fails', async () => {
+    const state = { discarded: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.discarded) return record({ status: 'draft' })
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      discard: { method: 'DELETE', handler: () => { state.discarded = true; return {} } },
+    }, 'Old title')
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(true))
+
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(wrapper.get('.editor__notices').text()).toBe(''))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(editor.workingCopy.pending).toBe(false)
     expect(wrapper.get('.editor__notices').text()).toBe('')
   })
 

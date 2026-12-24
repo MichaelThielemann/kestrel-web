@@ -139,8 +139,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   let aloneVersion: number | null = null
   let steps = 0
 
-  const viewUnread = ref(false)
-  watch(formError, () => { viewUnread.value = false }, { flush: 'sync' })
+  const unreadView = shallowRef<DisplayText>('')
 
   function warn(message: DisplayText) {
     formErrorTone.value = 'warning'
@@ -164,6 +163,7 @@ export function useEditForm(opts: UseEditFormOptions) {
         await sync()
       } catch {
         workingCopy.drop()
+        if (answer._translations !== undefined) setTranslations(answer)
         takeRow(answer, unsavedValues())
       }
       await followDelivery(answer)
@@ -172,8 +172,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     hold: (work) => holdSaves(work),
     warn: (message) => warn(message),
     warnUnread: (message) => {
-      warn(message)
-      viewUnread.value = true
+      formError.value = ''
+      unreadView.value = message
     },
     signedOut: () => {
       warn(deps.t('workingCopy.discardFailed'))
@@ -217,7 +217,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   watch(baselineGeneration, () => {
     heard.value = null
-    if (viewUnread.value) formError.value = ''
+    unreadView.value = ''
     copyLoad.forget()
   }, { flush: 'sync' })
 
@@ -852,7 +852,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     following,
     formError,
     formErrorTone,
-    viewUnread,
+    unreadView,
     sessionNotice,
     dirty,
     canSave,
