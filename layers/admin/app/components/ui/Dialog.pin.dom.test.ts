@@ -58,9 +58,17 @@ describe('a centred dialog whose content changes after the person confirmed some
     press(content)
     grow(260)
     expect(content.style.top).toBe('240px')
-    expect(content.style.translate || content.style.transform).toContain('-50%')
+    expect(content.hasAttribute('data-pinned')).toBe(true)
     grow(180)
     expect(content.style.top).toBe('320px')
+  })
+
+  it('holds the edge on a whole pixel when the dialog ends between two', async () => {
+    const { content, grow } = await open()
+    content.getBoundingClientRect = () => new DOMRect(0, 300.5, 100, 200)
+    press(content)
+    grow(260)
+    expect(content.style.top).toBe('241px')
   })
 
   it('stops at the upper margin when it grows past the room above', async () => {
@@ -105,6 +113,7 @@ describe('a centred dialog whose content changes after the person confirmed some
     grow(260)
     window.dispatchEvent(new Event('resize'))
     expect(content.style.top).toBe('')
+    expect(content.hasAttribute('data-pinned')).toBe(false)
     grow(300)
     expect(content.style.top).toBe('')
   })

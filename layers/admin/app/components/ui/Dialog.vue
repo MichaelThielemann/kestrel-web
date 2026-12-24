@@ -172,6 +172,13 @@ function onKeydown(e: KeyboardEvent) {
 
     @include mixins.focus-ring;
   }
+  @supports (top: round(down, 50%, 1px)) {
+    .ui-dialog__content {
+      top: round(down, 50%, 1px);
+      left: round(down, 50%, 1px);
+      transform: translate(round(-50%, 1px), round(-50%, 1px));
+    }
+  }
   .ui-dialog__content--md { width: min(32rem, calc(100vw - 2rem)); }
   .ui-dialog__content--lg { width: min(64rem, calc(100vw - 2rem)); }
   .ui-dialog__content--xl { width: min(80rem, calc(100vw - 2rem)); }
@@ -182,11 +189,27 @@ function onKeydown(e: KeyboardEvent) {
     max-width: 1600px;
     max-height: none;
     margin-inline: auto;
+
+    @supports (top: round(down, 50%, 1px)) {
+      margin-inline: max(0px, round(down, 50% - var(--k-space-16) - 800px, 1px)) auto;
+    }
   }
   .ui-dialog__content--top {
     top: max(var(--k-space-16), 12svh);
     transform: translateX(-50%);
     max-height: calc(100svh - max(var(--k-space-16), 12svh) - var(--k-space-16));
+
+    @supports (top: round(down, 50%, 1px)) {
+      top: round(max(var(--k-space-16), 12svh), 1px);
+      transform: translateX(round(-50%, 1px));
+    }
+  }
+  .ui-dialog__content[data-pinned] {
+    transform: translateX(-50%);
+
+    @supports (top: round(down, 50%, 1px)) {
+      transform: translateX(round(-50%, 1px));
+    }
   }
   @media (max-width: 40rem) {
     .ui-dialog__content--top {

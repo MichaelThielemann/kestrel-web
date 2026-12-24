@@ -22,7 +22,7 @@ export function useDialogPin(open: () => boolean, enabled: () => boolean): (even
     observer?.disconnect()
     observer = null
     element?.style.removeProperty('top')
-    element?.style.removeProperty('transform')
+    element?.removeAttribute('data-pinned')
     element = null
     pressed = false
     resized = false
@@ -54,8 +54,8 @@ export function useDialogPin(open: () => boolean, enabled: () => boolean): (even
 
   function hold(): void {
     if (!element) return
-    element.style.top = `${Math.max(MARGIN, bottom - element.offsetHeight)}px`
-    element.style.transform = 'translateX(-50%)'
+    element.style.top = `${Math.max(MARGIN, Math.round(bottom - element.offsetHeight))}px`
+    element.setAttribute('data-pinned', '')
     settle()
   }
 

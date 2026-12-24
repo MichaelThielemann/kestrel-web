@@ -1057,6 +1057,8 @@
 - The width beside the size buttons of the live preview is a button, named by the admin strings `preview.setWidth` and
   `preview.setWidthNamed`: it chooses "Free" with the width shown and puts the focus into the width field.
   `KestrelUiButton` has the variant `quiet` for such a button inside a line of muted text.
+- Dialogs sit on whole pixels at odd window and content sizes. A centred dialog that holds its lower edge after a
+  confirmation carries `data-pinned`; it has no inline `transform` any more.
 - `KestrelBlockAlias` (`alias`, `disabled`, event `update`) is the alias of a block as a section the inspector folds
   away: its closed row shows the alias, and the input opens beneath it. `KestrelBlockFieldsToolbar` takes `hidden`,
   `canHide`, `hintOnHide`, `visibilityNoteId` and `visibilityNote` and emits `update-hidden`; it draws the visibility
