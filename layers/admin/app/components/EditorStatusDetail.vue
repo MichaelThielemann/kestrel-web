@@ -4,7 +4,7 @@ import RenderFailureList from './RenderFailureList.vue'
 import type { RenderFailureView } from '../utils/render-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ detail: string; when?: string; note?: string; fix?: string; reference?: string; failure?: RenderFailureView }>()
+defineProps<{ detail: string; when?: string; cause?: string; note?: string; fix?: string; reference?: string; failure?: RenderFailureView }>()
 const emit = defineEmits<{ jump: [id: string] }>()
 
 const { t } = useT()
@@ -15,6 +15,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
+    <span v-if="cause" class="editor-status-detail__note"><KestrelInlineCodeText :text="cause" /></span>
     <span v-if="note" class="editor-status-detail__note">{{ note }}</span>
     <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)" />
     <KestrelUiFixLine v-if="fix" :fix="fix" class="editor-status-detail__note" />

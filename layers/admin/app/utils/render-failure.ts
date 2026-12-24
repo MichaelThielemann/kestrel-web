@@ -4,6 +4,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import { humanizeFieldName } from './humanize'
+import { reasonText, type ReasonText } from './reason-text'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
 import type { WorkingCopyState } from './working-copy'
@@ -58,7 +59,7 @@ export interface FailureOptions {
   step: RepairStep
 }
 
-type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'>
+type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'> & Partial<Pick<DeliveryEntry, 'reason' | 'staleReason'>>
 
 /** The name of a failed block by its type's label and, while the form still holds the block, its place there. */
 export function failedBlockName(t: Translate, lang: string, rows: readonly BlockRow[], defs: Record<string, SerializedBlock>): FailedBlockName {
@@ -83,6 +84,13 @@ const REQUEST_NAMES: Readonly<Record<string, string>> = {
 }
 
 const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)
+
+/** The cause and fix of the reason the server records for the last failure, `null` where it records none or the failure names the parts of the page itself. */
+export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | null {
+  if (failureOf(entry) !== undefined) return null
+  const reason = entry.staleError === null ? entry.reason : entry.staleReason
+  return reason ? reasonText(t, { step: 'delivery.output', details: { reason } }) : null
+}
 
 const isRetried = (entry: Omit<FailedEntry, 'error' | 'staleError'>): boolean => entry.stale && !entry.staleFailed
 
@@ -205,6 +213,8 @@ export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'published
 /** The message after a failed render: the cause, as far as an editor can use it, and what visitors see. */
 export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'publishedAt' | 'state'>): string {
   const failure = failureOf(entry)
-  const lead = failure === undefined ? t('editorStatus.live.error') : t('editorStatus.live.errorCause', { cause: failureCause(t, failure) })
+  const cause = recordedCause(t, entry)?.message
+  const unworded = cause === undefined ? t('editorStatus.live.error') : `${t('editorStatus.live.error')} ${cause}`
+  const lead = failure === undefined ? unworded : t('editorStatus.live.errorCause', { cause: failureCause(t, failure) })
   return entry.state === 'withheld' ? lead : `${lead} ${visitorsNote(t, entry)}`
 }

@@ -1,4 +1,5 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
+import { reasonText, wordedFailure } from './reason-text'
 import { failedBlockName, renderFailureView, repairStep, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
@@ -44,25 +45,31 @@ function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReade
   return renderFailureView(t, entry, options, failedBlockName(t, '', [], {}))
 }
 
+function listedFailure(t: Translate, output: FailedOutput, reader: DeliveryReader): Pick<DeliveryNote, 'cause' | 'fix' | 'server'> {
+  if (reader.manages) {
+    const { server, ...worded } = wordedFailure(t, output.error, output.reason, 'delivery.output')
+    return { ...worded, ...(server === null ? {} : { server }) }
+  }
+  const worded = output.reason ? reasonText(t, { step: 'delivery.output', details: { reason: output.reason } }) : null
+  return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor') }
+}
+
 function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: DeliveryReader): DeliveryNote[] {
-  const groups = new Map<string, { outputs: FailedOutput[], failure: RenderFailureView | undefined }>()
+  const groups = new Map<string, { outputs: FailedOutput[], failure: RenderFailureView | undefined, said: Pick<DeliveryNote, 'cause' | 'fix' | 'server'> }>()
   for (const output of listed) {
     const failure = refusedRender(t, output, reader)
-    const key = JSON.stringify([output.what, failure ?? output.error])
-    const group = groups.get(key) ?? { outputs: [], failure }
+    const said = failure ? {} : listedFailure(t, output, reader)
+    const key = JSON.stringify([output.what, failure ?? said])
+    const group = groups.get(key) ?? { outputs: [], failure, said }
     group.outputs.push(output)
     groups.set(key, group)
   }
-  return [...groups].map(([key, { outputs, failure }]) => ({
+  return [...groups].map(([key, { outputs, failure, said }]) => ({
     key,
     tone: 'failed',
     text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
     ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
-    ...(failure
-      ? { failure }
-      : reader.manages
-        ? { cause: t('reason.seeServerMessage'), ...(outputs[0] ? { server: outputs[0].error } : {}) }
-        : { cause: t('reason.unknownCause'), fix: t('reason.details.editor') }),
+    ...(failure ? { failure } : said),
     rows: outputs.map((output): WithheldRow => {
       const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
       if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')

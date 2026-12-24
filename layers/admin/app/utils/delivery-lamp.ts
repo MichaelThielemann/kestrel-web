@@ -3,7 +3,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
-import { offersRender, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
+import { offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
 export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -14,6 +14,8 @@ export interface DeliveryLamp {
   word: string
   detail: string
   icon?: IconName
+  /** Why the last attempt failed. */
+  cause?: string
   /** What visitors see meanwhile. */
   note?: string
   /** What repairs it. */
@@ -41,9 +43,14 @@ export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderR
   return reference === undefined ? {} : { reference }
 }
 
+function causeLines(t: Translate, entry: DeliveryEntry): Pick<DeliveryLamp, 'cause' | 'fix'> {
+  const worded = recordedCause(t, entry)
+  return worded === null ? {} : { cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }) }
+}
+
 /** The lamp of a page whose failed render is tried again by itself. */
 export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure): DeliveryLamp {
-  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...known }
+  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...causeLines(t, entry), ...known }
 }
 
 /** The lamp of a page whose failed render is not tried again. */
@@ -57,6 +64,7 @@ export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFail
     note: visitorsNote(t, entry),
     ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
     retry,
+    ...causeLines(t, entry),
     ...known,
   }
 }
@@ -70,6 +78,7 @@ export function withdrawalLamp(t: Translate, entry: DeliveryEntry, rights: Rende
     word: t('editorStatus.word.error'),
     detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
     ...(retried ? {} : { fix: nextStepText(t, rights.publishAll) }),
+    ...causeLines(t, entry),
     ...(reference === undefined ? {} : { reference }),
   }
 }

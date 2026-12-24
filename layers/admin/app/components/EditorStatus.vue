@@ -291,7 +291,7 @@ function onLiveClosed(event: Event): void {
               <span v-if="!hideLiveWord" class="editor-status-live__word">{{ live.word }}</span>
             </KestrelUiButton>
           </template>
-          <EditorStatusDetail :detail="live.detail" :when="live.when" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="jump">
+          <EditorStatusDetail :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="jump">
             <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" @focus-lost="liveButton?.focus()" />
           </EditorStatusDetail>
         </KestrelUiPopover>
