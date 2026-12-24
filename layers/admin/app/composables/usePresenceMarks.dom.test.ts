@@ -287,4 +287,16 @@ describe('usePresenceMarks', () => {
     expect(marks.of('news', 'n1')).toEqual(['Ada n1'])
     wrapper.unmount()
   })
+
+  it('does not ask a slow server again for the rows it is already asking about, until the next round', async () => {
+    const setup = harness({ answer: () => new Promise(() => {}) })
+    const ids = ref(['p1'])
+    const { wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ids.value }])
+    ids.value = ['p1', 'p2']
+    await tick(SETTLE)
+    expect(setup.calls.map((call) => call.ids)).toEqual(['p1', 'p2'])
+    await tick(PRESENCE_TOUCH_MS)
+    expect(setup.calls.map((call) => call.ids)).toEqual(['p1', 'p2', 'p1,p2'])
+    wrapper.unmount()
+  })
 })

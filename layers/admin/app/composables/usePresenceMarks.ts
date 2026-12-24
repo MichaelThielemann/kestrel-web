@@ -59,6 +59,7 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
   const shown = computed(() => new Set(asked.value.flatMap((target) => (target.ids ?? ['']).map((id) => keyOf(target.collection, id)))))
 
   const refused = new Set<string>()
+  const running = new Map<string, number>()
   let round: ReturnType<typeof setTimeout> | null = null
   let settle: ReturnType<typeof setTimeout> | null = null
   let expiry: ReturnType<typeof setTimeout> | null = null
@@ -90,6 +91,7 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
 
   function forget(): void {
     generation++
+    running.clear()
     round = cancel(round)
     settle = cancel(settle)
     if (entries.value.size > 0) keep(new Map())
@@ -99,6 +101,7 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     const mine = ++requests
     const asking = generation
     const keys = (batch ?? ['']).map((id) => keyOf(collection, id))
+    for (const key of keys) running.set(key, mine)
     try {
       const answer = await api<unknown>(capabilities.verbRoute(collection, 'peekPresence'), { background: true, ...(batch === undefined ? {} : { query: { ids: batch.join(',') } }) })
       if (asking !== generation || disposed || refused.has(collection)) return
@@ -115,6 +118,8 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
       if (FINAL_STATUSES.has(apiErrorStatus(e))) refused.add(collection)
       const failed = new Set(keys)
       without((key) => (refused.has(collection) ? collectionOf(key) === collection : failed.has(key)))
+    } finally {
+      for (const key of keys) if (running.get(key) === mine) running.delete(key)
     }
   }
 
@@ -126,12 +131,13 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     }
     if (all) round = cancel(round)
     let sent = false
+    const known = (key: string): boolean => entries.value.has(key) || running.has(key)
     for (const target of asked.value) {
       if (refused.has(target.collection)) continue
       if (target.ids === undefined) {
-        if (all || !entries.value.has(keyOf(target.collection, ''))) void request(target.collection, undefined)
+        if (all || !known(keyOf(target.collection, ''))) void request(target.collection, undefined)
       } else {
-        const ids = all ? target.ids : target.ids.filter((id) => !entries.value.has(keyOf(target.collection, id)))
+        const ids = all ? target.ids : target.ids.filter((id) => !known(keyOf(target.collection, id)))
         for (let i = 0; i < ids.length; i += PRESENCE_PEEK_BATCH) void request(target.collection, ids.slice(i, i + PRESENCE_PEEK_BATCH))
       }
       sent = true
