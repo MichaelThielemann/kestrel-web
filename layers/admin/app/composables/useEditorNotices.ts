@@ -1,4 +1,4 @@
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { revealInvalid } from '../utils/reveal'
@@ -10,31 +10,9 @@ export interface UseEditorNoticesOptions {
   revealBlock: (blockId: string) => void
 }
 
-/** The notices above the editor's form: their sticky height, the jump to a limit and the focus on what a save refused. */
+/** The notices above the editor's form: the jump to a limit and the focus on what a save refused. */
 export function useEditorNotices(opts: UseEditorNoticesOptions) {
   const formEl = ref<HTMLFormElement | null>(null)
-  const noticesEl = ref<HTMLElement | null>(null)
-  let noticesObserver: ResizeObserver | null = null
-
-  function publishNoticesHeight() {
-    const el = noticesEl.value
-    const sticky = el !== null && (opts.places.value.length > 0 || el.querySelector('.editor__error') !== null)
-    formEl.value?.style.setProperty('--editor-notices-h', sticky ? `${el.offsetHeight}px` : '0px')
-  }
-
-  watch(noticesEl, (el, previous) => {
-    if (previous) noticesObserver?.unobserve(previous)
-    if (el && typeof ResizeObserver !== 'undefined') {
-      noticesObserver ??= new ResizeObserver(publishNoticesHeight)
-      noticesObserver.observe(el)
-    }
-    publishNoticesHeight()
-  }, { flush: 'post' })
-  watch(() => opts.places.value.length > 0, publishNoticesHeight, { flush: 'post' })
-  onUnmounted(() => {
-    noticesObserver?.disconnect()
-    noticesObserver = null
-  })
 
   function showLimit(place: LimitPlace) {
     if (place.blockId !== undefined) {
@@ -67,5 +45,5 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     afterToastsPainted(() => void revealAboveToasts(target))
   }
 
-  return { formEl, noticesEl, showLimit, focusFirstInvalid }
+  return { formEl, showLimit, focusFirstInvalid }
 }

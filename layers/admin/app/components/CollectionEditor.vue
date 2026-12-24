@@ -206,7 +206,7 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const { formEl, noticesEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
+const { formEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 async function settle(r: Awaited<ReturnType<typeof submit>>) {
@@ -262,7 +262,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 <template>
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
-      <div ref="noticesEl" class="editor__refusals">
+      <div class="editor__refusals">
         <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
       </div>
       <div class="editor__rest">

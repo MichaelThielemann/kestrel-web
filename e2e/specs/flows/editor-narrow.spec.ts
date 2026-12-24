@@ -138,22 +138,30 @@ test("keeps the actions of the record head in one row on every phone width", asy
   }
 });
 
-test("keeps a refused publish in view while the fields scroll on a phone", async ({ page, adminApi }) => {
+test("lets a refusal scroll away and keeps the field it leads to clear of the sticky head, on small and low screens", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "abgelehnt", title: "Abgelehnt", status: "draft" }));
   try {
-    await page.setViewportSize({ width: 390, height: 600 });
-    await page.goto(`/admin/pages/${id}?locale=de`);
-    await expect(page.locator(".record-actions button[type=submit]")).toBeVisible();
-    await page.route(/\/api\/(admin\/)?pages\/(?!.*presence)/, (route) => route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: { error: "boom", code: "INTERNAL" } }));
-    await page.locator(".record-actions").getByRole("button", { name: "Mehr Aktionen" }).click();
-    await page.getByRole("menuitem", { name: "Veröffentlichen", exact: true }).click();
-    const refusal = page.locator(".editor__error");
-    await expect(refusal).toContainText("Nicht veröffentlicht");
-    await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
-    const title = page.getByRole("textbox", { name: "Titel", exact: true });
-    await page.locator(".editor3__fields :is(input, textarea, select, button):visible").last().evaluate((control) => control.scrollIntoView({ block: "start" }));
-    await expect.poll(() => title.evaluate((field) => field.getBoundingClientRect().top)).toBeLessThan(0);
-    await expect(refusal).toBeInViewport({ ratio: 1 });
+    for (const viewport of [{ width: 390, height: 480 }, { width: 320, height: 256 }, { width: 1100, height: 400 }]) {
+      const at = `${viewport.width}x${viewport.height}`;
+      await page.setViewportSize(viewport);
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      await expect(page.locator(".record-actions button[type=submit]").first()).toBeAttached();
+      const fields = page.getByRole("button", { name: "Bearbeiten", exact: true });
+      if (await fields.isVisible()) await fields.click();
+      const title = page.getByRole("textbox", { name: "Titel", exact: true });
+      await title.fill("");
+      await page.locator(".record-actions button[type=submit]").locator("visible=true").click();
+      const refusal = page.locator(".editor__error");
+      await expect(refusal).toBeVisible();
+      await page.locator(".editor3__fields :is(input, textarea, select, button):visible").last().evaluate((control) => control.scrollIntoView({ block: "start" }));
+      await expect(refusal, `notice at ${at}`).not.toBeInViewport({ ratio: 1 });
+      await refusal.getByRole("link", { name: "Titel" }).evaluate((link: HTMLElement) => link.click());
+      await expect(title).toBeFocused();
+      await expect.poll(() => title.evaluate((field) => {
+        const box = field.getBoundingClientRect();
+        return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === field && box.bottom <= innerHeight;
+      }), `field at ${at}`).toBe(true);
+    }
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

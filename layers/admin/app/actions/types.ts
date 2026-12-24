@@ -1,4 +1,5 @@
-import type { PlaceLink, GapSchema } from '../utils/gap-places'
+import type { RefusedWrite } from '../utils/gap-notice'
+import type { GapGroup, PlaceLink, GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -170,6 +171,8 @@ export interface EditFormPort {
   /** Whether the record had a public page before the write that is being followed. */
   wasOnline: () => boolean
   savedStatus?: () => string
+  /** Keeps the notice just shown for empty required fields up to date; `others` are places of languages not on screen. */
+  holdGaps?: (write: RefusedWrite, others: GapGroup[]) => void
   revealError: () => void
   /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
   expectedUpdatedAt: () => number | null

@@ -9,11 +9,13 @@
     padding: var(--k-space-8) var(--k-space-12) var(--k-space-16);
   }
 
-  @media (max-width: 40rem) {
+  @media (max-width: 40rem), (max-height: 30rem) {
     overflow-y: auto;
+  }
 
+  @media (max-width: 40rem) {
     &:has(.editor3__switch) {
-      scroll-padding-block-start: calc(var(--editor-notices-h, 0px) + 2 * var(--k-space-8) + var(--k-h-control) + var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
+      scroll-padding-block-start: calc(2 * var(--k-space-8) + var(--k-h-control) + var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
     }
 
     > .editor3,
@@ -23,28 +25,17 @@
       overflow: visible;
     }
 
-    .editor__notices:has(.editor__limits-alert, .editor__error) {
-      display: contents;
-
-      .editor__refusals,
-      .editor__rest:has(> :not(.ui-live-status)) {
-        padding: var(--k-space-8) var(--k-space-12);
-        border-block-end: var(--k-line) solid var(--k-border);
-      }
-
-      .editor__refusals {
-        position: sticky;
-        top: 0;
-        z-index: 2;
-        background: var(--k-bg-surface);
-      }
-    }
-
     .editor3__switch {
       position: sticky;
-      top: var(--editor-notices-h, 0px);
+      top: 0;
       z-index: 1;
       background: var(--k-bg-surface);
+    }
+  }
+
+  @media (min-width: 40.0625rem) and (max-height: 30rem) {
+    > .editor3 {
+      flex: 1 0 20rem;
     }
   }
 }

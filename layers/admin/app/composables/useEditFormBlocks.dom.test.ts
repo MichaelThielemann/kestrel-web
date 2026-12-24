@@ -5,6 +5,7 @@ import { computed, defineComponent, h } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { plainText } from '../utils/display-text'
 import { useBlockAliases } from './useBlockAliases'
 import { useBlocks } from './useBlocks'
 import { useBlockTree } from './useBlockTree'
@@ -393,5 +394,39 @@ describe('the row marks of a refused save', () => {
 
     form.setField('links', [{ title: 'Kontakt' }, { title: 'Start' }])
     expect(form.rowErrors.links).toBeUndefined()
+  })
+})
+
+describe('the notice of a save refused for empty required fields', () => {
+  async function refused() {
+    registerEndpoint('/api/admin/listPages/p1', { method: 'GET', handler: () => storedPage({ body: [], links: [{ title: 'Start' }, { title: '' }] }) })
+    const { form } = await mountBlocksForm('listPages')
+    form.setField('title', '')
+    expect((await form.submit()).ok).toBe(false)
+    return form
+  }
+  const said = (form: BlocksForm) => plainText(form.formError.value)
+
+  it('stays while something is empty, names only that and goes with the last place', async () => {
+    const form = await refused()
+    expect(said(form)).toContain('Title')
+    expect(said(form)).toContain('Row 2')
+
+    form.setField('title', 'F')
+    expect(said(form)).toContain('Row 2')
+    expect(said(form)).not.toContain('Title,')
+
+    form.setField('links', [{ title: 'Start' }, { title: 'Mehr' }])
+    expect(form.formError.value).toBe('')
+  })
+
+  it('marks the row that is empty after a removal is undone', async () => {
+    const form = await refused()
+    form.setField('links', [{ title: '' }])
+    expect(Object.keys(form.rowErrors.links ?? {})).toEqual(['0'])
+
+    form.undo()
+    expect(Object.keys(form.rowErrors.links ?? {})).toEqual(['1'])
+    expect(said(form)).toContain('Row 2')
   })
 })

@@ -41,7 +41,8 @@ import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { gapPlaceLinks, gapPlaces } from '../utils/gap-places'
+import { gapPlaceLinks, gapPlaces, type GapGroup } from '../utils/gap-places'
+import { useGapRefusal } from './useGapRefusal'
 import { incompleteNotice } from '../utils/gap-notice'
 import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -94,7 +95,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -108,6 +109,16 @@ export function useEditForm(opts: UseEditFormOptions) {
       const items = await lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value)
       return Object.fromEntries(items.map((item) => [item.id, item.contentType]))
     },
+  })
+
+  const namedPlaces = (groups: GapGroup[]) => [groups, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t, locale.value] as const
+  const gapRefusal = useGapRefusal({
+    formError,
+    t: deps.t,
+    blocksField: () => blocksField.value,
+    mark: markGaps,
+    named: (groups) => gapPlaces(...namedPlaces(groups)),
+    links: (groups) => gapPlaceLinks(...namedPlaces(groups)),
   })
 
   const {
@@ -128,7 +139,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     onRestore: () => {
       for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
       for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
-      formError.value = ''
+      for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
+      blockErrors.value = new Map()
+      if (!gapRefusal.follow()) formError.value = ''
     },
   })
 
@@ -340,10 +353,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       versions.bump(target)
       validateOne(target)
     }
-    formError.value = ''
     validateOne(name)
 
     for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) { errors[n] = ''; Reflect.deleteProperty(errorReasons, n) }
+    if (!gapRefusal.follow()) formError.value = ''
   }
 
   function loadSnapshot(snapshot: Record<string, unknown>): void {
@@ -462,6 +475,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     noteDeliveryToast,
     wasOnline,
     savedStatus: () => savedStatus.value,
+    holdGaps: (write, others) => gapRefusal.hold(write, !(id === 'new' && !savesLive()), others),
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,
@@ -719,6 +733,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       const named = [[{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t] as const
       formErrorTone.value = 'warning'
       formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapPlaces(...named), { paths, blocksField: blocksField.value, links: gapPlaceLinks(...named) })
+      gapRefusal.hold({ lead: 'editor.notApplied', online: true }, true)
       revealError()
       return false
     }

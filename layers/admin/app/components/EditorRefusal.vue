@@ -4,6 +4,7 @@ import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import { goToPlace } from '../utils/go-to-place'
+import { useHeldHeight } from '../composables/useHeldHeight'
 import { placeParts } from '../utils/place-parts'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
@@ -21,6 +22,9 @@ const { t } = useT()
 
 const offersJump = computed(() => props.jumps && !placeParts(props.error ?? null))
 
+const box = useTemplateRef<HTMLElement>('box')
+const height = useHeldHeight(box, () => props.error)
+
 const reloadPage = () => reloadNuxtApp({ force: true })
 
 const form = inject(editorFormContextKey, null)
@@ -33,10 +37,12 @@ function lead(pointer: string) {
 
 <template>
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
-  <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
-    <KestrelUiMessageLines class="editor__error-text" :text="error" link-places @place="lead" />
-    <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
-  </KestrelUiAlert>
+  <div v-show="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
+    <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
+      <KestrelUiMessageLines class="editor__error-text" :text="error" link-places @place="lead" />
+      <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
+  </div>
   <KestrelUiAlert v-if="unread" variant="warning" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />
     <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton></template>

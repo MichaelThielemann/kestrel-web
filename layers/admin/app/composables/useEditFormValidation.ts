@@ -190,6 +190,26 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return empty.length === 0 && rows && inBlocks.size === 0
   }
 
+  function markGaps(everywhere: boolean): string[] {
+    const empty = emptyFields()
+    const required = [t('validation.required'), t('validation.dateRangeBothEnds')]
+    for (const [name, message] of Object.entries(errors)) if (required.includes(message) && !empty.includes(name)) errors[name] = ''
+    for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])
+    if (!everywhere) return empty.map((name) => `/${name}`)
+    const found = nested()
+    for (const name of Object.keys(rowErrors)) if (!(name in found.rows)) Reflect.deleteProperty(rowErrors, name)
+    for (const [name, rows] of Object.entries(found.rows)) {
+      const marked = rowErrors[name]
+      if (!marked) rowErrors[name] = rows
+      else {
+        for (const key of Object.keys(marked)) Reflect.deleteProperty(marked, key)
+        Object.assign(marked, rows)
+      }
+    }
+    blockErrors.value = found.blocks
+    return emptyPlaces()
+  }
+
   function isGap(field: SerializedField, value: unknown): boolean {
     const key = validateField(asFieldDef(field), value)?.key ?? ''
     return EMPTY_KEYS.includes(key) || (field.required && key === 'validation.dateRangeBothEnds')
@@ -303,5 +323,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

@@ -318,9 +318,12 @@ function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
 }
 
 function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, gaps: unknown, change: Change): void {
+  const write = refusedWrite(form, change)
   const named = [gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale] as const
   const paths = gapGroups(gaps).flatMap((group) => group.paths)
-  form.setFormError(incompleteNotice(t, refusedWrite(form, change), answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named) }), 'warning')
+  form.setFormError(incompleteNotice(t, write, answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named) }), 'warning')
+  const shown = form.locales?.().locale
+  form.holdGaps?.(write, gapGroups(gaps).filter((group) => group.locale !== undefined && shown !== undefined && group.locale !== shown))
 }
 
 function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {
