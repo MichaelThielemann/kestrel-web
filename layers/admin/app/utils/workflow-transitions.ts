@@ -119,11 +119,10 @@ export function blockText(block: Block, t: (key: string, params?: Record<string,
 }
 
 /** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
-export function scheduleBlock(block: Block, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { cause: string, fix?: string } {
+export function scheduleBlock(block: Block, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown: string): { cause: string, fix?: string } {
   const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps) : []
   if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
-  const { locale, places } = gapPlaces(groups, document, schema, lang, t)
-  const cause = locale === undefined ? t('workflow.scheduleGaps', { places }) : t('workflow.scheduleGaps.locale', { locale, places })
+  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, document, schema, lang, t, shown) })
   return { cause, fix: t('workflow.scheduleGaps.fix') }
 }
 

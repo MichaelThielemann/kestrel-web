@@ -14,6 +14,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -72,6 +73,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const toasts = useToast()
   const { t, lang } = useT()
   const { blocks } = useBlocks()
+  const { schema: site } = useSchema()
 
   const items = ref<CollectionTrashPage['items']>([])
   const total = ref(0)
@@ -182,10 +184,9 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (!first?.gaps) return false
     const offline = offlineCount(outcomes)
     const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
-    const placesOf = (gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps.groups, gaps.document, schema, lang.value, t)
+    const placesOf = (outcome: TrashRestoreOutcome, gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps.groups, gaps.document, schema, lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
     if (restoredCount(outcomes) === 1) {
-      const { locale, places } = placesOf(first.gaps)
-      const sentence = locale === undefined ? t('trash.restoredGaps', { places }) : t('trash.restoredGaps.locale', { locale, places })
+      const sentence = t('trash.restoredGaps', { places: placesOf(first, first.gaps) })
       toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') }, 0)
       return true
     }

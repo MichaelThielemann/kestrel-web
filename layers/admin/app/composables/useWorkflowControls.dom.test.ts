@@ -143,7 +143,7 @@ describe('useWorkflowControls', () => {
     controls?.schedule('publish')
 
     await vi.waitFor(() => expect(controls?.request.value?.blocked).toEqual({
-      cause: en['workflow.scheduleGaps.locale'].replace('{locale}', 'DE').replace('{places}', 'Title'),
+      cause: en['workflow.scheduleGaps'].replace('{places}', 'Title'),
       fix: en['workflow.scheduleGaps.fix'],
     }))
     wrapper.unmount()

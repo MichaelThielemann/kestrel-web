@@ -1,9 +1,12 @@
 import { boundaryCast } from '#kestrel/cast'
+import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { blockTypeLabel, type BlockRow } from './block-tree'
+import { BLOCKS_FIELD } from './block-fields'
+import { blockLabel } from './conflict-blocks'
 import { humanizeFieldName } from './humanize'
 import type { Translate } from '../actions/types'
 import { resolveLocalized } from './localized'
+import { slotLabel } from './slot-label'
 
 const SHOWN = 3
 
@@ -32,8 +35,17 @@ export function gapGroups(value: unknown): GapGroup[] {
   })
 }
 
+const nodeOf = (value: unknown): BlockNode | undefined => (isRecord(value) && typeof value.type === 'string' ? boundaryCast<BlockNode>(value, 'json') : undefined)
+
+const aliasOf = (node: BlockNode): string | undefined => {
+  const alias: unknown = Reflect.get(node, 'alias')
+  return typeof alias === 'string' ? alias : undefined
+}
+
 function placeOf(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
   const tokens = pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
+  const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
+  const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
   const parts: string[] = []
   let fields: Record<string, SerializedField> = schema.fields
   let value: unknown = document
@@ -41,7 +53,7 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
   while (i < tokens.length) {
     const name = tokens[i] ?? ''
     const field: SerializedField | undefined = fields[name]
-    const label = resolveLocalized(field?.label, lang) ?? (field ? humanizeFieldName(name) : name)
+    const label = resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
     value = isRecord(value) ? value[name] : undefined
     const index = Number(tokens[i + 1])
     if (tokens[i + 1] === undefined || !Number.isInteger(index)) {
@@ -50,45 +62,40 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
     }
     const row: unknown = Array.isArray(value) ? value[index] : undefined
     i += 2
-    if (field?.type === 'repeater') {
+    if (field?.type !== 'blocks' && !(name === BLOCKS_FIELD && fields === schema.fields)) {
       parts.push(label, t('gaps.row', { n: index + 1 }))
-      fields = boundaryCast<Record<string, SerializedField>>(field.options?.fields ?? {}, 'json')
+      fields = boundaryCast<Record<string, SerializedField>>(field?.options?.fields ?? {}, 'json')
       value = row
       continue
     }
-    let block = isRecord(row) ? boundaryCast<BlockRow>(row, 'json') : undefined
-    if (!block) {
-      parts.push(label, t('gaps.block', { n: index + 1 }))
-      break
-    }
-    let def = schema.blocks.find((entry) => entry.name === block?.type)
-    parts.push(blockTypeLabel(block, def, lang))
-    while (block && tokens[i] === 'slots') {
-      const slot: unknown = block?.slots?.[tokens[i + 1] ?? '']
+    let node = nodeOf(row)
+    const named = (entry: BlockNode | undefined, position: number) => (entry ? blockLabel(t, lang, defs, entry, aliasOf(entry), { position }) : unnamed(position))
+    parts.push(named(node, index + 1))
+    while (tokens[i] === 'slots') {
+      const slot = tokens[i + 1] ?? ''
       const at = Number(tokens[i + 2])
-      const child: unknown = Array.isArray(slot) ? slot[at] : undefined
-      block = isRecord(child) ? boundaryCast<BlockRow>(child, 'json') : undefined
-      def = schema.blocks.find((entry) => entry.name === block?.type)
-      parts.push(block ? blockTypeLabel(block, def, lang) : t('gaps.block', { n: at + 1 }))
+      const def = node ? defs[node.type] : undefined
+      const held: unknown = node?.slots?.[slot]
+      const slotName = (def?.slots?.length ?? 0) > 1 ? slotLabel(def, slot, lang) : null
+      if (slotName !== null) parts.push(slotName)
+      node = nodeOf(Array.isArray(held) ? held[at] : undefined)
+      parts.push(named(node, at + 1))
       i += 3
     }
-    if (!block) break
     if (tokens[i] === 'props') i += 1
-    fields = def?.fields ?? {}
-    value = block?.props
+    fields = node ? defs[node.type]?.fields ?? {} : {}
+    value = node?.props
   }
   return parts.join(' › ')
 }
 
-function listed(group: GapGroup, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
-  const places = group.paths.slice(0, SHOWN).map((path) => placeOf(path, document, schema, lang, t)).join(', ')
-  const rest = group.total - Math.min(group.paths.length, SHOWN)
+/** The places of empty required fields for a sentence, at most three over all languages; a language is named when it is not `shown`. */
+export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
+  const listed = groups.flatMap((group) => group.paths.map((path) => ({ path, locale: group.locale }))).slice(0, SHOWN)
+  const places = listed.map(({ path, locale }) => {
+    const place = placeOf(path, document, schema, lang, t)
+    return locale === undefined || locale === shown ? place : `${place} (${locale.toUpperCase()})`
+  }).join(', ')
+  const rest = groups.reduce((sum, group) => sum + group.total, 0) - listed.length
   return rest > 0 ? t('gaps.more', { places, n: rest }) : places
-}
-
-/** The places of empty required fields for a sentence: with one language it is handed back apart, several are named before their places. */
-export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { locale?: string, places: string } {
-  const [first] = groups
-  if (groups.length === 1 && first) return { ...(first.locale === undefined ? {} : { locale: first.locale.toUpperCase() }), places: listed(first, document, schema, lang, t) }
-  return { places: groups.map((group) => `${(group.locale ?? '').toUpperCase()}: ${listed(group, document, schema, lang, t)}`).join('; ') }
 }

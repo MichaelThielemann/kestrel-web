@@ -148,7 +148,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
       }
     }
     if (request.value !== asked || asked === null) return
-    request.value = { ...asked, blocked: scheduleBlock(block, stored, { fields: collection.fields, blocks: blocks.value }, lang.value, t) }
+    request.value = { ...asked, blocked: scheduleBlock(block, stored, { fields: collection.fields, blocks: blocks.value }, lang.value, t, opts.locale()) }
   }
 
   function close(): void {

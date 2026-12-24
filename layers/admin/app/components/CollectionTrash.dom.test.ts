@@ -258,7 +258,7 @@ describe('CollectionTrash', () => {
     dialogButton(en['trash.restoreAsDraft'])?.click()
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', `${text('trash.restoredGaps.locale', { locale: 'DE', places: 'Status' })} ${en['trash.restoredGaps.offline']}`, en['trash.restoredGaps.offlineFix'],
+      'warning', `${text('trash.restoredGaps', { places: 'Status (DE)' })} ${en['trash.restoredGaps.offline']}`, en['trash.restoredGaps.offlineFix'],
     ]]))
   })
 

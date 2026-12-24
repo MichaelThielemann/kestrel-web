@@ -102,8 +102,7 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
 export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string): string | null {
   const found = item.problems.incomplete
   if (found === undefined) return null
-  const named = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t)
-  const places = named.locale === undefined || named.locale === item.locale?.toUpperCase() ? named.places : `${named.locale}: ${named.places}`
+  const places = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t, item.locale ?? undefined)
   if (item.outcome === null) return t(found.action === 'skip' ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
   if (item.outcome === 'skipped' && item.reason === 'incomplete') {
     const skipped = t('transfer.entry.incompleteSkipped', { places })

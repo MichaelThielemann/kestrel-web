@@ -11,6 +11,7 @@ const schema = {
   blocks: [
     boundaryCast<SerializedBlock>({ name: 'teaser', label: 'Teaser', fields: { heading: field('text', 'Heading') } }, 'json'),
     boundaryCast<SerializedBlock>({ name: 'columns', label: 'Columns', slots: ['main'], fields: {} }, 'json'),
+    boundaryCast<SerializedBlock>({ name: 'split', label: 'Split', slots: ['main', 'aside'], fields: {} }, 'json'),
   ],
 }
 const document = {
@@ -19,24 +20,42 @@ const document = {
     { id: 'c', type: 'teaser', props: {} },
   ],
 }
-const named = (paths: string[], total = paths.length, locale?: string) => gapPlaces([{ paths, total, ...(locale ? { locale } : {}) }], document, schema, 'en', t)
+const named = (paths: string[], total = paths.length, locale?: string, shown?: string) => gapPlaces([{ paths, total, ...(locale ? { locale } : {}) }], document, schema, 'en', t, shown)
+const at = (block: string, position: number) => `${block} (position ${position})`
 
 describe('gapPlaces', () => {
-  it('names a field, a row and a block in a slot by their labels', () => {
-    expect(named(['/title', '/days/1/label', '/body/0/slots/main/0/props/heading']).places).toBe('Title, Days › Row 2 › Label, Columns › Teaser › Heading')
+  it('names a field and a row by their labels and a block as the editor names it, nested too', () => {
+    expect(named(['/title', '/days/1/label', '/body/1/props/heading'])).toBe(`Title, Days › Row 2 › Label, ${at('Teaser', 2)} › Heading`)
+    expect(named(['/body/0/slots/main/0/props/heading'])).toBe(`${at('Columns', 1)} › ${at('Teaser', 1)} › Heading`)
   })
 
-  it('names up to three places and counts the rest from the total', () => {
-    expect(named(['/title', '/body/1/props/heading', '/days/0/label', '/days/1/label'], 9).places).toBe('Title, Teaser › Heading, Days › Row 1 › Label and 6 more')
+  it('tells blocks of one name apart by the position of their parent, and by the slot where the parent has several', () => {
+    const columns = (id: string) => ({ id, type: 'columns', slots: { main: [{ id: `${id}t`, type: 'teaser' }] } })
+    expect(gapPlaces([{ paths: ['/body/0/slots/main/0/props/heading', '/body/1/slots/main/0/props/heading'], total: 2 }], { body: [columns('a'), columns('b')] }, schema, 'en', t))
+      .toBe(`${at('Columns', 1)} › ${at('Teaser', 1)} › Heading, ${at('Columns', 2)} › ${at('Teaser', 1)} › Heading`)
+    expect(gapPlaces([{ paths: ['/body/0/slots/aside/0/props/heading'], total: 1 }], { body: [{ id: 'a', type: 'split', slots: { aside: [{ id: 'b', type: 'teaser' }] } }] }, schema, 'en', t))
+      .toBe(`${at('Split', 1)} › Aside › ${at('Teaser', 1)} › Heading`)
   })
 
-  it('numbers a block the document does not hold and leaves out the field name inside it', () => {
-    expect(named(['/body/5/props/heading', '/body/0/slots/main/4/props/heading']).places).toBe('Body › Block 6, Columns › Block 5')
+  it('counts rows of any other list, whether or not the field is known', () => {
+    expect(named(['/contacts/0/phone', '/gallery/1'])).toBe('Contacts › Row 1 › Phone, Gallery › Row 2')
   })
 
-  it('hands the one language to the sentence and names several in the places', () => {
-    expect(named(['/title'], 1, 'de')).toEqual({ locale: 'DE', places: 'Title' })
-    expect(gapPlaces([{ locale: 'de', paths: ['/title'], total: 1 }, { locale: 'en', paths: ['/title'], total: 1 }], document, schema, 'en', t)).toEqual({ places: 'DE: Title; EN: Title' })
+  it('tells two blocks of one kind apart', () => {
+    expect(gapPlaces([{ paths: ['/body/0/props/heading', '/body/1/props/heading'], total: 2 }], { body: [{ id: 'a', type: 'teaser' }, { id: 'b', type: 'teaser' }] }, schema, 'en', t)).toBe(`${at('Teaser', 1)} › Heading, ${at('Teaser', 2)} › Heading`)
+  })
+
+  it('names up to three places over all languages and counts the rest from the totals', () => {
+    expect(gapPlaces([{ locale: 'de', paths: ['/title', '/days/0/label'], total: 5 }, { locale: 'en', paths: ['/title', '/days/1/label'], total: 4 }], document, schema, 'en', t, 'de')).toBe('Title, Days › Row 1 › Label, Title (EN) and 6 more')
+  })
+
+  it('numbers a block whose type it does not know and never shows a raw field key', () => {
+    expect(named(['/body/5/props/subHeading', '/body/0/slots/main/4/props/heading', '/openingHours'])).toBe(`${at('Block', 6)} › Sub Heading, ${at('Columns', 1)} › ${at('Block', 5)} › Heading, Opening Hours`)
+  })
+
+  it('names a language only when it is not the one shown', () => {
+    expect(named(['/title'], 1, 'de', 'de')).toBe('Title')
+    expect(named(['/title'], 1, 'en', 'de')).toBe('Title (EN)')
   })
 
   it('reads the groups of an answer and nothing else', () => {
