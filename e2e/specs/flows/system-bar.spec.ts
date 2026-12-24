@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { SAVE_BUTTON } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -18,11 +19,11 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/admin/system?tab=settings");
     await expect(page.getByRole("textbox", { name: "Website-Beschreibung", exact: true })).toBeVisible();
-    await expect(page.locator("header.admin-bar").getByRole("button", { name: "Speichern" })).toBeVisible();
+    await expect(page.locator("header.admin-bar").getByRole("button", { name: "Gespeichert", exact: true })).toBeVisible();
     const onSettings = (await page.getByRole("tablist", { name: "System-Bereiche" }).boundingBox())?.y;
 
     const onUsers = await tabRowTop(page, "Benutzer");
-    await expect(page.locator("header.admin-bar").getByRole("button", { name: "Speichern" })).toHaveCount(0);
+    await expect(page.locator("header.admin-bar").locator(SAVE_BUTTON)).toHaveCount(0);
     expect(onUsers).toBe(onSettings);
     expect(await tabRowTop(page, "Einstellungen")).toBe(onSettings);
   });

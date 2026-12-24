@@ -56,10 +56,10 @@ describe('RecordHeaderActions with a working copy', () => {
     expect(wrapper.find('.ui-field-help').exists()).toBe(false)
   })
 
-  it('says in the status word that the changes are not live, and leaves a draft beside a leftover copy as saved', async () => {
-    for (const [live, word] of [[true, en['workingCopy.word.saved']], [false, en['editorStatus.word.saved']]] as const) {
+  it('says beside the button that the changes are not live, and nothing beside it for a draft with a leftover copy', async () => {
+    for (const [live, words] of [[true, [en['workingCopy.word.saved']]], [false, []]] as const) {
       const wrapper = await mount({ copy: { ...idle, live, pending: true }, status: live ? 'published' : 'draft' })
-      expect(wrapper.get('.editor-status__word > span').text()).toBe(word)
+      expect(wrapper.findAll('.editor-status__word').map((word) => word.text())).toEqual(words)
       wrapper.unmount()
     }
   })

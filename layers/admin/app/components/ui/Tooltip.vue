@@ -37,6 +37,10 @@ function onClick() {
   }, 0)
 }
 
+function onPointerup(event: PointerEvent) {
+  if (event.currentTarget instanceof Element && event.currentTarget.getAttribute('aria-disabled') === 'true') onClick()
+}
+
 onUnmounted(() => {
   if (openTimer) clearTimeout(openTimer)
   openTimer = null
@@ -46,7 +50,7 @@ onUnmounted(() => {
 <template>
   <TooltipProvider :delay-duration="delay" :disabled="disabled">
     <TooltipRoot :open="open" :disable-closing-trigger="keepOpen" @update:open="setOpen">
-      <TooltipTrigger as-child @pointerdown="onPointerdown" @click="onClick">
+      <TooltipTrigger as-child @pointerdown="onPointerdown" @pointerup="onPointerup" @click="onClick">
         <slot />
       </TooltipTrigger>
       <TooltipPortal :to="portalTarget">

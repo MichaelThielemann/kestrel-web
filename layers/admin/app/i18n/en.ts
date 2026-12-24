@@ -973,6 +973,7 @@ export const en = {
   'editorStatus.live.draft': 'Draft — not rendered. It stays off the live site until published.',
   'editorStatus.live.updatedAt': 'Last published {time}',
   'editorStatus.openPage': 'Open page',
+  'editorStatus.details': 'Save status',
 
   'editorStatus.delivery.failed': 'The page was saved, but rendering it failed.',
   'editorStatus.delivery.firstPending': 'The page appears once its delivery has run.',
@@ -3267,6 +3268,8 @@ export const en = {
   'presence.lists.shown': 'is shown',
   'presence.lists.hidden': 'is not shown',
   'presence.lists.configured': 'Set in the configuration of the website.',
+  'presence.notice_one': '{names} is editing this entry right now. If you both change the same field, you choose on saving which version stays.',
+  'presence.notice_other': '{names} are editing this entry right now. If you change the same field, you choose on saving which version stays.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
@@ -3801,7 +3804,6 @@ export const en = {
   'workingCopy.applyName': 'Publish: working copy',
   'workingCopy.discard': 'Discard working copy',
   'workingCopy.word.saved': 'Changes not live',
-  'workingCopy.word.savedNow': 'Saved, not live',
   'workingCopy.detail.saved': 'Saved as a working copy — the live page still shows the last published version.',
   'workingCopy.info.live': 'Live: saving changes only the working copy, not the website.',
   'workingCopy.info.copy': 'You are editing the working copy. The website still shows the published version.',

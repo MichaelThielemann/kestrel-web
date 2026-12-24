@@ -1456,7 +1456,7 @@ or a retry actually runs.
 | `workflow` | kestrel-workflow-default | State changes of a document as transitions with their own permissions, optional comment, schedule and history — see the section below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
 | `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
-| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/<c>/presence`, `<c>.write`) — see "Who else is editing (`presence`)" |
+| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the notice in every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/<c>/presence`, `<c>.write`) — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
 | `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
 
@@ -1875,7 +1875,7 @@ a copy: `presetModuleConfig()` takes the lock off the live state of every collec
 module list with such a lock is reported as `preset/working-copy-locked-live`. The workflow guard stays in the apply
 pipeline.
 
-The editor saves into the copy while the language is live, shows the save status "Changes not live" and an apply
+The editor saves into the copy while the language is live, shows "Changes not live" in its header and an apply
 button, explains the copy behind an i button beside the live status, offers
 discarding behind a confirmation, loads a history version into the form instead of restoring it, and the list shows a
 badge and a filter for entries with a copy. No editor names are stored or shown. The admin schema carries the verbs
@@ -2032,14 +2032,12 @@ state is not the default, as `preset/route-live-state-differs`.
 Turn it on by adding `"presence"` to `features` and `@michaelthielemann/kestrel-presence-memory` to your
 dependencies; `presetModuleConfig()` adds the module. It covers every collection with an editor: pages, the entries
 of every collection, every single collection, `settings`, and `redirects` while their feature is on. While an editor
-has a record open, its editor shows in the header the names of the others who have the same record open,
-with "+2" for names that do not fit, or only their number when not even one fits, and the bar does not move when
-someone comes or goes: on the page of a record the line stands before the actions, shows the names where there is free
-room and their number otherwise, and never makes an action fold; in the other editors it stands beside the save
-status, and wide screens keep room for one name. The full sentence ("Also being edited by Ada") is in its tooltip,
-and screen readers announce it after what the line shows. The confirmations to delete the record, to remove a
-translation and to restore a version name them as well. It is a notice, not a lock: everyone can keep editing, and a
-save over a newer version is caught as a conflict as before. Only accounts with
+has a record open, its editor shows a notice above the form while others have the same record open ("Ada Lovelace
+is editing this entry right now. …"), whether they were there when it was opened or arrived later. The notice can be
+closed, is announced to screen readers without interrupting, and comes back only when somebody new arrives; the header
+of the editor does not change. The confirmations to delete the record, to remove a translation and to restore a version
+name the others as well. It is a notice, not a lock: everyone can keep editing, and a save over a newer version is
+caught as a conflict as before. Only accounts with
 `<collection>.write` see it and are seen; the name shown is the account's username exactly as stored.
 
 The editor tells the server every 30 seconds that it is still open, but only while its browser tab is visible and

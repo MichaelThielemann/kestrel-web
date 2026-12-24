@@ -137,3 +137,24 @@ test("keeps the actions of the record head in one row on every phone width", asy
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+test("keeps a refused publish in view while the fields scroll on a phone", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "abgelehnt", title: "Abgelehnt", status: "draft" }));
+  try {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await expect(page.locator(".record-actions button[type=submit]")).toBeVisible();
+    await page.route(/\/api\/(admin\/)?pages\/(?!.*presence)/, (route) => route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: { error: "boom", code: "INTERNAL" } }));
+    await page.locator(".record-actions").getByRole("button", { name: "Mehr Aktionen" }).click();
+    await page.getByRole("menuitem", { name: "Veröffentlichen", exact: true }).click();
+    const refusal = page.locator(".editor__error");
+    await expect(refusal).toContainText("Nicht veröffentlicht");
+    await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+    const title = page.getByRole("textbox", { name: "Titel", exact: true });
+    await page.locator(".editor3__fields :is(input, textarea, select, button):visible").last().evaluate((control) => control.scrollIntoView({ block: "start" }));
+    await expect.poll(() => title.evaluate((field) => field.getBoundingClientRect().top)).toBeLessThan(0);
+    await expect(refusal).toBeInViewport({ ratio: 1 });
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});

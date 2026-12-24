@@ -49,7 +49,7 @@ test("a lamp folded to its icon keeps its tooltip and opens the status beside it
   await page.goto(`/admin/pages/${id}?locale=de`);
   const lamp = page.locator(".editor-status-live");
   await expect(lamp).toHaveAccessibleName(/^Live/);
-  await page.addStyleTag({ content: "main header.admin-bar * { letter-spacing: 24px !important }" });
+  await page.addStyleTag({ content: "main header.admin-bar * { letter-spacing: 40px !important }" });
   await expect(lamp.locator(".editor-status-live__word")).toHaveCount(0);
 
   await lamp.hover();

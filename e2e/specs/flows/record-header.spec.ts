@@ -94,8 +94,7 @@ async function header(page: Page): Promise<{ height: number; actions: string[]; 
     const name = (element: HTMLElement): string => element.matches("[type=submit]") ? "save"
       : element.matches(".editor-status") ? "status"
         : element.matches(".editor-status-live") ? "live"
-          : element.matches(".presence-status") ? "presence"
-            : element.matches(".record-actions__more") ? "more"
+          : element.matches(".record-actions__more") ? "more"
               : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "";
     const overlaps: string[] = [];
     items.forEach((first, index) => {
@@ -108,7 +107,7 @@ async function header(page: Page): Promise<{ height: number; actions: string[]; 
     const title = bar.querySelector<HTMLElement>(".record-title__heading");
     return {
       height: bar.getBoundingClientRect().height,
-      actions: items.filter((element) => element.closest(".record-actions") !== null && !element.matches(".presence-status")).map(name),
+      actions: items.filter((element) => element.closest(".record-actions") !== null).map(name),
       overlaps,
       outside: Math.floor(Math.max(...items.map((element) => element.getBoundingClientRect().right)) - bar.getBoundingClientRect().right),
       title: title?.clientWidth ?? 0,
@@ -186,21 +185,25 @@ for (const [label, index] of [["a draft", 0], ["a live entry with a working copy
     for (const width of [1100, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await open(page, paths[index] ?? "");
-      const status = page.locator(".record-actions .editor-status");
+      const button = page.locator(".record-actions button[type=submit]");
       const rest = await oneRow(page, `${width} at rest`);
+      await expect(button).toHaveAttribute("data-state", "saved");
+      const size = (await button.boundingBox())?.width;
       const same = async (state: string): Promise<void> => {
         expect(await oneRow(page, `${width} ${state}`), `${width} ${state}`).toEqual(rest);
+        expect((await button.boundingBox())?.width, `${width} ${state}: width of the save button`).toBe(size);
       };
       await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`${LONG} ${width}`);
-      await expect(status).toHaveAttribute("data-state", "unsaved");
+      await expect(button).toHaveAttribute("data-state", "save");
+      await expect(button).toBeEnabled();
       await same("unsaved");
       const release = await held(page);
-      await page.locator(".record-actions button[type=submit]").click();
-      await expect(status).toHaveAttribute("data-state", "saving");
+      await button.click();
+      await expect(button).toHaveAttribute("data-state", "saving");
       await same("saving");
       release();
-      await expect(status).not.toHaveAttribute("data-state", "saving");
-      await expect(status).not.toHaveAttribute("data-state", "unsaved");
+      await expect(button).toHaveAttribute("data-state", "saved");
+      await expect(button).toBeFocused();
       await same("just saved");
       await page.unrouteAll({ behavior: "wait" });
       await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: [] } }));
@@ -221,7 +224,8 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   const more = page.locator(".record-actions__more");
   await expect(more).toBeFocused();
   await page.keyboard.press("Enter");
-  for (const name of ["Versionen", "Duplizieren", "Abbrechen", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  for (const name of ["Versionen", "Duplizieren", "Löschen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Abbrechen", exact: true })).toHaveCount(0);
   const remove = page.getByRole("menuitem", { name: "Löschen", exact: true });
   await expect(remove).toHaveClass(/ui-menu__item--danger/);
   await remove.focus();
@@ -283,7 +287,7 @@ for (const locale of ["de-DE", "en-US"]) {
 async function positions(page: Page): Promise<Record<string, number>> {
   await settled(page);
   return page.locator(".record-actions").evaluate((root) => Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>("button, a"))
-    .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert]") === null && !element.matches(".editor-status, .editor-status-live, .presence-status"))
+    .filter((element) => element.getBoundingClientRect().width > 1 && element.closest("[inert]") === null && !element.matches(".editor-status, .editor-status-live"))
     .map((element) => [element.matches("[type=submit]") ? "save" : element.getAttribute("data-test") ?? element.getAttribute("aria-label") ?? element.textContent?.trim() ?? "", Math.round(element.getBoundingClientRect().left)])));
 }
 
@@ -409,7 +413,7 @@ test("reaches the enabled Save and Publish in one tab stop each, with their full
   await page.locator(".rail__toggle").click();
   const save = page.locator(".record-actions button[type=submit]");
   const apply = page.locator(".record-actions [data-test=working-copy-apply]");
-  await expect(save).toHaveText("Speichern");
+  await expect(save).toHaveText("Gespeichert");
   await page.locator(".record-actions__more").focus();
   const stops: boolean[] = [];
   for (let step = 0; step < 6; step += 1) {
@@ -443,7 +447,7 @@ test("drops the published badge before the delivery word, and keeps the button l
     for (const width of rail ? [1100, 1280] : [1100, 1200]) {
       await page.setViewportSize({ width, height: 900 });
       await settled(page);
-      await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Speichern");
+      await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Gespeichert");
       await expect(page.locator(".record-actions [data-test=working-copy-apply]")).toHaveText("Veröffentlichen");
     }
   }
@@ -485,7 +489,7 @@ test("centres the icon of every button that shows nothing else", async ({ page }
   expect(off).toEqual([]);
 });
 
-test("says after a save of a live entry that it is saved, once, and then only that it is not live", async ({ page }) => {
+test("says once that a save of a live entry went into the working copy, and then only that it is not live", async ({ page }) => {
   await signIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, await create({ kind: "live", type: "blog", title: "Gerade gespeichert" }));
@@ -497,9 +501,8 @@ test("says after a save of a live entry that it is saved, once, and then only th
   });
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Gerade gespeichert, neu");
   await page.locator(".record-actions button[type=submit]").click();
-  await expect(status).toHaveAttribute("data-state", "saved-now");
-  await expect(status).toHaveAccessibleName(/^Gespeichert, nicht live — /);
-  await expect(status).toHaveAccessibleName(/^Änderungen nicht live — /, { timeout: 8_000 });
+  await expect(page.locator(".record-actions button[type=submit]")).toHaveText("Gespeichert");
+  await expect(status).toHaveAccessibleName(/^Änderungen nicht live — /);
   const said = (await page.evaluate(() => document.body.dataset.said ?? "")).split("\n").filter(Boolean);
   expect(said.filter((text) => !/werden gespeichert|Ungespeichert|nicht gespeichert/i.test(text))).toEqual([expect.stringMatching(/^Als Arbeitskopie gespeichert/)]);
 });
@@ -553,9 +556,8 @@ for (const locale of ["de-DE", "en-US"]) {
         await page.unrouteAll({ behavior: "wait" });
         await page.route(/\/presence(\?.*)?$/, (route) => route.fulfill({ json: { present: COLLEAGUES } }));
         await open(page, path);
-        await expect(page.locator(".record-actions .presence-status")).toBeVisible();
+        await expect(page.locator(".presence-notice .ui-alert")).toBeVisible();
         expect(await positions(page), String(width)).toEqual(alone);
-        await expect(page.locator(".record-actions .presence-slot")).toHaveCount(1);
       }
     });
   });
@@ -579,21 +581,16 @@ test("keeps the phone header clear of the search button and in full rows with a 
   for (const width of [320, 330, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await open(page, path);
-    await expect(page.locator(".admin-bar .presence-status")).toBeVisible();
+    await expect(page.locator(".presence-notice .ui-alert")).toBeVisible();
     const found = await page.locator("main header.admin-bar").first().evaluate((bar) => {
       const rect = (selector: string) => Array.from(bar.querySelectorAll(selector), (element) => element.getBoundingClientRect()).filter((box) => box.width > 1);
       const tools = rect(".admin-bar__tools button, .admin-bar__tools a");
-      const covered = rect(".presence-status, .record-title__heading").filter((box) => tools.some((tool) => Math.min(box.right, tool.right) - Math.max(box.left, tool.left) > 0.5 && Math.min(box.bottom, tool.bottom) - Math.max(box.top, tool.top) > 0.5)).length;
+      const covered = rect(".record-title__heading").filter((box) => tools.some((tool) => Math.min(box.right, tool.right) - Math.max(box.left, tool.left) > 0.5 && Math.min(box.bottom, tool.bottom) - Math.max(box.top, tool.top) > 0.5)).length;
       const main = rect(".record-actions__main button").map((box) => Math.round(box.top + box.height / 2));
-      const symbol = bar.querySelector(".editor-status__slot")?.getBoundingClientRect();
-      const word = bar.querySelector(".editor-status__word > span")?.getBoundingClientRect();
-      const lamp = bar.querySelector(".editor-status-live svg")?.getBoundingClientRect();
-      const lampWord = bar.querySelector(".editor-status-live__word")?.getBoundingClientRect();
-      return { covered, rows: new Set(main).size, gap: Math.round((word?.left ?? 0) - (symbol?.right ?? 0)), lampGap: Math.round((lampWord?.left ?? 0) - (lamp?.right ?? 0)) };
+      return { covered, rows: new Set(main).size };
     });
     expect(found.covered, `${width}: covered by the tools`).toBe(0);
     expect(found.rows, `${width}: rows of the buttons`).toBe(1);
-    expect(found.gap, `${width}: symbol to word`).toBe(found.lampGap);
     await expect(page.locator(".record-actions__main").getByRole("button", { name: "Abbrechen" })).toBeVisible();
   }
 });

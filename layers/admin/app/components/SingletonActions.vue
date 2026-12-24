@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SingletonActionsEditor } from '../utils/editor-expose'
+import { saveButtonState } from '../utils/save-button-state'
 import type { MenuItem } from './ui/Menu.vue'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -7,20 +8,19 @@ import { useT } from '#kestrel-admin/composables/useT'
 const props = withDefaults(defineProps<{
   editor: SingletonActionsEditor | null
   part?: 'all' | 'primary' | 'secondary'
-  present?: readonly string[]
-  presenceEnabled?: boolean
   primaryFirst?: boolean
-}>(), { part: 'all', present: () => [], presenceEnabled: false, primaryFirst: false })
+}>(), { part: 'all', primaryFirst: false })
 
 const { t } = useT()
-const NO_CHANGES_ID = 'singleton-editor-no-changes'
 const saving = computed(() => props.editor?.saving ?? false)
 const canSave = computed(() => props.editor?.canSave ?? false)
 const canWrite = computed(() => props.editor?.canWrite ?? false)
+const save = computed(() => saveButtonState({ saving: saving.value, dirty: props.editor?.dirty ?? false, canSave: canSave.value, neverSaved: false, gone: props.editor?.gone ?? false }))
+const recreates = computed(() => props.editor?.gone === true && props.editor.canRecreate === true)
 const isPhone = useIsPhone()
 const blocks = computed(() => (props.primaryFirst
-  ? ['save', 'history', 'presence', 'status', 'menu'] as const
-  : ['history', 'presence', 'status', 'save', 'menu'] as const))
+  ? ['save', 'history', 'status', 'menu'] as const
+  : ['history', 'status', 'save', 'menu'] as const))
 
 const historyItems = computed<MenuItem[]>(() => [
   { label: t('history.undo'), value: 'undo', disabled: saving.value || !props.editor?.canUndo },
@@ -42,28 +42,19 @@ function onHistorySelect(value: string) {
           <KestrelUiSeparator v-if="part === 'all'" />
         </template>
       </template>
-      <template v-else-if="block === 'presence'">
-        <KestrelPresenceStatus v-if="part !== 'secondary'" :names="present" :enabled="presenceEnabled" />
-      </template>
       <template v-else-if="block === 'status'">
-        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady compact :reserve-date="part === 'primary'" :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
+        <KestrelEditorStatus v-if="canWrite && part !== 'secondary'" class="singleton-actions__ampel" steady beside-save :dirty="editor?.dirty ?? false" :behind="editor?.behind ?? false" :saving="saving" :workflow="editor?.workflow" :status="editor?.savedStatus" :saved-at="editor?.expectedUpdatedAt" />
       </template>
       <template v-else-if="block === 'save'">
-        <template v-if="canWrite && part !== 'secondary'">
-          <KestrelUiDisabledHint :reason="canSave ? undefined : t('editor.noChangesToSave')">
-            <KestrelUiButton
-              type="submit"
-              :form="editor?.formId"
-              variant="primary"
-              size="md"
-              icon="save"
-              :loading="saving"
-              :disabled="!canSave"
-              :aria-describedby="canSave ? undefined : NO_CHANGES_ID"
-            >{{ editor?.gone && editor.canRecreate ? t('editor.conflictRecreate') : t('common.save') }}</KestrelUiButton>
-          </KestrelUiDisabledHint>
-          <span :id="NO_CHANGES_ID" class="singleton-actions__hint">{{ t('editor.noChangesToSave') }}</span>
-        </template>
+        <KestrelUiSaveButton
+          v-if="canWrite && part !== 'secondary'"
+          :state="save.state"
+          :off="save.off"
+          :label="recreates ? t('editor.conflictRecreate') : undefined"
+          :reason="t('editor.noChangesToSave')"
+          :saved-at="editor?.expectedUpdatedAt"
+          :form="editor?.formId"
+        />
       </template>
       <template v-else>
         <KestrelUiActionMenu
@@ -79,7 +70,6 @@ function onHistorySelect(value: string) {
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -90,20 +80,9 @@ function onHistorySelect(value: string) {
     --ui-bar-gap: var(--k-space-4);
     gap: var(--k-space-6) var(--ui-bar-gap);
 
-    @media (min-width: 23.75rem) {
-      &:has(.presence-slot) {
-        flex: 1 1 auto;
-        flex-wrap: nowrap;
-        min-width: 0;
-      }
-    }
-
     &__ampel {
       margin-inline-end: var(--k-space-4);
       white-space: nowrap;
-    }
-    &__hint {
-      @include mixins.sr-only;
     }
   }
 }

@@ -38,7 +38,7 @@ test("the spinner turns, and stops turning once the user prefers reduced motion"
   try {
     await page.getByRole("textbox", { name: "Titel" }).first().fill("Über uns, geändert");
     await page.getByRole("button", { name: "Speichern" }).click();
-    const spinner = page.locator(".ui-spinner").first();
+    const spinner = page.locator(".ui-spinner:visible").first();
     await expect(spinner).toBeVisible();
 
     await page.emulateMedia({ reducedMotion: "no-preference" });

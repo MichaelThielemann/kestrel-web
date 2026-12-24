@@ -38,8 +38,8 @@ type EditorExposeSource = {
 
 const props = withDefaults(
 
-  defineProps<{ collection: string; id: string; localeParam?: string; actions?: boolean; formId?: string; statusShown?: boolean }>(),
-  { actions: true },
+  defineProps<{ collection: string; id: string; localeParam?: string; actions?: boolean; formId?: string; statusShown?: boolean; present?: readonly string[] }>(),
+  { actions: true, present: () => [] },
 )
 const emit = defineEmits<{ saved: [record: unknown]; cancel: []; missing: [] }>()
 
@@ -254,6 +254,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div ref="noticesEl" class="editor__notices">
       <KestrelEditorLimitNotice :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" @jump="showLimit" />
+      <KestrelPresenceNotice :names="present" />
       <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
       <KestrelUiAlert v-else-if="formError" variant="error" class="editor__error">
@@ -369,7 +370,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       }
 
       &:empty,
-      &:not(:has(> :not(.editor__limits:empty))) {
+      &:not(:has(> :not(.editor__limits:empty, .presence-notice:not(:has(.ui-alert))))) {
         display: none;
       }
     }

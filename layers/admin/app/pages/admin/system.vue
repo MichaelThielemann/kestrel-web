@@ -77,21 +77,9 @@ const singletonEditor = computed(() => {
   const editor = 'editor' in held.instance ? held.instance.editor : null
   return isSingletonActionsEditor(editor) ? editor : null
 })
-const singletonPresenceEnabled = computed(() => {
-  const held = singleton.value
-  return held !== null && held.tab === activeTab.value && 'presenceEnabled' in held.instance && held.instance.presenceEnabled === true
-})
-const singletonPresent = computed<string[]>(() => {
-  const held = singleton.value
-  if (held === null || held.tab !== activeTab.value || !('present' in held.instance)) return []
-  const present: unknown = held.instance.present
-  return Array.isArray(present) ? present.filter((name): name is string => typeof name === 'string') : []
-})
-
 const reservedSingletons = computed(() => systemCollections.value.filter((entry) => visibleTabs.value.includes(entry.name) && capabilities.hasVerb(entry.name, 'set')))
 const presenceInLists = computed(() => (has('presence') ? (schema.value?.presenceInLists ? 'shown' : 'hidden') : null))
 const managesSettings = computed(() => capabilities.hasVerb('settings', 'set'))
-const reservedPresence = computed(() => reservedSingletons.value.some((entry) => capabilities.hasVerb(entry.name, 'presence')))
 
 const createPanel = shallowRef<CreatePanel | null>(null)
 provide(CREATE_PANEL, createPanel)
@@ -126,7 +114,7 @@ async function setTab(value: unknown) {
 </script>
 
 <template>
-  <section class="system" :class="{ 'system--presence': singletonPresenceEnabled && singletonEditor?.canWrite }">
+  <section class="system">
     <KestrelAdminBar tabbed :more-items="barMenu.items.value" @more-select="barMenu.select">
       <template #title>
         <h1 ref="titleRef" class="admin-bar__title system__title" tabindex="-1">{{ t('system.title') }}</h1>
@@ -143,13 +131,13 @@ async function setTab(value: unknown) {
         />
       </template>
       <template #reserve>
-        <KestrelSystemBarReserve :singletons="reservedSingletons" :presence="reservedPresence" :create="capabilities.has('createUser')" />
+        <KestrelSystemBarReserve :singletons="reservedSingletons" :create="capabilities.has('createUser')" />
       </template>
       <template v-if="singletonEditor?.canWrite && !isPhone" #secondary>
         <KestrelSingletonActions part="secondary" :editor="singletonEditor" />
       </template>
       <template #default="{ primaryFirst }">
-        <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" :present="singletonPresent" :presence-enabled="singletonPresenceEnabled" :primary-first="primaryFirst" />
+        <KestrelSingletonActions v-if="singletonEditor?.canWrite" part="primary" :editor="singletonEditor" :primary-first="primaryFirst" />
         <KestrelUiButton v-else-if="createPanel?.canCreate" type="button" variant="primary" size="md" icon="plus" @click="createPanel.openCreate()">{{ t('users.new') }}</KestrelUiButton>
       </template>
     </KestrelAdminBar>
@@ -193,14 +181,6 @@ async function setTab(value: unknown) {
     @media (max-width: 40rem) {
       .admin-bar__actions {
         flex: 1 0 100%;
-      }
-    }
-
-    @media (max-width: 23.7rem) {
-      &--presence > .admin-bar > .admin-bar__actions {
-        align-content: flex-start;
-        block-size: auto;
-        min-block-size: calc(2 * var(--k-h-control) + var(--k-space-6));
       }
     }
 

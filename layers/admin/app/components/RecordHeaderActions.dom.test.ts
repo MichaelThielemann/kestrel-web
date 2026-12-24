@@ -77,7 +77,7 @@ describe('RecordHeaderActions', () => {
     expect(shown).toEqual(order)
   })
 
-  it('shows every action inline on a desktop viewport, with both status lamps and their text labels', async () => {
+  it('shows every action inline on a desktop viewport, with the delivery lamp and its text label', async () => {
     stubMatchMedia(false)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -94,7 +94,7 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).toContain(en['common.publish'])
 
     const words = wrapper.findAll('.editor-status__word, .editor-status-live__word')
-    expect(words).toHaveLength(2)
+    expect(words).toHaveLength(1)
     for (const word of words) expect(word.text().length).toBeGreaterThan(0)
   })
 
@@ -114,7 +114,7 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.text()).toContain(en['common.save'])
 
     const words = wrapper.findAll('.editor-status__word, .editor-status-live__word')
-    expect(words).toHaveLength(2)
+    expect(words).toHaveLength(1)
     for (const word of words) {
       expect(word.attributes('hidden')).toBeUndefined()
       expect(word.attributes('aria-hidden')).toBeUndefined()

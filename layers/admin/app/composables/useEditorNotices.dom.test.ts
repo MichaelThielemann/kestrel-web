@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { useEditorNotices } from './useEditorNotices'
 
 afterEach(() => { document.body.innerHTML = '' })
@@ -25,3 +25,38 @@ describe('useEditorNotices focusFirstInvalid', () => {
     wrapper.unmount()
   })
 })
+
+describe('useEditorNotices notice height', () => {
+  it('is published for the panes below while a refusal stands over the form, as for a limit', async () => {
+    const resized: (() => void)[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized.push(callback) }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const refused = ref(false)
+    const Host = defineComponent({
+      setup() {
+        const { formEl, noticesEl } = useEditorNotices({ places: ref([]), blocked: ref(false), revealBlock: () => {} })
+        return () => h('form', { ref: formEl }, [
+          h('div', { ref: noticesEl, class: 'editor__notices' }, refused.value ? [h('div', { class: 'editor__error' }, 'Refused')] : []),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const height = () => document.querySelector('form')?.style.getPropertyValue('--editor-notices-h')
+    Object.defineProperty(wrapper.get('.editor__notices').element, 'offsetHeight', { get: () => 96 })
+
+    resized.forEach((callback) => callback())
+    expect(height()).toBe('0px')
+
+    refused.value = true
+    await nextTick()
+    resized.forEach((callback) => callback())
+    expect(height()).toBe('96px')
+  })
+})
+

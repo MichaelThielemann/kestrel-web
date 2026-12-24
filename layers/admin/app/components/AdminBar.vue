@@ -32,7 +32,7 @@ const wrapped = ref(false)
 let observer: ResizeObserver | null = null
 let changes: MutationObserver | null = null
 
-const MENU_MIN_PX = 40
+const MENU_MIN_PX = 160
 
 const stacked = ref(false)
 const recordHead = ref(false)

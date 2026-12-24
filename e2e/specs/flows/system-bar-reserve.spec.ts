@@ -102,8 +102,8 @@ for (const variant of VARIANTS) {
         await page.goto("/admin/system?tab=settings");
         await expect(save).toBeVisible();
         await expect(field).toBeVisible();
-        if (variant.presence !== false) await expect(primary.locator(".presence-status")).toBeVisible();
-        if (variant.saveLabel !== undefined) await expect(save).toHaveText(variant.saveLabel);
+        if (variant.presence !== false) await expect(page.locator(".presence-notice .ui-alert")).toBeVisible();
+        if (variant.saveLabel !== undefined) await expect(save.locator(`[data-word="${variant.saveLabel}"]`)).toHaveCount(1);
         const before = await checkedRow(page, `${width} saved`);
         expect(before.length, `${width}`).toBeGreaterThan(width === 1100 ? 0 : 1);
         const same = async (state: string) => expect(await checkedRow(page, `${width} ${state}`), `${width} ${state}`).toEqual(before);
@@ -204,9 +204,8 @@ for (const { variant, widths } of EVERY_SECTION) {
         test.setTimeout(120_000);
         await prepare(page, variant);
         await page.setViewportSize({ width, height: 900 });
-        const primary = page.locator("header.admin-bar .admin-bar__primary");
         await page.goto("/admin/system?tab=settings");
-        await expect(primary.locator(".presence-status")).toBeVisible();
+        await expect(page.locator(".presence-notice .ui-alert")).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         const before = await checkedRow(page, `${width} settings`);
         const ids = await page.locator("header.admin-bar [role=tab]").evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-tab") ?? ""));

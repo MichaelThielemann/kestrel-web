@@ -372,14 +372,14 @@ describe('who else has the record open', () => {
     return seen
   }
 
-  it('names the other person in the head and in the delete confirmation, and leaves when the editor closes', async () => {
+  it('tells who else has the record open above the form and in the delete confirmation, and leaves when the editor closes', async () => {
     schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const seen = servePresence(['Ada'])
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.get('.presence-status__line').text()).toBe('Ada'))
-    expect(wrapper.get('.presence-status').attributes('aria-label')).toBe('Ada – Also being edited by Ada')
+    await vi.waitFor(() => expect(wrapper.get('.editor__notices .presence-notice .ui-alert').text()).toContain(en['presence.notice_one'].replace('{names}', 'Ada')))
+    expect(wrapper.get('.admin-bar').text()).not.toContain('Ada')
     expect(seen.background).toEqual([true])
 
     const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
@@ -408,7 +408,7 @@ describe('who else has the record open', () => {
     english.unmount()
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(order).toEqual(['POST', 'POST'])
-    expect(german.get('.presence-status__line').text()).toBe('Ada')
+    expect(german.get('.presence-notice .ui-alert').text()).toContain('Ada')
 
     german.unmount()
     await vi.waitFor(() => expect(order).toEqual(['POST', 'POST', 'DELETE']))
@@ -432,7 +432,7 @@ describe('who else has the record open', () => {
     )
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.find('.presence-status').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('.presence-notice .ui-alert').exists()).toBe(true))
     navigations.onNavigate = () => wrapper.unmount()
 
     await useAuth().logout()
@@ -443,7 +443,7 @@ describe('who else has the record open', () => {
     expect(navigations.to).toEqual(['/admin/login'])
   })
 
-  it('shows no line while nobody else has the record open', async () => {
+  it('shows no notice while nobody else has the record open', async () => {
     schemaState.collection = { ...schemaState.collection, capabilities: withPresence() }
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
     const seen = servePresence([])
@@ -451,8 +451,7 @@ describe('who else has the record open', () => {
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(seen.touches).toBe(1))
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
-    expect(wrapper.find('.presence-status').exists()).toBe(false)
-    expect(wrapper.find('.presence-slot').exists()).toBe(true)
+    expect(wrapper.find('.presence-notice .ui-alert').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -467,8 +466,7 @@ describe('who else has the record open', () => {
     await deleteButton?.trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteSummaryIrreversible']))
 
-    expect(wrapper.find('.presence-status').exists()).toBe(false)
-    expect(wrapper.find('.presence-slot').exists()).toBe(false)
+    expect(wrapper.find('.presence-notice .ui-alert').exists()).toBe(false)
     expect(document.querySelector('.presence-note')).toBeNull()
     wrapper.unmount()
     expect(seen).toEqual({ touches: 0, leaves: 0, background: [] })

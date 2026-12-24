@@ -1,5 +1,5 @@
 import { idOf, isRecord } from "../../support/api.ts";
-import { save } from "../../support/editor.ts";
+import { save, saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -28,7 +28,7 @@ test("a select field takes the keyboard like a native one and stores the value i
     await expect(page.getByRole("listbox")).toHaveCount(0);
     await expect(status).toBeFocused();
     await expect(status).toHaveText("Entwurf");
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(saveButton(page)).toBeDisabled();
 
     await page.keyboard.press("Space");
     await page.keyboard.press("ArrowDown");

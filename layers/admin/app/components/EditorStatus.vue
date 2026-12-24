@@ -15,7 +15,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { noticeIcon } from '../utils/notice-icon'
-import { savedAgo } from '../utils/saved-ago'
+import { savedWhenText } from '../utils/saved-when'
 import { useIsPhone, WIDE_HEAD_PX } from '#kestrel-admin/composables/useIsPhone'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 
@@ -55,14 +55,13 @@ const props = defineProps<{
 
   compact?: boolean
 
-  brief?: boolean
+  besideSave?: boolean
+  reserveWorkingCopy?: boolean
 
   savedAt?: number | null
 
   workingCopy?: boolean
-  reserveWorkingCopy?: boolean
   copyInfo?: string
-  reserveDate?: boolean
   neverSaved?: boolean
 
   hideOpen?: boolean
@@ -118,19 +117,14 @@ const storedAt = computed(() => {
 const phone = useIsPhone()
 const narrow = useMediaQuery(`(max-width: ${WIDE_HEAD_PX - 1}px)`)
 const narrowHead = useMediaQuery('(max-width: 1099px)')
-const short = computed(() => props.compact && (phone.value || narrow.value || props.brief))
+const short = computed(() => props.compact && (phone.value || narrow.value))
 
 function savedWord(at: number | null, reference: number): string {
   if (at === null || short.value) return t('editorStatus.word.saved')
   return savedWhen(at, reference)
 }
 
-function savedWhen(at: number, reference: number): string {
-  const ago = savedAgo(at, reference, lang.value)
-  if (ago.kind === 'moment') return t('editorStatus.word.savedMoment')
-  if (ago.kind === 'ago') return t('editorStatus.word.savedAgo', { time: ago.text })
-  return t('editorStatus.word.savedOn', { date: formatDate(at) })
-}
+const savedWhen = (at: number, reference: number): string => savedWhenText(t, lang.value, formatDate, at, reference)
 
 const saveWords = computed(() => {
   const at = now.value
@@ -140,9 +134,8 @@ const saveWords = computed(() => {
     t('editorStatus.word.unsaved'),
     t('editorStatus.word.behind'),
     t('editorStatus.word.saved'),
-    ...(props.reserveWorkingCopy || props.workingCopy ? [t('workingCopy.word.saved'), t('workingCopy.word.savedNow')] : []),
+    ...(props.workingCopy ? [t('workingCopy.word.saved')] : []),
     ...samples.map((age) => savedWord(at - age, at)),
-    ...(props.reserveDate ? [savedWord(new Date(2000, 11, 28).getTime(), at)] : []),
   ])]
 })
 const LIVE_WORDS = ['editorStatus.word.loading', 'editorStatus.word.live', 'editorStatus.word.waiting', 'editorStatus.word.notLive'] as const
@@ -161,15 +154,18 @@ const save = computed<{ state: SaveState; tone: Tone; word: string; detail: stri
   if (props.neverSaved && storedAt.value === null) return { state: 'unsaved', tone: 'amber', word: t('editorStatus.word.unsaved'), detail: t('editorStatus.detail.neverSaved') }
   if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind') }
   const detail = deliveryFailed.value ? t('editorStatus.detail.savedOnly') : pill.value?.detail ?? t('editorStatus.detail.saved')
-  if (props.workingCopy) {
-    const detail = t('workingCopy.detail.saved')
-    return savedNow.value
-      ? { state: 'saved-now', tone: 'green', word: t('workingCopy.word.savedNow'), detail }
-      : { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail }
-  }
+  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved') }
   if (savedNow.value) return { state: 'saved-now', tone: 'green', word: t('editorStatus.word.saved'), detail }
   const at = storedAt.value
   return { state: 'rest', tone: 'neutral', word: savedWord(at, now.value), detail, ...(short.value && at !== null ? { when: savedWhen(at, now.value) } : {}) }
+})
+
+const beside = computed<{ state: SaveState; tone: Tone; word?: string; detail: string; when?: string }>(() => {
+  const at = storedAt.value
+  const when = at === null ? undefined : savedWhen(at, now.value)
+  if (props.behind) return { state: 'behind', tone: 'amber', word: t('editorStatus.word.behind'), detail: t('editorStatus.detail.behind'), when }
+  if (props.workingCopy) return { state: 'rest', tone: 'neutral', word: t('workingCopy.word.saved'), detail: t('workingCopy.detail.saved'), when }
+  return { state: save.value.state, tone: 'neutral', detail: save.value.detail, when }
 })
 
 const UNWORDED_ICONS: Record<LiveTone, IconName> = { blue: 'eye-off', neutral: 'clock', amber: 'rotate-cw', green: 'circle-check', red: 'circle-x' }
@@ -259,9 +255,22 @@ function onLiveClosed(event: Event): void {
 
     <span class="editor-status-sr" role="status" aria-live="polite">{{ save.detail }}</span>
 
+    <span v-if="besideSave && reserveWorkingCopy && !beside.word" class="editor-status-room" aria-hidden="true" inert>{{ t('workingCopy.word.saved') }}</span>
+
     <KestrelUiBadge v-if="pill" v-show="!(hideLiveBadge && status === workflow?.live)" class="editor-status-pill" variant="muted">{{ pill.word }}</KestrelUiBadge>
 
-    <KestrelUiPopover side="bottom" align="start">
+    <KestrelUiPopover v-if="besideSave" side="bottom" align="start">
+      <template #trigger>
+        <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--mark': !beside.word }" :data-state="beside.state" :data-tone="beside.tone" :aria-label="`${beside.word ?? t('editorStatus.details')} — ${beside.detail}`">
+          <span v-if="beside.state === 'behind'" class="editor-status__dot" aria-hidden="true" />
+          <span v-if="beside.word" class="editor-status__word">{{ beside.word }}</span>
+          <KestrelUiIcon v-else name="clock" :size="14" class="editor-status__mark" />
+        </KestrelUiButton>
+      </template>
+      <EditorStatusDetail :detail="beside.detail" :when="beside.when" />
+    </KestrelUiPopover>
+
+    <KestrelUiPopover v-else side="bottom" align="start">
       <template #trigger>
         <KestrelUiButton variant="bare" class="editor-status" :class="{ 'editor-status--steady': steady }" :data-state="save.state" :data-tone="save.tone" :aria-busy="saving || undefined" :aria-label="save.when ? `${save.when} — ${save.detail}` : `${save.word} — ${save.detail}`">
           <span :class="steady ? 'editor-status__slot' : 'editor-status__inline'">
@@ -332,6 +341,16 @@ function onLiveClosed(event: Event): void {
   @include mixins.sr-only;
 }
 
+.editor-status-room {
+  margin-inline-end: calc(-1 * var(--k-h-target-min));
+  font-size: var(--k-text-sm);
+  font-weight: var(--k-weight-medium);
+  line-height: var(--k-leading-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .editor-status,
 .editor-status-live {
   --_mark: var(--k-text-muted);
@@ -366,6 +385,10 @@ function onLiveClosed(event: Event): void {
     line-height: var(--k-leading-sm);
     color: var(--_text);
     white-space: nowrap;
+  }
+  &--mark {
+    justify-content: center;
+    min-inline-size: var(--k-h-target-min);
   }
   &__overlap {
     display: inline-grid;

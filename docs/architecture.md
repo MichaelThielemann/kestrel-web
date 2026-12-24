@@ -1994,7 +1994,7 @@ too; that is why the editor never stops at the `409` alone:
    held before the publish back; loading the stored version takes the stored status.
    Keeping on editing from any overlap leaves the form on the version it was read from: the notice "Changed
    meanwhile" (`EditorStoredChange.vue`) offers to load the stored version, and the save state in the header
-   reads "Older version" (`behind` on the editor) instead of "Saved" until the form holds the stored version.
+   reads "Older version" (`behind` on the editor) beside the save button until the form holds the stored version.
 4. When the blocks or their aliases were changed on both sides, `mergeBlockTrees` (`utils/block-merge.ts`)
    merges them by block id. A block counts as changed when its type, props, hidden state or alias in the
    edited language differ from the baseline; the blocks in its slots are blocks of their own. An empty prop

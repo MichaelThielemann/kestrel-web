@@ -82,7 +82,7 @@ test("two editors changing different fields of one page both keep their change, 
     const first = await submitSave(page);
     expect(first.status()).toBe(409);
     await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(MERGED_TOAST)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     const stored = await adminApi.call("GET", `/admin/pages/${id}?locale=de`);
@@ -120,7 +120,7 @@ test("two editors changing the same field get asked which version to keep, and n
     await apply.click();
     expect((await written).status()).toBe(200);
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
     expect((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).title).toBe("Titel aus Fenster A");
   } finally {
     await other.context().close();
@@ -227,7 +227,7 @@ test("two editors changing different blocks of one page both keep their change, 
     expect((await submitSave(page)).status()).toBe(409);
     await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(MERGED_TOAST)).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
 
     const body = await storedBody(adminApi, id);
     expect(body).toContain("Erster Absatz. Von A.");
@@ -265,7 +265,7 @@ test("two editors changing the same block get asked which version of the whole b
     await apply.click();
     expect((await written).status()).toBe(200);
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
 
     const body = await storedBody(adminApi, id);
     expect(body).toContain("Erster Absatz. Von A.");
@@ -331,7 +331,7 @@ test("blocks moved differently by both editors are not merged: nothing is saved 
     await expect(page.getByText("Lokale Sicherung gefunden")).toBeVisible();
     const preview = page.getByRole("region", { name: "Live-Vorschau" }).locator("iframe").contentFrame();
     await expect(preview.getByText("Dritter Absatz.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

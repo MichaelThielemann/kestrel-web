@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { TooltipProvider } from 'reka-ui'
-import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import Tooltip from './Tooltip.vue'
 
 describe('KestrelUiTooltip', () => {
@@ -8,5 +9,19 @@ describe('KestrelUiTooltip', () => {
     const wrapper = await mountSuspended(Tooltip, { slots: { default: () => 'Trigger' } })
     expect(wrapper.findComponent(TooltipProvider).props('delayDuration')).toBe(150)
     wrapper.unmount()
+  })
+
+  it('opens on a tap on a trigger that is inactive and swallows its click', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => { vi.useRealTimers() })
+    const wrapper = await mountSuspended(Tooltip, { props: { touch: true }, slots: { default: () => h('button', { 'aria-disabled': 'true' }, 'Trigger'), content: () => 'Saved a minute ago' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const trigger = wrapper.get('button').element
+
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }))
+    trigger.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }))
+    await vi.runAllTimersAsync()
+
+    expect(document.body.textContent).toContain('Saved a minute ago')
   })
 })

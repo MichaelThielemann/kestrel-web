@@ -18,7 +18,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
 
   function publishNoticesHeight() {
     const el = noticesEl.value
-    const sticky = opts.places.value.length > 0 && el !== null
+    const sticky = el !== null && (opts.places.value.length > 0 || el.querySelector('.editor__error') !== null)
     formEl.value?.style.setProperty('--editor-notices-h', sticky ? `${el.offsetHeight}px` : '0px')
   }
 

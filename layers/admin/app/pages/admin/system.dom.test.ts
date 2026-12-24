@@ -268,9 +268,10 @@ describe('who else has a single collection open', () => {
   })
 
   const WritableEditor = defineComponent({
-    setup(_props, { expose }) {
+    props: { present: { type: Array, default: () => [] } },
+    setup(props, { expose }) {
       expose({ canWrite: true, canSave: false, saving: false, dirty: false, canUndo: false, canRedo: false, undo: () => {}, redo: () => {}, workflow: undefined, savedStatus: '', gone: false, canRecreate: false, formId: 'singleton-editor' })
-      return () => h('div')
+      return () => h('div', { class: 'stub-present' }, props.present.join(', '))
     },
   })
 
@@ -296,27 +297,27 @@ describe('who else has a single collection open', () => {
     return seen
   }
 
-  it('names the other person in the System bar beside the actions of the tab shown, and leaves when the tab closes', async () => {
+  it('hands the other person to the form of the tab shown, and leaves when the tab closes', async () => {
     const seen = singleWithPresence('settings', 'system')
     const wrapper = await mountSuspended(SystemPage, {
       route: { path: '/admin/system', query: { tab: 'settings' } },
       global: { stubs: { KestrelCollectionEditor: WritableEditor } },
     })
-    await vi.waitFor(() => expect(wrapper.find('.admin-bar .singleton-actions .presence-status__line').text()).toBe('mara.k'))
-    expect(wrapper.get('.system').classes()).toContain('system--presence')
+    await vi.waitFor(() => expect(wrapper.find('.stub-present').text()).toBe('mara.k'))
+    expect(wrapper.get('.admin-bar').text()).not.toContain('mara.k')
     expect(seen.touches).toBe(1)
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
   })
 
-  it('names the other person in the bar of a single collection with its own editor', async () => {
+  it('hands the other person to the form of a single collection with its own editor', async () => {
     const seen = singleWithPresence('footer', 'rail')
     const wrapper = await mountSuspended(SingletonEditor, {
       props: { collection: 'footer', title: 'Footer' },
       global: { stubs: { KestrelCollectionEditor: WritableEditor } },
     })
-    await vi.waitFor(() => expect(wrapper.find('.singleton__bar .presence-status__line').text()).toBe('mara.k'))
-    expect(wrapper.get('.singleton__bar').classes()).toContain('singleton__bar--presence')
+    await vi.waitFor(() => expect(wrapper.find('.stub-present').text()).toBe('mara.k'))
+    expect(wrapper.get('.singleton__bar').text()).not.toContain('mara.k')
     wrapper.unmount()
     await vi.waitFor(() => expect(seen.leaves).toBe(1))
   })

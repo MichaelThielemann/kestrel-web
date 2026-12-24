@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator } from "@playwright/test";
 import { idOf, isRecord, until, type Api } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
-import { treeBlock } from "../../support/editor.ts";
+import { saveButton, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
@@ -150,7 +150,7 @@ test("the crop editor opened at the image of a media field changes the image's f
 
   const item = await adminApi.call("GET", `/media/${id}`);
   expect(item.focus).toEqual({ x: 0.35, y: 0.25, w: 0.5, h: 0.5 });
-  await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await expect(saveButton(page)).toBeDisabled();
 });
 
 test("a zoom typed into an unchanged crop editor is saved by a single click on Save", async ({ page, adminApi }) => {

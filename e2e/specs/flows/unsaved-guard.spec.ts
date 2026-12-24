@@ -59,7 +59,7 @@ test("a saved change leaves the editor without a question", async ({ page, admin
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && response.ok() && new URL(response.url()).pathname === `/api/pages/${id}`);
     await page.getByRole("button", { name: "Speichern" }).click();
     await written;
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Gespeichert", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Abbrechen" }).click();
     await expect(page).toHaveURL(/\/admin\/pages(\?|$)/);
     expect(asked).toBe(0);

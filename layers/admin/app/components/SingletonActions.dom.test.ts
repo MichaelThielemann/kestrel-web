@@ -53,3 +53,22 @@ describe('SingletonActions', () => {
     expect(labels[0]).toBe(en['common.save'])
   })
 })
+
+describe('SingletonActions save button', () => {
+  it('says saved without changes, and no word stands beside it', async () => {
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ expectedUpdatedAt: Date.now() - 60_000 }) } })
+    const button = wrapper.get('button[type="submit"]')
+
+    expect(button.text()).toBe(en['editorStatus.word.saved'])
+    expect(button.attributes('aria-disabled')).toBe('true')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('.editor-status__word').exists()).toBe(false)
+  })
+
+  it('offers to save changes', async () => {
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ dirty: true, canSave: true }) } })
+
+    expect(wrapper.get('button[type="submit"]').text()).toBe(en['common.save'])
+    expect(wrapper.get('button[type="submit"]').attributes('aria-disabled')).toBeUndefined()
+  })
+})

@@ -17,7 +17,6 @@ import { useRecordHistory } from '#kestrel-admin/composables/useRecordHistory'
 import { useFailedBlockName } from '#kestrel-admin/composables/useFailedBlockName'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
-import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useRestoreBaseline } from '#kestrel-admin/composables/useRestoreBaseline'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
@@ -132,8 +131,7 @@ const blockName = useFailedBlockName(() => editorRef.value)
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
 
 const recordRoot = ref<HTMLElement | null>(null)
-const { present, enabled: presenceEnabled } = usePresence({ collection, id, root: recordRoot })
-const isPhone = useIsPhone()
+const { present } = usePresence({ collection, id, root: recordRoot })
 
 const publicUrl = computed(() => {
   const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
@@ -185,7 +183,6 @@ async function toList() {
     <KestrelAdminBar class="record__bar">
       <template #title>
         <KestrelRecordTitle fit :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
-        <KestrelPresenceStatus v-if="isPhone" :names="present" :enabled="presenceEnabled" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"
@@ -241,9 +238,7 @@ async function toList() {
         @duplicate="duplicate(id)"
         @publish="workflow && editorRef?.setStatus(workflow.live)"
         @unpublish="workflow && editorRef?.setStatus(workflow.draft)"
-      >
-        <template v-if="!isPhone" #status><KestrelPresenceStatus :names="present" :enabled="presenceEnabled" /></template>
-      </KestrelRecordHeaderActions>
+      />
     </KestrelAdminBar>
     <KestrelWorkflowSchedules
       :schedules="steps.schedules.value"
@@ -255,7 +250,7 @@ async function toList() {
       @cancel="steps.cancelSchedule"
     />
     <Suspense>
-      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" status-shown @saved="onSaved" @missing="missing = true" />
+      <KestrelCollectionEditor :id="id" ref="editorRef" :collection="collection" :form-id="EDITOR_FORM_ID" :locale-param="localeParam" :actions="false" :present="present" status-shown @saved="onSaved" @missing="missing = true" />
       <template #fallback>
         <KestrelUiLoadingText class="record__loading">{{ t('editor.loading') }}</KestrelUiLoadingText>
       </template>
@@ -386,7 +381,7 @@ async function toList() {
         overflow: visible;
       }
 
-      .editor__notices:has(.editor__limits-alert) {
+      .editor__notices:has(.editor__limits-alert, .editor__error) {
         position: sticky;
         top: 0;
         z-index: 2;

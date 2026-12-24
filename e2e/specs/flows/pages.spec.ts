@@ -104,7 +104,7 @@ test("a long title gives way in the editor head at 1440 px, so cancel and save s
   await expect(bar.locator(".editor-status-live")).toBeVisible();
   const barBox = await bar.boundingBox();
   expect(barBox?.height, "one row").toBeLessThanOrEqual(45);
-  for (const name of ["Abbrechen", "Speichern"]) {
+  for (const name of ["Abbrechen", "Gespeichert"]) {
     const box = await bar.getByRole("button", { name, exact: true }).boundingBox();
     expect(box, name).not.toBeNull();
     expect(barBox).not.toBeNull();

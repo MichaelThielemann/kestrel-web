@@ -1119,12 +1119,10 @@
 - `KestrelUiBadge` takes a `dot` prop that draws the plain state dot in place of the tone icon, so a success pill
   reads as a state rather than as a confirmation, and a `wrap` prop that lets a long text wrap inside the badge.
 - Feature `presence`: every editor of a record or of a single collection (pages, collection entries, single
-  collections, settings and, with their feature, redirects) names the other people who have the same record open
-  next to its save status, with "+2" for names that do not fit or only their number when none fits, and the full
-  sentence ("Also being edited by Ada") in its tooltip; the line keeps its room, for one name from 1680 px and for a
-  short name or the number below, and on a phone it sits in the title row of a record editor, so the bar does not
-  move when someone comes or goes. Below 1680 px the save status of
-  the editor head reads "Saved" and names the time in its details. The delete, remove-translation and restore confirmations name them too.
+  collections, settings and, with their feature, redirects) shows a notice above the form while somebody else has the
+  same record open ("Ada Lovelace is editing this entry right now. …"), when it is opened or later. The notice can be
+  closed, is announced to screen readers without interrupting, and comes back only when somebody new arrives; the
+  header of the editor does not change. The delete, remove-translation and restore confirmations name the others too.
   Editing stays possible; nothing is locked. Turn it on by adding `"presence"` to `features` and
   `@michaelthielemann/kestrel-presence-memory` to your dependencies; `presetModuleConfig()` adds the module. The
   preset then composes `touch<Name>Presence` and `leave<Name>Presence` (`POST` and
@@ -1185,7 +1183,7 @@
   of its tone (`info`, `circle-check`, `triangle-alert`, `circle-x`) unless one is given. The text is clipped with an
   ellipsis when the badge is narrower than it, and the full text shows in a tooltip.
 - `KestrelUiMark` has a `busy` prop that beats its wings (not under `prefers-reduced-motion`). The editor's save status
-  shows it while saving. The save and live entries of the editor status are buttons that open a popover with the detail,
+  shows it while saving, in the full screen text editor. The save and live entries of the editor status are buttons that open a popover with the detail,
   the time, the note and the support reference, which has a copy action; nothing opens by itself.
 - `KestrelUiField` and `KestrelUiFieldset` take `warning`, a message in the warning colours that shows while there
   is no `error`. The control gets the class `is-warning` from the slot; `KestrelUiCombobox`, `KestrelUiDatePicker`
@@ -1765,21 +1763,27 @@
 - The head of the record editor shows "Save" and "Publish" also for a live entry. The buttons are named "Save: to the
   working copy" and "Publish: working copy", their tooltips and the menu entry that discards the copy keep the full
   wording.
-- While a live entry has a working copy, the save status reads "Changes not live", and for four seconds after a save
-  "Saved, not live" with a check mark. In the phone menu, the entry that publishes the copy reads "Publish". An i button
+- While a live entry has a working copy, the header reads "Changes not live". In the phone menu, the entry that
+  publishes the copy reads "Publish". An i button
   beside the live status says what saving a live entry does and what the copy is; the permanent notes about that above
   the editor are gone. The notes about changes of somebody else, four eyes, a leftover copy and a loaded copy that is not
   saved stay.
 - Admin texts, for a project that overrides them: `workingCopy.notice.live` and `workingCopy.notice.own` are gone;
   `workingCopy.info.live`, `workingCopy.info.copy`, `workingCopy.saveName` and `workingCopy.applyName` are new;
-  `workingCopy.word.saved` now reads "Changes not live", and `workingCopy.word.savedNow` is new.
+  `workingCopy.word.saved` now reads "Changes not live".
 - Notes in the admin (alerts, bands, toasts, the undo notice of the file picker and the notices of the overview) have no
   coloured strip at their edge any more. The tone shows in the icon and the text, on the tinted notes also in the
   surface. The undo notice has the icon of its tone and is tinted like the other notes.
-- On the page of a record, the line that names who else is editing stands before the header actions. It shows the names
-  where there is free room and their number otherwise. Without anybody else it keeps no room, so "Unpublish" and "Cancel"
-  stay in the header at narrower widths, and somebody arriving moves and folds no action. The age of the last save gives
-  way to the tooltip before an action folds.
+- The editors of records, of single collections and of the settings have one save button that carries the state:
+  "Save" while there is something to save, "Saving…" while it runs, and "Saved" with a check mark, inactive, when there
+  is nothing to save; a new entry without input shows "Save", inactive. It keeps its width and the focus, and an
+  inactive button stays reachable by keyboard. The words "Unsaved" and "Saved" beside it are gone. Beside the button
+  stand only "Older version" and "Changes not live", and otherwise a clock button that opens the details of the save
+  status ("Save status", `editorStatus.details`); the time of the last save is in the tooltip of the button and in
+  those details. A refused publish stays in view on a phone while the form scrolls. A theme or a test that looked for
+  the status words or for the time beside the button has to read the button.
+- In the bar of System and Insights the sections move to a row of their own before the menu that holds them gets too
+  narrow to show the name of the open section.
 - In the phone menu of the record editor, "Publish" stands first while publishing is possible.
 - Below 40rem the "Open page" link beside the live status shows its icon only; its name stays for assistive technology.
 - The bar of a selected row is a straight stripe over the full height of the row, whose two left corners are square; the
@@ -1792,9 +1796,7 @@
   buttons of the preview bar have icons, and the size beside them is small muted text. A narrow preview bar sets these
   buttons closer together and, at its narrowest, shows their labels alone, so they stay in one row. The editor no
   longer scrolls by a few pixels behind its columns, the focus ring of the last control of a column stays in view, and
-  a row of the block tree that takes focus is scrolled clear of the tree's head. Between 641 and 999 px the status
-  line of the record head holds no room for the save icon and longer words, so the status stands 8 px beside the
-  workflow chip. Medium icon buttons of the kit have 18 px icons.
+  a row of the block tree that takes focus is scrolled clear of the tree's head. Medium icon buttons of the kit have 18 px icons.
 - In the preview, the frame of the selected block, its name tab and the outline of a hovered block have the accent of
   the admin in place of the `--color-primary` of the site. A light line runs inside the frame and inside the outline.
   The name tab of a block less than three tab heights high sits on top of the frame instead of inside it, or below it

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { SAVE_BUTTON } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -71,7 +72,7 @@ test("a tab row that stays in the row keeps its keyboard: arrows move, Tab reach
   await expect(page.getByRole("button", { name: /^Weitere Bereiche/ })).toBeFocused();
 });
 
-const STATUS = /^(Gespeichert|Gerade gespeichert|Ungespeichert|Speichert)/;
+const STATUS = /^Speicherstatus — /;
 
 test("at 1800 px the bar holds undo, redo, the status and Speichern, with no menu", async ({ page }) => {
   await open(page, 1800, "settings");
@@ -79,7 +80,7 @@ test("at 1800 px the bar holds undo, redo, the status and Speichern, with no men
   await expect(bar.getByRole("button", { name: "Rückgängig" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Wiederholen" })).toBeVisible();
   await expect(bar.getByRole("button", { name: STATUS })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Speichern" })).toBeVisible();
+  await expect(bar.locator(SAVE_BUTTON)).toBeVisible();
   await expect(bar.getByRole("button", { name: "Mehr Aktionen" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Weitere Bereiche", exact: true })).toHaveCount(0);
 });
@@ -89,10 +90,10 @@ for (const width of [1440, 1100]) {
     await open(page, width, "settings");
     const bar = page.locator("header.admin-bar");
     await expect(bar.getByRole("button", { name: STATUS })).toBeVisible();
-    await expect(bar.getByRole("button", { name: "Speichern" })).toBeVisible();
+    await expect(bar.locator(SAVE_BUTTON)).toBeVisible();
     await expect(bar.getByRole("button", { name: "Rückgängig" })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: "Wiederholen" })).toHaveCount(0);
-    await expect(bar.getByRole("button", { name: "Weitere Bereiche", exact: true })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Weitere Bereiche", exact: true })).toHaveCount(width === 1100 ? 1 : 0);
 
     const more = bar.getByRole("button", { name: "Mehr Aktionen" });
     await expect(more).toBeDisabled();
@@ -105,25 +106,27 @@ for (const width of [1440, 1100]) {
   });
 }
 
-test("Speichern in the bar saves, and the status and undo in the More menu follow the edit", async ({ page }) => {
+test("the save button in the bar saves, and it and undo in the More menu follow the edit", async ({ page }) => {
   await open(page, 1440, "settings");
   const bar = page.locator("header.admin-bar");
-  const save = bar.getByRole("button", { name: "Speichern" });
+  const save = bar.locator(SAVE_BUTTON);
+  await expect(save).toHaveText("Gespeichert");
   await expect(save).toBeDisabled();
   const description = page.getByRole("textbox", { name: "Website-Beschreibung", exact: true });
   await description.fill("Beschreibung aus der Leiste");
-  await expect(bar.getByRole("button", { name: /^Ungespeichert/ })).toBeVisible();
+  await expect(save).toHaveText("Speichern");
   await expect(save).toBeEnabled();
   await bar.getByRole("button", { name: "Mehr Aktionen" }).click();
   await expect(page.getByRole("menuitem", { name: "Rückgängig" })).toBeEnabled();
   await page.keyboard.press("Escape");
 
   await save.click();
-  await expect(bar.getByRole("button", { name: /^Gespeichert/ })).toBeVisible();
+  await expect(save).toHaveText("Gespeichert");
   await expect(save).toBeDisabled();
+  await expect(save).toBeFocused();
   await description.fill("");
   await save.click();
-  await expect(bar.getByRole("button", { name: /^Gespeichert/ })).toBeVisible();
+  await expect(save).toHaveText("Gespeichert");
   await expect(description).toHaveValue("");
 });
 

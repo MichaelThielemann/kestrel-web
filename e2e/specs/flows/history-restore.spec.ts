@@ -1,4 +1,5 @@
 import { idOf } from "../../support/api.ts";
+import { saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
@@ -32,7 +33,7 @@ test("restoring the oldest version from the history shows its content in the edi
     await page.keyboard.press("Escape");
     await expect(history).toBeHidden();
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Erste Fassung");
-    await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    await expect(saveButton(page)).toBeDisabled();
 
     const response = await visitor.get("/verlauf");
     expect(response.status()).toBe(200);

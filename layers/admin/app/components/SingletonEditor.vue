@@ -22,23 +22,23 @@ const { t } = useT()
 const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
 const root = ref<HTMLElement | null>(null)
-const { present, enabled: presenceEnabled } = usePresence({ collection: props.collection, root })
+const { present } = usePresence({ collection: props.collection, root })
 
 if (props.collection === 'redirects') {
   const { primary } = useContentLocales()
   provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), () => editorRef.value?.values.rules, () => primary.value))
 }
 
-defineExpose({ editor: editorRef, present, presenceEnabled })
+defineExpose({ editor: editorRef })
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
 </script>
 
 <template>
   <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
-    <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :class="{ 'singleton__bar--presence': presenceEnabled }" :title="heading ? title : undefined">
+    <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :title="heading ? title : undefined">
       <template #default="{ primaryFirst }">
-        <KestrelSingletonActions :editor="editorRef" :present="present" :presence-enabled="presenceEnabled" :primary-first="primaryFirst" />
+        <KestrelSingletonActions :editor="editorRef" :primary-first="primaryFirst" />
       </template>
     </KestrelAdminBar>
     <KestrelCollectionEditor
@@ -48,6 +48,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
       :form-id="EDITOR_FORM_ID"
       :locale-param="localeParam"
       :actions="false"
+      :present="present"
       status-shown
     />
     <KestrelRedirectsAuto v-if="collection === 'redirects'" />
@@ -102,16 +103,6 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardCo
     &__bar > .admin-bar__actions {
       flex-shrink: 100000;
       min-width: min-content;
-    }
-    &__bar--presence > .admin-bar__actions {
-      @media (max-width: 40rem) {
-        flex: 1 0 100%;
-        justify-content: flex-end;
-      }
-      @media (max-width: 23.7rem) {
-        align-content: flex-start;
-        min-block-size: calc(2 * var(--k-h-control) + var(--k-space-6));
-      }
     }
   }
 }

@@ -24,6 +24,7 @@ const PLURAL_BASES = [
   'list.searchResult',
   'list.quarantined',
   'editor.blocksHaveProblems',
+  'presence.editing',
 ]
 
 const BRACKET_PLURAL = /[A-Za-zÄÖÜäöüß]\((?:n|en|e|se|r|s|ien|es)\)(?![\w-])/

@@ -975,6 +975,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.live.draft': 'Entwurf — nicht gerendert. Erscheint erst nach Veröffentlichung auf der Live-Seite.',
   'editorStatus.live.updatedAt': 'Zuletzt veröffentlicht {time}',
   'editorStatus.openPage': 'Seite öffnen',
+  'editorStatus.details': 'Speicherstatus',
 
   'editorStatus.delivery.failed': 'Die Seite wurde gespeichert, aber das Rendern ist fehlgeschlagen.',
   'editorStatus.delivery.firstPending': 'Die Seite erscheint, sobald ihre Auslieferung gelaufen ist.',
@@ -3269,6 +3270,8 @@ export const de: Record<CatalogKey, string> = {
   'presence.lists.shown': 'wird angezeigt',
   'presence.lists.hidden': 'wird nicht angezeigt',
   'presence.lists.configured': 'Einstellbar in der Konfiguration der Website.',
+  'presence.notice_one': '{names} bearbeitet diesen Eintrag gerade. Ändern Sie beide dasselbe Feld, wählen Sie beim Speichern, welche Fassung gilt.',
+  'presence.notice_other': '{names} bearbeiten diesen Eintrag gerade. Ändern Sie dasselbe Feld, wählen Sie beim Speichern, welche Fassung gilt.',
 
   'system.tabs.transfer': 'Import/Export',
   'transfer.export.title': 'Export',
@@ -3803,7 +3806,6 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.applyName': 'Veröffentlichen: Arbeitskopie',
   'workingCopy.discard': 'Arbeitskopie verwerfen',
   'workingCopy.word.saved': 'Änderungen nicht live',
-  'workingCopy.word.savedNow': 'Gespeichert, nicht live',
   'workingCopy.detail.saved': 'Als Arbeitskopie gespeichert — live steht noch die zuletzt veröffentlichte Fassung.',
   'workingCopy.info.live': 'Live: Speichern ändert nur die Arbeitskopie, nicht die Website.',
   'workingCopy.info.copy': 'Sie bearbeiten die Arbeitskopie. Die Website zeigt weiter die veröffentlichte Fassung.',

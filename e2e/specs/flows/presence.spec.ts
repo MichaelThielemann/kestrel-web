@@ -27,25 +27,19 @@ test("an editor sees who else has the page open, until that person leaves the ed
   const other = await adminSession(browser, baseURL, csp);
   try {
     await openRecord(page, "pages", id);
+    const firstAction = other.locator(".record-actions button:visible");
     await openRecord(other, "pages", id);
-    const line = other.locator(".presence-status");
-    await expect(line.locator(".presence-status__line")).toHaveText("editor");
-    await expect(line).toHaveAccessibleName("editor – Wird gerade auch von editor bearbeitet");
-    await line.focus();
-    await expect(other.getByRole("tooltip")).toContainText("Wird gerade auch von editor bearbeitet");
-    await expect(line).toHaveAccessibleDescription("");
-    await line.blur();
-    const firstAction = other.locator(".record-actions button:visible:not(.presence-status)").first();
-    const before = await firstAction.boundingBox();
-    await expect(other.getByRole("status").filter({ hasText: "Wird gerade auch von editor bearbeitet" })).toHaveCount(1);
+    const notice = other.locator(".presence-notice .ui-alert");
+    await expect(notice).toContainText("editor bearbeitet diesen Eintrag gerade.");
+    const before = await firstAction.first().boundingBox();
+    await expect(other.getByRole("status").filter({ hasText: "editor bearbeitet diesen Eintrag gerade." })).toHaveCount(1);
     await expect(other.getByRole("textbox", { name: "Titel", exact: true })).toBeEditable();
 
     const left = page.waitForResponse((response) => response.request().method() === "DELETE" && response.url().endsWith(`/api/pages/${id}/presence`));
     await page.locator(".record-title__back").click();
     expect((await left).status()).toBe(200);
-    await expect(line).toHaveCount(0, { timeout: 45_000 });
-    await expect(other.locator(".presence-slot")).toHaveCount(1);
-    expect((await firstAction.boundingBox())?.x).toBe(before?.x);
+    await expect(notice).toHaveCount(0, { timeout: 45_000 });
+    expect((await firstAction.first().boundingBox())?.x).toBe(before?.x);
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/pages/${id}`);
@@ -58,7 +52,10 @@ test("the delete confirmation of a collection entry names the person who has it 
   try {
     await openRecord(page, "blog", id);
     await openRecord(other, "blog", id);
-    await expect(other.locator(".presence-status__line")).toHaveText("editor");
+    const notice = other.locator(".presence-notice .ui-alert");
+    await expect(notice).toContainText("editor bearbeitet diesen Eintrag gerade.");
+    await notice.getByRole("button", { name: "Schließen" }).click();
+    await expect(notice).toHaveCount(0);
 
     await headerAction(other, "Löschen");
     const dialog = other.getByRole("dialog");
@@ -70,7 +67,7 @@ test("the delete confirmation of a collection entry names the person who has it 
   }
 });
 
-test("the System bar names the person who has the redirects open", async ({ page, browser, baseURL, csp }) => {
+test("the System page names the person who has the redirects open", async ({ page, browser, baseURL, csp }) => {
   const other = await adminSession(browser, baseURL, csp);
   try {
     const touched = (target: Page) => target.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith("/api/redirects/presence"));
@@ -80,7 +77,7 @@ test("the System bar names the person who has the redirects open", async ({ page
     const second = touched(other);
     await other.goto("/admin/system?tab=redirects");
     expect((await second).status()).toBe(200);
-    await expect(other.locator(".admin-bar .singleton-actions .presence-status__line")).toHaveText("editor");
+    await expect(other.locator(".presence-notice .ui-alert")).toContainText("editor bearbeitet diesen Eintrag gerade.");
   } finally {
     await other.context().close();
   }

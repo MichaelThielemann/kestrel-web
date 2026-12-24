@@ -4,7 +4,6 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
   singletons: readonly AdminCollection[]
-  presence: boolean
   create: boolean
 }>()
 
@@ -21,11 +20,8 @@ const states = computed(() => {
 <template>
   <div class="system-bar-reserve">
     <div v-for="(state, index) in states" :key="index" class="singleton-actions">
-      <KestrelPresenceStatus v-if="presence" :names="[]" enabled />
-      <KestrelEditorStatus class="singleton-actions__ampel" steady compact reserve-date dirty :workflow="state.workflow" :status="state.status" />
-      <span class="system-bar-reserve__stack">
-        <KestrelUiButton v-for="label in [t('common.save'), t('editor.conflictRecreate')]" :key="label" to="#" disabled tabindex="-1" variant="primary" size="sm" icon="save">{{ label }}</KestrelUiButton>
-      </span>
+      <KestrelEditorStatus class="singleton-actions__ampel" steady beside-save dirty :workflow="state.workflow" :status="state.status" />
+      <KestrelUiSaveButton state="save" off :label="t('editor.conflictRecreate')" />
     </div>
     <KestrelUiButton v-if="create" to="#" disabled tabindex="-1" variant="primary" size="sm" icon="plus">{{ t('users.new') }}</KestrelUiButton>
   </div>
@@ -39,13 +35,8 @@ const states = computed(() => {
     display: inline-grid;
     justify-items: end;
 
-    > *,
-    &__stack > * {
+    > * {
       grid-area: 1 / 1;
-    }
-
-    &__stack {
-      display: inline-grid;
     }
   }
 }
