@@ -48,4 +48,16 @@ describe('going to a place a notice names', () => {
     expect(showBlock).toHaveBeenCalledWith('inner')
     expect(document.activeElement).toBe(form.querySelector('input'))
   })
+
+  it('waits for a field that is rendered after its block', async () => {
+    const form = document.createElement('form')
+    form.innerHTML = '<div data-field-key="title"></div>'
+    document.body.append(form)
+    unmount.push(() => form.remove())
+    setTimeout(() => { form.firstElementChild!.innerHTML = '<input>' }, 60)
+
+    await goToPlace(form, '/title', { blocksField: '', values: {}, showBlock: () => {} })
+
+    expect(document.activeElement).toBe(form.querySelector('input'))
+  })
 })

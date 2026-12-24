@@ -9,7 +9,7 @@ describe('message lines with places', () => {
     const wrapper = await mountSuspended(MessageLines, { props: { text, linkPlaces: true } })
 
     expect(wrapper.get('.ui-message-lines__message').text()).toBe(text.message)
-    const buttons = wrapper.findAll('button.ui-message-lines__place')
+    const buttons = wrapper.findAll('a.ui-message-lines__place')
     expect(buttons.map((button) => button.text())).toEqual(['Title', 'Rules › Row 2 › To'])
 
     await buttons[1]!.trigger('click')
@@ -19,7 +19,7 @@ describe('message lines with places', () => {
   it('names the places as text where there is nothing to lead to', async () => {
     const wrapper = await mountSuspended(MessageLines, { props: { text } })
 
-    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.find('a').exists()).toBe(false)
     expect(wrapper.text()).toBe(text.message)
   })
 })

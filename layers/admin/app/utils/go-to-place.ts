@@ -34,27 +34,40 @@ function cellOf(scope: Element, row: Element | null, name: string): HTMLElement 
 
 const reveal = (target: Element) => target.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true }))
 
+const FRAMES = 60
+
+async function rendered<T>(find: () => T | null | undefined): Promise<T | undefined> {
+  for (let frame = 0; frame < FRAMES; frame += 1) {
+    const found = find()
+    if (found) return found
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  return undefined
+}
+
 /** Takes the editor to the place a JSON Pointer of the document names: its block, the rows around it, its field. */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
   const { block, path } = located(pointer, form)
   form.showBlock(block)
   await nextTick()
-  await nextTick()
-  const scope = block ? root.querySelector(`.block-fields[data-history-panel="${CSS.escape(block)}"]`) : root
+  const scope = await rendered(() => (block ? root.querySelector(`.block-fields[data-history-panel="${CSS.escape(block)}"]`) : root))
   if (!scope) return
   let row: Element | null = null
-  let cell = cellOf(scope, row, path[0] ?? '')
+  let cell = path[0] === undefined ? undefined : await rendered(() => cellOf(scope, null, path[0] ?? ''))
   for (let at = 1; cell && at + 1 < path.length; at += 2) {
-    const next: Element | undefined = cell.querySelector('.ui-repeater__rows')?.children[Number(path[at])]?.querySelector('.ui-repeater__row') ?? undefined
+    const list: Element = cell
+    const next: Element | undefined = await rendered(() => list.querySelector('.ui-repeater__rows')?.children[Number(path[at])]?.querySelector('.ui-repeater__row'))
     if (!next) break
     reveal(next)
     await nextTick()
     row = next
-    cell = cellOf(next, row, path[at + 1] ?? '') ?? cell
+    cell = (await rendered(() => cellOf(next, row, path[at + 1] ?? ''))) ?? cell
   }
   if (cell) reveal(cell)
   await nextTick()
-  const target = cell?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? cell?.querySelector<HTMLElement>(CONTROLS) ?? scope.querySelector<HTMLElement>('.block-fields__title')
+  const held: Element | undefined = cell
+  const control = held && await rendered(() => held.querySelector<HTMLElement>(CONTROLS))
+  const target = held?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
   if (!target) return
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))

@@ -17,7 +17,7 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 <template>
   <span class="ui-message-lines">
     <span class="ui-message-lines__message">
-      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><button v-if="part.pointer" type="button" class="ui-message-lines__place" @click="emit('place', part.pointer)">{{ part.text }}</button><template v-else>{{ part.text }}</template></template></template>
+      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><a v-if="part.pointer" href="#" class="ui-message-lines__place" @click.prevent="emit('place', part.pointer)">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></template>
       <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>
@@ -42,14 +42,8 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
   }
 
   .ui-message-lines__place {
-    padding: 0;
-    border: 0;
-    background: transparent;
     color: inherit;
-    font: inherit;
-    text-align: start;
     text-decoration: underline;
-    cursor: pointer;
   }
 
   .ui-message-lines__technical {
