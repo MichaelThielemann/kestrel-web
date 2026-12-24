@@ -92,3 +92,30 @@ describe('TransferEntryList for an entry whose run ended without a result', () =
     wrapper.unmount()
   })
 })
+
+describe('TransferEntryList for entries with empty required fields', () => {
+  const problems = (action: 'offline' | 'skip') => ({ incomplete: { action, total: 2, gaps: [{ locale: 'en', paths: ['/title', '/body/0/props/heading'], total: 2 }] } })
+  const lines = async (changes: Partial<TransferReportItem>) => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item(changes)], total: 1, areaOf } })
+    const found = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
+    wrapper.unmount()
+    return found
+  }
+  const filled = (key: keyof typeof en, params: Record<string, string>) => Object.entries(params).reduce<string>((text, [name, value]) => text.replace(`{${name}}`, value), en[key])
+  const places = 'title, body › Block 1 › heading'
+
+  it('says before the import what happens to the entry and which fields are empty', async () => {
+    expect(await lines({ outcome: null, check: 'new', problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteWillBeOffline', { places })])
+    expect(await lines({ outcome: null, check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteWillSkip', { places })])
+  })
+
+  it('says as which state it was imported instead of the one in the file', async () => {
+    const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
+    expect(await lines({ outcome: 'created', notes: [note], problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteImported', { value: 'published', written: 'draft', places })])
+  })
+
+  it('says why an entry was not written and that the stored one stays', async () => {
+    expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'changed', problems: problems('skip') })).toEqual([`${filled('transfer.entry.incompleteSkipped', { places })} ${en['transfer.entry.storedStays']}`])
+    expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkipped', { places })])
+  })
+})

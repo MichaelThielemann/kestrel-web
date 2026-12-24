@@ -3,6 +3,7 @@ import type { Translate } from '../actions/types'
 import { compactText, type DisplayText } from './display-text'
 import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import { gapPlaces, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { humanizeSchemaMessage } from './schema-messages'
@@ -62,7 +63,7 @@ export function isTransferProblem(item: TransferReportItem): boolean {
   if (item.outcome === 'failed' || lostItsRun(item)) return true
   if (item.outcome === 'skipped' && item.reason !== 'changed' && item.reason !== 'conflict') return true
   if (item.outcome === null && (item.check === 'invalid' || item.check === 'conflict')) return true
-  return item.notes.length > 0 || (item.problems.broken?.length ?? 0) > 0
+  return item.notes.length > 0 || item.problems.incomplete !== undefined || (item.problems.broken?.length ?? 0) > 0
 }
 
 /** The options of an overwrite import that decide which entries it replaces. */
@@ -95,6 +96,23 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
   if (counts === null) return null
   const areas: [string, number][] = [...Object.entries(counts.content).map(([name, n]): [string, number] => [contentArea(name), n]), ['media', counts.media], ['framing', counts.framing], ['users', counts.users]]
   return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
+}
+
+/** The line of an entry whose file leaves required fields of live content empty, naming the places; null when the report says nothing to add. `stateName` words a stored state value. */
+export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string): string | null {
+  const found = item.problems.incomplete
+  if (found === undefined) return null
+  const named = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t)
+  const places = named.locale === undefined || named.locale === item.locale?.toUpperCase() ? named.places : `${named.locale}: ${named.places}`
+  if (item.outcome === null) return t(found.action === 'skip' ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
+  if (item.outcome === 'skipped' && item.reason === 'incomplete') {
+    const skipped = t('transfer.entry.incompleteSkipped', { places })
+    return item.check === 'new' ? skipped : `${skipped} ${t('transfer.entry.storedStays')}`
+  }
+  if (found.action !== 'offline' || (item.outcome !== 'created' && item.outcome !== 'updated')) return null
+  const note = item.notes.find((entry) => entry.reason === 'incomplete')
+  if (note?.value === undefined || note.written === undefined) return t('transfer.entry.incompleteOffline', { places })
+  return t('transfer.entry.incompleteImported', { value: stateName(note.value), written: stateName(note.written), places })
 }
 
 function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {

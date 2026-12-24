@@ -3,7 +3,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
-import { contentArea, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
+import { contentArea, incompleteLine, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
 const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean }>()
@@ -32,7 +32,18 @@ function reasonOf(item: TransferReportItem): string {
   return transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing)
 }
 
+function statusName(item: TransferReportItem, value: string): string {
+  const collection = collections.value.find((entry) => entry.name === item.collection)
+  return statusLabel(collection === undefined ? [] : statusChoices(collection, (key) => t(key)), value, lang.value)
+}
+
+function incomplete(item: TransferReportItem): string | null {
+  const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
+  return incompleteLine(item, t, lang.value, fields, (value) => statusName(item, value))
+}
+
 function hasReason(item: TransferReportItem): boolean {
+  if (item.reason === 'incomplete' && incomplete(item) !== null) return false
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item)) return true
   return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
@@ -52,11 +63,13 @@ function hiddenBlocks(item: TransferReportItem): string | null {
   return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
 }
 
+function shownNotes(item: TransferReportItem): readonly TransferNote[] {
+  return incomplete(item) === null ? item.notes : item.notes.filter((note) => note.reason !== 'incomplete')
+}
+
 function noteText(item: TransferReportItem, note: TransferNote): string {
   if (note.reason !== 'state-not-kept') return t('transfer.note.other')
-  const collection = collections.value.find((entry) => entry.name === item.collection)
-  const choices = collection === undefined ? [] : statusChoices(collection, (key) => t(key))
-  const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusLabel(choices, value, lang.value))
+  const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
   return t('transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
 }
 </script>
@@ -72,7 +85,8 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome.fix' : 'transfer.reason.no-outcome.fix')" as="span" />
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
-      <span v-for="(note, i) in item.notes" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
+      <span v-if="incomplete(item)" class="transfer-entries__reason">{{ incomplete(item) }}</span>
+      <span v-for="(note, i) in shownNotes(item)" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
     </li>
   </KestrelUiRowList>
   <p v-if="total > shown.length" class="transfer-entries__more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</p>

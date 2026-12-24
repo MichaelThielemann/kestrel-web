@@ -313,6 +313,17 @@ describe('SystemTransfer overwrite and stop', () => {
     wrapper.unmount()
   })
 
+  it('counts in the confirm dialog the entries with empty required fields, by the chosen conflict mode', async () => {
+    const found = { skipped: 2, offline: 1, offlineOverwrite: 3 }
+    const wrapper = await checked(job({ incomplete: { total: found, areas: { 'content.pages': found } } }), [item(1, {})])
+    await choose(wrapper, 'overwrite')
+    await wrapper.findAll('button').find((button) => button.text() === en['transfer.checked.import'])?.trigger('click')
+    const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+    await vi.waitFor(() => expect(dialog()).toContain(en['transfer.confirm.incompleteOffline_other'].replace('{n}', '3')))
+    expect(dialog()).toContain(en['transfer.confirm.incompleteSkipped_other'].replace('{n}', '2'))
+    wrapper.unmount()
+  })
+
   it('blocks a stop only when the server says so and names how many entries block it', async () => {
     const free = await checked(job({ summary: { 'content.pages': { new: 1, changed: 2 } }, blocking: 0, stopBlocked: false }), [item(1, {})])
     await choose(free, 'stop')
