@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
+import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
 import { serverReasonKeys, type ReasonArea } from './server-reasons'
 
 const AREAS: ReasonArea[] = ['authn', 'authz', 'content', 'storage', 'revisions', 'site', 'workflow']
@@ -41,5 +42,11 @@ describe('the wording of a reason the server names', () => {
 describe('the reasons of the replication', () => {
   it.each(['wal-index-missing', 'wal-index-invalid', 'restored-image-damaged'])('has a cause and the fix of an administrator for %s', (reason) => {
     expect(serverReasonKeys('replication', reason)).toEqual({ cause: `reason.replication.${reason}`, adminFix: `reason.replication.${reason}.adminFix` })
+  })
+})
+
+describe('a required field that would be empty in live content', () => {
+  it.each(['en', 'de'] as const)('claims nothing about what was saved, since applying and restoring answer it too (%s)', (lang) => {
+    expect(catalogEntry(lang, 'reason.content.incomplete')).not.toMatch(/saved|gespeichert/i)
   })
 })
