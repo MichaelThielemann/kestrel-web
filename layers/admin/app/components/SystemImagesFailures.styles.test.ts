@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 describe('SystemImagesFailures styles', () => {
   it('never hyphenates a file name or a technical text, which would change it', () => {
-    const source = readFileSync(fileURLToPath(new URL('./SystemImagesFailures.vue', import.meta.url)), 'utf8')
+    const source = (file: string) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8')
 
-    expect(source).toMatch(/&__media,\s*\.replication-note__text \{\s*hyphens: manual;/)
+    expect(source('./SystemImagesFailures.vue')).toMatch(/&__media \{[^}]*hyphens: manual;/)
+    expect(source('./ui/CopyBox.vue')).toMatch(/\.ui-copy-box__text \{[^}]*hyphens: manual;/)
   })
 })

@@ -62,7 +62,7 @@ describe('DashReplicationAlert', () => {
     expect(details.attributes('open')).toBeUndefined()
     expect(details.get('summary').text()).toBe(en['reason.serverMessage'])
     expect(details.get('code').text()).toBe(note)
-    expect(details.get('button').attributes('aria-label')).toBe(en['replication.noteCopy'])
+    expect(details.get('button').attributes('aria-label')).toBe(en['reason.serverMessageCopy'])
     wrapper.unmount()
   })
 

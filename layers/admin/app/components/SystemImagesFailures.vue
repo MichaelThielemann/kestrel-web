@@ -13,7 +13,7 @@ const { names, stateOf } = useMediaNames(() => props.recent.map((f) => f.mediaId
 const capabilities = useCapabilities()
 const canFix = computed(() => capabilities.has('eventsDeliveryStatus'))
 const partsOf = (failure: ImagesFailedVariant) => imageFailureParts(t, failure.code, canFix.value)
-const saysNothing = (failure: ImagesFailedVariant) => !failure.error && !partsOf(failure).fix && imageFailureKeys(failure.code).cause === 'images.failureGeneric'
+const saysNothing = (failure: ImagesFailedVariant) => !(canFix.value && failure.error) && !partsOf(failure).fix && imageFailureKeys(failure.code).cause === 'images.failureGeneric'
 const countKey = computed(() => {
   const form = pluralRule(lang.value, props.variants)
   return form !== 'one' && props.recent.length === 1 ? 'images.failedCountNewest' : `images.failedCount_${form}`
@@ -45,7 +45,7 @@ const countKey = computed(() => {
               <td class="images-failures__num">{{ f.attempts }}</td>
               <td class="images-failures__error">
                 <template v-if="saysNothing(f)">—</template>
-                <KestrelUiFailureLines v-else :cause="partsOf(f).message" :fix="partsOf(f).fix" :server="f.error" />
+                <KestrelUiFailureLines v-else :cause="partsOf(f).message" :fix="partsOf(f).fix" :server="canFix ? f.error : null" :server-label="t('images.colError')" />
               </td>
               <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>
             </tr>
@@ -89,12 +89,8 @@ const countKey = computed(() => {
       max-inline-size: 100%;
       min-width: 9rem;
       overflow-wrap: break-word;
-      vertical-align: bottom;
-    }
-
-    &__media,
-    .replication-note__text {
       hyphens: manual;
+      vertical-align: bottom;
     }
 
     &__pending {

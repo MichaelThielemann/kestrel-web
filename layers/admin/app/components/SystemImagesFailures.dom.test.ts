@@ -50,6 +50,7 @@ describe('SystemImagesFailures', () => {
     })
 
     afterEach(() => {
+      delete schema.capabilities.eventsDeliveryStatus
       unregister.splice(0).forEach((fn) => fn())
     })
 
@@ -69,6 +70,7 @@ describe('SystemImagesFailures', () => {
     })
 
     it('names the file, links to it, translates the error and keeps the raw text behind a disclosure', async () => {
+      schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent } })
       await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(true))
 
@@ -80,8 +82,9 @@ describe('SystemImagesFailures', () => {
       expect(link.attributes('href')).toBe('/admin/media?file=med-1')
       expect(rows[0]!.text()).toContain('thumb')
       expect(rows[0]!.get('.images-failures__num').text()).toBe('3')
-      expect(rows[0]!.get('.images-failures__error').text()).toContain(en['images.failureGeneric'])
+      expect(rows[0]!.get('.images-failures__error').text()).toContain(en['reason.seeServerMessage'])
       expect(rows[0]!.get('.images-failures__error details code').text()).toBe('render timed out after 30000ms')
+      expect(rows[0]!.get('.images-failures__error summary').attributes('aria-label')).toBe(`${en['reason.serverMessage']}: ${en['images.colError']}`)
       expect(rows[0]!.find('.images-failures__when [tabindex]').exists()).toBe(false)
       expect(rows[0]!.get('.images-failures__when .ui-relative-time__absolute--stacked').text()).not.toBe('')
       expect(rows[0]!.find('[title]').exists()).toBe(false)
@@ -89,7 +92,7 @@ describe('SystemImagesFailures', () => {
       expect(rows[1]!.find('a').exists()).toBe(false)
       expect(rows[1]!.get('.images-failures__media').text()).toContain(en['field.media.notFound'])
       expect(rows[1]!.get('.images-failures__media details code').text()).toBe('med-2')
-      expect(rows[1]!.get('.images-failures__error').text()).toBe(`${en['images.failureGeneric']}${en['fix.label']}: ${en['images.fixUpload']}`)
+      expect(rows[1]!.get('.images-failures__error').text()).toBe('—')
     })
 
     it('names each failure by its code and keeps the generic message for unknown, a missing and an unfamiliar code', async () => {
@@ -121,8 +124,7 @@ describe('SystemImagesFailures', () => {
         `${en['fix.label']}: ${en['images.fixUpload']}`,
         `${en['fix.label']}: ${en['images.fixUpload']}`,
       ])
-      expect(cells[1]!.get('details code').text()).toBe('Input image exceeds pixel limit')
-      expect(cells[2]!.find('details').exists()).toBe(false)
+      expect(cells.map((cell) => cell.find('details').exists())).toEqual([false, false, false, false, false, false])
       expect(wrapper.text()).not.toContain('disk-full')
     })
 
@@ -136,6 +138,14 @@ describe('SystemImagesFailures', () => {
       delete schema.capabilities.eventsDeliveryStatus
     })
 
+    it('keeps the text of the server from who may not change the system, who is told what to do', async () => {
+      const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 1, recent: [recent[0]!] } })
+
+      const cell = wrapper.get('.images-failures__error')
+      expect(cell.text()).toBe(`${en['images.failureGeneric']}${en['fix.label']}: ${en['images.fixUpload']}`)
+      expect(wrapper.text()).not.toContain('30000ms')
+    })
+
     it('counts a single shown failure in the singular', async () => {
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent: [recent[0]!] } })
 
@@ -143,16 +153,18 @@ describe('SystemImagesFailures', () => {
     })
 
     it('gives the two disclosures of one row different accessible names', async () => {
+      schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       const wrapper = await mountSuspended(SystemImagesFailures, { props: { variants: 7, recent: [{ ...recent[0]!, mediaId: 'med-2' }] } })
       await vi.waitFor(() => expect(wrapper.find('.images-failures__media details').exists()).toBe(true))
 
-      const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label') ?? summary.text())
+      const labels = wrapper.findAll('tbody tr summary').map((summary) => summary.attributes('aria-label'))
       expect(labels).toHaveLength(2)
       expect(new Set(labels).size).toBe(2)
       expect(labels.map((label) => label?.split(':')[0]).toSorted()).toEqual([en['reason.serverMessage'], en['replication.noteDetails']].toSorted())
     })
 
     it('keeps an opened disclosure open when a poll delivers the same rows again or one more', async () => {
+      schema.capabilities.eventsDeliveryStatus = { method: 'GET', path: '/admin/events/delivery' }
       unregister.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: 'med-1', filename: 'harbour.jpg' }], total: 1 }) }))
       const rowsProp = ref<ImagesFailedVariant[]>(recent.map((row) => ({ ...row })))
       const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(SystemImagesFailures, { variants: 3, recent: rowsProp.value }) }), { attachTo: document.body })

@@ -224,7 +224,7 @@ describe('SystemEvents', () => {
   it('reads the queue again at once after retrying one event', async () => {
     const { wrapper, reads } = await mountRetrying()
     const before = reads.foreground
-    await wrapper.get('tbody button').trigger('click')
+    await wrapper.get(`button[aria-label="${en['events.retryOne']}"]`).trigger('click')
 
     await vi.waitFor(() => expect(reads.foreground).toBeGreaterThan(before), { timeout: 2000 })
     await vi.waitFor(() => expect(wrapper.text()).not.toContain('user.deleted'))
