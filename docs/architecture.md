@@ -3324,6 +3324,11 @@ fields, and a viewport that narrows to phone width with a block selected keeps i
 `aria-expanded`; the iframe is not mounted while it is collapsed. The choice is remembered per browser under
 `kestrel.pageEditor.preview` by `usePagePreviewPreference()`, built on `useStoredToggle`.
 
+`BlockPreviewBar.vue` holds the size buttons, the shown width with its scale, and the fit, reload and new-tab
+buttons. Width and height fields show for "Free" only. It is reached by its size button or by the shown width, a button
+that also moves the focus into the width field; both start from the size shown. `usePreviewViewport()` keeps the size
+in the cookie `kestrel-preview-viewport`.
+
 `BlockPreview`'s `buildPreviewSnapshot` builds `PreviewDocument` from `ctx.values` generically:
 `id`/`slug`/`title`/`body`/`seo`/`layout` stay explicit (editor-owned or, for `body`, sourced from the
 live block tree rather than raw form state), and `buildPreviewDocument` (`preview-channel.ts`) then

@@ -64,6 +64,19 @@ describe('usePreviewFrame', () => {
     wrapper.unmount()
   })
 
+  it('takes the shown width and height as the free size when it was fitting', async () => {
+    const { wrapper, frame } = await mountFrame(2000)
+    frame.selectMode('tablet')
+    frame.fitToWidth()
+
+    frame.selectMode('free')
+
+    expect(frame.fit.value).toBe(false)
+    expect(frame.width.value).toBe(2000)
+    expect(frame.height.value).toBe('auto')
+    wrapper.unmount()
+  })
+
   it('leaves the fit when a size is picked, caps the desktop preset at its width, and fits again on request', async () => {
     const { wrapper, frame } = await mountFrame(2000)
     const desktop = PRESETS(1440)[0]!

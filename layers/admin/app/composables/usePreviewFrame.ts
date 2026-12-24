@@ -53,10 +53,10 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
   }
 
   function selectFree(): void {
-    const current = shownWidth.value
+    const current = { w: shownWidth.value, h: shownHeight.value }
     free.value = true
-    width.value = current
-    height.value = shownHeight.value
+    width.value = current.w
+    height.value = current.h
   }
 
   function selectMode(next: ViewportMode): void {

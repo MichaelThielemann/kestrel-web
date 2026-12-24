@@ -7,7 +7,7 @@ const meta = {
   component: Button,
   args: { variant: "primary", size: "md", disabled: false, loading: false },
   argTypes: {
-    variant: { control: "select", options: ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost", "icon", "bare"] },
+    variant: { control: "select", options: ["primary", "secondary", "ghost", "quiet", "danger", "danger-primary", "danger-ghost", "icon", "bare"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] },
   },
   render: (args) => ({
@@ -26,6 +26,10 @@ export const Pressed: Story = { parameters: forced("active") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Loading: Story = { args: { loading: true } };
 export const Disabled: Story = { args: { disabled: true } };
+export const Quiet: Story = {
+  args: { variant: "quiet", size: "sm" },
+  render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args">1280 px</Button>' }),
+};
 export const WithIcon: Story = { args: { icon: "plus" } };
 export const LongLabel: Story = {
   args: { wrap: true },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type ViewportMode } from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
@@ -26,7 +26,16 @@ const { t } = useT()
 const DEVICE_ICONS: Record<ViewportMode, IconName> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone', free: 'move-diagonal' }
 
 const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`), icon: DEVICE_ICONS[value] })))
-const sizeLabel = computed(() => props.mode === 'free' ? t('preview.scaleLabel', { scale: props.scalePct }) : t('preview.sizeLabel', { size: typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'), scale: props.scalePct }))
+const widthLabel = computed(() => typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'))
+const dims = ref<HTMLElement | null>(null)
+
+async function setWidthByHand(): Promise<void> {
+  emit('select-mode', 'free')
+  await nextTick()
+  const field = dims.value?.querySelector('input')
+  field?.focus()
+  field?.select()
+}
 
 function onMode(next: string | string[] | null | undefined): void {
   const mode = VIEWPORT_MODES.find((value) => value === next)
@@ -38,9 +47,15 @@ function onMode(next: string | string[] | null | undefined): void {
   <div class="block-preview-bar">
     <div class="block-preview-bar__row">
     <KestrelUiButtonGroup :model-value="mode" :options="options" :aria-label="t('preview.deviceLabel')" @update:model-value="onMode" />
-    <p class="block-preview-bar__size">{{ sizeLabel }}</p>
+    <div class="block-preview-bar__size">
+      <KestrelUiTooltip v-if="mode !== 'free'" side="bottom">
+        <KestrelUiButton type="button" variant="quiet" size="sm" :aria-label="t('preview.setWidthNamed', { size: widthLabel })" @click="setWidthByHand">{{ widthLabel }}</KestrelUiButton>
+        <template #content>{{ t('preview.setWidth') }}</template>
+      </KestrelUiTooltip>
+      <span class="block-preview-bar__scale"><span v-if="mode !== 'free'" class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
+    </div>
 
-    <div v-if="mode === 'free'" class="block-preview-bar__dims">
+    <div v-if="mode === 'free'" ref="dims" class="block-preview-bar__dims">
       <KestrelUiNumberInput
         slim
         class="block-preview-bar__dim"
@@ -103,6 +118,13 @@ function onMode(next: string | string[] | null | undefined): void {
       align-items: center;
       gap: var(--k-space-6) var(--k-space-8);
 
+      @container (34rem < width <= 41rem) {
+        &:has(> .block-preview-bar__dims) {
+          grid-template-areas:
+            'mode size . tools'
+            'dims dims dims dims';
+        }
+      }
       @container (max-width: 34rem) {
         grid-template-areas:
           'mode size . tools'
@@ -135,12 +157,20 @@ function onMode(next: string | string[] | null | undefined): void {
 
     &__size {
       grid-area: size;
-      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: var(--k-space-4);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-variant-numeric: tabular-nums;
       color: var(--k-text-muted);
       white-space: nowrap;
+    }
+    &__size > .ui-button {
+      margin-inline-start: calc(-1 * var(--k-space-4));
+    }
+    &__dot {
+      margin-inline-end: var(--k-space-8);
     }
     &__dims {
       grid-area: dims;
@@ -153,7 +183,8 @@ function onMode(next: string | string[] | null | undefined): void {
 
       .ui-number {
         width: 9ch;
-        flex: none;
+        min-width: 7ch;
+        flex: 0 1 auto;
         font-variant-numeric: tabular-nums;
       }
     }

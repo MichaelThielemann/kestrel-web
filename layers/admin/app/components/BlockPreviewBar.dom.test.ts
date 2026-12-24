@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { ViewportMode } from '../utils/preview-viewport'
 import BlockPreviewBar from './BlockPreviewBar.vue'
@@ -30,11 +31,61 @@ describe('BlockPreviewBar', () => {
     expect(wrapper.emitted('select-mode')).toBeUndefined()
   })
 
-  it('writes the width and the scale next to the switch', async () => {
+  it('writes the width as a button and the scale as text next to the switch', async () => {
     const wrapper = await mountBar()
-    expect(wrapper.get('.block-preview-bar__size').text()).toBe('1440 px · 54 %')
+    const width = () => wrapper.get('.block-preview-bar__size button')
+    const scale = () => wrapper.get('.block-preview-bar__scale').text()
+    expect(width().text()).toBe('1440 px')
+    expect(width().attributes('aria-label')).toBe(en['preview.setWidthNamed'].replace('{size}', '1440 px'))
+    expect(width().classes()).toContain('ui-button--quiet')
+    expect(scale()).toBe('·54 %')
     await wrapper.setProps({ shownWidth: 'auto', scalePct: 100 })
-    expect(wrapper.get('.block-preview-bar__size').text()).toBe(`${en['preview.auto']} · 100 %`)
+    expect(width().text()).toBe(en['preview.auto'])
+    expect(scale()).toBe('·100 %')
+  })
+
+  it('asks for the free size from the width and puts the focus into the width field with its content selected', async () => {
+    const chosen: string[] = []
+    const wrapper = await mountSuspended(BlockPreviewBar, {
+      attachTo: document.body,
+      props: {
+        ...base,
+        mode: null,
+        fit: true,
+        'onSelectMode': (mode: ViewportMode) => {
+          chosen.push(mode)
+          void wrapper.setProps({ mode, fit: false, width: 1280 })
+        },
+      },
+    })
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select')
+
+    await wrapper.get('.block-preview-bar__size button').trigger('click')
+    await flushPromises()
+
+    const field = wrapper.get(`input[aria-label="${en['preview.width']}"]`).element
+    expect(chosen).toEqual(['free'])
+    expect(document.activeElement).toBe(field)
+    expect(field).toHaveProperty('value', '1280')
+    expect(select.mock.contexts).toEqual([field])
+    select.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('leaves the focus where it is when the free size is chosen in the switch', async () => {
+    const wrapper = await mountSuspended(BlockPreviewBar, {
+      attachTo: document.body,
+      props: { ...base, 'onSelectMode': (mode: ViewportMode) => void wrapper.setProps({ mode, width: 1000 }) },
+    })
+    const free = wrapper.findAll('.ui-btngroup__item')[3]!
+    if (!(free.element instanceof HTMLElement)) throw new Error('expected an element')
+    free.element.focus()
+
+    await free.trigger('click')
+    await flushPromises()
+
+    expect(document.activeElement).toBe(free.element)
+    wrapper.unmount()
   })
 
   it('offers the width and height fields only for the free size and reports an entry', async () => {
@@ -68,5 +119,6 @@ describe('BlockPreviewBar', () => {
   it('writes only the scale beside the size fields of the free mode, which already show the size', async () => {
     const wrapper = await mountSuspended(BlockPreviewBar, { props: { ...base, mode: 'free' } })
     expect(wrapper.get('.block-preview-bar__size').text()).toBe('54 %')
+    expect(wrapper.find('.block-preview-bar__size button').exists()).toBe(false)
   })
 })

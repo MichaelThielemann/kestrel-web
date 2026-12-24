@@ -4,7 +4,7 @@ import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'bare'
+    variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'bare'
     size?: 'xs' | 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
@@ -230,6 +230,26 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
         background: var(--k-bg-active);
       }
     }
+    &--quiet {
+      padding-inline: var(--k-space-4);
+      background: transparent;
+      color: var(--k-text-muted);
+      font-size: var(--k-text-sm);
+      font-weight: var(--k-weight-regular);
+      font-variant-numeric: tabular-nums;
+      line-height: var(--k-leading-sm);
+
+      @include mixins.hover {
+        &#{$idle} {
+          background: var(--ui-button-hover, var(--k-bg-subtle));
+          color: var(--k-text);
+        }
+      }
+      &:active#{$idle} {
+        background: var(--k-bg-active);
+        color: var(--k-text);
+      }
+    }
     &--danger {
       border-color: var(--k-border-strong);
       background: var(--k-bg-surface);
@@ -282,6 +302,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
       cursor: not-allowed;
     }
     &--ghost#{$disabled},
+    &--quiet#{$disabled},
     &--danger-ghost#{$disabled} {
       border-color: transparent;
       background: transparent;
