@@ -1,9 +1,11 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
+import { DEFAULT_COLLECTIONS } from "../collections";
 import type { FeatureModule } from "../index";
 import { MFA_MODULE, SECOND_FACTOR_RESET_EVENT } from "./mfa";
 import { TRANSFER_FAILED_EVENT, TRANSFER_FINISHED_EVENT, TRANSFER_MODULE } from "../transfer";
+import { EMIT_DUE_PIPELINE, resolveWorkflowDefinitions, WORKFLOW_MISSED_EVENT, WORKFLOW_MODULE, workflowPipelineNames } from "../workflow";
 
 export const INBOX_MODULE = "@michaelthielemann/kestrel-inbox-default";
 export const INBOX_PRUNE_PIPELINE = "pruneInbox";
@@ -39,14 +41,27 @@ export function inboxSources(modules: readonly { use: string }[] | undefined): I
   return INBOX_SOURCES.filter((source) => source.module === undefined || modules?.some((entry) => entry.use === source.module) === true);
 }
 
+const MISSED_PARAMS = "collection,id,locale,transition,plannedAt,blocked.code,blocked.details.locale,blocked.details.total,blocked.details.latenessSeconds";
+
 /** The message types the `inbox-default` entry has to allow so every source composed for `modules` boots. */
 export function inboxTypes(modules: readonly { use: string }[] | undefined): string[] {
-  return inboxSources(modules).map((source) => source.type);
+  const types = inboxSources(modules).map((source) => source.type);
+  return modules?.some((entry) => entry.use === WORKFLOW_MODULE) === true ? [...types, WORKFLOW_MISSED_EVENT] : types;
+}
+
+function workflowCollectionsOf(context: PresetContext): string[] {
+  const resolved = resolveWorkflowDefinitions(context.modules ?? [], context.collections ?? DEFAULT_COLLECTIONS);
+  return resolved !== undefined && "definitions" in resolved ? Object.keys(resolved.definitions) : [];
+}
+
+function missedSteps(collection: string): PresetStep[] {
+  return [`workflow.loadMissed:${collection}`, `authn.checkRecipient:userId?permission=${collection}.manage`, `inbox.deliver:${WORKFLOW_MISSED_EVENT}?to=userId&params=${MISSED_PARAMS}`];
 }
 
 export default function inbox(context: PresetContext): FeatureModule {
   const own: PresetStep[] = ["authn.requireUser"];
   const sources = inboxSources(context.modules);
+  const planned = workflowCollectionsOf(context).map((collection) => ({ collection, pipeline: workflowPipelineNames(collection).missed }));
   const triggers: TriggerConfig[] = [
     { http: "GET /admin/inbox", pipeline: "inboxMessages" },
     { http: "GET /admin/inbox/unread", pipeline: "inboxUnread" },
@@ -55,6 +70,7 @@ export default function inbox(context: PresetContext): FeatureModule {
     { event: "user.deleted", pipeline: INBOX_REMOVE_USER_PIPELINE },
     { cron: "20 3 * * *", pipeline: INBOX_PRUNE_PIPELINE },
     ...sources.map((source): TriggerConfig => ({ event: source.event, pipeline: source.pipeline })),
+    ...planned.map(({ pipeline }): TriggerConfig => ({ event: WORKFLOW_MISSED_EVENT, pipeline })),
   ];
   return {
     modules: [INBOX_MODULE],
@@ -66,8 +82,9 @@ export default function inbox(context: PresetContext): FeatureModule {
       [INBOX_REMOVE_USER_PIPELINE]: ["inbox.removeUser"],
       [INBOX_PRUNE_PIPELINE]: ["inbox.prune"],
       ...Object.fromEntries(sources.map((source) => [source.pipeline, [source.step]])),
+      ...Object.fromEntries(planned.map(({ collection, pipeline }) => [pipeline, missedSteps(collection)])),
     },
-    patches: [],
+    patches: planned.length === 0 ? [] : [{ pipeline: EMIT_DUE_PIPELINE, steps: ["workflow.emitMissed"], when: "workflow", at: "after", anchor: "workflow.emitDue" }],
     triggers,
   };
 }

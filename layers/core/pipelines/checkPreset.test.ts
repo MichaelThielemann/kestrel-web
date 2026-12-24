@@ -279,6 +279,7 @@ describe("checkPreset: dependent re-rendering and queue lanes", () => {
   it("collects a lane naming a preset pipeline this configuration does not compose, naming it", () => {
     const features = ["eventsQueue"];
     expectParity(options({ modules: modules(features, { lanes: { pages: ["republishOutput"] } }), features, collections }), "preset/lane-pipeline-unknown", "republishOutput");
+    expectParity(options({ modules: modules(features, { lanes: { pages: ["inboxPageMissed"] } }), features, collections }), "preset/lane-pipeline-unknown", "inboxPageMissed");
   });
 
   it("names session.idleTimeoutSeconds when an override, an exclude or a lane names sessionTimes without an idle limit", () => {

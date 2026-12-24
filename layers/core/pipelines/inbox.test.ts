@@ -8,7 +8,7 @@ import type { Feature, ModuleEntry } from "./index";
 const INBOX = "@michaelthielemann/kestrel-inbox-default";
 const CORE: Feature[] = ["references", "images", "eventsQueue", "audit"];
 
-function modulesFor(features: readonly Feature[], inbox?: { retentionDays?: number; maxPerUser?: number }): ModuleEntry[] {
+function modulesFor(features: readonly Feature[], inbox?: { retentionDays?: number; maxPerUser?: number }, workflow?: Record<string, false>): ModuleEntry[] {
   return presetModuleConfig({
     dataDir: "/tmp/kestrel-inbox-config",
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "/tmp/kestrel-inbox-config/blobs" } },
@@ -18,6 +18,7 @@ function modulesFor(features: readonly Feature[], inbox?: { retentionDays?: numb
     roles: { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["pages.read", "blog.read", "media.read"] },
     bootstrap: { username: "admin", passwordHash: "x" },
     ...(inbox === undefined ? {} : { inbox }),
+    ...(workflow === undefined ? {} : { workflow }),
   });
 }
 
@@ -83,6 +84,31 @@ describe("the inbox feature", () => {
     ]));
   });
 
+  it("tells the person who planned a step that it was not run, with one pipeline for each collection with a workflow", () => {
+    const preset = compose([...CORE, "workflow", "inbox"]);
+    expect(stepsOf(preset, "emitDueTransitions")).toEqual(["workflow.emitDue", "workflow.emitMissed"]);
+    for (const [pipeline, collection] of [["inboxPageMissed", "pages"], ["inboxBlogMissed", "blog"]] as const) {
+      expect(stepsOf(preset, pipeline)).toEqual([
+        `workflow.loadMissed:${collection}`,
+        `authn.checkRecipient:userId?permission=${collection}.manage`,
+        "inbox.deliver:workflow.missed?to=userId&params=collection,id,locale,transition,plannedAt,blocked.code,blocked.details.locale,blocked.details.total,blocked.details.latenessSeconds",
+      ]);
+      expect(preset.triggers.filter((trigger) => trigger.pipeline === pipeline)).toEqual([{ event: "workflow.missed", pipeline }]);
+    }
+    const listening = preset.triggers.flatMap((trigger) => ("event" in trigger && trigger.event === "workflow.missed" ? [trigger.pipeline] : []));
+    const running = preset.triggers.flatMap((trigger) => ("event" in trigger && trigger.event === "workflow.due" ? [trigger.pipeline] : []));
+    expect(listening).toHaveLength(running.length);
+  });
+
+  it("reports no missed step without the bell, without a workflow, or without a collection that has one", () => {
+    const steps = (preset: ReturnType<typeof compose>) => JSON.stringify([preset.pipelines, preset.triggers]);
+    expect(steps(compose([...CORE, "workflow"]))).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
+    expect(steps(compose([...CORE, "inbox"]))).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
+    const features: Feature[] = [...CORE, "workflow", "inbox"];
+    const none = definePreset({ modules: modulesFor(features, undefined, { pages: false, blog: false }), features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    expect(steps(none)).not.toMatch(/emitMissed|loadMissed|workflow\.missed/);
+  });
+
   it("leaves a failed transfer out of the audit log unless audit.recordTransferFailures is on", () => {
     const off = compose([...CORE, "transfer", "inbox"]);
     expect(off.triggers).toContainEqual({ event: "transfer.finished", pipeline: "auditFinishedTransfers" });
@@ -108,6 +134,7 @@ describe("the inbox feature", () => {
   it("lists the allowed message types after the rows the composed pipelines deliver", () => {
     expect(typesOf(modulesFor([...CORE, "inbox"]))).toEqual(["account.passwordSet", "account.updated"]);
     expect(typesOf(modulesFor([...CORE, "mfa", "transfer", "inbox"]))).toEqual(["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed"]);
+    expect(typesOf(modulesFor([...CORE, "workflow", "inbox"]))).toEqual(["account.passwordSet", "account.updated", "workflow.missed"]);
   });
 
   it("passes retention and the per-user cap to the module and lets every signed-in account with a role run the routes", () => {
@@ -137,5 +164,6 @@ describe("the inbox feature", () => {
   it("lists the types of the sources the modules wire, and none for an empty list", () => {
     expect(inboxTypes([])).toEqual(["account.passwordSet", "account.updated"]);
     expect(inboxTypes([{ use: "@michaelthielemann/kestrel-transfer-default" }])).toEqual(expect.arrayContaining(["transfer.finished", "transfer.failed"]));
+    expect(inboxTypes([{ use: "@michaelthielemann/kestrel-workflow-default" }])).toEqual(["account.passwordSet", "account.updated", "workflow.missed"]);
   });
 });

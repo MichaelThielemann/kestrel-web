@@ -318,7 +318,8 @@
       "authz.fields:mediaFile?shape=file"
     ],
     "emitDueTransitions": [
-      "workflow.emitDue"
+      "workflow.emitDue",
+      "workflow.emitMissed"
     ],
     "emptyBlogTrash": [
       "authn.requireUser",
@@ -419,10 +420,20 @@
     "inboxAccountUpdated": [
       "inbox.deliver:account.updated?to=id&unlessActor=true"
     ],
+    "inboxBlogMissed": [
+      "workflow.loadMissed:blog",
+      "authn.checkRecipient:userId?permission=blog.manage",
+      "inbox.deliver:workflow.missed?to=userId&params=collection,id,locale,transition,plannedAt,blocked.code,blocked.details.locale,blocked.details.total,blocked.details.latenessSeconds"
+    ],
     "inboxMessages": [
       "authn.requireUser",
       "authz.requireRole",
       "inbox.list"
+    ],
+    "inboxPageMissed": [
+      "workflow.loadMissed:pages",
+      "authn.checkRecipient:userId?permission=pages.manage",
+      "inbox.deliver:workflow.missed?to=userId&params=collection,id,locale,transition,plannedAt,blocked.code,blocked.details.locale,blocked.details.total,blocked.details.latenessSeconds"
     ],
     "inboxPasswordSet": [
       "inbox.deliver:account.passwordSet?to=id&unlessActor=true"
@@ -2764,6 +2775,14 @@
     {
       "event": "user.secondFactorReset",
       "pipeline": "inboxSecondFactorReset"
+    },
+    {
+      "event": "workflow.missed",
+      "pipeline": "inboxPageMissed"
+    },
+    {
+      "event": "workflow.missed",
+      "pipeline": "inboxBlogMissed"
     }
   ]
 }

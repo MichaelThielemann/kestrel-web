@@ -25,7 +25,7 @@ const rendererStub: ModuleDefinition = {
   }),
 };
 
-const features: readonly Feature[] = ["references", "links", "delivery", "sanitizeSvg", "revisions", "workflow"];
+const features: readonly Feature[] = ["references", "links", "delivery", "sanitizeSvg", "revisions", "workflow", "inbox"];
 const LIVE = "online";
 const types: Record<string, CollectionModel> = {
   ...contentTypes,
@@ -98,7 +98,7 @@ describe("the workflow feature on a booted preset", () => {
       features,
       collectionsUi,
       fieldTypes,
-      roles: { roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage"], publisher: ["pages.read", "pages.write", "pages.manage", "pages.publish"] }, anonymous: ["media.read"] },
+      roles: { roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage"], publisher: ["pages.read", "pages.write", "pages.manage", "pages.publish"], reader: ["pages.read"] }, anonymous: ["media.read"] },
       bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
     });
     const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes });
@@ -243,5 +243,60 @@ describe("the workflow feature on a booted preset", () => {
     const entries = await persistence.findMany("revisions_entries", { documentId: id });
     if (!isOk(entries)) throw new Error("expected the revisions query to succeed");
     expect(JSON.stringify(entries.value.items)).toContain("schedule");
+  });
+
+  async function planTooLate(id: string, headers: Record<string, string>): Promise<number> {
+    const planned = await kestrel.run("scheduleTransitionPagePublish", {
+      trigger: { kind: "http", name: "PUT /admin/pages/:id/transitions/publish/schedule" },
+      headers,
+      params: { id },
+      query: { locale: "de" },
+      body: { at: Date.now() + 60_000 },
+    });
+    expect(planned.status, planned.error).toBe(200);
+    const persistence = kestrel.contracts.find(PERSISTENCE);
+    if (persistence === undefined) throw new Error("expected persistence@2");
+    const at = Date.now() - 2 * 86_400_000;
+    const moved = await persistence.updateMany("workflow_schedules", { documentId: id }, { at });
+    if (!isOk(moved)) throw new Error("expected moving the schedule to succeed");
+    return at;
+  }
+
+  async function runCron(): Promise<Record<string, unknown>> {
+    const ran = await kestrel.run("emitDueTransitions", { trigger: { kind: "cron", name: "* * * * *" } });
+    expect(ran.status, ran.error).toBe(200);
+    return asRecord(ran.result);
+  }
+
+  async function messagesOf(headers: Record<string, string>): Promise<{ type: string; read: boolean; params: Record<string, unknown> }[]> {
+    const listed = await kestrel.run("inboxMessages", { trigger: { kind: "http", name: "GET /admin/inbox" }, headers });
+    expect(listed.status, listed.error).toBe(200);
+    return boundaryCast<{ items: { type: string; read: boolean; params: Record<string, unknown> }[] }>(listed.result, "host").items;
+  }
+
+  it("leaves one message with the entry and the reason for the person whose planned step was not run, and none for anybody else", async () => {
+    const id = await createPage("missed");
+    const plannedAt = await planTooLate(id, publisher);
+    expect((await runCron()).missed).toEqual({ emitted: 1, failed: [] });
+    expect((await runCron()).missed).toEqual({ emitted: 0, failed: [] });
+
+    expect((await messagesOf(publisher)).map(({ type, read, params }) => ({ type, read, params }))).toEqual([
+      { type: "workflow.missed", read: false, params: { collection: "pages", id, locale: "de", transition: "publish", plannedAt, "blocked.code": "late", "blocked.details.latenessSeconds": 86_400 } },
+    ]);
+    expect((await messagesOf(admin)).filter((message) => message.type === "workflow.missed")).toEqual([]);
+    expect((await messagesOf(editor)).filter((message) => message.type === "workflow.missed")).toEqual([]);
+  });
+
+  it("leaves no message for a person who may no longer open the entry, and lists nothing as failed", async () => {
+    const id = await createPage("missed-without-right");
+    const planner = await createUser("planner", ["publisher"]);
+    await planTooLate(id, planner);
+    const me = await kestrel.run("me", { trigger: { kind: "http", name: "GET /me" }, headers: planner });
+    const changed = await kestrel.run("updateUser", { trigger: { kind: "http", name: "PATCH /users/:id" }, headers: admin, params: { id: String(asRecord(me.result).id) }, body: { roles: ["reader"] } });
+    expect(changed.status, changed.error).toBe(200);
+
+    expect((await runCron()).missed).toEqual({ emitted: 1, failed: [] });
+    const signedIn = await login("planner", "correct horse battery staple");
+    expect((await messagesOf(signedIn)).map((message) => message.type)).not.toContain("workflow.missed");
   });
 });

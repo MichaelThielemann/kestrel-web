@@ -55,7 +55,7 @@ import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSess
 import { mediaStripEnabled } from "./media-strip";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
 import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, mediaTrashEnabled } from "./media-trash";
-import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowProblems } from "./workflow";
+import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowPipelineNames, workflowProblems } from "./workflow";
 import type { WorkflowDefinitions } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
@@ -958,6 +958,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     composablePipelineNames.add(presenceNames.touch);
     composablePipelineNames.add(presenceNames.leave);
     if (model.kind === "multi") {
+      composablePipelineNames.add(workflowPipelineNames(name).missed);
       const names = revisionPipelineNames(name);
       composablePipelineNames.add(names.revisions);
       composablePipelineNames.add(names.revision);

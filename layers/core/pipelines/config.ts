@@ -985,7 +985,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: {} });
   if (enabled.has("inbox")) {
     modules.push(preset(INBOX_MODULE, {
-      types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : [])]),
+      types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : []), ...(enabled.has("workflow") ? [{ use: WORKFLOW_MODULE }] : [])]),
       ...(options.inbox?.retentionDays === undefined ? {} : { retentionDays: options.inbox.retentionDays }),
       ...(options.inbox?.maxPerUser === undefined ? {} : { maxPerUser: options.inbox.maxPerUser }),
     }, { ...options.inbox }));

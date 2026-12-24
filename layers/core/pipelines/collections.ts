@@ -270,6 +270,7 @@ export type WorkflowPipelineName<K extends string> =
   | `${Uncapitalize<Capitalized<K>>}Workflow`
   | `${Uncapitalize<Capitalized<K>>}WorkflowHistory`
   | `runScheduled${Capitalized<K>}Transition`
+  | `inbox${Capitalized<K>}Missed`
   | `transition${Capitalized<K>}${string}`
   | `scheduleTransition${Capitalized<K>}${string}`
   | `unscheduleTransition${Capitalized<K>}${string}`;

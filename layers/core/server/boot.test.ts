@@ -75,7 +75,7 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
   return bootPlaygroundModelWith(features, prefix, migrations, (kestrel) => kestrel.warnings);
 }
 
-async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T, extra: Partial<PresetModuleConfigOptions> = {}): Promise<T> {
+async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T, extra: Partial<PresetModuleConfigOptions> = {}, changes: PresetPipelineChanges = {}): Promise<T> {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
@@ -95,7 +95,7 @@ async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, m
       ...(features.includes("audit") ? { audit: { retentionDays: 90 } } : {}),
       ...extra,
     });
-    const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes });
+    const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...changes });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
     const bootedModules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
     const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger: collectingLogger() });
@@ -442,6 +442,14 @@ describe("boot", () => {
       const warnings = await bootPlaygroundModel([...featureOrder], "kestrel-web-boot-every-feature-", { migrations: [], mode: "check" });
       const authz = warnings.filter((warning) => typeof warning === "object" && warning !== null && "module" in warning && warning.module === "authz/roles");
       expect(authz, `authz/roles warnings: ${JSON.stringify(authz)}`).toEqual([]);
+    });
+
+    it.each<[string, string, PresetPipelineChanges]>([
+      ["the cron is overridden without the step that reports", "missed-schedules-not-reported", { overrides: { emitDueTransitions: ["workflow.emitDue"] } }],
+      ["the pipeline of a collection is excluded", "schedule-event-without-trigger", { exclude: ["inboxPageMissed"] }],
+    ])("warns at boot that nobody hears of a missed step when %s", async (_, code, changes) => {
+      const warnings = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-missed-", { migrations: [], mode: "check" }, (kestrel) => JSON.stringify(kestrel.warnings), {}, changes);
+      expect(warnings).toContain(code);
     });
 
     it("boots every feature with working copies on, without a warning, and mirrors keepLive into the import pipelines", async () => {

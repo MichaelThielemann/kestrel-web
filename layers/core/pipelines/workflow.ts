@@ -16,6 +16,8 @@ import { isRecord, parsedConfigOf } from "./module-config";
 export const WORKFLOW_MODULE = "@michaelthielemann/kestrel-workflow-default";
 /** The event the due-schedule cron raises once per schedule. */
 export const WORKFLOW_DUE_EVENT = "workflow.due";
+/** The event the same cron raises once per schedule that was not run, for the message to the person who planned it. */
+export const WORKFLOW_MISSED_EVENT = "workflow.missed";
 export const EMIT_DUE_PIPELINE = "emitDueTransitions";
 export const WORKFLOW_REASSIGN_PIPELINE = "reassignWorkflowActor";
 export const WORKFLOW_REASSIGN_RETRY_PIPELINE = "retryReassignWorkflowActor";
@@ -26,6 +28,8 @@ export interface WorkflowPipelineNames {
   status: string;
   history: string;
   runScheduled: string;
+  /** Tells the person who planned a step that it was not run; composed with the `inbox` feature. */
+  missed: string;
 }
 
 export interface TransitionPipelineNames {
@@ -42,7 +46,7 @@ function capitalize(name: string): string {
 export function workflowPipelineNames(collection: string): WorkflowPipelineNames {
   const { singular } = collectionNames(collection);
   const lower = uncapitalize(singular);
-  return { status: `${lower}Workflow`, history: `${lower}WorkflowHistory`, runScheduled: `runScheduled${singular}Transition` };
+  return { status: `${lower}Workflow`, history: `${lower}WorkflowHistory`, runScheduled: `runScheduled${singular}Transition`, missed: `inbox${singular}Missed` };
 }
 
 /** The pipelines that run, plan and unplan one transition of a collection. */
