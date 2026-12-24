@@ -59,8 +59,9 @@ test("a focused control of a page head keeps the focus while the head changes it
 });
 
 test("a record head gives up the text of the way back before an action, and keeps a named arrow of at least 24 px", async ({ page, seed }) => {
-  await page.setViewportSize({ width: 1520, height: 800 });
+  await page.setViewportSize({ width: 1720, height: 800 });
   await page.goto(`/admin/pages/${seed.home}?locale=de`);
+  await expect(page.locator(".record-actions").getByRole("button", { name: "Abbrechen" })).toBeVisible();
   const back = page.locator(".record-title__back");
   const text = back.locator(".record-title__back-text");
   await expect.poll(async () => (await text.boundingBox())?.width).toBeGreaterThan(20);
