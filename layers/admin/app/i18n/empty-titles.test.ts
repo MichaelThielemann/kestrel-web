@@ -7,7 +7,7 @@ import { en } from './en'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
 const EMPTY_STATE_TITLE = /<(?:KestrelUi|Ui)?EmptyState\b[^>]*?\s:title="([^"]*)"/g
-const FULL_SENTENCES = new Set(['insights.graph.selectHint', 'revisions.selectHint'])
+const FULL_SENTENCES = new Set(['insights.graph.selectHint', 'mediaDetail.empty', 'revisions.selectHint'])
 
 const titleKeys = readdirSync(APP, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.vue'))
