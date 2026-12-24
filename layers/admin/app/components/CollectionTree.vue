@@ -176,7 +176,7 @@ defineExpose({
     </KestrelUiEmptyState>
     <KestrelUiTable v-else role="treegrid" folds="md" :sticky="false" class="collection-tree__grid" :aria-label="t('tree.label', { name: label })" :aria-busy="loading ? 'true' : undefined">
       <template #head>
-        <th scope="col">{{ t('list.col.title') }}</th>
+        <th class="ui-table__col--name" scope="col">{{ t('list.col.title') }}</th>
         <th scope="col" class="collection-tree__path">{{ t('list.col.path') }}</th>
         <th scope="col" class="collection-tree__status">{{ t(showsWorkflow ? 'list.col.workflow' : 'tree.col.live') }}</th>
         <th class="ui-table__col--actions collection-tree__actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
@@ -317,7 +317,6 @@ defineExpose({
     }
     &__path {
       width: 30%;
-      overflow-wrap: anywhere;
     }
     &__actions.ui-table__col--actions {
       position: static;

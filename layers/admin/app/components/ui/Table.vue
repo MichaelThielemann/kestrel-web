@@ -54,6 +54,10 @@ onUpdated(labelCells)
   tbody td.ui-table__col--actions {
     padding-block-start: var(--k-line);
   }
+
+  .ui-table__col--name {
+    min-inline-size: 0;
+  }
 }
 
 #{$root} :where(.ui-table:not(.ui-table--plain) tbody tr) {
@@ -183,6 +187,10 @@ onUpdated(labelCells)
     }
     &__col--actions {
       left: var(--ui-table-select-w);
+    }
+
+    &__col--name {
+      min-inline-size: 8rem;
     }
 
     &__actions {

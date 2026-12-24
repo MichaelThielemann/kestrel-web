@@ -13,14 +13,9 @@ const partsOf = (path: string): string[] => path.split(/(?<=[^/]\/)/)
 
 #{$root} {
   .path-text__part {
-    white-space: nowrap;
-  }
-
-  @media (max-width: 40rem) {
-    .path-text__part {
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 }
 </style>

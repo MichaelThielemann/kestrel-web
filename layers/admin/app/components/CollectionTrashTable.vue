@@ -46,7 +46,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
         <KestrelUiCheckbox standalone :model-value="allSelected" :indeterminate="headerIndeterminate" :aria-label="t('media.selection.selectAllPage')"
           @update:model-value="(v) => emit('toggleAll', v)" />
       </th>
-      <th scope="col">{{ t('trash.colName') }}</th>
+      <th class="ui-table__col--name" scope="col">{{ t('trash.colName') }}</th>
       <th class="collection-trash-table__col-wide" scope="col">{{ t('trash.colLanguages') }}</th>
       <th v-if="workflow" class="collection-trash-table__col-wide" scope="col">{{ t('list.col.workflow') }}</th>
       <th class="collection-trash-table__col-wide" scope="col">{{ t('trash.colDeleted') }}</th>
@@ -60,14 +60,14 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
             @update:model-value="(v) => emit('toggleRow', item.id, v)" />
         </td>
         <td>
-          <KestrelRecordName class="collection-trash-table__name" :name="nameOf(item)" />
+          <KestrelRecordName :name="nameOf(item)" />
           <span class="collection-trash-table__line collection-trash-table__chips">
             <KestrelUiBadge v-if="item.kind === 'translation'" variant="warning">{{ kindText(item) }}</KestrelUiBadge>
             <template v-else>{{ kindText(item) }}</template>
             <KestrelUiBadge v-if="status(item)" :variant="status(item)?.live ? 'success' : 'muted'">{{ status(item)?.label }}</KestrelUiBadge>
           </span>
-          <span class="collection-trash-table__line">{{ t('trash.colDeleted') }}: {{ deletedOn(item) }}<template v-if="recordsActor"> ({{ t('trash.deletedBy', { name: deletedBy(item) }) }})</template></span>
-          <span class="collection-trash-table__line">{{ t('trash.colExpires') }}: <template v-if="expired(item)">{{ t('trash.expiresNext') }}</template><template v-else>{{ expiresIn(item) }} ({{ expiresOn(item) }})</template></span>
+          <span class="collection-trash-table__line">{{ t('trash.colDeleted') }}: <span class="collection-trash-table__date">{{ deletedOn(item) }}</span><template v-if="recordsActor"> ({{ t('trash.deletedBy', { name: deletedBy(item) }) }})</template></span>
+          <span class="collection-trash-table__line">{{ t('trash.colExpires') }}: <template v-if="expired(item)">{{ t('trash.expiresNext') }}</template><template v-else><span class="collection-trash-table__date">{{ expiresIn(item) }}</span> <span class="collection-trash-table__date">({{ expiresOn(item) }})</span></template></span>
         </td>
         <td class="collection-trash-table__col-wide">
           <KestrelUiBadge v-if="item.kind === 'translation'" variant="warning">{{ kindText(item) }}</KestrelUiBadge>
@@ -102,11 +102,8 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
 
-.collection-trash-table__name {
-  hyphens: auto;
-  overflow-wrap: break-word;
-}
-.collection-trash-table__date {
+.collection-trash-table__date,
+.collection-trash-table__tip {
   white-space: nowrap;
 }
 .collection-trash-table__by {
@@ -121,15 +118,13 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 .collection-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .collection-trash-table__line {
   display: none;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--k-space-6);
   color: var(--k-text-muted);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
 }
 @media (max-width: 48rem) {
   .collection-trash-table__col-wide { display: none; }
-  .collection-trash-table__line { display: flex; margin-block-start: var(--k-space-4); }
+  .collection-trash-table__line { display: block; margin-block-start: var(--k-space-4); }
+  .collection-trash-table__chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-6); }
 }
 </style>

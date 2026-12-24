@@ -86,6 +86,16 @@ describe('the parts every table shares', () => {
   })
 })
 
+describe('folded rows', () => {
+  const css = compiledStyles('./Table.vue')
+  const rules = (table: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => [selector.trim(), body.trim()] as const).filter(([selector]) => selector.includes(`${table} `)).map(([selector, body]) => `${selector.replace(table, '')} ${body}`)
+
+  it('keep room for the name of a row until they fold', () => {
+    expect(css).toMatch(/\.ui-table__col--name \{\s*min-inline-size: 8rem;/)
+    expect(rules('.ui-table--folds-md').join()).toMatch(/\.ui-table__col--name min-inline-size: 0;/)
+  })
+})
+
 describe('stacked table cards', () => {
   const css = compiledStyles('./Table.vue')
   const panel = compiledStyles('./Panel.vue')

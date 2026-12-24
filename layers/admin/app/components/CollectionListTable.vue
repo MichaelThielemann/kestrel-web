@@ -128,7 +128,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
         />
       </th>
 
-      <th v-for="c in columns" :key="c.key" scope="col" :class="`list-table__col--${c.key}`" :aria-sort="c.sortable ? ariaSort(columnField(c)) : undefined">
+      <th v-for="c in columns" :key="c.key" scope="col" :class="[`list-table__col--${c.key}`, { 'ui-table__col--name': c.key === 'title' }]" :aria-sort="c.sortable ? ariaSort(columnField(c)) : undefined">
         <KestrelUiTableSort v-if="c.sortable" :field="columnField(c)" :sort="sort" @sort="emit('sort', $event)">{{ colLabel(c) }}</KestrelUiTableSort>
         <span v-else>{{ colLabel(c) }}</span>
       </th>
@@ -165,7 +165,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
                   <KestrelUiBadge :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
                   <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
                 </span>
-                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelUiEmptyText as="span" :value="cellText(sub, row)" /></span>
+                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelPathText v-if="sub.key === 'path' && cellText(sub, row)" :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="cellText(sub, row)" /></span>
               </template>
               <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             </span>
@@ -226,10 +226,10 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     white-space: nowrap;
   }
 
-  @media (min-width: 64rem) {
-    .list-table__col--path {
-      white-space: nowrap;
-    }
+  .list-table__col--path .path-text {
+    display: inline-block;
+    inline-size: max-content;
+    max-inline-size: clamp(10rem, 40vw - 14rem, 22rem);
   }
 
   @media (max-width: 48rem) {
@@ -254,7 +254,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     }
 
     .list-table__sub > span:not(.presence-mark) {
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
     }
   }
 

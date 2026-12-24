@@ -2753,6 +2753,9 @@
   cell and `--ui-table-head` holds the height of the head.
 - Admin: the list view of the media library shows its marks beside each other: below 48rem of room it leaves out the
   type column, as it did below 40rem, so that the name has the width.
+- Admin: a long word or path no longer pushes the state and the actions of the rows out of view. Names break at a
+  syllable and paths after a slash first; the period in the trash stays on one line. The class `ui-table__col--name` of
+  `KestrelUiTable` keeps 8rem for the names until the table folds.
 - Admin: the selection bar under a list keeps its padding and gaps at every width. Where its actions do not fit, more of
   them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
   stays in the bar, and a bar with one action keeps it.
