@@ -77,6 +77,10 @@ const { schema } = vi.hoisted(() => {
         fields: { ...fields, status: field('choice', { required: true, localized: true, options: choices('draft', 'published') }) },
         workflow: { field: 'status', live: 'published', draft: 'draft' },
       }),
+      collection('gated', {
+        fields: { title: field('text', { required: true }), code: field('text', { required: true, condition: { field: 'title', is: 'Seven' } }), status: field('choice', { required: true, options: choices('draft', 'published') }) },
+        workflow: { field: 'status', live: 'published', draft: 'draft' },
+      }),
       collection('hours', { mode: 'single', capabilities: { get: { method: 'GET', path: '/hours' }, set: { method: 'PUT', path: '/hours' } } }),
       collection('settings', {
         mode: 'single',
@@ -292,6 +296,17 @@ describe('a required field that is stored empty', () => {
     created.setField('level', null)
     expect((await created.submit()).ok).toBe(false)
     expect(created.errors.level).toBe(en['validation.required'])
+  })
+
+  it('names what hides a required field that keeps a new draft from being created', async () => {
+    const created = await open('gated', 'new')
+    created.setField('title', 'Fair')
+    expect((await created.submit()).ok).toBe(false)
+    const hidden = interpolate(en['gaps.hiddenBy'], { fields: 'Title' })
+    expect(plainText(created.formError.value)).toContain(`Code ${hidden}`)
+    expect(plainText(created.formError.value)).toContain(interpolate(en['gaps.fix.hidden'], { fields: 'Title' }))
+    created.setField('title', 'Fair day')
+    expect(plainText(created.formError.value)).toContain(`Code ${hidden}`)
   })
 
   it('saves a new translation of a draft with a required field left empty', async () => {

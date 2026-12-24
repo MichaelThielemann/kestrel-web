@@ -39,6 +39,8 @@ export interface UseEditFormValidationOptions {
   written: () => readonly string[]
   /** Whether a write that does not go live may leave the required field `name` empty; absent, every empty required field refuses the save. */
   mayBeEmpty?: (name: string) => boolean
+  /** Whether the next save creates the entry, which needs every required field, also one its condition hides. */
+  creates?: () => boolean
   /** Whether the next save makes the content live or leaves it live; absent, every save counts as live. */
   savesLive?: () => boolean
   /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
@@ -138,9 +140,16 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const emptyPlaces = () => formGaps(gapForm(), values).paths
 
+  function hiddenRefused(): string[] {
+    return emptyPlaces().filter((path) => {
+      const name = path.split('/')[1] ?? ''
+      return hiddenByCondition(name) && (savesLive() || opts.creates?.() === true)
+    })
+  }
+
   function refusedGaps(): string[] {
     const open = openGaps()
-    const paths = savesLive() ? emptyPlaces() : emptyFields().filter((name) => !open.includes(name)).map((name) => `/${name}`)
+    const paths = savesLive() ? emptyPlaces() : [...emptyFields().filter((name) => !open.includes(name)).map((name) => `/${name}`), ...hiddenRefused()]
     const empty = new Set(paths.map((path) => path.split('/')[1]))
     const texts = [t('validation.required'), t('validation.dateRangeBothEnds')]
     const otherProblem = Object.entries(errors).some(([name, message]) => message && !empty.has(name))
@@ -185,7 +194,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       if (own || held) ok = false
     }
     if (savesLive() && !refuseRows()) ok = false
-    if (savesLive() && emptyPlaces().some((path) => hiddenByCondition(path.split('/')[1] ?? ''))) ok = false
+    if (hiddenRefused().length) ok = false
     return ok
   }
 
@@ -203,7 +212,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     const required = [t('validation.required'), t('validation.dateRangeBothEnds')]
     for (const [name, message] of Object.entries(errors)) if (required.includes(message) && !empty.includes(name)) errors[name] = ''
     for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])
-    if (!everywhere) return empty.map((name) => `/${name}`)
+    if (!everywhere) return [...empty.map((name) => `/${name}`), ...hiddenRefused()]
     const found = nested()
     for (const name of Object.keys(rowErrors)) if (!(name in found.rows)) Reflect.deleteProperty(rowErrors, name)
     for (const [name, rows] of Object.entries(found.rows)) {

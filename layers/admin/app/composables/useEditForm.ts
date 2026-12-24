@@ -103,6 +103,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     lang: deps.lang,
     written: () => writtenKeys.value,
     mayBeEmpty,
+    creates: () => id === 'new',
     savesLive,
     mediaTypes: async (ids) => {
       if (!capabilities.has('listMedia')) return {}
