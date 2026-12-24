@@ -190,11 +190,37 @@ describe('emptyTrash', () => {
 })
 
 describe('a purge answer with a code per id', () => {
-  it.each([['not-tried', 'PURGE_NOT_TRIED'], ['delete-failed', 'PURGE_UNFINISHED'], [undefined, 'PURGE_INCOMPLETE']])('keeps the reason %s apart as %s', async (reason, code) => {
+  it.each([['not-tried', 'PURGE_NOT_TRIED'], ['delete-failed', 'PURGE_UNFINISHED'], ['later', 'PURGE_UNFINISHED'], [undefined, 'PURGE_INCOMPLETE']])('keeps the reason %s apart as %s', async (reason, code) => {
     const { deps } = fakeDeps([{ ids: [], unchanged: [], skipped: [], failed: [{ id: 'c', message: 'store refused', ...(reason === undefined ? {} : { reason }) }] }])
 
     const result = await runAction(purgeItems, { deps, ids: ['c'] })
 
     expect(result.ok && result.result?.failed.map((f) => f.code)).toEqual([code])
+  })
+})
+
+describe('a purge that deleted nothing', () => {
+  const refused = (details: Record<string, unknown>) => Object.assign(new Error('x'), { status: 503, name: 'ApiError', data: { error: 'x', code: 'TRANSIENT', retryable: true, details } })
+
+  it('reports each id as the error names it, the storage cause only for those that were tried', async () => {
+    const { deps } = fakeDeps([refused({
+      reason: 'storage-access-denied',
+      failed: [{ id: 'a', message: 'denied', reason: 'delete-failed' }, { id: 'b', message: 'not tried', reason: 'not-tried' }, { id: 'c', message: 'denied', reason: 'later' }],
+      skipped: [{ id: 'd', reason: 'referenced' }],
+    })])
+
+    const result = await runAction(purgeItems, { deps, ids: ['a', 'b', 'c', 'd'] })
+    const report = result.ok ? result.result : undefined
+
+    expect(report?.skipped).toEqual([{ id: 'd', reason: 'referenced' }])
+    expect(report?.failed.map((f) => [f.id, f.code, f.details?.reason])).toEqual([['a', 'TRANSIENT', 'storage-access-denied'], ['b', 'PURGE_NOT_TRIED', undefined], ['c', 'TRANSIENT', 'storage-access-denied']])
+  })
+
+  it('reports every id with the failure of the answer where the error names none', async () => {
+    const { deps } = fakeDeps([refused({ reason: 'storage-access-denied' })])
+
+    const result = await runAction(purgeItems, { deps, ids: ['a', 'b'] })
+
+    expect(result.ok && result.result?.failed.map((f) => [f.id, f.code])).toEqual([['a', 'TRANSIENT'], ['b', 'TRANSIENT']])
   })
 })

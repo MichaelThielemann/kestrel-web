@@ -84,3 +84,12 @@ describe('the fix of a lamp', () => {
     expect(givenUpLamp(t, failed('render-unavailable'), {}, { ...rights, retry: true, publishAll: true }).fix).toBe(en['reason.delivery.render-unavailable.fix'])
   })
 })
+
+describe('a cause that rendering again does not repair', () => {
+  it.each(['reserved', 'storage-full'] as const)('keeps its fix for %s while a retry is running', (reason) => {
+    const retried = entry({ reason, stale: true, staleFailed: false, staleError: 'x', staleReason: reason })
+
+    expect(retryingLamp(t, retried, {}).fix).toBeDefined()
+    expect(withdrawalLamp(t, retried, rights).fix).toBeDefined()
+  })
+})

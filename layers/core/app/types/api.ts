@@ -87,6 +87,9 @@ export interface ApiErrorDetails {
   reason?: string
   /** The stored files a reconcile could not delete. */
   keys?: string[]
+  /** The ids a purge that deleted nothing did not delete, and those it skipped. */
+  failed?: { id: string, message: string, reason?: string }[]
+  skipped?: { id: string, reason: string }[]
   /** The stored files a stopped reconcile delete did not try. */
   untried?: number
   /** The member of a transfer file a refusal names, and the line in it. */

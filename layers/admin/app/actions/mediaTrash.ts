@@ -100,7 +100,23 @@ export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
 
 function purgeCode(reason: string | undefined): string {
   if (reason === 'not-tried') return PURGE_NOT_TRIED
-  return reason === 'delete-failed' ? PURGE_UNFINISHED : PURGE_INCOMPLETE
+  return reason === undefined ? PURGE_INCOMPLETE : PURGE_UNFINISHED
+}
+
+function notTried(id: string, message: string): BulkFailure {
+  return { id, message, status: 0, code: PURGE_NOT_TRIED, reached: true }
+}
+
+function reportRefused(report: BulkReport, ids: readonly string[], e: unknown): void {
+  const failure = failureOf(e)
+  const { failed, skipped } = toApiError(e).details ?? {}
+  if (failed === undefined && skipped === undefined) {
+    report.failed.push(...ids.map((id) => ({ id, ...failure })))
+    return
+  }
+  notifyMediaStateRun((skipped ?? []).filter((s) => s.reason === 'not_found').map((s) => s.id))
+  report.skipped.push(...(skipped ?? []))
+  report.failed.push(...(failed ?? []).map(({ id, message, reason }) => (reason === 'not-tried' ? notTried(id, message) : { id, ...failure })))
 }
 
 function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionContext<I, BulkReport>) => BulkCall[]): ActionStep<I, BulkReport> {
@@ -129,8 +145,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
         report.failed.push(...(answer.failed ?? []).map(({ id, message, reason }) => ({ id, message, status: 0, code: unfinished === MOVE_FAILED ? MOVE_FAILED : purgeCode(reason), reached: true })))
         if (call.folder !== undefined) report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
       } catch (e) {
-        const failure = failureOf(e)
-        report.failed.push(...call.ids.map((id) => ({ id, ...failure })))
+        reportRefused(report, call.ids, e)
       }
       settle[index]?.()
       onProgress?.(index + 1, list.length)

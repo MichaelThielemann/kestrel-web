@@ -45,11 +45,11 @@ export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderR
 
 const RENDER_AGAIN = new Set(['render-failed', 'render-threw', 'render-unavailable', 'storage-busy'])
 
-function causeLines(t: Translate, entry: DeliveryEntry, fixable: boolean, mayRender = true): Pick<DeliveryLamp, 'cause' | 'fix'> {
+function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean): Pick<DeliveryLamp, 'cause' | 'fix'> {
   const worded = recordedCause(t, entry)
   if (worded === null) return {}
   const reason = entry.staleError === null ? entry.reason : entry.staleReason
-  const offered = fixable && (mayRender || !RENDER_AGAIN.has(reason ?? ''))
+  const offered = rendersByHand || !RENDER_AGAIN.has(reason ?? '')
   return { cause: worded.message, ...(offered && worded.fix !== undefined ? { fix: worded.fix } : {}) }
 }
 
@@ -69,7 +69,7 @@ export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFail
     note: visitorsNote(t, entry),
     ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
     retry,
-    ...causeLines(t, entry, true, rights.retry || rights.publishAll),
+    ...causeLines(t, entry, rights.retry || rights.publishAll),
     ...known,
   }
 }
@@ -83,7 +83,7 @@ export function withdrawalLamp(t: Translate, entry: DeliveryEntry, rights: Rende
     word: t('editorStatus.word.error'),
     detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
     ...(retried ? {} : { fix: nextStepText(t, rights.publishAll) }),
-    ...causeLines(t, entry, !retried, rights.publishAll),
+    ...causeLines(t, entry, !retried && rights.publishAll),
     ...(reference === undefined ? {} : { reference }),
   }
 }

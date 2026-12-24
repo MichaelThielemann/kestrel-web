@@ -1471,3 +1471,16 @@ describe('what a refused reconcile delete says is left', () => {
     expect(await answer({ keys: ['a'], untried: 2 })).toContain('media.reconcile.keysLeft_other:{\\"count\\":3}')
   })
 })
+
+describe('the fix of a refused reconcile delete', () => {
+  it('is the one of the reason where the reason brings one', async () => {
+    const { deps } = fakeDeps([new ApiError(503, 'x', 'TRANSIENT', true, undefined, 'media.reconcileDelete', { reason: 'storage-unreachable', keys: ['a'] })])
+    const setError = vi.fn()
+
+    await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 1, ops: { setBusy: vi.fn(), busy: () => false, setError } })
+
+    const said = JSON.stringify(setError.mock.calls.at(-1)?.[0])
+    expect(said).not.toContain('media.reconcile.keys.fix')
+    expect(said).toContain('"fix":')
+  })
+})

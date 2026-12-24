@@ -1,5 +1,6 @@
 import type { EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
 import { withFix } from '../utils/display-text'
+import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
@@ -668,7 +669,8 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
         const untried = err.details?.untried
         const lead = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
         const message = refused === 0 ? lead : `${lead} ${leftText(ctx.input.deps.t, refused, untried)}`
-        const fix = refused === 0 ? undefined : ctx.input.deps.t('media.reconcile.keys.fix')
+        const reasonFix = reasonText(ctx.input.deps.t, { step: err.step ?? 'media', details: err.details })?.fix
+        const fix = refused === 0 ? undefined : reasonFix ?? ctx.input.deps.t('media.reconcile.keys.fix')
         ctx.input.ops.setError?.(withFix(failureDisplay(ctx.input.deps.t, message, err), fix))
         toastFailure(ctx.input.deps, message, err, undefined, undefined, fix)
         ctx.fail(message)

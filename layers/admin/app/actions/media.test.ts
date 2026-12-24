@@ -1142,3 +1142,16 @@ describe('a refused folder rename', () => {
     expect(ops.setError.mock.calls.at(-1)?.[0]).toEqual({ message: 'reason.media.stale:{"reason":"stale"}', fix: 'reason.media.stale.fix', technical: [] })
   })
 })
+
+describe('an upload refused without a reason', () => {
+  it.each([[403, 'error.status.403'], [429, 'error.status.429']])('reads as the sentence of status %s', async (status, sentence) => {
+    const { deps } = fakeDeps()
+    const transport: UploadTransport = () => Promise.reject(apiError(status, 'x'))
+    const item: UploadItem = { id: 'u1', file: new File(['x'], 'a.bin'), filename: 'a.bin', folder: '', status: 'queued', progress: 0 }
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(plainText(item.message!)).toContain(sentence)
+    expect(plainText(item.message!)).not.toContain('reason.unknownCause')
+  })
+})

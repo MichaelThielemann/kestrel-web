@@ -160,6 +160,10 @@ const STATUS_KEYS: Readonly<Record<number, CatalogKey>> = {
   429: 'error.status.429',
 }
 
+/** The catalog's sentence for an answer of status 401, 403, 404, 413, 415 or 429; undefined for any other. */
+export const statusSentence = (t: Translate, status: number): string | undefined =>
+  Object.hasOwn(STATUS_KEYS, status) ? t(STATUS_KEYS[status]!) : undefined
+
 const BARE_STATUS_PHRASE = /^(?:bad request|unauthorized|forbidden|not found|conflict|unprocessable (?:entity|content)|payload too large|unsupported media type|too many requests)\.?$/i
 
 const uniqueReferrers = (refs: readonly ReferenceTo[]): number => new Set(refs.map((r) => `${r.type}/${r.id}`)).size
@@ -220,7 +224,8 @@ export function answeredMessage(t: Translate, err: { message?: string, status?: 
     const referrers = uniqueReferrers(referrersOf(err.details))
     if (referrers > 0) return withDetail(t, lead, t(referrers === 1 ? 'error.referenced_one' : 'error.referenced_other', { n: referrers }))
   }
-  if (Object.hasOwn(STATUS_KEYS, status)) return withDetail(t, lead, t(STATUS_KEYS[status]!))
+  const sentence = statusSentence(t, status)
+  if (sentence !== undefined) return withDetail(t, lead, sentence)
   if (status >= 500 || !err.message) return withDetail(t, lead, '')
   const detail = serverDetail(err.message)
   return withDetail(t, lead, BARE_STATUS_PHRASE.test(detail) ? '' : detail)
