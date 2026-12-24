@@ -7,6 +7,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { en } from '../i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import CollectionEditor from './CollectionEditor.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
 
@@ -56,6 +57,7 @@ mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
 
@@ -66,6 +68,141 @@ function record(over: Partial<Document> = {}): Document {
 const unregisterAll: (() => void)[] = []
 afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
+})
+
+async function mountCopy(handlers: {
+  apply?: Parameters<typeof registerEndpoint>[1]
+  discard?: Parameters<typeof registerEndpoint>[1]
+  page?: Parameters<typeof registerEndpoint>[1]
+}) {
+  const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
+  unregisterAll.push(registerEndpoint('/api/admin/posts/p1', handlers.page ?? { method: 'GET', handler: () => record() }))
+  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
+  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copy }))
+  if (handlers.apply) unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', handlers.apply))
+  if (handlers.discard) unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', handlers.discard))
+  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
+  const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
+  await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title'))
+  return { wrapper, editor }
+}
+
+function answering(status: number, body: Record<string, unknown>, method: 'POST' | 'DELETE' = 'POST') {
+  return {
+    method,
+    handler: (event: Parameters<typeof setResponseStatus>[0]) => {
+      setResponseStatus(event, status)
+      return body
+    },
+  }
+}
+
+const refusal = (status: number, code: string, details?: Record<string, unknown>) => answering(status, { error: 'refused', code, retryable: false, ...(details ? { details } : {}) })
+
+describe('CollectionEditor when a working copy could not be published', () => {
+  const notice = (wrapper: Awaited<ReturnType<typeof mountCopy>>['wrapper']) => wrapper.get('.editor__notices').text()
+
+  it('says that it failed on the server, and to publish again', async () => {
+    const { wrapper, editor } = await mountCopy({ apply: refusal(500, 'INTERNAL') })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
+    expect(notice(wrapper)).toContain(en['editor.publishRetry'])
+  })
+
+  it('names the required fields the server refused it for, and marks them', async () => {
+    const { wrapper, editor } = await mountCopy({ apply: refusal(422, 'VALIDATION', { reason: 'incomplete', gaps: [{ locale: 'en', paths: ['/title'] }], total: 1 }) })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
+    expect(notice(wrapper)).toContain(interpolate(en['workingCopy.emptyFields'], { fields: 'Title' }))
+    expect(notice(wrapper)).not.toContain('Nothing was saved')
+    expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+    expect(wrapper.get('input[type=text]').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('says that the right is missing, without asking to publish again', async () => {
+    const { wrapper, editor } = await mountCopy({ apply: refusal(403, 'FORBIDDEN') })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['error.status.403']))
+    expect(notice(wrapper)).toContain(en['workingCopy.applyFailed'])
+    expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+  })
+
+  it('calls the result unknown when the server gave no answer', async () => {
+    const { wrapper, editor } = await mountCopy({ apply: answering(502, { message: 'bad gateway' }) })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyUnknown']))
+    expect(notice(wrapper)).not.toContain(en['workingCopy.applyFailed'])
+    expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+  })
+
+  it('says it is published when only reading it back failed', async () => {
+    const state = { applied: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.applied) return record()
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      apply: { method: 'POST', handler: () => { state.applied = true; return record({ title: 'Copy title', updatedAt: 40 }) } },
+    })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.appliedNotReloaded']))
+    expect(notice(wrapper)).not.toContain(en['workingCopy.applyFailed'])
+  })
+})
+
+describe('CollectionEditor when a working copy could not be discarded', () => {
+  async function discard(status: number, code: string) {
+    const { wrapper, editor } = await mountCopy({ discard: answering(status, { error: 'refused', code, retryable: false }, 'DELETE') })
+    editor.askDiscardWorkingCopy()
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="working-copy-discard-confirm"]')
+    await vi.waitFor(() => expect(confirm()).not.toBeNull())
+    confirm()!.click()
+    const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+    await vi.waitFor(() => expect(dialog()).toContain(en['workingCopy.discardFailed'].replace(/\.$/, '')))
+    return { wrapper, editor, dialog, confirm }
+  }
+
+  it('keeps the dialog open and says that the right is missing', async () => {
+    const { dialog, editor } = await discard(403, 'FORBIDDEN')
+
+    expect(dialog()).toContain(en['error.status.403'])
+    expect(dialog()).toContain(en['workingCopy.discardFailedRight'])
+    expect(editor.workingCopy.pending).toBe(true)
+  })
+
+  it('says it is discarded when only reading the entry again failed', async () => {
+    const state = { discarded: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.discarded) return record()
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      discard: { method: 'DELETE', handler: () => { state.discarded = true; return {} } },
+    })
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(wrapper.get('.editor__notices').text()).toContain(en['workingCopy.discardedNotReloaded']))
+  })
+
+  it('says to try again after a failure of the server', async () => {
+    const { dialog } = await discard(500, 'INTERNAL')
+
+    expect(dialog()).toContain(en['workingCopy.discardFailedRetry'])
+  })
 })
 
 describe('CollectionEditor applying a working copy whose entry changed meanwhile', () => {
@@ -124,29 +261,6 @@ describe('CollectionEditor applying a working copy', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(editor.deliveryWait).toBe('pending'))
-  })
-
-  it('says that a failed publish left the previous version live, and to publish again', async () => {
-    const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1', { method: 'GET', handler: () => record() }))
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copy }))
-    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', {
-      method: 'POST',
-      handler: (event) => {
-        setResponseStatus(event, 500)
-        return { error: 'boom', code: 'INTERNAL', retryable: false }
-      },
-    }))
-    const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
-    onTestFinished(() => wrapper.unmount())
-    const editor = boundaryCast<EditorExpose>(wrapper.vm, 'json')
-    await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title'))
-
-    await editor.applyWorkingCopy()
-
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['workingCopy.applyFailed']))
-    expect(wrapper.text()).toContain(en['editor.publishRetry'])
   })
 
   it('follows nothing after discarding the copy, which renders nothing', async () => {

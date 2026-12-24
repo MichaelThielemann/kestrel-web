@@ -12,7 +12,8 @@ import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
-function toApiFailure(e: unknown): ApiFailure {
+/** Everything an error message and its mapping read of a failed request. */
+export function toApiFailure(e: unknown): ApiFailure {
   return {
     status: apiErrorStatus(e),
     code: apiErrorCode(e),

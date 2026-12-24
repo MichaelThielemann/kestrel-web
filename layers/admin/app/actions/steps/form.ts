@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
-import { joinTexts, plainText, withFix, withMessage } from '../../utils/display-text'
+import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, retryableMessage, serverDetail, withDetail, withoutFinalPeriod } from '../../utils/api-failure'
+import { compactText, joinTexts, plainText, withFix, withMessage } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isStaleConflict } from '../../utils/save-conflict'
@@ -16,7 +16,7 @@ import { mediaTypeText } from '../../utils/media-type-text'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
-import type { EditFormPort, SaveFailure, SaveOutcome, Translate, WithDeps } from '../types'
+import type { ActionDeps, EditFormPort, SaveFailure, SaveOutcome, Translate, WithDeps } from '../types'
 
 export function saveOutcome<I>(ctx: ActionContext<I, SaveOutcome>, step: string): SaveOutcome {
   if (ctx.result === undefined) throw new Error(`form.reset must run before ${step}`)
@@ -281,7 +281,7 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
 
 interface IncompleteDetails { gaps?: { locale?: string, paths: string[] }[], total?: number }
 
-function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails): void {
+function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, applying: boolean): void {
   const { gaps = [], total = 0 } = boundaryCast<IncompleteDetails>(details, 'json')
   const current = form.locales?.().locale
   const blocksField = form.blocksField()
@@ -305,120 +305,148 @@ function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPor
   const unlisted = total - gaps.reduce((sum, gap) => sum + gap.paths.length, 0)
   const listed = names.join(', ')
   const fields = unlisted > 0 ? t('editor.incompleteMore', { fields: listed, n: unlisted }) : listed
-  const message = names.length ? t('editor.incomplete', { fields }) : t('reason.content.incomplete')
+  const message = names.length
+    ? t(applying ? 'workingCopy.emptyFields' : 'editor.incomplete', { fields })
+    : t(applying ? 'workingCopy.emptyField' : 'reason.content.incomplete')
   form.setFormError({ message, fix: t('reason.content.incomplete.fix') }, 'warning')
+}
+
+function showSaveFailure(
+  deps: ActionDeps,
+  form: EditFormPort,
+  failure: SaveFailure | null,
+  change: { status?: string, previousStatus?: string, conflict?: SaveOutcome['conflict'], applying?: boolean },
+): void {
+  form.setSessionExpired(failure?.code === 'UNAUTHENTICATED')
+  if (!failure) return
+  const { code, retryable, details } = failure
+  const { t } = deps
+  let fix: string | undefined
+  const retry = statusRetry(t, form, change.status, change.previousStatus)
+  const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
+  const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: retry === undefined, idApart: true }), fix), tone)
+  const answered = (lead: string) => answeredMessage(t, failure, lead)
+
+  if (code === 'UNAUTHENTICATED') return
+
+  if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details)) return
+
+  if (code === 'VALIDATION' && details?.reason === 'tooLarge') {
+    setFormError(t('editor.tooLarge'), 'warning')
+    return
+  }
+
+  if (code === 'VALIDATION' && details?.reason === 'incomplete') {
+    mapIncomplete(t, deps.lang?.(), form, details, change.applying === true)
+    return
+  }
+
+  if (code === 'VALIDATION' || code === 'DANGLING_REF') {
+    const problems = localizedPathProblems(deps, details)
+    fix = problems.fix
+    const shown = problems.text || answered(saveFailed)
+    if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
+    if (mapBodyError(t, deps.lang?.(), form, failure)) return
+    if (mapAliasError(t, deps.lang?.(), form, failure)) return
+    const rows = mapRows(t, deps.lang?.(), form, failure)
+    if (rows) {
+      if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
+        if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
+        else setFormError(withDetail(t, saveFailed, rows.unmapped.join('; ')))
+      } else setFormError(shown, problems.text ? 'warning' : undefined)
+      return
+    }
+    if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
+    const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
+    if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && (mappedFields.length || hasOtherLocaleProblem(details, form))) {
+      const unmapped = unmappedProblems(problems.details, mappedFields, form)
+      if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
+      else setFormError(withDetail(t, saveFailed, unmapped.join('; ')))
+      return
+    }
+    if (hasAdditionalPropertiesProblem(details)) {
+      const fields = [...new Set((details?.unknownProperties ?? []).map((entry) => entry.property))]
+      setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
+    } else setFormError(shown, problems.text ? 'warning' : undefined)
+    return
+  }
+
+  if (change.conflict === 'gone') {
+    form.setFormError(t('editor.conflictGone'), 'warning')
+    return
+  }
+
+  if (isStaleConflict(failure)) {
+    const stale = retry === undefined ? t('editor.conflictStale') : `${t('editor.conflictElsewhere')} ${retry}`
+    form.setFormError(change.conflict === 'overlap' ? t('editor.conflictOverlap') : stale, 'warning')
+    return
+  }
+
+  if (code === 'CONFLICT' && details?.reason === 'workingCopy') {
+    setFormError(t('workingCopy.liveRefused'), 'warning')
+    void form.liveRefused?.()
+    return
+  }
+
+  if (code === 'CONFLICT') {
+    const problems = localizedPathProblems(deps, details)
+    fix = problems.fix
+    mapFieldDetails(t, deps.lang?.(), form, problems.details)
+    setFormError(problems.text || answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
+    return
+  }
+
+  if (code === 'PAYLOAD_TOO_LARGE') {
+    setFormError(t('editor.tooLarge'), 'warning')
+    return
+  }
+
+  if (code === 'UNSUPPORTED') {
+    setFormError(t('editor.unsupportedType'))
+    return
+  }
+
+  if (retryable) {
+    setFormError(retryableMessage(t, details))
+    return
+  }
+
+  const detail = answered(saveFailed)
+  if (failure.status < 500 || failure.reached === false) {
+    form.setFormError(failureDisplay(t, detail, failure, { idApart: true }))
+    return
+  }
+  const hasId = !!errorIdOf(failure)
+  const hint = retry === undefined
+    ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
+    : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
+  const text = failureDisplay(t, detail || hint, failure, { idApart: true })
+  form.setFormError(detail ? withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint })) : text)
 }
 
 export function formMapErrors<I extends WithDeps & { form: EditFormPort, status?: string, previousStatus?: string }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.mapErrors', (ctx) => {
-    const { deps, form } = ctx.input
-    const failure = saveOutcome(ctx, 'form.mapErrors').failure
-    form.setSessionExpired(failure?.code === 'UNAUTHENTICATED')
-    if (!failure) return
-    const { code, retryable, details } = failure
-    const { t } = deps
-    let fix: string | undefined
-    const retry = statusRetry(t, form, ctx.input.status, ctx.input.previousStatus)
-    const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
-    const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: retry === undefined, idApart: true }), fix), tone)
-    const answered = (lead: string) => answeredMessage(t, failure, lead)
-
-    if (code === 'UNAUTHENTICATED') return
-
-    if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, details)) return
-
-    if (code === 'VALIDATION' && details?.reason === 'tooLarge') {
-      setFormError(t('editor.tooLarge'), 'warning')
-      return
-    }
-
-    if (code === 'VALIDATION' && details?.reason === 'incomplete') {
-      mapIncomplete(t, deps.lang?.(), form, details)
-      return
-    }
-
-    if (code === 'VALIDATION' || code === 'DANGLING_REF') {
-      const problems = localizedPathProblems(deps, details)
-      fix = problems.fix
-      const shown = problems.text || answered(saveFailed)
-      if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
-      if (mapBodyError(t, deps.lang?.(), form, failure)) return
-      if (mapAliasError(t, deps.lang?.(), form, failure)) return
-      const rows = mapRows(t, deps.lang?.(), form, failure)
-      if (rows) {
-        if (code === 'VALIDATION' && !problems.text && form.collection !== 'redirects') {
-          if (rows.unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-          else setFormError(withDetail(t, saveFailed, rows.unmapped.join('; ')))
-        } else setFormError(shown, problems.text ? 'warning' : undefined)
-        return
-      }
-      if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure)) return
-      const mappedFields = mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      if (code === 'VALIDATION' && !problems.text && !hasAdditionalPropertiesProblem(details) && (mappedFields.length || hasOtherLocaleProblem(details, form))) {
-        const unmapped = unmappedProblems(problems.details, mappedFields, form)
-        if (unmapped.length === 0) form.setFormError(t('editor.fixPageFields'))
-        else setFormError(withDetail(t, saveFailed, unmapped.join('; ')))
-        return
-      }
-      if (hasAdditionalPropertiesProblem(details)) {
-        const fields = [...new Set((details?.unknownProperties ?? []).map((entry) => entry.property))]
-        setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
-      } else setFormError(shown, problems.text ? 'warning' : undefined)
-      return
-    }
-
-    if (ctx.result?.conflict === 'gone') {
-      form.setFormError(t('editor.conflictGone'), 'warning')
-      return
-    }
-
-    if (isStaleConflict(failure)) {
-      const stale = retry === undefined ? t('editor.conflictStale') : `${t('editor.conflictElsewhere')} ${retry}`
-      form.setFormError(ctx.result?.conflict === 'overlap' ? t('editor.conflictOverlap') : stale, 'warning')
-      return
-    }
-
-    if (code === 'CONFLICT' && details?.reason === 'workingCopy') {
-      setFormError(t('workingCopy.liveRefused'), 'warning')
-      void form.liveRefused?.()
-      return
-    }
-
-    if (code === 'CONFLICT') {
-      const problems = localizedPathProblems(deps, details)
-      fix = problems.fix
-      mapFieldDetails(t, deps.lang?.(), form, problems.details)
-      setFormError(problems.text || answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
-      return
-    }
-
-    if (code === 'PAYLOAD_TOO_LARGE') {
-      setFormError(t('editor.tooLarge'), 'warning')
-      return
-    }
-
-    if (code === 'UNSUPPORTED') {
-      setFormError(t('editor.unsupportedType'))
-      return
-    }
-
-    if (retryable) {
-      setFormError(retryableMessage(t, details))
-      return
-    }
-
-    const detail = answered(saveFailed)
-    if (failure.status < 500 || failure.reached === false) {
-      form.setFormError(failureDisplay(t, detail, failure, { idApart: true }))
-      return
-    }
-    const hasId = !!errorIdOf(failure)
-    const hint = retry === undefined
-      ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
-      : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-    const text = failureDisplay(t, detail || hint, failure, { idApart: true })
-    form.setFormError(detail ? withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint })) : text)
+    const { deps, form, status, previousStatus } = ctx.input
+    const out = saveOutcome(ctx, 'form.mapErrors')
+    showSaveFailure(deps, form, out.failure, { status, previousStatus, conflict: out.conflict })
   })
+}
+
+/**
+ * Says why a working copy was not published, as a refused publish of the entry does; without an answer from the server,
+ * that the outcome is unknown.
+ */
+export function showApplyFailure(deps: ActionDeps, form: EditFormPort, failure: SaveFailure): void {
+  form.clearErrors()
+  if (failure.reached === false || answerTimedOut(failure)) {
+    const id = errorIdPart(deps.t, failure)
+    form.setFormError(compactText({ message: deps.t('workingCopy.applyUnknown'), technical: id ? [id] : [] }))
+    return
+  }
+  const live = form.workflow()?.live
+  showSaveFailure(deps, form, failure, { status: live, previousStatus: live, applying: true })
+  const shown = form.formError()
+  if (shown) form.setFormError(joinTexts([deps.t('workingCopy.applyFailed'), shown]), form.formErrorTone?.())
 }
 
 export function formRevealError<I extends { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {

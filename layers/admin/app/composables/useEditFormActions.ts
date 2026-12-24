@@ -324,5 +324,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pending) writeField(pending.field, pending.value)
   }
 
-  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict }
+  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, port }
 }

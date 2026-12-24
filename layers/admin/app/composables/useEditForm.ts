@@ -13,8 +13,10 @@ import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
 import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
-import { errorIdOf, failureDisplay } from '../utils/api-failure'
-import { apiErrorCode, apiErrorReached, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { failureDisplay } from '../utils/api-failure'
+import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { showApplyFailure } from '../actions/steps/form'
+import { toApiFailure } from '../actions/steps/api'
 import { fieldLabel } from '../utils/field-label'
 import { humanizeFieldName } from '../utils/humanize'
 import { useEditFormHistory } from './useEditFormHistory'
@@ -150,8 +152,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     reload: () => discardAndReload(),
     applying: () => snapshotDelivery(),
     applied: async (answer) => {
-      await sync()
-      await followDelivery(answer)
+      try {
+        await sync()
+        await followDelivery(answer)
+      } catch (e) {
+        formErrorTone.value = 'warning'
+        formError.value = failureDisplay(deps.t, deps.t('workingCopy.appliedNotReloaded'), toApiFailure(e), { idApart: true })
+        revealError()
+      }
     },
     sync: () => sync(),
     hold: (work) => holdSaves(work),
@@ -684,10 +692,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     try {
       return await workingCopy.apply()
     } catch (e) {
-      const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e), reached: apiErrorReached(e) }
-      const hint = [deps.t('editor.publishRetry'), ...(errorIdOf(trace) ? [deps.t('editor.errorIdHint')] : [])].join(' ')
-      formErrorTone.value = 'error'
-      formError.value = failureDisplay(deps.t, `${deps.t('workingCopy.applyFailed')} ${hint}`, trace, { idApart: true })
+      showApplyFailure(deps, actions.port(), toApiFailure(e))
       revealError()
       return false
     }

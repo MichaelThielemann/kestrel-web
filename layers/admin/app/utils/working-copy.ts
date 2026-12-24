@@ -1,3 +1,4 @@
+import type { DisplayText } from './display-text'
 import type { ApiErrorDetails, Document } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 
@@ -53,6 +54,8 @@ export interface WorkingCopyState {
   /** The caller has the right to publish a working copy of this collection. */
   mayApply?: boolean
   canDiscard: boolean
+  /** Why the last discard failed; empty when none did. */
+  discardError?: DisplayText
   /** Why applying is refused for now: the person saved into the copy, or lacks the right to publish. */
   blocked: 'sameActor' | 'noRight' | null
   applying: boolean

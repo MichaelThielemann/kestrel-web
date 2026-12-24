@@ -1,9 +1,10 @@
 import type { Ref } from 'vue'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import { apiErrorCode, apiErrorDetails } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
-import type { DisplayText } from '../utils/display-text'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -47,6 +48,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   const applying = ref(false)
   const discarding = ref(false)
   const discardOpen = ref(false)
+  const discardError = shallowRef<DisplayText>('')
   const blocked = ref<'sameActor' | null>(null)
   const rebasing = ref<number | null>(null)
   const reads = new WeakMap<object, { page: Document, copy: WorkingCopyView | null }>()
@@ -185,19 +187,36 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     const current = copy.value
     if (!canDiscard.value || current === null || discarding.value) return
     discarding.value = true
+    discardError.value = ''
     try {
-      await api(capabilities.verbRoute(collection, 'discardWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: current.updatedAt } })
+      let stale = false
+      try {
+        await api(capabilities.verbRoute(collection, 'discardWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: current.updatedAt } })
+      } catch (e) {
+        if (apiErrorCode(e) !== 'CONFLICT') {
+          discardError.value = discardFailure(e)
+          return
+        }
+        stale = true
+      }
       discardOpen.value = false
-      deps.toast.success(t('workingCopy.discarded'))
-      await opts.reload()
-    } catch (e) {
-      if (apiErrorCode(e) !== 'CONFLICT') throw e
-      discardOpen.value = false
-      await opts.reload()
-      opts.warn(t('workingCopy.discardStale'))
+      if (!stale) deps.toast.success(t('workingCopy.discarded'))
+      try {
+        await opts.reload()
+      } catch (e) {
+        opts.warn(apiErrorDisplay(t, e, t(stale ? 'workingCopy.discardStaleNotReloaded' : 'workingCopy.discardedNotReloaded')))
+        return
+      }
+      if (stale) opts.warn(t('workingCopy.discardStale'))
     } finally {
       discarding.value = false
     }
+  }
+
+  function discardFailure(e: unknown): DisplayText {
+    const shown = apiErrorDisplay(t, e, t('workingCopy.discardFailed'))
+    if (fixOf(shown) !== undefined) return shown
+    return withFix(shown, t(apiErrorStatus(e) === 403 ? 'workingCopy.discardFailedRight' : 'workingCopy.discardFailedRetry'))
   }
 
   const view = computed<WorkingCopyState>(() => ({
@@ -211,7 +230,8 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     blocked: noRight.value ? 'noRight' : blocked.value ?? (opts.fourEyes() && (copy.value?.mine ?? false) ? 'sameActor' : null),
     applying: applying.value,
     discarding: discarding.value,
+    discardError: discardError.value,
   }))
 
-  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, apply, discard, discardOpen, askDiscard: () => { discardOpen.value = true } }
+  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
 }
