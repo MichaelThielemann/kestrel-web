@@ -1641,8 +1641,8 @@ build id the server compares at start-up. Without it the local start stores the 
 production start of the same release with the same site URL sees no new build and renders no page again, so the
 public export keeps what the pages showed before the content migrations. The start gets no variable beyond the
 hook's `localBootEnv` and these, and `KESTREL_BOOT_REPORT`, which `kestrel update` sets for the check of the stored data:
-the server writes the warnings of its boot into the file that variable names before it answers `/api/ready`, so the
-check needs no setting of its own. The update also sets `KESTREL_LOCAL_START=1` for every local start. The server reads
+the server writes the warnings of its boot, and whether it was a local start, into the file that variable names before it
+answers `/api/ready`, so the check needs no setting of its own. The update also sets `KESTREL_LOCAL_START=1` for every local start. The server reads
 it and passes `localStart` to `boot()`: no scheduler and no event consumer start on the copy, so no queue worker drains
 its queue and no cron or event-triggered pipeline runs, the database is neither restored from the replica nor replicated
 into it, and no backup is read or written. The server logs a warning that says so. A local start that replicates or backs
