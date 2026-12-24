@@ -64,3 +64,23 @@ describe('TransferEntryList for imported entries', () => {
     wrapper.unmount()
   })
 })
+
+describe('TransferEntryList for an entry whose run ended without a result', () => {
+  it.each([
+    ['cancelled', { outcome: 'cancelled' as const, reason: 'no-outcome' }],
+    ['failed', { outcome: 'failed' as const, reason: null, failure: { code: 'TRANSIENT', reason: 'no-outcome' } }],
+  ])('says of a %s entry that it may have been written and to check it', async (_case, changes) => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item(changes)], total: 1, areaOf } })
+
+    expect(wrapper.find('.transfer-entries__reason').text()).toBe(en['transfer.reason.no-outcome'])
+    expect(wrapper.find('.fix-line').text()).toContain(en['transfer.reason.no-outcome.fix'])
+    wrapper.unmount()
+  })
+
+  it('says nothing about writing for an entry whose check ended without a result', async () => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ outcome: null, check: 'invalid', reason: 'no-outcome' })], total: 1, areaOf } })
+
+    expect(wrapper.find('.transfer-entries__reason').text()).toBe(en['transfer.reason.no-outcome.check'])
+    wrapper.unmount()
+  })
+})

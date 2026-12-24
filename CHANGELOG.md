@@ -2633,6 +2633,8 @@
 
 ### Fixed
 
+- Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
+  whose run ended without a result says that it may have been written, also in the view of a cancelled import.
 - Admin: errors and warnings say what failed and what to do, and only who manages the system reads settings and server
   texts. A refused import or export names the limit that was hit, and the area and line of an entry that is too large.
 - Admin: a file whose delete was begun and not finished says so and offers only to delete it, and a bulk restore says

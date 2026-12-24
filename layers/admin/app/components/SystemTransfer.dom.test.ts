@@ -357,6 +357,23 @@ describe('SystemTransfer running import', () => {
   })
 })
 
+describe('SystemTransfer import that is being planned', () => {
+  it.each([[{ total: 10, settled: 0 }], [null]])('says that it is being prepared and counts nothing, with progress %j', async (progress) => {
+    const planning = await (async () => {
+      unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob']) }))
+      unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'importing', conflictMode: 'skip', wave: null, step: null, progress }) }))
+      await useSchema().load()
+      useTransferTracker().track('job-1')
+      return mountSuspended(SystemTransfer)
+    })()
+
+    await vi.waitFor(() => expect(planning.text()).toContain(en['transfer.importing.preparing']))
+    expect(planning.text()).not.toMatch(/\d+ of \d+/)
+    expect(planning.get('[role="progressbar"]').attributes('aria-valuenow')).toBeUndefined()
+    planning.unmount()
+  })
+})
+
 describe('System tab for import and export', () => {
   it('appears after the users tab for an account with either transfer right and stays hidden without both', async () => {
     for (const [names, shown] of [[['createTransferUpload'], true], [['startTransferExport'], true], [[], false]] as const) {

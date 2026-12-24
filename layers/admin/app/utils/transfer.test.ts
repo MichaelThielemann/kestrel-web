@@ -67,6 +67,7 @@ describe('transfer texts', () => {
     expect(isTransferProblem(item({ outcome: 'unchanged' }))).toBe(false)
     expect(isTransferProblem(item({ outcome: 'skipped', reason: 'changed' }))).toBe(false)
     expect(isTransferProblem(item({ outcome: 'failed' }))).toBe(true)
+    expect(isTransferProblem(item({ outcome: 'cancelled', reason: 'no-outcome' }))).toBe(true)
     expect(isTransferProblem(item({ outcome: null, check: 'conflict' }))).toBe(true)
     expect(isTransferProblem(item({ notes: [{ document: 'about', reason: 'state-not-kept', value: 'published', written: 'draft' }] }))).toBe(true)
   })
