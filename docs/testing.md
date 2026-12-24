@@ -72,11 +72,16 @@ podman and network access for the first image build; Playwright's flags pass thr
   instance, checks that the second run changes nothing, and puts the settings, pages and media back.
 - `e2e/support/fixtures.ts` — `seed` (the seeded ids), `adminApi` and `editorApi` (API clients on the
   stored sessions) and `visitor` (a request context without any session, for what the public sees).
-- `e2e/fixtures/layer/` — a Nuxt layer with blocks only specs need (`Lists.vue`, two repeaters in one panel).
+- `e2e/fixtures/layer/` — a Nuxt layer with blocks only specs need (`Lists.vue`, two repeaters in one
+  panel; `Fields.vue`, one field of every type).
   `e2e/serve.ts` builds the playground with it, except for the screenshot run.
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it
   started, requires a 2xx and waits until the Save button is disabled again. `submitSave(page)` returns
   the answer without judging it, for a save that is meant to fail.
+- `e2e/support/control-lines.ts` — `controlLines(page, exceptions)` compares neighbours in every row of the open page:
+  controls share their top and bottom edge, and text, badges, icons and checkboxes share the centre of the control
+  beside them. `control-lines.spec.ts` runs it over all views of the admin and names every control that differs on
+  purpose; an exception that no view needs any more fails the spec. A new view goes into its list.
 - `e2e/specs/fresh/` — specs that read the seeded state unchanged: accessibility of the admin (axe, WCAG 2.2 AA)
   and of the public site (`site-accessibility.spec.ts`: axe on the home page, a German page, an English page and
   the 404 page in the light and the dark scheme, the skip link as first tab stop with and without focus,
