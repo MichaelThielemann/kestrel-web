@@ -2761,6 +2761,8 @@
 - Admin: both trashes have one bar over the table, with their text at the left and "Empty trash" at the right end; it
   stays in place, without the button, while the trash is empty. The new component is `KestrelTrashBar`;
   `KestrelUiHeadingHelp` without its `help` slot shows no help button.
+- Admin: a search or filter of the media library without a match looks as in the lists of entries: icon, "No matching
+  files" and what was looked for, 8 px below the bar. An empty folder shows its message with a folder icon.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

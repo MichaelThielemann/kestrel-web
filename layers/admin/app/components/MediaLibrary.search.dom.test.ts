@@ -190,7 +190,7 @@ describe('MediaLibrary search', () => {
 
     await search(wrapper, 'zzz')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
   })
 
   it('names the scope in the field, its label, the count and the empty answer', async () => {

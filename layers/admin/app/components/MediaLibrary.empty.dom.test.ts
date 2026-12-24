@@ -60,14 +60,18 @@ describe('MediaLibrary with nothing in it', () => {
     expect(wrapper.get('[data-test="media-count"]').text()).toBe('')
   })
 
-  it('keeps the plain line for an empty search and for a picker', async () => {
+  it('says with an icon that a folder is empty and, like the lists of entries, that a search has no match', async () => {
     const wrapper = await mountSuspended(MediaLibrary, { props: { pick: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('.media-library__empty').exists()).toBe(true))
     expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(false)
+    expect(wrapper.get('.media-library__empty').text()).toBe(en['media.folderEmpty'])
+    expect(wrapper.find('.media-library__empty .ui-empty__icon').exists()).toBe(true)
 
     await wrapper.get('input[type="search"]').setValue('nothing')
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
+    expect(wrapper.get('.media-library__empty .ui-empty__title').text()).toBe(en['media.noMatch.title'])
+    expect(wrapper.find('.media-library__empty .ui-empty__icon').exists()).toBe(true)
   })
 
   it('names the chosen type when a folder holds no file of it, with and without a search, and resets the filter', async () => {
@@ -82,10 +86,11 @@ describe('MediaLibrary with nothing in it', () => {
 
     await wrapper.get('input[type="search"]').setValue('nothing')
     await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toContain(en['media.typeSearchEmpty.video']))
+    expect(wrapper.get('.media-library__empty .ui-empty__title').text()).toBe(en['media.noMatch.title'])
 
     await wrapper.get('[data-test="media-filter-reset"]').trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.get('.media-library__empty').text()).toBe(en['media.searchEmpty']))
+    await vi.waitFor(() => expect(wrapper.get('.media-library__empty .ui-empty__desc').text()).toBe(en['media.searchEmpty']))
     expect(type(en['mediaToolbar.filterAll'])?.attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('[data-test="media-filter-reset"]').exists()).toBe(false)
   })

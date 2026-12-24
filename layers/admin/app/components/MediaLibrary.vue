@@ -372,7 +372,7 @@ defineExpose({ clearSelection: selection.clearListed })
   padding: var(--media-library-pad);
 }
 .media-library__items--flush { --media-library-pad: 0px; }
-.media-library__items:not(.media-library__items--flush) > .ui-empty.media-library__empty { margin-inline: 0; }
+.media-library__items:not(.media-library__items--flush) > .ui-empty.media-library__empty { margin-block-start: 0; margin-inline: 0; }
 .media-library__items:has(~ [role='toolbar']) { min-height: 6rem; }
 .media-library__follow-up { font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }
 .media-library__main > .media-library__follow-up:not(.media-library__follow-up--empty) { margin-block-end: var(--k-space-8); }

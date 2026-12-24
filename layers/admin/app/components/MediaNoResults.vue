@@ -8,19 +8,23 @@ const props = defineProps<{ usageFilter?: MediaUsageFilter; usageUnknown?: boole
 const emit = defineEmits<{ reset: [] }>()
 const { t } = useT()
 
-const message = computed(() => {
-  if (props.usageUnknown) return t('media.usage.filterUnknown')
+const reason = computed(() => {
   if (props.usageFilter === 'used') return t('media.usage.filterEmptyUsed')
   if (props.usageFilter === 'unused') return t('media.usage.filterEmptyUnused')
   if (props.typeFilter === 'image') return props.searching ? t('media.typeSearchEmpty.image') : t('media.typeEmpty.image')
   if (props.typeFilter === 'video') return props.searching ? t('media.typeSearchEmpty.video') : t('media.typeEmpty.video')
   if (props.typeFilter === 'other') return props.searching ? t('media.typeSearchEmpty.other') : t('media.typeEmpty.other')
-  return props.searching ? t('media.searchEmpty') : t('media.folderEmpty')
+  return props.searching ? t('media.searchEmpty') : null
+})
+const state = computed(() => {
+  if (props.usageUnknown) return { icon: 'search' as const, title: t('media.usage.filterUnknown') }
+  if (reason.value === null) return { icon: 'folder' as const, title: t('media.folderEmpty') }
+  return { icon: 'search' as const, title: t('media.noMatch.title'), description: reason.value }
 })
 </script>
 
 <template>
-  <KestrelUiEmptyState class="media-library__empty" :title="message">
+  <KestrelUiEmptyState class="media-library__empty" v-bind="state">
     <template v-if="resettable" #action>
       <KestrelUiButton size="sm" variant="secondary" icon="x" data-test="media-filter-reset" @click="emit('reset')">{{ t('media.filterReset') }}</KestrelUiButton>
     </template>
