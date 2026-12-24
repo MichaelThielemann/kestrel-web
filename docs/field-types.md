@@ -171,9 +171,9 @@ choice, a boolean, a type with `empty`), so a field component has to take `null`
 was added to the type after the entry was stored, too; such a field is empty in that entry, as the site gets it.
 A condition reads the same values: `is: false` does not match a boolean stored as `null`, `empty` does.
 
-A required field that is stored empty and that the editor left alone does not refuse the save of a draft or of a working
-copy; the save marks it as a gap. A field that was emptied in the form, a new entry and a new translation need the
-collection's own required fields in every state. The props of a block and the fields of a repeater row, at any depth, are
+A required field that is empty does not refuse the save of a draft or of a working
+copy, whether it was stored empty, was emptied in the form or belongs to a new translation; the save marks it as a gap.
+Creating a new entry needs the collection's own required fields in every state. The props of a block and the fields of a repeater row, at any depth, are
 asked for only by a save that goes live: publishing, saving a live entry, saving a single entry or an entry of a
 collection without a workflow, and applying a working copy. Hidden blocks are not asked. Such a refusal marks each place,
 names up to three of them in the notice, and the names lead to the field. The rules stand in `useEditFormValidation.ts`

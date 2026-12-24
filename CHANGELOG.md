@@ -296,7 +296,7 @@
   admin and in the block schema the server checks alike (`if`/`then`); before, the server required it even while the
   admin hid it. A required prop whose condition the block schema cannot state fails the build and names the block and
   the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
-  with the `u` flag. A write through the API is not checked for empty text; the server rule for `''` is unchanged.
+  with the `u` flag. A write through the API that makes an entry live or keeps it live is judged the same way.
 - A `regexp` field condition is evaluated with the `u` flag in the admin, as the server's block schema does, so a
   Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match alike in both. A
   pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
@@ -1834,8 +1834,8 @@
   entry has none. The time of the last save is also in the tooltip of the button.
 - Below 1100 px the head of an editor shows the buttons before the status, and the disabled "Publish" of a live entry
   shows at every width, so the first save moves no button. From 1000 to 1099 px the head of a live entry has its
-  actions on a row of their own. A refused save or publish stays in view
-  on a phone while the form scrolls. A theme or a test that looked for the status words or for the time beside the button has to read the
+  actions on a row of their own. On a narrow or low screen the message of a
+  refused save or publish scrolls with the form. A theme or a test that looked for the status words or for the time beside the button has to read the
   button or open the status details.
 - In the bar of System and Insights the sections move to a row of their own before the menu that holds them gets too
   narrow to show the name of the open section.
@@ -2822,8 +2822,8 @@
   save of a single entry or of a working copy stored it. These now fill only a new entry and a new translation. The API
   answers `null` for a field that was added to the content type later as well, so such a field opens empty in existing
   entries, as the site gets it. A version loaded into the editor no longer replaces a field the version does not have.
-- Admin: a required field that is stored empty no longer keeps a draft or a working copy from being saved, as long as the
-  editor did not empty it now; after the save the field says "Required for publishing.". A save that publishes the entry
+- Admin: a required field that is stored empty no longer keeps a draft or a working copy from being saved, also where the
+  editor emptied it or added a translation; after the save the field says "Required for publishing.". A save that publishes the entry
   or changes a published one is refused and leads to the field (see "Breaking" for the fields this is new for), and so is
   applying a working copy, which went through without a check when the form held no changes. A field component of your own
   gets the text as `gap`.
@@ -3608,8 +3608,8 @@
   from `media.upload.uploadedCount` or `media.upload.noneUploaded` and the counts `media.upload.countFailed`,
   `media.upload.countSkipped` and `media.upload.countCancelled`; an override of it in `shared/admin-i18n.ts` is removed.
 - A record stored under 3.x with an empty required field in a block (for example a heading saved as `''`) cannot be
-  published, or saved while it is live, until the field is filled; the editor leads to the block. Records written
-  through the API are not affected. A required block prop with a `condition` that the build refuses has to become
+  published, or saved while it is live, until the field is filled; the editor leads to the block. A write through the API that
+  makes such a record live or keeps it live is refused as well. A required block prop with a `condition` that the build refuses has to become
   optional or use a condition the block schema can state (see Breaking).
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
   becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.

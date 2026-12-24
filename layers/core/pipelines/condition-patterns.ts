@@ -44,7 +44,7 @@ export function conditionPatternProblems(collectionsUi: Record<string, unknown> 
   return found;
 }
 
-/** The fields of a collection that are required and get a condition in `fieldOverrides`, each as `<collection>.<field>`. */
+/** The fields the model of a collection requires that get a condition in `fieldOverrides`; a write that needs them refuses while one is empty, shown or not. */
 export function requiredConditionFields(
   collections: Record<string, { fields: Record<string, unknown> }>,
   collectionsUi: Record<string, unknown> | undefined,
