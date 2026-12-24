@@ -204,6 +204,7 @@ describe('the file detail column of the media library', () => {
   it('gives the head the number of files without a size', async () => {
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.get('.admin-bar__context').text()).toBe('3 files'))
+    expect(wrapper.get('[data-test="media-count"]').text()).not.toContain('in total')
   })
 })
 
@@ -325,6 +326,7 @@ describe('the library while the column shows the selected file', () => {
     stubWide(false)
     const wrapper = await mountLibrary()
     expect(wrapper.find('.admin-bar__context').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-count"]').text()).toContain('3 in total'))
   })
 })
 

@@ -55,7 +55,8 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = []) {
+async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = [], intoCopy = false) {
+  const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
   const wrapper = await mountSuspended(PageHistory, {
     props: {
       open: true,
@@ -72,22 +73,33 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[
       blocksField: 'body',
       expectedUpdatedAt: 5,
       present,
+      intoCopy,
     },
     attachTo: document.body,
   })
   onTestFinished(() => wrapper.unmount())
   await vi.waitFor(() => expect(document.querySelector('[data-revision="r1"]')).not.toBeNull())
   document.querySelector<HTMLElement>('[data-revision="r1"]')?.click()
-  await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.restoreAction']))
-  const restore = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes(en['revisions.restoreAction']) && !button.disabled)
+  await vi.waitFor(() => expect(document.body.textContent).toContain(action))
+  const restore = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes(action) && !button.disabled)
   await vi.waitFor(() => expect(restore).toBeDefined())
   restore?.click()
-  await vi.waitFor(() => expect(document.body.textContent).toContain(en['revisions.confirmTitle']))
+  await vi.waitFor(() => expect(document.body.textContent).toContain(intoCopy ? en['workingCopy.loadRevisionExplainer'] : en['revisions.confirmTitle']))
   return document.body.textContent ?? ''
 }
 
 const occurrences = (text: string, part: string) => text.split(part).length - 1
 const confirmButton = () => [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['revisions.restoreAction'])).at(-1)
+
+describe('PageHistory loading a version into the editor', () => {
+  it('keeps the calm button for a draft version, which takes nothing offline there', async () => {
+    serveHistory({ ...SAVED, status: 'draft' })
+    await openConfirm({}, [], true)
+    const load = [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['workingCopy.loadRevision'])).at(-1)
+    expect(load?.className).toContain('ui-button--primary')
+    expect(load?.className).not.toContain('danger')
+  })
+})
 
 describe('PageHistory restore confirmation', () => {
   it('names the people who have the page open', async () => {

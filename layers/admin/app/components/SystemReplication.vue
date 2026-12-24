@@ -240,6 +240,7 @@ useUnsavedInput(() => restoreAt.value !== null)
           <p>{{ t('replication.restoreHintScope') }}</p>
         </template>
         <p class="replication__effect">{{ t('replication.restoreEffect') }}</p>
+        <p class="replication__effect">{{ t('replication.restoreScope') }}</p>
         <div class="replication__restore-time">
           <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTimeShort') }}</span>
           <div class="replication__restore-row">

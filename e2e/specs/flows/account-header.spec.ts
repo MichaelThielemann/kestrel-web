@@ -88,7 +88,7 @@ test("an upload of a page whose account another tab replaced unheard stores noth
 
   await otherTabSignsInUnheard(context, page);
   const sent = record(page);
-  await upload.getByRole("button", { name: "1 Datei hochladen" }).click();
+  await upload.getByRole("button", { name: "1 hochladen" }).click();
 
   await expect(dialogOfAnotherAccount(page)).toBeVisible();
   await expect(page.locator(".ui-toast--error, .ui-toast--warning")).toHaveCount(0);

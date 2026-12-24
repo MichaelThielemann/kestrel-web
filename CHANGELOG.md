@@ -919,7 +919,7 @@
   schedule that was not carried out shown as a warning with its reason and a "Remove" button. The bulk publish and
   take-back of the list offer every step the selection supports, with one comment for the batch where the step asks for
   one, and count only the entries the step can change. A clock marker in the list shows an entry with a planned or missed
-  schedule. The version dialog gets a "Status" tab with who took which step
+  schedule. The version dialog gets a "Status history" tab with who took which step
   when, the comment and "Schedule" for a scheduled run, the author of a scheduled revision reads "Schedule", and the
   delete dialogs say that history and schedules go with the entry and that a live translation is taken offline first.
   New playground switches `KESTREL_PLAYGROUND_WORKFLOW=1` and, for the `review` template with a `review` status, `=review`. `create-kestrel` offers the feature and then gives the

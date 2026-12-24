@@ -301,6 +301,7 @@ describe('SystemReplication', () => {
     expect(wrapper.get('.replication__restore-row').element.contains(hint.element)).toBe(false)
 
     expect(wrapper.text()).toContain(en['replication.restoreEffect'])
+    expect(wrapper.text()).toContain(en['replication.restoreScope'])
     await wrapper.get(`button[aria-label="${en['field.helpFor'].replace('{name}', en['replication.restoreTitle'])}"]`).trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHintScope']))
     expect(document.querySelector('.ui-field-help__text')?.textContent).toContain(en['replication.restoreHint'])
@@ -424,7 +425,8 @@ describe('SystemReplication', () => {
     const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'short' }).formatToParts(new Date(2026, 8, 19, 9)).find((part) => part.type === 'timeZoneName')?.value
     expect(zone).toBeTruthy()
     expect(dialog.textContent).toContain(`9:00:00 AM ${zone}`)
-    expect(dialog.textContent).toContain('On the same disk, a restart of the server applies it; on an ephemeral disk a restart does not')
+    expect(dialog.textContent).toContain(en['replication.restoreScope'])
+    expect(dialog.textContent).toContain('On the same disk, a restart of the server applies the restore; on an ephemeral disk a restart does not')
     expect(dialog.textContent).toContain(`kestrel restore --at ${new Date(2026, 8, 19, 9).toISOString().replace('.000Z', 'Z')}`)
     wrapper.unmount()
   })

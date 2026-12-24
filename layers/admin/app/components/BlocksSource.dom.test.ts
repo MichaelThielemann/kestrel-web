@@ -24,7 +24,7 @@ describe('BlocksSource', () => {
     const wrapper = await mountSuspended(BlocksSource, { props: { locale: 'de', blocks, canCopy: true } })
     const button = wrapper.get('button')
     expect(button.text()).toBe(en['translationSource.copyBlocks'])
-    expect(button.attributes('aria-label')).toBe('Insert: blocks missing from DE')
+    expect(button.attributes('aria-label')).toBe('Insert: missing blocks from DE')
     await button.trigger('click')
     expect(wrapper.emitted('copy')).toHaveLength(1)
   })

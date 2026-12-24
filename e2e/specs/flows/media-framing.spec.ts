@@ -99,7 +99,7 @@ test("the crop editor opened from the media viewer saves a focus and a manual cr
   expect(framing.focus).toEqual({ x: 0.6, y: 0.2, w: 0.3, h: 0.4 });
   expect(isRecord(framing.crops) ? Object.keys(framing.crops) : []).toEqual(["1:1"]);
   await expect(editor).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "Ausschnitt gespeichert. Geänderte Varianten werden neu berechnet." })).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "Ausschnitt gespeichert. Geänderte Varianten werden neu erzeugt." })).toHaveCount(1);
   await expect(viewer).toBeVisible();
 
   let after: Record<string, string> = {};

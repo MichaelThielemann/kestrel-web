@@ -127,6 +127,7 @@ const detail = useMediaDetail({
   enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
 })
 const detailWide = useMediaQuery('(min-width: 64rem)')
+const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
 watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value })
 watch(() => removal.state.value !== null, (open) => { if (open) usage.refresh() })
@@ -218,7 +219,7 @@ defineExpose({ clearSelection: selection.clearListed })
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @focusin="entered = true" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept" :quiet="libraryEmpty"
-      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" :total="error || !detailWide ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
+      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" :total="error || !headShowsTotal ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
     <KestrelMediaFolderTree
       v-if="lib.foldersAvailable.value"
@@ -231,7 +232,7 @@ defineExpose({ clearSelection: selection.clearListed })
         :split="mode !== 'library'" :view="view" :search="search" :disabled="!!error"
         :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value"
         :type-filter="lib.typeFilter.value" :accept="lib.accept"
-        :loading="loading && !error" :result-count="loading || error || libraryEmpty ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :names-only="searchActive && searchListed && searchNamesOnly" :quiet-count="mediaUploads.active.value"
+        :loading="loading && !error" :result-count="loading || error || libraryEmpty ? undefined : total + mediaUploads.unlistedDone.value" :root-total="folder === '' && !searchActive && !headShowsTotal ? lib.rootTotal.value : null" :searching="searchActive && searchListed" :names-only="searchActive && searchListed && searchNamesOnly" :quiet-count="mediaUploads.active.value"
         :hide-actions="mode === 'library' && !!title" :sort="sort" :usage-filter="usageOf ? usage.filter.value : null" :usage-page-only="totalPages > 1" :usage-shown="usageShown" :usage-listed="files.length" :usage-unavailable="usage.state.value === 'failed'"
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
