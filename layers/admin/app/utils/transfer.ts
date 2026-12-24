@@ -1,9 +1,10 @@
 import { reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
-import { compactText, type DisplayText } from './display-text'
+import { compactText, type DisplayText, type FailureParts } from './display-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { failureParts } from './api-failure'
-import type { TransferConflictMode, TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
+import { failureParts, withDetail } from './api-failure'
+import { isLanguageRefusal, languageRefusal } from './language-refusal'
+import type { ApiFieldError, TransferConflictMode, TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { gapPlaces, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
@@ -145,13 +146,16 @@ export function incompleteLine(item: TransferReportItem, t: Translate, lang: str
   return t('transfer.entry.incompleteImported', { value: stateName(note.value), written: stateName(note.written), places })
 }
 
-function fieldEntries(fields: unknown): { field: string, message: string }[] {
+function fieldEntries(fields: unknown): ApiFieldError[] {
   if (!Array.isArray(fields)) return []
   return fields.flatMap((entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) return []
     const field: unknown = Reflect.get(entry, 'field')
     const message: unknown = Reflect.get(entry, 'message')
-    return typeof field === 'string' && typeof message === 'string' ? [{ field, message }] : []
+    if (typeof field !== 'string' || typeof message !== 'string') return []
+    const reason: unknown = Reflect.get(entry, 'reason')
+    const locale: unknown = Reflect.get(entry, 'locale')
+    return [{ field, message, ...(typeof reason === 'string' ? { reason } : {}), ...(typeof locale === 'string' ? { locale } : {}) }]
   })
 }
 
@@ -161,7 +165,7 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 
 /** The field messages of an entry's failure the admin has no words for, as the server wrote them; empty without one. */
 export function transferServerText(item: TransferReportItem): string {
-  return unwordedEntries(fieldEntries(item.failure?.fields), [], '').join('; ')
+  return unwordedEntries(fieldEntries(item.failure?.fields).filter(({ reason }) => !isLanguageRefusal(reason)), [], '').join('; ')
 }
 
 /** The reason the check's plan gives for an entry that an import with this choice leaves out, where the entry names none of its own; its empty fields have a line of their own. */
@@ -183,15 +187,18 @@ function entryReasonText(found: string, item: TransferReportItem, t: Translate, 
   return t(KNOWN_REASONS.has(reason) ? `transfer.reason.${reason}` : unknown, { area: areaLabel })
 }
 
-/** Why an entry was refused, skipped or failed, as a sentence in the admin language; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
-export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, choice?: ImportOptions): string {
+/** Why an entry was refused, skipped or failed, as a sentence in the admin language, with what to do where a language cannot go online; never a code or a server text. `labelOf` gives the label of a field of the entry's collection. */
+export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false, choice?: ImportOptions): string | FailureParts {
   if (lostItsRun(item)) {
     if (item.outcome === null) return t('transfer.reason.no-outcome.check')
     return t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome' : 'transfer.reason.no-outcome')
   }
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
-    const fields = code === 'VALIDATION' ? refusedFields(item.failure.fields, t, labelOf) : []
+    const { reason, fields: refused } = item.failure
+    const language = code === 'VALIDATION' ? languageRefusal(t, { fields: fieldEntries(refused), ...(reason === undefined ? {} : { reason }) }) : undefined
+    if (language !== undefined) return { message: withDetail(t, t('transfer.failure.VALIDATION'), language.message), fix: language.fix }
+    const fields = code === 'VALIDATION' ? refusedFields(refused, t, labelOf) : []
     if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
     return t(`transfer.failure.${code}`, { area: areaLabel })
   }

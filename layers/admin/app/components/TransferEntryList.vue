@@ -34,7 +34,7 @@ function title(item: TransferReportItem): string {
 function reasonOf(item: TransferReportItem): DisplayText {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
   const reason = transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing, props.choice)
-  return withServerTextForManagers(t, reason, transferServerText(item))
+  return typeof reason === 'string' ? withServerTextForManagers(t, reason, transferServerText(item)) : reason
 }
 
 function statusName(item: TransferReportItem, value: string): string {

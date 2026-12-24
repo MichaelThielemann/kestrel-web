@@ -58,6 +58,20 @@ describe('TransferEntryList', () => {
     wrapper.unmount()
   })
 
+  it.each([true, false])('says which language keeps an entry from going online and what to do, without the server text (manager: %s)', async (manager) => {
+    holdSystemManager(manager)
+    const refused = item({ outcome: 'failed', reason: 'differs', failure: { code: 'VALIDATION', reason: 'incomplete', fields: [{ field: 'slug', message: 'publishing in "en" needs the required translated fields', reason: 'translationIncomplete', locale: 'en' }] } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [refused], total: 1, areaOf } })
+
+    const reason = wrapper.find('.transfer-entries__reason').text()
+    expect(reason).toContain(en['languageRefusal.incomplete'].replace('{locales}', 'EN'))
+    expect(reason).toContain(en['languageRefusal.incomplete.fix'].replace('{locales}', 'EN'))
+    expect(reason).not.toMatch(/publishing in|Slug:/)
+    expect(wrapper.findAll('.server-message')).toHaveLength(0)
+    holdSystemManager(false)
+    wrapper.unmount()
+  })
+
   it('says in one line how many hidden blocks kept an entry from being replaced', async () => {
     const skipped = item({ reason: 'hidden-blocks', problems: { hiddenBlocks: [{ field: 'body', count: 2 }, { field: 'aside', count: 1 }] } })
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [skipped], total: 1, areaOf } })

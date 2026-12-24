@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
+import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
 import { boundaryCast } from '#kestrel/cast'
 import type { TransferReportItem } from '../types/api'
 
@@ -43,6 +43,17 @@ describe('transfer texts', () => {
     expect(transferEntryReason(item({ outcome: null, check: 'invalid', reason: 'missing-target' }), t, 'Pages')).toBe(en['transfer.reason.missing-target'])
     expect(transferEntryReason(item({ outcome: 'failed', reason: 'whatever' }), t, 'Pages')).toBe(en['transfer.reason.other'])
     expect(transferEntryReason(item({ outcome: null, check: 'changed', reason: 'whatever' }), t, 'Pages', undefined, true)).toBe(en['transfer.reason.replacing'])
+  })
+
+  const refusedLanguages = (reason: string, ...locales: string[]) => ({ code: 'VALIDATION', reason, fields: locales.map((locale) => ({ field: 'slug', message: `publishing in "${locale}" needs its fields`, reason: 'translationIncomplete', locale })) })
+
+  it.each([
+    ['incomplete', ['en'], en['languageRefusal.incomplete'].replace('{locales}', 'EN'), en['languageRefusal.incomplete.fix'].replace('{locales}', 'EN')],
+    ['translationFieldsEmpty', ['en', 'fr'], en['languageRefusal.translationFieldsEmpty'].replace('{locales}', 'EN, FR'), en['languageRefusal.translationFieldsEmpty.fix'].replace('{locales}', 'EN, FR')],
+  ])('names every language that keeps an entry from going online, and what to do (%s)', (reason, locales, cause, fix) => {
+    const refused = item({ outcome: 'failed', reason: 'differs', failure: refusedLanguages(reason, ...locales) })
+    expect(transferEntryReason(refused, t, 'Pages')).toEqual({ message: `${en['transfer.failure.VALIDATION']} ${cause}`, fix })
+    expect(transferServerText(refused)).toBe('')
   })
 
   const checkVerdicts = [

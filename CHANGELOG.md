@@ -2864,6 +2864,8 @@
 - A save, a publish, a workflow step or a restore refused because a language would go online without its translated texts
   or without an address says so in the admin's words, with the languages and what to do, where it showed that the address
   cannot be used. Publishing several entries names the empty required places of each entry.
+- The report of an import says the same of an entry that would put such a language online: which language, and what to do.
+  It said that the server does not accept the value of the address.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The
