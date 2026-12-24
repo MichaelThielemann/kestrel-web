@@ -223,6 +223,10 @@ onUpdated(labelCells)
         background: var(--k-bg-surface);
       }
 
+      &.ui-table :is(th, td)[data-numeric] {
+        text-align: start;
+      }
+
       tbody th {
         display: block;
         padding: var(--k-space-4) 0;

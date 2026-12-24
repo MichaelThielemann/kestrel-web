@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{ orientation?: 'vertical' | 'horizontal'; size?: 'md' | 'sm'; semantic?: boolean }>(), {
+const props = withDefaults(defineProps<{ orientation?: 'vertical' | 'horizontal'; size?: 'md' | 'sm'; semantic?: boolean; always?: boolean }>(), {
   orientation: 'vertical',
   size: 'md',
   semantic: false,
+  always: false,
 })
 
 const line = ref<HTMLElement | null>(null)
@@ -35,7 +36,7 @@ function update() {
 
 onMounted(() => {
   const bar = line.value?.parentElement
-  if (!bar || props.orientation === 'horizontal') return
+  if (!bar || props.orientation === 'horizontal' || props.always) return
   update()
   mutations = new MutationObserver(update)
   mutations.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] })

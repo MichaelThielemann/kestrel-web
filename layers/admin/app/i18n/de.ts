@@ -3010,7 +3010,7 @@ export const de: Record<CatalogKey, string> = {
   'insights.eventHookBadge': 'Event-Hook',
   'insights.atomicScopeBadge': 'Atomarer Scope',
   'insights.pipelines.atomic': 'Atomare Gruppe: Alle Schritte werden gemeinsam übernommen oder keiner',
-  'insights.pipelines.atomicLegend': 'Gestrichelter Rahmen: atomare Gruppe, ihre Schritte werden gemeinsam übernommen oder keiner.',
+  'insights.pipelines.atomicLegend': 'Atomare Gruppe: Ihre Schritte werden gemeinsam übernommen oder keiner.',
   'insights.configMissing': 'Fehlend (erforderlich): {names}',
   'insights.moduleNotFoundTitle': 'Modul nicht gefunden',
   'insights.moduleNotFoundDescription': 'Auf diesem Server ist kein Modul namens {name} geladen.',

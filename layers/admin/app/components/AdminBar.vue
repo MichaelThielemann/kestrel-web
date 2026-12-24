@@ -239,7 +239,7 @@ onUnmounted(stopFit)
             </div>
           </template>
           <template v-else-if="part === 'divider'">
-            <KestrelUiSeparator class="admin-bar__divider" />
+            <KestrelUiSeparator always class="admin-bar__divider" />
           </template>
           <div v-else class="admin-bar__tools">
             <KestrelAdminSearchTrigger v-if="isPhone" />

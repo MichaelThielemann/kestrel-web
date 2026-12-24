@@ -3008,7 +3008,7 @@ export const en = {
   'insights.eventHookBadge': 'event hook',
   'insights.atomicScopeBadge': 'atomic scope',
   'insights.pipelines.atomic': 'Atomic group: every step commits together, or none does',
-  'insights.pipelines.atomicLegend': 'Dashed frame: an atomic group; its steps commit together, or none does.',
+  'insights.pipelines.atomicLegend': 'Atomic group: its steps commit together, or none does.',
   'insights.configMissing': 'Missing required: {names}',
   'insights.moduleNotFoundTitle': 'Module not found',
   'insights.moduleNotFoundDescription': 'No module named {name} is loaded on this server.',

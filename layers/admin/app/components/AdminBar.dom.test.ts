@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { h, nextTick } from 'vue'
@@ -48,6 +49,8 @@ describe('KestrelAdminBar', () => {
     const wrapper = await mountSuspended(AdminBar, { props: { title, tabbed: title === 'Insights' } })
 
     expect(Array.from(wrapper.get('.admin-bar__end').element.children, (child) => child.className.split(' ')[0])).toEqual(['ui-separator', 'admin-bar__tools'])
+    await flushPromises()
+    expect(wrapper.get('.admin-bar__divider').attributes('data-dangling')).toBeUndefined()
     wrapper.unmount()
   })
 

@@ -2672,6 +2672,7 @@
 - Insights, "Module graph": a card is 164 px wide instead of 148, so that the name of a module stays on one line; a
   longer one ends in an ellipsis and is shown in full on hover. The side panel is a `KestrelUiPanel` with its head
   line, and the arrow of a linked module stands at the right edge. The class `.insights-graph-panel__title` is gone.
+- Admin: `KestrelUiSeparator` takes `always` for a line that stands also with nothing before it in its own row.
 
 ### Deprecated
 

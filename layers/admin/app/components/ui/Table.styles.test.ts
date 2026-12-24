@@ -52,6 +52,10 @@ describe('table rows and number columns', () => {
     expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(/\.ui-table--stack \{[^}]*--ui-table-row: auto;/)
   })
 
+  it('starts the label and the figure of a number column in a card at the edge of the other columns', () => {
+    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(/\.ui-table--stack\.ui-table :is\(th, td\)\[data-numeric\] \{[^}]*text-align: start;/)
+  })
+
   it('closes the last row of a table in a panel that fills the page, whose own end is the end of the page', () => {
     expect(compiledStyles('./Panel.vue')).toMatch(/\.ui-panel--fill > \.ui-panel__body \{[^}]*--ui-table-end-line: var\(--k-line\);/)
   })
