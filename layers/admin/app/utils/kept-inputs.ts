@@ -4,8 +4,6 @@ import type { EditorFormContext } from './editor-form-context'
 export interface KeptInput {
   /** The key the field reported `markInvalid` under. */
   key: string
-  /** The field's own name below that key. */
-  name: string
   label: string
   message?: string
   /** What the field needs to show the input again. */
@@ -32,8 +30,8 @@ export interface KeptInputs {
   texts: () => { label: string, text: string }[]
 }
 
-/** `shown` answers whether the entry still has the field `name` under `key` and shows it. */
-export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid'], shown: (key: string, name: string) => boolean }): KeptInputs {
+/** `shown` answers whether the entry still has the field at `path`, reported under `key`, and shows it. */
+export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid'], shown: (key: string, path: string) => boolean }): KeptInputs {
   const kept = new Map<string, KeptInput & { token: symbol }>()
   const noted = new Map<symbol, { label: string, text: () => string }>()
 
@@ -63,7 +61,7 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       return entry?.stamp === stamp ? entry.draft : undefined
     },
     prune() {
-      for (const [path, entry] of kept) if (!opts.shown(entry.key, entry.name)) drop(path)
+      for (const [path, entry] of kept) if (!opts.shown(entry.key, path)) drop(path)
     },
     clear() {
       for (const path of [...kept.keys()]) drop(path)

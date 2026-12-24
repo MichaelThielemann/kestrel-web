@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, provide, readonly, ref, nextTick, useId } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, readonly, ref, nextTick, useId, watch } from 'vue'
 import FieldLayout from './Layout.vue'
 import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
@@ -93,7 +93,9 @@ onReplaced((change) => {
   replacements.value++
   disclosure.replaced(change)
 })
-onBeforeUnmount(() => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() }))
+const remember = () => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() })
+watch([rows, keys], remember)
+onBeforeUnmount(remember)
 const collapsible = computed(() => rows.value.length > 3)
 const headers = computed(() => rows.value.map((row) => ({ lead: rowHeading(subFields.value, row, lang.value), summary: rowSummary(subFields.value, row) })))
 const { names: fileNames } = useMediaNames(() => [...new Set(headers.value.flatMap(({ lead, summary }) => [lead, summary]).flatMap((part) => (part?.kind === 'media' ? part.ids : [])))].sort())

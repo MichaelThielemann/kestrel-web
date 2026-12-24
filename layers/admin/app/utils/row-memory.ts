@@ -1,4 +1,8 @@
 import type { InjectionKey, Ref } from 'vue'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
+import { reconcileKeys } from './repeater-keys'
+import { boundaryCast } from '#kestrel/cast'
 
 /** How a repeater looked when it left the screen: its rows with their keys and the keys of the open ones. */
 export interface RowMemory {
@@ -15,3 +19,27 @@ export const rowPathKey = Symbol('kestrel.rowPath') as InjectionKey<string>
 
 /** Counts the replacements from outside of the lists around a field, its own repeater's included. */
 export const rowsReplacedKey = Symbol('kestrel.rowsReplaced') as InjectionKey<Readonly<Ref<string>>>
+
+/**
+ * Whether the field that `steps` lead to still exists below `defs` and `values` and its conditions show it. A step
+ * before the last one is `list#key`, the row of a repeater; `at` is the path the steps start from.
+ */
+export function fieldShownAt(
+  defs: Record<string, SerializedField>,
+  values: Record<string, unknown>,
+  steps: readonly string[],
+  at: string,
+  memory: ReadonlyMap<string, RowMemory>,
+): boolean {
+  const [step = '', ...rest] = steps
+  const [name = '', key] = step.split('#')
+  const field = defs[name]
+  if (!field || !isFieldVisible(field, values)) return false
+  if (key === undefined) return true
+  const list = `${at}/${name}`
+  const known = memory.get(list)
+  const rows = values[name]
+  if (field.type !== 'repeater' || !known || !Array.isArray(rows)) return false
+  const row = reconcileKeys(known.rows, known.keys, rows, () => -1).keys.indexOf(Number(key))
+  return row >= 0 && fieldShownAt(boundaryCast<Record<string, SerializedField>>(field.options?.fields ?? {}, 'json'), boundaryCast<Record<string, unknown>>(rows[row], 'json'), rest, `${list}#${key}`, memory)
+}

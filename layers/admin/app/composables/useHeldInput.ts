@@ -41,7 +41,7 @@ export function useHeldInput<D>(fieldKey: () => string | undefined, label: () =>
   }
   onBeforeUnmount(() => {
     const held = draft && reportedKey !== null ? draft.read() : null
-    if (held && path !== null && reportedKey !== null) form?.kept?.keep(path, { key: reportedKey, name: own ?? '', label: label(), message: message?.(), stamp: stamp(), ...held })
+    if (held && path !== null && reportedKey !== null) form?.kept?.keep(path, { key: reportedKey, label: label(), message: message?.(), stamp: stamp(), ...held })
   })
   onUnmounted(() => report(false))
 

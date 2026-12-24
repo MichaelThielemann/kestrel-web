@@ -4,6 +4,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
+import { fieldShownAt, type RowMemory } from '../utils/row-memory'
 import { defaultFillsRequired } from '#kestrel-core/prop-default'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
@@ -70,17 +71,16 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const invalidInputs = new Map<string, Map<symbol, HeldInput>>()
   const holdsInput = ref(false)
 
-  function entryShows(key: string, name: string): boolean {
-    if (!key.startsWith(BLOCK_SCOPE_PREFIX)) {
-      const field = fields.value[key]
-      return field !== undefined && isFieldVisible(field, values)
-    }
+  const rowMemory = new Map<string, RowMemory>()
+
+  function entryShows(key: string, path: string): boolean {
+    const [at = '', ...steps] = path.split('/')
+    if (!key.startsWith(BLOCK_SCOPE_PREFIX)) return fieldShownAt(fields.value, values, steps, at, rowMemory)
     const pending = blocksOf(values, blocksField.value).slice()
     for (let block = pending.pop(); block; block = pending.pop()) {
       if (blockScopeKey(block.id) === key) {
         const defs = useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}
-        const field = defs[name]
-        return field === undefined || isFieldVisible(field, withPropDefaults(block.props ?? {}, defs))
+        return fieldShownAt(defs, withPropDefaults(block.props ?? {}, defs), steps, at, rowMemory)
       }
       for (const sub of Object.values(block.slots ?? {})) if (Array.isArray(sub)) pending.push(...boundaryCast<BlockRow[]>(sub, 'json'))
     }
@@ -259,5 +259,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

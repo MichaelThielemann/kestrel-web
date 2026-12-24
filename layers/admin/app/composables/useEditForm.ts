@@ -90,7 +90,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -189,7 +189,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     writeField: (name, value) => writeField(name, value),
   })
   edited = copyLoad.edited
-  watch(versions.revision, () => kept.prune())
+  watch(versions.revision, () => kept.prune(), { flush: 'post' })
 
   watch(baselineGeneration, () => {
     heard.value = null
@@ -844,6 +844,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateAll,
     markInvalid,
     kept,
+    rowMemory,
     limitBlocks,
     limitPlaces,
     limitBlocked,

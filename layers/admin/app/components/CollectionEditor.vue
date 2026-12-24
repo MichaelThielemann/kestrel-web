@@ -126,7 +126,7 @@ const pathPreview = usePathPreview(useActionDeps(), {
   live: () => workflow.value !== undefined && status.value === workflow.value.live,
 })
 provide(pathPreviewKey, pathPreview)
-provide(rowMemoryKey, new Map())
+provide(rowMemoryKey, f.rowMemory)
 
 provide(viewOnlyKey, computed(() => !canWrite.value))
 
