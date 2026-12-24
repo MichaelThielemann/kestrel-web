@@ -50,6 +50,19 @@ test("the spinner turns, and stops turning once the user prefers reduced motion"
   }
 });
 
+test("with reduced motion an element without a transition of its own gets none", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => localStorage.setItem("kestrel-media-view", "table"));
+  await page.goto("/admin/media");
+  const cell = page.locator(".media-table__row td").nth(1);
+  await expect(cell).toBeVisible();
+
+  expect((await styles(cell, ["transition-property"]))["transition-property"]).toBe("none");
+  const button = await styles(page.locator(".media-toolbar__filters"), ["transition-property", "transition-duration"]);
+  expect(button["transition-property"]).toContain("background");
+  expect(new Set(button["transition-duration"]?.split(", "))).toEqual(new Set(["1e-05s"]));
+});
+
 test("a progress row in a narrow dialog keeps the title on one line and gives the meta its own line", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/media");

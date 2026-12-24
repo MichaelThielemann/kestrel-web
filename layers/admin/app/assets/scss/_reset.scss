@@ -189,4 +189,11 @@ $tracked: '.admin-account__avatar, .block-picker-details__heading, .block-picker
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  #{$root-where},
+  #{$root-where} :where(*),
+  #{$root-where} :where(*)::before,
+  #{$root-where} :where(*)::after {
+    transition-property: none;
+  }
 }

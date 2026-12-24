@@ -2672,6 +2672,9 @@
 - Admin: a restore counts the files whose delete has begun in one short warning; their rows say what to do, which is
   to upload them again, not to delete them for good. Files skipped for another reason are named, up to three, in a
   warning that stays until it is dismissed. The report of a cancelled import counts the cancelled entries.
+- With reduced motion the admin no longer leaves the tint of a selection behind in the middle cells of a table row:
+  an element without a transition of its own gets none, where before it got one of 0.01 ms over every property and
+  Chromium kept the old cell ground painted.
 - Admin: errors and warnings say what failed and what to do, and only who manages the system reads settings and server
   texts. A refused import or export names the limit that was hit, and the area and line of an entry that is too large.
 - Admin: a file whose delete was begun and not finished says so and offers only to delete it, and a bulk restore says
