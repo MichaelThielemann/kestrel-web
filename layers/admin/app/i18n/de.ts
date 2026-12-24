@@ -582,6 +582,7 @@ export const de: Record<CatalogKey, string> = {
   'error.scopeTimeoutHint': 'Versuchen Sie es später erneut oder melden Sie die Fehler‑ID.',
   'error.scopeTimeoutHintNoId': 'Versuchen Sie es später erneut.',
   'validation.required': 'Dieses Feld ist erforderlich.',
+  'validation.requiredInRows': 'Pflichtfelder in Zeilen sind leer.',
   'validation.requiredLive': 'Für die Veröffentlichung erforderlich.',
   'validation.minLength': 'Muss mindestens {min} Zeichen lang sein.',
   'validation.maxLength': 'Darf höchstens {max} Zeichen lang sein.',

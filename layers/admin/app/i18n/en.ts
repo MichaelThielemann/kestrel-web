@@ -580,6 +580,7 @@ export const en = {
   'error.scopeTimeoutHint': 'Try again later or report the error ID.',
   'error.scopeTimeoutHintNoId': 'Try again later.',
   'validation.required': 'This field is required.',
+  'validation.requiredInRows': 'Required fields in rows are empty.',
   'validation.requiredLive': 'Required for publishing.',
   'validation.minLength': 'Must be at least {min} characters.',
   'validation.maxLength': 'Must be at most {max} characters.',

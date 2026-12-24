@@ -5,9 +5,9 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldShownAt, type RowMemory } from '../utils/row-memory'
-import { defaultFillsRequired } from '#kestrel-core/prop-default'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
+import { nestedGaps } from '../utils/gap-marks'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
@@ -127,6 +127,21 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return savesLive() ? [] : emptyFields().filter((name) => opts.storedEmpty?.(name) === true)
   }
 
+  function nested() {
+    const body: Record<string, SerializedField> = blocksField.value ? { [blocksField.value]: { type: 'blocks', required: false, unique: false } } : {}
+    const form = { fields: { ...body, ...fields.value }, blocks: blocksField.value ? useBlocks().blocks.value : [], blocksField: blocksField.value || undefined }
+    return nestedGaps(form, values, blocksField.value ? blocksOf(values, blocksField.value) : [], t, lang?.())
+  }
+
+  function refuseRows(): boolean {
+    const found = Object.entries(nested().rows)
+    for (const [name, rows] of found) {
+      rowErrors[name] = rows
+      errors[name] ||= t('validation.requiredInRows')
+    }
+    return found.length === 0
+  }
+
   const gapsShown = ref(false)
   const gaps = computed<Record<string, string>>(() =>
     Object.fromEntries((gapsShown.value ? openGaps() : []).filter((name) => !errors[name]).map((name) => [name, t('validation.requiredLive')])))
@@ -150,13 +165,22 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       errors[name] = own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
     }
+    if (savesLive() && !refuseRows()) ok = false
     return ok
   }
 
   function refuseEmpty(): boolean {
     const empty = emptyFields()
     for (const name of empty) errors[name] = problemText(fields.value[name]!, values[name])
-    return empty.length === 0
+    const rows = refuseRows()
+    const inBlocks = nested().blocks
+    blockErrors.value = inBlocks
+    return empty.length === 0 && rows && inBlocks.size === 0
+  }
+
+  function isGap(field: SerializedField, value: unknown): boolean {
+    const key = validateField(asFieldDef(field), value)?.key ?? ''
+    return EMPTY_KEYS.includes(key) || (field.required && key === 'validation.dateRangeBothEnds')
   }
 
   function validateBlocksClientSide(): boolean {
@@ -171,7 +195,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const props = b.props ?? {}
         const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (!isFieldVisible(field, shown) || (props[name] === undefined && defaultFillsRequired(field))) continue
+          if (!isFieldVisible(field, shown) || isGap(field, props[name])) continue
           const msg = problemText(field, props[name], blocksField.value)
           if (msg) list.push({ field: name, message: msg })
         }
@@ -184,6 +208,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       }
     }
     walk(blocksOf(values, blocksField.value))
+    if (savesLive()) for (const [id, marks] of nested().blocks) map.set(id, [...(map.get(id) ?? []), ...marks])
     blockErrors.value = map
     return map.size === 0
   }

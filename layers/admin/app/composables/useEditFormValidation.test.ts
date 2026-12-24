@@ -321,4 +321,51 @@ describe('useEditFormValidation stored limits', () => {
     await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF. Choose another file.']))
     expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero › Image', kind: 'type', blocking: true })])
   })
+
+  describe('empty required places inside blocks and rows', () => {
+    const rows = field('repeater', { options: { fields: { label: field('text', { required: true }) } } })
+    const teaser = { name: 'teaser', fields: { heading: field('text', { required: true }), items: rows } }
+
+    function open(live: boolean, values: Record<string, unknown>) {
+      blocks.definitions.splice(0, blocks.definitions.length, teaser)
+      const state = reactive<Record<string, unknown>>(values)
+      const validation = useEditFormValidation({
+        fields: ref({ links: rows, body: field('blocks') }), values: state, blocksField: computed(() => 'body'), t: catalogTranslate('en'),
+        lang: () => 'en', written: () => ['links', 'body'], savesLive: () => live,
+      })
+      return { state, validation }
+    }
+
+    const body = [
+      { id: 'a', type: 'teaser', props: { heading: '', items: [{ label: 'x' }, { label: '' }] } },
+      { id: 'b', type: 'teaser', hidden: true, props: { heading: '' } },
+    ]
+
+    it('refuses a save that goes live and marks the block, the prop and the row', () => {
+      const { validation } = open(true, { links: [{ label: '' }], body })
+
+      expect(validation.validateAll()).toBe(false)
+      expect(validation.errors.links).toBe('Required fields in rows are empty.')
+      expect(validation.rowErrors.links).toEqual({ 0: { fields: { label: 'This field is required.' } } })
+      expect(validation.validateBlocksClientSide()).toBe(false)
+      expect([...validation.blockErrors.value]).toEqual([['a', [
+        { field: 'heading', message: 'This field is required.' },
+        { field: 'items', message: 'This field is required.', path: ['1', 'label'] },
+      ]]])
+    })
+
+    it('lets a draft save keep them empty', () => {
+      const { validation } = open(false, { links: [{ label: '' }], body })
+
+      expect(validation.validateAll()).toBe(true)
+      expect(validation.validateBlocksClientSide()).toBe(true)
+    })
+
+    it('holds back applying a copy, whatever the next save would do', () => {
+      const { validation } = open(false, { links: [], body })
+
+      expect(validation.refuseEmpty()).toBe(false)
+      expect([...validation.blockErrors.value.keys()]).toEqual(['a'])
+    })
+  })
 })
