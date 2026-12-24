@@ -14,7 +14,7 @@ import { apiRequest } from './steps/api'
 import { dialogConfirm, guardSelection } from './steps/guard'
 import { opsBusy, toastFailure } from './steps/notify'
 import { dataReload } from './steps/route'
-import type { ApiCall, BusyPort, RefreshPort, WithDeps } from './types'
+import type { ApiCall, BusyPort, RefreshPort, WithDeps, Translate } from './types'
 
 export interface PublishAllInput extends WithDeps {
   ops: BusyPort
@@ -645,6 +645,12 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
   always: [opsBusy<MediaReconcileInput, MediaReconcileReport>(false)],
 })
 
+function leftText(t: Translate, refused: number, untried: number | undefined): string {
+  const count = refused + (untried ?? 0)
+  const form = count === 1 ? 'one' : 'other'
+  return t(untried === undefined ? `media.reconcile.keysRefused_${form}` : `media.reconcile.keysLeft_${form}`, { count })
+}
+
 export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, MediaReconcileReport>({
   name: 'mediaReconcileDelete',
   exclusive: true,
@@ -659,9 +665,10 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
       },
       onError: (ctx, err) => {
         const refused = err.details?.keys?.length ?? 0
+        const untried = err.details?.untried
         const lead = answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('media.reconcile.failed'))
-        const message = refused === 0 ? lead : `${lead} ${ctx.input.deps.t('media.reconcile.keysRefused', { count: refused })}`
-        const fix = refused === 0 ? undefined : ctx.input.deps.t('media.reconcile.keysRefused.fix')
+        const message = refused === 0 ? lead : `${lead} ${leftText(ctx.input.deps.t, refused, untried)}`
+        const fix = refused === 0 ? undefined : ctx.input.deps.t('media.reconcile.keys.fix')
         ctx.input.ops.setError?.(withFix(failureDisplay(ctx.input.deps.t, message, err), fix))
         toastFailure(ctx.input.deps, message, err, undefined, undefined, fix)
         ctx.fail(message)

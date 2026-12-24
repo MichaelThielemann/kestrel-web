@@ -166,7 +166,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     } catch (e) {
       if (abandoned()) return
       const status = toApiError(e).status
-      if (status === 413) error.value = t('transfer.error.tooLarge')
+      if (status === 413 && apiErrorDetails(e)?.reason === undefined) error.value = t('transfer.error.tooLarge')
       else if (status === 409 && job.value === null) error.value = t('transfer.error.openUploads')
       else if (apiErrorCode(e) === 'ABORTED') error.value = null
       else {

@@ -43,14 +43,19 @@ export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderR
   return reference === undefined ? {} : { reference }
 }
 
-function causeLines(t: Translate, entry: DeliveryEntry): Pick<DeliveryLamp, 'cause' | 'fix'> {
+const RENDER_AGAIN = new Set(['render-failed', 'render-threw', 'render-unavailable', 'storage-busy'])
+
+function causeLines(t: Translate, entry: DeliveryEntry, fixable: boolean, mayRender = true): Pick<DeliveryLamp, 'cause' | 'fix'> {
   const worded = recordedCause(t, entry)
-  return worded === null ? {} : { cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }) }
+  if (worded === null) return {}
+  const reason = entry.staleError === null ? entry.reason : entry.staleReason
+  const offered = fixable && (mayRender || !RENDER_AGAIN.has(reason ?? ''))
+  return { cause: worded.message, ...(offered && worded.fix !== undefined ? { fix: worded.fix } : {}) }
 }
 
 /** The lamp of a page whose failed render is tried again by itself. */
 export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure): DeliveryLamp {
-  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...causeLines(t, entry), ...known }
+  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...causeLines(t, entry, false), ...known }
 }
 
 /** The lamp of a page whose failed render is not tried again. */
@@ -64,7 +69,7 @@ export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFail
     note: visitorsNote(t, entry),
     ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
     retry,
-    ...causeLines(t, entry),
+    ...causeLines(t, entry, true, rights.retry || rights.publishAll),
     ...known,
   }
 }
@@ -78,7 +83,7 @@ export function withdrawalLamp(t: Translate, entry: DeliveryEntry, rights: Rende
     word: t('editorStatus.word.error'),
     detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
     ...(retried ? {} : { fix: nextStepText(t, rights.publishAll) }),
-    ...causeLines(t, entry),
+    ...causeLines(t, entry, !retried, rights.publishAll),
     ...(reference === undefined ? {} : { reference }),
   }
 }

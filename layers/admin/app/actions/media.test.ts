@@ -711,7 +711,7 @@ describe('upload', () => {
     ['names the refused ending, without the type, the module or the server sentence', 415, 'media/default: type "application/x-msdownload" is not allowed', sizedItem(1, 'application/x-msdownload', 'Setup.EXE'), 'media.upload.endingRefused:{"ending":".exe"}'],
     ['says the content is refused when it does not match the ending', 415, 'media/default: type "application/x-msdownload" (declared as "image/png") is not allowed', sizedItem(1, 'image/png', 'a.png'), 'media.upload.contentRefused:{"ending":".png"}'],
     ['says only that the type is not allowed for a name without an ending', 415, 'media/default: type "application/octet-stream" is not allowed', sizedItem(1, '', 'readme'), 'media.upload.unsupported'],
-    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), 'media.upload.failedDetail:{"detail":"storage is read-only"}'],
+    ['drops the module prefix from any other kestrel message', 422, 'media/default: storage is read-only', sizedItem(1), { message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] }],
   ])('%s', async (_title, status, message, item, expected) => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(status, message)])
@@ -719,7 +719,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe(status === 422 ? 'failed' : 'skipped')
-    expect(item.message).toBe(expected)
+    expect(item.message).toEqual(expected)
   })
 
   it.each([
@@ -735,7 +735,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe(expected)
+    expect(item.message).toEqual(expected)
   })
 
   it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
@@ -800,7 +800,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.code).not.toBe('TOO_MANY_PIXELS')
-    expect(item.message).toBe('media.upload.failedDetail:{"detail":"folder is invalid"}')
+    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] })
   })
 
   it('keeps a size refusal a proxy wrote in front of the server a failure', async () => {
@@ -834,7 +834,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('failed')
     expect(item.code).toBe('INTERNAL')
-    expect(item.message).toBe('media.upload.failedDetail:{"detail":"disk full"}')
+    expect(item.message).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor', technical: [] })
   })
 
   it('leaves the English text of a 5xx answer out of the message', async () => {
@@ -1129,5 +1129,16 @@ describe('a folder refused as a conflict', () => {
     await runAction(createFolder, { deps, path: 'a/b', ops: { setBusy: vi.fn(), busy: () => false, setError }, refresh: vi.fn() })
 
     expect(JSON.stringify(setError.mock.calls.at(-1))).toContain(key)
+  })
+})
+
+describe('a refused folder rename', () => {
+  it('hands over the cause and the fix once each', async () => {
+    const { deps } = fakeDeps([new ApiError(409, 'x', 'CONFLICT', false, undefined, 'media.renameFolder', { reason: 'stale' })])
+    const ops = fakeOps()
+
+    await runAction(renameOrMove, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops, refresh: vi.fn(() => undefined) })
+
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toEqual({ message: 'reason.media.stale:{"reason":"stale"}', fix: 'reason.media.stale.fix', technical: [] })
   })
 })

@@ -2529,6 +2529,11 @@
 
 ### Fixed
 
+- Admin: errors and warnings say what failed and what to do, and only who manages the system reads settings and server
+  texts. A refused import or export names the limit that was hit, and the area and line of an entry that is too large.
+- Admin: a file whose delete was begun and not finished says so and offers only to delete it, and a bulk restore says
+  how many it left out. A purge or a reconcile that stopped early says which files were not tried, where the server says it.
+- Admin: the boot warnings of the insights page show their hint as what to do about them, marked as English text.
 - Admin: a block field that has a `default` and nothing stored shows the default, as the site does, instead of nothing. This
   also decides which fields a `condition` shows, and a reader without write access sees the default too. Opening the block
   stores nothing.

@@ -150,22 +150,33 @@ export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'memb
 
 const LIMITS = new Set(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])
 
-function limitText(t: Translate, limit: string | undefined): { message: string, fix: string } | null {
+interface LimitedEntry { limit?: string, member?: string, line?: number }
+
+function limitMessage(t: Translate, { limit, member, line }: LimitedEntry, areaOf: (area: string) => string): string {
+  if (limit !== 'maxEntryBytes' || member === undefined) return t(`transfer.limit.${limit}`)
+  const area = areaOf(memberArea(member))
+  return line === undefined ? t('transfer.limit.maxEntryBytes.area', { area }) : t('transfer.limit.maxEntryBytes.line', { area, line })
+}
+
+function limitText(t: Translate, refusal: LimitedEntry, areaOf: (area: string) => string): { message: string, fix: string } | null {
+  const { limit } = refusal
   if (limit === undefined || !LIMITS.has(limit)) return null
-  return { message: t(`transfer.limit.${limit}`), fix: t(`transfer.limit.${limit}.${seesServerDetail() ? 'adminFix' : 'fix'}`) }
+  return { message: limitMessage(t, refusal, areaOf), fix: t(`transfer.limit.${limit}.${seesServerDetail() ? 'adminFix' : 'fix'}`) }
 }
 
 /** Why a job ended and what to do, with the limit, the cause of a failed read and the last progress where the server names them. */
 export function transferFailureText(
-  refusal: Pick<TransferRefusal, 'reason' | 'member' | 'limit' | 'cause' | 'progressAt'>,
+  refusal: Pick<TransferRefusal, 'reason' | 'member' | 'line' | 'limit' | 'cause' | 'progressAt'>,
   t: Translate,
   areaOf: (area: string) => string,
   kind: 'import' | 'export',
   formatTime: (ms: number) => string = String,
 ): { message: string, fix?: string } {
-  const limit = refusal.reason === 'limit' ? limitText(t, refusal.limit) : null
+  const limit = refusal.reason === 'limit' ? limitText(t, refusal, areaOf) : null
   if (limit !== null) return limit
-  const cause = refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
+  const cause = refusal.cause === 'scope-timeout'
+    ? { message: t('transfer.cause.scopeTimeout'), fix: t('transfer.cause.scopeTimeout.fix') }
+    : refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
   const lastRead = refusal.reason === 'expired' && refusal.progressAt !== undefined ? t('transfer.refused.expired.lastRead', { time: formatTime(refusal.progressAt) }) : undefined
   const message = [transferRefusalText(refusal, t, areaOf, kind), cause?.message, lastRead].filter((part) => part !== undefined).join(' ')
   const fix = cause?.fix ?? (kind === 'export' || refusal.reason === 'limit' ? exportRefusalFix(refusal, t, areaOf) : undefined)
@@ -173,9 +184,9 @@ export function transferFailureText(
 }
 
 /** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
-export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string, phase?: string } = {}): { message: string, fix?: string } {
+export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string, phase?: string, member?: string, line?: number } = {}): { message: string, fix?: string } {
   if (reason === 'phase' && details.phase === 'cancelled') return { message: t('transfer.phase.cancelled'), fix: t(`transfer.phase.cancelled.fix.${kind}`) }
-  const limit = reason === 'limit' ? limitText(t, details.limit) : null
+  const limit = reason === 'limit' ? limitText(t, details, areaOf) : null
   if (limit !== null) return limit
   const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })
   if (worded !== null) return worded

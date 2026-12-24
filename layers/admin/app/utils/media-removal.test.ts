@@ -6,7 +6,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { plainText } from './display-text'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
-import { copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
+import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -360,5 +360,19 @@ describe('a delete that has begun', () => {
     const said = plainText(problems.failures[0]!.reason)
     expect(said).toContain('media.trash.deleteUnfinished')
     expect(said).not.toContain('EACCES')
+  })
+})
+
+describe('the ids a purge did not delete', () => {
+  const said = (code: string) => bulkFailureText((key) => key, { id: 'a', message: 'x', status: 0, code, reached: true }, 'lead')
+
+  it('says of an id that was not tried that it was not tried', () => {
+    expect(plainText(said('PURGE_NOT_TRIED'))).toContain('media.trash.notTried')
+  })
+
+  it('words a skip reason it does not know as an unknown cause, without the code', () => {
+    const problem = reportProblems((key) => key, { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'mystery' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }, () => 'a.png', 'lead').skipped?.[0]
+
+    expect(problem?.reason).toBe('reason.unknownCause')
   })
 })

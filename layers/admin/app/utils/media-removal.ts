@@ -1,6 +1,6 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { DeleteItemsResult } from '../actions/media'
-import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
+import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE_INCOMPLETE, PURGE_NOT_TRIED } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
@@ -112,7 +112,7 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
     const inUse = s.reason === 'referenced'
     const refs = inUse ? uniquePages(refsOf(s.id)) : []
     return {
-      id: s.id, name: nameOf(s.id), reason: key ? t(key) : s.reason,
+      id: s.id, name: nameOf(s.id), reason: t(key ?? 'reason.unknownCause'),
       ...(s.reason === NOT_FOUND ? { gone: true } : {}), ...(inUse ? { inUse } : {}), ...(refs.length ? { refs } : {}),
     }
   })
@@ -122,11 +122,19 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
   const text = failureDisplay(t, answeredMessage(t, shown, lead), shown, { ...options, idApart: true })
-  return failure.code === PURGE_UNFINISHED ? withFix(text, t(`media.trash.deleteUnfinished.${seesServerDetail() ? 'adminFix' : 'fix'}`)) : text
+  if (failure.code === PURGE_NOT_TRIED) return withFix(text, t('media.trash.notTried.fix'))
+  return failure.code === PURGE_UNFINISHED || failure.code === PURGE_INCOMPLETE ? withFix(text, t(`media.trash.deleteUnfinished.${seesServerDetail() ? 'adminFix' : 'fix'}`)) : text
+}
+
+const PURGE_MESSAGES: Readonly<Record<string, CatalogKey>> = {
+  [PURGE_UNFINISHED]: 'media.trash.deleteUnfinished',
+  [PURGE_NOT_TRIED]: 'media.trash.notTried',
+  [PURGE_INCOMPLETE]: 'media.trash.deleteIncomplete',
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
-  if (failure.code === PURGE_UNFINISHED) return { ...failure, message: t('media.trash.deleteUnfinished') }
+  const purge = PURGE_MESSAGES[failure.code]
+  if (purge !== undefined) return { ...failure, message: t(purge) }
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 

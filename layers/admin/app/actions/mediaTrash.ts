@@ -70,13 +70,17 @@ export interface TrashIdsInput extends BulkInput {
   ids: readonly string[]
 }
 
-interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]; renamed?: BulkRename[]; failed?: BulkCopyFailure[]; copyFailed?: BulkCopyFailure[] }
+interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]; renamed?: BulkRename[]; failed?: (BulkCopyFailure & { reason?: string })[]; copyFailed?: BulkCopyFailure[] }
 
 /** The failure of an id the server could not move: its store's message, in an answer that otherwise succeeded. */
 export const MOVE_FAILED = 'MOVE_FAILED'
 
-/** The failure of an id whose final delete the server began and did not finish, or did not try after another one failed. */
+/** The failure of an id whose final delete the server began and did not finish. */
 export const PURGE_UNFINISHED = 'PURGE_UNFINISHED'
+/** The code of an id a purge did not try, because another delete was refused. */
+export const PURGE_NOT_TRIED = 'PURGE_NOT_TRIED'
+/** The code of an id a purge did not delete, where the answer does not say whether it was tried. */
+export const PURGE_INCOMPLETE = 'PURGE_INCOMPLETE'
 
 interface BulkCall { route: ApiRoute; body?: Record<string, unknown>; ids: readonly string[]; folder?: string }
 
@@ -92,6 +96,11 @@ export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
     ...(err.requestId ? { requestId: err.requestId } : {}), ...(err.runId ? { runId: err.runId } : {}),
     ...(err.step ? { step: err.step } : {}), ...(err.details ? { details: err.details } : {}),
   }
+}
+
+function purgeCode(reason: string | undefined): string {
+  if (reason === 'not-tried') return PURGE_NOT_TRIED
+  return reason === 'delete-failed' ? PURGE_UNFINISHED : PURGE_INCOMPLETE
 }
 
 function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionContext<I, BulkReport>) => BulkCall[]): ActionStep<I, BulkReport> {
@@ -117,7 +126,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
         report.skipped.push(...(answer.skipped ?? []))
         report.renamed.push(...(answer.renamed ?? []))
         report.copyFailed.push(...(answer.copyFailed ?? []))
-        report.failed.push(...(answer.failed ?? []).map(({ id, message }) => ({ id, message, status: 0, code: unfinished, reached: true })))
+        report.failed.push(...(answer.failed ?? []).map(({ id, message, reason }) => ({ id, message, status: 0, code: unfinished === MOVE_FAILED ? MOVE_FAILED : purgeCode(reason), reached: true })))
         if (call.folder !== undefined) report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
       } catch (e) {
         const failure = failureOf(e)

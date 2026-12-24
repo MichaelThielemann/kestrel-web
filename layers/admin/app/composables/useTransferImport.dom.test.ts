@@ -2,6 +2,8 @@ import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-uti
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AdminSchema, TransferJob, TransferReportItem } from '#kestrel-admin/types/api'
+import { setResponseStatus } from 'h3'
+import { en } from '../i18n/en'
 import { useSchema } from './useSchema'
 import { useTransferImport } from './useTransferImport'
 import { useTransferTracker } from './useTransferTracker'
@@ -184,6 +186,34 @@ describe('useTransferImport late report', () => {
     expect(api.items.value).toEqual([])
     expect(api.reportTotal.value).toBe(0)
     expect(api.error.value).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('useTransferImport upload refused as too large', () => {
+  const refuse = (body: Record<string, unknown>) => unregister.push(registerEndpoint('/api/admin/transfer/uploads', {
+    method: 'POST',
+    handler: (event) => {
+      setResponseStatus(event, 413)
+      return body
+    },
+  }))
+
+  it('names the limit kestrel names and what to do', async () => {
+    refuse({ error: 'transfer/default: too large', code: 'PAYLOAD_TOO_LARGE', details: { reason: 'limit', limit: 'maxArchiveBytes' } })
+    const { wrapper, api } = await mountImport()
+    await api.upload()
+
+    expect(api.error.value).toEqual({ message: en['transfer.limit.maxArchiveBytes'], fix: en['transfer.limit.maxArchiveBytes.fix'] })
+    wrapper.unmount()
+  })
+
+  it('says only that the file is too large for an answer without a reason, as a proxy writes it', async () => {
+    refuse({})
+    const { wrapper, api } = await mountImport()
+    await api.upload()
+
+    expect(api.error.value).toBe(en['transfer.error.tooLarge'])
     wrapper.unmount()
   })
 })

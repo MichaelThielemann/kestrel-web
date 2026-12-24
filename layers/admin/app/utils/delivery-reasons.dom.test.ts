@@ -64,3 +64,23 @@ describe('the reason of a failed delivery', () => {
     expect(renderFailedText(t, entry({ reason: 'render-unavailable' }))).toContain(en['reason.delivery.render-unavailable'])
   })
 })
+
+describe('the fix of a lamp', () => {
+  const failed = (reason: NonNullable<DeliveryEntry['reason']>, over: Partial<DeliveryEntry> = {}) => entry({ reason, stale: true, staleFailed: true, staleError: 'x', staleReason: reason, ...over })
+
+  it('is left out while a retry is running', () => {
+    expect(retryingLamp(t, failed('render-unavailable', { staleFailed: false }), {}).fix).toBeUndefined()
+    expect(withdrawalLamp(t, failed('storage-busy', { staleFailed: false }), rights).fix).toBeUndefined()
+  })
+
+  it.each(['render-unavailable', 'storage-busy'] as const)('stays the referral for %s for an account that may not render', (reason) => {
+    holdSystemManager(false)
+
+    expect(givenUpLamp(t, failed(reason), {}, rights).fix).toBe(en['editorStatus.delivery.askAdmin'])
+    expect(withdrawalLamp(t, failed(reason), rights).fix).toBe(en['editorStatus.delivery.askAdmin'])
+  })
+
+  it('is the one of the cause for an account that may render', () => {
+    expect(givenUpLamp(t, failed('render-unavailable'), {}, { ...rights, retry: true, publishAll: true }).fix).toBe(en['reason.delivery.render-unavailable.fix'])
+  })
+})

@@ -1450,7 +1450,24 @@ describe('mediaReconcileDelete refused by the file storage', () => {
     await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 3, ops: { setBusy: vi.fn(), busy: () => false, setError } })
 
     const said = JSON.stringify(setError.mock.calls.at(-1))
-    expect(said).toContain('media.reconcile.keysRefused')
+    expect(said).toContain('media.reconcile.keysRefused_other:{\\"count\\":2}')
     expect(said).not.toContain('media/a.png')
+  })
+})
+
+describe('what a refused reconcile delete says is left', () => {
+  const answer = async (details: Record<string, unknown>) => {
+    const { deps } = fakeDeps([new ApiError(503, 'x', 'TRANSIENT', true, undefined, undefined, details)])
+    const ops = { setBusy: vi.fn(), busy: () => false, setError: vi.fn() }
+    await runAction(mediaReconcileDelete, { deps, confirmed: true, orphans: 4, ops })
+    return JSON.stringify(ops.setError.mock.calls.at(-1)?.[0])
+  }
+
+  it('says at least, where only the refused files are known', async () => {
+    expect(await answer({ keys: ['a'] })).toContain('media.reconcile.keysRefused_one')
+  })
+
+  it('counts the files that were not tried too, where the server says how many', async () => {
+    expect(await answer({ keys: ['a'], untried: 2 })).toContain('media.reconcile.keysLeft_other:{\\"count\\":3}')
   })
 })

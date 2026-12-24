@@ -1,5 +1,5 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
-import { hasReasonText, reasonText } from '../utils/reason-text'
+import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail } from '../utils/api-failure'
 import { withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts } from '../utils/display-text'
@@ -381,6 +381,8 @@ export function refusedByServer(e: unknown, code: string): boolean {
   return !(e instanceof UploadTransportError) && toApiError(e).reached && REFUSAL_CODES.has(code)
 }
 
+const unknownRefusal = (t: Translate): FailureParts => ({ message: t('reason.unknownCause'), fix: t('reason.details.editor') })
+
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string | FailureParts {
   const pixels = pixelDetails(e)
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
@@ -390,6 +392,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   const worded = wordedRefusal(t, e)
   if (worded !== undefined) return worded
   if (e.status >= 500) return t('media.upload.serverFailed')
+  if (!seesServerDetail()) return unknownRefusal(t)
   const detail = humanizeByteCounts(serverDetail(e.message), lang)
   return detail ? t('media.upload.failedDetail', { detail }) : t('media.uploadFailedReason')
 }

@@ -188,3 +188,13 @@ describe('emptyTrash', () => {
     expect(calls).toEqual([{ route: { method: 'POST', path: '/media/trash/empty' }, body: {}, query: undefined }])
   })
 })
+
+describe('a purge answer with a code per id', () => {
+  it.each([['not-tried', 'PURGE_NOT_TRIED'], ['delete-failed', 'PURGE_UNFINISHED'], [undefined, 'PURGE_INCOMPLETE']])('keeps the reason %s apart as %s', async (reason, code) => {
+    const { deps } = fakeDeps([{ ids: [], unchanged: [], skipped: [], failed: [{ id: 'c', message: 'store refused', ...(reason === undefined ? {} : { reason }) }] }])
+
+    const result = await runAction(purgeItems, { deps, ids: ['c'] })
+
+    expect(result.ok && result.result?.failed.map((f) => f.code)).toEqual([code])
+  })
+})
