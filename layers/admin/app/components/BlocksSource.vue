@@ -15,7 +15,7 @@ const { t } = useT()
   <KestrelUiDisclosure class="blocks-source">
     <template #summary>
       {{ t('translationSource.blocksSummary', { locale: locale.toUpperCase() }) }}
-      <KestrelUiBadge variant="muted">{{ blocks.length }}</KestrelUiBadge>
+      <span class="blocks-source__count">({{ blocks.length }})</span>
     </template>
     <ol class="blocks-source__list" :lang="locale">
       <li v-for="block in blocks" :key="block.id" class="blocks-source__item">
@@ -38,6 +38,13 @@ const { t } = useT()
 @use '../assets/scss/scope' as *;
 
 #{$root} .blocks-source {
+  margin-inline: var(--k-space-8) var(--k-space-2);
+
+  &__count {
+    font-weight: var(--k-weight-regular);
+    color: var(--k-text-muted);
+  }
+
   &__copy {
     align-self: flex-start;
   }

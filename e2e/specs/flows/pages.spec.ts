@@ -54,7 +54,7 @@ test("a page and a subpage created in the editor are published and server-render
 test("a block's alias is findable in the block picker's search and jumps to that block, but never reaches a visitor", async ({ page, seed, visitor }) => {
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await treeBlock(page, "Fließtext").click();
-  await page.getByRole("button", { name: /^Alias/ }).click();
+  await page.locator(".block-alias summary").click();
   await page.getByRole("textbox", { name: "Alias" }).fill("Einleitungstext");
   await treeBlock(page, "Bild").click();
   await save(page);
@@ -65,8 +65,8 @@ test("a block's alias is findable in the block picker's search and jumps to that
   await page.getByRole("button", { name: /^Einleitungstext/ }).click();
   await expect(page.getByRole("dialog", { name: "Block wählen" })).toBeHidden();
   await expect(treeBlock(page, "Fließtext", { pressed: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Alias/ })).toContainText("Einleitungstext");
-  await page.getByRole("button", { name: /^Alias/ }).click();
+  await expect(page.locator(".block-alias summary")).toContainText("Einleitungstext");
+  await page.locator(".block-alias summary").click();
   await expect(page.getByRole("textbox", { name: "Alias" })).toHaveValue("Einleitungstext");
 
   const response = await visitor.get("/ueber-uns");

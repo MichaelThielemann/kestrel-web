@@ -9,11 +9,12 @@ const blocks = [
 ]
 
 describe('BlocksSource', () => {
-  it('lists the missing blocks like the block tree does, with their count as a badge, and starts collapsed', async () => {
+  it('lists the missing blocks like the block tree does, with their count in brackets, and starts collapsed', async () => {
     const wrapper = await mountSuspended(BlocksSource, { props: { locale: 'de', blocks, canCopy: true } })
     expect(wrapper.get('details').attributes('open')).toBeUndefined()
     expect(wrapper.get('summary').text()).toContain(en['translationSource.blocksSummary'].replace('{locale}', 'DE'))
-    expect(wrapper.get('summary .ui-badge').text()).toBe('2')
+    expect(wrapper.get('summary').text()).toMatch(/\(2\)$/)
+    expect(wrapper.find('summary .ui-badge').exists()).toBe(false)
     const rows = wrapper.findAll('.blocks-source__row')
     expect(rows[0]?.get('.blocks-source__name').text()).toBe('Text')
     expect(rows[0]?.get('.blocks-source__excerpt').text()).toBe('Erster Absatz')

@@ -9,7 +9,6 @@ const emit = defineEmits<{ update: [value: string] }>()
 const { t } = useT()
 const viewOnly = useViewOnly()
 const open = ref(!!props.error)
-const panelId = useId()
 const labelId = useId()
 
 watch(() => props.error, (error) => {
@@ -18,78 +17,45 @@ watch(() => props.error, (error) => {
 </script>
 
 <template>
-  <div class="block-alias">
-    <KestrelUiButton
-      variant="bare"
-      class="block-alias__toggle"
-      :aria-expanded="open"
-      :aria-controls="panelId"
-      @click="open = !open"
-    >
-      <KestrelUiIcon :name="open ? 'chevron-down' : 'chevron-right'" />
+  <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
+    <template #summary>
       <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
       <span v-if="alias && !open" class="block-alias__value">{{ alias }}</span>
-    </KestrelUiButton>
-    <div v-show="open" :id="panelId" class="block-alias__panel">
-      <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" :error="error">
-        <template #default="f">
-          <KestrelUiTextInput
-            :model-value="alias ?? ''"
-            :disabled="disabled && !viewOnly"
-            :readonly="viewOnly"
-            maxlength="200"
-            v-bind="f"
-            :aria-labelledby="labelId"
-            @update:model-value="(v) => emit('update', v ?? '')"
-          />
-        </template>
-      </KestrelUiField>
-    </div>
-  </div>
+    </template>
+    <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" :error="error">
+      <template #default="f">
+        <KestrelUiTextInput
+          :model-value="alias ?? ''"
+          :disabled="disabled && !viewOnly"
+          :readonly="viewOnly"
+          maxlength="200"
+          v-bind="f"
+          :aria-labelledby="labelId"
+          @update:model-value="(v) => emit('update', v ?? '')"
+        />
+      </template>
+    </KestrelUiField>
+  </KestrelUiDisclosure>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .block-alias {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-6);
-
-    &__toggle {
-      @include mixins.focus-ring;
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
-      min-block-size: var(--k-h-control-sm);
-      padding: 0 var(--k-space-4);
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      color: var(--k-text-secondary);
-      font: inherit;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-semibold);
-      text-align: start;
-      cursor: pointer;
-
-      @include mixins.hover {
-        background: var(--k-bg-subtle);
-        color: var(--k-text);
-      }
+    > .ui-disclosure__toggle {
+      max-inline-size: 100%;
     }
-    &__toggle .ui-icon {
-      inline-size: var(--k-icon-sm);
-      block-size: var(--k-icon-sm);
+
+    > .ui-disclosure__body {
+      margin-block-start: var(--k-space-4);
     }
+
     &__label {
-      flex: 0 0 auto;
+      flex: none;
     }
+
     &__value {
-      flex: 1 1 auto;
       min-inline-size: 0;
       overflow: hidden;
       text-overflow: ellipsis;

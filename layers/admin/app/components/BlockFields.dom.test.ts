@@ -63,7 +63,7 @@ describe('BlockFields', () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields }
     const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
 
-    const input = wrapper.get<HTMLInputElement>('.block-alias__panel input')
+    const input = wrapper.get<HTMLInputElement>('.block-alias input')
     expect(input.element.value).toBe('Teaser')
     await input.setValue('Intro')
     expect(wrapper.emitted('update-alias')).toEqual([['Intro']])
@@ -148,7 +148,7 @@ describe('BlockFields and the language of the edited content', () => {
 
   it('leaves the alias input alone', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', localized: true, aliasable: true } })
-    expect(wrapper.get('.block-alias__panel input').attributes('lang')).toBeUndefined()
+    expect(wrapper.get('.block-alias input').attributes('lang')).toBeUndefined()
   })
 })
 
@@ -239,37 +239,36 @@ describe('BlockFields head and alias', () => {
 
   it('folds the alias away until it is opened, and shows the alias value on the closed row', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
-    const toggle = wrapper.get('.block-alias__toggle')
-    expect(toggle.attributes('aria-expanded')).toBe('false')
+    const toggle = wrapper.get('.block-alias summary')
+    expect(wrapper.get('details.block-alias').attributes('open')).toBeUndefined()
     expect(toggle.text()).toContain('Teaser')
-    expect(wrapper.get('.block-alias__panel').attributes('style')).toContain('display: none')
     await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('.block-alias__panel').attributes('style') ?? '').not.toContain('display: none')
+    await vi.waitFor(() => expect(toggle.text()).not.toContain('Teaser'))
+    expect(wrapper.get('details.block-alias').attributes('open')).toBeDefined()
   })
 
   it('names the alias input by the toggle, so the closed section and the field read the same word once', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true } })
-    const toggle = wrapper.get('.block-alias__toggle')
-    const input = wrapper.get('.block-alias__panel input')
-    expect(wrapper.find('.block-alias__panel .ui-field__label').exists()).toBe(false)
+    const toggle = wrapper.get('.block-alias summary')
+    const input = wrapper.get('.block-alias input')
+    expect(wrapper.find('.block-alias .ui-field__label').exists()).toBe(false)
     const label = wrapper.get(`#${input.attributes('aria-labelledby')}`)
     expect(toggle.text()).toContain(label.text())
   })
 
   it('opens the alias section by itself when the alias has an error', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true } })
-    expect(wrapper.get('.block-alias__toggle').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('.block-alias').attributes('open')).toBeUndefined()
     await wrapper.setProps({ errors: [{ message: 'Alias is too long.', alias: true }] })
-    expect(wrapper.get('.block-alias__toggle').attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('.block-alias__panel').text()).toContain('Alias is too long.')
+    expect(wrapper.get('.block-alias').attributes('open')).toBeDefined()
+    expect(wrapper.get('.block-alias').text()).toContain('Alias is too long.')
     expect(wrapper.find('.block-fields__alert').exists()).toBe(false)
 
     const own = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ field: 'alias', message: 'No block alias.' }] } })
-    expect(own.get('.block-alias__toggle').attributes('aria-expanded')).toBe('false')
+    expect(own.get('.block-alias').attributes('open')).toBeUndefined()
 
     const started = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', aliasable: true, errors: [{ message: 'Alias is too long.', alias: true }] } })
-    expect(started.get('.block-alias__toggle').attributes('aria-expanded')).toBe('true')
+    expect(started.get('.block-alias').attributes('open')).toBeDefined()
   })
 
   it('offers the visibility toggle for a hideable or hidden block without a position, and not in view-only mode', async () => {

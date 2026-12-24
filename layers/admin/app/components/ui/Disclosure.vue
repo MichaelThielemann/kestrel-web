@@ -1,9 +1,14 @@
 <script setup lang="ts">
 defineProps<{ label?: string; plain?: boolean }>()
+const open = defineModel<boolean>('open', { default: false })
+
+function onToggle(event: Event) {
+  if (event.currentTarget instanceof HTMLDetailsElement) open.value = event.currentTarget.open
+}
 </script>
 
 <template>
-  <details class="ui-disclosure" :data-plain="plain ? '' : undefined">
+  <details class="ui-disclosure" :open="open" :data-plain="plain ? '' : undefined" @toggle="onToggle">
     <summary class="ui-disclosure__toggle" :aria-label="label">
       <KestrelUiIcon name="chevron-right" :size="14" class="ui-disclosure__chevron" />
       <slot name="summary" />
@@ -47,6 +52,7 @@ defineProps<{ label?: string; plain?: boolean }>()
 
   &__chevron {
     flex: 0 0 auto;
+    margin-inline-start: calc(-1 * var(--k-space-4));
     transition: transform var(--k-duration) var(--k-ease);
 
     @media (prefers-reduced-motion: reduce) {

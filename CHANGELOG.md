@@ -2773,6 +2773,9 @@
   placeholder throughout. "Clear" stands at the end of the calendar.
 - A form that has a field for the time zone names the site time zone in the help of the dates that read it, not in a
   line at its top. A form without such a field keeps the line.
+- The alias of a block, the blocks another language has and the other sections that fold open look the same:
+  `KestrelUiDisclosure` starts its chevron at the edge of the text around it and takes `v-model:open`. The classes
+  `block-alias__toggle` and `block-alias__panel` are gone.
 
 ### Deprecated
 

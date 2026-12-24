@@ -1406,7 +1406,8 @@ Kit inventory:
 - `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.
 - `Disclosure.vue` — a native `details` with a chevron before the `summary` slot; `label` names the summary for
-  assistive technology where its text repeats. The content sits in a box, or without one with `plain`.
+  assistive technology where its text repeats. The content sits in a box, or without one with `plain`. `v-model:open`
+  opens and closes it from outside.
 - `FailureLines.vue` — one failure in three parts: the cause in the text colour, the fix as a "Fix" line (`FixLine.vue`) and, folded, the English message of the server (`ServerMessage.vue`). A `cause` of `null` is one that is not known and
   is drawn as the dash of a missing value. The font size is the one of its container.
 - `CopyBox.vue` — a text of the server or a technical detail in a box with a button that copies it.

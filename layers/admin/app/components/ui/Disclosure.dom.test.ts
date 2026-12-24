@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, onTestFinished } from 'vitest'
-import { h } from 'vue'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import Disclosure from './Disclosure.vue'
 
 const slots = { summary: () => 'Details', default: () => h('p', 'The whole note') }
@@ -23,6 +23,18 @@ describe('KestrelUiDisclosure', () => {
 
     expect(wrapper.attributes('open')).toBeDefined()
     expect(wrapper.text()).toContain('The whole note')
+  })
+
+  it('follows its model and reports what the reader does', async () => {
+    const open = ref(false)
+    const wrapper = await mountSuspended(defineComponent({ setup: () => () => h(Disclosure, { 'open': open.value, 'onUpdate:open': (value: boolean) => { open.value = value } }, slots) }), { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.get('summary').trigger('click')
+    await vi.waitFor(() => expect(open.value).toBe(true))
+    expect(wrapper.get('details').attributes('open')).toBeDefined()
+    open.value = false
+    await nextTick()
+    expect(wrapper.get('details').attributes('open')).toBeUndefined()
   })
 
   it('starts open when told to, and names its summary where the visible text is not enough', async () => {
