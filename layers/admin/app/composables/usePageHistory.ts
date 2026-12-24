@@ -193,7 +193,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       fieldLabels: opts.fieldLabels.value,
       gapPlaces: (gaps) => {
         const fields = findCollection(schema.value, opts.collection)?.fields ?? {}
-        const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? {} : {}
+        const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? null : null
         return answeredPlaces(gaps, Object.keys(fields), snapshot, { fields, blocks: blockDefinitions.value }, deps.lang?.() ?? 'en', deps.t, opts.locale.value)
       },
       blockName: blockNamer(blocks, blockDefinitions.value, deps.lang?.() ?? 'en', (n) => deps.t('revisions.restoreBlockUnnamed', { n })),

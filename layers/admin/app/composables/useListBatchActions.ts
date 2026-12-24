@@ -221,7 +221,7 @@ export function useListBatchActions(
     const reason = itemReasonDisplay(deps.t, item)
     const { gaps } = item.details?.reason === 'incomplete' ? boundaryCast<{ gaps?: unknown }>(item.details, 'json') : { gaps: undefined }
     const fields = def.value?.fields ?? {}
-    const places = answeredPlaces(gaps, Object.keys(fields), {}, { fields, blocks: useBlocks().blocks.value }, lang.value, deps.t, publishLocale.value)
+    const places = answeredPlaces(gaps, Object.keys(fields), null, { fields, blocks: useBlocks().blocks.value }, lang.value, deps.t, publishLocale.value)
     if (!places) return reason
     const count = gapGroups(gaps).reduce((sum, group) => sum + group.total, 0)
     return withMessage(reason, () => deps.t(count === 1 ? 'gaps.empty_one' : 'gaps.empty', { places }))

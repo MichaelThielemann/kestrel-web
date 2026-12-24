@@ -129,7 +129,7 @@ function planned(item: TransferReportItem, choice: ImportOptions | undefined): '
 export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, schema: GapSchema, stateName: (value: string) => string, choice: ImportOptions | undefined): string | null {
   const found = item.problems.incomplete
   if (found === undefined) return null
-  const places = gapPlaces(found.gaps, {}, schema, lang, t, item.locale ?? undefined)
+  const places = gapPlaces(found.gaps, null, schema, lang, t, item.locale ?? undefined)
   const skips = found.action === 'skip'
   if (item.outcome === null) {
     const when = planned(item, choice)

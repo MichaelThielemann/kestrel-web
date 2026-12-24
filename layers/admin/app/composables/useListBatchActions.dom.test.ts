@@ -7,6 +7,7 @@ import { fakeDeps } from '../actions/__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useListBatchActions } from './useListBatchActions'
 import { en } from '../i18n/en'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
 const { current } = vi.hoisted((): { current: { deps: unknown } } => ({ current: { deps: null } }))
 mockNuxtImport('useActionDeps', () => () => current.deps)
@@ -14,7 +15,7 @@ mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => boundaryCast<AdminSchema>({
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [
-      { name: 'pages', fields: {}, workflow: { field: 'status', draft: 'draft', live: 'published' }, capabilities: { referrersMany: { method: 'GET', path: '/admin/references/to/pages' } } },
+      { name: 'pages', fields: { kind: { type: 'text', label: 'Kind', required: false }, date: { type: 'date', label: 'Date', required: true, condition: { field: 'kind', is: 'event' } } }, workflow: { field: 'status', draft: 'draft', live: 'published' }, capabilities: { referrersMany: { method: 'GET', path: '/admin/references/to/pages' } } },
       {
         name: 'news',
         capabilities: {},
@@ -231,5 +232,32 @@ describe('useListBatchActions', () => {
     await nextTick()
 
     expect(toast.success.mock.calls).toEqual([[en['list.publishDone'].replace('{n}', '2')]])
+  })
+
+  async function refusedPublish(details: Record<string, unknown>) {
+    const { deps } = fakeDeps([new ApiError(400, 'server text', 'VALIDATION', false, undefined, 'site.indexPath:pages', boundaryCast(details, 'json')), {}])
+    current.deps = { ...deps, t: catalogTranslate('en') }
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1, undefined, () => 'draft')
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+    await actions!.setStatus(['a', 'b'], true, 'de')
+    await actions!.confirmPublish()
+    return actions!.publishFailures.value.map((failure) => failure.reason)
+  }
+
+  it('names the empty places of an entry without a word on whether a condition hides them, which the list cannot know', async () => {
+    const gaps = [{ locale: 'de', paths: ['/date'], total: 1 }]
+    expect(await refusedPublish({ reason: 'incomplete', gaps, total: 1 })).toEqual([expect.objectContaining({ message: filled('gaps.empty_one', { places: 'Date' }) })])
+  })
+
+  it('names every language to fill in after the places of an entry with gaps in several', async () => {
+    const gaps = ['en', 'fr'].map((locale) => ({ locale, paths: ['/date'], total: 1 }))
+    const fields = [{ field: 'slug', message: 'server text', reason: 'translationIncomplete', locale: 'en' }]
+    expect(await refusedPublish({ fields, reason: 'incomplete', locale: 'en', gaps, total: 2 })).toEqual([{ message: filled('gaps.empty', { places: 'Date (EN), Date (FR)' }), fix: 'Fill in the empty required fields in EN, FR.' }])
   })
 })

@@ -18,9 +18,12 @@ export interface GapGroup {
   locale?: string
   paths: string[]
   total: number
-  /** The document of this language, where the groups do not share one. */
-  document?: Record<string, unknown>
+  /** The document of this language, `null` where it is not known; absent, it is the one shown, or not known for another language. */
+  document?: GapDocument
 }
+
+/** The document the pointers of gaps lead into; `null` where the caller does not have it, and then nothing is said about its values. */
+export type GapDocument = Record<string, unknown> | null
 
 /** The definitions the labels of a place come from. */
 export interface GapSchema {
@@ -52,14 +55,14 @@ const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) =>
 
 const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
 
-function hidingFields(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string): string {
+function hidingFields(pointer: string, document: GapDocument, schema: GapSchema, lang: string): string {
   const field = schema.fields[tokensOf(pointer)[0] ?? '']
-  if (!field?.condition || isFieldVisible(field, document)) return ''
+  if (document === null || !field?.condition || isFieldVisible(field, document)) return ''
   return [...new Set(conditionFields(field.condition))].map((name) => labelOf(schema.fields[name], name, lang)).join(', ')
 }
 
 /** The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way. */
-export function placeName(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
+export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
   const tokens = tokensOf(pointer)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
@@ -124,12 +127,12 @@ export interface PlaceLink {
   hiddenBy?: string
 }
 
-function placed(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown: string | undefined) {
+function placed(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown: string | undefined) {
   const all = new Map<string, Omit<PlaceLink, 'label'>>()
   for (const group of groups) {
     const here = group.locale === undefined || group.locale === shown
     for (const pointer of group.paths) {
-      const values = group.document ?? document
+      const values = group.document ?? (here && group.document === undefined ? document : null)
       const hiddenBy = hidingFields(pointer, values, schema, lang)
       const place = `${placeName(pointer, values, schema, lang, t)}${hiddenBy && ` ${t('gaps.hiddenBy', { fields: hiddenBy })}`}`
       const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
@@ -140,7 +143,7 @@ function placed(groups: readonly GapGroup[], document: Record<string, unknown>, 
 }
 
 /** The places of empty required fields for a sentence, at most three over all languages; places that read alike are named once and a language is named when it is not `shown`. */
-export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
+export function gapPlaces(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
   const all = placed(groups, document, schema, lang, t, shown).map(([label]) => label)
   const places = all.slice(0, SHOWN).join(', ')
   const rest = all.length - Math.min(all.length, SHOWN) + groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
@@ -148,7 +151,7 @@ export function gapPlaces(groups: readonly GapGroup[], document: Record<string, 
 }
 
 /** The places `gapPlaces` names that lie in the document shown, to lead to from their names. */
-export function gapPlaceLinks(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
+export function gapPlaceLinks(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
   return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).map(([label, place]) => ({ label, ...place }))
 }
 

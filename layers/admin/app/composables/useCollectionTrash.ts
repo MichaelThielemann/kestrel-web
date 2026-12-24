@@ -199,7 +199,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const fix = t(offline > 0 && opts.comesBack?.value !== 'draft' ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix')
     if (back === 1) {
       const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
-      const places = gapPlaces(first.gaps, {}, schema, lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
+      const places = gapPlaces(first.gaps, null, schema, lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
       return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].one[offline ? 1 : 0], { name: cut(nameOf(first.id)), places }), fix }
     }
     const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')

@@ -113,4 +113,13 @@ describe('a place of a page field that its condition hides', () => {
     expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Reason (hidden, depends on Title), Title')
     expect(gapPlaceLinks(groups, { title: '' }, hiding, 'en', t)).toEqual([{ label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }, { label: 'Title', pointer: '/title' }])
   })
+
+  it('claims nothing about hidden fields where the document is not known, for all languages or for one', () => {
+    expect(gapPlaces(groups, null, hiding, 'en', t)).toBe('Reason, Title')
+    expect(gapPlaceLinks([{ locale: 'de', paths: ['/reason'], total: 1, document: null }], { title: '' }, hiding, 'en', t, 'en')).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
+  })
+
+  it('does not take the document shown for that of another language', () => {
+    expect(gapPlaceLinks([{ locale: 'de', paths: ['/reason'], total: 1 }], { title: '' }, hiding, 'en', t, 'en')).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
+  })
 })

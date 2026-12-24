@@ -1,4 +1,4 @@
-import { gapGroups, gapPlaceLinks, gapPlaces, type GapGroup, type GapSchema, type PlaceLink } from './gap-places'
+import { gapGroups, gapPlaceLinks, gapPlaces, type GapDocument, type GapGroup, type GapSchema, type PlaceLink } from './gap-places'
 import type { FailureParts } from './display-text'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
@@ -65,11 +65,10 @@ export function incompleteNotice(t: Translate, write: RefusedWrite, places: stri
   return { message: [...(write.lead ? [t(write.lead)] : []), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused), ...(refused?.links?.length ? { places: refused.links } : {}) }
 }
 
-function knownGroups(gaps: unknown, known: readonly string[], shown: string | undefined): GapGroup[] {
+function knownGroups(gaps: unknown, known: readonly string[]): GapGroup[] {
   return gapGroups(gaps).flatMap((group) => {
     const paths = group.paths.filter((path) => known.includes(path.split('/')[1] ?? ''))
-    const other = group.locale !== undefined && shown !== undefined && group.locale !== shown
-    return paths.length ? [{ ...group, paths, total: group.total - (group.paths.length - paths.length), ...(other ? { document: {} } : {}) }] : []
+    return paths.length ? [{ ...group, paths, total: group.total - (group.paths.length - paths.length) }] : []
   })
 }
 
@@ -81,13 +80,13 @@ export function placesElsewhere(groups: readonly GapGroup[], shown: string | und
   })
 }
 
-/** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`. */
-export function answeredPlaces(gaps: unknown, known: readonly string[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const groups = knownGroups(gaps, known, shown)
+/** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`, or `null` where it is not known. */
+export function answeredPlaces(gaps: unknown, known: readonly string[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
+  const groups = knownGroups(gaps, known)
   return groups.length ? gapPlaces(groups, document, schema, lang, t, shown) : ''
 }
 
 /** The places `answeredPlaces` names that lie in the document shown. */
-export function answeredLinks(gaps: unknown, known: readonly string[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
-  return gapPlaceLinks(knownGroups(gaps, known, shown), document, schema, lang, t, shown)
+export function answeredLinks(gaps: unknown, known: readonly string[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
+  return gapPlaceLinks(knownGroups(gaps, known), document, schema, lang, t, shown)
 }

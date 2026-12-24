@@ -122,9 +122,9 @@ export interface ScheduleReason { cause: string, fix?: string }
 
 /** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
 export function scheduleBlock(block: Block, documents: Readonly<Record<string, Record<string, unknown>>>, schema: GapSchema, lang: string, t: Translate, shown: string): ScheduleReason {
-  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? {} })) : []
+  const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? null })) : []
   if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
-  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, {}, schema, lang, t, shown) })
+  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) })
   return { cause, fix: t('workflow.scheduleGaps.fix') }
 }
 

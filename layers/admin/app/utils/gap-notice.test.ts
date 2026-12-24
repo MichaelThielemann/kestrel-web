@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { incompleteNotice } from './gap-notice'
+import { boundaryCast } from '#kestrel/cast'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { answeredPlaces, incompleteNotice } from './gap-notice'
 
 const t = catalogTranslate('en')
 const fix = (paths: string[]) => incompleteNotice(t, { lead: 'editor.notSaved', online: false }, 'x', { paths, blocksField: 'body' }).fix
@@ -57,5 +59,15 @@ describe('the fix for places of another language', () => {
     const notice = incompleteNotice(t, { online: false }, 'Title, Title (EN)', { paths: ['/title', '/title'], elsewhere: [{ locale: 'en' }] })
 
     expect(notice.fix).toBe(`${t('reason.content.incomplete.fix')} Open EN in a new tab, fill in the empty required field there and save. Then save or publish here again.`)
+  })
+})
+
+describe('the places of an answer', () => {
+  it('say what hides a field of the document shown, and nothing of the kind about another language', () => {
+    const date = boundaryCast<SerializedField>({ type: 'date', label: 'Date', required: true, unique: false, condition: { field: 'kind', is: 'event' } }, 'json')
+    const kind = boundaryCast<SerializedField>({ type: 'text', label: 'Kind', required: false, unique: false }, 'json')
+    const gaps = [{ locale: 'de', paths: ['/date'], total: 1 }, { locale: 'en', paths: ['/date'], total: 1 }]
+
+    expect(answeredPlaces(gaps, ['date', 'kind'], { kind: 'note' }, { fields: { date, kind }, blocks: [] }, 'en', t, 'de')).toBe('Date (hidden, depends on Kind), Date (EN)')
   })
 })
