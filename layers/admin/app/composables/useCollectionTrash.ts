@@ -37,6 +37,8 @@ export function useCollectionTrashCount(collection: Ref<string>) {
 }
 
 const NAMED = 3
+const NAME_LENGTH = 30
+const cut = (name: string): string => (name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}…` : name)
 
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, or how far a delete for good got before it stopped or failed. */
 export interface TrashDialogState {
@@ -184,13 +186,13 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (restoredCount(outcomes) === 1) {
       const { locale, places } = placesOf(first.gaps)
       const sentence = locale === undefined ? t('trash.restoredGaps', { places }) : t('trash.restoredGaps.locale', { locale, places })
-      toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
+      toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') }, 0)
       return true
     }
-    const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: nameOf(outcome.id) })).join(', ')
+    const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
     const listed = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
     const sentence = t('trash.restoredGapsPlural', { n: restoredCount(outcomes), places: listed })
-    toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offlineSome', { offline })}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
+    toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offlineSome', { offline })}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') }, 0)
     return true
   }
 

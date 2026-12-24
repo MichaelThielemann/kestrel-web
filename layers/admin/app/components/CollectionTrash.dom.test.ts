@@ -276,6 +276,21 @@ describe('CollectionTrash', () => {
     ]))
   })
 
+  it('keeps the warning about empty required fields until it is closed and cuts long names', async () => {
+    const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
+    items = ['Harbour festival of the whole neighbourhood', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    post('/admin/pages/trash/e1/restore', () => ({ id: 'd-e1', updatedAt: 10, _incomplete: gaps }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10 }))
+    const warned = vi.spyOn(useToast(), 'warning')
+    onTestFinished(() => warned.mockRestore())
+    const wrapper = await mountTrash()
+    for (const name of ['Harbour festival of the whole neighbourhood', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(warned).toHaveBeenCalledWith(expect.anything(), 0))
+    expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([expect.stringContaining('“Harbour festival of the whole…”')])
+  })
+
   it('names each restored entry that has empty required fields', async () => {
     incomplete = { e1: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }
     items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'draft' } })]
