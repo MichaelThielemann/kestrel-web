@@ -118,9 +118,24 @@ describe("the variables the release does not start without", () => {
     expect(layerOpsFacts(project({ "shared/model.ts": replicating, "kestrel.config.ts": config("envReplication()") })).requiredEnv?.KESTREL_REPLICA_SITE_ID).toContain("one value per environment");
   });
 
+  const list = (entryConfig: string, before = ""): string => `${before}const modules = [{ use: "@michaelthielemann/kestrel-replication-sqlite", config: ${entryConfig} }];\nexport default defineConfig({ modules });\n`;
+
+  it.each([
+    ["a call given process.env", config("envReplication(process.env)")],
+    ["a spread in a hand-written replication entry", list("{ file, ...envReplication() }")],
+    ["a variable passed by shorthand", "const replication = envReplication();\nexport default presetModuleConfig({ features, replication });\n"],
+    ["a quoted option key", 'export default presetModuleConfig({ features, "replication": envReplication() });\n'],
+  ])("include the replica site id for %s", (_, kestrelConfig) => {
+    expect(required({ "shared/model.ts": replicating, "kestrel.config.ts": kestrelConfig })).toEqual(["KESTREL_REPLICA_SITE_ID"]);
+  });
+
   it.each([
     ["a site id written in the config", replicating, config('{ siteId: "example" }')],
     ["a config that passes no replication option", replicating, "export default presetModuleConfig({ features });\n"],
+    ["a call given a map of its own", replicating, config('envReplication({ KESTREL_REPLICA_SITE_ID: "site-a" })')],
+    ["a call given a map with a fallback", replicating, config('envReplication({ KESTREL_REPLICA_SITE_ID: process.env.SITE ?? "site-a" })')],
+    ["a site id that falls back to a written one", replicating, config('{ siteId: envReplication().siteId ?? "site-a" }')],
+    ["a spread over a written site id", replicating, config('{ siteId: "site-a", ...envReplication() }')],
     ["a project without the replication feature", 'export const features = ["references"] as const;\n', config("envReplication()")],
     ["features that cannot be read statically", 'import { base } from "./base";\nexport const features = [...base, "replication"];\n', config("envReplication()")],
   ])("are none for %s", (_, model, kestrelConfig) => {

@@ -1657,13 +1657,15 @@ In a local start with the `replication` feature and no `siteId`, `presetModuleCo
 `KESTREL_REPLICA_SITE_ID` there before the deploy. A `replication-sqlite` entry written by hand, without the preset,
 takes no stand-in; give its value in `localBoot.env`.
 
-When the project replicates and `kestrel.config.ts` passes `replication: envReplication()`, set
+When the project replicates and `kestrel.config.ts` calls `envReplication()`, set
 `KESTREL_REPLICA_SITE_ID` before the deploy, on the app of each environment or in the configuration of the release.
 When neither holds a value, `update prepare` warns, and `update deploy` asks `missing-env` before it stops the app;
 `--yes` does not answer it. When the app gets the value another way, such as from a variable group of the platform or
 a bound service, answer `"missing-env": "accept"` in the file for `--answers`. The answer names no variable, so in a
-file that is kept it also accepts one that a later release starts to need: remove it after this update. A project that
-reads the site name in another way is not checked.
+file that is kept it also accepts one that a later release starts to need: remove it after this update. Not checked is
+a site name read in another way, such as `envReplication()` given a map of its own or a call in another file than
+`kestrel.config.ts`. A written `siteId` next to `...envReplication()`, or after `envReplication().siteId ??`, counts as
+a fallback; another fallback is not seen, and the update then asks although the app starts.
 
 ## 10. Zero downtime, and why there is none
 

@@ -30,16 +30,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function named(node: unknown, name: string): boolean {
+  return isAstNode(node) && (node.name === name || node.value === name);
+}
+
+function readsProcessEnv(args: unknown): boolean {
+  if (!Array.isArray(args) || args.length === 0) return true;
+  const env: unknown = args[0];
+  return args.length === 1 && isAstNode(env) && env.type === "MemberExpression" && named(env.object, "process") && named(env.property, "env");
+}
+
 function readsSiteIdFromEnv(root: string): boolean {
   const path = join(root, "kestrel.config.ts");
   if (!existsSync(path)) return false;
-  let found = false;
+  const calls = new Set<AstNode>();
+  const withFallback = new Set<unknown>();
   walk(parseTs(readFileSync(path, "utf8")), (node) => {
-    if ((node.type !== "Property" && node.type !== "ObjectProperty") || !isAstNode(node.key) || node.key.name !== "replication" || !isAstNode(node.value)) return;
-    const { type, callee } = node.value;
-    if (type === "CallExpression" && isAstNode(callee) && callee.name === "envReplication") found = true;
+    if (node.type === "CallExpression" && named(node.callee, "envReplication") && readsProcessEnv(node.arguments)) calls.add(node);
+    const { left, operator, properties } = node;
+    if (node.type === "LogicalExpression" && operator !== "&&" && isAstNode(left) && named(left.property, "siteId")) withFallback.add(left.object);
+    if (node.type !== "ObjectExpression" || !Array.isArray(properties) || !properties.some((property) => isAstNode(property) && named(property.key, "siteId"))) return;
+    for (const property of properties) if (isAstNode(property) && property.type === "SpreadElement") withFallback.add(property.argument);
   });
-  return found;
+  return [...calls].some((call) => !withFallback.has(call));
 }
 
 function dataDir(env: OpsEnv, root: string): string {
@@ -117,7 +130,7 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
  * map and resolved against `root`; the variables that hold secrets; and among them the keys that seal second factors
  * (`KESTREL_MFA_KEY`) and known devices (`KESTREL_DEVICE_KEY`, which falls back to the second-factor key), which a
  * restore compares with the backup's; `KESTREL_REPLICA_SITE_ID` as a required variable, when those `features` can be read,
- * include `replication` and `kestrel.config.ts` passes `replication: envReplication()`; and the tables that hold only instance state: those of every shipped
+ * include `replication` and `kestrel.config.ts` calls `envReplication()` or `envReplication(process.env)` without a written `siteId` to fall back on; and the tables that hold only instance state: those of every shipped
  * module and those `kestrel.config.ts` or `shared/model.ts` name in `export const instanceStateTables`, an array of
  * string literals. The answer holds no value of this process's environment.
  */
