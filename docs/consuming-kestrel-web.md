@@ -1444,7 +1444,7 @@ or a retry actually runs.
 | `workflow` | kestrel-workflow-default | State changes of a document as transitions with their own permissions, optional comment, schedule and history — see the section below the table |
 | `revisions` | kestrel-revisions-default | Per-collection revision pipelines, routes and the history dialog in the record editor — see the list below the table |
 | `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
-| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/presence/<c>`, `<c>.write`) — see "Who else is editing (`presence`)" |
+| `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the line beside the save status of every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/<c>/presence`, `<c>.write`) — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
 | `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
 
@@ -2047,10 +2047,11 @@ whose requests reached the same process.
 
 ##### Who is editing, in lists (`presence.inLists`)
 Off by default. Pass `presence: { inLists: true }` to `presetModuleConfig()` (or `peek: true` in the config of
-`@michaelthielemann/kestrel-presence-memory` in a hand-written module list) to show a small mark on the rows the page
-list, the tree and collection lists show, and on the cards of single collections in the overview. The mark names who is
-editing that entry ("Being edited by Ada Lovelace"), in its tooltip, on keyboard focus and to screen readers. The
-System page says on its settings tab whether it is on.
+`@michaelthielemann/kestrel-presence-memory` in a hand-written module list; `peek: true` without the `presence` feature
+is refused) to show a small sign after the title of the rows that the page list, the tree and collection lists show (on
+phones in the line with path and status), and beside the card of a single collection in the overview. The sign is one
+person or two; its tooltip says who is editing ("Being edited by Ada Lovelace") on hover, focus, click and tap, and its
+accessible name adds the entry. The settings tab of the System page says whether it is shown.
 
 This shows more than the editor does: **whoever may write a collection sees who is editing its entries without opening
 them, and is not named to anyone for looking.** An account that may not write the collection gets no route and sees no
@@ -2060,7 +2061,8 @@ input in the last five minutes, gone 90 seconds after their last sign of life.
 
 A view asks for the rows it shows, at most 50 at a time, every 30 seconds, and stops while its tab is hidden or there
 was no input for five minutes. The requests are background requests: a list left open does not keep the session alive.
-When a request fails, the marks go. Reading writes nothing: no log line, no event and no audit entry carries a name.
+The browser forgets the names on a sign-out, a change of account, a hidden tab, five minutes without input, a failed
+request, and 90 seconds after the answer that brought them. Reading writes nothing: no log line, no event and no audit entry carries a name.
 
 #### Personal data
 

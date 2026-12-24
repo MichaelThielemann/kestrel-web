@@ -46,7 +46,7 @@ import revisions, { revisionPipelineNames } from "./features/revisions";
 import { workingCopiesOf, workingCopyFindings, workingCopyPipelineNames } from "./features/workingCopies";
 import trash, { contentTrashConfigured, trashPipelineNames, trashedCollections } from "./features/trash";
 import mfa from "./features/mfa";
-import presence, { presencePeekAllowed, presencePipelineNames } from "./features/presence";
+import presence, { PRESENCE_MODULE, presencePeekAllowed, presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
 import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
@@ -926,6 +926,12 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.referencesIndexed = enabledFeatures.has("references");
   context.linksIndexed = enabledFeatures.has("links");
   context.presenceInLists = presencePeekAllowed(options.modules);
+  if (context.presenceInLists && !enabledFeatures.has("presence")) {
+    sink.report({
+      code: "preset/presence-peek-needs-feature",
+      message: `preset: the "${PRESENCE_MODULE}" entry sets peek: true while the feature "presence" is off, so nothing is routed for it – add "presence" to features, or remove peek from the entry`,
+    });
+  }
   context.redirectsEnabled = enabledFeatures.has("redirects");
   context.deliveryEnabled = enabledFeatures.has("delivery");
   context.revisionsRecorded = enabledFeatures.has("revisions");

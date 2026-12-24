@@ -465,3 +465,11 @@ describe("buildAdminSchema with the workflow feature", () => {
     expect(build().collections.find((collection) => collection.name === "settings")?.transitions).toBeUndefined();
   });
 });
+
+describe("the admin schema and presence in lists", () => {
+  it("says whether lists show who is editing, also to a caller who may run no route of it", () => {
+    const peek = { method: "GET", path: "/admin/settings/presence", pipeline: "peekSettingsPresence" };
+    expect(buildAdminSchema({ ...sources, triggers: [...triggers, peek], access: {} }).presenceInLists).toBe(true);
+    expect(buildAdminSchema({ ...sources, triggers: triggers.filter((trigger) => !trigger.pipeline.startsWith("peek")), access: {} }).presenceInLists).toBeUndefined();
+  });
+});

@@ -50,7 +50,7 @@ export default function presence(context: PresetContext): FeatureModule {
     triggers.push({ http: `POST ${path}`, pipeline: names.touch }, { http: `DELETE ${path}`, pipeline: names.leave });
     if (context.presenceInLists !== true) continue;
     pipelines[names.peek] = [...guard, `presence.peek:${name}${many ? "" : "?single"}`];
-    triggers.push({ http: `GET /admin/presence/${name}`, pipeline: names.peek });
+    triggers.push({ http: `GET /admin/${name}/presence`, pipeline: names.peek });
   }
   return {
     modules: [PRESENCE_MODULE],

@@ -129,10 +129,10 @@ describe("presence in lists", () => {
     expect(stepsOf(result, "peekNewsPresence")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:news.write", "presence.peek:news"]);
     expect(stepsOf(result, "peekFooterPresence")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:footer.write", "presence.peek:footer?single"]);
     expect(httpTriggers(result).filter((trigger) => trigger.startsWith("GET "))).toEqual([
-      "GET /admin/presence/pages peekPagePresence",
-      "GET /admin/presence/news peekNewsPresence",
-      "GET /admin/presence/footer peekFooterPresence",
-      "GET /admin/presence/settings peekSettingsPresence",
+      "GET /admin/pages/presence peekPagePresence",
+      "GET /admin/news/presence peekNewsPresence",
+      "GET /admin/footer/presence peekFooterPresence",
+      "GET /admin/settings/presence peekSettingsPresence",
     ]);
     expect(collectionVerbs("pages", collections.pages)).toMatchObject({ peekPresence: "peekPagePresence" });
     expect(collectionVerbs("settings", collections.settings)).toMatchObject({ peekPresence: "peekSettingsPresence" });
@@ -144,6 +144,18 @@ describe("presence in lists", () => {
       expect(result.preset.pipelines.filter((pipeline) => pipeline.name.startsWith("peek"))).toEqual([]);
       expect(httpTriggers(result).filter((trigger) => trigger.startsWith("GET "))).toEqual([]);
     }
+  });
+});
+
+describe("a hand-written module list that allows peeking", () => {
+  it("is refused without the presence feature, naming the cause and the fix", () => {
+    const result = compose([], [...baseModules, { use: PRESENCE, config: { peek: true } }]);
+    const problem = result.problems.find((found) => found.code === "preset/presence-peek-needs-feature");
+    expect(problem?.message).toBe(`preset: the "${PRESENCE}" entry sets peek: true while the feature "presence" is off, so nothing is routed for it – add "presence" to features, or remove peek from the entry`);
+  });
+
+  it("is accepted with it", () => {
+    expect(compose(["presence"], [...baseModules, { use: PRESENCE, config: { peek: true } }]).problems).toEqual([]);
   });
 });
 

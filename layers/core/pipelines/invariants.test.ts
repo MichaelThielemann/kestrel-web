@@ -628,9 +628,10 @@ describe("hidden blocks across the preset's feature matrix", () => {
   for (const features of featureSets) {
     for (const changes of [{}, { overrides }] as const) {
       it(`leaves hidden blocks out of every public read of a block collection and out of no other pipeline (${features.length} features${"overrides" in changes ? ", with an override" : ""})`, () => {
+        const composed = features.includes("presence") ? allModules : allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-presence-memory");
         const modules = features.includes("eventsQueue")
-          ? allModules
-          : [...allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-queue" && entry.use !== "@michaelthielemann/kestrel-delivery-static"), { use: "@michaelthielemann/kestrel-delivery-static" }, { use: "@michaelthielemann/kestrel-events-direct" }];
+          ? composed
+          : [...composed.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-queue" && entry.use !== "@michaelthielemann/kestrel-delivery-static"), { use: "@michaelthielemann/kestrel-delivery-static" }, { use: "@michaelthielemann/kestrel-events-direct" }];
         const preset = definePreset({ modules, features, collections: matrixCollections, collectionsUi: matrixUi, ...changes });
         const carriers = new Map(preset.pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps).filter((step) => step.startsWith("site.omitHiddenBlocks:"))]));
         const expected = Object.entries(publicReads).flatMap(([collection, names]) => names.map((name) => [name, [`site.omitHiddenBlocks:${collection}?field=body`]] as const));

@@ -1,4 +1,5 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { presencePipelineNames } from "../../pipelines/features/presence";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
 import type { AdminReports, AdminRobotsPolicy, AdminSchema } from "../../app/types/api";
@@ -162,6 +163,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(maxCascade === undefined ? {} : { maxCascade }),
     ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
+    ...(triggers.some((trigger) => trigger.pipeline === presencePipelineNames("settings").peek) ? { presenceInLists: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(search === true ? { search: true } : {}),
     ...(data === true ? { data: true } : {}),
