@@ -44,6 +44,8 @@ export interface RestoreRevisionInput extends RevisionScope {
   blockName: BlockNamer
   /** The places the `gaps` of a refusal name, in words. */
   gapPlaces?: (gaps: unknown) => string
+  /** Whether a version of the entry is online now, which a refused restore leaves there; absent, one is. */
+  online?: boolean
   ops: RestorePort
   refresh: RefreshPort
   /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. */
@@ -120,7 +122,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           const { gaps } = boundaryCast<{ gaps?: unknown }>(err.details, 'json')
           const places = ctx.input.gapPlaces?.(gaps) ?? ''
           const paths = gapGroups(gaps).flatMap((group) => group.paths)
-          const notice = { ...incompleteNotice(t, { online: true }, places, { paths }), fix: t('gaps.fix.version') }
+          const notice = { ...incompleteNotice(t, { online: ctx.input.online !== false }, places, { paths }), fix: t('gaps.fix.version') }
           ctx.input.ops.setRefused(true)
           ctx.input.ops.setError?.(notice, 'warning')
           ctx.fail(notice.message)

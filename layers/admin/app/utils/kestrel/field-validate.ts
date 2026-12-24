@@ -9,7 +9,7 @@ import { dateRangeMode, dateRangeProblem } from './date-range-value'
 import { entryLimits } from './entry-limits'
 import { isKnownZone } from '../time-zones'
 
-export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.maxItems'
+export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.minEntries' | 'validation.maxEntries'
 
 /** A rejected value as a catalog key and the values its text names; `useEditFormValidation` translates it. */
 export interface ValidationProblem {

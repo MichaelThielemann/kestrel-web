@@ -53,10 +53,10 @@ describe('humanizeSchemaMessage', () => {
   })
 
   it('picks the plural form of an item count', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 1 items')).toBe('Add at least 1 row.')
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 2 items')).toBe('Add at least 2 rows.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 1 items')).toBe('Höchstens 1 Zeile verwenden.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 Zeilen verwenden.')
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 1 items')).toBe('Add at least 1 item.')
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 2 items')).toBe('Add at least 2 items.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 1 items')).toBe('Höchstens 1 Element verwenden.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 Elemente verwenden.')
   })
 
   it('leaves unknown messages untouched', () => {

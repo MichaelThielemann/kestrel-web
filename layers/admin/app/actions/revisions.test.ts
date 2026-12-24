@@ -93,6 +93,14 @@ describe('restoreRevision', () => {
     expect(calls).toEqual([])
   })
 
+  it('promises no version online for an entry that is offline', async () => {
+    const { deps } = fakeDeps([apiError(400, 'cannot stand live', boundaryCast<ApiErrorDetails>({ reason: 'incomplete', gaps: [{ paths: ['/title'], total: 1 }], total: 1 }, 'json'))])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, online: false, gapPlaces: () => 'Title', ops, refresh: vi.fn() })
+
+    expect(errors.at(-1)).toEqual({ message: 'gaps.empty_one:{"places":"Title"}', fix: 'gaps.fix.version' })
+  })
+
   it('names the empty places a version would publish and says what stays', async () => {
     const { deps } = fakeDeps([apiError(400, 'cannot stand live', boundaryCast<ApiErrorDetails>({ reason: 'incomplete', gaps: [{ paths: ['/title'], total: 1 }], total: 1 }, 'json'))])
     const { ops, errors, refused, tones } = fakeOps()

@@ -24,6 +24,8 @@ export interface UsePageHistoryOptions {
   onRestored: () => Promise<void> | void
   /** The `updatedAt` of the record as the editor holds it, sent with a restore. */
   expectedUpdatedAt: () => number | null
+  /** Whether a version of the entry is online. */
+  online: () => boolean
   /** Called when a restore was refused because the record was stored elsewhere since the editor read it. */
   onStale: () => Promise<void> | void
 }
@@ -172,6 +174,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       ...scope(),
       revisionId,
       confirmed: true,
+      online: opts.online(),
       fieldLabels: opts.fieldLabels.value,
       gapPlaces: (gaps) => {
         const fields = findCollection(schema.value, opts.collection)?.fields ?? {}

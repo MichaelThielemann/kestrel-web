@@ -5,8 +5,8 @@ import { validationText } from './validation-text'
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
   [/^must be (?:object|string|number|integer|boolean|array)$/, () => REQUIRED],
-  [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minItems', params: { count: Number(m[1]) } })],
-  [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxItems', params: { count: Number(m[1]) } })],
+  [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minEntries', params: { count: Number(m[1]) } })],
+  [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxEntries', params: { count: Number(m[1]) } })],
   [/^must NOT have fewer than (\d+) characters$/, (m) => ({ key: 'validation.minLength', params: { min: Number(m[1]) } })],
   [/^must NOT have more than (\d+) characters$/, (m) => ({ key: 'validation.maxLength', params: { max: Number(m[1]) } })],
   [/^must be >= (-?[\d.]+)$/, (m) => ({ key: 'validation.min', params: { min: Number(m[1]) } })],

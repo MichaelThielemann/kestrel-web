@@ -20,7 +20,8 @@ function numberText(value: number, lang: string | undefined): string {
 
 const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string, other: string }>> = {
   'validation.minItems': { one: 'validation.minItems_one', other: 'validation.minItems_other' },
-  'validation.maxItems': { one: 'validation.maxItems_one', other: 'validation.maxItems_other' },
+  'validation.minEntries': { one: 'validation.minEntries_one', other: 'validation.minEntries_other' },
+  'validation.maxEntries': { one: 'validation.maxEntries_one', other: 'validation.maxEntries_other' },
 }
 
 /** Every catalog key `validationText` can look up for `problem`: the key itself, or both plural forms of it. */

@@ -39,6 +39,10 @@ const history = usePageHistory({
   onRestored: () => emit('restored'),
   expectedUpdatedAt: () => props.expectedUpdatedAt,
   onStale: () => emit('stale'),
+  online: () => {
+    const { workflow, savedValues } = props.restoreBaseline
+    return !workflow || savedValues[workflow.field] === workflow.live
+  },
 })
 
 const tab = ref<'versions' | 'status'>('versions')
