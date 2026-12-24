@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RevisionSummary } from '#kestrel-admin/types/api'
 import { layoutRevisions } from '#kestrel-admin/utils/revision-lanes'
 import PageHistoryTree from './PageHistoryTree.vue'
@@ -37,7 +37,22 @@ async function mountTree(selectedId: string | null = 'd') {
   })
 }
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('PageHistoryTree', () => {
+  it('names the branch beside the time, and beside the author in a narrow window, where the pills need the line', async () => {
+    const lines = (wrapper: Awaited<ReturnType<typeof mountTree>>) => ['.history-tree__line-1', '.history-tree__line-2'].map((line) => wrapper.get(line).text().includes('Branch 1'))
+    const wide = await mountTree()
+    expect(lines(wide)).toEqual([true, false])
+    wide.unmount()
+
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: media === '(max-width: 30rem)', media, addEventListener: () => {}, removeEventListener: () => {} }))
+    const narrow = await mountTree()
+    expect(lines(narrow)).toEqual([false, true])
+    expect(narrow.get('.history-tree__line-2').text()).toMatch(/^admin · Branch 1/)
+    narrow.unmount()
+  })
+
   it('renders one option per revision inside a labelled listbox', async () => {
     const wrapper = await mountTree()
     expect(wrapper.find('[role="listbox"]').exists()).toBe(true)

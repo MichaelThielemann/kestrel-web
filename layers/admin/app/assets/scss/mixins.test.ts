@@ -74,6 +74,11 @@ describe('the bar of a selected row', () => {
     expect(css).not.toMatch(/[\s;{]background:/)
   })
 
+  it('gives the pills on it an edge, because an info pill has the colour of the row', () => {
+    expect(css).toMatch(/\.row\s*\{[^}]*--ui-badge-edge: var\(--k-accent\)/)
+    expect(css).toMatch(/\.table-row > td\s*\{[^}]*--ui-badge-edge: var\(--k-accent\)/)
+  })
+
   it('stands at the first cell of a table row only', () => {
     expect(css).toMatch(/\.table-row > td:first-child\s*\{[^}]*background-image/)
     expect(css).toMatch(/\.table-row > td\s*\{[^}]*background-color: var\(--k-accent-tint\)/)

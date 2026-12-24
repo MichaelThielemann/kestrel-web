@@ -1284,7 +1284,8 @@ Kit inventory:
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
   The fill of an icon button under the pointer, or with its menu or popover open, is `--ui-button-hover`; a row
   that fills itself sets it one step stronger than its own ground (the `row-hover`, `selected-row` and
-  `selected-accent` mixins do).
+  `selected-accent` mixins do). The last two also set `--ui-badge-edge`, the border of an `info` badge, whose tint is
+  the ground of a selected row.
   A `sm` button with text, a slim text or number field and a slim select take their height from `--ui-control-h` and
   are 26 px without it, a switch 28 px; an icon button keeps the height of its `size`.
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the

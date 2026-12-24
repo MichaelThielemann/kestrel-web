@@ -151,6 +151,31 @@ test("the mark of a selected row is a straight stripe over its full height", asy
   }
 });
 
+test("a selected version shows its pills on one line, the current one with an edge, and one bar on a phone as on a wide screen", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "pillen", title: "Pillen", status: "published", body: [] }));
+  try {
+    for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+      const where = `at ${String(width)}`;
+      await page.setViewportSize({ width, height });
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      await headerAction(page, "Versionen");
+      const version = page.getByRole("dialog", { name: "Versionen" }).getByRole("option").first();
+      await version.click();
+      await expect(version, where).toHaveClass(/history-tree__row--selected/);
+      const pills = version.locator(".ui-badge");
+      await expect(pills, where).toHaveText(["Aktuell", "Veröffentlicht"]);
+      const boxes = await pills.evaluateAll((all) => all.map((pill) => pill.getBoundingClientRect()).map(({ top, height: size }) => ({ top, size })));
+      expect(boxes[1], where).toEqual(boxes[0]);
+      expect(boxes[0]?.size, where).toBe(22);
+      await expect(pills.first(), where).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+      const pixels = (await edgeAtTopMiddleBottom(version))[1]?.split(" ") ?? [];
+      expect(pixels.filter((colour) => colour === pixels[0]), where).toHaveLength(4);
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 async function actionNames(page: Page): Promise<{ names: string[]; menu: boolean }> {
   const bar = page.locator(".ui-bulkbar");
   const buttons = bar.locator("button:not(.ui-bulkbar__clear):visible");

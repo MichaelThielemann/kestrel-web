@@ -221,6 +221,7 @@
 
 @mixin selected-accent {
   --ui-button-hover: var(--k-accent-tint-active);
+  --ui-badge-edge: var(--k-accent);
   background-color: var(--k-accent-tint);
   @include selected-mark;
 
@@ -237,6 +238,7 @@
 @mixin selected-row {
   > td {
     --ui-button-hover: var(--k-accent-tint-active);
+    --ui-badge-edge: var(--k-accent);
     background-color: var(--k-accent-tint);
   }
 

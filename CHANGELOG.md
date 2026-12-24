@@ -1875,7 +1875,9 @@
 - The offset of a time zone stands as muted text behind the name of the zone, in the list and on the field, and is no
   badge any more. The `detail` of a chosen `FieldOption` shows on the field of every single choice.
 - The version history marks a version with the status pills of the lists, states its status once in the details, and the
-  section heads of the differences are smaller than the title of the dialog.
+  section heads of the differences are smaller than the title of the dialog. On a phone the branch stands beside the
+  author, which leaves the line of the date to the pills. An `info` badge on a selected row has a border in the accent
+  colour, because its tint is the ground of the row; `--ui-badge-edge` sets it.
 - A field whose time zone stands elsewhere in the layout, and a hidden field, leave no empty row behind: the distance
   between two fields is 8 px everywhere, also among the search engine fields and under the kind of a link. The language
   buttons of the inspector have the corners of the other controls and the label of a field.

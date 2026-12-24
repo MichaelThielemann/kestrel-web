@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import type { RevisionLayout, RevisionRow } from '../utils/revision-lanes'
 import { revisionAuthorName } from '../utils/revision-author'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -22,6 +23,7 @@ const NODE_RADIUS = 5
 const BEND = 8
 
 const { formatDateTime } = useAdminFormat()
+const narrow = useMediaQuery('(max-width: 30rem)')
 
 const laneWidth = computed(() => LANE_INSET + Math.max(props.layout.lanes, 1) * LANE_WIDTH)
 const rows = computed(() => props.layout.rows)
@@ -184,7 +186,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
         <span class="history-tree__text" aria-hidden="true">
           <span class="history-tree__line-1">
             <span class="history-tree__time">{{ timeOf(row) }}</span>
-            <span class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
+            <span v-if="!narrow" class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
             <KestrelUiBadge v-if="row.head" variant="info" dot class="history-tree__badge">{{ t('revisions.headMarker') }}</KestrelUiBadge>
             <KestrelUiBadge v-if="row.revision.live" variant="success" class="history-tree__badge">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
             <KestrelUiBadge v-if="row.fork" class="history-tree__badge">{{ t('revisions.forkMarker') }}</KestrelUiBadge>
@@ -192,7 +194,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
             <KestrelUiBadge v-if="row.revision.skipped" variant="warning" class="history-tree__badge">{{ t('revisions.skippedMarker') }}</KestrelUiBadge>
           </span>
           <span class="history-tree__line-2">
-            <span>{{ authorOf(row) }}</span>
+            <span>{{ narrow ? `${authorOf(row)} · ${t('revisions.branchN', { n: row.branch })}` : authorOf(row) }}</span>
             <span v-if="row.revision.label" class="history-tree__label">{{ row.revision.label }}</span>
           </span>
         </span>
@@ -328,6 +330,10 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
     border-inline-start: var(--k-line-strong) solid var(--lane-colour, var(--k-border));
     border-start-start-radius: 0;
     border-end-start-radius: 0;
+  }
+  .history-tree__row--selected {
+    border-inline-start: 0;
+    padding-inline-start: calc(var(--k-space-6) + var(--k-line-strong));
   }
 }
 </style>

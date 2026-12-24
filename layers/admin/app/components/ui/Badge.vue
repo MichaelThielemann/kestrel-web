@@ -111,6 +111,7 @@ const clipped = computed(() => overflowing.value && !props.wordless)
       --_tint: var(--k-info-tint);
       --_text: var(--k-info-text);
       --_mark: var(--k-info);
+      border-color: var(--ui-badge-edge, transparent);
     }
 
     &[data-variant='success'] {
