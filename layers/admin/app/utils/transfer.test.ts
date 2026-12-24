@@ -155,7 +155,7 @@ describe('exportRefusalFix', () => {
 
 describe('transferRefusalText for a reason that carries the area', () => {
   it.each(['model', 'route', 'plan', 'attempts'])('has a sentence naming the area for %s', (reason) => {
-    const said = transferRefusalText({ reason, member: 'content/pages.ndjson' }, t, () => 'Pages', 'export')
+    const said = transferRefusalText({ reason, member: 'content/pages.jsonl' }, t, () => 'Pages', 'export')
 
     expect(said).not.toBe(`transfer.refused.${reason}.area`)
     expect(said).toContain('Pages')
@@ -174,7 +174,7 @@ describe('a refusal that names more than its reason', () => {
   })
 
   it('adds why an area could not be read, where the server names it', () => {
-    const said = transferFailureText({ reason: 'read', member: 'content/pages.ndjson', cause: 'storage-unreachable' }, t, area, 'export')
+    const said = transferFailureText({ reason: 'read', member: 'content/pages.jsonl', cause: 'storage-unreachable' }, t, area, 'export')
 
     expect(said.message).toContain('Pages')
     expect(said.message).toContain(en['reason.storage.storage-unreachable'])
