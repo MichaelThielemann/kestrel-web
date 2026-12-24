@@ -24,19 +24,25 @@ async function settle(): Promise<void> {
   for (let tick = 0; tick < 4; tick += 1) await nextTick()
 }
 
-interface Geometry { title: number, actions: (level: number) => number }
+interface Geometry { bar: number, title: number, actions: (level: number) => number }
 
 async function mountBar(geometry: Geometry) {
-  const unsaved = ref(false)
+  const resized: (() => void)[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(report: () => void) { resized.push(report) }
+    observe() {}
+    disconnect() {}
+  })
+  onTestFinished(() => { vi.unstubAllGlobals() })
   let level = ref(0)
   const Host = defineComponent({
     setup() {
       const root = ref<HTMLElement | null>(null)
-      level = useHeaderFold(root, ref(0), ref<FoldRoom>('beside'), undefined, unsaved).level
+      level = useHeaderFold(root, ref(0), ref<FoldRoom>('beside')).level
       const width = (name: string, value: () => number) => (el: unknown) => {
         if (el instanceof HTMLElement) Object.defineProperty(el, name, { configurable: true, get: value })
       }
-      return () => h('div', { class: 'admin-bar', ref: width('clientWidth', () => 1000) }, [
+      return () => h('div', { class: 'admin-bar', ref: width('clientWidth', () => geometry.bar) }, [
         h('div', { class: 'record-title' }, [h('div', { class: 'record-title__text', style: 'min-width: 96px' }, [
           h('h1', { class: 'record-title__heading', ref: width('scrollWidth', () => geometry.title) }),
         ])]),
@@ -50,7 +56,11 @@ async function mountBar(geometry: Geometry) {
   const wrapper = await mountSuspended(Host, { attachTo: document.body })
   onTestFinished(() => wrapper.unmount())
   await settle()
-  return { unsaved, level: () => level.value, heading: () => wrapper.get('h1').element }
+  const resize = async () => {
+    for (const report of resized) report()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  return { level: () => level.value, heading: () => wrapper.get('h1').element, resize }
 }
 
 describe('useHeaderFold', () => {
@@ -73,40 +83,38 @@ describe('useHeaderFold', () => {
     ['reserves no more than 16rem for a long title', 400, 4],
     ['leaves a short title its minimum', 40, 0],
   ])('%s', async (_name, title, expected) => {
-    const { level } = await mountBar({ title, actions: (step) => 900 - 40 * step })
+    const { level } = await mountBar({ bar: 1000, title, actions: (step) => 900 - 40 * step })
 
     await vi.waitFor(() => expect(level()).toBe(expected))
   })
 
   it('takes no sixth step for the title: from there on its minimum is enough', async () => {
-    const { level } = await mountBar({ title: 400, actions: (step) => 1000 - 20 * step })
+    const { level } = await mountBar({ bar: 1000, title: 400, actions: (step) => 1000 - 20 * step })
 
     await vi.waitFor(() => expect(level()).toBe(5))
   })
 
-  it('keeps what it reserved while the title is being typed, and measures again once it is saved', async () => {
-    const geometry = { title: 200, actions: (step: number) => 900 - 40 * step }
-    const { unsaved, level, heading } = await mountBar(geometry)
+  it('keeps what it reserved when the title changes, as it does at a save, while the bar keeps its width', async () => {
+    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 40 * step }
+    const { level, heading, resize } = await mountBar(geometry)
     await vi.waitFor(() => expect(level()).toBe(3))
 
-    unsaved.value = true
     geometry.title = 250
     heading().textContent = 'A longer title'
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(level()).toBe(3)
+    await resize()
 
-    unsaved.value = false
-    await vi.waitFor(() => expect(level()).toBe(4))
+    expect(level()).toBe(3)
   })
 
-  it('follows a title that arrives after the header, as long as nothing is unsaved', async () => {
-    const geometry = { title: 40, actions: (step: number) => 900 - 40 * step }
-    const { level, heading } = await mountBar(geometry)
-    await vi.waitFor(() => expect(level()).toBe(0))
-
-    geometry.title = 200
-    heading().textContent = 'The title of the entry'
-
+  it('measures the title again once the bar changes its width', async () => {
+    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 40 * step }
+    const { level, resize } = await mountBar(geometry)
     await vi.waitFor(() => expect(level()).toBe(3))
+
+    geometry.title = 250
+    geometry.bar = 1001
+    await resize()
+
+    await vi.waitFor(() => expect(level()).toBe(4))
   })
 })

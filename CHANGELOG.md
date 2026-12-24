@@ -2865,7 +2865,8 @@
 - A publish or save the form refuses says what did not happen and names the fields. The way out of a failed publish or
   discard stands on its own "Solution:" line.
 - The head of the record editor no longer cuts a record's title short while it still has actions to fold away: the
-  title keeps up to 16rem. A page whose first delivery is still owed reads "Delivery pending".
+  title keeps up to 16rem, and the note naming the source of a translation gives way before it. A page whose first
+  delivery is still owed reads "Delivery pending".
 - Admin texts, for a project that overrides them: `editor.notSaved`, `editor.invalidFields`,
   `editor.invalidFields.fix`, `editor.reloadPage` and the `workingCopy.*` keys of these notices are new.
 - An unexpected error while retrying failed events under System → Events, or while saving the framing of an

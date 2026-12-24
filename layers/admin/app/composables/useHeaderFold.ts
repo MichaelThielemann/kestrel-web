@@ -53,18 +53,18 @@ function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
  * to the list is an arrow without its text. The bar carries `data-tight` from step 8 on, and focus on an
  * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. While
  * `open` is true, as for an open menu whose entries follow the fold, nothing is measured; it happens once it is false.
- * The first five steps make room for the whole title, up to 16rem of it; while `unsaved` is true the title is being
- * typed, and the width it had before stays reserved.
+ * The first five steps make room for the whole title, up to 16rem of it. That width is read when the header opens
+ * and again only when the bar changes its width, so a title that is typed or saved moves no control.
  */
-export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>, unsaved?: Ref<boolean>) {
+export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>, room: Ref<FoldRoom>, open?: Ref<boolean>) {
   const level = ref(floor.value)
   let observer: ResizeObserver | null = null
   let running = false
   let again = false
   let disposed = false
   let postponed = false
-  let titleWidth: number | null = null
-  let titleObserver: MutationObserver | null = null
+  let titleWidth = 0
+  let measuredBarWidth = 0
 
   function barOf(): HTMLElement | null {
     return root.value?.closest<HTMLElement>('.admin-bar') ?? null
@@ -77,7 +77,10 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
   }
 
   function titleReserve(bar: HTMLElement): number {
-    if (titleWidth === null || unsaved?.value !== true) titleWidth = bar.querySelector<HTMLElement>('.record-title__heading')?.scrollWidth ?? 0
+    if (titleWidth === 0 || bar.clientWidth !== measuredBarWidth) {
+      measuredBarWidth = bar.clientWidth
+      titleWidth = bar.querySelector<HTMLElement>('.record-title__heading')?.scrollWidth ?? 0
+    }
     return level.value < TITLE_STEPS ? titleWidth : 0
   }
 
@@ -145,7 +148,6 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     postponed = false
     void fit()
   }, { flush: 'post' })
-  const stopSaved = unsaved === undefined ? undefined : watch(unsaved, (now) => { if (!now) void fit() }, { flush: 'post' })
   const stopHold = watch([floor, room], () => {
     held = root.value?.contains(document.activeElement) === true
   }, { flush: 'sync' })
@@ -156,14 +158,11 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
       observer = new ResizeObserver(() => { void fit() })
       for (const el of [barOf(), root.value]) if (el) observer.observe(el)
     }
-    const title = barOf()?.querySelector('.record-title')
-    if (title && typeof MutationObserver !== 'undefined') {
-      titleObserver = new MutationObserver(() => { if (unsaved?.value !== true) void fit() })
-      titleObserver.observe(title, { subtree: true, childList: true, characterData: true })
-    }
     void fit()
     void document.fonts?.ready.then(() => {
-      if (!disposed) void fit()
+      if (disposed) return
+      titleWidth = 0
+      void fit()
     })
   })
 
@@ -171,12 +170,9 @@ export function useHeaderFold(root: Ref<HTMLElement | null>, floor: Ref<number>,
     disposed = true
     stopHold()
     stopResume?.()
-    stopSaved?.()
     stop()
     observer?.disconnect()
     observer = null
-    titleObserver?.disconnect()
-    titleObserver = null
   })
 
   return { level }

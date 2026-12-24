@@ -313,13 +313,16 @@ async function places(page: Page): Promise<{ height: number; buttons: Record<str
   }));
 }
 
-for (const [name, kind, type] of [["a live entry", "live", "blog"], ["a draft", "draft", "pages"], ["a published page", "published", "pages"]] as const) {
-  test(`moves no button and keeps the height of the head at the first save of ${name}`, async ({ page }) => {
+const SAVED_TITLES = [["a long title", LONG, LONG], ["a short title", "Kurz", "Ein deutlich längerer neuer Titel"]] as const;
+
+for (const [[name, kind, type], [size, stored, typed]] of ([["a live entry", "live", "blog"], ["a draft", "draft", "pages"], ["a published page", "published", "pages"]] as const)
+  .flatMap((entry) => SAVED_TITLES.map((titles) => [entry, titles] as const))) {
+  test(`moves no button and keeps the height of the head at the first save of ${name} with ${size}`, async ({ page }) => {
     test.setTimeout(300_000);
     await signIn(page, []);
     for (const width of SAVE_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      await open(page, await create({ kind, type, title: LONG }));
+      await open(page, await create({ kind, type, title: stored }));
       if (kind === "live" && width > 640) {
         const apply = page.locator(".record-actions [data-test=working-copy-apply]");
         await expect(apply).toBeDisabled();
@@ -331,7 +334,7 @@ for (const [name, kind, type] of [["a live entry", "live", "blog"], ["a draft", 
       const before = await places(page);
       const title = page.getByRole("textbox", { name: "Titel", exact: true });
       if (!(await title.isVisible())) await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
-      await title.fill(`${LONG} ${String(width)}`);
+      await title.fill(`${typed} ${String(width)}`);
       const save = page.locator(".record-actions button[type=submit]");
       await save.click();
       await expect(save).toHaveAttribute("data-state", "saved");
@@ -339,6 +342,18 @@ for (const [name, kind, type] of [["a live entry", "live", "blog"], ["a draft", 
     }
   });
 }
+
+test("cuts the note of a translation before the title beside it", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const path = await create({ kind: "draft", type: "pages", title: "Sommerfest im Garten" });
+  await open(page, path.replace("locale=de", "locale=en"));
+  await expect(page.locator(".record-title__note")).toContainText("Sommerfest im Garten");
+  for (const width of [1100, 1200, 1280, 1440, 1680]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect.soft((await settled(page)).cut, `the title is cut at ${String(width)}`).toBe(false);
+  }
+});
 
 test("stays one row beside a navigation rail the person opened", async ({ page }) => {
   await signIn(page);
