@@ -116,7 +116,7 @@ function onTabSelect(id: string) {
       overflow: hidden;
 
       > :not(.insights__tabs) {
-        margin: var(--k-space-8) var(--k-space-10) 0;
+        margin: var(--k-space-8) var(--k-space-8) 0;
       }
     }
 

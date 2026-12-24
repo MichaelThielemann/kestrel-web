@@ -165,7 +165,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       --ui-table-sticky-top: 0px;
 
       > :is(.ui-alert, .ui-empty) {
-        margin: var(--k-space-8) var(--k-space-12);
+        margin: var(--k-space-8);
       }
     }
 
