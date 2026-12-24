@@ -9,7 +9,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 import CollectionEditor from './CollectionEditor.vue'
 
 const { schema } = vi.hoisted(() => {
-  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
+  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title', options: { minLength: 3 } }
   const bodyField: SerializedField = { type: 'json', required: false, unique: false, localized: true, label: 'Body' }
   const home: AdminSchema['collections'][number] = {
     name: 'blockHome',
@@ -107,13 +107,29 @@ describe('a block with an empty required field', () => {
     wrapper.unmount()
   })
 
-  it('offers the jump to the block with problems only while another block is selected', async () => {
+  it('leads there from the named place and offers no jump button beside it', async () => {
     const { wrapper } = await mountHome()
     await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
     await wrapper.get('.editor3__fields input').setValue('')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
+    await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
+
+    await wrapper.get('.editor__error a.ui-message-lines__place').trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
+    wrapper.unmount()
+  })
+
+  it('offers the jump where the notice has no place to click, only while another block is selected', async () => {
+    const { wrapper } = await mountHome()
+    await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+    await wrapper.get('.editor3__fields input').setValue('')
+    await wrapper.get('.block-tree__root').trigger('click')
+    await wrapper.get('[data-field-key="title"] input').setValue('ab')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
+    expect(wrapper.find('.editor__error a').exists()).toBe(false)
 
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     await wrapper.get('.editor__error-action').trigger('click')

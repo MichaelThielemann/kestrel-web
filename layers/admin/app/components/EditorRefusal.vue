@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { inject, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, inject, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import { goToPlace } from '../utils/go-to-place'
+import { placeParts } from '../utils/place-parts'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
-defineProps<{
+const props = defineProps<{
   places: readonly LimitPlace[]
   blocked: boolean
   error?: DisplayText
@@ -17,6 +18,8 @@ defineProps<{
 const emit = defineEmits<{ jump: [place: LimitPlace], reveal: [] }>()
 
 const { t } = useT()
+
+const offersJump = computed(() => props.jumps && !placeParts(props.error ?? null))
 
 const reloadPage = () => reloadNuxtApp({ force: true })
 
@@ -32,7 +35,7 @@ function lead(pointer: string) {
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
   <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="error" link-places @place="lead" />
-    <template v-if="jumps" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
+    <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
   </KestrelUiAlert>
   <KestrelUiAlert v-if="unread" variant="warning" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />

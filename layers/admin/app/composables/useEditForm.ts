@@ -461,6 +461,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     trackDelivery,
     noteDeliveryToast,
     wasOnline,
+    savedStatus: () => savedStatus.value,
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,

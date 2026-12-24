@@ -116,7 +116,8 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           return
         }
         if (err.details?.reason === 'incomplete') {
-          const notice = incompleteNotice(t, { lead: 'editor.notRestored', online: true }, ctx.input.gapPlaces?.(boundaryCast<{ gaps?: unknown }>(err.details, 'json').gaps) ?? '')
+          const places = ctx.input.gapPlaces?.(boundaryCast<{ gaps?: unknown }>(err.details, 'json').gaps) ?? ''
+          const notice = { ...incompleteNotice(t, { online: true }, places), fix: t('gaps.fix.version') }
           ctx.input.ops.setRefused(true)
           ctx.input.ops.setError?.(notice, 'warning')
           ctx.fail(notice.message)

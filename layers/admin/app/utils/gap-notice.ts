@@ -5,7 +5,8 @@ import type { CatalogKey } from '../i18n/define'
 
 /** What a refused write was: it decides what did not happen and what stays as it was. */
 export interface RefusedWrite {
-  lead: 'editor.notSaved' | 'editor.notPublished' | 'editor.notApplied' | 'editor.notRestored'
+  /** Left out where the heading of the notice already says it. */
+  lead?: 'editor.notSaved' | 'editor.notPublished' | 'editor.notApplied'
   /** Whether a version of the entry is online and stays so. */
   online: boolean
 }
@@ -40,7 +41,7 @@ export function incompleteNotice(t: Translate, write: RefusedWrite, places: stri
     ...(write.online ? ['gaps.previousOnline' as const] : []),
   ]
   const cause = places ? t('gaps.empty', { places }) : t('reason.content.incomplete')
-  return { message: [t(write.lead), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused), ...(refused?.links?.length ? { places: refused.links } : {}) }
+  return { message: [...(write.lead ? [t(write.lead)] : []), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused), ...(refused?.links?.length ? { places: refused.links } : {}) }
 }
 
 function knownGroups(gaps: unknown, known: readonly string[], shown: string | undefined): GapGroup[] {

@@ -1,3 +1,4 @@
+import { plainText } from '../utils/display-text'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -304,6 +305,7 @@ describe('a required field that is stored empty', () => {
     form.setField('title', 'Autumn fair')
     expect((await form.submit()).ok).toBe(false)
     expect(form.errors.level).toBe(en['validation.required'])
+    expect(plainText(form.formError.value)).toContain(en['gaps.previousOnline'])
     expect((await form.setStatus('draft')).ok).toBe(true)
     expect(server.bodies).toEqual([{ locale: 'de', title: 'Autumn fair', status: 'draft' }])
     expect(form.gaps.value).toEqual(GAP)

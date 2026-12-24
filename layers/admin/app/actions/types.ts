@@ -169,6 +169,7 @@ export interface EditFormPort {
   noteDeliveryToast: (id: unknown) => void
   /** Whether the record had a public page before the write that is being followed. */
   wasOnline: () => boolean
+  savedStatus?: () => string
   revealError: () => void
   /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
   expectedUpdatedAt: () => number | null

@@ -100,7 +100,7 @@ describe('restoreRevision', () => {
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, gapPlaces, ops, refresh: vi.fn() })
 
     expect(gapPlaces).toHaveBeenCalledWith([{ paths: ['/title'], total: 1 }])
-    expect(errors.at(-1)).toEqual({ message: 'editor.notRestored gaps.empty:{"places":"Title"} gaps.previousOnline', fix: 'reason.content.incomplete.fix' })
+    expect(errors.at(-1)).toEqual({ message: 'gaps.empty:{"places":"Title"} gaps.previousOnline', fix: 'gaps.fix.version' })
     expect(tones.at(-1)).toBe('warning')
     expect(refused).toEqual([true])
   })

@@ -311,7 +311,7 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
 
 function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
   const live = form.workflow()?.live
-  const stored = live !== undefined && change.previousStatus === live
+  const stored = live !== undefined && (change.previousStatus ?? form.savedStatus?.()) === live
   if (change.applying) return { lead: 'editor.notApplied', online: true }
   const publishes = live !== undefined && change.status === live && !stored
   return { lead: publishes ? 'editor.notPublished' : 'editor.notSaved', online: stored || form.wasOnline?.() === true }

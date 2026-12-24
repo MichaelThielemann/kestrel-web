@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactText, isSilent, joinTexts, plainText, shownErrorId, withMessage } from './display-text'
+import { compactText, isSilent, joinTexts, plainText, shownErrorId, withFix, withMessage } from './display-text'
 
 const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
 
@@ -27,6 +27,13 @@ describe('display-text', () => {
       technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }, { text: 'error ID c3d4', errorId: 'c3d4' }],
     })
     expect(joinTexts(['One.', 'Two.'])).toBe('One. Two.')
+  })
+
+  it('keeps the places its texts name, also through a changed fix', () => {
+    const places = [{ label: 'Hero (position 1)', pointer: '/body/0' }]
+    const named = { message: '1 block has invalid fields: Hero (position 1).', places }
+    expect(joinTexts(['Not published.', named])).toEqual({ message: 'Not published. 1 block has invalid fields: Hero (position 1).', technical: [], places })
+    expect(withFix(named, 'Correct them.')).toEqual({ message: named.message, technical: [], fix: 'Correct them.', places })
   })
 
   it('finds the error id in the technical line, or in a plain string that names it', () => {
