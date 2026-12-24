@@ -1,5 +1,6 @@
 import { blockPointers } from '../utils/gap-marks'
-import { gapPlaceLinks, gapPlaces } from '../utils/gap-places'
+import { findInTree } from '../utils/block-tree'
+import { problemPlaces } from '../utils/gap-places'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -116,9 +117,23 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     revealErrorFn?.()
   }
 
-  function markedBlocks() {
-    const paths = blockPointers(blocksOf(values, blocksField.value), new Set(blockErrors.value.keys())).map((path) => `/${blocksField.value}${path}`)
-    return [[{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t] as const
+  function markedProblems() {
+    const blocks = blocksOf(values, blocksField.value)
+    const at = (ids: Iterable<string>) => blockPointers(blocks, new Set(ids))
+    const order = at(blockErrors.value.keys())
+    const marked = [...blockErrors.value].sort(([a], [b]) => order.indexOf(at([a])[0] ?? '') - order.indexOf(at([b])[0] ?? ''))
+    const defs = useBlocks().blocks.value
+    const problems = marked.flatMap(([id, marks]) => {
+      const block = `/${blocksField.value}${at([id])[0] ?? ''}`
+      return marks.map((mark) => {
+        if (mark.field === undefined || mark.alias) return { pointer: block, cause: mark.message }
+        const type = findInTree(blocks, id)?.block.type
+        const field = defs.find((def) => def.name === type)?.fields[mark.field]
+        const rows = field?.type === 'repeater' ? mark.path ?? [] : []
+        return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause: mark.message }
+      })
+    })
+    return problemPlaces(problems, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t)
   }
 
   function port(): EditFormPort {
@@ -152,8 +167,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       blocks: () => blocksOf(values, blocksField.value),
       gapSchema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
       values: () => values,
-      markedBlockPlaces: () => gapPlaces(...markedBlocks()),
-      markedBlockLinks: () => gapPlaceLinks(...markedBlocks()),
+      markedBlockPlaces: () => markedProblems().text,
+      markedBlockLinks: () => markedProblems().links,
       refusedGaps,
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,

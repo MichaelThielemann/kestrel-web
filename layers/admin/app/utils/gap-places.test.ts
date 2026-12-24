@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { gapGroups, gapPlaceLinks, gapPlaces } from './gap-places'
+import { gapGroups, gapPlaceLinks, gapPlaces, problemPlaces } from './gap-places'
 
 const t = catalogTranslate('en')
 const field = (type: string, label: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, label, required: true, unique: false, ...(options ? { options } : {}) }, 'json')
@@ -85,5 +85,22 @@ describe('the places a reader can be led to', () => {
     const groups = [{ paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
 
     expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }])
+  })
+})
+
+describe('problemPlaces', () => {
+  it('names each refused field of a block with its cause and leads to it', () => {
+    const found = problemPlaces([{ pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' }, { pointer: '/body/0', cause: 'Not allowed.' }], document, schema, 'en', t)
+
+    expect(found.text).toBe(`${at('Teaser', 2)} › Heading: Add at least 2 rows; ${at('Columns', 1)}: Not allowed`)
+    expect(found.links).toEqual([{ label: `${at('Teaser', 2)} › Heading`, pointer: '/body/1/props/heading' }, { label: at('Columns', 1), pointer: '/body/0' }])
+  })
+
+  it('names three and counts the rest', () => {
+    const found = problemPlaces([0, 1, 2, 3].map(() => ({ pointer: '/body/1/props/heading', cause: 'No.' })), document, schema, 'en', t)
+
+    expect(found.links).toHaveLength(3)
+    expect(found.text).toContain('1')
+    expect(found.text.match(/Heading/g)).toHaveLength(3)
   })
 })

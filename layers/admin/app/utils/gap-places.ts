@@ -1,6 +1,7 @@
 import { boundaryCast } from '#kestrel/cast'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import { withoutFinalPeriod } from './api-failure'
 import { BLOCKS_FIELD } from './block-fields'
 import { blockTypeLabel } from './block-tree'
 import { humanizeFieldName } from './humanize'
@@ -130,4 +131,12 @@ export function gapPlaces(groups: readonly GapGroup[], document: Record<string, 
 /** The places `gapPlaces` names that lie in the document shown, to lead to from their names. */
 export function gapPlaceLinks(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
   return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).flatMap(([label, { pointer, here }]) => (here ? [{ label, pointer }] : []))
+}
+
+/** The first three refused places of the document shown, each with what is wrong there, and their names to lead to. */
+export function problemPlaces(problems: readonly { pointer: string, cause: string }[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { text: string, links: PlaceLink[] } {
+  const shown = problems.slice(0, SHOWN).map(({ pointer, cause }) => ({ pointer, cause, label: placeOf(pointer, document, schema, lang, t) }))
+  const places = shown.map(({ label, cause }) => `${label}: ${withoutFinalPeriod(cause)}`).join('; ')
+  const rest = problems.length - shown.length
+  return { text: rest > 0 ? t('gaps.more', { places, n: rest }) : places, links: shown.map(({ label, pointer }) => ({ label, pointer })) }
 }
