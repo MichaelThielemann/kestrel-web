@@ -239,7 +239,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
             <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
           </KestrelUiDisabledHint>
           <span v-else-if="unpublishes" v-show="!folded.secondary" class="record-actions__fold">
-            <KestrelUiButton type="button" variant="secondary" size="md" icon="undo" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="globe-off" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
           </span>
           <span v-if="publishFirst && publishBlocked" :id="PUBLISH_BLOCKED_ID" class="record-actions__hint">{{ t('editor.publishNeedsTranslation') }}</span>
         </template>

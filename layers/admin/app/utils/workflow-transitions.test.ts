@@ -97,9 +97,9 @@ describe('transitionIcon', () => {
 
   it('tells going live, leaving the live state and every other step apart', () => {
     expect(transitionIcon(step(['draft'], 'live'), 'live')).toBe('upload')
-    expect(transitionIcon(step(['live'], 'draft'), 'live')).toBe('undo')
-    expect(transitionIcon(step(['draft'], 'review'), 'live')).toBe('chevron-right')
-    expect(transitionIcon(step(['draft'], 'review'), undefined)).toBe('chevron-right')
+    expect(transitionIcon(step(['live'], 'draft'), 'live')).toBe('globe-off')
+    expect(transitionIcon(step(['draft'], 'review'), 'live')).toBe('check')
+    expect(transitionIcon(step(['draft'], 'review'), undefined)).toBe('check')
   })
 })
 

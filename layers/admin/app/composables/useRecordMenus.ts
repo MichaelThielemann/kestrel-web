@@ -73,7 +73,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
   openPage: 'globe',
   publish: 'upload',
   applyCopy: 'upload',
-  unpublish: 'undo',
+  unpublish: 'globe-off',
   cancel: 'x',
   delete: 'trash',
   discardCopy: 'trash',

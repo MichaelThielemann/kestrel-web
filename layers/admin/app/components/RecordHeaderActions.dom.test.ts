@@ -196,6 +196,24 @@ describe('RecordHeaderActions', () => {
     expect(buttonTexts(live)).not.toContain(en['common.publish'])
   })
 
+  it('has one icon for withdrawing, on the button and in the menu, and another for undoing', async () => {
+    stubMatchMedia(false)
+    const wide = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true }, attachTo: document.body })
+    onTestFinished(() => wide.unmount())
+    await nextTick()
+    expect(wide.findAll('button').find((b) => b.text() === en['common.unpublish'])?.get('svg').attributes('data-icon')).toBe('globe-off')
+
+    stubMatchMedia(true)
+    const phone = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, published: true }, attachTo: document.body })
+    onTestFinished(() => phone.unmount())
+    await nextTick()
+    await phone.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const items = Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.textContent)
+    expect(menuIcons()[items.indexOf(en['common.unpublish'])]).toBe('globe-off')
+    expect(menuIcons()[items.indexOf(en['history.undo'])]).toBe('undo')
+  })
+
   it('hides save, and its "no changes" hint, without the write verb', async () => {
     stubMatchMedia(false)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, canWrite: false, canSave: false }, attachTo: document.body })

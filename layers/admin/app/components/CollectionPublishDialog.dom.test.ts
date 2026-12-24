@@ -31,7 +31,7 @@ describe('CollectionPublishDialog', () => {
   it('asks a step with one of the admin\'s own verbs as it asks without steps, with its icon', async () => {
     await open({ step, live: false })
     expect(title()).toBe(en['list.unpublishTitlePlural'].replace('{n}', '2'))
-    expect(button('Unpublish (2)')?.querySelector('svg')).not.toBeNull()
+    expect(button('Unpublish (2)')?.querySelector('svg')?.getAttribute('data-icon')).toBe('globe-off')
   })
 
   it('keeps the form of a label of the project', async () => {

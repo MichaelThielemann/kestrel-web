@@ -23,7 +23,7 @@ describe('CollectionListBulkBar', () => {
 
     const iconOf = (label: string) => wrapper.findAll('button').find((b) => b.text() === label)?.get('.ui-icon').attributes('data-icon')
     expect(iconOf(en['list.bulkPublish'])).toBe('upload')
-    expect(iconOf(en['list.bulkUnpublish'])).toBe('undo')
+    expect(iconOf(en['list.bulkUnpublish'])).toBe('globe-off')
     expect(iconOf(en['list.bulkDelete'])).toBe('trash')
     wrapper.unmount()
   })
@@ -59,12 +59,14 @@ describe('CollectionListBulkBar', () => {
     const run = { method: 'POST' as const, path: '/x' }
     const steps = [
       { transition: { name: 'publish', from: ['draft'], to: 'published', comment: 'none' as const, run }, label: 'Publish', toLive: true },
-      { transition: { name: 'unpublish', from: ['published'], to: 'draft', comment: 'required' as const, run }, label: 'Take back', toLive: false },
+      { transition: { name: 'unpublish', from: ['published'], to: 'draft', comment: 'required' as const, run }, label: 'Take back', toLive: false, offLive: true },
+      { transition: { name: 'review', from: ['draft'], to: 'review', comment: 'none' as const, run }, label: 'Mark as done', toLive: false, offLive: false },
     ]
     const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: false, canDelete: false, busy: false, steps } })
 
     const labels = wrapper.findAll('button').map((b) => b.text()).filter((text) => text !== '')
-    expect(labels).toEqual(['Publish', 'Take back'])
+    expect(labels).toEqual(['Publish', 'Take back', 'Mark as done'])
+    expect(wrapper.findAll('.ui-icon').map((icon) => icon.attributes('data-icon')).slice(0, 3)).toEqual(['upload', 'globe-off', 'check'])
     await wrapper.findAll('button')[1]?.trigger('click')
     expect(wrapper.emitted('step')).toEqual([['unpublish']])
     wrapper.unmount()

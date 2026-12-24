@@ -1885,6 +1885,8 @@
 - The buttons that move a block in the inspector have the arrows of every other row, the entries of the "More" menu of
   the record editor have the icons of the buttons they replace, and from 1100 px on the separators in its header stand
   8 px from the buttons beside them.
+- "Unpublish" has a crossed globe as its icon, on its button, in the "More" menu, in the selection bar and in its dialog,
+  so that it no longer looks like "Undo". A workflow step that neither publishes nor unpublishes has a check mark.
 - The "+" of a slot and the "+" of a block with one slot stand in one column of the block tree, and the marks for a
   problem or an empty required field in one column before it, also the dot of a parent, with or without a "+" in the row.
 - The buttons under the media picker stand under each other at full width on a phone, as in every dialog; the SCSS mixin

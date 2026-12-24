@@ -213,11 +213,15 @@ export interface TransitionLayout {
   schedulable: TransitionView[]
 }
 
-/** The icon of a step, on its button and in a menu: going live, leaving the live state, or neither. */
+/** The icon of a step, on its button, in a menu and in its dialog: going live, leaving the live state, or neither. */
+export function stepIcon(step: Pick<BulkStep, 'toLive' | 'offLive'>): IconName {
+  if (step.toLive) return 'upload'
+  return step.offLive === true ? 'globe-off' : 'check'
+}
+
+/** The `stepIcon` of a transition in a workflow whose public state is `live`. */
 export function transitionIcon(transition: AdminTransition, live: string | undefined): IconName {
-  if (live === undefined) return 'chevron-right'
-  if (transition.to === live) return 'upload'
-  return transition.from.includes(live) ? 'undo' : 'chevron-right'
+  return stepIcon({ toLive: transition.to === live, offLive: live !== undefined && transition.from.includes(live) })
 }
 
 /** How the header lays out the open `views`: one main button, the rest in a menu, and the steps that can be planned. */

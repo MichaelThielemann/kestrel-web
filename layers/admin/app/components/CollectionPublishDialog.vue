@@ -5,6 +5,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
 import { useT } from '#kestrel-admin/composables/useT'
+import { stepIcon } from '../utils/workflow-transitions'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 
 export interface PublishEntry {
@@ -67,10 +68,7 @@ const title = computed(() => {
 })
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
-const icon = computed(() => {
-  if (props.step === undefined) return props.live ? 'upload' as const : 'undo' as const
-  return props.step.toLive ? 'upload' as const : props.step.offLive ? 'undo' as const : undefined
-})
+const icon = computed(() => stepIcon(props.step ?? { toLive: props.live, offLive: !props.live }))
 const confirmLabel = computed(() => (props.step !== undefined && shown.value.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: shown.value.length })))
 const failedSummary = computed(() => {
   const params = { done: props.done, n: props.failures.length }

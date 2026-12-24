@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BulkAction } from '../utils/bulk-actions'
-import type { BulkStep } from '../utils/workflow-transitions'
+import { stepIcon, type BulkStep } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -23,13 +23,13 @@ const actions = computed<BulkAction[]>(() => [
   ...(direct.value
     ? [
         { key: 'publish', label: t('list.bulkPublish'), icon: 'upload' as const, run: () => emit('setStatus', true) },
-        { key: 'unpublish', label: t('list.bulkUnpublish'), icon: 'undo' as const, run: () => emit('setStatus', false) },
+        { key: 'unpublish', label: t('list.bulkUnpublish'), icon: 'globe-off' as const, run: () => emit('setStatus', false) },
       ]
     : []),
   ...(props.steps ?? []).map((step) => ({
     key: `step:${step.transition.name}`,
     label: step.label,
-    icon: step.toLive ? 'upload' as const : step.offLive ? 'undo' as const : undefined,
+    icon: stepIcon(step),
     run: () => emit('step', step.transition.name),
   })),
   ...(props.canDelete ? [{ key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, loading: props.checking === true, run: () => emit('delete') }] : []),
