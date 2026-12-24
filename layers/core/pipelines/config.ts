@@ -994,7 +994,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
           lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined, data: data !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
-          delayMs: delaysFor(features, { search: search !== undefined, data: data !== undefined }),
+          delayMs: delaysFor(features, { search: search !== undefined, data: data !== undefined, pages: "pages" in options.model.types }),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
   );

@@ -2146,7 +2146,7 @@ needs no edge handler.
 | host | answers a new rule |
 |---|---|
 | the Node origin | at once |
-| nginx with the njs handler | after its next poll of `redirects.json` |
+| nginx with the njs handler | after its next poll of `redirects.json`, which holds a saved rule at once and the redirect of a moved page about a second later |
 | nginx with a `map` generated at deploy time, or HTML stubs | after the next deploy |
 | a plain static host or an object storage website | never |
 

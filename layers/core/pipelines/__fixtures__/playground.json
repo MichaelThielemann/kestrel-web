@@ -919,9 +919,7 @@
     ],
     "pathsMovedRedirects": [
       "redirects.recordMoves",
-      "redirects.export",
-      "events.emit:redirects.autoRecorded",
-      "events.relay"
+      "redirects.requestRefresh"
     ],
     "previewBlogPath": [
       "authn.requireUser",
@@ -1209,6 +1207,12 @@
     ],
     "refreshImageVariants": [
       "images.refresh"
+    ],
+    "refreshRedirects": [
+      "redirects.skipCurrent",
+      "events.emit:redirects.autoRecorded",
+      "events.relay",
+      "redirects.export"
     ],
     "registerImageSizes": [
       "authn.requireUser",
@@ -2401,6 +2405,10 @@
     },
     {
       "cron": "*/5 * * * *",
+      "pipeline": "refreshRedirects"
+    },
+    {
+      "cron": "*/5 * * * *",
       "pipeline": "resumeImages"
     },
     {
@@ -2846,6 +2854,10 @@
     {
       "event": "site.pathsMoved",
       "pipeline": "pathsMovedRedirects"
+    },
+    {
+      "event": "redirects.stale",
+      "pipeline": "refreshRedirects"
     },
     {
       "event": "redirects.updated",

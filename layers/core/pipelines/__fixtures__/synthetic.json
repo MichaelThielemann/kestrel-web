@@ -372,7 +372,7 @@
     ],
     "pathsMovedRedirects": [
       "redirects.recordMoves",
-      "redirects.export"
+      "redirects.requestRefresh"
     ],
     "previewPagePath": [
       "authn.requireUser",
@@ -465,6 +465,10 @@
       "authz.requireRole",
       "authz.require:media.manage",
       "media.reconcile"
+    ],
+    "refreshRedirects": [
+      "redirects.skipCurrent",
+      "redirects.export"
     ],
     "removeAutoRedirect": [
       "authn.requireUser",
@@ -858,6 +862,10 @@
       "pipeline": "sweepRateLimits"
     },
     {
+      "cron": "*/5 * * * *",
+      "pipeline": "refreshRedirects"
+    },
+    {
       "cron": "30 3 * * *",
       "pipeline": "reconcileMedia"
     },
@@ -944,6 +952,10 @@
     {
       "event": "site.pathsMoved",
       "pipeline": "pathsMovedRedirects"
+    },
+    {
+      "event": "redirects.stale",
+      "pipeline": "refreshRedirects"
     },
     {
       "event": "migrations.applied",

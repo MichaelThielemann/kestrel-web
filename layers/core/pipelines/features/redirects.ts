@@ -13,7 +13,12 @@ export const REDIRECTS_MATCH_PIPELINE = "matchRedirects";
 export const REDIRECTS_UPDATED_EVENT = "redirects.updated";
 /** Emitted after `removeAutoRedirect` removed an automatic redirect, when the `audit` feature records changes or the `delivery` feature is enabled. */
 export const REDIRECTS_AUTO_REMOVED_EVENT = "redirects.autoRemoved";
-/** Emitted after `pathsMovedRedirects` recorded the automatic redirects of a move, when the `delivery` feature is enabled. */
+/** Raised by `redirects-default` when `pathsMovedRedirects` asks for an export of redirects.json; `refreshRedirects` listens. */
+export const REDIRECTS_STALE_EVENT = "redirects.stale";
+/**
+ * Emitted by `refreshRedirects` when the automatic redirects changed, when the `delivery` feature is enabled, and
+ * before the export: a run that ends in between raises it again, while after the export nothing would.
+ */
 export const REDIRECTS_AUTO_RECORDED_EVENT = "redirects.autoRecorded";
 /**
  * Composed with the `delivery` feature: after a change of the redirects it marks every page an editor rule now covers,
@@ -26,7 +31,8 @@ function automaticRedirects(routed: boolean, audited: boolean, delivered: boolea
   if (!routed) return { pipelines: {}, triggers: [] };
   return {
     pipelines: {
-      [PATH_PIPELINES.movedRedirects]: ["redirects.recordMoves", "redirects.export", ...(delivered ? [`events.emit:${REDIRECTS_AUTO_RECORDED_EVENT}` as const] : [])],
+      [PATH_PIPELINES.movedRedirects]: ["redirects.recordMoves", "redirects.requestRefresh"],
+      [PATH_PIPELINES.refreshRedirects]: ["redirects.skipCurrent", ...(delivered ? [`events.emit:${REDIRECTS_AUTO_RECORDED_EVENT}` as const] : []), "redirects.export"],
       [PATH_PIPELINES.listAutoRedirects]: ["authn.requireUser", "authz.require:redirects.read", "redirects.listAuto"],
       [PATH_PIPELINES.removeAutoRedirect]: ["authn.requireUser", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export", ...(audited || delivered ? [`events.emit:${REDIRECTS_AUTO_REMOVED_EVENT}` as const] : [])],
     },
@@ -34,6 +40,7 @@ function automaticRedirects(routed: boolean, audited: boolean, delivered: boolea
       { http: "GET /admin/redirects/auto", pipeline: PATH_PIPELINES.listAutoRedirects },
       { http: "DELETE /admin/redirects/auto/*path", pipeline: PATH_PIPELINES.removeAutoRedirect },
       { event: PATHS_MOVED_EVENT, pipeline: PATH_PIPELINES.movedRedirects },
+      { event: REDIRECTS_STALE_EVENT, pipeline: PATH_PIPELINES.refreshRedirects },
     ],
   };
 }

@@ -127,6 +127,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { cron: "0 * * * *", pipeline: "cleanupSessions" } },
   { trigger: { cron: "* * * * *", pipeline: "resumePaths" }, pages: true },
   { trigger: { cron: "*/5 * * * *", pipeline: "sweepRateLimits" }, feature: "ratelimit" },
+  { trigger: { cron: "*/5 * * * *", pipeline: "refreshRedirects" }, feature: "redirects", pages: true },
   { trigger: { cron: "*/5 * * * *", pipeline: "resumeImages" }, feature: "images" },
   { trigger: { cron: "30 3 * * *", pipeline: "reconcileMedia" } },
   { trigger: { cron: "45 3 * * *", pipeline: "syncPublicMedia" }, feature: "delivery" },

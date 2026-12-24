@@ -20,7 +20,7 @@ import { conditionPatternProblems, requiredConditionFields } from "./condition-p
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
-import { parentFieldOf, routedCollections } from "./paths";
+import { parentFieldOf, PATH_PIPELINES, routedCollections } from "./paths";
 import { DATA_FILE_PIPELINE, routedPipelineNames, typeStatusPipeline } from "./delivery-names";
 import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGenericCollection, pipelinesByName, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel, CollectionPipelineName } from "./collections";
@@ -122,7 +122,7 @@ export const staticPipelineNames = [
   "emitDueTransitions", "reassignWorkflowActor", "retryReassignWorkflowActor",
   "touchPagePresence", "leavePagePresence", "touchSettingsPresence", "leaveSettingsPresence", "touchRedirectsPresence", "leaveRedirectsPresence", "peekPagePresence", "peekSettingsPresence", "peekRedirectsPresence",
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
-  "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
+  "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "refreshRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
   "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
   "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed",
@@ -134,7 +134,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions";
+export type CronPipelineName = "resumePaths" | "refreshRedirects" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions";
 
 /**
  * One insertion into a composed pipeline, given to `definePreset()` as `patches`: `steps` go `before` or `after` the
@@ -359,6 +359,7 @@ export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
   "@michaelthielemann/kestrel-mfa-totp": ["user.secondFactorReset"],
   "@michaelthielemann/kestrel-migrations-default": ["migrations.applied"],
+  "@michaelthielemann/kestrel-redirects-default": ["redirects.stale"],
   "@michaelthielemann/kestrel-site-default": ["site.pathsMoved"],
   "@michaelthielemann/kestrel-transfer-default": ["transfer.finished", "transfer.failed"],
   "@michaelthielemann/kestrel-workflow-default": ["workflow.due", "workflow.missed"],
@@ -377,6 +378,8 @@ export interface QueueWiring {
   search?: boolean;
   /** `true` while delivery-static writes data files (`data.collections`), which adds `refreshData`. */
   data?: boolean;
+  /** `false` for a content model without `pages`, which records no automatic redirects and so has no `refreshRedirects`. */
+  pages?: boolean;
 }
 
 /**
@@ -414,17 +417,21 @@ export function lanesFor(features: readonly Feature[], wiring: QueueWiring = {})
 /**
  * The `delayMs` that `presetModuleConfig()` gives the queue: with `eventsQueue` and `delivery`,
  * `refreshIndexes` 1000 ms and `refreshLlms` 3000 ms (with `search` `refreshSearch` 3000 ms, with `data` `refreshData` 1000 ms), so one export
- * follows a burst of saves and llms-full.txt and the search index trail the re-renders a save marks; `{}` otherwise. `definePreset()` checks the configured names against what
+ * follows a burst of saves and llms-full.txt and the search index trail the re-renders a save marks; with `eventsQueue`
+ * and `redirects`, `refreshRedirects` 1000 ms, so one redirects.json follows many moved pages; `{}` otherwise. `definePreset()` checks the configured names against what
  * it composes.
  */
 export function delaysFor(features: readonly Feature[], wiring: QueueWiring = {}): Record<string, number> {
-  if (!features.includes("eventsQueue") || !features.includes("delivery")) return {};
-  return {
-    [REFRESH_INDEXES_PIPELINE]: INDEX_EXPORT_DELAYS.refreshIndexes,
-    [REFRESH_LLMS_PIPELINE]: INDEX_EXPORT_DELAYS.refreshLlms,
-    ...(wiring.search === true ? { [REFRESH_SEARCH_PIPELINE]: INDEX_EXPORT_DELAYS.refreshSearch } : {}),
-    ...(wiring.data === true ? { [REFRESH_DATA_PIPELINE]: INDEX_EXPORT_DELAYS.refreshData } : {}),
-  };
+  if (!features.includes("eventsQueue")) return {};
+  const delays: Record<string, number> = {};
+  if (features.includes("delivery")) {
+    delays[REFRESH_INDEXES_PIPELINE] = INDEX_EXPORT_DELAYS.refreshIndexes;
+    delays[REFRESH_LLMS_PIPELINE] = INDEX_EXPORT_DELAYS.refreshLlms;
+    if (wiring.search === true) delays[REFRESH_SEARCH_PIPELINE] = INDEX_EXPORT_DELAYS.refreshSearch;
+    if (wiring.data === true) delays[REFRESH_DATA_PIPELINE] = INDEX_EXPORT_DELAYS.refreshData;
+  }
+  if (features.includes("redirects") && wiring.pages !== false) delays[PATH_PIPELINES.refreshRedirects] = INDEX_EXPORT_DELAYS.refreshRedirects;
+  return delays;
 }
 
 const CONDITIONAL_CRON_HINTS: Record<string, string> = {
@@ -1485,7 +1492,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   const delayMap = configuredDelayMap(options.modules);
   if (configuredModules.has(EVENTS_QUEUE_MODULE) && delayMap !== undefined) {
-    const wrong = Object.entries(delaysFor([...enabledFeatures], { search: searchConfigured(options.modules), data: dataConfigured(options.modules) }))
+    const wrong = Object.entries(delaysFor([...enabledFeatures], { search: searchConfigured(options.modules), data: dataConfigured(options.modules), pages: "pages" in collections }))
       .filter(([name]) => Object.hasOwn(pipelines, name))
       .map(([name, expected]): { name: string; expected: number; actual: unknown } => ({ name, expected, actual: delayMap[name] }))
       .filter((entry) => entry.actual !== entry.expected);

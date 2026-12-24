@@ -133,12 +133,15 @@ describe("path pipelines", () => {
 
   it("feeds moved paths to automatic redirects and to re-renders, and rebuilds and re-renders after migrations", () => {
     const preset = definePreset({ modules: direct, features, collections: { pages } });
-    expect(stepsOf(preset, "pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.export", "events.emit:redirects.autoRecorded", "events.relay"]);
+    expect(stepsOf(preset, "pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.requestRefresh"]);
+    expect(stepsOf(preset, "refreshRedirects")).toEqual(["redirects.skipCurrent", "events.emit:redirects.autoRecorded", "events.relay", "redirects.export"]);
     expect(stepsOf(preset, "pathsMovedDelivery")).toEqual(["delivery.markMoved"]);
     expect(stepsOf(preset, "listAutoRedirects")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:redirects.read", "redirects.listAuto"]);
     expect(stepsOf(preset, "removeAutoRedirect")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:redirects.write", "redirects.removeAuto", "redirects.export", "events.emit:redirects.autoRemoved", "events.relay"]);
     expect(stepsOf(preset, "rebuildPathsAfterMigrations")).toEqual(["site.planRebuild", { atomic: ["site.applyRebuild"] }, "site.announcePaths", "delivery.markAll:pages", "delivery.requestIndexes"]);
     expect(preset.triggers).toContainEqual({ event: "site.pathsMoved", pipeline: "pathsMovedRedirects" });
+    expect(preset.triggers).toContainEqual({ event: "redirects.stale", pipeline: "refreshRedirects" });
+    expect(preset.triggers).toContainEqual({ cron: "*/5 * * * *", pipeline: "refreshRedirects" });
     expect(preset.triggers).toContainEqual({ event: "site.pathsMoved", pipeline: "pathsMovedDelivery" });
     expect(preset.triggers).toContainEqual({ event: "migrations.applied", pipeline: "rebuildPathsAfterMigrations" });
     expect(preset.triggers).toContainEqual({ http: "GET /admin/redirects/auto", pipeline: "listAutoRedirects" });
@@ -149,7 +152,7 @@ describe("path pipelines", () => {
     const news: CollectionModel = { kind: "multi", fields: { title: {} } };
     const preset = definePreset({ modules: direct.filter((entry) => !entry.use.includes("delivery") && !entry.use.includes("renderer")), features: ["migrations"], collections: { news } });
     const names = preset.pipelines.map((pipeline) => pipeline.name);
-    for (const name of ["previewPagePath", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "pathsMovedRedirects", "listAutoRedirects"]) expect(names).not.toContain(name);
+    for (const name of ["previewPagePath", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "pathsMovedRedirects", "refreshRedirects", "listAutoRedirects"]) expect(names).not.toContain(name);
     expect(preset.triggers.some((trigger) => trigger.pipeline === "resumePaths")).toBe(false);
   });
 

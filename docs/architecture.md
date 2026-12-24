@@ -2935,7 +2935,7 @@ Site URL resolution: the primary locale is never prefixed (`/kontakt`), other lo
 | `<path>/index.html`, the page; `<html>` carries `data-kestrel-delivery="static"` and `data-kestrel-build="<build id>"` | `delivery-static` through `renderer-nuxt` | per page and locale: written on publish, moved on a path change, removed on unpublish; replaced atomically on a filesystem store |
 | `_nuxt/**`, the build assets and the app manifest (`builds/`) | `renderer-nuxt` assets | written once per process, never removed |
 | `media/<id>/<name>`, `media/<id>/variants/<size>.<ext>` | `media-default`, `images-default` (`publicCopy`) | per media item, independent of page publishes; removed with the item |
-| `redirects.json` | `redirects-default` | on its own triggers; read by the edge, never by the app |
+| `redirects.json` | `redirects-default` | with every saved rule, and about a second after a moved page (`refreshRedirects`); read by the edge, never by the app |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `delivery-static` (`delivery.exportIndexes`), from the database | about a second after every change that alters what they list, and at every start; read by crawlers, from the static host or from the Node server (below) |
 | `llms-full.txt` | `delivery-static` (`delivery.exportLlmsFull`), from the stored HTML | after the re-renders queued before it; read by crawlers, from the static host or from the Node server (below) |
 
@@ -3127,7 +3127,8 @@ An exported page is refreshed when content it shows changes. The recording and t
   refuses a lanes config that puts anything next to it (`preset/index-exports-lane`). The queue's `delayMs`
   (`delaysFor(features)`, `INDEX_EXPORT_DELAYS` in `pipelines/index-delays.ts`) holds `refreshIndexes` back
   1000 ms and `refreshLlms` 3000 ms, so one export follows a burst of saves and llms-full.txt trails the
-  re-renders a save marks in the main lane; without the queue the same constant sets delivery-static's
+  re-renders a save marks in the main lane, and with `redirects` `refreshRedirects` 1000 ms, so one `redirects.json`
+  follows many moved pages; without the queue the same constant sets delivery-static's
   `dependencies.indexesDelayMs`. Neither is a `presetModuleConfig()` option, like the lanes, and
   `checkPreset()` refuses a configured `delayMs` or background `indexesDelayMs` with other values
   (`preset/index-export-delays`).

@@ -136,7 +136,8 @@ function queuedLanes(ctx: RuleContext): string {
 }
 
 function queuedDelays(ctx: RuleContext): string {
-  const delays = Object.entries(delaysFor(queuedFeatures(ctx)));
+  const collections = presetOptionsCast(ctx)?.collections;
+  const delays = Object.entries(delaysFor(queuedFeatures(ctx), { pages: collections === undefined || "pages" in collections }));
   return delays.length === 0 ? "" : `, delayMs: { ${delays.map(([pipeline, ms]) => `${pipeline}: ${ms}`).join(", ")} }`;
 }
 
@@ -234,6 +235,7 @@ const ALWAYS_IDEMPOTENT_PIPELINES: readonly string[] = [
   ...Object.values(AUDIT_CHANGE_PIPELINES),
   "anonymizeTrashActor",
   PATH_PIPELINES.movedRedirects,
+  PATH_PIPELINES.refreshRedirects,
   PATH_PIPELINES.movedDelivery,
   REDIRECTS_REQUEUE_PIPELINE,
   PATH_PIPELINES.rebuildAfterMigrations,
@@ -250,7 +252,7 @@ function presetOptionsOf(project: LoadedProject): PresetOptions | undefined {
  * Every event-triggered pipeline of the preset's own that `offer/event-queue` can skip its
  * `idempotent:<pipeline>` question for, because the module that runs it already guarantees running it
  * twice for one event is safe: `republishOutput` checks the current row before writing, and it,
- * `refreshIndexes` and `refreshLlms` are pure recomputations; `publishPage`/`unpublishPage` and each generic collection's own
+ * `refreshIndexes`, `refreshLlms` and `refreshRedirects` are pure recomputations; `publishPage`/`unpublishPage` and each generic collection's own
  * `<name>Dependents` (plus `settingsDependents`/`mediaDependents`) write through an optimistic version
  * check or a plain state overwrite, never an increment; `generateImageVariants` dedupes in-process by
  * media id and every write is itself state-checked; `auditAuth` and `anonymizeAuditUser` dedupe by the

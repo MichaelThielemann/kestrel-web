@@ -15,6 +15,7 @@ export const PATH_PIPELINES = {
   resume: "resumePaths",
   rebuildAfterMigrations: "rebuildPathsAfterMigrations",
   movedRedirects: "pathsMovedRedirects",
+  refreshRedirects: "refreshRedirects",
   movedDelivery: "pathsMovedDelivery",
   listAutoRedirects: "listAutoRedirects",
   removeAutoRedirect: "removeAutoRedirect",

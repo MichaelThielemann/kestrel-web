@@ -121,8 +121,11 @@ pipelines handle it:
 - `pathsMovedRedirects` (feature `redirects`) records an automatic `301` from each old path to the
   document's current one. An old path always points at the current path, never along a chain, and a path
   another document has taken since answers that document instead. Editor rules take precedence.
-  With `delivery` it then emits `redirects.autoRecorded`, and `requeueRedirectCoverage` re-renders the pages a
-  redirect rule covers and those withheld as redirected.
+  It then asks for `redirects.json`, the file an edge handler reads, and `refreshRedirects` writes it when the list
+  changed: with the `eventsQueue` feature about a second later, once for all pages moved in that second, and without
+  it at once. The Node server reads the database and needs no file. With `delivery`, `refreshRedirects` also emits
+  `redirects.autoRecorded`, and `requeueRedirectCoverage` re-renders the pages a redirect rule covers and those
+  withheld as redirected. The pipeline also runs every five minutes, which makes up for a write that failed.
 - `pathsMovedDelivery` (feature `delivery`) re-renders the moved pages and every page linking to one of
   them; each re-render removes the old export files.
 

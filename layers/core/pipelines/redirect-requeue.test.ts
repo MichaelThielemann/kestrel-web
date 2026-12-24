@@ -33,7 +33,7 @@ describe("definePreset re-rendering after a change of the redirects", () => {
     const preset = compose(features, modules);
     expect(preset.listening(REQUEUE)).toEqual(["redirects.updated", "redirects.autoRecorded", "redirects.autoRemoved"]);
     expect(preset.emitting("redirects.updated")).toEqual(["setRedirects"]);
-    expect(preset.emitting("redirects.autoRecorded")).toEqual(["pathsMovedRedirects"]);
+    expect(preset.emitting("redirects.autoRecorded")).toEqual(["refreshRedirects"]);
     expect(preset.emitting("redirects.autoRemoved")).toEqual(["removeAutoRedirect"]);
   });
 
@@ -41,7 +41,7 @@ describe("definePreset re-rendering after a change of the redirects", () => {
     const preset = compose(["delivery", "redirects"], allModules);
     expect(preset.steps("setRedirects")).toContain("events.emit:redirects.updated");
     expect(preset.steps("removeAutoRedirect")).toContain("events.emit:redirects.autoRemoved");
-    expect(preset.steps("pathsMovedRedirects")).toContain("events.emit:redirects.autoRecorded");
+    expect(preset.steps("refreshRedirects")).toContain("events.emit:redirects.autoRecorded");
   });
 
   it("records no automatic redirect of a move in the audit log", () => {
@@ -54,6 +54,34 @@ describe("definePreset re-rendering after a change of the redirects", () => {
     const preset = compose(["redirects"], allModules);
     expect(preset.steps(REQUEUE)).toBeUndefined();
     for (const event of ["redirects.updated", "redirects.autoRecorded", "redirects.autoRemoved"]) expect(preset.emitting(event), event).toEqual([]);
+  });
+});
+
+describe("definePreset writing redirects.json", () => {
+  it.each([
+    ["with events delivered in the request", allFeatures, allModules],
+    ["with the events queue", queuedFeatures, queuedModules],
+  ])("writes a change an admin makes before the answer, and that of a moved page on request, %s", (_name, features, modules) => {
+    const preset = compose(features, modules);
+    for (const [name, write] of [["setRedirects", "content.set:redirects"], ["removeAutoRedirect", "redirects.removeAuto"]] as const) {
+      const steps = preset.steps(name) ?? [];
+      const written = steps.findIndex((step) => step.startsWith(write));
+      expect(written, name).toBeGreaterThan(-1);
+      expect(steps.indexOf("redirects.export"), name).toBeGreaterThan(written);
+    }
+    expect(preset.steps("pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.requestRefresh"]);
+    expect(preset.listening("refreshRedirects")).toEqual(["", "redirects.stale"]);
+  });
+
+  it("raises the event before it writes the file, so a run that ended in between raises it again", () => {
+    const steps = compose().steps("refreshRedirects") ?? [];
+    expect(steps.indexOf("events.emit:redirects.autoRecorded")).toBeGreaterThan(steps.indexOf("redirects.skipCurrent"));
+    expect(steps.indexOf("events.emit:redirects.autoRecorded")).toBeLessThan(steps.indexOf("redirects.export"));
+  });
+
+  it("takes another cron for the pipeline that makes up for a failed write", () => {
+    const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, schedules: { refreshRedirects: "*/10 * * * *" } });
+    expect(preset.triggers).toContainEqual({ cron: "*/10 * * * *", pipeline: "refreshRedirects" });
   });
 });
 
@@ -94,7 +122,7 @@ describe("definePreset overriding a pipeline that changes redirects", () => {
 
   describe.each([
     ["setRedirects", "redirects.updated"],
-    ["pathsMovedRedirects", "redirects.autoRecorded"],
+    ["refreshRedirects", "redirects.autoRecorded"],
     ["removeAutoRedirect", "redirects.autoRemoved"],
   ])("%s", (name, event) => {
     const emit = `events.emit:${event}`;

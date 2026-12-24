@@ -776,6 +776,14 @@ describe("events-queue lanes", () => {
     expect(fieldOf(configFor(modules, "events-queue"), "delayMs")).toEqual({ refreshIndexes: 1000, refreshLlms: 3000 });
     expect(fieldOf(configFor(modules, "events-queue"), "delayMs")).toEqual(delaysFor(features));
   });
+
+  it("holds the export of redirects.json back only for a model with pages, so the preset accepts its own config", () => {
+    const features: Feature[] = ["eventsQueue", "redirects"];
+    const options = playgroundOptions();
+    const { pages: _pages, blog: _blog, ...rest } = options.model.types;
+    expect(fieldOf(configFor(presetModuleConfig({ ...options, features }), "events-queue"), "delayMs")).toEqual({ refreshRedirects: 1000 });
+    expect(fieldOf(configFor(presetModuleConfig({ ...options, features, model: { types: rest } }), "events-queue"), "delayMs")).toEqual({});
+  });
 });
 
 describe("dependent re-rendering", () => {

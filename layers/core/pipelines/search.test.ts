@@ -100,7 +100,7 @@ describe("the preset with the search option", () => {
     expect(preset.triggers).toContainEqual({ event: "delivery.searchStale", pipeline: "refreshSearch" });
     const queue = configOf(presetModuleConfig(options({ features: queued, search: true })), "events-queue");
     expect(queue.lanes).toMatchObject({ pages: ["republishOutput", "refreshLlms", "refreshSearch"] });
-    expect(queue.delayMs).toEqual({ refreshIndexes: 1000, refreshLlms: 3000, refreshSearch: 3000 });
+    expect(queue.delayMs).toEqual({ refreshIndexes: 1000, refreshLlms: 3000, refreshSearch: 3000, refreshRedirects: 1000 });
     expect(lanesFor(queued, { search: true }).pages).toContain("refreshSearch");
     expect(delaysFor(queued, { search: true })).toHaveProperty("refreshSearch", 3000);
     expect(delaysFor(queued)).not.toHaveProperty("refreshSearch");

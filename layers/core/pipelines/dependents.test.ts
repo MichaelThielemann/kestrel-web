@@ -24,7 +24,7 @@ function modulesFor(features: readonly Feature[], render?: "events" | "backgroun
     { use: "@michaelthielemann/kestrel-authn-multi" },
     { use: "@michaelthielemann/kestrel-authz-roles" },
     { use: "@michaelthielemann/kestrel-content-default" },
-    { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
+    { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", ...(features.includes("redirects") ? { "redirects.rules": "x" } : {}) } } },
     trash ? { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } } : { use: "@michaelthielemann/kestrel-media-default" },
     { use: "@michaelthielemann/kestrel-events-inmemory" },
     { use: "@michaelthielemann/kestrel-ratelimit-memory" },
@@ -37,6 +37,7 @@ function modulesFor(features: readonly Feature[], render?: "events" | "backgroun
   if (features.includes("images")) modules.push({ use: "@michaelthielemann/kestrel-images-default" });
   if (features.includes("revisions")) modules.push({ use: "@michaelthielemann/kestrel-revisions-default" });
   if (features.includes("audit")) modules.push({ use: "@michaelthielemann/kestrel-audit-persistence" });
+  if (features.includes("redirects")) modules.push({ use: "@michaelthielemann/kestrel-redirects-default" });
   return modules;
 }
 
@@ -301,8 +302,15 @@ describe("dependents: queue lanes", () => {
     expect(delaysFor(["eventsQueue", "images"])).toEqual({});
   });
 
+  it("holds the export of redirects.json back with the queue and redirects, unless the model has no pages", () => {
+    expect(delaysFor(["eventsQueue", "redirects"])).toEqual({ refreshRedirects: 1000 });
+    expect(delaysFor(["eventsQueue", "delivery", "redirects"])).toEqual({ refreshIndexes: 1000, refreshLlms: 3000, refreshRedirects: 1000 });
+    expect(delaysFor(["eventsQueue", "redirects"], { pages: false })).toEqual({});
+    expect(delaysFor(["redirects"])).toEqual({});
+  });
+
   it("names only pipelines the preset composes in delayMs, for every feature subset", () => {
-    const optional: Feature[] = ["delivery", "images", "audit"];
+    const optional: Feature[] = ["delivery", "images", "audit", "redirects"];
     for (let mask = 0; mask < 1 << optional.length; mask++) {
       const features: Feature[] = ["eventsQueue", ...optional.filter((_, index) => (mask & (1 << index)) !== 0)];
       const composed = names(compose(features));

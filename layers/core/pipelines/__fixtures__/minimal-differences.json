@@ -538,23 +538,6 @@
       }
     ]
   },
-  "pathsMovedRedirects": {
-    "reason": "the preset emits redirects.autoRecorded and relays it, which re-renders the redirected pages",
-    "preset": [
-      "redirects.recordMoves",
-      "redirects.export",
-      "events.emit:redirects.autoRecorded",
-      "events.relay"
-    ],
-    "references": [
-      {
-        "steps": [
-          "redirects.recordMoves",
-          "redirects.export"
-        ]
-      }
-    ]
-  },
   "removeAutoRedirect": {
     "reason": "the preset emits redirects.autoRemoved and relays it, which re-renders the redirected pages",
     "preset": [
@@ -573,6 +556,23 @@
           "authz.requireRole",
           "authz.require:redirects.write",
           "redirects.removeAuto",
+          "redirects.export"
+        ]
+      }
+    ]
+  },
+  "refreshRedirects": {
+    "reason": "the preset re-renders the pages a changed redirect covers, on redirects.autoRecorded",
+    "preset": [
+      "redirects.skipCurrent",
+      "events.emit:redirects.autoRecorded",
+      "events.relay",
+      "redirects.export"
+    ],
+    "references": [
+      {
+        "steps": [
+          "redirects.skipCurrent",
           "redirects.export"
         ]
       }

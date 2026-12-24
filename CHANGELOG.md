@@ -96,12 +96,21 @@
 - `kestrel-renderer-nuxt` provides `renderer@2` of Kestrel 7 instead of `renderer@1`: a page that answers with a
   redirect or with 410 is reported as not shown at its address, not as a failed render. A renderer of your own needs a
   release of its own. Upgrade rule: `contracts/renderer-v2` (Kestrel).
-- With the `redirects` and `delivery` features, `setRedirects`, `removeAutoRedirect` and `pathsMovedRedirects` emit an
+- With the `redirects` and `delivery` features, `setRedirects` and `removeAutoRedirect` emit an
   event and end with `events.relay`, with or without `audit`. An override of one of them adds
-  `events.emit:redirects.updated`, `events.emit:redirects.autoRemoved` or `events.emit:redirects.autoRecorded`
+  `events.emit:redirects.updated` or `events.emit:redirects.autoRemoved`
   followed by `events.relay`; `definePreset()` refuses one that drops either (`preset/override-drops-watched-emit`,
   which names the event, and `preset/override-drops-relay`). Upgrade rule:
   `preset/problem`.
+- `pathsMovedRedirects` no longer writes `redirects.json`: it is `redirects.recordMoves`, `redirects.requestRefresh`, and
+  the new pipeline `refreshRedirects` writes the file, on the event `redirects.stale` and every five minutes. With
+  `eventsQueue` the file follows a moved page about one second later, once for all pages moved in that second; a rule
+  saved in the admin and a removed automatic redirect are in the file when the save is answered. An override of
+  `pathsMovedRedirects` with `redirects.export` goes on writing the file once per moved page; take the new steps for the
+  bundled export. A `patches` entry for `pathsMovedRedirects` with the anchor `redirects.export` stops the start with
+  `preset/patch`: give it `pipeline: "refreshRedirects"`. A `delayMs` written by hand needs `refreshRedirects: 1000`, as
+  `delaysFor(features)` answers it (`preset/index-export-delays`). See `docs/consuming-kestrel-web.md` §11.
+  Upgrade rule: `preset/problem` for the anchor and the delay, `preset/override-drift` for the override.
 - `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
   Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what
   the release declares, and refuse with exit 2 naming the setting without it. The server writes the warnings of its boot
