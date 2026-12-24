@@ -162,6 +162,7 @@
 
       .admin-bar__end {
         position: relative;
+        grid-column: -2 / -1;
         justify-content: flex-end;
         margin-inline-start: 0;
       }
