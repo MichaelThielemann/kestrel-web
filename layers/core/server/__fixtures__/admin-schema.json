@@ -1518,6 +1518,10 @@
           "method": "DELETE",
           "path": "/team/:id/presence"
         },
+        "typeStatus": {
+          "method": "GET",
+          "path": "/admin/delivery-status/team"
+        },
         "trash": {
           "method": "GET",
           "path": "/admin/team/trash"
@@ -1680,6 +1684,10 @@
         "leavePresence": {
           "method": "DELETE",
           "path": "/departments/:id/presence"
+        },
+        "typeStatus": {
+          "method": "GET",
+          "path": "/admin/delivery-status/departments"
         },
         "trash": {
           "method": "GET",
