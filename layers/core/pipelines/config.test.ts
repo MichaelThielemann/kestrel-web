@@ -127,7 +127,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       },
       {
         use: "@michaelthielemann/kestrel-content-default",
-        ...preset({ ...contentModel, types: storedTypes, liveWhen: { pages: { status: "published" }, blog: { status: "published" } }, trashRetentionDays: 30 }),
+        ...preset({ ...contentModel, types: storedTypes, liveWhen: { pages: { status: "published" }, blog: { status: "published" } }, trashRetentionDays: 30, rejectNullRequired: false }),
       },
       {
         use: "@michaelthielemann/kestrel-site-default",

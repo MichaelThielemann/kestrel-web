@@ -3140,9 +3140,14 @@ A required field of a collection, a required block prop and a required field of 
 and never in live content. Publishing and approving, a planned publish, applying a working copy, saving a live entry,
 saving a single entry or the redirects, restoring a version and importing all check the document as it would stand
 live, at every depth; hidden blocks are skipped. A refusal names the places in `details.gaps`. Saving a draft or a
-working copy, planning, unpublishing, deleting and removing a translation are never refused. An entry restored from the
-trash with an empty required field comes back unpublished where its collection has a state that is not live, and the
-answer names the places as `_incomplete`.
+working copy, planning, unpublishing, deleting and removing a translation are not refused for an empty required field;
+an emptied field of a draft is saved as `null`. Two things still need a value: a new entry needs every required field of
+its collection (not the required places inside a block or repeater row), and a field without languages that another
+language shows live cannot be emptied from a draft, because it would empty that live page.
+
+An entry restored from the trash is never refused and the answer names its empty places as `_incomplete`. It comes back
+unpublished where its collection has a state that is not live. A restored translation of a collection whose languages
+share one state comes back with that state, so it can be published with its gap.
 
 Content that is live today stays live and is never withdrawn. Without working copies, a live page with an empty
 required field can be saved again only once the field is filled, the row removed or the block hidden. Run
@@ -3151,9 +3156,14 @@ required field can be saved again only once the field is filled, the row removed
 
 `definePreset()` puts `content.complete` before every content write of its own pipelines. An override that writes a
 document keeps that step, directly before the write and in its atomic group, or the preset reports
-`preset/live-write-not-judged`. A schema you write by hand, such as `schemas/<name>.body.json` or the one of your own
-field type, names what live content needs with `x-kestrel-filled` beside `required`; without it the preset warns with
-`preset/required-not-judged`, and nothing inside that field is checked:
+`preset/live-write-not-judged`. A pipeline of your own that writes a document, for example in place of an excluded
+one, needs the step too: `content.complete:<collection>?<field>=<live>&initial=<draft>` directly before the write, in
+its atomic group (`&origin=new` before a `content.create`, state names URL-encoded). Without it the server starts and
+warns with the same code, naming the step. A required repeater row field with a `condition` the schema cannot state now
+stops the start: use a condition it can state, or make the field optional. A schema you write by hand, such as `schemas/<name>.body.json` or the one of your own
+field type, names what live content needs with `x-kestrel-filled` beside `required`. A `required` member that can hold
+nothing (`null`, `""`, `[]`) and is not named there is not checked, and the preset warns with
+`preset/required-not-judged`:
 
 ```json
 { "type": "object", "required": ["title"], "x-kestrel-filled": ["title"] }

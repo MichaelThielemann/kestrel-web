@@ -20,16 +20,48 @@ function loaded(schema: unknown): unknown {
   }
 }
 
-function uses(schema: unknown, keyword: string): boolean {
-  if (Array.isArray(schema)) return schema.some((item) => uses(item, keyword));
-  if (typeof schema !== "object" || schema === null) return false;
-  return Object.entries(schema).some(([key, value]) => (key === keyword && Array.isArray(value) && value.length > 0) || (key !== "if" && key !== "not" && uses(value, keyword)));
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function acceptsEmptyText(schema: Record<string, unknown>): boolean {
+  if (typeof schema.minLength === "number" && schema.minLength > 0) return false;
+  if (typeof schema.format === "string") return false;
+  if (typeof schema.pattern !== "string") return true;
+  try {
+    return new RegExp(schema.pattern, "u").test("");
+  } catch {
+    return true;
+  }
+}
+
+function canBeEmpty(schema: unknown): boolean {
+  if (!isObject(schema)) return schema !== false;
+  if (Object.hasOwn(schema, "const")) return schema.const === null || schema.const === "";
+  if (Array.isArray(schema.enum)) return schema.enum.includes(null) || schema.enum.includes("");
+  const branches = schema.anyOf ?? schema.oneOf;
+  if (Array.isArray(branches)) return branches.some(canBeEmpty);
+  if (schema.type === undefined) return true;
+  const types: unknown[] = Array.isArray(schema.type) ? schema.type : [schema.type];
+  if (types.includes("null")) return true;
+  if (types.includes("string") && acceptsEmptyText(schema)) return true;
+  return types.includes("array") && !(typeof schema.minItems === "number" && schema.minItems > 0);
+}
+
+function leavesRequiredOpen(schema: unknown): boolean {
+  if (Array.isArray(schema)) return schema.some(leavesRequiredOpen);
+  if (!isObject(schema)) return false;
+  const filled: unknown[] = Array.isArray(schema["x-kestrel-filled"]) ? schema["x-kestrel-filled"] : [];
+  const properties = isObject(schema.properties) ? schema.properties : {};
+  const required: unknown[] = Array.isArray(schema.required) ? schema.required : [];
+  if (required.some((name) => typeof name === "string" && !filled.includes(name) && canBeEmpty(properties[name]))) return true;
+  return Object.entries(schema).some(([key, value]) => key !== "if" && key !== "not" && leavesRequiredOpen(value));
 }
 
 /**
  * The fields, as `<collection>.<field>`, that a `kestrel-validate-jsonschema` entry of `modules` checks with a schema
- * written by hand (a collection's own body schema, or the schema of a declared field type) which names `required` and
- * no `x-kestrel-filled`: nothing inside them is held back from going live.
+ * written by hand (a collection's own body schema, or the schema of a declared field type) with a `required` member
+ * that can hold nothing and that no `x-kestrel-filled` names: it is not held back from going live.
  */
 export function requiredNotJudged(
   modules: readonly { use: string; config?: unknown }[],
@@ -46,6 +78,6 @@ export function requiredNotJudged(
   return configured.flatMap(([key, value]) => {
     if (!handWritten.has(key)) return [];
     const schema = loaded(value);
-    return uses(schema, "required") && !JSON.stringify(schema).includes('"x-kestrel-filled":') ? [key] : [];
+    return leavesRequiredOpen(schema) ? [key] : [];
   });
 }

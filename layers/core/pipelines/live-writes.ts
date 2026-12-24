@@ -26,7 +26,7 @@ export function completeStep(collection: string, origin: "new" | "trash" | "revi
   const model = collections[collection];
   const workflow = model === undefined ? undefined : resolveWorkflow(collection, model, collectionsUi?.[collection]);
   const args = [
-    ...(workflow === undefined ? [] : [`${workflow.field}=${workflow.live}`, `initial=${workflow.draft}`]),
+    ...(workflow === undefined ? [] : [`${encodeURIComponent(workflow.field)}=${encodeURIComponent(workflow.live)}`, `initial=${encodeURIComponent(workflow.draft)}`]),
     ...(origin === undefined ? [] : [`origin=${origin}`]),
   ];
   return `content.complete:${collection}${args.length === 0 ? "" : `?${args.join("&")}`}`;
@@ -63,4 +63,21 @@ export function unjudgedWrites(entries: readonly PresetEntry[], model: ContentMo
     if (collection === undefined || steps.slice(0, index).some((other) => isCompleteStep(other, collection))) return [];
     return [{ collection, expected: completeStep(collection, originOf(step, steps), model) }];
   });
+}
+
+/**
+ * One warning per content write of `pipelines` that no `content.complete` stands before: a pipeline the project wrote
+ * itself, which `definePreset()` does not compose. Writes of a collection the model does not have are not judged.
+ */
+export function unjudgedPipelineWarnings(
+  pipelines: readonly { name: string; steps: readonly PresetEntry[] }[],
+  model: ContentModel,
+): { code: "preset/live-write-not-judged"; pipeline: string; message: string }[] {
+  return pipelines.flatMap(({ name, steps }) => unjudgedWrites(steps, model)
+    .filter(({ collection }) => Object.hasOwn(model.collections, collection))
+    .map(({ collection, expected }) => ({
+      code: "preset/live-write-not-judged" as const,
+      pipeline: name,
+      message: `preset: pipeline "${name}" writes "${collection}" without "content.complete:${collection}" before the write – an empty required field goes live unnoticed. Fix: run "${expected}" directly before the write, in its atomic group`,
+    })));
 }

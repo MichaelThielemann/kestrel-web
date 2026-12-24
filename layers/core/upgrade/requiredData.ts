@@ -5,7 +5,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { FieldDefinition, FieldType } from "@michaelthielemann/kestrel-contracts/content";
 import { contentFieldDefinition } from "@michaelthielemann/kestrel-contracts/helpers/content-schema";
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
-import { incompleteIn, isEmptyValue, type JudgedDocument, type LocaleGaps } from "@michaelthielemann/kestrel-contracts/helpers/completeness";
+import { incompleteIn, type JudgedDocument, type LocaleGaps } from "@michaelthielemann/kestrel-contracts/helpers/completeness";
 import { FIELD_STORAGE } from "@michaelthielemann/kestrel-content-default/impl";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
@@ -88,11 +88,12 @@ function documentsOf(row: Record<string, unknown>, fields: FieldTypesModel["fiel
   const localized = definitions.filter(([, def]) => def.localized === true).map(([name]) => name);
   const statePerLocale = state !== undefined && localized.includes(state.field);
   const column = (name: string, locale: string | undefined): string => (localized.includes(name) && locale !== undefined ? localizedColumn(name, locale) : name);
-  const decisive = definitions.filter(([, def]) => def.localized === true && def.required === true).map(([name]) => name);
+  const required = definitions.filter(([, def]) => def.localized === true && def.required === true).map(([name]) => name);
+  const decisive = required.length > 0 ? required : localized;
   const candidates = localized.length === 0 || languages.locales.length === 0 ? [undefined] : languages.locales;
   return candidates.flatMap((locale) => {
     const live = state === undefined || row[column(state.field, locale)] === state.live;
-    const inUse = locale === undefined || statePerLocale || locale === languages.defaultLocale || (decisive.length > 0 && decisive.every((name) => !isEmptyValue(row[column(name, locale)])));
+    const inUse = locale === undefined || statePerLocale || locale === languages.defaultLocale || (decisive.length > 0 && decisive.every((name) => (row[column(name, locale)] ?? null) !== null));
     if (!live || !inUse) return [];
     const document = Object.fromEntries(definitions.map(([name]) => [name, row[column(name, locale)] ?? null]));
     return [{ ...(locale === undefined ? {} : { locale }), document }];

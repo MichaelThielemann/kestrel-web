@@ -108,6 +108,34 @@ describe("stored live content with empty required fields", () => {
     }
   });
 
+  it("judges a translation whose required fields hold something, an empty title included", async () => {
+    const root = project();
+    const shared = { ...model, types: { pages: { kind: "multi", fields: { ...model.types.pages.fields, status: { type: "enum", options: ["draft", "published"], required: true } } } } };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", title__de: "string", title__en: "string", body__de: "json", body__en: "json", status: "string" });
+      await db.createOne("pages", { id: "p1", slug__de: "p1", title__de: "Page", body__de: [teaser("Head")], slug__en: "p1-en", title__en: "", body__en: [teaser("")], status: "published" });
+      expect((await requiredGapFindings(db, root, shared, {}))[0]?.message).toContain("(p1, en): title, teaser › heading");
+    } finally {
+      db.close();
+    }
+  });
+
+  it("judges every translation that holds all localized fields where none is required", async () => {
+    const root = project();
+    const cards = { locales: ["de", "en"], defaultLocale: "de", types: { team: { kind: "multi", fields: { cards: { type: "json", localized: true } } } } };
+    const ui = { team: { fieldOverrides: { cards: { type: "repeater", options: { fields: { name: { type: "text", required: true } } } } } } };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("team", { cards__de: "json", cards__en: "json" });
+      await db.createOne("team", { id: "t1", cards__de: [{ name: "a" }], cards__en: [{ name: "" }] });
+      await db.createOne("team", { id: "t2", cards__de: [{ name: "a" }] });
+      expect((await requiredGapFindings(db, root, cards, ui))[0]?.message).toContain('1 live entry in "team" has empty required fields: (t1, en): cards › row 1 › name');
+    } finally {
+      db.close();
+    }
+  });
+
   it("says why nothing was checked when the block schema cannot be built", async () => {
     const root = project();
     writeFileSync(join(root, "app/blocks/Teaser.vue"), TEASER.replace("required: true }),", "required: true, condition: { nope: true } }),"));

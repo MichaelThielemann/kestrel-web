@@ -15,6 +15,7 @@ import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
 import { collectionZoneFieldProblems } from "../../field-types";
+import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
 import { siteDataOf, siteDataProblem } from "../utils/site-data";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
@@ -124,6 +125,7 @@ export function getKestrel(): Promise<Kestrel> {
       kestrel = await bootWithAdminBootstrapCheck(layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }));
       writeBootReport(kestrel.warnings);
       assertStatusFilters(kestrel);
+      for (const warning of unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi })) logger.warn?.(warning.message);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start({ localStart: localStartRequested() });
       await registerImageSizes(kestrel);

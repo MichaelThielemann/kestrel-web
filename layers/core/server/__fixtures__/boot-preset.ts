@@ -25,6 +25,12 @@ export interface BootOptions {
   /** Turns the `migrations` feature on with these content migrations. */
   migrations?: { migrations: unknown[]; mode?: "apply" | "check" | "off" };
   migrateOnRestore?: boolean;
+  /** Fields of the playground's `pages` to add or replace. */
+  pageFields?: ContentModelType<string>["fields"];
+  /** The workflow states of `pages` other than the ones its options give. */
+  pagesWorkflow?: { live: string; draft: string };
+  /** The `workflow` option of `presetModuleConfig()`. */
+  workflow?: Record<string, "default" | "review">;
   /** Turns working copies of published pages on. */
   workingCopy?: boolean;
   /** Secondary indexes per collection of the playground's content model. */
@@ -40,9 +46,14 @@ function withIndexes(types: Record<string, ContentModelType<string>>, indexes: R
 
 /** Boots the playground's content model through the preset into `appRoot`, with the given roles. */
 export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Record<string, string[]>; anonymous: string[] } = { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] }, options: BootOptions = {}): Promise<BootedPreset> {
-  const { contentModel, contentTypes, features: playgroundFeatures } = await import("../../../../playground/shared/model");
+  const playground = await import("../../../../playground/shared/model");
+  const { features: playgroundFeatures } = playground;
+  const pageFields = options.pageFields;
+  const contentTypes: Record<string, ContentModelType<string>> = pageFields === undefined ? playground.contentTypes : { ...playground.contentTypes, pages: { ...playground.contentTypes.pages, fields: { ...playground.contentTypes.pages.fields, ...pageFields } } };
+  const contentModel = { ...playground.contentModel, types: contentTypes };
   const features: Feature[] = [...playgroundFeatures, ...(options.features ?? []), ...(options.migrations === undefined ? [] : ["migrations" as const])];
-  const { default: collectionsUi } = await import("../../../../playground/shared/collections-ui");
+  const { default: playgroundUi } = await import("../../../../playground/shared/collections-ui");
+  const collectionsUi = options.pagesWorkflow === undefined ? playgroundUi : { ...playgroundUi, pages: { ...playgroundUi.pages, workflow: { field: "status", ...options.pagesWorkflow } } };
   const { default: fieldTypes } = await import("../../../../playground/shared/field-types");
   const moduleConfig = presetModuleConfig({
     dataDir: appRoot,
@@ -52,6 +63,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     collectionsUi,
     fieldTypes,
     media: { replaceOriginals: true },
+    ...(options.workflow === undefined ? {} : { workflow: options.workflow }),
     ...(options.workingCopy === true ? { revisions: { workingCopy: true } } : {}),
     roles,
     replication: { siteId: "test-site" },

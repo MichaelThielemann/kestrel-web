@@ -896,6 +896,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     ...presetAuthzPipelines(features, options.pipelines),
   }));
   modules.push(preset("@michaelthielemann/kestrel-content-default", {
+    rejectNullRequired: false,
     ...(model.locales === undefined ? {} : { locales: [...model.locales] }),
     ...(model.defaultLocale === undefined ? {} : { defaultLocale: model.defaultLocale }),
     types: contentTypesOf(types, workflowDefinitions),

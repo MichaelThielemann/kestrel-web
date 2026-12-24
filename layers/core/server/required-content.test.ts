@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isBinaryResult } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
+import type { ContentModelType } from "#kestrel/pipelines";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { blockSchema } from "../block-schema";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootOptions, type BootedPreset } from "./__fixtures__/boot-preset";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+
+type ContentFieldDefinition = ContentModelType<string>["fields"][string];
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => boundaryCast<SerializedField>({ type, required: true, unique: false, ...extra }, "ast");
 
@@ -236,6 +239,126 @@ describe("content with an empty required place", () => {
     expect(restored.status, restored.error).toBe(200);
     expect(JSON.stringify(restored.result._incomplete)).toContain(GAP);
     expect((await read(id)).status).toBe("draft");
+  }, 60_000);
+
+  it.each([
+    ["in & live", "a+b"],
+    ["100%25", "not yet"],
+  ])("judges a model whose states are named %j and %j", async (live, draft) => {
+    await start({ pageFields: { status: { type: "enum", options: [draft, live], required: true, localized: true } }, pagesWorkflow: { live, draft } });
+    expectIncomplete(await create(gapped, live));
+    const answer = await create(complete, live);
+    expect(answer.status, answer.error).toBe(200);
+  }, 60_000);
+
+  const SHARED_STATUS: BootOptions = { pageFields: { status: { type: "enum", options: ["draft", "finished", "published"], required: true } } };
+
+  async function translated(body: unknown, english: unknown): Promise<string> {
+    const id = await created(body, "published");
+    const answer = await run("updatePage", { params: { id }, query: { locale: "en", expectedUpdatedAt: await version(id) }, body: { locale: "en", slug: "page-en", title: "Page", body: english, status: "published" } });
+    expect(answer.status, answer.error).toBe(200);
+    return id;
+  }
+
+  async function restoredTranslation(options: BootOptions): Promise<{ id: string; answer: Answer }> {
+    await start(options, LAX);
+    const id = await translated(complete, gapped);
+    await start(options);
+    expect((await run("deletePageTranslation", { params: { id }, query: { locale: "en", expectedUpdatedAt: await version(id) } })).status).toBe(200);
+    const items = boundaryCast<{ id: string; documentId: string }[]>((await run("listPagesTrash")).result.items, "host");
+    const entry = items.find((item) => item.documentId === id)!.id;
+    const answer = await run("restorePageTranslationFromTrash", { params: { entry }, query: { confirmed: "true", expectedUpdatedAt: await version(id) }, body: {} });
+    expect(answer.status, answer.error).toBe(200);
+    expect(JSON.stringify(answer.result._incomplete)).toContain(GAP);
+    return { id, answer };
+  }
+
+  const inEnglish = async (id: string): Promise<Record<string, unknown>> => (await run("readAnyPage", { params: { id }, query: { locale: "en" } })).result;
+
+  it("brings a translation with a gap back from the trash unpublished, where each language has its state", async () => {
+    const { id } = await restoredTranslation({});
+    expect((await inEnglish(id)).status).toBe("draft");
+    expect((await read(id)).status).toBe("published");
+  }, 60_000);
+
+  it("brings a translation with a gap back published, where the languages share the state", async () => {
+    const { id } = await restoredTranslation(SHARED_STATUS);
+    expect((await inEnglish(id)).status).toBe("published");
+  }, 60_000);
+
+  it("refuses to empty a shared field that another language shows live", async () => {
+    const options: BootOptions = { pageFields: { layout: { type: "text", required: true } } };
+    await start(options);
+    const made = await run("createPage", { body: { locale: "de", slug: "page", title: "Page", status: "draft", layout: "wide", body: [] } });
+    const id = String(made.result.id);
+    const published = await run("updatePage", { params: { id }, query: { locale: "en", expectedUpdatedAt: await version(id) }, body: { locale: "en", slug: "page-en", title: "Page", status: "published", body: [] } });
+    expect(published.status, published.error).toBe(200);
+    const emptied = await update(id, { layout: "" });
+    expect(emptied.status, emptied.error).toBe(400);
+    expect(JSON.stringify(emptied.details)).toContain("/layout");
+    expect((await read(id)).layout).toBe("wide");
+  }, 60_000);
+
+  it.each([
+    ["text", { type: "text" }, "a"],
+    ["number", { type: "number" }, 1],
+    ["date", { type: "date" }, 1_000],
+    ["choice", { type: "enum", options: ["a", "b"] }, "a"],
+    ["boolean", { type: "boolean" }, true],
+    ["reference", { type: "ref", to: "departments" }, "department"],
+    ["media", { type: "ref", to: "media" }, "media"],
+    ["rich text", { type: "richtext" }, "<p>a</p>"],
+    ["JSON", { type: "json" }, { a: 1 }],
+    ["color", { type: "color" }, "#000000"],
+    ["date range", { type: "dateRange" }, { from: 1, to: 2 }],
+  ])("saves a draft whose emptied %s field is sent as null, and does not put it live", async (_name, declared, filled) => {
+    await start({ pageFields: { probe: boundaryCast<ContentFieldDefinition>({ ...declared, required: true }, "ast") } });
+    const stored = filled === "department" ? await departmentId() : filled === "media" ? await mediaId() : filled;
+    const made = await run("createPage", { body: { locale: "de", slug: "page", title: "Page", status: "draft", body: [], probe: stored } });
+    expect(made.status, made.error).toBe(200);
+    const id = String(made.result.id);
+    const emptied = await update(id, { title: "Kept", probe: null });
+    expect(emptied.status, emptied.error).toBe(200);
+    expect(await read(id)).toMatchObject({ title: "Kept", probe: null });
+    const published = await update(id, { status: "published" });
+    expect(published.status, published.error).toBe(400);
+    expect(JSON.stringify(published.details)).toContain("/probe");
+  }, 60_000);
+
+  async function departmentId(): Promise<string> {
+    const made = await run("createDepartments", { body: { locale: "de", name: "Sales" } });
+    expect(made.status, made.error).toBe(200);
+    return String(made.result.id);
+  }
+
+  async function mediaId(): Promise<string> {
+    const data = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    const made = await preset!.kestrel.run("uploadMedia", { trigger: { kind: "http", name: "uploadMedia" }, headers, files: [{ field: "file", filename: "a.png", contentType: "image/png", data }] });
+    expect(made.status, made.error).toBe(200);
+    return String(boundaryCast<{ id: string }>(made.result, "host").id);
+  }
+
+  it("refuses redirect rules with a gap", async () => {
+    await start();
+    const current = (await run("getRedirects")).result.updatedAt ?? 0;
+    const answer = await run("setRedirects", { query: { expectedUpdatedAt: String(current) }, body: { rules: [{ from: "", to: "/b" }] } });
+    expect(answer.status, answer.error).toBe(400);
+    expect((await run("getRedirects")).result.rules ?? []).toEqual([]);
+  }, 60_000);
+
+  it("refuses to approve a page in review that has a gap", async () => {
+    const options: BootOptions = { features: ["workflow"], workflow: { pages: "review" }, pageFields: { status: { type: "enum", options: ["draft", "review", "published"], required: true, localized: true } } };
+    await start(options, LAX);
+    const id = await created(gapped);
+    const submitted = await run("transitionPageSubmit", { params: { id }, query: { expectedUpdatedAt: await version(id) }, body: {} });
+    expect(submitted.status, submitted.error).toBe(200);
+    await start(options);
+    const user = await run("createUser", { body: { username: "second", password: "second-reviewer-1", roles: ["admin"] } });
+    expect(user.status, user.error).toBe(200);
+    headers = await preset!.login("second", "second-reviewer-1");
+    const approved = await run("transitionPageApprove", { params: { id }, query: { expectedUpdatedAt: await version(id) }, body: {} });
+    expectIncomplete(approved, 409);
+    expect((await read(id)).status).toBe("review");
   }, 60_000);
 
   describe("stored before required places were judged", () => {

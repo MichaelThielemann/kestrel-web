@@ -64,6 +64,24 @@ describe("dataModel(), verified against a real data report", () => {
     expect(one.underscoreFields["settings._titlePosition"]).toEqual({ unlocalized: 1 });
   }, 60_000);
 
+  it("data --db lists a live page with an empty required field and leaves the database as it was", async () => {
+    const dir = await prepare();
+    const file = join(dir, "kestrel-required.db");
+    const db = createPersistenceSqlite({ file }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { slug__en: "string", title__en: "string", status__en: "string" });
+      await db.createOne("pages", { id: "p1", slug__en: "about", title__en: "", status__en: "published" });
+    } finally {
+      db.close();
+    }
+    const before = readFileSync(file);
+    const report = await runData(dir, file, join(dir, "report.json"));
+    const findings = report.findings.filter((f) => f.rule === "data/required-gaps");
+    expect(findings.map((f) => f.where.path)).toEqual(["pages"]);
+    expect(findings[0]?.message).toContain("(p1, en): title");
+    expect(readFileSync(file).equals(before)).toBe(true);
+  }, 60_000);
+
   it("data --db names a field whose column holds the other kind of type than content-default stores it as", async () => {
     const dir = await prepare();
     const dbFile = await seedDb(dir, { titleSeparator: "number", title__en: "string" });

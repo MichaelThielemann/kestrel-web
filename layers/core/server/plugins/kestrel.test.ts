@@ -115,6 +115,18 @@ async function startedPlugin(
   return { nitro, getKestrel, getKestrelState, closeHooks };
 }
 
+describe("a pipeline of the project's own that writes a document", () => {
+  it("is warned about at boot, which goes on", async () => {
+    const warn = vi.spyOn(consoleLogger, "warn");
+    consumer.contentTypes = SETTINGS;
+    const { getKestrel } = await startedPlugin(tempAppRoot());
+    consumer.pipelines.push({ name: "importSettings", steps: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", { atomic: ["content.set:settings"] }] });
+
+    await getKestrel();
+    expect(messages(warn).filter((message) => message.includes('pipeline "importSettings" writes "settings" without "content.complete:settings"'))).toHaveLength(1);
+  });
+});
+
 async function seededPages(appRoot: string, rows: Array<Record<string, unknown>>): Promise<void> {
   const db = createPersistenceSqlite({ file: join(appRoot, "kestrel.db") }, { logger: silentLogger });
   try {

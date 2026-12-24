@@ -1417,7 +1417,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const key of requiredNotJudged(options.modules, collections, options.fieldTypes ?? {})) {
     sink.warn({
       code: "preset/required-not-judged",
-      message: `preset: the schema of "${key}" names "required" but no "x-kestrel-filled" – an empty required place inside this field goes live unnoticed. Fix: add x-kestrel-filled beside required`,
+      message: `preset: the schema of "${key}" has a "required" member that no "x-kestrel-filled" names – an empty required place inside this field goes live unnoticed. Fix: add x-kestrel-filled beside required`,
     });
   }
 

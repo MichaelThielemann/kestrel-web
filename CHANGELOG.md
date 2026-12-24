@@ -17,13 +17,20 @@
 - A required field may be empty in a draft and never in live content, at every depth: the fields of a collection, block
   props and the fields of repeater rows. Publishing, saving a live entry, saving a single entry, applying a working
   copy, restoring a version and importing refuse or hold back what has an empty required field; content that is live
-  today stays live. A restore from the trash is never refused and answers `_incomplete`. The generated page-body schema
+  today stays live. A restore from the trash is never refused and answers `_incomplete`; a restored translation whose
+  languages share one state keeps that state, its gap included. Emptying a field without languages that another language
+  shows live is refused, from a draft too. A new entry still needs every required field of its collection. The preset
+  sets `rejectNullRequired: false` for `content-default`, so a draft takes `null` in a required field without languages. The generated page-body schema
   no longer refuses a missing or `null` required prop, so a draft with one is saved and a block in the preview of a
   draft can get an empty required prop. Upgrade rule: `data/required-gaps`.
 - A pipeline override that writes a document needs `content.complete` before the write; the preset reports
   `preset/live-write-not-judged` without it. `setRedirects` writes inside an atomic group, which an override keeps.
   A module list written by hand needs the row schema of every repeater with a required row field, which the preset
-  otherwise reports as `preset/field-bounds-schema`. Upgrade rule: `preset/problem`.
+  otherwise reports as `preset/field-bounds-schema`. A pipeline of your own that writes a document, for example in place
+  of an excluded one, needs the step too: add `content.complete:<collection>?<field>=<live>&initial=<draft>` directly
+  before the write, in its atomic group; without it the server warns at boot. A required repeater row field with a
+  `condition` the schema cannot state now stops the start: use a condition it can state, or make the field optional.
+  Upgrade rule: `preset/problem`.
 
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be

@@ -12,6 +12,7 @@ import { projectStatusFilter, type PipelineShape } from "./status-filter";
 import { projectLinkCheckFailure } from "./link-checks";
 import { dateRangeSchemaFailure } from "./date-range-checks";
 import { collectionZoneFieldProblems, type FieldTypes, type FieldTypesModel } from "../../field-types";
+import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
 
 const OWNER = "kestrel-web";
 
@@ -66,6 +67,13 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }));
   for (const warning of input.presetWarnings ?? []) {
     problems.push({ code: warning.code, severity: "warning", owner: OWNER, reason: warning.message, ...(warning.pipeline === undefined ? {} : { pipeline: warning.pipeline }) });
+  }
+
+  if (input.contentTypes !== undefined) {
+    const reported = new Set(input.presetProblems.filter((problem) => problem.code === "preset/live-write-not-judged").map((problem) => problem.pipeline));
+    for (const { code, pipeline, message } of unjudgedPipelineWarnings(input.pipelines, { collections: input.contentTypes, collectionsUi: input.collectionsUi })) {
+      if (!reported.has(pipeline)) problems.push({ code, severity: "warning", owner: OWNER, pipeline, reason: message });
+    }
   }
 
   for (const layout of input.layoutProblems ?? []) problems.push(error("collection-layout", layout));
