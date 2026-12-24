@@ -52,10 +52,10 @@ function measureCut() {
         <span v-if="summary" ref="summaryEl" class="ui-repeater__summary">{{ summary }}</span>
       </span>
       <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
-        <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ problem || t('field.repeater.row_error') }}</span>
+        <UiIcon :name="noticeIcon.error" :size="16" /><span class="ui-repeater__marker-text">{{ problem || t('field.repeater.row_error') }}</span>
       </span>
       <span v-else-if="gapText" class="ui-repeater__marker ui-repeater__marker--gap">
-        <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__marker-text">{{ gapText }}</span>
+        <UiIcon :name="noticeIcon.warning" :size="16" /><span class="ui-repeater__marker-text">{{ gapText }}</span>
       </span>
     </UiButton>
     <template #content><span v-for="line in tipLines" :key="line" class="ui-repeater__tip-line">{{ line }}</span></template>
@@ -123,9 +123,15 @@ function measureCut() {
       overflow-wrap: anywhere;
     }
 
+    &__toggle:has(> .ui-repeater__marker) {
+      padding-inline-end: 0;
+    }
+
     &__marker {
       display: flex;
       flex: none;
+      justify-content: center;
+      inline-size: var(--k-h-control-sm);
 
       &--error { color: var(--k-danger-text); }
       &--gap { color: var(--k-warning-text); }
