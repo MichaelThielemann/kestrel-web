@@ -238,6 +238,10 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       overflow-wrap: anywhere;
     }
 
+    &__facts .insights-chips {
+      padding-block: var(--k-line);
+    }
+
     &__counts {
       display: flex;
       flex-wrap: wrap;
