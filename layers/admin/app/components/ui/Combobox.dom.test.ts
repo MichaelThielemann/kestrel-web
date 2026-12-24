@@ -170,6 +170,15 @@ describe('KestrelUiCombobox hints', () => {
     expect(trigger.attributes('aria-describedby')).toBe('picker-help')
   })
 
+  it('shows the detail of the chosen entry on the field as text behind its name, without a badge', async () => {
+    const berlin: FieldOption = { value: 'Europe/Berlin', label: 'Europe/Berlin', detail: 'UTC+01:00' }
+    const wrapper = await mountOpen({ options: [berlin], selected: [berlin], modelValue: 'Europe/Berlin' })
+    expect(wrapper.get('.ui-combobox__trigger').text()).toBe('Europe/Berlin UTC+01:00')
+    expect(wrapper.get('.ui-combobox__trigger .ui-combobox__detail').text()).toBe('UTC+01:00')
+    expect(items()[0]?.querySelector('.ui-combobox__detail')?.textContent).toBe('UTC+01:00')
+    expect(document.querySelector('.ui-badge')).toBeNull()
+  })
+
   it('shows no badge on the field when the chosen record has no hint', async () => {
     const wrapper = await mountBox({ selected: [home], modelValue: 'home' })
     expect(wrapper.find('.ui-combobox__trigger .ui-badge').exists()).toBe(false)

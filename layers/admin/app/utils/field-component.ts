@@ -6,7 +6,7 @@ export interface FieldOption {
   label: string
   /** Short text shown as a badge behind the label; it is not searched and is read as part of the option name. */
   hint?: string
-  /** Muted text behind the label, such as a slug or a folder; it is read as part of the option name. */
+  /** Muted text behind the label, such as a slug, a folder or the offset of a time zone; it is read as part of the option name. */
   detail?: string
   /** Marks a stand-in label (loading, not found, not loaded) that is not a record title; it is shown in a muted tone. */
   placeholder?: boolean

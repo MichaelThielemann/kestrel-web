@@ -199,7 +199,7 @@ function moveChip(from: number, to: number) {
             :aria-describedby="triggerDescribedby"
             @keydown="openFromKey"
           >
-            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }"><UiBreakableText :text="triggerText" :breaks="breakNames" /></span>
+            <span class="ui-combobox__value" :class="{ 'ui-combobox__value--placeholder': showsPlaceholder }"><UiBreakableText :text="triggerText" :breaks="breakNames" /><template v-if="current?.detail">{{ ' ' }}<span class="ui-combobox__detail">{{ current.detail }}</span></template></span>
             <UiBadge v-if="current?.hint" class="ui-combobox__hint">{{ current.hint }}</UiBadge>
             <UiIcon name="chevron-down" :size="14" class="ui-combobox__chevron" />
           </button>

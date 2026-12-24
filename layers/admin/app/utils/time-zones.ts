@@ -76,7 +76,7 @@ export function zoneOptions(term: string, siteLabel: string | null, otherGroup: 
   for (const zone of knownZones()) {
     if (needle !== '' && !zone.toLowerCase().includes(needle)) continue
     const offset = zoneOffset(zone, at)
-    options.push({ value: zone, label: readable(zone), group: region(zone) ?? otherGroup, ...(offset === '' ? {} : { hint: offset }) })
+    options.push({ value: zone, label: readable(zone), group: region(zone) ?? otherGroup, ...(offset === '' ? {} : { detail: offset }) })
   }
   return options
 }
@@ -85,5 +85,5 @@ export function zoneOptions(term: string, siteLabel: string | null, otherGroup: 
 export function zoneSelection(zone: string | null, siteLabel: string, at?: number): FieldOption {
   if (zone === null) return { value: SITE_ZONE_VALUE, label: siteLabel }
   const offset = zoneOffset(zone, at)
-  return { value: zone, label: readable(zone), ...(offset === '' ? {} : { hint: offset }) }
+  return { value: zone, label: readable(zone), ...(offset === '' ? {} : { detail: offset }) }
 }

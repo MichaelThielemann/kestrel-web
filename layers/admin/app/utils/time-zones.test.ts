@@ -33,7 +33,7 @@ describe('zoneOptions', () => {
   it('lists the site entry first, then the zones grouped by region with the offset of the given day', () => {
     const options = zoneOptions('', 'Site zone', 'Other', Date.UTC(2026, 6, 15, 12))
     expect(options[0]).toEqual({ value: SITE_ZONE_VALUE, label: 'Site zone' })
-    expect(options.find((option) => option.value === 'Europe/Berlin')).toMatchObject({ group: 'Europe', hint: 'UTC+02:00' })
+    expect(options.find((option) => option.value === 'Europe/Berlin')).toMatchObject({ group: 'Europe', detail: 'UTC+02:00' })
   })
 
   it('leaves out the site entry without a label and filters by the search text', () => {
@@ -45,6 +45,6 @@ describe('zoneOptions', () => {
 describe('zoneSelection', () => {
   it('stands for the site zone with null and keeps the name and offset of a stored zone', () => {
     expect(zoneSelection(null, 'Site zone')).toEqual({ value: SITE_ZONE_VALUE, label: 'Site zone' })
-    expect(zoneSelection('America/New_York', 'Site zone', Date.UTC(2026, 0, 15))).toEqual({ value: 'America/New_York', label: 'America/New York', hint: 'UTC' + '-05:00' })
+    expect(zoneSelection('America/New_York', 'Site zone', Date.UTC(2026, 0, 15))).toEqual({ value: 'America/New_York', label: 'America/New York', detail: 'UTC' + '-05:00' })
   })
 })

@@ -95,15 +95,15 @@ describe('a date field with a zoneField', () => {
   it('reads the offsets of the zone list at the date of the field', async () => {
     const winter = Date.UTC(2026, 0, 15, 12, 0)
     const wrapper = await mountLayout({ starts, zone: zone() }, { starts: winter, zone: null })
-    const hintOfNewYork = (): string | undefined => {
+    const offsetOfNewYork = (): string | undefined => {
       const options: unknown = wrapper.getComponent(DateZone).getComponent(UiCombobox).props('options')
       const found: unknown = Array.isArray(options) ? options.find((option: unknown) => typeof option === 'object' && option !== null && Reflect.get(option, 'value') === 'America/New_York') : undefined
-      const hint: unknown = typeof found === 'object' && found !== null ? Reflect.get(found, 'hint') : undefined
-      return typeof hint === 'string' ? hint : undefined
+      const detail: unknown = typeof found === 'object' && found !== null ? Reflect.get(found, 'detail') : undefined
+      return typeof detail === 'string' ? detail : undefined
     }
-    expect(hintOfNewYork()).toBe('UTC' + '-05:00')
+    expect(offsetOfNewYork()).toBe('UTC' + '-05:00')
     await wrapper.setProps({ values: { starts: Date.UTC(2026, 6, 15, 12, 0), zone: null } })
-    expect(hintOfNewYork()).toBe('UTC' + '-04:00')
+    expect(offsetOfNewYork()).toBe('UTC' + '-04:00')
     wrapper.unmount()
   })
 

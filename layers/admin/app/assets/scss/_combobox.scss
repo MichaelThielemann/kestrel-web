@@ -174,17 +174,9 @@
     }
     &__content--anchored .ui-combobox__option {
       flex-wrap: nowrap;
-      justify-content: space-between;
-      gap: var(--k-space-8);
 
-      > .ui-combobox__title {
-        flex: 1 1 auto;
-        min-inline-size: 0;
-      }
-      > .ui-badge {
-        flex: none;
-        margin-inline-start: auto;
-      }
+      > .ui-combobox__title { min-inline-size: 0; }
+      > .ui-combobox__detail { flex: none; }
     }
     &__panel {
       display: flex;
@@ -335,7 +327,7 @@
     }
     &__detail {
       min-inline-size: 0;
-      color: var(--k-text-secondary);
+      color: var(--k-text-muted);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-regular);
