@@ -1,3 +1,4 @@
+import type { GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -112,6 +113,12 @@ export interface EditFormPort {
   /** Called when a save was refused because the entry is live: the editor then switches to saving into a working copy and keeps what was typed. */
   liveRefused?: () => Promise<void>
   blocks: () => BlockRow[]
+  /** The definitions the places of empty required fields are named from. */
+  gapSchema?: () => GapSchema
+  /** The values of the open form. */
+  values?: () => Record<string, unknown>
+  /** The empty required places for which the form refused this save, as JSON Pointers. */
+  refusedGaps?: () => string[]
   repeaterField: () => string | null
   formError: () => DisplayText
   /** The tone of the form notice; a port that leaves it out reads as `error`. */
@@ -256,4 +263,6 @@ export interface SaveOutcome {
   conflict?: SaveConflict['kind']
   /** The save was sent again on top of changes stored meanwhile, which it kept. */
   merged?: boolean
+  /** The form notice already says what did not happen. */
+  led?: true
 }

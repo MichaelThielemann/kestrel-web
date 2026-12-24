@@ -5,8 +5,6 @@ import { computed } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { interpolate } from '#kestrel-admin/composables/useT'
-import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import CollectionEditor from './CollectionEditor.vue'
 
@@ -98,8 +96,7 @@ describe('a block with an empty required field', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error-text').text()).toBe(interpolate(en['editor.blocksHaveProblems_one'], { n: 1 })))
-    expect(wrapper.get('.editor__error-text').text()).toBe('Not saved: 1 block has problems.')
+    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required fields are empty: Hero (position 2) › Heading.'))
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
     expect(wrapper.get('[data-block-id="b1"]').classes()).not.toContain('block-tree__node--error')

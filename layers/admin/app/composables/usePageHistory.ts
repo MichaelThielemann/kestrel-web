@@ -8,6 +8,9 @@ import { blockNamer } from '../utils/revision-restore'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { findCollection } from '#kestrel-admin/utils/collections'
+import { answeredPlaces } from '../utils/gap-notice'
 
 export const HISTORY_PAGE_SIZE = 50
 
@@ -28,6 +31,7 @@ export interface UsePageHistoryOptions {
 export function usePageHistory(opts: UsePageHistoryOptions) {
   const deps = useActionDeps()
   const { blocks: blockDefinitions } = useBlocks()
+  const { schema } = useSchema()
 
   const items = ref<RevisionSummary[]>([])
   const head = ref<string | null>(null)
@@ -169,6 +173,11 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       revisionId,
       confirmed: true,
       fieldLabels: opts.fieldLabels.value,
+      gapPlaces: (gaps) => {
+        const fields = findCollection(schema.value, opts.collection)?.fields ?? {}
+        const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? {} : {}
+        return answeredPlaces(gaps, Object.keys(fields), snapshot, { fields, blocks: blockDefinitions.value }, deps.lang?.() ?? 'en', deps.t, opts.locale.value)
+      },
       blockName: blockNamer(blocks, blockDefinitions.value, deps.lang?.() ?? 'en', (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
       ops: restoreOps,
       expectedUpdatedAt: opts.expectedUpdatedAt(),

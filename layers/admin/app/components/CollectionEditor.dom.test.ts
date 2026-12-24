@@ -203,7 +203,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['editor.invalidFields'], { fields: 'Title' })}`))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty'], { places: 'Title' })}`))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
 
@@ -262,7 +262,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['editor.invalidFields'], { fields: 'Title' })}`))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty'], { places: 'Title' })}`))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
   })

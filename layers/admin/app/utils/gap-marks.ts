@@ -6,27 +6,40 @@ import type { Translate } from '../actions/types'
 
 export interface GapMark { field?: string, message: string, path?: string[] }
 
-/** The empty required places of a form below its own fields: inside repeater rows, date ranges and blocks. */
-export interface NestedGaps {
+/** Where the empty required places of a form are marked: its own fields, its repeater rows and its blocks. */
+export interface GapMarks {
+  fields: string[]
   rows: Record<string, RowErrorMap>
   blocks: Map<string, GapMark[]>
 }
 
-export function nestedGaps(form: FormDefinitions, values: Record<string, unknown>, blocks: BlockRow[], t: Translate, lang: string | undefined): NestedGaps {
-  const found: NestedGaps = { rows: {}, blocks: new Map() }
-  for (const path of formGaps(form, values).paths) {
+export interface MarkedForm {
+  fields: FormDefinitions['fields']
+  blocksField?: string
+}
+
+export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
+  const marks: GapMarks = { fields: [], rows: {}, blocks: new Map() }
+  for (const path of paths) {
     const [name = '', ...rest] = path.split('/').slice(1)
-    if (!rest.length) continue
-    if (name === form.blocksField) {
+    if (name === form.blocksField && rest.length) {
       const range = rest.at(-1) === 'from' || rest.at(-1) === 'to'
       const message = t(range ? 'validation.dateRangeBothEnds' : 'validation.required')
       const place = blockErrorFromPointer(t, lang, blocks, { pointer: `/${rest.join('/')}`, message })
       if (!place) continue
       const inRows = Number.isInteger(Number(place.path?.[0]))
-      found.blocks.set(place.blockId, [...(found.blocks.get(place.blockId) ?? []), { field: place.field, message, ...(inRows ? { path: place.path } : {}) }])
+      marks.blocks.set(place.blockId, [...(marks.blocks.get(place.blockId) ?? []), { field: place.field, message, ...(inRows ? { path: place.path } : {}) }])
+    } else if (!rest.length) {
+      marks.fields.push(name)
     } else if (form.fields[name]?.type === 'repeater') {
-      insert(found.rows[name] ??= {}, rest, t('validation.required'))
+      insert(marks.rows[name] ??= {}, rest, t('validation.required'))
+    } else if (!marks.fields.includes(name)) {
+      marks.fields.push(name)
     }
   }
-  return found
+  return marks
+}
+
+export function nestedGaps(form: FormDefinitions, values: Record<string, unknown>, blocks: BlockRow[], t: Translate, lang: string | undefined): GapMarks {
+  return gapMarks(formGaps(form, values).paths.filter((path) => path.split('/').length > 2), form, blocks, t, lang)
 }

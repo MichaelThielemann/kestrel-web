@@ -1,3 +1,4 @@
+import { boundaryCast } from '#kestrel/cast'
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, withDetail } from '../utils/api-failure'
@@ -6,6 +7,7 @@ import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
+import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
@@ -39,6 +41,8 @@ export interface RestoreRevisionInput extends RevisionScope {
   fieldLabels: Record<string, string>
   /** Names a block prop of the version being restored in the admin language. */
   blockName: BlockNamer
+  /** The places the `gaps` of a refusal name, in words. */
+  gapPlaces?: (gaps: unknown) => string
   ops: RestorePort
   refresh: RefreshPort
   /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. */
@@ -109,6 +113,13 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           ctx.input.ops.setError?.(stale, 'warning')
           void ctx.input.onStale?.()
           ctx.fail(stale)
+          return
+        }
+        if (err.details?.reason === 'incomplete') {
+          const notice = incompleteNotice(t, { lead: 'editor.notRestored', online: true }, ctx.input.gapPlaces?.(boundaryCast<{ gaps?: unknown }>(err.details, 'json').gaps) ?? '')
+          ctx.input.ops.setRefused(true)
+          ctx.input.ops.setError?.(notice, 'warning')
+          ctx.fail(notice.message)
           return
         }
         const conflict = err.code === 'CONFLICT'

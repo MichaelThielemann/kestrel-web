@@ -13,6 +13,9 @@ import type { BlockRow } from '../../utils/block-tree'
 import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { mediaTypeText } from '../../utils/media-type-text'
+import { gapMarks } from '../../utils/gap-marks'
+import { gapGroups } from '../../utils/gap-places'
+import { answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
@@ -197,17 +200,26 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     const out = saveOutcome(ctx, 'form.validate')
     if (form.statusAlone?.() === true) return
 
+    const status = 'status' in ctx.input && typeof ctx.input.status === 'string' ? ctx.input.status : undefined
+    const previousStatus = 'previousStatus' in ctx.input && typeof ctx.input.previousStatus === 'string' ? ctx.input.previousStatus : undefined
+    const refusedForGaps = () => {
+      const paths = form.refusedGaps?.() ?? []
+      if (!paths.length) return false
+      showIncomplete(deps.t, deps.lang?.(), form, [{ paths, total: paths.length }], { status, previousStatus, applying: form.applyingCopy?.() })
+      out.led = true
+      return true
+    }
+
     if (!form.validateAll()) {
       form.validateBlocks()
-      const changesStatus = 'status' in ctx.input && ctx.input.status !== undefined
-      form.setFormError(invalidText(deps.t, form, changesStatus))
+      if (!refusedForGaps()) form.setFormError(invalidText(deps.t, form, status !== undefined))
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
 
     const n = form.validateBlocks()
     if (n > 0) {
-      form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
+      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), n))
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
@@ -267,7 +279,7 @@ export function formRestoreStatus<I extends WithDeps & { form: EditFormPort, sta
     form.writeField(workflow.field, previousStatus)
     const shown = form.formError()
     const lead = statusFailedLead(deps.t, form, status, previousStatus)
-    if (shown && lead) form.setFormError(joinTexts([lead, shown]), form.formErrorTone?.())
+    if (shown && lead && !out.led && out.failure?.details?.reason !== 'incomplete') form.setFormError(joinTexts([lead, shown]), form.formErrorTone?.())
   })
 }
 
@@ -288,36 +300,36 @@ export function formRebaseline<I extends { form: EditFormPort }>(): ActionStep<I
   })
 }
 
-interface IncompleteDetails { gaps?: { locale?: string, paths: string[] }[], total?: number }
+interface Change { status?: string, previousStatus?: string, applying?: boolean }
 
-function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, applying: boolean): void {
-  const { gaps = [], total = 0 } = boundaryCast<IncompleteDetails>(details, 'json')
+function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
+  const live = form.workflow()?.live
+  const stored = live !== undefined && change.previousStatus === live
+  if (change.applying) return { lead: 'editor.notApplied', online: true }
+  const publishes = live !== undefined && change.status === live && !stored
+  return { lead: publishes ? 'editor.notPublished' : 'editor.notSaved', online: stored || form.wasOnline?.() === true }
+}
+
+function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, gaps: unknown, change: Change): void {
+  const places = answeredPlaces(gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale)
+  form.setFormError(incompleteNotice(t, refusedWrite(form, change), places), 'warning')
+}
+
+function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {
   const current = form.locales?.().locale
-  const blocksField = form.blocksField()
-  const blockErrors: BlockErrors = new Map()
-  const names: string[] = []
-  for (const { locale, paths } of gaps) {
-    const here = locale === undefined || current === undefined || locale === current
-    for (const pointer of paths) {
-      const [field = ''] = pointer.split('/').filter(Boolean)
-      if (!form.fieldKeys().includes(field)) continue
-      const label = form.fieldLabel?.(field) ?? field
-      const name = here ? label : `${label} (${locale.toUpperCase()})`
-      if (!names.includes(name)) names.push(name)
-      if (!here) continue
-      const block = field === blocksField ? blockErrorFromPointer(t, lang, form.blocks(), { pointer, message: t('validation.required') }) : null
-      if (block) blockErrors.set(block.blockId, [...(blockErrors.get(block.blockId) ?? []), { field: block.field, message: block.message, path: block.path }])
-      else form.setFieldError(field, t('validation.required'))
-    }
+  const { gaps } = boundaryCast<{ gaps?: unknown }>(details, 'json')
+  const paths = gapGroups(gaps)
+    .filter((group) => group.locale === undefined || current === undefined || group.locale === current)
+    .flatMap((group) => group.paths)
+    .filter((path) => form.fieldKeys().includes(path.split('/')[1] ?? ''))
+  const marks = gapMarks(paths, { fields: form.gapSchema?.().fields ?? {}, blocksField: form.blocksField() }, form.blocks(), t, lang)
+  for (const name of marks.fields) form.setFieldError(name, t('validation.required'))
+  for (const [name, rows] of Object.entries(marks.rows)) {
+    form.setRowErrors(name, rows)
+    form.setFieldError(name, t('validation.requiredInRows'))
   }
-  if (blockErrors.size) form.setBlockErrors(blockErrors)
-  const unlisted = total - gaps.reduce((sum, gap) => sum + gap.paths.length, 0)
-  const listed = names.join(', ')
-  const fields = unlisted > 0 ? t('editor.incompleteMore', { fields: listed, n: unlisted }) : listed
-  const message = names.length
-    ? t(applying ? 'workingCopy.emptyFields' : 'editor.incomplete', { fields })
-    : t(applying ? 'workingCopy.emptyField' : 'reason.content.incomplete')
-  form.setFormError({ message, fix: t('reason.content.incomplete.fix') }, 'warning')
+  if (marks.blocks.size) form.setBlockErrors(marks.blocks)
+  showIncomplete(t, lang, form, gaps, change)
 }
 
 function showSaveFailure(
@@ -346,7 +358,7 @@ function showSaveFailure(
   }
 
   if (code === 'VALIDATION' && details?.reason === 'incomplete') {
-    mapIncomplete(t, deps.lang?.(), form, details, change.applying === true)
+    mapIncomplete(t, deps.lang?.(), form, details, change)
     return
   }
 
@@ -460,7 +472,7 @@ export function showApplyFailure(deps: ActionDeps, form: EditFormPort, failure: 
   const live = form.workflow()?.live
   showSaveFailure(deps, form, failure, { status: live, previousStatus: live, applying: true })
   const shown = form.formError()
-  if (!shown) return
+  if (!shown || failure.details?.reason === 'incomplete') return
   const text = withMessage(joinTexts([deps.t('workingCopy.applyFailed'), shown]), (message) => message.trim())
   if (failure.status === 403) form.setFormError(withFix(text, deps.t('workingCopy.discardFailedRight')), 'warning')
   else form.setFormError(text, form.formErrorTone?.())

@@ -41,6 +41,8 @@ import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { gapPlaces } from '../utils/gap-places'
+import { incompleteNotice } from '../utils/gap-notice'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -91,7 +93,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -443,6 +445,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     writeField,
     validateAll,
     validateBlocksClientSide,
+    refusedGaps,
     limitBlocked,
     applySaved,
     loadDelivery,
@@ -702,9 +705,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function applyWorkingCopy(): Promise<boolean> {
     actions.port().clearErrors()
     if (!refuseEmpty()) {
-      const fields = refusedFields().join(', ')
+      const paths = emptyPlaces()
+      const places = gapPlaces([{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
       formErrorTone.value = 'warning'
-      formError.value = { message: `${deps.t('workingCopy.applyFailed')} ${deps.t('workingCopy.emptyFields', { fields })}`, fix: deps.t('reason.content.incomplete.fix') }
+      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, places)
       revealError()
       return false
     }

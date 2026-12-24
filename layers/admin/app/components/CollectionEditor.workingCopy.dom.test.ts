@@ -122,13 +122,13 @@ describe('CollectionEditor when a working copy could not be published', () => {
   })
 
   it.each([['the server refused it for', false], ['the form finds empty itself', true]])('names the required fields %s, as an expected refusal, and marks them', async (_name, client) => {
-    const { wrapper, editor } = await mountCopy({ apply: refusal(422, 'VALIDATION', { reason: 'incomplete', gaps: [{ locale: 'en', paths: ['/title'] }], total: 1 }) })
+    const { wrapper, editor } = await mountCopy({ apply: refusal(422, 'VALIDATION', { reason: 'incomplete', gaps: [{ locale: 'en', paths: ['/title'], total: 1 }], total: 1 }) })
     if (client) await wrapper.get('input[type=text]').setValue('')
 
     await editor.applyWorkingCopy()
 
-    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
-    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['workingCopy.applyFailed']} ${interpolate(en['workingCopy.emptyFields'], { fields: 'Title' })}`)
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['editor.notApplied']))
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notApplied']} ${interpolate(en['gaps.empty'], { places: 'Title' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`)
     expect(fixLine(wrapper)).toContain(en['reason.content.incomplete.fix'])
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(wrapper.get('input[type=text]').attributes('aria-invalid')).toBe('true')

@@ -1,3 +1,4 @@
+import { boundaryCast } from '#kestrel/cast'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -90,6 +91,18 @@ describe('restoreRevision', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toEqual([])
+  })
+
+  it('names the empty places a version would publish and says what stays', async () => {
+    const { deps } = fakeDeps([apiError(400, 'cannot stand live', boundaryCast<ApiErrorDetails>({ reason: 'incomplete', gaps: [{ paths: ['/title'], total: 1 }], total: 1 }, 'json'))])
+    const { ops, errors, refused, tones } = fakeOps()
+    const gapPlaces = vi.fn(() => 'Title')
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, gapPlaces, ops, refresh: vi.fn() })
+
+    expect(gapPlaces).toHaveBeenCalledWith([{ paths: ['/title'], total: 1 }])
+    expect(errors.at(-1)).toEqual({ message: 'editor.notRestored gaps.empty:{"places":"Title"} gaps.previousOnline', fix: 'reason.content.incomplete.fix' })
+    expect(tones.at(-1)).toBe('warning')
+    expect(refused).toEqual([true])
   })
 
   it('says the record was stored meanwhile, lets the restore be tried again and asks the editor to check the record', async () => {

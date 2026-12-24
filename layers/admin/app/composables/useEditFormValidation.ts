@@ -7,6 +7,7 @@ import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldShownAt, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
+import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { nestedGaps } from '../utils/gap-marks'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
@@ -127,10 +128,23 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return savesLive() ? [] : emptyFields().filter((name) => opts.storedEmpty?.(name) === true)
   }
 
-  function nested() {
+  function gapForm() {
     const body: Record<string, SerializedField> = blocksField.value ? { [blocksField.value]: { type: 'blocks', required: false, unique: false } } : {}
-    const form = { fields: { ...body, ...fields.value }, blocks: blocksField.value ? useBlocks().blocks.value : [], blocksField: blocksField.value || undefined }
-    return nestedGaps(form, values, blocksField.value ? blocksOf(values, blocksField.value) : [], t, lang?.())
+    return { fields: { ...body, ...fields.value }, blocks: blocksField.value ? useBlocks().blocks.value : [], blocksField: blocksField.value || undefined }
+  }
+
+  const nested = () => nestedGaps(gapForm(), values, blocksField.value ? blocksOf(values, blocksField.value) : [], t, lang?.())
+
+  const emptyPlaces = () => formGaps(gapForm(), values).paths
+
+  function refusedGaps(): string[] {
+    const open = openGaps()
+    const paths = savesLive() ? emptyPlaces() : emptyFields().filter((name) => !open.includes(name)).map((name) => `/${name}`)
+    const empty = new Set(paths.map((path) => path.split('/')[1]))
+    const texts = [t('validation.required'), t('validation.dateRangeBothEnds')]
+    const otherProblem = Object.entries(errors).some(([name, message]) => message && !empty.has(name))
+      || [...blockErrors.value.values()].some((marks) => marks.some((mark) => !texts.includes(mark.message)))
+    return otherProblem ? [] : paths
   }
 
   function refuseRows(): boolean {
@@ -284,5 +298,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

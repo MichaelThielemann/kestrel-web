@@ -9,12 +9,12 @@ import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, Wit
 import type { ApiRoute } from '../../utils/capabilities'
 import { answeredFailure } from '../__fixtures__/error-answers'
 import { fullAccessCapabilities } from '../__fixtures__/fake-deps'
-import { formMapErrors } from './form'
+import { formMapErrors, formRestoreStatus } from './form'
 import type { DisplayText } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
-function run(failure: SaveFailure) {
+function run(failure: SaveFailure, overrides: Partial<EditFormPort> = {}, change: { status?: string, previousStatus?: string } = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, reasons: Record<string, string | undefined>, tone?: string } = { formError: '', fieldErrors: {}, reasons: {} }
   const form: EditFormPort = {
     collection: 'pages',
@@ -54,12 +54,13 @@ function run(failure: SaveFailure) {
     wasOnline: () => false,
     revealError: () => {},
     ...noConflict(),
+    ...overrides,
   }
   const api: ApiClient = <T>(_route: ApiRoute): Promise<T> => { throw new Error('api should not be called') }
   const t = vi.fn((key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key))
   const deps: ActionDeps = { api, t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
   const ctx: ActionContext<Input, SaveOutcome> = {
-    input: { deps, form },
+    input: { deps, form, ...change },
     result: { record: null, events: null, failure, failed: true },
     fail: () => { throw new Error('unexpected fail') },
     done: () => { throw new Error('unexpected done') },
@@ -120,13 +121,49 @@ describe('formMapErrors on a save that would empty a required field of a live en
     const state = run(refused)
 
     expect(state.tone).toBe('warning')
-    expect(state.formError).toEqual({ message: 'editor.incomplete:{"fields":"title"}', fix: 'reason.content.incomplete.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty:{"places":"Title"}', fix: 'reason.content.incomplete.fix' })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
+  })
+})
+
+describe('a refusal for empty required fields', () => {
+  const refused = boundaryCast<SaveFailure>({ status: 400, code: 'VALIDATION', retryable: false, message: 'server text', details: { reason: 'incomplete', gaps: [{ paths: ['/title'], total: 1 }], total: 1 } }, 'json')
+  const published = { field: 'status', live: 'published', draft: 'draft' }
+
+  it('says that a publish did not publish', () => {
+    const state = run(refused, { workflow: () => published }, { status: 'published', previousStatus: 'draft' })
+
+    expect(state.formError).toEqual({ message: 'editor.notPublished gaps.empty:{"places":"Title"}', fix: 'reason.content.incomplete.fix' })
+  })
+
+  it('says that the version online stays where the entry is live', () => {
+    const state = run(refused, { workflow: () => published }, { status: 'published', previousStatus: 'published' })
+
+    expect(state.formError).toEqual({ message: 'editor.notSaved gaps.empty:{"places":"Title"} gaps.previousOnline', fix: 'reason.content.incomplete.fix' })
+  })
+})
+
+describe('a publish refused for empty required fields', () => {
+  it('does not say a second time that it was not published', () => {
+    const refused = boundaryCast<SaveFailure>({ status: 400, code: 'VALIDATION', retryable: false, message: 'server text', details: { reason: 'incomplete' } }, 'json')
+    const said = vi.fn()
+    const form = boundaryCast<EditFormPort>({ workflow: () => ({ field: 'status', live: 'published', draft: 'draft' }), writeField: () => {}, formError: () => 'editor.notPublished', setFormError: said }, 'host')
+    const deps = boundaryCast<ActionDeps>({ t: (key: string) => key }, 'host')
+
+    void formRestoreStatus<{ deps: ActionDeps, form: EditFormPort, status: string, previousStatus: string }>().run({
+      input: { deps, form, status: 'published', previousStatus: 'draft' },
+      result: { record: null, events: null, failure: refused, failed: true },
+      fail: () => { throw new Error('unexpected fail') },
+      done: () => { throw new Error('unexpected done') },
+    })
+
+    expect(said).not.toHaveBeenCalled()
   })
 })
 
 describe('the wording of a refused save', () => {
   it('states the empty required fields as the other notices do', () => {
-    expect([en['editor.incomplete'], de['editor.incomplete']]).toEqual(['Nothing was saved. Required fields are empty: {fields}.', 'Nicht gespeichert. Pflichtfelder sind leer: {fields}.'])
+    expect([en['editor.notSaved'], en['gaps.empty']]).toEqual(['Not saved.', 'Required fields are empty: {places}.'])
+    expect([de['editor.notSaved'], de['gaps.empty']]).toEqual(['Nicht gespeichert.', 'Pflichtfelder sind leer: {places}.'])
   })
 })

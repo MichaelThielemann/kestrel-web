@@ -1,3 +1,4 @@
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
@@ -64,6 +65,7 @@ export interface UseEditFormActionsOptions {
   writeField: (name: string, value: unknown) => void
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
+  refusedGaps: () => string[]
   limitBlocked: Ref<boolean>
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
@@ -90,7 +92,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, refusedGaps, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -139,6 +141,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
       ...(opts.refusedFields === undefined ? {} : { refusedFields: opts.refusedFields }),
       blocks: () => blocksOf(values, blocksField.value),
+      gapSchema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
+      values: () => values,
+      refusedGaps,
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,
       formErrorTone: () => formErrorTone.value,
