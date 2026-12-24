@@ -33,6 +33,7 @@ const offersOmit = computed(() => Object.keys(job.value?.omittableBlockFields ??
 const overwrites = computed(() => choice.conflictMode === 'overwrite')
 const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
 const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
+const gapped = computed(() => problems.value.some((item) => item.problems.incomplete !== undefined || item.notes.some((note) => note.reason === 'incomplete')))
 const cut = computed(() => reportTotal.value > items.value.length)
 const broken = computed(() => job.value?.broken?.total ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
@@ -207,6 +208,7 @@ async function downloadReport() {
       <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="reportColumns" :area-of="areaOf" :label="t('transfer.report.summary')" />
       <template v-if="problems.length">
         <h3 class="transfer-import__heading">{{ t('transfer.report.problems') }}</h3>
+        <KestrelUiFixLine v-if="gapped" :fix="t('reason.content.incomplete.fix')" />
         <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" />
         <p v-if="cut" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       </template>

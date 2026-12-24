@@ -3560,7 +3560,7 @@ export const en = {
   'transfer.report.cancelledKept': 'What was imported before the cancellation stays.',
   'transfer.report.kept': 'Entries that existed before keep their versions.',
   'transfer.report.summary': 'Result of the import',
-  'transfer.report.problems': 'Not imported or not fully imported',
+  'transfer.report.problems': 'Entries to check',
   'transfer.report.retry': 'Retry failed',
   'transfer.report.download': 'Download report',
   'transfer.report.partialList': 'The list shows only the first affected entries; the report holds {n} entries. The downloaded report names them all.',

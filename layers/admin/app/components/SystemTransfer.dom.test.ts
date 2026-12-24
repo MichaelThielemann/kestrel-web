@@ -331,6 +331,21 @@ describe('SystemTransfer overwrite and stop', () => {
     wrapper.unmount()
   })
 
+  it('says once under the report heading how to close the gaps of the listed entries', async () => {
+    const gaps = { incomplete: { action: 'offline' as const, total: 1, gaps: [{ paths: ['/title'], total: 1 }] } }
+    const items = [item(1, { outcome: 'created', problems: gaps }), item(2, { outcome: 'created', problems: gaps })]
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob', 'readTransferReport', 'cancelTransferJob', 'confirmTransferJob']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => job({ phase: 'finished', conflictMode: 'skip' }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items, total: items.length }) }))
+    await useSchema().load()
+    useTransferTracker().track('job-1')
+    const wrapper = await mountSuspended(SystemTransfer, { attachTo: document.body })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.report.problems']))
+    await vi.waitFor(() => expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([`${en['fix.label']}: ${en['reason.content.incomplete.fix']}`]))
+    wrapper.unmount()
+  })
+
   it('blocks a stop only when the server says so and names how many entries block it', async () => {
     const free = await checked(job({ summary: { 'content.pages': { new: 1, changed: 2 } }, blocking: 0, stopBlocked: false }), [item(1, {})])
     await choose(free, 'stop')

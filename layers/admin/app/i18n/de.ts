@@ -3562,7 +3562,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.report.cancelledKept': 'Was bis zum Abbruch importiert wurde, bleibt erhalten.',
   'transfer.report.kept': 'Einträge, die es schon gab, behalten ihre Versionen.',
   'transfer.report.summary': 'Ergebnis des Imports',
-  'transfer.report.problems': 'Nicht oder nicht vollständig importiert',
+  'transfer.report.problems': 'Einträge zum Prüfen',
   'transfer.report.retry': 'Fehlgeschlagene wiederholen',
   'transfer.report.download': 'Bericht herunterladen',
   'transfer.report.partialList': 'Die Liste zeigt nur die ersten betroffenen Einträge; der Bericht umfasst {n} Einträge. Der heruntergeladene Bericht nennt alle.',
