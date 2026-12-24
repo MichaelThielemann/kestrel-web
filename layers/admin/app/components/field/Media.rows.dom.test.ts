@@ -94,7 +94,7 @@ describe('field/Media chosen file', () => {
     apiHandler.items = [item('f1', 'hero.jpg')]
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(wrapper.find('.field-media__filename').text()).toBe('hero.jpg'))
-    expect(wrapper.get('.field-media-row__meta').text()).toBe('2400 × 1600 · 1.2 MB')
+    expect(wrapper.get('.field-media-row__meta').text()).toBe('2400 × 1600 · 1.2\u00A0MB')
     expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(false)
     const labels = wrapper.findAll('.field-media-row__actions button').map((b) => b.attributes('aria-label'))
     expect(labels).toContain('Replace hero.jpg')
@@ -106,7 +106,7 @@ describe('field/Media chosen file', () => {
     apiHandler.items = [item('f1', 'prices.pdf', { contentType: 'application/pdf', width: null, height: null, size: 409_600, alt: null })]
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'File', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(wrapper.find('.field-media-row__meta').exists()).toBe(true))
-    expect(wrapper.get('.field-media-row__meta').text()).toBe('PDF · 400.0 KB')
+    expect(wrapper.get('.field-media-row__meta').text()).toBe('PDF · 400.0\u00A0KB')
     expect(wrapper.find('[data-test="media-alt-warning"]').exists()).toBe(false)
   })
 
@@ -175,6 +175,25 @@ describe('field/Media and the alt text of a file', () => {
     const wrapper = await mountSuspended(Host)
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-alt-warning"]').exists()).toBe(true))
     expect(wrapper.get('[data-test="media-alt-warning"]').text()).toBe(en['media.altMissing'])
+  })
+})
+
+describe('field/Media rows of a gallery', () => {
+  it('opens the focus area from the picture of a row and leaves a file without one its plain picture', async () => {
+    schema.capabilities.setMediaFraming = { method: 'PATCH', path: '/media/:id/framing' }
+    apiHandler.items = [item('f1', 'hero.jpg'), item('f2', 'prices.pdf', { contentType: 'application/pdf', width: null, height: null })]
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: many, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'] }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(2))
+    const [image, file] = wrapper.findAll('.ui-sort-row')
+    const crop = image!.get('.ui-sort-row__lead button')
+    expect(crop.attributes('aria-label')).toBe(en['mediaCrop.openFor'].replace('{name}', 'hero.jpg'))
+    expect(crop.find('.field-media__row-thumb').exists()).toBe(true)
+    expect(image!.findAll('button').map((button) => button.attributes('aria-label')).filter((label) => label === crop.attributes('aria-label'))).toHaveLength(1)
+    expect(file!.find('.ui-sort-row__lead button').exists()).toBe(false)
+    expect(file!.find('.ui-sort-row__lead .field-media__row-thumb').exists()).toBe(true)
+    await crop.trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain('hero.jpg'))
+    wrapper.unmount()
   })
 })
 

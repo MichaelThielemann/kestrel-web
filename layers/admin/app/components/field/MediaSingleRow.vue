@@ -28,7 +28,7 @@ const meta = computed(() => {
   const item = props.item
   if (!item) return ''
   const kind = item.width != null && item.height != null && item.contentType.startsWith('image/') ? dimensionsLabel(item) ?? typeLabel(item, t('media.typeFile')) : typeLabel(item, t('media.typeFile'))
-  return `${kind} · ${formatSize(item.size)}`
+  return `${kind} · ${formatSize(item.size).replaceAll(' ', '\u00A0')}`
 })
 const altMissing = computed(() => props.item !== null && props.item.contentType.startsWith('image/') && !(props.item.alt ?? '').trim())
 const trashedId = useId()

@@ -2783,6 +2783,8 @@
 - The warnings below an address have the icon and the size of the other warnings below a field.
 - In the list of a picker the found letters are marked by the highlight colour instead of bold type, the badges of the
   entries stand in one column at the end, and the focus ring of the search field lies inside the list.
+- In a field of several files the picture of a row opens the crop editor, marked by a small icon, instead of a button
+  of its own, which leaves the file name more room. The size of a file no longer breaks before its unit.
 
 ### Deprecated
 

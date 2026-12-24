@@ -378,8 +378,8 @@ of the chosen items fails, the field shows a warning with a "Reload" button inst
 stored value stays, and the next change of the field or media event looks the items up again as well.
 
 With `multiple`, the field shows the number of files in the label row and lists the chosen files as rows with a
-thumbnail, the file name, a crop button where the image can be framed, up and down arrows and a remove button; an
-image without alt text carries a warning icon of that name; "Add media" below the list opens the picker. A row moves by its arrows, by dragging its grip, or
+thumbnail, the file name, up and down arrows and a remove button; the thumbnail of an image that can be framed carries a
+crop mark and is the button that opens the crop editor. An image without alt text carries a warning icon of that name; "Add media" below the list opens the picker. A row moves by its arrows, by dragging its grip, or
 from the keyboard: Space on the grip lifts it, the arrow keys move it, Space drops it and Escape puts it back; a
 screen reader hears each move. The stored value stays an array of media ids in the order of the rows, so no option
 is needed. While some files of the field cannot be loaded, a move works on the ids in the stored value, and the files
@@ -417,7 +417,8 @@ counts as not matching. A dismiss button, a folder change or a filter change clo
 
 The admin and the server enforce `accept`: `presetModuleConfig()` hands the list to `kestrel-references-default`, which refuses an id of another type in a block prop, in a collection `ref` field or in a collection list of media with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field. `"any"` and a single string other than `"image"` stay unchecked. `kestrel upgrade data` lists stored files of another type (`data/media-type`).
 
-An image tile also carries a "Crop" icon button when the item is an image the server reports
+A single image tile also carries a "Crop" icon button, and in the list of a `multiple` field the thumbnail is that
+button, when the item is an image the server reports
 oriented dimensions for (or one browsers display, whose dimensions the editor measures), that the editor
 can show, and the role may run `setMediaFraming`. It opens the same crop editor as the
 media viewer (see "Focus and crop" in [`consuming-kestrel-web.md`](consuming-kestrel-web.md)), nested

@@ -254,21 +254,20 @@ async function onConfirm(picked: string[]) {
           @remove="removeId"
         >
           <template #lead="{ item }">
-            <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+            <KestrelUiTooltip v-if="canCrop(itemOf(item.key))">
+              <KestrelUiButton variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)">
+                <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+                <span class="field-media__row-crop-mark"><KestrelUiIcon name="crop" :size="12" /></span>
+              </KestrelUiButton>
+              <template #content>{{ t('mediaCrop.openFor', { name: item.label }) }}</template>
+            </KestrelUiTooltip>
+            <KestrelMediaThumb v-else :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
           </template>
           <template #label="{ item }">
             <KestrelUiClipped class="field-media__filename" :text="item.label">{{ item.label }}</KestrelUiClipped>
           </template>
           <template #meta="{ item }">
             <span v-if="!itemOf(item.key) && trashed[item.key] !== undefined" class="field-media__trashed field-media__trashed--row">{{ t('field.media.trashed') }}</span>
-          </template>
-          <template #actions="{ item }">
-            <span v-if="canCrop(itemOf(item.key)) && !viewOnly" class="field-media__row-action">
-              <KestrelUiTooltip>
-                <KestrelUiButton variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
-                <template #content>{{ t('mediaCrop.openFor', { name: item.label }) }}</template>
-              </KestrelUiTooltip>
-            </span>
           </template>
         </KestrelUiSortList>
         <KestrelFieldMediaSingleRow
@@ -322,7 +321,6 @@ async function onConfirm(picked: string[]) {
 }
 .field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
 .field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
-.field-media__row-action { display: inline-flex; }
 .field-media__trashed {
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
@@ -330,5 +328,25 @@ async function onConfirm(picked: string[]) {
 }
 .field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
 .field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
-.field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
+.field-media__row-crop {
+  position: relative;
+  width: 32px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: var(--k-radius-sm);
+
+  &:focus-visible { outline-offset: calc(-1 * var(--k-focus-width)); }
+}
+.field-media__row-crop-mark {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-start-start-radius: var(--k-radius-sm);
+  background: var(--k-bg-surface);
+  color: var(--k-text);
+}
 </style>
