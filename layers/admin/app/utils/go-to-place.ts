@@ -45,8 +45,11 @@ async function rendered<T>(find: () => T | null | undefined): Promise<T | undefi
   return undefined
 }
 
+let chosen = 0
+
 /** Takes the editor to the place a JSON Pointer of the document names: its block, the rows around it, its field. */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
+  const choice = ++chosen
   const { block, path } = located(pointer, form)
   form.showBlock(block)
   await nextTick()
@@ -69,7 +72,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   const control = held && await rendered(() => held.querySelector<HTMLElement>(CONTROLS))
   const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
   const target = invalid ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
-  if (!target) return
+  if (!target || choice !== chosen) return
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
 }

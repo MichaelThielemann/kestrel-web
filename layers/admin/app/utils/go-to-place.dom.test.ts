@@ -71,4 +71,17 @@ describe('going to a place a notice names', () => {
 
     expect(document.activeElement).toBe(form.querySelector('[aria-invalid="true"]'))
   })
+
+  it('ends at the place chosen last where one is chosen before the other is reached', async () => {
+    const form = document.createElement('form')
+    form.innerHTML = '<div data-field-key="late"></div><div data-field-key="title"><input></div>'
+    document.body.append(form)
+    unmount.push(() => form.remove())
+    setTimeout(() => { form.firstElementChild!.innerHTML = '<input>' }, 60)
+    const there = { blocksField: '', values: {}, showBlock: () => {} }
+
+    await Promise.all([goToPlace(form, '/late', there), goToPlace(form, '/title', there)])
+
+    expect(document.activeElement).toBe(form.querySelector('[data-field-key="title"] input'))
+  })
 })
