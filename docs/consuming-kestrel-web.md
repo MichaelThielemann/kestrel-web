@@ -2720,8 +2720,9 @@ Every factory also takes `required`, `unique`, `label` (a string or a `{ locale:
 that type once in `shared/field-types.ts` and it validates here and on a collection field alike:
 [`docs/field-types.md`](field-types.md).
 
-The admin refuses to save a required prop that is blank (no value, `null`, `''` or an empty list), as it does for
-the fields of the page; a write through the API is not checked for that. A required prop with a `default` that is not
+The admin refuses to publish, or to save live content, while a required prop is blank (no value, `null`, `''` or an
+empty list), as it does for the fields of the page; a draft or a working copy is saved and the place is marked. The
+server judges live content the same way (see [Required fields of live content](#required-fields-of-live-content)). A required prop with a `default` that is not
 empty may be missing, because the block renders with the default, so you can add one without a migration. A `required` prop with a `condition` is
 required only while its condition shows it: the admin skips it while
 it is hidden, and the block schema the server checks says the same. A required prop whose condition the schema
@@ -3151,7 +3152,9 @@ and never in live content. Publishing and approving, a planned publish, applying
 saving a single entry or the redirects, restoring a version and importing all check the document as it would stand
 live, at every depth; hidden blocks are skipped. A refusal names the places in `details.gaps`. Saving a draft or a
 working copy, planning, unpublishing, deleting and removing a translation are not refused for an empty required field;
-an emptied field of a draft is saved as `null`. Two things still need a value: a new entry needs every required field of
+an emptied field of a draft is saved as `null`. A required field of a collection stays required while a `condition` in
+`collectionsUi` hides it; the preset warns about that as `preset/field-condition-required`, and the way out is to make
+the field optional or to drop the condition. Two things still need a value: a new entry needs every required field of
 its collection (not the required places inside a block or repeater row), and a field without languages that another
 language shows live cannot be emptied from a draft, because it would empty that live page.
 

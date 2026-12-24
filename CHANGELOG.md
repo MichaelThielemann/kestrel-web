@@ -286,11 +286,13 @@
   `role="combobox"` (new prop `ariaLabel` names it), the search input lives in the popover, and the admin string
   `combobox.toggle_options` is no longer used. Upgrade rule: drive the field in tests through the role `combobox` and
   the role `option`, and fill the search in the popover.
-- The editor refuses to save, publish or unpublish while a block has an empty required field (no value and no default,
-  `null`, `''` or an empty list), the same as for the fields of the page. Before, the check was only advice: the block
-  was stored and the editor then reported that a block has problems without marking it. Now the block is marked in the block
+- The editor refuses to publish, and to save content that is live, while a block has an empty required field (no
+  value and no default, `null`, `''` or an empty list), the same as for the fields of the page. A draft or a working
+  copy is saved with such a place, and the editor then marks it. Before, the check was only advice: the block was
+  stored and the editor reported that a block has problems without marking it. A refused block is marked in the block
   tree and opened, and its field takes the focus; on a phone the editor switches to the fields, also when a page field
-  holds the error. A required block prop with a `condition` is required only while its condition shows it, in the
+  holds the error. A required field of the page stays required while a condition of `collectionsUi` hides it, as on the
+  server; the notice says which field hides it, and the preset warns about it as `preset/field-condition-required`. A required block prop with a `condition` is required only while its condition shows it, in the
   admin and in the block schema the server checks alike (`if`/`then`); before, the server required it even while the
   admin hid it. A required prop whose condition the block schema cannot state fails the build and names the block and
   the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
@@ -3606,7 +3608,7 @@
   from `media.upload.uploadedCount` or `media.upload.noneUploaded` and the counts `media.upload.countFailed`,
   `media.upload.countSkipped` and `media.upload.countCancelled`; an override of it in `shared/admin-i18n.ts` is removed.
 - A record stored under 3.x with an empty required field in a block (for example a heading saved as `''`) cannot be
-  saved, published or unpublished in the admin until the field is filled; the editor leads to the block. Records written
+  published, or saved while it is live, until the field is filled; the editor leads to the block. Records written
   through the API are not affected. A required block prop with a `condition` that the build refuses has to become
   optional or use a condition the block schema can state (see Breaking).
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class

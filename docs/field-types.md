@@ -240,7 +240,7 @@ block got the prop stays live. A stored `null` is empty all the same, and a defa
 stored. A field in a row of a repeater has to be stored whatever its default is, because a stored row gets none.
 Whoever reads the content API gets the block as it is stored: without the prop, and without the default.
 
-The schema asks only that a required value is there and not `null`, so a draft may store `''` or `[]` in a required
+The page-body schema does not ask for a required value, so a draft may hold `null`, `''` or `[]` in a required
 field. What goes live is judged by `content.complete`, and by the admin before it sends such a save: no value (and no
 default of a block prop), `null`, `''` and an empty list are all empty.
 
