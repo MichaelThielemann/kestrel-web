@@ -165,14 +165,15 @@ describe('BlockPreview', () => {
     const framed = (id: string) => boundaryCast<MediaItem>({ id, available: true, variantCounts: { done: 2, pending: 0, error: 0, failed: 0 } }, 'host')
     const { wrapper } = await mountPreview([boundaryCast<BlockNode>({ id: 'b1', type: 'hero', props: { image: 'img-1' } }, 'host')])
     const iframe = wrapper.get('iframe').element
-    const src = vi.spyOn(iframe, 'src', 'set')
 
     await notifyMediaFramed(framed('img-2'))
     expect(published.snapshots).toHaveLength(0)
-    expect(src).not.toHaveBeenCalled()
+    expect(wrapper.get('iframe').element).toBe(iframe)
 
     await notifyMediaFramed(framed('img-1'))
     expect(titles()).toEqual(['Start'])
-    expect(src).toHaveBeenLastCalledWith('/_preview/page-1?embed=1')
+    await nextTick()
+    expect(wrapper.get('iframe').element).not.toBe(iframe)
+    expect(wrapper.get('iframe').attributes('src')).toBe('/_preview/page-1?embed=1')
   })
 })

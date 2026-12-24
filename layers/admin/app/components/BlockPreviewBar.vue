@@ -179,7 +179,7 @@ function onMode(next: string | string[] | null | undefined): void {
       }
     }
     &__dot {
-      margin-inline-end: var(--k-space-8);
+      margin-inline-end: var(--k-space-12);
     }
     &__dims {
       grid-area: dims;

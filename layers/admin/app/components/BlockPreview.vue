@@ -13,6 +13,7 @@ import {
 import { parsePreviewMessage, selectedMessage, zoomMessage } from '#kestrel-core/app/utils/preview-messages'
 import { usePreviewBlockNames } from '#kestrel-admin/composables/usePreviewBlockNames'
 import { usePreviewFrame } from '#kestrel-admin/composables/usePreviewFrame'
+import { usePreviewFrames } from '#kestrel-admin/composables/usePreviewFrames'
 import { usePreviewImageReload } from '#kestrel-admin/composables/usePreviewImageReload'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -68,7 +69,9 @@ function publishNow(): void {
 watch(() => ctx?.valuesRevision.value, () => { if (ctx) publisher.request() })
 
 const stage = ref<HTMLElement | null>(null)
-const iframeEl = ref<HTMLIFrameElement | null>(null)
+const viewport = ref<HTMLElement | null>(null)
+const { frames, shownId, busy, reload, reveal, loaded } = usePreviewFrames(iframeSrc)
+const frameElements = (): HTMLIFrameElement[] => [...(viewport.value?.querySelectorAll('iframe') ?? [])]
 const frame = usePreviewFrame(stage, 1280)
 const { width, height, fit, mode, shownWidth, scale, scalePct, canvasStyle, viewportStyle } = frame
 
@@ -78,34 +81,32 @@ function onDimCommit(target: 'w' | 'h', e: Event) {
 
 function reloadPreview() {
   publishNow()
-  const iframe = iframeEl.value
-  if (!iframe) return
-  const target = iframeSrc.value
-  iframe.src = ''
-  iframe.src = target
+  reload()
 }
 
 usePreviewImageReload((id) => ctx !== null && holdsString(buildPreviewSnapshot().document, id), reloadPreview)
 
 function onWindowMessage(event: MessageEvent) {
-  if (event.source !== iframeEl.value?.contentWindow) return
+  const sender = frameElements().find(frame => frame.contentWindow === event.source)
+  if (!sender) return
   const message = parsePreviewMessage(event, window.location.origin)
   if (!message) return
   if (message.type === 'kestrel-preview:select') emit('select', message.id)
   else if (message.type === 'kestrel-preview:ready') {
     postSelected()
     postZoom()
+    reveal(Number(sender.dataset.frame))
   }
 }
 
 function postZoom() {
-  iframeEl.value?.contentWindow?.postMessage(zoomMessage(scale.value), window.location.origin)
+  for (const frame of frameElements()) frame.contentWindow?.postMessage(zoomMessage(scale.value), window.location.origin)
 }
 
 watch(scale, postZoom)
 
 function postSelected(): void {
-  iframeEl.value?.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null, props.selectedLabel), window.location.origin)
+  for (const frame of frameElements()) frame.contentWindow?.postMessage(selectedMessage(props.selectedId ?? null, props.selectedLabel), window.location.origin)
 }
 
 watch(() => [props.selectedId, props.selectedLabel], postSelected)
@@ -138,14 +139,17 @@ onUnmounted(() => {
     />
 
     <div ref="stage" class="block-preview__stage">
-      <div class="block-preview__viewport" :style="viewportStyle">
+      <div ref="viewport" class="block-preview__viewport" :class="{ 'block-preview__viewport--shown': shownId }" :style="viewportStyle" :aria-busy="busy">
         <iframe
-          v-if="iframeSrc"
-          ref="iframeEl"
+          v-for="item in frames"
+          :key="item.id"
+          :data-frame="item.id"
           class="block-preview__canvas"
-          :src="iframeSrc"
-          :style="canvasStyle"
+          :class="{ 'block-preview__canvas--loading': item.id !== shownId }"
+          :src="item.src"
+          :style="[canvasStyle, item.id === shownId ? null : { visibility: 'hidden' }]"
           :title="t('preview.frameTitle')"
+          @load="loaded(item.id)"
         />
       </div>
     </div>
@@ -180,24 +184,32 @@ onUnmounted(() => {
     }
 
     &__viewport {
+      position: relative;
       flex: 0 0 auto;
       box-shadow: 0 0 0 1px var(--k-border);
-      background: var(--k-preview-bg);
+      background: var(--k-bg-canvas);
       overflow: hidden;
-      transition: width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
+
+      &--shown { background: var(--k-preview-bg); }
     }
     &__canvas {
       display: block;
       border: 0;
       background: var(--k-preview-bg);
-      transition: transform var(--k-duration) var(--k-ease);
+
+      &--loading {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+      }
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .block-preview__viewport,
-    .block-preview__canvas {
-      transition: none;
+  @media (prefers-reduced-motion: no-preference) {
+    .block-preview__viewport--shown {
+      transition: width var(--k-duration) var(--k-ease), height var(--k-duration) var(--k-ease);
+
+      .block-preview__canvas { transition: transform var(--k-duration) var(--k-ease); }
     }
   }
 }
