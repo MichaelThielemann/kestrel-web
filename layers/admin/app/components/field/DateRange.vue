@@ -41,7 +41,7 @@ const notice = computed(() => {
 })
 const typedInvalid = reactive({ from: false, to: false })
 const incomplete = ref(false)
-const picker = useTemplateRef<{ held: () => { draft: Record<'from' | 'to', HeldClock>, text: string } | null }>('picker')
+const picker = useTemplateRef<{ held: () => { draft: Record<'from' | 'to', HeldClock>, text: string } | null, reset: () => void }>('picker')
 const kept = ref<Record<'from' | 'to', HeldClock> | null>(null)
 const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fieldKey, () => props.name, () => t(mode.value === 'time' ? 'timeInput.invalid' : 'dateRange.incomplete'), {
   value: () => model.value,
@@ -51,6 +51,13 @@ const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fie
     typedInvalid.from = draft.from.rejected !== null
     typedInvalid.to = draft.to.rejected !== null
     incomplete.value = mode.value !== 'time'
+  },
+  reset: () => {
+    picker.value?.reset()
+    kept.value = null
+    typedInvalid.from = false
+    typedInvalid.to = false
+    incomplete.value = false
   },
 })
 const reportHeld = () => holdInput(incomplete.value || typedInvalid.from || typedInvalid.to)

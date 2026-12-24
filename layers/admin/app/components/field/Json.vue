@@ -26,6 +26,10 @@ const report = useHeldInput<string>(() => props.fieldKey, () => props.name, unde
     raw.value = typed
     localError.value = t('validation.invalidJson')
   },
+  reset: () => {
+    raw.value = serialize(model.value)
+    localError.value = null
+  },
 })
 
 watch(model, (v, before) => {

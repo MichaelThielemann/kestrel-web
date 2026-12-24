@@ -92,8 +92,11 @@ function syncParts() {
   for (const end of ENDS) {
     const current = isoToDate(range.value[end], 'datetime')
     if (dateToIso(current) === composeEnd(end)) continue
-    parts[end] = { date: current ? toCalendarDate(current) : undefined, time: current ? timeTextOf(current.toString().slice(11)) || null : null }
+    parts[end] = partsOf(current)
   }
+}
+function partsOf(current: ReturnType<typeof isoToDate>): EndParts {
+  return { date: current ? toCalendarDate(current) : undefined, time: current ? timeTextOf(current.toString().slice(11)) || null : null }
 }
 watch(range, syncParts, { immediate: true })
 
@@ -131,6 +134,14 @@ defineExpose({
     if (!ENDS.some((end) => timeInvalid[end] || missingOf(end) !== null)) return null
     const draft = { from: heldEnd('from'), to: heldEnd('to') }
     return { draft, text: ENDS.map((end) => heldClockText(draft[end])).filter(Boolean).join(' – ') }
+  },
+  reset() {
+    for (const end of ENDS) {
+      rejected[end] = null
+      onTimeInvalid(end, false)
+      leftEnd[end] = false
+      if (timed.value) parts[end] = partsOf(isoToDate(range.value[end], 'datetime'))
+    }
   },
 })
 

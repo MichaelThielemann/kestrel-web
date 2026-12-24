@@ -60,6 +60,9 @@ function showModel() {
 }
 
 watch(model, showModel)
+watch(() => props.rejected, (rejected, before) => {
+  if (rejected === null && typeof before === 'string') showModel()
+})
 
 defineExpose({ showModel })
 

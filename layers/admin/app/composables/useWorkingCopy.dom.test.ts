@@ -31,12 +31,14 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
   const reload = vi.fn(() => Promise.resolve())
   const save = vi.fn(() => Promise.resolve(true))
   const warn = vi.fn()
+  const warnUnread = vi.fn()
+  const takeUnread = vi.fn()
   const pageChanged = vi.fn(() => Promise.resolve())
   const status = ref<unknown>()
   const state = useWorkingCopy({
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, fourEyes: () => fourEyes, pageChanged,
+    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, fourEyes: () => fourEyes, pageChanged,
     savedStatus: () => status.value, hold: (work) => work(),
   })
   const read = state.overlay
@@ -46,7 +48,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
     status.value = Reflect.get(shown, 'status')
     return shown
   }
-  return { state, calls, toast, reload, save, warn, pageChanged }
+  return { state, calls, toast, reload, save, warn, warnUnread, takeUnread, pageChanged }
 }
 
 describe('useWorkingCopy: reading', () => {
@@ -120,7 +122,7 @@ describe('useWorkingCopy: applying', () => {
     await changed.state.overlay(liveRow, false)
     await changed.state.apply()
     expect(changed.reload).toHaveBeenCalledTimes(1)
-    expect(changed.warn).toHaveBeenCalledWith('workingCopy.applyCopyChanged')
+    expect(changed.warn).toHaveBeenCalledWith({ message: 'workingCopy.applyCopyChanged workingCopy.viewCurrent', fix: 'workingCopy.applyCopyChanged.fix' })
 
     const moved = setup([copy, error(409, 'CONFLICT', { reason: 'stale', updatedAt: 40 })])
     await moved.state.overlay(liveRow, false)
@@ -185,6 +187,6 @@ describe('useWorkingCopy: discarding', () => {
     await state.overlay(liveRow, false)
     await state.discard()
     expect(reload).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith('workingCopy.discardStale')
+    expect(warn).toHaveBeenCalledWith({ message: 'workingCopy.discardStale workingCopy.viewCurrent', fix: 'workingCopy.discardStale.fix' })
   })
 })

@@ -27,9 +27,10 @@ export function overlayCopy(row: Document, copy: WorkingCopyView, statusField: s
   return boundaryCast<Document>({ ...row, ...fields, updatedAt: copy.updatedAt }, 'json')
 }
 
-export type ApplyRefusal = 'sameActor' | 'copyChanged' | 'pageChanged'
+export type ApplyRefusal = 'sameActor' | 'copyChanged' | 'pageChanged' | 'copyGone'
 
 export function applyRefusal(failure: { code?: string, details?: ApiErrorDetails } | null | undefined): ApplyRefusal | null {
+  if (failure?.code === 'NOT_FOUND') return 'copyGone'
   if (failure?.code !== 'CONFLICT') return null
   if (failure.details?.reason === 'sameActor') return 'sameActor'
   if (failure.details?.reason !== 'stale') return null

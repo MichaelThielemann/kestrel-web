@@ -139,10 +139,18 @@ export function useEditForm(opts: UseEditFormOptions) {
   let aloneVersion: number | null = null
   let steps = 0
 
-  const discardAndReload = () => {
-    kept.clear()
-    return reload()
+  const viewUnread = ref(false)
+  watch(formError, () => { viewUnread.value = false }, { flush: 'sync' })
+
+  function warn(message: DisplayText) {
+    formErrorTone.value = 'warning'
+    formError.value = message
   }
+
+  const discardAndReload = () => reload(() => {
+    kept.clear()
+    return {}
+  })
 
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
@@ -154,24 +162,28 @@ export function useEditForm(opts: UseEditFormOptions) {
     applied: async (answer) => {
       try {
         await sync()
-        await followDelivery(answer)
-      } catch (e) {
-        formErrorTone.value = 'warning'
-        formError.value = failureDisplay(deps.t, deps.t('workingCopy.appliedNotReloaded'), toApiFailure(e), { idApart: true })
-        revealError()
+      } catch {
+        workingCopy.drop()
+        takeRow(answer, unsavedValues())
       }
+      await followDelivery(answer)
     },
     sync: () => sync(),
     hold: (work) => holdSaves(work),
-    warn: (message) => {
-      formErrorTone.value = 'warning'
-      formError.value = message
+    warn: (message) => warn(message),
+    warnUnread: (message) => {
+      warn(message)
+      viewUnread.value = true
+    },
+    takeUnread: (entry) => {
+      kept.clear()
+      takeRow(entry, {})
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
   })
 
-  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
@@ -201,6 +213,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   watch(baselineGeneration, () => {
     heard.value = null
+    if (viewUnread.value) formError.value = ''
     copyLoad.forget()
   }, { flush: 'sync' })
 
@@ -831,6 +844,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     following,
     formError,
     formErrorTone,
+    viewUnread,
     sessionNotice,
     dirty,
     canSave,

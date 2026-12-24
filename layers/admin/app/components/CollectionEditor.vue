@@ -49,7 +49,7 @@ const { t, lang } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: props.statusShown })
 
 const {
-  formError, formErrorTone, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, formErrorTone, viewUnread, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange, limitPlaces, limitBlocked,
 } = f
@@ -263,7 +263,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <div ref="noticesEl" class="editor__refusals">
-        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :reload="viewUnread" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
       </div>
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />

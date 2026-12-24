@@ -14,17 +14,24 @@ export interface KeptInput {
   stamp: string
 }
 
+/** What a field on screen holds; `reset` shows its model value again. */
+export interface NotedInput {
+  label: string
+  text: () => string
+  reset?: () => void
+}
+
 /** The held input of one form, on screen or not. */
 export interface KeptInputs {
   /** Notes what a field on screen holds, `null` once it holds nothing. */
-  note: (token: symbol, held: { label: string, text: () => string } | null) => void
+  note: (token: symbol, held: NotedInput | null) => void
   /** Keeps the input of the field at `path`; it counts as held until the field takes it back or is gone. */
   keep: (path: string, input: KeptInput) => void
   /** Hands the draft of the field at `path` back, once, and only while its value is still the same. */
   take: (path: string, stamp: string) => unknown
   /** Drops the input of fields that are no longer part of the entry. */
   prune: () => void
-  /** Drops every kept input, for changes the person discards. */
+  /** Drops every held input, on screen or not, for changes the person discards. */
   clear: () => void
   /** Every held input, for a report of what would be lost. */
   texts: () => { label: string, text: string }[]
@@ -33,7 +40,7 @@ export interface KeptInputs {
 /** `shown` answers whether the entry still has the field at `path`, reported under `key`, and shows it. */
 export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid'], shown: (key: string, path: string) => boolean }): KeptInputs {
   const kept = new Map<string, KeptInput & { token: symbol }>()
-  const noted = new Map<symbol, { label: string, text: () => string }>()
+  const noted = new Map<symbol, NotedInput>()
 
   function drop(path: string): void {
     const entry = kept.get(path)
@@ -65,6 +72,7 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
     },
     clear() {
       for (const path of [...kept.keys()]) drop(path)
+      for (const held of [...noted.values()]) held.reset?.()
     },
     texts: () => [...noted.values()].map((held) => ({ label: held.label, text: held.text() })),
   }

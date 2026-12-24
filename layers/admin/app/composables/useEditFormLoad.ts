@@ -139,13 +139,17 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     }
   }
 
-  function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
-    setTranslations(record.row)
-    rebaseline(record.row)
+  function takeRow(row: Document | null, keep: Record<string, unknown>) {
+    rebaseline(row)
     for (const [k, value] of Object.entries(keep)) {
       values[k] = value
       versions.bump(k)
     }
+  }
+
+  function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
+    setTranslations(record.row)
+    takeRow(record.row, keep)
   }
 
   async function reload(keep: () => Record<string, unknown> = () => ({})) {
@@ -153,11 +157,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     const row = await loadRow()
     const kept = keep()
     setTranslations(row)
-    rebaseline(row)
-    for (const [k, value] of Object.entries(kept)) {
-      values[k] = value
-      versions.bump(k)
-    }
+    takeRow(row, kept)
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
@@ -179,5 +179,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto, loadedUpdatedAt, baselineGeneration }
+  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
 }

@@ -69,6 +69,9 @@ function syncInline() {
   if (!withTime.value) return
   const current = isoToDate(model.value, 'datetime')
   if (dateToIso(current) === composed(inlineDate.value, inlineTime.value)) return
+  showCurrent(current)
+}
+function showCurrent(current: ReturnType<typeof isoToDate>) {
   inlineDate.value = current ? toCalendarDate(current) : undefined
   inlineTime.value = current ? timeTextOf(current.toString().slice(11)) || null : null
 }
@@ -145,6 +148,12 @@ defineExpose({
     if (!incomplete.value) return null
     const draft = { date: inlineDate.value?.toString() ?? null, time: inlineTime.value, rejected: inlineTimeInvalid.value ? rejected.value : null }
     return { draft, text: heldClockText(draft) }
+  },
+  reset() {
+    rejected.value = null
+    inlineTimeInvalid.value = false
+    leftPair.value = false
+    if (withTime.value) showCurrent(isoToDate(model.value, 'datetime'))
   },
 })
 

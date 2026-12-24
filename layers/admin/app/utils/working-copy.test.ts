@@ -38,6 +38,7 @@ describe('applyRefusal', () => {
     expect(applyRefusal({ code: 'CONFLICT', details: { reason: 'stale', copy } })).toBe('copyChanged')
     expect(applyRefusal({ code: 'CONFLICT', details: { reason: 'stale', updatedAt: 40 } })).toBe('pageChanged')
     expect(applyRefusal({ code: 'CONFLICT', details: { reason: 'stale', updatedAt: 40, pageChanged: true, base: null } })).toBe('pageChanged')
+    expect(applyRefusal({ code: 'NOT_FOUND' })).toBe('copyGone')
     expect(applyRefusal({ code: 'FORBIDDEN' })).toBeNull()
     expect(applyRefusal({ code: 'CONFLICT', details: { reason: 'workingCopy' } })).toBeNull()
   })

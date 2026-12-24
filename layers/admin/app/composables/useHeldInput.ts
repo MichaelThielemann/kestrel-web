@@ -11,6 +11,8 @@ export interface HeldDraft<D> {
   read: () => { draft: D, text: string } | null
   /** Takes a draft back into the screen's state; it runs while the field is set up. */
   restore: (draft: D) => void
+  /** Shows the model value again, dropping what the screen holds. */
+  reset: () => void
 }
 
 /**
@@ -37,7 +39,9 @@ export function useHeldInput<D>(fieldKey: () => string | undefined, label: () =>
     if (message) form.markInvalid(key, token, held, label(), message())
     else form.markInvalid(key, token, held, label())
     reportedKey = held ? key : null
-    form.kept?.note(token, held && draft ? { label: label(), text: () => draft.read()?.text ?? '' } : null)
+    form.kept?.note(token, held && draft
+      ? { label: label(), text: () => draft.read()?.text ?? '', reset: () => { draft.reset(); report(false) } }
+      : null)
   }
   onBeforeUnmount(() => {
     const held = draft && reportedKey !== null ? draft.read() : null

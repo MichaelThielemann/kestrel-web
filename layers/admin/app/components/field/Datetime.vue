@@ -37,7 +37,7 @@ function clearStored() {
 }
 const typedInvalid = ref(false)
 const incomplete = ref(false)
-const picker = useTemplateRef<{ held: () => { draft: HeldClock, text: string } | null }>('picker')
+const picker = useTemplateRef<{ held: () => { draft: HeldClock, text: string } | null, reset: () => void }>('picker')
 const kept = ref<HeldClock | null>(null)
 const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name, () => t('datePicker.incomplete'), {
   value: () => model.value,
@@ -45,6 +45,11 @@ const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name
   restore: (draft) => {
     kept.value = draft
     incomplete.value = true
+  },
+  reset: () => {
+    picker.value?.reset()
+    kept.value = null
+    incomplete.value = false
   },
 })
 function onIncomplete(value: boolean) {

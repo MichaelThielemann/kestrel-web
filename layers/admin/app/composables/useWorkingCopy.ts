@@ -31,6 +31,10 @@ export interface UseWorkingCopyOptions {
   /** Runs `work`, holding the form's saves until it is done. */
   hold: <T>(work: () => Promise<T>) => Promise<T>
   warn: (message: DisplayText) => void
+  /** Warns that the view could not be read again, with a way to reload the page, until a later read succeeds. */
+  warnUnread: (message: DisplayText) => void
+  /** Takes `entry` as the stored one in place of what the form holds, without reading it. */
+  takeUnread: (entry: Document) => void
   /** Whether applying a copy needs a person other than those who saved into it. */
   fourEyes: () => boolean
   pageChanged: (copy: WorkingCopyView, base: Record<string, unknown> | null | undefined) => Promise<void>
@@ -109,6 +113,12 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     copy.value = null
   }
 
+  function drop(): Document | null {
+    generation += 1
+    copy.value = null
+    return page
+  }
+
   function moved(record: Document): boolean {
     const read = reads.get(record)
     return read !== undefined && read.page.updatedAt !== page?.updatedAt
@@ -161,11 +171,22 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       }
       if (refusal === null) throw e
       if (refusal === 'pageChanged') {
-        await opts.pageChanged(saved, details?.base)
+        try {
+          await opts.pageChanged(saved, details?.base)
+        } catch {
+          opts.warnUnread(unreadView(t('workingCopy.applyPageChanged')))
+        }
         return false
       }
-      await opts.sync()
-      opts.warn(t('workingCopy.applyCopyChanged'))
+      const gone = refusal === 'copyGone'
+      const cause = t(gone ? 'workingCopy.applyCopyGone' : 'workingCopy.applyCopyChanged')
+      try {
+        await opts.sync()
+      } catch {
+        opts.warnUnread(unreadView(cause))
+        return false
+      }
+      opts.warn(currentView(cause, t(gone ? 'workingCopy.applyCopyGone.fix' : 'workingCopy.applyCopyChanged.fix')))
       return false
     } finally {
       applying.value = false
@@ -203,14 +224,27 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       if (!stale) deps.toast.success(t('workingCopy.discarded'))
       try {
         await opts.reload()
-      } catch (e) {
-        opts.warn(apiErrorDisplay(t, e, t(stale ? 'workingCopy.discardStaleNotReloaded' : 'workingCopy.discardedNotReloaded')))
+      } catch {
+        if (stale) {
+          opts.warnUnread(unreadView(t('workingCopy.discardStale')))
+          return
+        }
+        const entry = drop()
+        if (entry !== null) opts.takeUnread(entry)
         return
       }
-      if (stale) opts.warn(t('workingCopy.discardStale'))
+      if (stale) opts.warn(currentView(t('workingCopy.discardStale'), t('workingCopy.discardStale.fix')))
     } finally {
       discarding.value = false
     }
+  }
+
+  function currentView(cause: string, fix: string): DisplayText {
+    return { message: `${cause} ${t('workingCopy.viewCurrent')}`, fix }
+  }
+
+  function unreadView(cause: string): DisplayText {
+    return { message: `${cause} ${t('workingCopy.viewUnread')}`, fix: t('workingCopy.viewUnread.fix') }
   }
 
   function discardFailure(e: unknown): DisplayText {
@@ -233,5 +267,5 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discardError: discardError.value,
   }))
 
-  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
+  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
 }

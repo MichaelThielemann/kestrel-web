@@ -29,6 +29,10 @@ const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, (
     rejected.value = typed
     typedInvalid.value = true
   },
+  reset: () => {
+    rejected.value = null
+    typedInvalid.value = false
+  },
 })
 function onInvalid(invalid: boolean) {
   typedInvalid.value = invalid

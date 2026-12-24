@@ -31,8 +31,13 @@ const { schema } = vi.hoisted(() => {
     editor: 'fields',
     nav: true,
     placement: 'rail',
-    fields: { title: titleField, meta: { type: 'json', required: false, unique: false, localized: true, label: 'Meta' }, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['meta'], tracks: [1] }],
+    fields: { title: titleField, meta: { type: 'json', required: false, unique: false, localized: true, label: 'Meta' },
+      doors: { type: 'time', required: false, unique: false, localized: true, label: 'Doors' },
+      starts: { type: 'datetime', required: false, unique: false, localized: true, label: 'Starts' },
+      period: { type: 'dateRange', required: false, unique: false, localized: true, label: 'Period' },
+      status: statusField,
+    },
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['meta'], tracks: [1] }, { kind: 'row', fields: ['doors'], tracks: [1] }, { kind: 'row', fields: ['starts'], tracks: [1] }, { kind: 'row', fields: ['period'], tracks: [1] }],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -74,11 +79,12 @@ async function mountCopy(handlers: {
   apply?: Parameters<typeof registerEndpoint>[1]
   discard?: Parameters<typeof registerEndpoint>[1]
   page?: Parameters<typeof registerEndpoint>[1]
+  copy?: Parameters<typeof registerEndpoint>[1]
 }) {
   const copy = { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title', status: 'published' }, bytes: 10, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1', handlers.page ?? { method: 'GET', handler: () => record() }))
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1/publish-status', { method: 'GET', handler: () => [] }))
-  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'GET', handler: () => copy }))
+  unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', handlers.copy ?? { method: 'GET', handler: () => copy }))
   if (handlers.apply) unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy/apply', handlers.apply))
   if (handlers.discard) unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', handlers.discard))
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'posts', id: 'p1' }, attachTo: document.body })
@@ -157,8 +163,64 @@ describe('CollectionEditor when a working copy could not be published', () => {
 
     await editor.applyWorkingCopy()
 
-    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.appliedNotReloaded']))
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(editor.workingCopy.canApply).toBe(false)
+    expect(editor.dirty).toBe(false)
+    expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Copy title')
+    expect(editor.locale in editor.translations && editor.translations[editor.locale]).toBe(true)
+    expect(notice(wrapper)).toBe('')
+  })
+
+  const copyChanged = refusal(409, 'CONFLICT', { reason: 'stale', copy: {}, updatedAt: 31 })
+
+  it('says that the copy no longer exists, not that the previous version stays live', async () => {
+    const state = { gone: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: () => record(state.gone ? { title: 'Published elsewhere', updatedAt: 40 } : {}) },
+      copy: { method: 'GET', handler: () => (state.gone ? null : { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title' }, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }) },
+      apply: { method: 'POST', handler: (event) => {
+        state.gone = true
+        setResponseStatus(event, 404)
+        return { error: 'no working copy', code: 'NOT_FOUND', retryable: false }
+      } },
+    })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyCopyGone']))
+    expect(notice(wrapper)).toContain(en['workingCopy.viewCurrent'])
     expect(notice(wrapper)).not.toContain(en['workingCopy.applyFailed'])
+    expect(editor.workingCopy.pending).toBe(false)
+    expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Published elsewhere')
+  })
+
+  it('keeps the cause when the changed copy cannot be read, and offers to reload until a later read succeeds', async () => {
+    const state = { refused: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.refused) return record()
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      apply: { method: 'POST', handler: (event) => {
+        state.refused = true
+        return copyChanged.handler(event)
+      } },
+    })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyCopyChanged']))
+    expect(notice(wrapper)).toContain(en['workingCopy.viewUnread'])
+    expect(notice(wrapper)).not.toContain(en['workingCopy.viewCurrent'])
+    expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(true)
+
+    state.refused = false
+    await editor.sync()
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="editor-reload-page"]').exists()).toBe(false))
+    expect(notice(wrapper)).not.toContain(en['workingCopy.applyCopyChanged'])
   })
 })
 
@@ -207,7 +269,7 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     expect(editor.workingCopy.pending).toBe(true)
   })
 
-  it('says it is discarded when only reading the entry again failed', async () => {
+  it('shows the entry without its copy when only reading it again after a discard failed', async () => {
     const state = { discarded: false }
     const { wrapper, editor } = await mountCopy({
       page: { method: 'GET', handler: (event) => {
@@ -220,7 +282,40 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     editor.askDiscardWorkingCopy()
     boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
 
-    await vi.waitFor(() => expect(wrapper.get('.editor__notices').text()).toContain(en['workingCopy.discardedNotReloaded']))
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    await vi.waitFor(() => expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Old title'))
+    expect(editor.dirty).toBe(false)
+    expect(wrapper.get('.editor__notices').text()).toBe('')
+  })
+
+  it.each([['the entry is read again', false], ['reading the entry again fails', true]])('takes discarded input off the screen when %s', async (_name, unread) => {
+    const state = { discarded: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: (event) => {
+        if (!state.discarded || !unread) return record()
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      } },
+      copy: { method: 'GET', handler: () => (state.discarded ? null : { collection: 'posts', documentId: 'p1', locale: 'en', snapshot: { title: 'Copy title' }, updatedAt: 30, baseUpdatedAt: 1, baseRevisionId: null, mine: false }) },
+      discard: { method: 'DELETE', handler: () => { state.discarded = true; return {} } },
+    })
+    const inputs = (key: string) => wrapper.findAll<HTMLInputElement>(`[data-field-key="${key}"] input:not([type=hidden])`)
+    const time = (key: string) => wrapper.get<HTMLInputElement>(`[data-field-key="${key}"] .ui-time input`)
+    await wrapper.get('textarea').setValue('{ "a": ')
+    for (const [key, typed] of [['doors', '25:99'], ['starts', '10:00'], ['period', '11:00']] as const) {
+      await time(key).setValue(typed)
+      await time(key).trigger('blur')
+    }
+    expect(editor.dirty).toBe(true)
+
+    editor.askDiscardWorkingCopy()
+    boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
+
+    await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
+    await vi.waitFor(() => expect(wrapper.get('textarea').element.value).toBe(''))
+    expect(['doors', 'starts', 'period'].flatMap((key) => inputs(key).map((input) => input.element.value)).filter(Boolean)).toEqual([])
+    expect(wrapper.findAll('[aria-invalid="true"]')).toEqual([])
+    expect(editor.dirty).toBe(false)
   })
 
   it('says to try again after a failure of the server', async () => {
