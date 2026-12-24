@@ -61,9 +61,9 @@ test("a block's alias is findable in the block picker's search and jumps to that
 
   await page.getByRole("button", { name: "Block hinzufügen" }).click();
   await page.getByRole("searchbox", { name: "Blöcke durchsuchen" }).fill("Einleitung");
-  await expect(page.getByText("Passende Blöcke auf dieser Seite")).toBeVisible();
+  await expect(page.getByText("Auf dieser Seite")).toBeVisible();
   await page.getByRole("button", { name: /^Einleitungstext/ }).click();
-  await expect(page.getByRole("dialog", { name: "Block-Typ wählen" })).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Block wählen" })).toBeHidden();
   await expect(treeBlock(page, "Fließtext", { pressed: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Alias/ })).toContainText("Einleitungstext");
   await page.getByRole("button", { name: /^Alias/ }).click();

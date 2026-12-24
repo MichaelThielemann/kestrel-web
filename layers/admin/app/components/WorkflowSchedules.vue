@@ -33,7 +33,7 @@ const { formatMoment } = useAdminFormat()
           <span>{{ t('workflow.scheduled', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
           <span v-if="schedule.by.name" class="workflow-schedules__by">{{ t('workflow.scheduledBy', { name: schedule.by.name }) }}</span>
         </span>
-        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.unschedule') }}</KestrelUiButton>
+        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" :aria-label="t('workflow.unscheduleLabel', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) })" @click="emit('cancel', schedule.transition)">{{ t('workflow.unschedule') }}</KestrelUiButton>
       </div>
     </li>
   </ul>

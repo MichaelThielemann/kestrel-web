@@ -85,7 +85,7 @@ test("the large block picker grid keeps a single favourite at the width of one c
   });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await page.getByRole("button", { name: "Block hinzufügen" }).click();
-  const dialog = page.getByRole("dialog", { name: "Block-Typ wählen" });
+  const dialog = page.getByRole("dialog", { name: "Block wählen" });
   const grid = dialog.locator(".block-picker__grid--large").first();
   await expect(grid.locator(".block-picker-item")).toHaveCount(1);
 

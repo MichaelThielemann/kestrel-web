@@ -285,7 +285,7 @@ describe('CollectionEditor taking a live entry offline beside a working copy', (
     expect(server.copy?.snapshot).toMatchObject({ title: 'Mine' })
     expect(shown()).toBe('Old title')
     expect(editor.dirty).toBe(false)
-    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
     expect(toasts()).toContain(en['editor.unpublished'])
   })
 
@@ -415,7 +415,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
     expect(server.writes[0]?.copyUpdatedAt).toBeUndefined()
     expect(server.page.subtitle).toBe('Typed')
     expect(server.copy?.snapshot).toEqual({ title: 'Copy title' })
-    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 
   it('discards the copy of the version it shows', async () => {
@@ -428,7 +428,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
 
     await vi.waitFor(() => expect(server.copy).toBeNull())
     expect(server.refusals).toBe(0)
-    await vi.waitFor(() => expect(notices(wrapper)).not.toContain(en['workingCopy.load']))
+    await vi.waitFor(() => expect(notices(wrapper)).not.toContain(en['workingCopy.loadShort']))
   })
 
   it('keeps a copy through a save that did not load it, without asking', async () => {
@@ -440,7 +440,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
 
     expect(server.page.subtitle).toBe('Typed')
     expect(server.copy?.snapshot).toEqual({ title: 'Copy title' })
-    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 
   it('keeps a copy that was saved again after it was loaded', async () => {
@@ -452,7 +452,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
     await save(editor)
 
     expect(server.copy?.snapshot).toEqual({ title: 'Theirs' })
-    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 
   it('learns from the answer of a save about a copy it never saw', async () => {
@@ -466,7 +466,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
 
     expect(server.page.title).toBe('Mine')
     expect(server.copy?.snapshot).toEqual({ title: 'Their copy' })
-    await vi.waitFor(() => expect(notices(wrapper)).toContain(en['workingCopy.load']))
+    await vi.waitFor(() => expect(notices(wrapper)).toContain(en['workingCopy.loadShort']))
   })
 })
 
@@ -722,7 +722,7 @@ describe('CollectionEditor telling what a copy beside a draft holds', () => {
     await save(editor)
 
     expect(server.writes).toEqual([])
-    expect(notices(wrapper)).toContain(en['workingCopy.load'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 })
 

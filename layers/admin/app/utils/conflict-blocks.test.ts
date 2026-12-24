@@ -75,7 +75,7 @@ describe('blockConflictRows', () => {
     )
     if (plan.kind !== 'choose') throw new Error(`expected a choice, got ${plan.kind}`)
     const [container] = blockConflictRows(t, 'en', plan, DEFS, true).kept
-    expect(container?.note).toContain('Deleted as in the saved version: “Text – Opening hours”. The version history still holds them.')
+    expect(container?.note).toContain('Deleted as in the saved version: “Text – Opening hours”. Earlier versions still hold them.')
     expect(container?.loss).toBeUndefined()
     expect(blockConflictRows(t, 'en', plan, DEFS, false).kept[0]?.loss).toBe(t('editor.conflictBlockRemovedNoHistory'))
   })

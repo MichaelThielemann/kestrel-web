@@ -1963,7 +1963,7 @@ button for the step that makes it live (or the first) and the others in a menu, 
 and its reason in words. A transition that takes a comment opens a dialog for it, and unsaved changes are saved first;
 when saving fails, the transition does not run and the edits stay. A schedulable transition can be planned in a
 dialog for a date and time in the browser's time zone, which it names; planning a step again asks before it replaces
-the earlier time, a pending plan is listed under the header with "Cancel schedule", and one that could not run is
+the earlier time, a pending plan is listed under the header with "Unschedule", and one that could not run is
 listed as not carried out, with its reason, until it is removed. The admin sends the version it read with every
 transition, so a document saved elsewhere meanwhile answers `409` and is reloaded. The bulk "Publish" and "Take
 offline" of the list run the transition of the definition that makes entries live or takes them back, for the
@@ -2499,7 +2499,7 @@ and leave it out of `roles.anonymousFields`. Without the field the editor offers
 
 Where the collection allows it (`blocks.hideable`, see "Hidden blocks" in §5), an editor can hide a block from
 visitors and show it again: with **Hide** / **Show** in the block's "More actions" menu in the block tree, or with the
-**Show on the website** switch above the block's fields, both only with the right to change the content. A block that
+**Visible on website** switch above the block's fields, both only with the right to change the content. A block that
 is hidden where the collection does not allow hiding, because it was pasted there or the collection stopped allowing
 it, still offers **Show** and the switch, but cannot be hidden again; pasting it says so. The tree
 marks a hidden block with a struck-through eye named "Hidden" and the word "Off"; the blocks inside it are shown

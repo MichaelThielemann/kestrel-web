@@ -509,7 +509,7 @@ changes; a refusal stays in the banner) and, through `useStaleTranslations`, to 
 list. In a non-primary locale `useEditFormLocale` keeps the primary-locale document as
 `source`; `useTranslationSource` and `useBlockSource` turn it into the read-only source regions
 (`field/Source.vue`, `BlocksSource.vue`) and their copy actions: a field's source replaces the field, and
-"Insert missing blocks" (`insertMissingBlocks` in `block-source.ts`) adds only the source blocks the translation has no
+"Insert" (`insertMissingBlocks` in `block-source.ts`) adds only the source blocks the translation has no
 block id for, next to their source neighbour, leaving the translation's own blocks as they are. Meta title and meta
 description of a localized `seo` field show their source in `SeoFields.vue`; single collections read their source
 through `get`/`getAny` of the primary locale.

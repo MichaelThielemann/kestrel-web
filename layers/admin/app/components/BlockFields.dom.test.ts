@@ -276,6 +276,6 @@ describe('BlockFields head and alias', () => {
       global: { provide: { [viewOnlyKey as symbol]: ref(true) } },
     })
     expect(viewOnly.find('.block-fields-toolbar [aria-pressed]').exists()).toBe(false)
-    expect(viewOnly.text()).toContain('Show on the website')
+    expect(viewOnly.text()).toContain('Visible on website')
   })
 })

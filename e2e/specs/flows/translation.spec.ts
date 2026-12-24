@@ -13,9 +13,9 @@ test("a translation created from the copied content is published under its own a
     expect((await visitor.get("/en/translation")).status()).toBe(404);
 
     await page.goto(`/admin/pages/${id}?locale=en`);
-    await expect(page.getByText("Diese Seite ist auf EN noch nicht übersetzt.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Noch nicht auf EN übersetzt.", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
-    await page.getByRole("button", { name: "Inhalt aus DE übernehmen" }).click();
+    await page.getByRole("button", { name: "Aus DE übernehmen" }).click();
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Deutsche Seite");
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English page");
     await page.getByRole("textbox", { name: "Slug" }).fill("translation");

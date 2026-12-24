@@ -95,7 +95,7 @@ test("a working copy applied after the entry went offline warns first and is the
   await expect(dialog.getByText("Der Eintrag ist inzwischen offline; die Arbeitskopie wird als normaler Stand gespeichert und nicht veröffentlicht.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Zur Prüfung einreichen", includeHidden: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Zurückziehen", includeHidden: true })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Als Stand speichern" }).click();
+  await dialog.getByRole("button", { name: "Im Eintrag speichern" }).click();
   await expect(dialog).toBeHidden();
 
   const stored = await admin.call("GET", `/admin/blog/${id}?locale=de`);
@@ -139,16 +139,16 @@ test("taking a page offline saves the input into the working copy, which is load
   await expect(dialog.getByText("Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Entwurf");
-  await expect(button("In den Entwurf laden")).toBeVisible();
+  await expect(button("Laden")).toBeVisible();
   expect(await stored()).toMatchObject({ status: "draft", title: "Entwurf" });
   expect(await copied()).toMatchObject({ title: "Noch nicht gespeichert" });
 
   await page.reload();
-  await button("In den Entwurf laden").click();
+  await button("Laden").click();
   await expect(title).toHaveValue("Noch nicht gespeichert");
   await button("Speichern").click();
   await expect.poll(async () => (await stored()).title).toBe("Noch nicht gespeichert");
-  await expect(button("In den Entwurf laden")).toHaveCount(0);
+  await expect(button("Laden")).toHaveCount(0);
   expect(refusals).toEqual([]);
 });
 
@@ -170,11 +170,11 @@ test("a workflow step out of the live state saves the input into the working cop
   await headerAction(page, "Zurückziehen");
   await page.getByRole("dialog").getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Veröffentlicht");
-  await expect(page.getByRole("button", { name: "In den Entwurf laden" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Laden", exact: true })).toBeVisible();
 
   await title.fill("Daneben gespeichert");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect.poll(async () => (await row(admin, `/admin/blog/${id}?locale=de`)).title).toBe("Daneben gespeichert");
   expect((await row(admin, `/admin/blog/${id}/working-copy?locale=de`)).snapshot).toMatchObject({ title: "Ungespeichert" });
-  await expect(page.getByRole("button", { name: "In den Entwurf laden" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Laden", exact: true })).toBeVisible();
 });

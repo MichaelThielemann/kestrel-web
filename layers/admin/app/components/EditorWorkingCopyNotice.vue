@@ -18,7 +18,7 @@ const kind = computed<'blocked' | 'leftover' | 'pending' | null>(() => {
 function leftover(): string {
   const state = props.stateWord
   if (props.state.loaded) return t('workingCopy.notice.leftoverLoaded')
-  if (props.state.equal) return state === undefined ? t('workingCopy.notice.leftoverEqual') : t('workingCopy.notice.leftoverEqualEntry', { state })
+  if (props.state.equal) return t('workingCopy.notice.leftoverEqual')
   const when = formatDateTime(props.state.savedAt ?? 0)
   return state === undefined ? t('workingCopy.notice.leftover', { when }) : t('workingCopy.notice.leftoverEntry', { state, when })
 }
@@ -33,7 +33,7 @@ const text = computed(() => {
   <KestrelUiAlert v-if="kind" :variant="kind === 'blocked' || (kind === 'leftover' && !state.equal) ? 'warning' : 'info'" class="working-copy-notice" :data-kind="kind">
     <KestrelUiMessageLines :text="text" />
     <div v-if="kind === 'leftover' && !state.loaded && (canWrite || state.canDiscard)" class="working-copy-notice__actions">
-      <KestrelUiButton v-if="canWrite && !state.equal" type="button" variant="secondary" size="sm" icon="download" data-test="working-copy-load" @click="emit('load')">{{ t('workingCopy.load') }}</KestrelUiButton>
+      <KestrelUiButton v-if="canWrite && !state.equal" type="button" variant="secondary" size="sm" icon="download" data-test="working-copy-load" @click="emit('load')">{{ t('workingCopy.loadShort') }}</KestrelUiButton>
       <KestrelUiButton v-if="state.canDiscard" type="button" variant="secondary" size="sm" icon="trash" data-test="working-copy-drop" @click="emit('discard')">{{ t('workingCopy.drop') }}</KestrelUiButton>
     </div>
   </KestrelUiAlert>

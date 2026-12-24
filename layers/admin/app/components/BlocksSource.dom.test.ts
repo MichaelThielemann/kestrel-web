@@ -20,11 +20,11 @@ describe('BlocksSource', () => {
     expect(rows[0]?.text()).not.toContain('–')
   })
 
-  it('offers one insert button whose accessible name is its visible text', async () => {
+  it('offers one insert button whose accessible name starts with its visible text and says what it inserts', async () => {
     const wrapper = await mountSuspended(BlocksSource, { props: { locale: 'de', blocks, canCopy: true } })
     const button = wrapper.get('button')
     expect(button.text()).toBe(en['translationSource.copyBlocks'])
-    expect(button.attributes('aria-label')).toBeUndefined()
+    expect(button.attributes('aria-label')).toBe('Insert: blocks missing from DE')
     await button.trigger('click')
     expect(wrapper.emitted('copy')).toHaveLength(1)
   })

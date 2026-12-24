@@ -93,6 +93,8 @@ function pick(type: string): void {
   emit('pick', type)
 }
 
+const pasteText = computed(() => t(props.pasteCount === 1 ? 'blocks.pasteFromClipboard' : 'blocks.pasteFromClipboardPlural', { n: props.pasteCount ?? 0 }))
+
 const searchWrapRef = ref<HTMLElement | null>(null)
 watch(
   () => props.open,
@@ -107,8 +109,8 @@ watch(
 <template>
   <KestrelUiDialog :open="open" size="lg" :title="t('blocks.pickType')" @update:open="emit('update:open', $event)">
     <div v-if="pasteCount" class="block-picker__paste">
-      <KestrelUiButton type="button" variant="secondary" size="sm" icon="clipboard-paste" :disabled="disabled" @click="emit('paste')">
-        {{ t(pasteCount === 1 ? 'blocks.pasteFromClipboard' : 'blocks.pasteFromClipboardPlural', { n: pasteCount }) }}
+      <KestrelUiButton type="button" variant="secondary" size="sm" icon="clipboard-paste" :disabled="disabled" :aria-label="t('blocks.pasteFromClipboardLabel', { action: pasteText })" @click="emit('paste')">
+        {{ pasteText }}
       </KestrelUiButton>
     </div>
 

@@ -35,7 +35,7 @@ describe('EditorWorkingCopyNotice', () => {
     expect(notice.kind).toBe('leftover')
     expect(notice.text).toContain('2026')
     expect(notice.text).not.toContain('{when}')
-    expect(notice.text).toContain(en['workingCopy.load'])
+    expect(notice.text).toContain(en['workingCopy.loadShort'])
     expect(notice.text).toContain(en['workingCopy.drop'])
   })
 

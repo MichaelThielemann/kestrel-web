@@ -27,9 +27,9 @@ test("a translation shows its source, is marked out of date when the source chan
     await page.getByRole("button", { name: "Quelle übernehmen (ersetzt „Titel“)" }).click();
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Deutsche Quelle neu");
 
-    await expect(page.getByRole("button", { name: "Übersetzung ist aktuell" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Als aktuell markieren" })).toBeDisabled();
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English source");
-    await page.getByRole("button", { name: "Übersetzung ist aktuell" }).click();
+    await page.getByRole("button", { name: "Als aktuell markieren" }).click();
     await expect(page.getByText("Die Quelle (DE) wurde nach dem Speichern dieser Übersetzung geändert.")).toBeHidden();
     expect(await adminApi.call("GET", `/admin/translations/of/pages/${id}`)).toMatchObject({ locales: { en: { stale: false } } });
     expect((await adminApi.call("GET", `/admin/pages/${id}?locale=en`)).updatedAt).toBe(updatedAtBefore);

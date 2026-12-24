@@ -126,7 +126,7 @@ describe('ui/Richtext warning about links a save would drop', () => {
     const refused = await mountEditor('<p><a href="legacy:page:7">old</a> and <a href="https://example.test/">new</a></p>')
     await vi.waitFor(() => expect(notice(refused.wrapper).exists()).toBe(true))
     expect(notice(refused.wrapper).text()).toContain('This link has an address that cannot be saved: “old”')
-    expect(notice(refused.wrapper).text()).toContain('About the links in this text')
+    expect(notice(refused.wrapper).text()).toContain('About the links')
     expect(notice(refused.wrapper).text()).not.toContain('formatting')
 
     const allowed = await mountEditor('<p><a href="https://example.test/">a</a> <a href="/about">b</a> <a href="mailto:a@example.test">c</a> <a href="kestrel:pages:abc">d</a></p>')

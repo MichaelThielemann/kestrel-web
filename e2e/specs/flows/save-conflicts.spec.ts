@@ -286,7 +286,7 @@ test("a block edited here and deleted elsewhere stays, marked in the dialog, and
     await appendToBlock(page, 1, " Bearbeitet.");
     expect((await submitSave(page)).status()).toBe(409);
     const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
-    await expect(dialog).toContainText("Erhaltene Inhaltsblöcke");
+    await expect(dialog).toContainText("Erhaltene Blöcke");
     await expect(dialog).toContainText("In der gespeicherten Fassung gelöscht und von Ihnen bearbeitet oder verschoben; Ihre Fassung bleibt.");
     expect(await storedBody(adminApi, id)).not.toContain("Zweiter Absatz");
 
@@ -320,7 +320,7 @@ test("blocks moved differently by both editors are not merged: nothing is saved 
   const id = await reorderedOnBothSides(page, adminApi, "bloecke-beidseitig");
   try {
     expect((await submitSave(page)).status()).toBe(409);
-    const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
+    const dialog = page.getByRole("dialog", { name: "Blöcke inzwischen geändert" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("an derselben Stelle verschoben oder eingefügt");
     expect(await storedBody(adminApi, id)).toMatch(/Dritter.*Erster.*Zweiter/);
@@ -341,10 +341,10 @@ test("blocks moved differently by both editors can be saved in the editor's own 
   const id = await reorderedOnBothSides(page, adminApi, "bloecke-eigene");
   try {
     expect((await submitSave(page)).status()).toBe(409);
-    const dialog = page.getByRole("dialog", { name: "Inhaltsblöcke inzwischen geändert" });
+    const dialog = page.getByRole("dialog", { name: "Blöcke inzwischen geändert" });
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
-    await expect(dialog).toContainText("Ihre Fassung ersetzt die gespeicherte Fassung von: Inhaltsblöcke.");
-    await expect(dialog).toContainText("bleibt im Versionsverlauf");
+    await expect(dialog).toContainText("Ihre Fassung ersetzt die gespeicherte Fassung von: Blöcke.");
+    await expect(dialog).toContainText("bleibt unter „Versionen“");
     const written = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/pages/${id}`);
     await dialog.getByRole("button", { name: "Ihre Fassung speichern" }).click();
     expect((await written).status()).toBe(200);

@@ -127,7 +127,7 @@ describe('BlockPreview', () => {
 
     await type(values, 'cd', 10)
     expect(published.snapshots).toHaveLength(0)
-    await wrapper.get('button[aria-label="Preview unsaved changes in a new tab"]').trigger('click')
+    await wrapper.get('button[aria-label="Preview in a new tab"]').trigger('click')
     expect(titles()).toEqual(['Startcd'])
     expect(open).toHaveBeenCalledTimes(1)
 
