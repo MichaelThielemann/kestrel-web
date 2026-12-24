@@ -64,14 +64,14 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="mode === 'migration'" variant="warning" live="off">{{ t('transfer.confirm.migrationStates') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">{{ t('transfer.confirm.migrationDates') }}</KestrelUiAlert>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
-      <label v-if="overwrites" class="transfer-confirm__tick">
-        <KestrelUiCheckbox v-model="understood" :disabled="busy" />
-        <span>{{ plural('transfer.confirm.tick', replaced) }}</span>
-      </label>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.password') }}</p>
       <KestrelUiAlert v-if="error" :variant="stale ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
+      <label v-if="overwrites" class="transfer-confirm__tick">
+        <KestrelUiCheckbox v-model="understood" :disabled="busy" />
+        <span>{{ plural('transfer.confirm.tick', replaced) }}</span>
+      </label>
       <KestrelUiDialogCancel :alone="stale" :disabled="busy" :label="stale ? t('common.close') : undefined" @cancel="emit('close')" />
       <KestrelUiButton v-if="!stale" :variant="overwrites ? 'danger-primary' : 'primary'" :disabled="overwrites && !understood" :loading="busy" @click="emit('confirm')">{{ t('transfer.confirm.start') }}</KestrelUiButton>
     </template>
@@ -102,6 +102,7 @@ function onOpenChange(open: boolean) {
   }
 
   .transfer-confirm__tick {
+    flex: 1 0 100%;
     display: flex;
     align-items: flex-start;
     gap: var(--k-space-6);
