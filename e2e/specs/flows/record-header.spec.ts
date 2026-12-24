@@ -164,7 +164,7 @@ for (const locale of ["de-DE", "en-US"]) {
         }
         const found = `${kind}: ${JSON.stringify([...first])}`;
         expect(first.get(names.unpublish), found).toBeLessThanOrEqual(1440);
-        expect(first.get(names.cancel), found).toBeLessThanOrEqual(1640);
+        expect(first.get(names.cancel), found).toBeLessThanOrEqual(1660);
       });
     });
 

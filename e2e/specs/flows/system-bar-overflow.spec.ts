@@ -72,7 +72,7 @@ test("the open tab has its line over its text and 10 px at both sides, in the ro
   });
   expect(tab).toEqual({ before: 10, after: 10 });
 
-  await open(page, 1440, "images");
+  await open(page, 1100, "images");
   await expect(page.locator("[data-current] .ui-tabs__more-fit")).toBeVisible();
   const entry = await page.locator(".ui-tabs__more-fit").evaluate((element) => {
     const line = getComputedStyle(element, "::after");

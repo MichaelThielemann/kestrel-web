@@ -287,6 +287,10 @@
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit):not(:has(.editor-status-copy)) {
       padding-inline-end: calc(var(--admin-bar-tools-room) + var(--k-line) + var(--k-space-8));
 
+      .record-title__text {
+        min-width: 10ch;
+      }
+
       .admin-bar__tools::before {
         content: '';
         align-self: stretch;
