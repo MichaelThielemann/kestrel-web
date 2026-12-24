@@ -18,6 +18,7 @@ import { presetOverridesObjects } from "./locators";
 import type { CapturedPreset } from "./pipelinesCapture";
 import { layerBootInput } from "../server/utils/boot-input";
 import type { SchemaBundle } from "../server/utils/bundled-schemas";
+import type { SiteData } from "../server/utils/site-data";
 import type { SiteModel } from "../server/utils/site-model";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { collectionLayoutProblems, type CollectionUi, type ContentType } from "../collections-ui/serialize";
@@ -54,6 +55,8 @@ export interface LayerProjectData {
   presetWarnings?: Array<{ code: string; pipeline?: string; message: string }>;
   presetNotes?: Array<{ code: string; pipeline?: string; message: string }>;
   siteModel?: SiteModel;
+  /** What `shared/data.ts` publishes, no collection without the file. Absent when it does not load. */
+  siteData?: SiteData;
   collectionsUi?: Record<string, WorkflowUi>;
   /** The `fieldLayout` problems of `shared/collections-ui.ts` against `shared/model.ts`, which the server refuses to boot with. */
   layoutProblems?: string[];
@@ -71,6 +74,8 @@ export interface LayerProjectData {
 
 type Jiti = ReturnType<typeof createJiti>;
 
+const SITE_DATA_ENTRY = "shared/data.ts";
+
 async function importIfPresent(jiti: Jiti, file: string | undefined): Promise<Record<string, unknown> | undefined> {
   if (file === undefined || !existsSync(file)) return undefined;
   const mod = await jiti.import<unknown>(pathToFileURL(file).href);
@@ -85,6 +90,14 @@ function schemaBundleOf(value: unknown): SchemaBundle {
 function siteModelOf(value: Record<string, unknown> | undefined): SiteModel | undefined {
   if (value === undefined || typeof value.prefixPrimary !== "boolean" || typeof value.homeSlug !== "string") return undefined;
   return { prefixPrimary: value.prefixPrimary, homeSlug: value.homeSlug };
+}
+
+async function siteDataOf(jiti: Jiti, scratch: string): Promise<SiteData> {
+  const file = join(scratch, SITE_DATA_ENTRY);
+  if (!existsSync(file)) return { collections: {} };
+  const exported = (await importIfPresent(jiti, file))?.default;
+  if (!isRecord(exported) || !isRecord(exported.collections)) throw new Error(`${SITE_DATA_ENTRY} has no default export of defineCollectionData() (fix: export default defineCollectionData(contentTypes, { … }))`);
+  return { collections: exported.collections };
 }
 
 interface ServerInputs {
@@ -328,6 +341,13 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       issues.push({ file: FIELD_TYPES_ENTRY, message: err instanceof Error ? err.message : String(err) });
     }
 
+    let siteData: SiteData | undefined;
+    try {
+      siteData = await siteDataOf(jiti, scratch);
+    } catch (err) {
+      issues.push({ file: SITE_DATA_ENTRY, message: err instanceof Error ? err.message : String(err) });
+    }
+
     const blockLock = await checkBlockLock(scratch, fieldTypes ?? {}, issues);
 
     const data: LayerProjectData = {
@@ -342,6 +362,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
       ...(server.contentTypes === undefined ? {} : { contentTypes: server.contentTypes }),
       ...(fieldTypes === undefined ? {} : { fieldTypes }),
       ...(server.siteModel === undefined ? {} : { siteModel: server.siteModel }),
+      ...(siteData === undefined ? {} : { siteData }),
       ...(capture.captured.last === undefined ? {} : { presetOptions: capture.captured.last.options }),
     };
 

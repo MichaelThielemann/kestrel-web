@@ -21,7 +21,7 @@ import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateR
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, routedCollections } from "./paths";
-import { routedPipelineNames, typeStatusPipeline } from "./delivery-names";
+import { DATA_FILE_PIPELINE, routedPipelineNames, typeStatusPipeline } from "./delivery-names";
 import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGenericCollection, pipelinesByName, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel, CollectionPipelineName } from "./collections";
 import ratelimit from "./features/ratelimit";
@@ -1590,6 +1590,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     fieldTypes: options.fieldTypes,
     workflowLive: definitions === undefined ? {} : workflowLiveValues(definitions),
     delivery: enabledFeatures.has("delivery"),
+    served: Object.hasOwn(pipelines, DATA_FILE_PIPELINE),
     images: enabledFeatures.has("images"),
   }, sink);
 

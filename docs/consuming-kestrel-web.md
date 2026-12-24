@@ -3649,7 +3649,8 @@ the copy; the project itself is never written. Every command prints `plugins: @m
 
 - `kestrel check` reports every boot problem at once, then what this layer's server refuses to start with
   beyond kestrel's own checks: a preset composition problem (the `preset/*` codes of `checkPreset()`),
-  `site-model` (`site-default` disagrees with `shared/model`), `admin-bootstrap` (login, logout or me not
+  `site-model` (`site-default` disagrees with `shared/model`), `site-data` (`shared/data.ts` names a collection without
+  data files; the other way round a warning), `admin-bootstrap` (login, logout or me not
   at its fixed route), `status-filter` (a public read that does not filter on the declared workflow; for a pipeline of your own a warning),
   `link-check` (a field the collection UI shows as a link whose write pipeline lacks the check), `date-range-schema`
   (a date range field checked with a schema for another mode than `shared/collections-ui` gives it) and
@@ -4320,6 +4321,12 @@ A hand-written module list carries the collections itself, in `data.collections`
 (`preset/data-live-differs`) or a condition of `where` (`preset/data-where-differs`), since entries you hold back would be
 public, and warns when the site search does not name a collection with `search` (`preset/data-search-not-configured`) or
 is off (`preset/data-search-off`).
+
+The rest of the wiring is compared too. The start stops when `exclude` of `definePreset()` names `serveData`, which answers
+the data files (`preset/data-route-excluded`), and when `shared/data.ts` names a collection `delivery-static` writes no data
+files of: a page that lists it would have no entries. It warns the other way round, when data files are written of a
+collection `definePreset()` does not get (`preset/data-not-passed`) or `shared/data.ts` does not name. `kestrel check`
+reports the comparison with `shared/data.ts` as `site-data`.
 
 ### Listing and searching a collection
 

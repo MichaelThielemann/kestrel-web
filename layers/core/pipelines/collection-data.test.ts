@@ -180,6 +180,19 @@ describe("the preset with data files", () => {
     expect(problem).toMatchObject({ code: "preset/data-not-configured" });
     expect(problem?.message).toMatch(/team, departments, blog.*\(fix: pass the same data to presetModuleConfig\(\)/);
   });
+
+  it("warns when the modules get data files that definePreset() does not, for all of them or for one", () => {
+    const passed = (given: CollectionData | undefined) => check(presetModuleConfig(options(data)), given).warnings.filter(({ code }) => code === "preset/data-not-passed").map(({ message }) => message);
+    expect(passed(undefined)).toEqual(['preset: delivery-static publishes data files of team, departments, blog, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them (fix: pass the same data to definePreset() as to presetModuleConfig(), or name them in shared/data.ts when a hand-written module list adds them)']);
+    expect(passed(defineCollectionData(types, { team: { fields: ["name"] }, blog: { fields: ["title"] } }))).toEqual([expect.stringContaining("data files of departments, which")]);
+    expect(passed(data)).toEqual([]);
+  });
+
+  it("stops when serveData is excluded, since a page would be rendered without the entries it lists", () => {
+    const excluded = (given: CollectionData | undefined) => checkPreset({ modules: presetModuleConfig(options(given)), features, collections: types, collectionsUi, fieldTypes, ...(given === undefined ? {} : { data: given }), exclude: ["serveData"] }).problems.filter(({ code }) => code.startsWith("preset/data-"));
+    expect(excluded(data)).toEqual([{ code: "preset/data-route-excluded", pipeline: "serveData", message: 'preset: exclude names "serveData", which answers the data files of team, departments, blog, so the server renders a page that lists them without the entries and the export refuses it (fix: take "serveData" out of exclude, or remove data from presetModuleConfig() and definePreset())' }]);
+    expect(excluded(undefined)).toEqual([]);
+  });
 });
 
 describe("when an entry is public", () => {

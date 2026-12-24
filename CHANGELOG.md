@@ -642,8 +642,9 @@
   not read through the API, unless `confirmPublic` names it, and for a hand-written module list whose `liveWhen` leaves out
   a condition of `where` (`preset/data-where-differs`); the upgrade rule `preset/data-public-beyond-grants`
   (information) lists what was confirmed. The Node server answers `GET /_data/:collection/:file`, and System →
-  Delivery shows the export as "Data files of the collections". A host needs a rule for `/_data/`. Off until a collection is named. See
-  "Collections as data files" in the consumer guide.
+  Delivery shows the export as "Data files of the collections". The start also stops when `serveData` is excluded or
+  `shared/data.ts` names a collection without data files, and `kestrel check` reports the latter as `site-data`. A host
+  needs a rule for `/_data/`. Off until a collection is named. See "Collections as data files" in the consumer guide.
 - `useCollectionData('team')` in the public layer lists the entries of a collection from its data files, typed by
   `shared/data.ts`, without `await` and without a request to the API: `items`, `item`, `total`, `status`, `error`,
   `refresh()`, `showMore()`, `reveal()`, `query`, `marked()`, `markedHtml()` and `anchorOf()`, with the options `filter`,

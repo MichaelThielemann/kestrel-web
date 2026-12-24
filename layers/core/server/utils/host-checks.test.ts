@@ -84,6 +84,14 @@ describe("layerHostProblems", () => {
     expect(problems[0]?.reason).toContain("prefixPrimary");
   });
 
+  it("reports a collection of shared/data.ts without data files as an error, and data files it does not name as a warning", () => {
+    const configModules = [{ use: "@michaelthielemann/kestrel-delivery-static", config: { types: {}, data: { collections: { team: { fields: ["name"] } } } } }];
+    const found = (...names: string[]) => layerHostProblems(input({ configModules, siteData: { collections: Object.fromEntries(names.map((name) => [name, {}])) } })).map(({ code, severity, reason }) => [code, severity, reason.split(",")[0]]);
+    expect(found("team", "hours")).toEqual([["site-data", "error", "shared/data.ts names hours"]]);
+    expect(found()).toEqual([["site-data", "warning", "delivery-static writes data files of team"]]);
+    expect(found("team")).toEqual([]);
+  });
+
   it("reports an admin bootstrap pipeline bound to another route", () => {
     const http = [bootstrapTriggers[0]!, bootstrapTriggers[1]!, { method: "GET", path: "/whoami", pipeline: "me" }];
     const problems = layerHostProblems(input({ manifest: manifest({ triggers: { http, events: [], crons: [] } }) }));

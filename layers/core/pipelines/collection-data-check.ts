@@ -5,6 +5,7 @@ import { boundaryCast } from "../app/utils/cast";
 import type { CollectionData } from "../collection-data/index";
 import { fieldTypeSchemas } from "../field-types";
 import type { FieldTypes } from "../field-types";
+import { DATA_FILE_PIPELINE } from "./delivery-names";
 import { anonymousHolds } from "./field-grants";
 import { hiddenBlockFields } from "./hidden-blocks";
 import type { HiddenBlockUi } from "./hidden-blocks";
@@ -34,6 +35,8 @@ export interface CollectionDataCheck {
   fieldTypes: FieldTypes | undefined;
   workflowLive: CollectionDataSources["workflowLive"];
   delivery: boolean;
+  /** Whether the preset composes the pipeline that answers the data files. */
+  served: boolean;
   images: boolean;
 }
 
@@ -208,6 +211,13 @@ export function checkCollectionData(input: CollectionDataCheck, sink: PresetSink
   if (!input.delivery) {
     sink.report({ code: "preset/data-without-delivery", message: `preset: delivery-static has data.collections for ${names.join(", ")}, but the "delivery" feature is off, so nothing writes or serves the data files (fix: add "delivery" to features, or remove data)` });
     return;
+  }
+  if (!input.served) {
+    sink.report({ code: "preset/data-route-excluded", pipeline: DATA_FILE_PIPELINE, message: `preset: exclude names "${DATA_FILE_PIPELINE}", which answers the data files of ${names.join(", ")}, so the server renders a page that lists them without the entries and the export refuses it (fix: take "${DATA_FILE_PIPELINE}" out of exclude, or remove data from presetModuleConfig() and definePreset())` });
+  }
+  const unchecked = names.filter((name) => !Object.hasOwn(input.data?.collections ?? {}, name));
+  if (unchecked.length > 0) {
+    sink.warn({ code: "preset/data-not-passed", message: `preset: delivery-static publishes data files of ${unchecked.join(", ")}, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them (fix: pass the same data to definePreset() as to presetModuleConfig(), or name them in shared/data.ts when a hand-written module list adds them)` });
   }
   const published = publishedFields(input.modules, input.images);
   const grants = grantsOf(input.modules);

@@ -32,6 +32,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
     bootErrors: bootCheck.errors,
     complete: bootCheck.errors.length === 0 && bootCheck.notChecked.length === 0,
     ...(data?.siteModel === undefined ? {} : { siteModel: data.siteModel }),
+    ...(data?.siteData === undefined ? {} : { siteData: data.siteData }),
     ...(bootCheck.manifest === undefined ? {} : { manifest: bootCheck.manifest }),
   });
 }

@@ -6,6 +6,7 @@ import { fieldGrantHint } from "./field-grant-hint";
 import { pipelineEntryHint } from "./pipeline-entry-hint";
 import { projectMediaPathProblems } from "./media-paths";
 import type { ConfigEntry, ModulesByUse } from "./modules";
+import { siteDataProblem, type SiteData } from "./site-data";
 import { siteModelProblem, type SiteModel } from "./site-model";
 import { projectStatusFilter, type PipelineShape } from "./status-filter";
 import { projectLinkCheckFailure } from "./link-checks";
@@ -19,6 +20,8 @@ export interface LayerHostCheckInput {
   modules: ModulesByUse;
   pipelines: readonly PipelineShape[];
   siteModel?: SiteModel;
+  /** The project's `shared/data.ts`; without it, as when that file fails to load, it is not compared with the data files. */
+  siteData?: SiteData;
   collectionsUi: Record<string, WorkflowUi>;
   /** The project's `contentTypes` from `shared/model.ts`; without them the date range schemas are not compared. */
   contentTypes?: Record<string, FieldTypesModel>;
@@ -56,7 +59,7 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
 
 /**
  * What the layer's server checks at boot beyond kestrel's own `boot()`, computed from a boot check instead
- * of a running server: the preset's composition problems and warnings, `shared/model` against `site-default`, the admin
+ * of a running server: the preset's composition problems and warnings, `shared/model` against `site-default`, `shared/data.ts` against `delivery-static`, the admin
  * bootstrap routes, the collections' and blocks' field layouts, the block schema against its lock file, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
  */
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
@@ -85,6 +88,12 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   if (input.siteModel !== undefined) {
     const site = siteModelProblem(input.configModules, input.siteModel);
     if (site !== undefined) problems.push(error("site-model", site, { module: "@michaelthielemann/kestrel-site-default" }));
+  }
+
+  if (input.siteData !== undefined) {
+    const { failure, warning } = siteDataProblem(input.configModules, input.siteData);
+    if (failure !== undefined) problems.push(error("site-data", failure));
+    if (warning !== undefined) problems.push({ code: "site-data", severity: "warning", owner: OWNER, reason: warning });
   }
 
   const manifest = input.manifest;

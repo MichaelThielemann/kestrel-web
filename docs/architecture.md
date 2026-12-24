@@ -3121,7 +3121,8 @@ warns at start when `delivery-static`'s `siteUrl` differs from it (`siteUrlMisma
 canonical URL is its sitemap `<loc>`; `config.test.ts` pins that. The path is the same too: `presetModuleConfig()`
 passes `prefixPrimary` to `delivery-static` as well as to `site-default`, `definePreset()` adds `prefixPrimary=true`
 to the `site.resolveLinks` rules of the public reads when `site-default` has it, `siteModelProblem` refuses to boot
-when either module differs from `shared/model`, and `server/prefixed-export.test.ts` checks an export with every
+when either module differs from `shared/model` (as `siteDataProblem` does when `shared/data.ts` names a collection without
+data files), and `server/prefixed-export.test.ts` checks an export with every
 locale prefixed. That subpath imports nothing, which is why
 it is the one delivery-static import the UI layers may make (`kestrel/no-backend-in-ui-layers`).
 

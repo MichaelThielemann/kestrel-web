@@ -21,6 +21,7 @@ vi.mock("#kestrel/build-assets", () => ({ default: [] }));
 vi.mock("#kestrel/schemas", () => ({ default: { mode: "inline", schemas: {} } }));
 vi.mock("#kestrel/consumer-pipelines", () => ({ pipelines: consumer.pipelines }));
 vi.mock("#kestrel/consumer-modules", () => ({ default: consumer.modules }));
+vi.mock("#kestrel/consumer-data", () => ({ default: { collections: {} } }));
 vi.mock("#kestrel/image-sizes", () => ({ imageSizes: [] }));
 vi.mock("#kestrel/migration-files", () => ({ migrationFiles: [] }));
 
