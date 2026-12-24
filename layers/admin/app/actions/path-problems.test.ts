@@ -64,6 +64,14 @@ describe('the sentences for a save that would make the page tree invalid', () =>
     expect(localizedPathProblems(deps(de), cascade).fix).toBe('Ein Administrator kann das beheben.')
   })
 
+  it('gives what to fill in for a language apart from the fix that helps whatever was sent', () => {
+    const problems = localizedPathProblems(deps(de), { fields: [{ field: 'slug', message: 'server text', reason: 'ownSlugMissing', locale: 'de' }] })
+
+    expect(problems.texts).toEqual(['In DE fehlt die Adresse.'])
+    expect(problems.fix).toBeUndefined()
+    expect(problems.languageFix).toBe('Die Adresse in DE eintragen.')
+  })
+
   it('says a general sentence when the values are missing', () => {
     expect(words(de, { field: 'parent', reason: 'tooDeep' })).toEqual([de['field.parent.reason.unknown']])
     expect(words(de, { field: 'slug', reason: 'homeHasSubpages' })).toEqual([de['field.slug.reason.unknown']])

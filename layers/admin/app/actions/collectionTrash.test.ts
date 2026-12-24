@@ -123,6 +123,16 @@ describe('restoreTrash', () => {
     expect(outcome?.message).toMatchObject({ message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'all' })
   })
 
+  it('says what a language lacks to go live, without asking to fill in an entry that lies in the trash', async () => {
+    const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'server text', { fields: [{ field: 'slug', message: 'server text', reason: 'ownSlugMissing', locale: 'de' }] })])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.lines).toEqual(['languageRefusal.ownSlugMissing:{"locales":"DE"}'])
+    expect(outcome?.fix).toBeUndefined()
+  })
+
   it('words a refused page tree like the editor does, without the server text or an English field name', async () => {
     const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'server text', { fields: [{ field: 'parent', message: 'server text only', reason: 'tooDeep', count: 2, maxDepth: 3 }] })])
 

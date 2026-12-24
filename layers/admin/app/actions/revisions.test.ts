@@ -213,6 +213,16 @@ describe('restoreRevision', () => {
     }
   })
 
+  it.each([['ownSlugMissing', undefined], ['translationIncomplete', 'translationFieldsEmpty']])('offers to copy by hand what a version lacks that is refused for its language (%s), not to fill it in', async (reason, detail) => {
+    const details = { fields: [{ field: 'slug', message: 'server text', reason, locale: 'de' }], ...(detail === undefined ? {} : { reason: detail }) }
+    const { deps } = fakeDeps([apiError(400, 'server text', details)])
+    const { ops, errors, refused } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
+
+    expect(errors[1]).toEqual({ message: 'revisions.restoreFailed', lines: [`languageRefusal.${detail ?? reason}:{"locales":"DE"}`], fix: BY_HAND })
+    expect(refused).toEqual([true])
+  })
+
   it('says that an address was claimed in the meantime only where the answer says so', async () => {
     const { deps } = fakeDeps([apiError(409, 'site/default: /a was claimed by a concurrent save; save again', { reason: 'claimed-concurrently' })])
     const { ops, errors } = fakeOps()

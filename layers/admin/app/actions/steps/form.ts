@@ -481,7 +481,7 @@ function showSaveFailure(
 
   if (code === 'VALIDATION' || code === 'DANGLING_REF') {
     const problems = localizedPathProblems(deps, details)
-    fix = problems.fix
+    fix = problems.fix ?? problems.languageFix
     const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(saveFailed)
     if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
     if (mapBodyError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
