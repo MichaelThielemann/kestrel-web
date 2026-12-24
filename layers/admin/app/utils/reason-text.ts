@@ -59,6 +59,11 @@ function fixOf(t: Translate, keys: ServerReasonKeys, reason: string, step: strin
   return DATABASE_CHECKED.has(reason) && DATABASE_STEPS.test(step) ? `${t(own)} ${t('reason.databaseCheck')}` : t(own)
 }
 
+const referred = (t: Translate, message: string): ReasonText => (manages ? { message: `${message} ${t('reason.details.admin')}` } : { message, fix: t('reason.details.editor') })
+
+/** What is said where no cause is known: where the details are, or for an account that may not manage the system, whom to ask. */
+export const unknownCause = (t: Translate): ReasonText => referred(t, t('reason.unknownCause'))
+
 /** `wordedFailure` for a list somebody who may not manage the system reads too: they get no text of the server, and are told whom to ask. */
 export function readerFailure(t: Translate, server: string | null, reason: string | null | undefined, step = ''): WordedFailure {
   if (manages) return wordedFailure(t, server, reason, step)
@@ -87,10 +92,9 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   const area = areaOf(reason, step)
   if (area === null) return null
   const keys = serverReasonKeys(area, reason)
-  const referred = (message: string): ReasonText => (manages ? { message: `${message} ${t('reason.details.admin')}` } : { message, fix: t('reason.details.editor') })
-  if (keys.cause === 'reason.unrecognised') return referred(manages ? causeOf(t, keys, details) : t('reason.unknownCause'))
+  if (keys.cause === 'reason.unrecognised') return manages ? referred(t, causeOf(t, keys, details)) : unknownCause(t)
   const message = causeOf(t, keys, details)
-  if (reason === 'unknown' || reason === 'storage-unknown') return referred(message)
+  if (reason === 'unknown' || reason === 'storage-unknown') return referred(t, message)
   const fix = fixOf(t, keys, reason, step)
   return fix === undefined ? { message } : { message, fix }
 }

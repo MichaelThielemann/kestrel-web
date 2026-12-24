@@ -863,7 +863,10 @@
   adds the pipelines `inboxMessages`, `inboxUnread`, `markInboxRead` and `removeInboxMessages` (open to every signed-in
   account, scoped to its own messages), `removeUserInbox` (on `user.deleted`) and the cron pipeline `pruneInbox`, and
   the capabilities of the same names in `GET /admin/schema`. The admin polls the unread count while the tab is
-  visible. `create-kestrel` lists the feature; see `docs/consuming-kestrel-web.md`.
+  visible. With the `workflow` feature, `workflow.missed` tells the person who planned a step that it was not run, with
+  the entry, the planned time and the reason, through `inbox<Name>Missed` for each collection with a workflow and the
+  step `workflow.emitMissed` in `emitDueTransitions`; an account without `<collection>.manage` gets none, and the
+  message stores no title and no other person. `create-kestrel` lists the feature; see `docs/consuming-kestrel-web.md`.
 - `audit: { recordTransferFailures: true }`, an option of `definePreset()` only (`presetModuleConfig()` refuses it) and
   off by default, makes the `audit` and `transfer` features also record a failed import or export as `transfer.failed`,
   like `transfer.finished`, for the user who started it. Without it a failed transfer adds no audit entry; the inbox
@@ -901,7 +904,8 @@
   `preset/workflow-permission-unheld`.
   A transition pipeline runs `content.expect:<collection>` before `workflow.apply`, so a request without
   `?expectedUpdatedAt=` is answered `400` and one with a stale value `409`, as for a save; a collection in
-  `lastWriteWins` goes without it. A schedulable transition that requires a comment stops the boot, since a scheduled
+  `lastWriteWins` goes without it. A planned step that was not run stays on the entry with its reason and what to do
+  about it. A schedulable transition that requires a comment stops the boot, since a scheduled
   run carries no comment. Both need the `kestrel` release that adds `content.expect`.
   With the `trash` feature, `restore<Name>FromTrash` and `restore<Name>TranslationFromTrash` run the workflow guard as
   `workflow.guard:<name>?origin=trash` before the write: an entry that was live when it was deleted comes back live only

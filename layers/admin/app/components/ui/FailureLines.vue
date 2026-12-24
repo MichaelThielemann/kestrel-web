@@ -1,13 +1,13 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ cause?: string, fix?: string, server?: string | null, serverLabel?: string }>(), { cause: undefined, fix: undefined, server: null, serverLabel: undefined })
+withDefaults(defineProps<{ as?: 'div' | 'span', cause?: string, fix?: string, server?: string | null, serverLabel?: string }>(), { as: 'div', cause: undefined, fix: undefined, server: null, serverLabel: undefined })
 </script>
 
 <template>
-  <div class="ui-failure-lines">
+  <component :is="as" class="ui-failure-lines">
     <span v-if="cause" class="ui-failure-lines__cause"><KestrelInlineCodeText :text="cause" /></span>
     <KestrelUiFixLine v-if="fix" :fix="fix" as="span" />
     <KestrelServerMessage v-if="server" :text="server" :label="serverLabel" />
-  </div>
+  </component>
 </template>
 
 <style lang="scss">
@@ -15,6 +15,7 @@ withDefaults(defineProps<{ cause?: string, fix?: string, server?: string | null,
 
 #{$root} {
   .ui-failure-lines {
+    display: block;
     min-width: 0;
   }
 

@@ -2,14 +2,13 @@
 import { computed } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { useT } from '#kestrel-admin/composables/useT'
-import { inboxLink, inboxText, type InboxMessage } from '../utils/inbox'
+import type { InboxRow } from '#kestrel-admin/composables/useInboxTexts'
+import type { InboxMessage } from '../utils/inbox'
 
-const props = defineProps<{ message: InboxMessage }>()
+const props = defineProps<{ message: InboxMessage; row: InboxRow }>()
 const emit = defineEmits<{ open: []; markRead: []; remove: [] }>()
 
 const { t } = useT()
-const text = computed(() => inboxText(t, props.message))
-const linked = computed(() => inboxLink(props.message) !== undefined)
 const actions = computed<MenuItem[]>(() => [
   { value: 'read', label: t('inbox.markRead'), disabled: props.message.read },
   { value: 'remove', label: t('inbox.remove'), danger: true },
@@ -28,10 +27,10 @@ function choose(value: string): void {
       <KestrelUiButton variant="bare" class="bell-row__open" @click="emit('open')">
         <span class="bell-row__content">
           <span v-if="!message.read" class="bell-row__sr">{{ t('inbox.unreadMark') }}</span>
-          <span class="bell-row__text">{{ text.text }}</span>
-          <span v-if="text.detail" class="bell-row__detail">{{ text.detail }}</span>
+          <span class="bell-row__text">{{ row.text }}</span>
+          <KestrelUiFailureLines v-if="row.detail || row.fix" as="span" class="bell-row__detail" :cause="row.detail" :fix="row.fix" />
         </span>
-        <KestrelUiIcon v-if="linked" name="chevron-right" :size="16" class="bell-row__link" />
+        <KestrelUiIcon v-if="row.to" name="chevron-right" :size="16" class="bell-row__link" />
       </KestrelUiButton>
       <span class="bell-row__time"><KestrelUiRelativeTime :at="message.createdAt" /></span>
     </div>
@@ -90,20 +89,12 @@ function choose(value: string): void {
       align-items: flex-start;
       gap: var(--k-space-2);
       min-inline-size: 0;
-    }
-
-    &__text {
       overflow-wrap: anywhere;
     }
 
     &__link {
       flex: none;
       margin-block-start: var(--k-space-2);
-      color: var(--k-text-secondary);
-    }
-
-    &__detail {
-      overflow-wrap: anywhere;
       color: var(--k-text-secondary);
     }
 

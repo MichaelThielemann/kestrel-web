@@ -6,8 +6,13 @@ import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { recordTitle } from './record-title'
 
-export function referrerKey(ref: ReferenceTo): string {
-  return `${ref.type}/${ref.id}`
+/** A stored record, with the content language its title is read in; without one the title is that of the main language. */
+export interface RecordRef extends ReferenceTo {
+  locale?: string
+}
+
+export function referrerKey(ref: RecordRef): string {
+  return ref.locale === undefined ? `${ref.type}/${ref.id}` : `${ref.type}/${ref.id}/${ref.locale}`
 }
 
 /** The singular name of a collection in `lang`, else its plural name, else its technical name spelled out. */

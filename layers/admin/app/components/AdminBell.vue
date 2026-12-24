@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useInbox } from '#kestrel-admin/composables/useInbox'
 import { useT } from '#kestrel-admin/composables/useT'
-import { badgeCount, inboxLink, type InboxMessage } from '../utils/inbox'
+import { badgeCount, type InboxMessage } from '../utils/inbox'
 
 const { t } = useT()
 const capabilities = useCapabilities()
@@ -20,9 +20,8 @@ function onOpen(value: boolean): void {
   if (value) void inbox.load()
 }
 
-async function openMessage(message: InboxMessage): Promise<void> {
+async function openMessage(message: InboxMessage, to: string | undefined): Promise<void> {
   if (!message.read) void inbox.markRead([message.id])
-  const to = inboxLink(message)
   if (to === undefined) return
   open.value = false
   await navigateTo(to)

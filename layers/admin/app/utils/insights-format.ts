@@ -45,11 +45,11 @@ type DurationUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond'
 
 const unitFormats = new Map<string, Intl.NumberFormat>()
 
-function formatUnit(lang: string, value: number, unit: DurationUnit): string {
-  const key = `${lang}/${unit}`
+function formatUnit(lang: string, value: number, unit: DurationUnit, unitDisplay: 'short' | 'long' = 'short'): string {
+  const key = `${lang}/${unit}/${unitDisplay}`
   let format = unitFormats.get(key)
   if (format === undefined) {
-    const options = { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: 1 } as const
+    const options = { style: 'unit', unit, unitDisplay, maximumFractionDigits: 1 } as const
     try {
       format = new Intl.NumberFormat(lang, options)
     } catch {
@@ -67,6 +67,13 @@ export function formatMs(ms: number, lang = 'en'): string {
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.floor((ms % 60000) / 1000)
   return `${formatUnit(lang, minutes, 'minute')} ${formatUnit(lang, seconds, 'second')}`
+}
+
+/** A configured span in words, in the largest of hours, minutes and seconds that gives a whole number: "24 hours", "90 minutes". */
+export function formatSpan(seconds: number, lang: string): string {
+  if (seconds % 3600 === 0) return formatUnit(lang, seconds / 3600, 'hour', 'long')
+  if (seconds % 60 === 0) return formatUnit(lang, seconds / 60, 'minute', 'long')
+  return formatUnit(lang, seconds, 'second', 'long')
 }
 
 export function formatUptime(ms: number, lang: string): string {

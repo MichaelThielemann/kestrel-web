@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
-import { badgeCount, inboxLink, inboxText, type InboxMessage } from './inbox'
+import { badgeCount, inboxLink, inboxText, missedStepOf, type InboxMessage } from './inbox'
 
 const english = (key: string, params?: Record<string, unknown>) => translate(en, en, key, params)
 const german = (key: string, params?: Record<string, unknown>) => translate(de, en, key, params)
@@ -42,5 +42,24 @@ describe('inboxLink', () => {
     expect(inboxLink(message('transfer.finished'))).toBe('/admin/system?tab=transfer')
     expect(inboxLink(message('transfer.failed'))).toBe('/admin/system?tab=transfer')
     expect(inboxLink(message('account.updated'))).toBeUndefined()
+  })
+})
+
+describe('missedStepOf', () => {
+  const params = { collection: 'pages', id: 'p1', locale: 'de', transition: 'publish', plannedAt: 5, 'blocked.code': 'incomplete', 'blocked.details.locale': 'de', 'blocked.details.total': 2 }
+
+  it('reads the entry, the step, its time and the reason from the stored parameters', () => {
+    expect(missedStepOf(message('workflow.missed', params))).toEqual({ collection: 'pages', id: 'p1', locale: 'de', transition: 'publish', plannedAt: 5, blocked: { code: 'incomplete', details: { locale: 'de', total: 2 } } })
+  })
+
+  it('takes a message without a reason as one whose cause is unknown', () => {
+    expect(missedStepOf(message('workflow.missed', { collection: 'pages', id: 'p1', transition: 'publish', plannedAt: 5 }))).toEqual({ collection: 'pages', id: 'p1', locale: '', transition: 'publish', plannedAt: 5, blocked: { code: 'invalid', details: {} } })
+  })
+
+  it('is nothing for another type, and for a message that does not name its entry, which reads as a generic one', () => {
+    expect(missedStepOf(message('transfer.failed', params))).toBeUndefined()
+    const unnamed = message('workflow.missed', { transition: 'publish' })
+    expect(missedStepOf(unnamed)).toBeUndefined()
+    expect(inboxText(english, unnamed)).toEqual({ text: 'You have a new notification.' })
   })
 })

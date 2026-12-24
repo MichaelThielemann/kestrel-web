@@ -1888,16 +1888,25 @@ person who started an import or an export gets `transfer.finished` (kind, job an
 type in the language of the reader. Persistent system notices stay in the system page's insights; the bell holds only
 what a person can dismiss.
 
+With `workflow`, the person who planned a step gets one `workflow.missed` when the step was not run. After the account
+was deleted with a successor, the successor gets it. An account that no longer holds `<c>.manage` gets none. The
+message stores the collection, the id and the language of the entry, the step, the planned time, the code of the
+reason and, depending on it, a language, the number of empty fields or the allowed lateness; it stores neither the
+title of the entry nor another person. The bell reads the title when it opens, with the rights of the reader, and leads to
+the entry in that language; for an entry that is gone or that the reader may not read it names only the collection and
+leads nowhere. The entry shows the same reason above its fields until somebody removes the notice.
+
 Each message type has an event pipeline of its own (`inboxPasswordSet`, `inboxAccountUpdated`,
-`inboxSecondFactorReset`, `inboxTransferFinished`, `inboxTransferFailed`); a project that wants another message adds a
-pipeline with an `inbox.deliver:<type>?to=<path>` step and lists the type in the module's `types`. A message is kept
-for `retentionDays` and removed with its account (`removeUserInbox`); the `pruneInbox` cron job removes expired ones
-daily. If you keep a hand-written module list, give the module's `types` from `inboxTypes(modules)`
+`inboxSecondFactorReset`, `inboxTransferFinished`, `inboxTransferFailed`, and `inbox<Name>Missed` for each collection
+with a workflow, which the step `workflow.emitMissed` of `emitDueTransitions` feeds); a project that wants another
+message adds a pipeline with an `inbox.deliver:<type>?to=<path>` step and lists the type in the module's `types`. A
+message is kept for `retentionDays` and removed with its account (`removeUserInbox`); the `pruneInbox` cron job
+removes expired ones daily. If you keep a hand-written module list, give the module's `types` from `inboxTypes(modules)`
 (`#kestrel/pipelines`), with the same `modules` list `presetModuleConfig()` would see; `definePreset()` refuses an
 entry whose `types` lack one the feature's pipelines deliver (`preset/inbox-needs-types`) and names the missing types.
 The bell loads 100 messages at a time and offers the rest with "Show more"; a failed import or export reaches the person who started it as a message whether or not `audit: { recordTransferFailures }` records it.
-The messages concern a person's own account and jobs and the record is per user, so settle who may know about
-it, such as a staff representation or a data-protection officer, before turning it on.
+The messages concern a person's own account, jobs and planned steps and the record is per user, so settle who may know
+about it, such as a staff representation or a data-protection officer, before turning it on.
 #### Transitions, schedules and history (`workflow`)
 Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your
 dependencies; `presetModuleConfig()` adds the module. The feature is off unless you add it: without it every
@@ -1924,7 +1933,10 @@ before it, as a write of your own carries `expectedUpdatedAt=required`.
 A role that holds `pages.write` but not `pages.publish` can edit a draft and cannot publish it. Give the
 permission to the roles that should publish; `preset/workflow-permission-unheld` warns when no role holds one.
 `emitDueTransitions` (cron, every minute) hands the schedules that are due to `runScheduled<Name>Transition`, which
-runs the transition with the revision author `schedule`.
+runs the transition with the revision author `schedule`. A step that could not be run stays on the entry with its reason;
+with `inbox`, the person who planned it also gets a message (see "Messages to the user (`inbox`)"). A pipeline of your
+own in place of `emitDueTransitions` needs `workflow.emitMissed` after `workflow.emitDue` for that; the start warns with
+`missed-schedules-not-reported` when it is missing.
 With the `trash` feature, a restore from the trash runs the guard as `workflow.guard:<c>?origin=trash`. An entry that was
 live when it was deleted comes back live for a caller who holds the permission of a transition into the live state, and
 as a draft for a caller who only holds `<c>.write`, even when the restore is confirmed: the confirmation says that the

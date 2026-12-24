@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
-import { bulkSteps, layoutTransitions, stateLabel, transitionLabel, transitionViews } from './workflow-transitions'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { bulkSteps, layoutTransitions, missedReason, stateLabel, transitionLabel, transitionViews, type Block } from './workflow-transitions'
 
 const t = (key: string, params?: Record<string, unknown>): string => {
   const text = (en as Record<string, string>)[key] ?? key
@@ -124,5 +125,32 @@ describe('bulkSteps', () => {
   it('leaves out a step the caller may not run', () => {
     const limited = { workflow, transitions: [{ ...transition('publish', ['draft'], 'published'), run: undefined }] }
     expect(bulkSteps(limited, t, 'en')).toEqual([])
+  })
+})
+
+describe('missedReason', () => {
+  const said = (block: Block | null, lang: 'de' | 'en', locale: string | undefined = 'en') => missedReason(block, locale, catalogTranslate(lang), lang)
+
+  it.each<[Block, { cause: string, fix?: string }, { cause: string, fix?: string }]>([
+    [{ code: 'incomplete', details: { locale: 'de', total: 3 } }, { cause: 'Zum Termin waren Pflichtfelder leer (3).', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time (3).', fix: 'Fill the fields, plan again.' }],
+    [{ code: 'incomplete', details: { locale: 'de' } }, { cause: 'Zum Termin waren Pflichtfelder leer.', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time.', fix: 'Fill the fields, plan again.' }],
+    [{ code: 'defaultLocale', details: { locale: 'de' } }, { cause: 'Die Fassung in DE hatte den nötigen Status noch nicht.', fix: 'Erst die Fassung in DE weiterführen.' }, { cause: 'The DE version did not have the required status yet.', fix: 'Move the DE version on first.' }],
+    [{ code: 'sameActor' }, { cause: 'Planung und vorheriger Schritt kamen von derselben Person.', fix: 'Andere Person planen lassen.' }, { cause: 'The same person planned this and did the step before.', fix: 'Have another person plan it.' }],
+    [{ code: 'unknownActor' }, { cause: 'Nicht erfasst, wer den vorherigen Schritt ausgeführt hat.', fix: 'Vorherigen Schritt wiederholen, neu planen.' }, { cause: 'It is not recorded who did the step before.', fix: 'Repeat that step, plan again.' }],
+    [{ code: 'state' }, { cause: 'Der Status des Eintrags ließ diesen Schritt nicht zu.', fix: 'Bei Bedarf neu planen.' }, { cause: 'The status of the entry did not allow this step.', fix: 'Plan again if needed.' }],
+    [{ code: 'late', details: { latenessSeconds: 86_400 } }, { cause: 'Der Server kam erst mehr als 24 Stunden nach dem Termin dazu.', fix: 'Jetzt ausführen oder neu planen.' }, { cause: 'The server got to it more than 24 hours after the time planned.', fix: 'Run it now or plan again.' }],
+    [{ code: 'gone' }, { cause: 'Der Eintrag oder seine Fassung in EN existierte nicht mehr.' }, { cause: 'The entry or its EN version no longer existed.' }],
+  ])('states the cause of %j and apart from it what to do, in both languages', (block, german, english) => {
+    expect(said(block, 'de')).toEqual(german)
+    expect(said(block, 'en')).toEqual(english)
+  })
+
+  it('names no language for an entry that has no translations', () => {
+    expect(missedReason({ code: 'gone' }, undefined, catalogTranslate('en'), 'en')).toEqual({ cause: 'The entry no longer existed.' })
+  })
+
+  it.each([{ code: 'invalid' }, { code: 'quota' }, { code: 'late' }, null])('calls the cause of %j unknown and says who can look into it', (block) => {
+    expect(said(block, 'en')).toEqual({ cause: 'Cause unknown.', fix: 'An administrator can check this.' })
+    expect(said(block, 'de')).toEqual({ cause: 'Ursache unbekannt.', fix: 'Ein Administrator kann das prüfen.' })
   })
 })

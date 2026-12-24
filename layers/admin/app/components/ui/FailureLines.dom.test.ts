@@ -12,6 +12,13 @@ describe('FailureLines', () => {
     expect(wrapper.get('details code').text()).toBe('ENOSPC')
   })
 
+  it('can be a span, for a place inside a button', async () => {
+    const wrapper = await mountSuspended(FailureLines, { props: { as: 'span', cause: 'The disk is full.', fix: 'Free space.' } })
+
+    expect(wrapper.element).toBeInstanceOf(HTMLSpanElement)
+    expect(wrapper.findAll('div, p')).toHaveLength(0)
+  })
+
   it('leaves out what it is not given', async () => {
     const wrapper = await mountSuspended(FailureLines, { props: { fix: 'Free space.', server: null } })
 

@@ -1,6 +1,9 @@
 import type { DisplayText } from './display-text'
 import type { AdminCollection, AdminTransition, Localized } from '#kestrel-admin/types/kestrel'
+import type { Translate } from '../actions/types'
+import { formatSpan } from './insights-format'
 import { resolveLocalized } from './localized'
+import { unknownCause } from './reason-text'
 import type { AdminWord } from './workflow-status'
 import { workflowWordKey } from './workflow-status'
 
@@ -84,7 +87,7 @@ const TRANSITION_WORDS: Readonly<Record<string, string>> = {
 
 const STATE_WORDS: Readonly<Record<string, string>> = { review: 'workflow.state.review' }
 
-const BLOCK_CODES: readonly string[] = ['incomplete', 'defaultLocale', 'sameActor', 'unknownActor', 'locked', 'state', 'gone', 'late', 'invalid']
+const BLOCK_CODES: readonly string[] = ['incomplete', 'defaultLocale', 'sameActor', 'unknownActor', 'locked', 'state']
 
 /** The admin text of a transition: the project's own label, else the built-in text of a template's transition, else the name. */
 export function transitionLabel(collection: Pick<AdminCollection, 'workflowLabels'>, name: string, t: AdminWord, lang: string): string {
@@ -104,11 +107,41 @@ export function stateLabel(collection: Pick<AdminCollection, 'workflowLabels' | 
   return key === undefined ? state : t(key)
 }
 
+const localeName = (details: Record<string, unknown> | undefined): string => (typeof details?.locale === 'string' ? details.locale.toUpperCase() : '')
+
 /** The sentence for why a transition is blocked, from the code `workflow@1` reports; an unknown code reads generically. */
 export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
-  const locale = typeof block.details?.locale === 'string' ? block.details.locale.toUpperCase() : ''
-  if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale })
+  if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale: localeName(block.details) })
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
+}
+
+/** Why a planned step was not run, and what to do about it where something is likely to help. */
+export interface MissedReason {
+  cause: string
+  fix?: string
+}
+
+const MISSED_CODES: readonly string[] = ['defaultLocale', 'sameActor', 'unknownActor', 'state']
+
+function missedCause(block: Block, locale: string | undefined, t: Translate, lang: string): string | undefined {
+  const { code, details = {} } = block
+  if (code === 'incomplete') return typeof details.total === 'number' ? t('workflow.missedCause.incompleteTotal', { total: details.total }) : t('workflow.missedCause.incomplete')
+  if (code === 'late' && typeof details.latenessSeconds === 'number') return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
+  if (code === 'gone') return locale === undefined ? t('workflow.missedCause.gone') : t('workflow.missedCause.goneLocale', { locale: locale.toUpperCase() })
+  return MISSED_CODES.includes(code) ? t(`workflow.missedCause.${code}`, { locale: localeName(details) }) : undefined
+}
+
+/**
+ * The wording of the reason stored with a planned step that was not run, for the entry and the bell alike; `locale` is
+ * the language of a translatable entry the step was planned for. A reason without a wording reads as an unknown cause.
+ */
+export function missedReason(block: Block | null, locale: string | undefined, t: Translate, lang: string): MissedReason {
+  const cause = block === null ? undefined : missedCause(block, locale, t, lang)
+  if (block === null || cause === undefined) {
+    const { message, fix } = unknownCause(t)
+    return { cause: message, ...(fix === undefined ? {} : { fix }) }
+  }
+  return block.code === 'gone' ? { cause } : { cause, fix: t(`workflow.missedFix.${block.code}`, { locale: localeName(block.details) }) }
 }
 
 /** The transitions the caller may run, in the order of the definition, each with whether the saved state allows it and what blocks it. */

@@ -5,32 +5,37 @@ import { clearNuxtState } from '#imports'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
-import type { InboxMessage } from '../utils/inbox'
+import '#kestrel-admin/composables/useInbox'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import type { InboxMessage, InboxParam } from '../utils/inbox'
 import AdminBell from './AdminBell.vue'
 
-interface Call { method: string; path: string; background: boolean; body?: Record<string, unknown>; offset?: number }
+interface Call { method: string; path: string; background: boolean; body?: Record<string, unknown>; offset?: number; locale?: string }
 
 const { schemaState, backend, calls, navigated } = vi.hoisted(() => {
   const capabilities: AdminSchema['capabilities'] = {}
+  const collections: AdminSchema['collections'] = []
   const backend = {
     messages: [] as InboxMessage[],
     failList: false,
     holdList: null as Promise<void> | null,
+    entry: (_locale: string | undefined): Record<string, unknown> => ({}),
   }
-  return { schemaState: { capabilities }, backend, calls: [] as Call[], navigated: [] as unknown[] }
+  return { schemaState: { capabilities, collections }, backend, calls: [] as Call[], navigated: [] as unknown[] }
 })
 const state = reactive(schemaState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: state.capabilities })),
+  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: state.collections, features: [], capabilities: state.capabilities })),
   error: computed(() => null),
   forbidden: computed(() => false),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
 mockNuxtImport('navigateTo', () => (to: unknown) => { navigated.push(to); return Promise.resolve() })
-mockNuxtImport('useAdminApi', () => () => async (route: { method: string; path: string }, options?: { background?: boolean; body?: Record<string, unknown>; query?: { limit?: number; offset?: number } }) => {
-  calls.push({ method: route.method, path: route.path, background: options?.background === true, ...(options?.body === undefined ? {} : { body: options.body }), ...(options?.query?.offset === undefined ? {} : { offset: options.query.offset }) })
+mockNuxtImport('useAdminApi', () => () => async (route: { method: string; path: string }, options?: { background?: boolean; body?: Record<string, unknown>; query?: { limit?: number; offset?: number; locale?: string } }) => {
+  calls.push({ method: route.method, path: route.path, background: options?.background === true, ...(options?.body === undefined ? {} : { body: options.body }), ...(options?.query?.offset === undefined ? {} : { offset: options.query.offset }), ...(options?.query?.locale === undefined ? {} : { locale: options.query.locale }) })
+  if (route.path.startsWith('/admin/pages/')) return backend.entry(options?.query?.locale)
   const unread = () => backend.messages.filter((message) => !message.read).length
   if (route.path === '/admin/inbox/unread') return { unread: unread() }
   if (route.path === '/admin/inbox') {
@@ -60,6 +65,21 @@ function msg(id: string, type: string, over: Partial<InboxMessage> = {}): InboxM
   return { id, type, params: {}, createdAt: Date.now() - 5 * 60_000, read: false, ...over }
 }
 
+function pages(over: Partial<AdminSchema['collections'][number]> = {}): AdminSchema['collections'][number] {
+  return {
+    name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: true, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
+    label: { singular: { de: 'Seite', en: 'Page' }, plural: { de: 'Seiten', en: 'Pages' } },
+    fields: { title: { type: 'text', required: true, unique: false, localized: true, label: 'Title' } },
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
+    capabilities: { readAny: { method: 'GET', path: '/admin/pages/:id' } },
+    ...over,
+  }
+}
+
+function missed(id: string, params: Record<string, InboxParam> = {}): InboxMessage {
+  return msg(id, 'workflow.missed', { params: { collection: 'pages', id: 'p1', locale: 'de', transition: 'publish', plannedAt: Date.UTC(2026, 4, 4, 7), 'blocked.code': 'state', ...params } })
+}
+
 function setHidden(hidden: boolean): void {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   document.dispatchEvent(new Event('visibilitychange'))
@@ -87,7 +107,9 @@ describe('the bell', () => {
     window.matchMedia = (query: string): MediaQueryList => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })
     clearNuxtState((key) => key.startsWith('kestrel-admin-inbox'))
     state.capabilities = ROUTES
+    state.collections = []
     backend.messages = []
+    backend.entry = () => ({ title: 'Harbour festival' })
     backend.failList = false
     backend.holdList = null
   })
@@ -390,5 +412,108 @@ describe('the bell', () => {
     await flushPromises()
     expect(calls).toHaveLength(2)
     expect(calls[1]?.background).toBe(true)
+  })
+
+  describe('a planned step that was not run', () => {
+    beforeEach(() => {
+      state.collections = [pages()]
+    })
+
+    const entryReads = () => calls.filter((call) => call.path.startsWith('/admin/pages/'))
+    const text = (index = 0) => rows()[index]?.querySelector('.bell-row__text')?.textContent ?? ''
+    const hasChevron = (index = 0) => rows()[index]?.querySelector('.bell-row__link') != null
+
+    it('names the entry in the planned language, the step, the time and the reason, and what to do about it', async () => {
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^“Harbour festival” \(DE\): “Publish” not run, planned for .*2026.*\. Nothing changed online\.$/)
+      expect(rows()[0]?.querySelector('.ui-failure-lines__cause')?.textContent).toBe('The status of the entry did not allow this step.')
+      expect(rows()[0]?.querySelector('.fix-line')?.textContent).toBe('Fix: Plan again if needed.')
+      expect(rows()[0]?.querySelector('button p, button div')).toBeNull()
+    })
+
+    it('opens the entry in the planned language and marks the message read', async () => {
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(hasChevron()).toBe(true)
+      rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
+      await flushPromises()
+      expect(navigated).toEqual(['/admin/pages/p1?locale=de'])
+      expect(backend.messages[0]?.read).toBe(true)
+    })
+
+    it('reads the title of an entry once for all its messages, and once for each language', async () => {
+      backend.messages = [missed('a'), missed('b', { transition: 'unpublish' }), missed('c', { locale: 'en' })]
+      await openPanel(await mountBell())
+      expect(entryReads().map((call) => call.locale)).toEqual(['de', 'en'])
+    })
+
+    it.each([[404, 'is not there any more'], [403, 'is withheld']])('names only the collection and leads nowhere where the server answers %i because the entry %s', async (status) => {
+      backend.entry = () => { throw new ApiError(status, 'x', 'X') }
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^Entry in Pages \(DE\): “Publish” not run/)
+      expect(hasChevron()).toBe(false)
+      rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
+      await flushPromises()
+      expect(navigated).toEqual([])
+      expect(errorSpy).not.toHaveBeenCalled()
+      errorSpy.mockRestore()
+    })
+
+    it('asks for no title without the right to read the entry', async () => {
+      state.collections = [pages({ capabilities: {} })]
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(entryReads()).toEqual([])
+      expect(text()).toMatch(/^Entry in Pages \(DE\): /)
+      expect(hasChevron()).toBe(false)
+    })
+
+    it('still leads to the entry when its title could not be read for another reason', async () => {
+      backend.entry = () => { throw new ApiError(500, 'x', 'X') }
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^Entry in Pages \(DE\): /)
+      expect(hasChevron()).toBe(true)
+      errorSpy.mockRestore()
+    })
+
+    it('names only the collection where the entry has no title in the planned language, and still leads to it', async () => {
+      backend.entry = (locale) => ({ title: locale === 'en' ? null : 'Harbour festival' })
+      backend.messages = [missed('a', { locale: 'en', 'blocked.code': 'gone' })]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^Entry in Pages \(EN\): “Publish” not run/)
+      expect(hasChevron()).toBe(true)
+    })
+
+    it('says nothing about the public site where the entry or its version was gone', async () => {
+      backend.entry = () => { throw new ApiError(404, 'x', 'X') }
+      backend.messages = [missed('a', { 'blocked.code': 'gone' })]
+      await openPanel(await mountBell())
+      expect(text()).not.toContain('online')
+      expect(rows()[0]?.querySelector('.ui-failure-lines')?.textContent).toBe('The entry or its DE version no longer existed.')
+    })
+
+    it('leaves the language out for a collection without translations', async () => {
+      state.collections = [pages({ translatable: false })]
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^“Harbour festival”: “Publish” not run/)
+      expect(entryReads().map((call) => call.locale)).toEqual([undefined])
+      rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
+      await flushPromises()
+      expect(navigated).toEqual(['/admin/pages/p1'])
+    })
+
+    it('spells out the name of a collection the account is not served, without a link', async () => {
+      state.collections = []
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^Entry in Pages \(DE\): “Publish” not run/)
+      expect(hasChevron()).toBe(false)
+    })
   })
 })

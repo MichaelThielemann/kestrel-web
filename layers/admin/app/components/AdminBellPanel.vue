@@ -2,13 +2,14 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, useTemplateRef } from 'vue'
 import { elementOf } from '../utils/element-of'
 import type { InboxStatus } from '#kestrel-admin/composables/useInbox'
+import { useInboxTexts } from '#kestrel-admin/composables/useInboxTexts'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import type { InboxMessage } from '../utils/inbox'
 
 const props = defineProps<{ items: InboxMessage[]; total: number; loadingMore: boolean; unread: number; status: InboxStatus; failure: DisplayText | null; actionFailure: DisplayText | null }>()
 const emit = defineEmits<{
-  open: [message: InboxMessage]
+  open: [message: InboxMessage, to: string | undefined]
   markRead: [message: InboxMessage]
   remove: [message: InboxMessage]
   markAll: []
@@ -18,6 +19,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const { rowOf } = useInboxTexts(() => props.items)
+const entries = computed(() => props.items.map((message) => ({ message, row: rowOf(message) })))
 const hasItems = computed(() => props.items.length > 0)
 const listless = computed(() => props.status === 'error' && !hasItems.value)
 const rows = useTemplateRef<{ $el: unknown }>('rows')
@@ -73,10 +76,11 @@ onUnmounted(stopItems)
     <KestrelUiEmptyState v-else-if="!hasItems && status !== 'error'" icon="bell" :title="t('inbox.empty')" :description="t('inbox.emptyHint')" class="bell-panel__empty" />
     <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')" @scroll.passive="measure">
       <KestrelAdminBellRow
-        v-for="message in items"
+        v-for="{ message, row } in entries"
         :key="message.id"
         :message="message"
-        @open="emit('open', message)"
+        :row="row"
+        @open="emit('open', message, row.to)"
         @mark-read="emit('markRead', message)"
         @remove="emit('remove', message)"
       />

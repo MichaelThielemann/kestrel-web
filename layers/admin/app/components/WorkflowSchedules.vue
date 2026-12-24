@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { blockText, type ScheduleView } from '../utils/workflow-transitions'
+import { missedReason, type ScheduleView } from '../utils/workflow-transitions'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -9,10 +9,11 @@ defineProps<{
   canCancel: (transition: string) => boolean
   busy: boolean
   failed?: boolean
+  locale?: string
 }>()
 const emit = defineEmits<{ cancel: [transition: string] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const { formatMoment } = useAdminFormat()
 </script>
 
@@ -21,10 +22,10 @@ const { formatMoment } = useAdminFormat()
   <ul v-if="schedules.length" class="workflow-schedules" role="list" :aria-label="t('workflow.scheduleListLabel')">
     <li v-for="schedule in schedules" :key="schedule.id" class="workflow-schedules__item">
       <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning" class="workflow-schedules__alert">
-        <span class="workflow-schedules__text">
+        <div class="workflow-schedules__text">
           <span>{{ t('workflow.missed', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
-          <span v-if="schedule.blocked">{{ blockText(schedule.blocked, t) }}</span>
-        </span>
+          <KestrelUiFailureLines v-bind="missedReason(schedule.blocked, locale, t, lang)" />
+        </div>
         <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.missedRemove') }}</KestrelUiButton>
       </KestrelUiAlert>
       <div v-else class="workflow-schedules__pending">

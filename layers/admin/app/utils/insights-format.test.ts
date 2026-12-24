@@ -9,6 +9,7 @@ import {
   configVariableMatches,
   effectiveConfigStatus,
   formatMs,
+  formatSpan,
   formatUptime,
   isConfigRedacted,
   moduleConfigSummary,
@@ -221,5 +222,12 @@ describe('configVariableMatches', () => {
     const secret = variable({ path: 'auth.token', secret: true, value: 'hunter2' })
     expect(configVariableMatches(secret, 'authn/multi', 'hunter2')).toBe(false)
     expect(configVariableMatches(v, 'blobstore/filesystem', 'nothing')).toBe(false)
+  })
+})
+
+describe('formatSpan', () => {
+  it.each([[86_400, '24 hours', '24 Stunden'], [3600, '1 hour', '1 Stunde'], [5400, '90 minutes', '90 Minuten'], [45, '45 seconds', '45 Sekunden']])('writes %i seconds in the largest unit without a remainder', (seconds, english, german) => {
+    expect(formatSpan(seconds, 'en')).toBe(english)
+    expect(formatSpan(seconds, 'de')).toBe(german)
   })
 })
