@@ -77,6 +77,14 @@ describe('TransferEntryList for an entry whose run ended without a result', () =
     wrapper.unmount()
   })
 
+  it('asks only to check the links of an entry whose run lost its way completing them', async () => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ outcome: 'failed', failure: { code: 'TRANSIENT', reason: 'links-no-outcome' } })], total: 1, areaOf } })
+
+    expect(wrapper.find('.transfer-entries__reason').text()).toBe(en['transfer.reason.links-no-outcome'])
+    expect(wrapper.find('.fix-line').text()).toContain(en['transfer.reason.links-no-outcome.fix'])
+    wrapper.unmount()
+  })
+
   it('says nothing about writing for an entry whose check ended without a result', async () => {
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ outcome: null, check: 'invalid', reason: 'no-outcome' })], total: 1, areaOf } })
 

@@ -45,17 +45,17 @@ export function summaryTotal(summary: Record<string, Record<string, number>> | n
 
 const KNOWN_REASONS = new Set([
   'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'no-route', 'not-checked', 'stopped',
-  'own-account', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
+  'own-account', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'links-no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
   'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
   'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept',
 ])
 const FAILURE_CODES = new Set(['VALIDATION', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND', 'TRANSIENT', 'UNAUTHENTICATED'])
 
-/** Whether a run of the entry ended and recorded no result. */
-export const lostItsRun = (item: TransferReportItem): boolean => item.reason === 'no-outcome' || item.failure?.reason === 'no-outcome'
+/** Whether the lost run was the one that completes the links of a written entry. */
+export const lostWhileLinking = (item: TransferReportItem): boolean => item.reason === 'links-no-outcome' || item.failure?.reason === 'links-no-outcome'
 
-/** Whether the lost run was the one that completes the links of a written entry; only the message of the failure says so. */
-export const lostWhileLinking = (item: TransferReportItem): boolean => item.failure?.reason === 'no-outcome' && item.failure.message?.includes('cut references') === true
+/** Whether a run of the entry ended and recorded no result. */
+export const lostItsRun = (item: TransferReportItem): boolean => item.reason === 'no-outcome' || item.failure?.reason === 'no-outcome' || lostWhileLinking(item)
 
 /** Whether an entry of the report needs the editor's attention: refused by the check, failed or skipped for a reason other than being unchanged. */
 export function isTransferProblem(item: TransferReportItem): boolean {
@@ -113,7 +113,7 @@ function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) =
 export function transferEntryReason(item: TransferReportItem, t: Translate, areaLabel: string, labelOf: (field: string) => string | undefined = () => undefined, replacing = false): string {
   if (lostItsRun(item)) {
     if (item.outcome === null) return t('transfer.reason.no-outcome.check')
-    return t(lostWhileLinking(item) ? 'transfer.reason.no-outcome.relink' : 'transfer.reason.no-outcome')
+    return t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome' : 'transfer.reason.no-outcome')
   }
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'

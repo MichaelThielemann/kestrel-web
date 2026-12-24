@@ -206,13 +206,13 @@ describe('a refusal that names more than its reason', () => {
 
 describe('transferEntryReason for a run that ended without a result', () => {
   const t = (key: string) => key
-  const lost = (passes: TransferReportItem['passes'], message: string) => item({ outcome: 'failed', passes, failure: { code: 'TRANSIENT', reason: 'no-outcome', message } })
+  const lost = (reason: string) => item({ outcome: 'failed', passes: ['check', 'import'], failure: { code: 'TRANSIENT', reason } })
 
-  it('says that only the links are uncertain when the run completed them', () => {
-    expect(transferEntryReason(lost(['check', 'import'], 'the entry was started, so whether its cut references were filled in is not known'), t, 'Pages')).toBe('transfer.reason.no-outcome.relink')
+  it('says that only the links are uncertain when the run that completes them was lost', () => {
+    expect(transferEntryReason(lost('links-no-outcome'), t, 'Pages')).toBe('transfer.reason.links-no-outcome')
   })
 
   it('says that the entry may be written when an import was lost, also after an earlier try', () => {
-    expect(transferEntryReason(lost(['check', 'import'], 'the entry was started, so whether it was written is not known'), t, 'Pages')).toBe('transfer.reason.no-outcome')
+    expect(transferEntryReason(lost('no-outcome'), t, 'Pages')).toBe('transfer.reason.no-outcome')
   })
 })

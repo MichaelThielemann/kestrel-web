@@ -65,7 +65,7 @@ const wordings: Record<string, Wording> = {
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {
-    keysOf: (code) => [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix', 'transfer.reason.no-outcome.relink', 'transfer.reason.no-outcome.relinkFix'] : [])],
+    keysOf: (code) => [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : [])],
     belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
   },
   TRANSFER_LIMITS: {
