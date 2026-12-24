@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { wordBreakParts } from './word-breaks'
+import { breaksAtEnd, wordBreakParts } from './word-breaks'
 
 describe('wordBreakParts', () => {
   it('breaks at camelCase boundaries and after separators, keeping every character', () => {
@@ -10,5 +10,13 @@ describe('wordBreakParts', () => {
     expect(wordBreakParts('content.complete:blog?status=published&initial=draft')).toEqual(['content.', 'complete:', 'blog?', 'status=published&', 'initial=draft'])
     expect(wordBreakParts('URL')).toEqual(['URL'])
     expect(wordBreakParts('')).toEqual([])
+  })
+})
+
+describe('breaksAtEnd', () => {
+  it('is true after a separator and false inside a word', () => {
+    expect(breaksAtEnd('Europe/')).toBe(true)
+    expect(breaksAtEnd('Europe/B')).toBe(false)
+    expect(breaksAtEnd('')).toBe(false)
   })
 })

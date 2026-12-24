@@ -64,8 +64,16 @@ describe('KestrelUiCombobox trigger and list', () => {
     await mountOpen({ options: zones, selected: zones, modelValue: 'a', breakNames: true })
     const option = items()[0]!
     expect(option.textContent).toContain('America/Argentina/La_Rioja')
-    expect(option.querySelectorAll('wbr')).toHaveLength(4)
-    expect(document.body.querySelector('.ui-combobox__value')!.querySelectorAll('wbr')).toHaveLength(4)
+    expect(option.querySelectorAll('wbr')).toHaveLength(3)
+    expect(document.body.querySelector('.ui-combobox__value')!.querySelectorAll('wbr')).toHaveLength(3)
+  })
+
+  it('offers no line break where a match ends inside a word, and keeps the one before a match', async () => {
+    const zones: FieldOption[] = [{ value: 'a', label: 'America/Argentina/Rio Gallegos' }]
+    await mountOpen({ options: zones, breakNames: true })
+    await type('argentina/r')
+    const title = items()[0]!.querySelector('.ui-combobox__title')!
+    expect(title.innerHTML.replaceAll(/<!--.*?-->|<\/?mark[^>]*>/g, '').trim()).toBe('America/<wbr>Argentina/<wbr>Rio Gallegos')
   })
 
   it('keeps the names whole without that', async () => {

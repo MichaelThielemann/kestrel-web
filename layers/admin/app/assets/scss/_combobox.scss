@@ -176,7 +176,7 @@
       flex-wrap: nowrap;
 
       > .ui-combobox__title { flex: 1; min-inline-size: 0; }
-      > .ui-combobox__detail { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      > .ui-combobox__detail { flex: none; white-space: nowrap; }
     }
     &__content--anchored .ui-combobox__item:not([data-state='checked']) {
       padding-inline-end: calc(2 * var(--k-space-8) + var(--k-icon-sm));
