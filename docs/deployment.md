@@ -1642,7 +1642,9 @@ production start of the same release with the same site URL sees no new build an
 public export keeps what the pages showed before the content migrations. The start gets no variable beyond the
 hook's `localBootEnv` and these, and `KESTREL_BOOT_REPORT`, which `kestrel update` sets for the check of the stored data:
 the server writes the warnings of its boot into the file that variable names before it answers `/api/ready`, so the
-check needs no setting of its own. The update also sets `KESTREL_LOCAL_START=1` for every local start. The server reads
+check needs no setting of its own. With the `replication` feature the hook's `localBootEnv` holds a stand-in
+`KESTREL_REPLICA_SITE_ID`, which the local start writes into the local blob directory; a project that reads its site id
+from a variable of its own sets that variable in `localBoot.env`. The update also sets `KESTREL_LOCAL_START=1` for every local start. The server reads
 it and starts no scheduler and no event consumer on the copy, and logs a warning that scheduled and event-triggered
 pipelines are off: no queue worker drains its queue and no cron or event-triggered pipeline runs. A production manifest
 that sets the variable by mistake shows that warning at every start.

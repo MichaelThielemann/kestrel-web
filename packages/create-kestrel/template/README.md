@@ -103,6 +103,8 @@ without it:
 ```
 
 The deployment guide, [`deployment.md`](node_modules/@michaelthielemann/kestrel-web/docs/deployment.md) §9, explains each entry.
+The local start supplies a stand-in `KESTREL_REPLICA_SITE_ID` itself; a project that reads its replica site id from a
+variable of its own sets that variable in `env`.
 
 A deploy whose verification fails goes back on its own only when the new release saved no content. The layer names the
 tables of its modules that hold no content. A table of a module of your own that the app rebuilds by itself belongs in

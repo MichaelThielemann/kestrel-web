@@ -20,6 +20,7 @@ const LOOPBACK = "127.0.0.1";
 const FEATURE_FILES: readonly string[] = [join("shared", "model.ts"), "kestrel.config.ts"];
 const CONTENT_MIGRATIONS_SWITCH = "KESTREL_MIGRATIONS";
 const STORAGE_MIGRATIONS_SWITCH = "KESTREL_STORAGE_MIGRATIONS";
+const LOCAL_REPLICA_SITE_ID = "local-start";
 const BLOBSTORE_CHOICES: ReadonlySet<string> = new Set(["s3", "filesystem"]);
 
 const SECRET_ENV_NAMES: readonly string[] = ["KESTREL_ADMIN_PASSWORD_HASH", "KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY", "KESTREL_S3_ACCESS_KEY_ID", "KESTREL_S3_SECRET_ACCESS_KEY"];
@@ -97,7 +98,10 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
  * The operations facts of the project at `root` built on this layer: the environment of a local start of a copy, on
  * loopback, on the filesystem store, with storage migrations checked, content migrations applied and the public
  * development stand-ins for the admin password hash and the second-factor key, to which `KESTREL_DATABASE_FILE` and
- * `KESTREL_BLOBS_DIR` add the database copy and blob directory of that start; the ids of the content migration files,
+ * `KESTREL_BLOBS_DIR` add the database copy and blob directory of that start, and a stand-in
+ * `KESTREL_REPLICA_SITE_ID`, without which a replicating release refuses to start, when the declared `features` include
+ * `replication` or cannot be read statically (a project that reads its site id from a variable of its own sets that one
+ * in `localBoot.env`, whose values win over these); the ids of the content migration files,
  * when the `features` that `shared/model.ts` or `kestrel.config.ts` declare include `migrations` or cannot be read
  * statically (an element that is no string literal and no spread of an array declared in the file, or a value that is
  * no array literal); the blob store and database file a deployed environment's variables select, read from the given
@@ -122,6 +126,7 @@ export function layerOpsFacts(root: string): OpsFacts {
       KESTREL_ROBOTS_POLICY: "disallow",
       KESTREL_ADMIN_PASSWORD_HASH: DEVELOPMENT_ADMIN_PASSWORD_HASH,
       KESTREL_MFA_KEY: DEVELOPMENT_MFA_KEY,
+      ...(features.includes("replication") || declared.unreadable ? { KESTREL_REPLICA_SITE_ID: LOCAL_REPLICA_SITE_ID } : {}),
     },
     ...(contentMigrations.length > 0 ? { contentMigrations } : {}),
     blobstoreFromEnv: (env) => blobstoreFromEnv(env, root),
