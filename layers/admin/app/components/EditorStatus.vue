@@ -134,8 +134,8 @@ function onClosed(event: Event): void {
     </span>
 
     <KestrelUiTooltip v-if="lamp" side="bottom" :disabled="!hideLiveWord">
-      <KestrelUiBadge class="editor-status-live" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
-        <span class="editor-status__word" :class="{ 'editor-status__word--quiet': hideLiveWord }">{{ lamp.word }}</span>
+      <KestrelUiBadge class="editor-status-live" :wordless="hideLiveWord" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
+        <span class="editor-status__word">{{ lamp.word }}</span>
       </KestrelUiBadge>
       <template #content>{{ lamp.word }}</template>
     </KestrelUiTooltip>
@@ -196,10 +196,6 @@ function onClosed(event: Event): void {
   .editor-status-lead {
     gap: var(--k-space-4);
   }
-}
-
-.editor-status__word--quiet {
-  @include mixins.sr-only;
 }
 
 .editor-status-details {

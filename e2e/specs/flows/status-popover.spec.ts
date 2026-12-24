@@ -61,7 +61,7 @@ test("a delivery word folded to its icon is named in a tooltip on the icon and o
   const lamp = page.locator(".editor-status-live");
   await expect(lamp).toHaveText(FAILED);
   await page.addStyleTag({ content: "main header.admin-bar * { letter-spacing: 40px !important }" });
-  await expect(lamp.locator(".editor-status__word")).toHaveClass(/editor-status__word--quiet/);
+  await expect(lamp).toHaveClass(/ui-badge--wordless/);
 
   await lamp.hover();
   await expect(page.locator(".ui-tooltip")).toContainText("Neu-Rendern fehlgeschlagen");

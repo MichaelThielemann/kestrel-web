@@ -671,7 +671,7 @@ describe('EditorStatus without the delivery word', () => {
       const mark = wrapper.get('.editor-status-live')
       expect(mark.find('.ui-status-dot').exists()).toBe(false)
       expect(mark.text()).toBe(en[state.word])
-      expect(mark.get('.editor-status__word').classes()).toContain('editor-status__word--quiet')
+      expect(mark.classes()).toContain('ui-badge--wordless')
       icons.push(mark.get('svg').html())
       wrapper.unmount()
     }

@@ -140,6 +140,17 @@ describe('KestrelUiBadge', () => {
       wrapper.unmount()
     })
 
+    it('keeps a text it leaves out for screen readers, without a tab stop on it', async () => {
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1)
+      const wrapper = await mountSuspended(Badge, { props: { variant: 'warning', wordless: true }, slots: { default: 'Scheduled for publication' }, attachTo: document.body })
+
+      expect(wrapper.classes()).toContain('ui-badge--wordless')
+      expect(wrapper.text()).toBe('Scheduled for publication')
+      expect(wrapper.get('.ui-badge__label').attributes('tabindex')).toBeUndefined()
+      wrapper.unmount()
+    })
+
     it('opens the tooltip with the full text on a tap and closes it on the next tap', async () => {
       vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200)
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)

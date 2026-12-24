@@ -490,8 +490,13 @@ test("keeps the state badge while the delivery word folds and Save its word, and
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.addStyleTag({ content: "main header.admin-bar .record-actions * { letter-spacing: 6px !important }" });
   await page.setViewportSize({ width: 1101, height: 900 });
-  await expect(word).toHaveClass(/editor-status__word--quiet/);
+  await expect(page.locator(".record-actions .editor-status-live")).toHaveClass(/ui-badge--wordless/);
   await expect(badge).toBeVisible();
+  const [before, after] = await page.locator(".record-actions .editor-status-live").evaluate((live) => {
+    const [box, icon] = [live.getBoundingClientRect(), live.querySelector(".ui-badge__icon")!.getBoundingClientRect()];
+    return [icon.left - box.left, box.right - icon.right] as const;
+  });
+  expect(after, "room beside the icon alone").toBeCloseTo(before, 0);
   await page.unrouteAll({ behavior: "wait" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, paths[0] ?? "");

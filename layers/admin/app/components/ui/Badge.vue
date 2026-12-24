@@ -8,6 +8,7 @@ export type BadgeProps = {
   icon?: IconName
   dot?: boolean
   wrap?: boolean
+  wordless?: boolean
 } & (
   | { variant: 'counter'; tone?: 'accent' | 'danger'; size?: 'sm'; tinted?: never; dashed?: never }
   | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'strong'; size?: never; tinted?: boolean; dashed?: boolean }
@@ -18,7 +19,7 @@ export type BadgeProps = {
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<BadgeProps>(),
-  { tone: undefined, size: undefined, icon: undefined, dot: false, wrap: false, tinted: false, dashed: false },
+  { tone: undefined, size: undefined, icon: undefined, dot: false, wrap: false, wordless: false, tinted: false, dashed: false },
 )
 
 const shape = computed(() => props.variant ?? 'muted')
@@ -39,11 +40,12 @@ const glyph = computed<IconName | undefined>(() => {
 })
 
 const labelEl = ref<HTMLElement | null>(null)
-const clipped = useOverflowing(labelEl)
+const overflowing = useOverflowing(labelEl)
+const clipped = computed(() => overflowing.value && !props.wordless)
 </script>
 
 <template>
-  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="shape" :data-tone="shownTone" :data-size="size" :data-tinted="tinted || undefined" :data-dashed="dashed || undefined">
+  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap, 'ui-badge--wordless': wordless }" :data-variant="shape" :data-tone="shownTone" :data-size="size" :data-tinted="tinted || undefined" :data-dashed="dashed || undefined">
     <KestrelUiIcon v-if="glyph" :name="glyph" :size="12" class="ui-badge__icon" />
     <KestrelUiStatusDot v-else-if="marked" :tone="dotTone" class="ui-badge__dot" />
     <KestrelUiTooltip :disabled="!clipped" touch>
@@ -55,6 +57,7 @@ const clipped = useOverflowing(labelEl)
 
 <style lang="scss">
 @use '../../assets/scss/scope' as *;
+@use '../../assets/scss/mixins';
 
 #{$root} {
   .ui-badge {
@@ -83,6 +86,14 @@ const clipped = useOverflowing(labelEl)
       max-inline-size: 100%;
       white-space: normal;
       overflow-wrap: break-word;
+    }
+
+    &--wordless {
+      gap: 0;
+
+      .ui-badge__label {
+        @include mixins.sr-only;
+      }
     }
 
     &__icon {

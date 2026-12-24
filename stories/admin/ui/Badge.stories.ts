@@ -50,6 +50,14 @@ export const Success: Story = {
     template: "<Badge v-bind=\"args\">Veröffentlicht</Badge>",
   }),
 };
+export const Wordless: Story = {
+  args: { variant: "danger", wordless: true },
+  render: (args) => ({
+    components: { Badge },
+    setup: () => ({ args }),
+    template: "<Badge v-bind=\"args\">Neu-Rendern fehlgeschlagen</Badge>",
+  }),
+};
 export const SuccessDot: Story = {
   args: { variant: "success", dot: true },
   render: (args) => ({
