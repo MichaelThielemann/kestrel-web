@@ -50,3 +50,24 @@ describe('bar-height', () => {
     expect(css).not.toMatch(/\.head\s*\{[^}]*border-block-end/)
   })
 })
+
+describe('the bar of a selected row', () => {
+  const css = compiled("@use 'mixins'; .row { border-radius: 6px; @include mixins.row-hover; @include mixins.selected-accent; } .table-row { @include mixins.selected-row; }")
+
+  it('is a stripe of one width that the corners of the row cut off', () => {
+    expect(css).toContain('background-image: linear-gradient(var(--k-accent), var(--k-accent))')
+    expect(css).toContain('background-size: var(--k-space-4) 100%')
+    expect(css).not.toContain('box-shadow')
+    expect(css).not.toMatch(/border-(start|end)-start-radius/)
+  })
+
+  it('stays under the pointer, where only the colour behind it changes', () => {
+    expect(css).toMatch(/\.row:hover\s*\{[^}]*background-color: var\(--k-accent-tint-hover\)/)
+    expect(css).not.toMatch(/[\s;{]background:/)
+  })
+
+  it('stands at the first cell of a table row only', () => {
+    expect(css).toMatch(/\.table-row > td:first-child\s*\{[^}]*background-image/)
+    expect(css).toMatch(/\.table-row > td\s*\{[^}]*background-color: var\(--k-accent-tint\)/)
+  })
+})

@@ -1860,8 +1860,11 @@
   narrow to show the name of the open section.
 - In the phone menu of the record editor, "Publish" stands first while publishing is possible.
 - Below 40rem the "Open page" link beside the live status shows its icon only; its name stays for assistive technology.
-- The bar of a selected row is a straight stripe over the full height of the row, whose two left corners are square; the
-  block tree, the folder tree and the version history keep it in forced colours. In the block tree the bar starts at the
+- The bar of a selected row is a straight stripe of one width over the full height of the row, and the round corners of
+  the row cut it off; the block tree, the folder tree and the version history keep it in forced colours, and a selected
+  version keeps its tint under the pointer. The SCSS mixins `selected-mark`, `selected-accent` and `selected-row` draw
+  the stripe as a background image: a rule of your own on such a row sets `background-color`, because the shorthand
+  `background` removes the stripe. In the block tree the bar starts at the
   edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for
   its excerpt shows its name alone and its excerpt in the tooltip. Up to 342 px the excerpt has a line of its own.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree

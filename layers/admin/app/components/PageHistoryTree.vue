@@ -233,8 +233,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   min-height: 44px;
   cursor: pointer;
   transition: background-color 120ms ease;
-
-  &:hover { background: var(--k-bg-subtle); }
+  @include mixins.row-hover;
 }
 .history-tree__row--selected {
   @include mixins.selected-accent;

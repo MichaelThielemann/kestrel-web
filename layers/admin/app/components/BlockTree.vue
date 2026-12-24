@@ -371,12 +371,9 @@ function onKeydown(event: KeyboardEvent): void {
         translate: 0 calc(var(--k-h-row) / 2 + var(--k-space-8));
         outline: var(--k-line) solid var(--k-accent);
         outline-offset: calc(-1 * var(--k-line));
-        background: var(--k-bg-surface);
+        background-color: var(--k-bg-surface);
         box-shadow: var(--k-shadow-drag);
         cursor: grabbing;
-      }
-      > .block-tree__row.block-tree__row--selected {
-        box-shadow: inset var(--k-space-4) 0 0 var(--k-accent), var(--k-shadow-drag);
       }
     }
 

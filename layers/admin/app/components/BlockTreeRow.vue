@@ -425,12 +425,6 @@ function onMenu(action: string): void {
     &__row.block-tree__row--selected {
       @include mixins.selected-accent;
     }
-    @media (hover: hover) {
-      &__row.block-tree__row--selected:hover {
-        --ui-button-hover: var(--k-accent-tint-active);
-        background: var(--k-accent-tint-hover);
-      }
-    }
   }
 }
 </style>

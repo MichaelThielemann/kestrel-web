@@ -97,7 +97,7 @@ test("ticking a row moves nothing, and the last row stays reachable and uncovere
   }
 });
 
-async function edgeAtTopMiddleBottom(mark: Locator): Promise<string[]> {
+async function edgeAtTopMiddleBottom(mark: Locator, corner: number): Promise<string[]> {
   const page = mark.page();
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
@@ -108,23 +108,23 @@ async function edgeAtTopMiddleBottom(mark: Locator): Promise<string[]> {
   if (!box) throw new Error("the marked row is not shown");
   const border = await mark.evaluate((el) => Number.parseFloat(getComputedStyle(el).borderBottomWidth));
   const shot = await page.screenshot({ animations: "disabled", scale: "css", clip: { x: box.x, y: box.y, width: 8, height: box.height - border } });
-  return page.evaluate(async (data) => {
+  return page.evaluate(async ({ data, corner }) => {
     const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
     const canvas = new OffscreenCanvas(picture.width, picture.height);
     const context = canvas.getContext("2d");
     context?.drawImage(picture, 0, 0);
-    return [0, Math.floor(picture.height / 2), picture.height - 1].map((y) => Array.from({ length: 6 }, (_, x) => context?.getImageData(x, y, 1, 1).data.slice(0, 3).join(",")).join(" "));
-  }, shot.toString("base64"));
+    return [corner, Math.floor(picture.height / 2), picture.height - 1 - corner].map((y) => Array.from({ length: 6 }, (_, x) => context?.getImageData(x, y, 1, 1).data.slice(0, 3).join(",")).join(" "));
+  }, { data: shot.toString("base64"), corner });
 }
 
-async function expectStraight(mark: Locator, where: string): Promise<void> {
+async function expectStraight(mark: Locator, where: string, corner = 0): Promise<void> {
   await expect(mark, where).toBeVisible();
-  const [top, middle, bottom] = await edgeAtTopMiddleBottom(mark);
-  expect(top, `${where}, first pixel row`).toBe(middle);
-  expect(bottom, `${where}, last pixel row`).toBe(middle);
+  const [top, middle, bottom] = await edgeAtTopMiddleBottom(mark, corner);
+  expect(top, `${where}, first pixel row below the corner`).toBe(middle);
+  expect(bottom, `${where}, last pixel row above the corner`).toBe(middle);
 }
 
-test("the mark of a selected row is a straight stripe over its full height", async ({ page, adminApi }) => {
+test("the mark of a selected row is a straight stripe between the corners of the row", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "streifen", title: "Erste Fassung", status: "draft", body: [] }));
   const post = idOf(await adminApi.call("POST", "/blog", { locale: "de", slug: "streifen", title: "Streifen", status: "draft", body: [] }));
   const gone = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "streifen-weg", title: "Weg", status: "draft", body: [] }));
@@ -143,7 +143,7 @@ test("the mark of a selected row is a straight stripe over its full height", asy
     await headerAction(page, "Versionen");
     const history = page.getByRole("dialog", { name: "Versionen" });
     await history.getByRole("option").last().click();
-    await expectStraight(history.locator(".history-tree__row--selected"), "history");
+    await expectStraight(history.locator(".history-tree__row--selected"), "history", 6);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
     await adminApi.raw("DELETE", `/blog/${post}`);

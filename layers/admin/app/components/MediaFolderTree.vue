@@ -233,27 +233,22 @@ onUnmounted(() => { items.clear() })
     font-weight: var(--k-weight-medium);
     cursor: pointer;
     user-select: none;
-    position: relative;
 
-    @media (hover: hover) {
-      &:hover { background: var(--k-bg-subtle); }
-    }
+    @include mixins.row-hover;
 
     &[aria-selected='true'] {
-      background: var(--k-accent-tint);
-      @include mixins.selected-mark;
+      @include mixins.selected-accent;
       font-weight: var(--k-weight-semibold);
 
       .media-folders__icon { color: var(--k-accent); }
 
       @media (hover: hover) {
-        &:hover { background: var(--k-accent-tint-hover); }
         &:hover .media-folders__count { color: var(--k-text-secondary); }
       }
     }
 
     &.is-drop-target {
-      background: var(--k-accent-tint);
+      background-color: var(--k-accent-tint);
       outline: var(--k-line-strong) dashed var(--k-accent);
       outline-offset: calc(-1 * var(--k-line-strong));
     }
