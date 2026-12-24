@@ -166,7 +166,8 @@ function onCloseAutoFocus(event: Event) {
     z-index: var(--k-z-popover);
     min-inline-size: var(--reka-select-trigger-width);
     max-inline-size: calc(100vw - 2 * var(--k-space-8));
-    max-block-size: min(20rem, var(--reka-select-content-available-height, 20rem));
+    --_limit: min(21rem, var(--reka-select-content-available-height, 21rem));
+    max-block-size: var(--_limit);
     overflow: hidden;
     background: var(--k-bg-surface);
     border: var(--k-line) solid var(--k-border-strong);
@@ -181,11 +182,8 @@ function onCloseAutoFocus(event: Event) {
     display: flex;
     flex-direction: column;
     gap: var(--k-line);
-    max-block-size: inherit;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     padding: var(--k-space-4);
-    @include mixins.scroll-shadow;
+    @include mixins.option-list(calc(var(--_limit) - 2 * var(--k-line)), var(--k-space-4));
   }
   .ui-select__item {
     display: flex;

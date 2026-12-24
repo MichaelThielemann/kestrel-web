@@ -215,10 +215,12 @@
       display: flex;
       flex-direction: column;
       gap: var(--k-line);
-      max-block-size: min(16rem, 50dvh);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      @include scroll-shadow;
+      @include option-list(min(17rem, 50dvh));
+
+      &:last-child {
+        margin-block-end: calc(-1 * var(--k-space-4));
+        padding-block-end: var(--k-space-4);
+      }
     }
     &__group {
       display: flex;

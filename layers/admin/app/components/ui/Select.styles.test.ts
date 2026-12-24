@@ -59,8 +59,15 @@ describe('the lists of select and combobox, and the calendar', () => {
     expect(rule(select, '.ui-select__viewport')).toContain('overflow-y: auto')
     expect(rule(select, '.ui-select__content')).toContain('--reka-select-content-available-height')
     expect(rule(combobox, '.ui-combobox__list')).toContain('overflow-y: auto')
-    expect(rule(combobox, '.ui-combobox__list')).toContain('background-attachment: local, local, scroll, scroll')
-    expect(rule(select, '.ui-select__viewport')).toContain('background-attachment: local, local, scroll, scroll')
+  })
+
+  it('end a longer list in the middle of a row and without a shadow', () => {
+    for (const [css, list] of [[select, '.ui-select__viewport'], [combobox, '.ui-combobox__list']] as const) {
+      expect(rule(css, list)).not.toContain('gradient')
+      expect(rule(css, list)).toContain('--_step: calc(var(--k-h-control) + var(--k-line))')
+      expect(rule(css, list)).toContain('--_rest: calc(var(--k-h-control) / 2 +')
+      expect(css.slice(css.indexOf('@supports (height: round(down, 1px, 1px))'))).toMatch(/max-block-size: calc\(round\(down, [^;]*- var\(--_rest\), var\(--_step\)\) \+ var\(--_rest\)\)/)
+    }
   })
 
   it('keep a floor under the shown value of a combobox so its hint badge gives way first', () => {

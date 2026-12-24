@@ -1867,6 +1867,8 @@
   `background` removes the stripe. In the block tree the bar starts at the
   edge of the row, the focus ring surrounds the whole row, as on the page row, and a block that is nested too deeply for
   its excerpt shows its name alone and its excerpt in the tooltip. Up to 342 px the excerpt has a line of its own.
+- The option lists of select and combobox have no shadow at their edges any more. A list with more options than fit
+  ends in the middle of a row, which shows that it goes on.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device
