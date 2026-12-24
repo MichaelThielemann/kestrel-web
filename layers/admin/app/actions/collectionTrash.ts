@@ -47,8 +47,8 @@ export interface TrashRestoreOutcome {
   offline?: boolean
   /** Whether the entry was live and came back live. */
   live?: boolean
-  /** The required fields the answers name as empty, one group per language, with the restored document their pointers lead into. */
-  gaps?: { groups: GapGroup[], document: Record<string, unknown> }
+  /** The required fields the answers name as empty, one group per language with the answered document its pointers lead into. */
+  gaps?: GapGroup[]
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -168,10 +168,13 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
-  const note = (answer: Document) => {
-    for (const group of gapGroups(answer._incomplete?.gaps)) gaps.set(group.locale ?? '', group)
+  const note = (answer: Document, locale: string | null) => {
+    for (const group of gapGroups(answer._incomplete?.gaps)) {
+      const held = group.locale === (locale ?? undefined) ? answer : gaps.get(group.locale ?? '')?.document ?? answer
+      gaps.set(group.locale ?? '', { ...group, document: held })
+    }
   }
-  note(back)
+  note(back, item.locale)
   const state = workflow === undefined ? undefined : back[workflow.field]
   if (workflow !== undefined && typeof state === 'string' && trashStatus(item, workflow) === workflow.live) outcome[state === workflow.live ? 'live' : 'offline'] = true
   if (item.locale !== null) outcome.locales.push(item.locale)
@@ -180,13 +183,13 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     try {
       const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
       updatedAt = answer.updatedAt
-      note(answer)
+      note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
       outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, fields).refusal })
     }
   }
-  if (gaps.size > 0) outcome.gaps = { groups: [...gaps.values()], document: back }
+  if (gaps.size > 0) outcome.gaps = [...gaps.values()]
   return outcome
 }
 

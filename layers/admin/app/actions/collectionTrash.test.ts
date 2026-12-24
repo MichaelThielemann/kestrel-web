@@ -241,3 +241,15 @@ describe('emptyCollectionTrash', () => {
     expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, failure: null, cancelled: false })
   })
 })
+
+describe('restoreTrash with empty required fields in several languages', () => {
+  it('keeps the answered document of each language with its group', async () => {
+    const gaps = [{ locale: 'en', paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
+    const { deps } = fakeDeps([{ ...stored(10), heading: 'en', _incomplete: { gaps } }, { ...stored(20), heading: 'de', _incomplete: { gaps } }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+
+    const groups = result.ok ? result.result?.outcomes[0]?.gaps : undefined
+    expect(groups?.map((group) => [group.locale, group.document?.heading])).toEqual([['en', 'en'], ['de', 'de']])
+  })
+})

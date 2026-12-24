@@ -184,7 +184,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (!first?.gaps) return false
     const offline = offlineCount(outcomes)
     const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
-    const placesOf = (outcome: TrashRestoreOutcome, gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps.groups, gaps.document, schema, lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
+    const placesOf = (outcome: TrashRestoreOutcome, gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps, {}, schema, lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
     if (restoredCount(outcomes) === 1) {
       toasts.warning({ message: t(offline ? 'trash.restoredGaps.offline' : 'trash.restoredGaps', { places: placesOf(first, first.gaps) }), fix: t('reason.content.incomplete.fix') }, 0)
       return true
