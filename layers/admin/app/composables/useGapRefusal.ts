@@ -36,7 +36,7 @@ export function useGapRefusal(opts: GapRefusalOptions) {
       held = null
       return true
     }
-    const notice = incompleteNotice(opts.t, held.write, opts.named(groups), { paths, blocksField: opts.blocksField(), links: opts.links(groups) })
+    const notice = incompleteNotice(opts.t, held.write, opts.named(groups), { paths: groups.flatMap((group) => group.paths), blocksField: opts.blocksField(), links: opts.links(groups) })
     opts.formError.value = notice
     held.shown = notice
     return true
