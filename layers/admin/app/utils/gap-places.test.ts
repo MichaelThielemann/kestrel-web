@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { gapGroups, gapPlaces } from './gap-places'
+import { gapGroups, gapPlaceLinks, gapPlaces } from './gap-places'
 
 const t = catalogTranslate('en')
 const field = (type: string, label: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, label, required: true, unique: false, ...(options ? { options } : {}) }, 'json')
@@ -77,5 +77,13 @@ describe('gapPlaces', () => {
   it('reads the groups of an answer and nothing else', () => {
     expect(gapGroups([{ locale: 'de', paths: ['/title'], total: 1 }, { paths: 'x' }, null])).toEqual([{ locale: 'de', paths: ['/title'], total: 1 }])
     expect(gapGroups(undefined)).toEqual([])
+  })
+})
+
+describe('the places a reader can be led to', () => {
+  it('are those the sentence names, each with its pointer, of the language shown', () => {
+    const groups = [{ paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
+
+    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }])
   })
 })

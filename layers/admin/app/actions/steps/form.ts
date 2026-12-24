@@ -15,7 +15,7 @@ import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { mediaTypeText } from '../../utils/media-type-text'
 import { gapMarks } from '../../utils/gap-marks'
 import { gapGroups } from '../../utils/gap-places'
-import { answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
+import { answeredLinks, answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
@@ -34,7 +34,7 @@ function refusedLead(t: Translate, change: Change): string | undefined {
 
 function blocksProblemText(t: Translate, lang: string | undefined, form: EditFormPort, n: number, lead?: string): DisplayText {
   const said = t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n, blocks: form.markedBlockPlaces?.() ?? '' })
-  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t('editor.invalidFields.fix') }
+  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t('editor.invalidFields.fix'), places: form.markedBlockLinks?.() }
 }
 
 function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change): boolean {
@@ -318,9 +318,9 @@ function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
 }
 
 function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, gaps: unknown, change: Change): void {
-  const places = answeredPlaces(gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale)
+  const named = [gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale] as const
   const paths = gapGroups(gaps).flatMap((group) => group.paths)
-  form.setFormError(incompleteNotice(t, refusedWrite(form, change), places, { paths, blocksField: form.blocksField() }), 'warning')
+  form.setFormError(incompleteNotice(t, refusedWrite(form, change), answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named) }), 'warning')
 }
 
 function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {

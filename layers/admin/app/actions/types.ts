@@ -1,4 +1,4 @@
-import type { GapSchema } from '../utils/gap-places'
+import type { PlaceLink, GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -117,6 +117,7 @@ export interface EditFormPort {
   gapSchema?: () => GapSchema
   /** The names of the blocks that are marked, as places. */
   markedBlockPlaces?: () => string
+  markedBlockLinks?: () => PlaceLink[]
   /** The values of the open form. */
   values?: () => Record<string, unknown>
   /** The empty required places for which the form refused this save, as JSON Pointers. */

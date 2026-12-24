@@ -1,3 +1,4 @@
+import type { PlaceLink } from './gap-places'
 /** One segment of a failure's technical line, such as the pipeline or the error id; `errorId` marks the segment that names the error id, which gets a copy button. */
 export interface TechnicalPart {
   text: string
@@ -10,6 +11,8 @@ export interface FailureParts {
   fix?: string
   /** Said elsewhere already, such as in a dialog: no toast repeats it. */
   silent?: boolean
+  /** The places `message` names by these labels, which an editor leads to. */
+  places?: readonly PlaceLink[]
   technical?: readonly TechnicalPart[]
 }
 

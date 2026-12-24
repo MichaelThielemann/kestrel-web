@@ -1,4 +1,5 @@
-import { gapGroups, gapPlaces, type GapGroup, type GapSchema } from './gap-places'
+import { gapGroups, gapPlaceLinks, gapPlaces, type GapGroup, type GapSchema, type PlaceLink } from './gap-places'
+import type { FailureParts } from './display-text'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 
@@ -13,6 +14,8 @@ export interface RefusedWrite {
 export interface RefusedPlaces {
   paths: readonly string[]
   blocksField?: string
+  /** The places the sentence names that the editor can lead to. */
+  links?: PlaceLink[]
 }
 
 function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
@@ -31,21 +34,30 @@ function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
 }
 
 /** The notice of a write refused for empty required fields; without `places`, that one would be empty. */
-export function incompleteNotice(t: Translate, write: RefusedWrite, places: string, refused?: RefusedPlaces): { message: string, fix: string } {
+export function incompleteNotice(t: Translate, write: RefusedWrite, places: string, refused?: RefusedPlaces): FailureParts & { fix: string } {
   const kept: CatalogKey[] = [
     ...(write.lead === 'editor.notApplied' ? ['gaps.copyKept' as const] : []),
     ...(write.online ? ['gaps.previousOnline' as const] : []),
   ]
   const cause = places ? t('gaps.empty', { places }) : t('reason.content.incomplete')
-  return { message: [t(write.lead), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused) }
+  return { message: [t(write.lead), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused), ...(refused?.links?.length ? { places: refused.links } : {}) }
 }
 
-/** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`. */
-export function answeredPlaces(gaps: unknown, known: readonly string[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const groups: GapGroup[] = gapGroups(gaps).flatMap((group) => {
+function knownGroups(gaps: unknown, known: readonly string[], shown: string | undefined): GapGroup[] {
+  return gapGroups(gaps).flatMap((group) => {
     const paths = group.paths.filter((path) => known.includes(path.split('/')[1] ?? ''))
     const other = group.locale !== undefined && shown !== undefined && group.locale !== shown
     return paths.length ? [{ ...group, paths, total: group.total - (group.paths.length - paths.length), ...(other ? { document: {} } : {}) }] : []
   })
+}
+
+/** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`. */
+export function answeredPlaces(gaps: unknown, known: readonly string[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
+  const groups = knownGroups(gaps, known, shown)
   return groups.length ? gapPlaces(groups, document, schema, lang, t, shown) : ''
+}
+
+/** The places `answeredPlaces` names that lie in the document shown. */
+export function answeredLinks(gaps: unknown, known: readonly string[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
+  return gapPlaceLinks(knownGroups(gaps, known, shown), document, schema, lang, t, shown)
 }

@@ -97,6 +97,8 @@ export interface EditorFormContext {
   limitBlocks?: Ref<ReadonlyMap<string, readonly string[]>>
   /** The block the editor asked to show. */
   blockReveal?: Ref<BlockReveal | null>
+  /** Brings the fields of the block `id` on screen; `''` brings the page's own fields. */
+  revealBlock?: (id: string) => void
   /** The blocks the last render of the page failed on, by id, with the cause and what repairs it. */
   failedBlocks?: Ref<ReadonlyMap<string, FailedBlockText>>
   /** How many parts of the page the last render failed on without the server naming them. */

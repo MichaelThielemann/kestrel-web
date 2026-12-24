@@ -99,13 +99,35 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
   return parts.join(' › ')
 }
 
+/** A place a notice names and, in an editor, leads to. */
+export interface PlaceLink {
+  label: string
+  /** The JSON Pointer of the place in the document shown. */
+  pointer: string
+}
+
+function placed(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown: string | undefined) {
+  const all = new Map<string, { pointer: string, here: boolean }>()
+  for (const group of groups) {
+    const here = group.locale === undefined || group.locale === shown
+    for (const pointer of group.paths) {
+      const place = placeOf(pointer, group.document ?? document, schema, lang, t)
+      const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
+      if (!all.has(label)) all.set(label, { pointer, here })
+    }
+  }
+  return [...all]
+}
+
 /** The places of empty required fields for a sentence, at most three over all languages; places that read alike are named once and a language is named when it is not `shown`. */
 export function gapPlaces(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const all = [...new Set(groups.flatMap((group) => group.paths.map((path) => {
-    const place = placeOf(path, group.document ?? document, schema, lang, t)
-    return group.locale === undefined || group.locale === shown ? place : `${place} (${group.locale.toUpperCase()})`
-  })))]
+  const all = placed(groups, document, schema, lang, t, shown).map(([label]) => label)
   const places = all.slice(0, SHOWN).join(', ')
   const rest = all.length - Math.min(all.length, SHOWN) + groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
   return rest > 0 ? t('gaps.more', { places, n: rest }) : places
+}
+
+/** The places `gapPlaces` names that lie in the document shown, to lead to from their names. */
+export function gapPlaceLinks(groups: readonly GapGroup[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
+  return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).flatMap(([label, { pointer, here }]) => (here ? [{ label, pointer }] : []))
 }

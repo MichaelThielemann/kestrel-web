@@ -2,19 +2,23 @@
 import { computed } from 'vue'
 import { fixOf, messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
 import { breakParts } from '../../utils/break-parts'
+import { placeParts } from '../../utils/place-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean }>(), { text: null, copyId: true, keepNames: false })
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; linkPlaces?: boolean }>(), { text: null, copyId: true, keepNames: false, linkPlaces: false })
+const emit = defineEmits<{ place: [pointer: string] }>()
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
 const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
 const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
 const technical = computed(() => (props.text ? technicalOf(props.text) : []))
+const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 </script>
 
 <template>
   <span class="ui-message-lines">
     <span class="ui-message-lines__message">
-      <template v-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
+      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><button v-if="part.pointer" type="button" class="ui-message-lines__place" @click="emit('place', part.pointer)">{{ part.text }}</button><template v-else>{{ part.text }}</template></template></template>
+      <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>
     <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
@@ -35,6 +39,17 @@ const technical = computed(() => (props.text ? technicalOf(props.text) : []))
     display: inline-block;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .ui-message-lines__place {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .ui-message-lines__technical {

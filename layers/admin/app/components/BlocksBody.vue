@@ -197,9 +197,9 @@ const stopRevealLimit = watch(() => ctx.blockReveal?.value, (request) => {
     jumpTo(request.id)
     return
   }
-  tree.select(request.id)
+  tree.select(request.id || null)
   if (panel.isPhone.value) panel.showFields()
-  focusRequest.value = { id: request.id }
+  if (request.id) focusRequest.value = { id: request.id }
 })
 onUnmounted(stopRevealLimit)
 

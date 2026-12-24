@@ -147,7 +147,7 @@ provide(editorFormContextKey, {
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid, kept: f.kept,
-  limitBlocks: f.limitBlocks,
+  limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock,
   blockReveal: f.blockReveal,
   failedBlocks: computed(() => failedBlockTexts(t, failedEntry.value, renderRights.value)),
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),

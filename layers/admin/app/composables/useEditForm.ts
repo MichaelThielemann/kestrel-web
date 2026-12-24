@@ -41,7 +41,7 @@ import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { gapPlaces } from '../utils/gap-places'
+import { gapPlaceLinks, gapPlaces } from '../utils/gap-places'
 import { incompleteNotice } from '../utils/gap-notice'
 import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -715,9 +715,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     actions.port().clearErrors()
     if (!refuseEmpty()) {
       const paths = emptyPlaces()
-      const places = gapPlaces([{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
+      const named = [[{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t] as const
       formErrorTone.value = 'warning'
-      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, places, { paths: emptyPlaces(), blocksField: blocksField.value })
+      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapPlaces(...named), { paths, blocksField: blocksField.value, links: gapPlaceLinks(...named) })
       revealError()
       return false
     }
