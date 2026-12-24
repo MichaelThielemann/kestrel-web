@@ -8,6 +8,8 @@ import { expect, test } from "../../support/fixtures.ts";
 
 const URL = `http://127.0.0.1:${EXTRA_PORTS.presenceLists}`;
 const DIR = join(WORK_DIR, "presence-lists");
+const OFF_URL = `http://127.0.0.1:${EXTRA_PORTS.presenceListsOff}`;
+let offServer: ExtraServer | undefined;
 const SHOTS = process.env.KESTREL_E2E_SHOTS;
 const PEOPLE = ["Ada Lovelace", "Grace Hopper", "Alan Turing"].map((username) => ({ username, password: `${username} passphrase` }));
 const IDLE_SECONDS = 120;
@@ -19,48 +21,66 @@ let newsIds: string[] = [];
 test.use({ baseURL: URL, storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(async () => {
-  server = await startExtraServer(EXTRA_PORTS.presenceLists, DIR, { KESTREL_PLAYGROUND_PRESENCE_LISTS: "1", KESTREL_PLAYGROUND_IDLE_TIMEOUT: String(IDLE_SECONDS) });
-  const admin = await new Api(URL).login(ADMIN.username, ADMIN.password);
-  for (const [i, person] of PEOPLE.entries()) await admin.call("POST", "/users", { ...person, roles: [i < 2 ? "admin" : "editor"] });
-  people = await Promise.all(PEOPLE.map((person) => new Api(URL).login(person.username, person.password)));
-  pageIds = [];
+async function seed(url: string): Promise<{ pages: string[]; news: string[] }> {
+  const admin = await new Api(url).login(ADMIN.username, ADMIN.password);
+  for (const person of PEOPLE) await admin.call("POST", "/users", { ...person, roles: ["admin"] });
+  const pages: string[] = [];
   for (let i = 0; i < 30; i++) {
     const number = String(i + 1).padStart(2, "0");
-    pageIds.push(idOf(await admin.call("POST", "/pages", { locale: "de", slug: `seite-${number}`, title: i === 2 ? "Eine Seite mit einem sehr langen Titel, der in einer schmalen Ansicht umbrechen oder gekürzt werden muss" : `Seite ${number}`, status: "draft" })));
+    pages.push(idOf(await admin.call("POST", "/pages", { locale: "de", slug: `seite-${number}`, title: i === 2 ? "Eine Seite mit einem sehr langen Titel, der in einer schmalen Ansicht umbrechen oder gekürzt werden muss" : `Seite ${number}`, status: "draft" })));
   }
-  newsIds = [idOf(await admin.call("POST", "/blog", { locale: "de", slug: "eins", title: "Erster Beitrag", status: "draft" })), idOf(await admin.call("POST", "/blog", { locale: "de", slug: "zwei", title: "Zweiter Beitrag", status: "draft" }))];
+  const news: string[] = [];
+  for (const [slug, title] of [["eins", "Erster Beitrag"], ["zwei", "Zweiter Beitrag"], ["drei", "Dritter Beitrag"]]) news.push(idOf(await admin.call("POST", "/blog", { locale: "de", slug, title, status: "draft" })));
+  return { pages, news };
+}
+
+test.beforeAll(async () => {
+  server = await startExtraServer(EXTRA_PORTS.presenceLists, DIR, { KESTREL_PLAYGROUND_PRESENCE_LISTS: "1", KESTREL_PLAYGROUND_IDLE_TIMEOUT: String(IDLE_SECONDS) });
+  offServer = await startExtraServer(EXTRA_PORTS.presenceListsOff, `${DIR}-off`);
+  ({ pages: pageIds, news: newsIds } = await seed(URL));
+  await seed(OFF_URL);
+  people = await Promise.all(PEOPLE.map((person) => new Api(URL).login(person.username, person.password)));
 });
 
 test.afterAll(async () => {
   await server?.stop();
+  await offServer?.stop();
   server = undefined;
+  offServer = undefined;
 });
 
 async function hold(): Promise<void> {
   const [ada, grace, alan] = people;
   if (!ada || !grace || !alan) throw new Error("the accounts are not there");
   await ada.call("POST", `/pages/${pageIds[1] ?? ""}/presence`);
-  for (const person of [ada, grace, alan]) await person.call("POST", `/pages/${pageIds[2] ?? ""}/presence`);
   await ada.call("POST", `/blog/${newsIds[1] ?? ""}/presence`);
-  await ada.call("POST", "/settings/presence");
-  await grace.call("POST", "/settings/presence");
+  await ada.call("POST", "/redirects/presence");
+  for (const person of [ada, grace, alan]) {
+    await person.call("POST", `/pages/${pageIds[2] ?? ""}/presence`);
+    await person.call("POST", `/blog/${newsIds[2] ?? ""}/presence`);
+    await person.call("POST", "/settings/presence");
+  }
 }
 
 async function release(): Promise<void> {
   for (const person of people) {
-    for (const id of [pageIds[1], pageIds[2]]) await person.call("DELETE", `/pages/${id ?? ""}/presence`);
-    await person.call("DELETE", `/blog/${newsIds[1] ?? ""}/presence`);
+    for (const path of [`/pages/${pageIds[1] ?? ""}`, `/pages/${pageIds[2] ?? ""}`, `/blog/${newsIds[1] ?? ""}`, `/blog/${newsIds[2] ?? ""}`, "/redirects", "/settings"]) await person.call("DELETE", `${path}/presence`);
   }
-  for (const person of people.slice(0, 2)) await person.call("DELETE", "/settings/presence");
 }
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto("/admin");
+async function signIn(page: Page, url = URL): Promise<void> {
+  await page.goto(`${url}/admin`);
   await page.getByRole("textbox", { name: "Benutzername" }).fill(ADMIN.username);
   await page.getByLabel("Passwort", { exact: true }).fill(ADMIN.password);
   await page.getByRole("button", { name: "Anmelden" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+}
+
+async function setHidden(page: Page, hidden: boolean): Promise<void> {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -70,29 +90,75 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 const THREE = "Wird gerade von Ada Lovelace, Alan Turing und Grace Hopper bearbeitet";
-
-async function offsets(page: Page): Promise<number[]> {
-  return page.locator("main tbody tr:has(.presence-mark button)").evaluateAll((rows) => rows.map((row) => {
-    const middle = (element: Element | null | undefined): number => {
-      const box = element?.getBoundingClientRect();
-      return box ? box.top + box.height / 2 : Number.NaN;
-    };
-    return Math.floor(Math.abs(middle(row.querySelector(".presence-mark button")) - middle(row.querySelector(".presence-mark ~ a, .presence-mark ~ button"))));
-  }));
-}
+const ONE = "Wird gerade von Ada Lovelace bearbeitet";
+const MARKED_BY_THREE = /: wird gerade von Ada Lovelace, Alan Turing und Grace Hopper bearbeitet$/;
+const MARKED_BY_ONE = /: wird gerade von Ada Lovelace bearbeitet$/;
+const EDITING = /: wird gerade von .+ bearbeitet$/;
 
 async function overflow(page: Page): Promise<number> {
   return page.evaluate(() => Math.max(0, ...Array.from(document.querySelectorAll("main .ui-table"), (table) => (table.parentElement ? table.parentElement.scrollWidth - table.parentElement.clientWidth : 0))));
 }
 
 async function tooltipOutside(page: Page): Promise<number> {
-  const box = await page.getByRole("tooltip").locator("xpath=ancestor-or-self::*[contains(@class, 'ui-tooltip')][1]").or(page.locator(".ui-tooltip")).first().boundingBox();
+  const box = await page.locator(".ui-tooltip").first().boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   return box ? Math.ceil(Math.max(0, -box.x, box.x + box.width - width)) : Number.NaN;
 }
 
-async function rowBoxes(page: Page): Promise<string> {
-  return page.locator("main tbody tr").evaluateAll((rows) => JSON.stringify(rows.slice(0, 6).map((row) => [row.getBoundingClientRect().height, ...Array.from(row.querySelectorAll("td"), (cell) => cell.getBoundingClientRect().width)])));
+async function covered(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const hits: string[] = [];
+    for (const icon of document.querySelectorAll<SVGElement>("main .presence-mark svg")) {
+      const own = icon.getBoundingClientRect();
+      if (own.width === 0) continue;
+      const row = icon.closest("tr, li");
+      if (!row) continue;
+      const boxes: [string, DOMRect][] = [];
+      for (const element of row.querySelectorAll("svg, input, .ui-badge, .ui-button:not(.presence-mark__button)")) {
+        if (!element.closest(".presence-mark")) boxes.push([element.tagName, element.getBoundingClientRect()]);
+      }
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (!parent || !node.textContent?.trim() || getComputedStyle(parent).visibility === "hidden" || parent.closest(".ui-table__vh, .collection-tree__vh")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) boxes.push([node.textContent.trim(), rect]);
+      }
+      for (const [what, box] of boxes) {
+        if (box.width > 0 && own.left < box.right - 0.5 && own.right > box.left + 0.5 && own.top < box.bottom - 0.5 && own.bottom > box.top + 0.5) hits.push(what);
+      }
+      if (own.right > document.documentElement.clientWidth || own.left < 0) hits.push("viewport");
+    }
+    return hits;
+  });
+}
+
+type View = "tree" | "list" | "overview";
+
+async function geometry(page: Page, view: View): Promise<number[][]> {
+  const rows = view === "overview" ? page.locator("main .ui-stat") : page.locator("main tbody tr");
+  await expect(rows.first()).toBeVisible();
+  return rows.evaluateAll((elements) => elements.slice(0, 6).map((row) => {
+    const parts = row.querySelectorAll("td, .ui-stat__body > *, td.list-table__col--title > span:first-child, .collection-tree__label, td .ui-button:not(.presence-mark__button)");
+    return [row, ...parts].flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map(Math.round);
+    });
+  }));
+}
+
+const VIEWS = [["overview", "/admin"], ["list", "/admin/blog"], ["tree", "/admin/pages"]] as const;
+
+async function geometries(page: Page, url: string): Promise<Record<string, number[][]>> {
+  const found: Record<string, number[][]> = {};
+  for (const [view, path] of VIEWS) {
+    await page.goto(`${url}${path}`);
+    if (view === "overview") await expect(page.locator("main .ui-stat__value, main .ui-stat").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    found[view] = await geometry(page, view);
+  }
+  return found;
 }
 
 for (const view of [{ theme: "light", width: 1440 }, { theme: "dark", width: 1440 }, { theme: "light", width: 390 }, { theme: "dark", width: 390 }, { theme: "light", width: 320 }] as const) {
@@ -100,58 +166,95 @@ for (const view of [{ theme: "light", width: 1440 }, { theme: "dark", width: 144
     test.use({ colorScheme: view.theme, viewport: { width: view.width, height: view.width === 1440 ? 900 : 844 }, deviceScaleFactor: 2 });
     const suffix = `${view.theme}-${String(view.width)}`;
 
-    test("marks the tree, the list and the overview without moving anything", async ({ page }) => {
+    test("marks the tree, the list and the overview without moving anything", async ({ page, context }) => {
+      await signIn(page, OFF_URL);
+      const off = await geometries(page, OFF_URL);
+      await expect(page.locator(".presence-mark")).toHaveCount(0);
+      await page.goto(`${OFF_URL}/admin/system?tab=settings`);
+      await expect(page.getByRole("definition").filter({ hasText: "wird nicht angezeigt" })).toBeVisible();
+      await expect(page.locator("#system-panel-settings input").first()).toBeVisible();
+      await shot(page, `system-${suffix}-off`);
+      await page.goto("about:blank");
+      await context.clearCookies();
+
       await release();
       await signIn(page);
-      await expect(page.locator(".presence-mark").first()).toBeAttached();
-      await shot(page, `overview-${suffix}-nobody`);
-      await page.goto("/admin/blog");
-      await expect(page.locator(".presence-mark").first()).toBeAttached();
-      await expect(page.locator(".presence-mark button")).toHaveCount(0);
-      await shot(page, `list-${suffix}-nobody`);
-      await page.goto("/admin/pages");
-      await expect(page.locator("main tbody tr").first()).toBeVisible();
-      await expect(page.locator(".presence-mark").first()).toBeAttached();
-      await expect(page.locator(".presence-mark button")).toHaveCount(0);
-      await shot(page, `tree-${suffix}-nobody`);
-      const before = await rowBoxes(page);
-      await hold();
-      await page.reload();
-      await expect(page.getByRole("button", { name: THREE })).toBeAttached();
-      await expect(page.getByRole("button", { name: "Wird gerade von Ada Lovelace bearbeitet" })).toBeAttached();
-      expect(await rowBoxes(page)).toBe(before);
-      await shot(page, `tree-${suffix}-names`);
-      expect(await offsets(page)).toEqual([0, 0]);
-      await page.getByRole("button", { name: THREE }).focus();
-      await expect(page.getByRole("tooltip")).toContainText(THREE);
-      await shot(page, `tree-${suffix}-focus`);
+      expect(await geometries(page, URL)).toEqual(off);
+      for (const [name, path] of VIEWS) {
+        await page.goto(path);
+        await expect(page.locator("main tbody tr, main .ui-stat").first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await expect(page.locator(".presence-mark")).toHaveCount(0);
+        await shot(page, `${name}-${suffix}-nobody`);
+      }
 
-      await page.goto("/admin/blog");
-      await expect(page.getByRole("button", { name: "Wird gerade von Ada Lovelace bearbeitet" })).toBeAttached();
-      await shot(page, `list-${suffix}-names`);
-      expect(await overflow(page)).toBe(0);
-      if (view.width > 320) expect(await offsets(page)).toEqual([0]);
-      await page.getByRole("button", { name: "Wird gerade von Ada Lovelace bearbeitet" }).focus();
-      await expect(page.getByRole("tooltip")).toBeVisible();
-      await shot(page, `list-${suffix}-focus`);
+      await hold();
+      await page.goto("/admin/pages");
+      await expect(page.getByRole("button", { name: MARKED_BY_THREE })).toBeAttached();
+      await expect(page.getByRole("button", { name: MARKED_BY_ONE })).toBeAttached();
+      expect(await geometries(page, URL)).toEqual(off);
+
+      for (const [name, path] of VIEWS) {
+        await page.goto(path);
+        const marked = page.getByRole("button", { name: MARKED_BY_THREE }).first();
+        await expect(marked).toBeAttached();
+        await expect(page.getByRole("button", { name: MARKED_BY_ONE }).first()).toBeAttached();
+        await page.waitForLoadState("networkidle");
+        await shot(page, `${name}-${suffix}-names`);
+        if (name === "list") expect(await overflow(page)).toBe(0);
+        expect(await covered(page)).toEqual([]);
+        await marked.focus();
+        await expect(page.getByRole("tooltip")).toContainText(THREE);
+        await shot(page, `${name}-${suffix}-focus`);
+        expect(await tooltipOutside(page)).toBe(0);
+        const address = page.url();
+        await marked.click();
+        await marked.click();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("tooltip")).toContainText(THREE);
+        expect(page.url()).toBe(address);
+
+        await setHidden(page, true);
+        await expect(page.getByRole("button", { name: EDITING })).toHaveCount(0);
+        const target = await page.evaluate(() => [document.activeElement?.tagName, document.activeElement?.closest("tr, li") !== null]);
+        expect(target).toEqual(["A", true]);
+        await setHidden(page, false);
+        await expect(marked).toBeAttached();
+      }
 
       await page.goto("/admin");
-      const card = page.getByRole("button", { name: "Wird gerade von Ada Lovelace und Grace Hopper bearbeitet" });
-      await expect(card).toBeAttached();
-      await shot(page, `overview-${suffix}-names`);
-      await card.focus();
-      await expect(page.getByRole("tooltip")).toBeVisible();
-      await shot(page, `overview-${suffix}-focus`);
-      expect(await tooltipOutside(page)).toBe(0);
+      const card = page.locator("main .ui-stat:has(.presence-mark)").first();
+      await expect(card).toBeVisible();
+      const box = await card.boundingBox();
+      if (!box) throw new Error("the card has no box");
+      await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
+      await expect(page).not.toHaveURL(/\/admin\/?$/);
 
       await page.goto("/admin/system?tab=settings");
-      await expect(page.getByText("Anzeige in Listen und Übersicht, wer gerade bearbeitet: ein")).toBeVisible();
+      await expect(page.getByRole("definition").filter({ hasText: "wird angezeigt" })).toContainText("Einstellbar in der Konfiguration der Website.");
       await expect(page.locator(".system__loading")).toHaveCount(0);
       await expect(page.locator("#system-panel-settings input").first()).toBeVisible();
       await shot(page, `system-${suffix}-on`);
     });
   });
 }
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a second tap leaves the names open", async ({ page }) => {
+    await signIn(page);
+    await hold();
+    await page.goto("/admin/blog");
+    const marked = page.getByRole("button", { name: MARKED_BY_THREE });
+    await marked.tap();
+    await expect(page.getByRole("tooltip")).toContainText(THREE);
+    await marked.tap();
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("tooltip")).toContainText(THREE);
+    await expect(page.getByRole("button", { name: `Zweiter Beitrag: ${ONE.charAt(0).toLowerCase()}${ONE.slice(1)}` })).toBeVisible();
+  });
+});
 
 test("the list view of pages marks its rows", async ({ page }) => {
   await signIn(page);
@@ -161,7 +264,8 @@ test("the list view of pages marks its rows", async ({ page }) => {
   await expect(page.locator("main tbody input[type=checkbox]").first()).toBeAttached();
   await page.getByRole("searchbox").first().fill("sehr langen");
   await expect(page.locator("main tbody tr")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: THREE })).toBeAttached();
+  await expect(page.getByRole("button", { name: MARKED_BY_THREE })).toBeAttached();
+  expect(await covered(page)).toEqual([]);
   await shot(page, "list-pages-light-1440-names");
 });
 
@@ -169,7 +273,7 @@ test("a list left open keeps asking in the background and the session still ends
   test.setTimeout((IDLE_SECONDS + 150) * 1000);
   const asked: { status: number; background: string | undefined }[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/admin/presence/")) asked.push({ status: response.status(), background: response.request().headers()["x-kestrel-background"] });
+    if (/\/api\/admin\/[^/]+\/presence/.test(response.url())) asked.push({ status: response.status(), background: response.request().headers()["x-kestrel-background"] });
   });
   await signIn(page);
   await page.goto("/admin/pages");
