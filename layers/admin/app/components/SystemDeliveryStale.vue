@@ -12,11 +12,14 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useStaleStatus } from '#kestrel-admin/composables/useStaleStatus'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
 const stale = useStaleStatus()
 const { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy } = stale
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(stale.reload, () => loadError.value !== null, panel)
 
 const publishing = ref(false)
 const retrying = ref(false)
@@ -65,7 +68,7 @@ async function onRetry() {
 </script>
 
 <template>
-  <KestrelUiPanel :title="t('delivery.title')">
+  <KestrelUiPanel ref="panel" :title="t('delivery.title')">
     <template #help>{{ t('delivery.desc') }}</template>
     <template v-if="pill" #status>
       <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
@@ -76,9 +79,11 @@ async function onRetry() {
     <p v-if="canPublish" class="delivery-stale__effect">{{ t('delivery.publishAllEffect') }}</p>
     <template v-if="available">
       <p class="delivery-stale__live" role="status" aria-live="polite">{{ announcement }}</p>
+      <KestrelUiLiveStatus :message="recovered" />
       <div class="delivery-stale">
         <KestrelUiAlert v-if="loadError" variant="error" class="delivery-stale__line" data-tone="failed">
           <KestrelUiMessageLines :text="loadError" />
+          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <template v-for="line in lines" :key="line.tone">
           <KestrelUiNoteLine :tone="lineTone[line.tone]" :icon="line.icon" class="delivery-stale__line" :data-tone="line.tone">{{ line.text }}</KestrelUiNoteLine>

@@ -11,6 +11,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, type ReplicationNoteView } from '../utils/replication-notes'
 import { replicationNoteBody } from '../utils/replication-note-body'
@@ -41,28 +42,34 @@ const confirmTime = ref<number | null>(null)
 const resultAlert = ref<{ $el: Element } | null>(null)
 
 async function loadPoints(): Promise<ReplicationPoint[]> {
-  pointsError.value = null
   if (!canPoints.value) return []
   try {
-    return await deps.api<ReplicationPoint[]>(deps.capabilities.route('replicationPoints'))
+    const listed = await deps.api<ReplicationPoint[]>(deps.capabilities.route('replicationPoints'))
+    pointsError.value = null
+    return listed
   } catch (e) {
-    if (apiErrorCode(e) !== 'NOT_FOUND') pointsError.value = apiErrorDisplay(t, e, t('replication.pointsLoadError'))
+    pointsError.value = apiErrorCode(e) === 'NOT_FOUND' ? null : apiErrorDisplay(t, e, t('replication.pointsLoadError'))
     return []
   }
 }
 
 async function load() {
-  loadError.value = null
-  notFound.value = false
   try {
     const [s, p] = await Promise.all([deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')), loadPoints()])
     status.value = s
     points.value = p
+    loadError.value = null
+    notFound.value = false
   } catch (e) {
     if (apiErrorCode(e) === 'NOT_FOUND') notFound.value = true
     else loadError.value = apiErrorDisplay(t, e, t('replication.loadError'))
   }
 }
+const statusPanel = ref<{ focusTitle: () => void } | null>(null)
+const pointsPanel = ref<{ focusTitle: () => void } | null>(null)
+const statusRetry = useLoadRetry(load, () => loadError.value !== null || notFound.value, statusPanel)
+const pointsRetry = useLoadRetry(async () => { points.value = await loadPoints() }, () => pointsError.value !== null, pointsPanel)
+const recovered = computed(() => statusRetry.recovered.value || pointsRetry.recovered.value)
 await load()
 
 async function snapshotNow() {
@@ -183,13 +190,17 @@ useUnsavedInput(() => restoreAt.value !== null)
 
 <template>
   <section class="replication">
+    <KestrelUiLiveStatus :message="recovered" />
     <KestrelUiPanel v-if="notFound || loadError" :title="t('replication.statusTitle')">
       <KestrelUiAlert v-if="notFound" variant="info">{{ t('replication.notAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else variant="error"><KestrelUiMessageLines :text="loadError ?? ''" /></KestrelUiAlert>
+      <KestrelUiAlert v-else variant="error">
+        <KestrelUiMessageLines :text="loadError ?? ''" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="statusRetry.reloading.value" @click="statusRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
     </KestrelUiPanel>
 
     <template v-else-if="status">
-      <KestrelUiPanel :title="t('replication.statusTitle')" flush>
+      <KestrelUiPanel ref="statusPanel" :title="t('replication.statusTitle')" flush>
         <template #status>
           <KestrelUiBadge :variant="pill.variant">{{ pill.text }}</KestrelUiBadge>
         </template>
@@ -266,8 +277,11 @@ useUnsavedInput(() => restoreAt.value !== null)
         </KestrelUiAlert>
       </KestrelUiPanel>
 
-      <KestrelUiPanel v-if="canPoints || pointsError" :title="t('replication.pointsTitle')" :flush="!pointsError">
-        <KestrelUiAlert v-if="pointsError" variant="error"><KestrelUiMessageLines :text="pointsError" /></KestrelUiAlert>
+      <KestrelUiPanel v-if="canPoints || pointsError" ref="pointsPanel" :title="t('replication.pointsTitle')" :flush="!pointsError">
+        <KestrelUiAlert v-if="pointsError" variant="error">
+          <KestrelUiMessageLines :text="pointsError" />
+          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="pointsRetry.reloading.value" @click="pointsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+        </KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="points.length === 0" :title="t('replication.noPoints')" />
         <KestrelUiTableScroll v-else class="replication__points" :label="t('replication.colWhen')">
           <KestrelUiTable>

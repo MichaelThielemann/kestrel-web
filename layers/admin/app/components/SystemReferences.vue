@@ -4,9 +4,8 @@ import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
-import { failureDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -41,12 +40,12 @@ const linksBusy = ref(false)
 async function loadRefs() {
   refsError.value = null
   try { refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences')) }
-  catch (e) { refsError.value = failureDisplay(t, t('refs.loadError'), toApiError(e), { idApart: true }) }
+  catch (e) { refsError.value = apiErrorDisplay(t, e, t('refs.loadError')) }
 }
 async function loadLinks() {
   linksError.value = null
   try { links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false) }
-  catch (e) { linksError.value = failureDisplay(t, t('references.links.loadError'), toApiError(e), { idApart: true }) }
+  catch (e) { linksError.value = apiErrorDisplay(t, e, t('references.links.loadError')) }
 }
 
 await Promise.all([hasReferences.value ? loadRefs() : null, hasLinks.value ? loadLinks() : null])

@@ -25,20 +25,15 @@ const sentences = computed(() => [t(text.value, { when: when.value }), ...(props
   <KestrelUiAlert variant="info" class="stored-change">
     <template #title>{{ t('editor.storedChangeTitle') }}</template>
     <p class="stored-change__text">{{ sentences }}</p>
-    <div class="stored-change__actions">
+    <template #actions>
       <KestrelUiButton v-if="!change.reloaded && !change.merged" type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="x" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>
-    </div>
+    </template>
   </KestrelUiAlert>
 </template>
 
 <style lang="scss" scoped>
 .stored-change__text {
-  margin: 0 0 var(--k-space-6);
-}
-.stored-change__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--k-space-6);
+  margin: 0;
 }
 </style>

@@ -55,7 +55,8 @@ const heading = computed(() => {
   <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failed) || undefined">
     <h3 class="media-usage__title" :data-test="refs && !failed ? 'media-usage-count' : undefined">{{ heading }}</h3>
     <KestrelUiAlert v-if="failed" variant="warning" data-test="media-usage-section-failed">
-      <span class="media-usage__failed">{{ t('media.usage.failed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+      {{ t('media.usage.failed') }}
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiLoadingText v-else-if="!refs">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
     <KestrelReferrerList v-else-if="refs.length" :refs="refs" variant="rows" />
@@ -69,7 +70,6 @@ const heading = computed(() => {
   gap: var(--k-space-2);
   min-width: 0;
 }
-.media-usage__failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-usage__title {
   display: flex;
   align-items: center;

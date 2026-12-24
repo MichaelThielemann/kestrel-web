@@ -39,10 +39,7 @@ try {
 </script>
 
 <template>
-  <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
-    <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-    <KestrelUiMessageLines :text="loadError" />
-  </p>
+  <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
   <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">

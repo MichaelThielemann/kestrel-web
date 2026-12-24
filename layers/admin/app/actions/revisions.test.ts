@@ -235,7 +235,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(noAnswerFailure('revisions.restoreFailed', '0a0b0c0d0e0f'))
+    expect(errors[1]).toEqual(noAnswerFailure('revisions.restoreFailed', '0a0b0c0d0e0f'))
   })
 })
 

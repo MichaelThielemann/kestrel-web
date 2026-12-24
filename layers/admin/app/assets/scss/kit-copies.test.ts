@@ -164,9 +164,12 @@ function dashesByHand(source: string): string[] {
   return [...elements(source).filter(showsDash).map(named), ...scriptDashes(source)]
 }
 
-function retryPlacedByHand(source: string): string[] {
-  return elements(source).filter((element) => element.tag === 'KestrelUiAlert')
-    .flatMap((alert) => descendants(alert).filter((element) => /__retry(?![\w-])/.test(attribute(element, 'class'))).map(named))
+function buttonsOutsideActions(source: string): string[] {
+  return elements(source).filter((element) => element.tag === 'KestrelUiAlert').flatMap((alert) => {
+    const within = descendants(alert)
+    const inActions = new Set(within.filter((element) => element.tag === 'template' && (element.props ?? []).some((prop) => prop.type === DIRECTIVE && prop.name === 'slot' && prop.arg?.content === 'actions')).flatMap(descendants))
+    return within.filter((element) => element.tag === 'KestrelUiButton' && !inActions.has(element)).map(named)
+  })
 }
 
 function selectionCountByHand(source: string): boolean {
@@ -282,16 +285,19 @@ const DASH_EXCEPTIONS: Exception[] = [
 
 const NOTE_EXCEPTIONS: Exception[] = [
   { file: 'components/CollectionListTable.vue', name: '.list-table__scheduled', reason: 'the planned step under a status, muted, with a clock until it is missed' },
-  { file: 'components/DashDeliveryAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashDeliveryStaleAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashImagesFailedAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'components/DashReplicationAlert.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
-  { file: 'pages/admin/index.vue', name: '.dash__alert', reason: 'a box of the alerts of the overview, which share one look' },
   { file: 'components/InsightsBootWarnings.vue', name: '.insights-warnings__summary-label', reason: 'the heading of a disclosure, not a line of its body' },
   { file: 'components/InsightsGraphNode.vue', name: '.insights-graph-node__missing', reason: 'a count on a node of the graph, its words for screen readers only' },
   { file: 'components/TransferNotice.vue', name: '.transfer-notice', reason: 'the transfer banner across the page, with its link and dismiss button' },
   { file: 'components/field/RepeaterRowToggle.vue', name: '.ui-repeater__marker', reason: 'the mark inside the toggle of a row, part of the button' },
 ]
+
+const BUTTON_EXCEPTIONS: Exception[] = [
+  { file: 'components/CollectionEditor.vue', name: '.editor__error-action', reason: 'the jump to the first field with an error, beside the words that name it' },
+  { file: 'components/EditorLimitNotice.vue', name: 'KestrelUiButton', reason: 'each button is one place in the list the message gives, not an action on the box' },
+  { file: 'components/SystemEventsBlocked.vue', name: 'KestrelUiButton', reason: 'one button per listed run, it acts on that entry and not on the box' },
+]
+
+const withButton: Found[] = outsideKit.flatMap((source) => buttonsOutsideActions(source.source).map((name) => ({ file: source.name, name })))
 
 const withNoteLine: Found[] = outsideKit.flatMap((source) => noteLinesByHand(source.source).map((name) => ({ file: source.name, name })))
 
@@ -327,15 +333,28 @@ const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
   'utils/api-failure.ts': 'defines both',
   'composables/useSchema.ts': 'the boot failure page, a paragraph of its own',
   'composables/useAuth.ts': 'the boot failure page, a paragraph of its own',
-  'actions/collectionTrash.ts': 'one line per entry in the restore dialog',
-  'actions/steps/notify.ts': 'one line per entry of a run over several',
-  'actions/steps/duplicate.ts': 'the text the duplicate action returns, apart from its toast',
-  'composables/useEditFormLocale.ts': 'the source notice of the editor, still one string',
+  'actions/steps/notify.ts': 'the reasons of a run over several, joined into one sentence and written without error ids',
+  'actions/steps/duplicate.ts': 'the error of the action result, which no view shows',
 }
 
-const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\(/.test(code)
+const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\(|\bidApart:\s*false\b/.test(code)
+
+const BARE_LEADS: Readonly<Record<string, string>> = {
+  'actions/mediaReplace.ts': 'its lead is the cause itself: the file is gone',
+  'composables/useEditForm.ts': 'the failed load of a working copy says what became of the form',
+  'composables/useEditFormLocale.ts': 'its lead goes on to say that the translation stays editable, which no cause can follow',
+  'utils/login-errors.ts': 'the sign-in page says no more than that the sign-in failed',
+}
+
+const leadAlone = (code: string): boolean => /\bfailureDisplay\(\s*[\w.]*\bt,\s*[\w.]*\bt\(/.test(code)
 
 describe('copies of kit parts in the admin', () => {
+  it('names the cause of a failure after its lead, as apiErrorDisplay words it', () => {
+    expect([...sources, ...scripts].filter((source) => leadAlone(source.source)).map((source) => source.name).sort()).toEqual(Object.keys(BARE_LEADS).sort())
+    expect(leadAlone("failureDisplay(deps.t, deps.t('a'), err)")).toBe(true)
+    expect(leadAlone('failureDisplay(t, answeredMessage(t, err, t(\'a\')), err)')).toBe(false)
+  })
+
   it('words a failure as one string only where the place takes nothing else, so every box sets cause, fix and error id apart', () => {
     const found = [...sources, ...scripts].filter((source) => wordsInOneLine(source.source)).map((source) => source.name)
     expect(found.sort()).toEqual(Object.keys(ONE_LINE_FAILURES).sort())
@@ -373,8 +392,8 @@ describe('copies of kit parts in the admin', () => {
     expect(offenders(withNoteLine, NOTE_EXCEPTIONS)).toEqual([])
   })
 
-  it('places a retry button of an alert box through its actions slot, not by a class of its own', () => {
-    expect(outsideKit.flatMap((source) => retryPlacedByHand(source.source).map((name) => `${source.name} ${name}`))).toEqual([])
+  it('places every button of an alert box through its actions slot', () => {
+    expect(offenders(withButton, BUTTON_EXCEPTIONS)).toEqual([])
   })
 
   it('writes how many are selected as the selection count', () => {
@@ -387,7 +406,7 @@ describe('copies of kit parts in the admin', () => {
   })
 
   it('keeps an exception only where the copy is still there, with its reason', () => {
-    for (const [entries, found] of [[BADGE_EXCEPTIONS, withBadge], [DOT_EXCEPTIONS, withDot], [DASH_EXCEPTIONS, withDash], [NOTE_EXCEPTIONS, withNoteLine]] as const) {
+    for (const [entries, found] of [[BADGE_EXCEPTIONS, withBadge], [DOT_EXCEPTIONS, withDot], [DASH_EXCEPTIONS, withDash], [NOTE_EXCEPTIONS, withNoteLine], [BUTTON_EXCEPTIONS, withButton]] as const) {
       for (const entry of entries) {
         expect(entry.reason.length, entry.name).toBeGreaterThan(20)
         expect(found.some((copy) => same(entry, copy)), entry.name).toBe(true)
@@ -446,10 +465,15 @@ describe('copies of kit parts in the admin', () => {
     expect(selectionCountByHand('<template><KestrelUiSelectionCount>{{ countMessage(t, \'selection.count\', n) }}</KestrelUiSelectionCount></template>')).toBe(false)
   })
 
-  it('finds a retry button or its wrapper placed by hand in an alert box, and none outside', () => {
-    expect(retryPlacedByHand('<template><KestrelUiAlert><div class="a__retry"><KestrelUiButton /></div></KestrelUiAlert></template>')).toEqual(['.a__retry'])
-    expect(retryPlacedByHand('<template><KestrelUiAlert><template #actions><KestrelUiButton class="b__retry" /></template></KestrelUiAlert></template>')).toEqual(['.b__retry'])
-    expect(retryPlacedByHand('<template><p class="a__retry" /><KestrelUiAlert><template #actions><KestrelUiButton /></template></KestrelUiAlert></template>')).toEqual([])
+  it('finds a button placed by hand in an alert box, and none in its actions or outside', () => {
+    expect(buttonsOutsideActions('<template><KestrelUiAlert><div class="a__row"><KestrelUiButton class="a__go" /></div></KestrelUiAlert></template>')).toEqual(['.a__go'])
+    expect(buttonsOutsideActions('<template><KestrelUiAlert><KestrelUiButton /><template #actions><KestrelUiButton class="b" /></template></KestrelUiAlert></template>')).toEqual(['KestrelUiButton'])
+    expect(buttonsOutsideActions('<template><KestrelUiButton /><KestrelUiAlert><template #actions><span><KestrelUiButton /></span></template></KestrelUiAlert></template>')).toEqual([])
+  })
+
+  it('takes the sentence form of a failure from a caller that asks for it', () => {
+    expect(wordsInOneLine('failureDisplay(t, lead, trace, { idApart: false })')).toBe(true)
+    expect(wordsInOneLine('failureDisplay(t, lead, trace)')).toBe(false)
   })
 
   it('reads a dash in a script file by the name that declares it', () => {

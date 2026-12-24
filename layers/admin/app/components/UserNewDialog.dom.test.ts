@@ -84,8 +84,8 @@ describe('UserNewDialog', () => {
     submit()
 
     await vi.waitFor(() => expect(sentId).toMatch(/^[0-9a-f]{12}$/))
-    const expected = en['error.unreached'].replace('{reference}', `${en['error.id'].replace('{id}', sentId!)}`)
-    await vi.waitFor(() => expect(document.body.textContent).toContain(expected))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-message-lines__part--id')?.textContent?.trim()).toBe(en['error.idSegment'].replace('{id}', sentId!)))
+    expect(document.body.textContent).toContain(en['error.unreached'].replace(' ({reference})', ''))
     expect(document.body.textContent).not.toContain('Bad Gateway')
     expect(document.body.textContent).not.toContain('Request failed')
   })

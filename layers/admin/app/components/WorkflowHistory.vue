@@ -43,10 +43,8 @@ function byline(item: HistoryItem): string {
   <div class="workflow-history">
     <p v-if="history.loading.value && history.items.value.length === 0 && !history.failed.value" class="workflow-history__muted" role="status">{{ t('workflow.historyLoading') }}</p>
     <KestrelUiAlert v-if="history.failed.value" variant="error">
-      <div class="workflow-history__failed">
-        <KestrelUiMessageLines :text="failure" />
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="history.loading.value" @click="history.reload">{{ t('workflow.historyRetry') }}</KestrelUiButton>
-      </div>
+      <KestrelUiMessageLines :text="failure" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="history.loading.value" @click="history.reload">{{ t('workflow.historyRetry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiEmptyState v-else-if="history.items.value.length === 0 && !history.loading.value" icon="history" :title="t('workflow.historyEmpty')" :description="t('workflow.historyEmptyHint')" />
     <template v-if="history.items.value.length > 0">
@@ -76,12 +74,6 @@ function byline(item: HistoryItem): string {
 }
 .workflow-history > :where(.ui-alert, .ui-empty) {
   align-self: stretch;
-}
-.workflow-history__failed {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--k-space-8);
 }
 .workflow-history__list {
   align-self: stretch;

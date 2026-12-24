@@ -286,6 +286,32 @@ describe('SystemReplication', () => {
     wrapper.unmount()
   })
 
+  it.each(['status', 'points'] as const)('offers to try again where the %s could not be loaded, and shows them once it can', async (part) => {
+    let failing = true
+    const answer = <T>(value: T, of: 'status' | 'points') => ({
+      method: 'GET' as const,
+      handler: (event: { node: { res: { statusCode: number } } }) => {
+        if (!failing || part !== of) return value
+        event.node.res.statusCode = 500
+        return { error: 'store unreachable', code: 'INTERNAL', retryable: false }
+      },
+    })
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/status', answer(status, 'status')))
+    unregisterAll.push(registerEndpoint('/api/admin/replication/points', answer([], 'points')))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReplication)
+    const retry = wrapper.get('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+    failing = false
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    expect(wrapper.text()).toContain(en['replication.noPoints'])
+    wrapper.unmount()
+  })
+
   it('points to the restore command next to Restore to time', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/replication/status', { method: 'GET', handler: () => status }))

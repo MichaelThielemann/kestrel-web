@@ -84,7 +84,7 @@ export interface FailureTextOptions {
   id?: boolean
   /** The failed request saved the open form, so its next step is to save again. */
   save?: boolean
-  /** The error id stands as a technical segment, with its copy button, instead of in brackets after the message. */
+  /** False for the error id in brackets after the message; a display otherwise gets it as a technical segment, with its copy button. */
   idApart?: boolean
 }
 
@@ -130,9 +130,9 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
   return { message: failureSentence(t, message, trace, options) }
 }
 
-/** `failureParts` for a toast, an alert or a progress row: a plain string unless the failure has technical segments. */
+/** `failureParts` for a toast, an alert or a progress row, with the error id apart unless `idApart` is false: a plain string unless the failure has technical segments. */
 export const failureDisplay = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): DisplayText =>
-  compactText(failureParts(t, message, trace, options))
+  compactText(failureParts(t, message, trace, { ...options, idApart: options.idApart ?? true }))
 
 /** `failureParts` in one line, for a place that takes only a string. */
 export const failureText = (t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions = {}): string =>
@@ -249,7 +249,7 @@ export function apiErrorText(t: Translate, e: unknown, lead: string): string {
 /** `apiErrorText` with the error id and any other technical segment kept apart, for a display that renders them. */
 export function apiErrorDisplay(t: Translate, e: unknown, lead: string): DisplayText {
   const err = toApiError(e)
-  return failureDisplay(t, answeredMessage(t, err, lead), err, { idApart: true })
+  return failureDisplay(t, answeredMessage(t, err, lead), err)
 }
 
 /**

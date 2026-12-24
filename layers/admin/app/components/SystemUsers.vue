@@ -11,6 +11,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -45,15 +46,17 @@ async function loadFactors(): Promise<LoadedFactors> {
 }
 
 async function load() {
-  loadError.value = null
   try {
     users.value = await deps.api<User[]>(deps.capabilities.route('listUsers'))
     const loaded = await loadFactors()
     factors.value = loaded.states
     factorsExact.value = loaded.exact
     factorsFailed.value = loaded.failed
+    loadError.value = null
   } catch (e) { loadError.value = apiErrorDisplay(t, e, t('users.loadError')) }
 }
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(load, () => loadError.value !== null, panel)
 await load()
 
 const newOpen = ref(false)
@@ -103,8 +106,12 @@ const { formatDateTime } = useAdminFormat()
 
 <template>
   <section class="users">
-    <KestrelUiPanel :title="t('system.tabs.users')" :flush="!loadError" fill>
-      <KestrelUiAlert v-if="loadError" variant="error"><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
+    <KestrelUiLiveStatus :message="recovered" />
+    <KestrelUiPanel ref="panel" :title="t('system.tabs.users')" :flush="!loadError" fill>
+      <KestrelUiAlert v-if="loadError" variant="error">
+        <KestrelUiMessageLines :text="loadError" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
 
       <template v-else>
       <KestrelUiAlert v-if="factorsFailed" variant="info" band>{{ t('users.secondFactorLoadFailed') }}</KestrelUiAlert>

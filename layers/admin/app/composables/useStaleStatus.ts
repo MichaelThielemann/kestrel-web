@@ -157,5 +157,5 @@ export function useStaleStatus() {
   const withheldOutputs = computed(() => types.value.flatMap((type) => type.withheld.outputs))
   const failedOutputs = computed(() => types.value.flatMap((type) => type.failures.outputs))
 
-  return { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch }
+  return { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch, reload: tick }
 }

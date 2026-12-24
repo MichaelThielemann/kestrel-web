@@ -3,7 +3,8 @@ import type { Ref } from 'vue'
 import type { Document, TranslationState } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { failureText, isAnsweredRefusal } from '../utils/api-failure'
+import { failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 
 export interface UseEditFormLocaleOptions {
   deps: ActionDeps
@@ -23,7 +24,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const translations = ref<Record<string, boolean>>({})
   const copied = ref(false)
   const source = shallowRef<Document | null>(null)
-  const sourceFailure = ref('')
+  const sourceFailure = ref<DisplayText>('')
   const staleByLocale = ref<Record<string, boolean>>({})
   const primaryTitle = computed(() => (typeof source.value?.title === 'string' ? source.value.title : ''))
 
@@ -60,7 +61,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     } catch (error) {
       source.value = null
       const failure = toApiError(error)
-      if (!isAnsweredRefusal(failure)) sourceFailure.value = failureText(deps.t, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }), failure)
+      if (!isAnsweredRefusal(failure)) sourceFailure.value = failureDisplay(deps.t, deps.t('editor.translationSourceFailed', { locale: primaryLocale.value.toUpperCase() }), failure)
     }
   }
 

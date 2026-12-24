@@ -333,7 +333,7 @@ function showSaveFailure(
   let fix: string | undefined
   const retry = statusRetry(t, form, change.status, change.previousStatus)
   const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
-  const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: retry === undefined, idApart: true }), fix), tone)
+  const setFormError = (text: string, tone?: 'error' | 'warning') => form.setFormError(withFix(failureDisplay(t, text, failure, { save: retry === undefined }), fix), tone)
   const answered = (lead: string) => answeredMessage(t, failure, lead)
 
   if (code === 'UNAUTHENTICATED') return
@@ -422,19 +422,19 @@ function showSaveFailure(
 
   const detail = answered(saveFailed)
   if (failure.status < 500 || failure.reached === false) {
-    form.setFormError(failureDisplay(t, detail, failure, { idApart: true }))
+    form.setFormError(failureDisplay(t, detail, failure))
     return
   }
   const hasId = !!errorIdOf(failure)
   if (change.applying) {
     const again = [...(retry === undefined ? [] : [retry]), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-    form.setFormError(withFix(failureDisplay(t, detail, failure, { idApart: true }), again))
+    form.setFormError(withFix(failureDisplay(t, detail, failure), again))
     return
   }
   const hint = retry === undefined
     ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
     : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-  const text = failureDisplay(t, detail || hint, failure, { idApart: true })
+  const text = failureDisplay(t, detail || hint, failure)
   form.setFormError(detail ? withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint })) : text)
 }
 

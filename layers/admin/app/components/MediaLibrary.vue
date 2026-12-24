@@ -251,12 +251,14 @@ defineExpose({ clearSelection: selection.clearListed })
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
     <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
-      <span class="media-library__alert-row">{{ t('media.usage.listFailed') }}<KestrelUiButton size="sm" variant="secondary" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></span>
+      {{ t('media.usage.listFailed') }}
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" :class="{ 'media-library__items--flush': view === 'table' }" @click.self="onBackgroundClick" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
         <KestrelUiAlert v-if="error" variant="error">
-          <span class="media-library__alert-row"><KestrelUiMessageLines :text="error" /><KestrelUiButton v-if="lib.loadFailed.value" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></span>
+          <KestrelUiMessageLines :text="error" />
+          <template v-if="lib.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="retrying" data-test="media-retry" @click="onRetryLoad">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <template v-else>
         <KestrelMediaNoResults v-if="usageHidesAll" :usage-filter="usage.filter.value" :usage-unknown="usage.state.value === 'failed'" :type-filter="lib.typeFilter.value" :searching="searchActive" resettable data-test="media-usage-empty" @reset="onResetFilters" />
@@ -376,7 +378,6 @@ defineExpose({ clearSelection: selection.clearListed })
 .media-library__main > .media-library__follow-up:not(.media-library__follow-up--empty) { margin-block-end: var(--k-space-8); }
 .media-library__main > .media-library__follow-up--empty { margin-block-start: 0; }
 .media-library__dismissible { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
-.media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 p.media-library__empty--after { padding-block: var(--k-space-16); }
 p.media-library__empty { padding: calc(var(--k-space-16) * 2) 0; text-align: center; justify-content: center; }
 </style>

@@ -2,10 +2,13 @@
 import { useAutoRedirects } from '../composables/useAutoRedirects'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
 const { t } = useT()
 const deps = useActionDeps()
 const { items, loading, error, removing, load, remove } = useAutoRedirects(deps)
+const panel = ref<{ focusTitle: () => void } | null>(null)
+const { reloading, recovered, reload } = useLoadRetry(load, () => error.value !== '', panel)
 const canRemove = computed(() => deps.capabilities.has('removeAutoRedirect'))
 const pending = ref<string | null>(null)
 
@@ -19,12 +22,16 @@ onMounted(() => { void load() })
 </script>
 
 <template>
-  <KestrelUiPanel class="redirects-auto" :title="t('redirects.auto.title')" flush>
+  <KestrelUiPanel ref="panel" class="redirects-auto" :title="t('redirects.auto.title')" flush>
     <template #help>{{ t('redirects.auto.desc') }}</template>
     <template #actions>
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="loading" :aria-label="t('redirects.auto.refresh')" @click="load">{{ t('redirects.auto.reload') }}</KestrelUiButton>
     </template>
-    <KestrelUiAlert v-if="error" variant="error" band><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+    <KestrelUiLiveStatus :message="recovered" />
+    <KestrelUiAlert v-if="error" variant="error" band>
+      <KestrelUiMessageLines :text="error" />
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
+    </KestrelUiAlert>
     <KestrelUiEmptyText v-else-if="!loading && items.length === 0" class="redirects-auto__empty">{{ t('redirects.auto.empty') }}</KestrelUiEmptyText>
     <KestrelUiTableScroll v-else class="redirects-auto__scroll" :label="t('redirects.auto.title')">
       <KestrelUiTable :sticky="false">

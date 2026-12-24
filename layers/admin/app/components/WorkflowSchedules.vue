@@ -21,12 +21,10 @@ const { formatMoment } = useAdminFormat()
   <KestrelUiAlert v-if="failed" variant="warning" class="workflow-schedules__failed">{{ t('workflow.statusFailed') }}</KestrelUiAlert>
   <ul v-if="schedules.length" class="workflow-schedules" role="list" :aria-label="t('workflow.scheduleListLabel')">
     <li v-for="schedule in schedules" :key="schedule.id" class="workflow-schedules__item">
-      <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning" class="workflow-schedules__alert">
-        <div class="workflow-schedules__text">
-          <span>{{ t('workflow.missed', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</span>
-          <KestrelUiFailureLines v-bind="missedReason(schedule.blocked, locale, t, lang)" />
-        </div>
-        <KestrelUiButton v-if="canCancel(schedule.transition)" type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.missedRemove') }}</KestrelUiButton>
+      <KestrelUiAlert v-if="schedule.state === 'missed'" variant="warning">
+        <p>{{ t('workflow.missed', { action: actionOf(schedule.transition), when: formatMoment(schedule.at) }) }}</p>
+        <KestrelUiFailureLines v-bind="missedReason(schedule.blocked, locale, t, lang)" />
+        <template v-if="canCancel(schedule.transition)" #actions><KestrelUiButton type="button" variant="secondary" size="sm" :disabled="busy" @click="emit('cancel', schedule.transition)">{{ t('workflow.missedRemove') }}</KestrelUiButton></template>
       </KestrelUiAlert>
       <div v-else class="workflow-schedules__pending">
         <KestrelUiIcon name="clock" :size="16" />
@@ -74,18 +72,6 @@ const { formatMoment } = useAdminFormat()
 
     &__by {
       color: var(--k-text-secondary);
-    }
-
-    &__alert .workflow-schedules__text {
-      flex-basis: 16rem;
-    }
-
-    &__alert .ui-alert__body {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: var(--k-space-8);
     }
   }
 }

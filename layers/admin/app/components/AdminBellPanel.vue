@@ -81,7 +81,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
     <KestrelUiAlert v-if="actionFailure" variant="error" class="bell-panel__alert"><KestrelUiMessageLines :text="actionFailure" /></KestrelUiAlert>
     <KestrelUiAlert v-if="status === 'error'" variant="error" class="bell-panel__alert" data-test="inbox-load-error">
       <KestrelUiMessageLines :text="failure ?? t('inbox.loadError')" />
-      <KestrelUiButton size="sm" data-test="inbox-retry" @click="emit('retry')">{{ t('common.retry') }}</KestrelUiButton>
+      <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="inbox-retry" @click="emit('retry')">{{ t('common.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
 
     <KestrelUiLoadingText v-if="status === 'loading' && !hasItems" class="bell-panel__state">{{ t('inbox.loading') }}</KestrelUiLoadingText>

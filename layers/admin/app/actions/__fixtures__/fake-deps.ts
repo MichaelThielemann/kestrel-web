@@ -1,3 +1,4 @@
+import type { DisplayText } from '../../utils/display-text'
 import { vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -40,11 +41,13 @@ export function fakeDeps(responses: Array<unknown | Error> = [], capabilities: C
   return { deps, calls, toast, t }
 }
 
-/** The text `failureText` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 4xx reads as the message alone, anything else carries the error id. */
-export function referencedFailure(message: string, status: number, id?: string): string {
+const apartId = (id: string) => ({ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id })
+
+/** What `failureDisplay` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 4xx reads as the message alone, anything else keeps the error id apart. */
+export function referencedFailure(message: string, status: number, id?: string): DisplayText {
   if (status >= 400 && status < 500) return message || 'error.refused'
   if (!id) return message
-  return `error.withReference:${JSON.stringify({ message: message || 'error.requestFailed', reference: `error.id:${JSON.stringify({ id })}` })}`
+  return { message: message || 'error.requestFailed', technical: [apartId(id)] }
 }
 
 /** The text `answeredMessage` builds under the fake `t` of `fakeDeps`: `lead` followed by the message of the answer. */
@@ -60,8 +63,8 @@ export function unansweredFetchError(requestId: string): Error {
   })
 }
 
-/** The text `failureText` builds under the fake `t` of `fakeDeps` for a request without an answer, after `message` when there is one. */
-export function noAnswerFailure(message: string, id: string): string {
-  const hint = `error.unreached:${JSON.stringify({ reference: `error.noAnswer · error.id:${JSON.stringify({ id })}` })}`
-  return message ? `error.withHint:${JSON.stringify({ message, hint })}` : hint
+/** What `failureDisplay` builds under the fake `t` of `fakeDeps` for a request without an answer, after `message` when there is one. */
+export function noAnswerFailure(message: string, id: string): DisplayText {
+  const hint = `error.unreached:${JSON.stringify({ reference: 'error.noAnswer' })}`
+  return { message: message ? `error.withHint:${JSON.stringify({ message, hint })}` : hint, technical: [apartId(id)] }
 }

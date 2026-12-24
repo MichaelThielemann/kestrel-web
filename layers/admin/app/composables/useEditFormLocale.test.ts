@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { useEditFormLocale } from './useEditFormLocale'
+import { messageOf } from '../utils/display-text'
 import type { ActionDeps } from '../actions/types'
 import type { Document } from '#kestrel-admin/types/api'
 
@@ -156,7 +157,25 @@ describe('useEditFormLocale', () => {
     await form.loadTranslationContext()
 
     expect(form.source.value).toBeNull()
-    expect(form.sourceFailure.value).toContain('editor.translationSourceFailed')
+    expect(messageOf(form.sourceFailure.value)).toContain('editor.translationSourceFailed')
+  })
+
+  it('keeps the error id of a failed read of the source apart from its sentence', async () => {
+    const failed = Object.assign(new Error('boom'), { statusCode: 500, data: { error: 'boom', code: 'INTERNAL', retryable: false }, options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) } })
+    const form = useEditFormLocale({
+      deps: deps({ api: vi.fn().mockRejectedValue(failed) }),
+      collection: 'articles',
+      id: 'p1',
+      mode: ref('multi'),
+      translatable: ref(true),
+      locale: ref('fr'),
+      primaryLocale: ref('en'),
+      contentLocales: ref(['en', 'fr']),
+    })
+
+    await form.loadTranslationContext()
+
+    expect(form.sourceFailure.value).toMatchObject({ technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 
   it('treats a source that does not exist as no source, not as a failure, and reads it again on request', async () => {

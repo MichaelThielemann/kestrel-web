@@ -14,8 +14,8 @@ const sourceId = 'translation-copy-source'
 
 <template>
   <KestrelUiAlert variant="info" class="translation-copy-banner">
-    <div class="translation-copy-banner__row">
-      <p class="translation-copy-banner__text">{{ t('editor.untranslatedNotice', { locale: locale.toUpperCase() }) }}</p>
+    {{ t('editor.untranslatedNotice', { locale: locale.toUpperCase() }) }}
+    <template #actions>
       <div class="translation-copy-banner__actions">
         <label v-if="sources.length > 1" class="translation-copy-banner__source" :for="sourceId">
           <span class="translation-copy-banner__source-label">{{ t('editor.copySource') }}</span>
@@ -25,7 +25,7 @@ const sourceId = 'translation-copy-source'
           {{ t('editor.copyFrom', { locale: selectedSource.toUpperCase() }) }}
         </KestrelUiButton>
       </div>
-    </div>
+    </template>
   </KestrelUiAlert>
 </template>
 
@@ -34,16 +34,6 @@ const sourceId = 'translation-copy-source'
 
 #{$root} {
   .translation-copy-banner {
-    &__row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--k-space-8);
-    }
-    &__text {
-      margin: 0;
-      flex: 1 1 auto;
-    }
     &__actions {
       display: flex;
       align-items: center;

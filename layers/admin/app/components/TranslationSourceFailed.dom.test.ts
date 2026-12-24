@@ -12,4 +12,11 @@ describe('TranslationSourceFailed', () => {
     await button.trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
+
+  it('sets the error id apart and offers the retry as the action of its box', async () => {
+    const text = { message: 'The source could not be loaded.', technical: [{ text: 'Error ID abc123', errorId: 'abc123' }] }
+    const wrapper = await mountSuspended(TranslationSourceFailed, { props: { text } })
+    expect(wrapper.find('.ui-message-lines__part--id').exists()).toBe(true)
+    expect(wrapper.get('.ui-alert__actions button').text()).toBe(en['editor.translationSourceRetry'])
+  })
 })

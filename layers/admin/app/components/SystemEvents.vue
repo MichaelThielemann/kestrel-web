@@ -8,6 +8,7 @@ import { toastUnexpected, unexpectedText } from '#kestrel-admin/actions/steps/no
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { pluralRule } from '../utils/validation-text'
 import { deadFailure } from '../utils/dead-reason'
 import { humanizeRelativeTime } from '../utils/humanize'
@@ -78,18 +79,7 @@ onUnmounted(() => {
 })
 
 const panel = ref<{ focusTitle: () => void } | null>(null)
-const reloading = ref(false)
-const recovered = ref('')
-async function reloadView() {
-  reloading.value = true
-  recovered.value = ''
-  await load()
-  reloading.value = false
-  if (loadError.value !== null) return
-  recovered.value = t('common.reloaded')
-  await nextTick()
-  panel.value?.focusTitle()
-}
+const { reloading, recovered, reload: reloadView } = useLoadRetry(load, () => loadError.value !== null, panel)
 
 function refreshView() {
   retryNotice.value = null

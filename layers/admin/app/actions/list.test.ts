@@ -180,7 +180,7 @@ describe('bulkSetStatus', () => {
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c', 'd'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('1 unpublished, 3 not unpublished – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again (error ID a1b2c3d4e5f6)', 0)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith({ message: '1 unpublished, 3 not unpublished – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again.', technical: [{ text: 'Error ID\u00a0a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }, 0)
   })
 
   it('toasts a run that only met refusals as a warning, naming at most three entries', async () => {

@@ -672,7 +672,7 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
         const reasonFix = reasonText(ctx.input.deps.t, { step: err.step ?? 'media', details: err.details })?.fix
         const fix = refused === 0 ? undefined : reasonFix ?? ctx.input.deps.t('media.reconcile.keys.fix')
         ctx.input.ops.setError?.(withFix(failureDisplay(ctx.input.deps.t, message, err), fix))
-        toastFailure(ctx.input.deps, message, err, undefined, undefined, fix)
+        toastFailure(ctx.input.deps, message, err, undefined, fix)
         ctx.fail(message)
       },
     }),
@@ -758,7 +758,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryAllRe
       onError: (ctx, err) => {
         const { deps, ops } = ctx.input
         const message = answeredMessage(deps.t, err, deps.t('events.retryFailed'))
-        if (ops.setError) ops.setError(failureDisplay(deps.t, message, err, { idApart: true }), isAnsweredRefusal(err) ? 'warning' : undefined)
+        if (ops.setError) ops.setError(failureDisplay(deps.t, message, err), isAnsweredRefusal(err) ? 'warning' : undefined)
         else toastFailure(deps, message, err)
         ctx.fail(err.message || 'events.retryFailed')
       },
@@ -784,7 +784,7 @@ export const eventsAbandon = defineAction<EventsAbandonInput, EventsAbandonResul
         const { deps, ops } = ctx.input
         const gone = err.code === 'NOT_FOUND'
         const message = gone ? deps.t('events.abandonGone') : answeredMessage(deps.t, err, deps.t('events.abandonFailed'))
-        ops.setError?.(failureDisplay(deps.t, message, err, { idApart: true }), isAnsweredRefusal(err) ? 'warning' : undefined)
+        ops.setError?.(failureDisplay(deps.t, message, err), isAnsweredRefusal(err) ? 'warning' : undefined)
         ctx.fail(err.message || 'events.abandonFailed', gone ? { gone: true } : undefined)
       },
     }),

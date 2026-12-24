@@ -26,6 +26,30 @@ describe('RedirectsAuto', () => {
     useSchema().clear()
   })
 
+  it('offers to try again where the redirects could not be loaded, and shows them once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return [moved]
+        event.node.res.statusCode = 500
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(RedirectsAuto)
+    const retry = await vi.waitFor(() => wrapper.get('.ui-alert--error .ui-alert__actions button'))
+    expect(retry.text()).toBe(en['common.retry'])
+    failing = false
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('tbody td').length).toBeGreaterThan(0))
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('labels its reload button with a visible word, not only an icon', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/redirects/auto', { method: 'GET', handler: () => [moved] }))

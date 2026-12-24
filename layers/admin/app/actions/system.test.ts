@@ -41,8 +41,10 @@ const CODE_OF: Record<number, string> = {
 const unreachedError = (status: number, requestId: string) =>
   new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId, reached: false })
 
-const unreachedFailure = (message: string, reference: string) =>
-  `error.withHint:${JSON.stringify({ message, hint: `error.unreached:${JSON.stringify({ reference })}` })}`
+const unreachedFailure = (message: string, id: string) => ({
+  message: `error.withHint:${JSON.stringify({ message, hint: `error.unreached:${JSON.stringify({ reference: '' })}` })}`,
+  technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }],
+})
 
 const apiError = (status: number, message: string, details?: ApiErrorDetails, step?: string) => Object.assign(new Error(message), {
   status,
@@ -151,7 +153,7 @@ describe('publishAll', () => {
 
     await runAction(publishAll, { deps, ops })
 
-    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.failed', 'error.id:{"id":"f0e1d2c3b4a5"}'), 0)
+    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.failed', 'f0e1d2c3b4a5'), 0)
   })
 })
 
@@ -263,7 +265,7 @@ describe('exportMedia', () => {
 
     await runAction(exportMedia, { deps, ops })
 
-    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.exportFailed', 'error.id:{"id":"f0e1d2c3b4a5"}'), 0)
+    expect(toast.error).toHaveBeenCalledWith(unreachedFailure('delivery.exportFailed', 'f0e1d2c3b4a5'), 0)
   })
 })
 
@@ -582,7 +584,7 @@ describe('userCreate', () => {
 
     await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
 
-    expect(errors).toContain(noAnswerFailure('users.createFailed', '0a0b0c0d0e0f'))
+    expect(errors).toContainEqual(noAnswerFailure('users.createFailed', '0a0b0c0d0e0f'))
   })
 })
 
@@ -809,7 +811,7 @@ describe('userUpdate', () => {
 
     await runAction(userUpdate, { deps, userId: 'u1', username: 'ada', roles: ['editor'], active: true, password: '', passwordConfirm: '', initial, ops, refresh })
 
-    expect(errors).toContain(noAnswerFailure('users.saveFailed', '0a0b0c0d0e0f'))
+    expect(errors).toContainEqual(noAnswerFailure('users.saveFailed', '0a0b0c0d0e0f'))
   })
 
   it('shows the last-administrator message when the role change is refused', async () => {
@@ -970,7 +972,7 @@ describe('userDelete', () => {
 
     await runAction(userDelete, { deps, userId: 'u1', reassignTo: null, confirmed: true, ops, refresh })
 
-    expect(errors).toContain(noAnswerFailure('users.deleteFailed', '0a0b0c0d0e0f'))
+    expect(errors).toContainEqual(noAnswerFailure('users.deleteFailed', '0a0b0c0d0e0f'))
   })
 })
 
@@ -1039,7 +1041,7 @@ describe('prune', () => {
 
     await runAction(prune, { deps, sizes: ['thumb'], confirmed: true, ops, refresh: fakeRefresh().refresh })
 
-    expect(errors).toContain(noAnswerFailure('images.pruneFailed', '0a0b0c0d0e0f'))
+    expect(errors).toContainEqual(noAnswerFailure('images.pruneFailed', '0a0b0c0d0e0f'))
     expect(toast.error).not.toHaveBeenCalled()
   })
 })

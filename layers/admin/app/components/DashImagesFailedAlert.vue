@@ -46,10 +46,7 @@ if (capabilities.has('imagesStatus')) {
 </script>
 
 <template>
-  <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
-    <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-    <KestrelUiMessageLines :text="loadError" />
-  </p>
+  <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
   <div v-else-if="failed?.variants" class="dash__alert dash-images">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-images__text">

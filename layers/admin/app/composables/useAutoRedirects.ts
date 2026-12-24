@@ -16,9 +16,9 @@ export function useAutoRedirects(deps: ActionDeps) {
   async function load(): Promise<void> {
     if (!deps.capabilities.has('listAutoRedirects')) return
     loading.value = true
-    error.value = ''
     try {
       items.value = await deps.api<AutoRedirect[]>(deps.capabilities.route('listAutoRedirects'))
+      error.value = ''
     } catch (e) {
       error.value = apiErrorDisplay(deps.t, e, deps.t('redirects.auto.loadError'))
     } finally {

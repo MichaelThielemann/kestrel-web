@@ -1376,7 +1376,7 @@ Kit inventory:
   focusable takes a stop in the tab order (`role="region"`, named by the title), so a keyboard user can scroll it.
 - `EmptyText.vue` — the muted line that says there is nothing, inside a list, panel or table. Without words it
   draws the dash of a missing value; `value` shows a table cell's or a fact's value and that dash where there is none.
-  The dash is read as "not set", or as `label` where the caller knows why the value is missing.
+  The dash is read as "no value", or as `label` where the caller knows why the value is missing.
 - `EmptyState.vue` — empty-list placeholder with an optional action slot. `illustration` turns it into a whole-page empty state with the bird illustration (`MarkIllustration.vue`, decoration only, `aria-hidden`) beside or below the text; use it only where the whole page is empty, panels keep the dashed box.
 - `Mark.vue` — the bird mark; `busy` beats its wings, still under `prefers-reduced-motion`. Uploads use it as their busy indicator.
 - `Menu.vue` / `ActionMenu.vue` — `MenuItem.separatorBefore` draws a divider above an item; `ActionMenu` takes a `trigger` slot to use any button as its trigger.

@@ -97,6 +97,29 @@ describe('SystemDeliveryStale', () => {
     wrapper.unmount()
   })
 
+  it('offers to try again where the status could not be loaded, and shows it once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return staleStatus()
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemDeliveryStale, { attachTo: document.body })
+    const retry = await vi.waitFor(() => wrapper.get('.ui-alert--error .ui-alert__actions button'))
+    expect(retry.text()).toBe(en['common.retry'])
+    failing = false
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    wrapper.unmount()
+  })
+
   it('says the failed pages once, in the notes, with the retry below the failures', async () => {
     listedFailures = [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'storage is full', since: 1, attemptsLeft: 0 }]
 

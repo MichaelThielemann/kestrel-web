@@ -5,8 +5,7 @@ import { lookUpMedia } from '../utils/media-lookup'
 import { isInsertable, isPickGated } from '../utils/media-insert'
 import type { MediaSelection } from './useMediaSelection'
 import type { VariantWatchEntry } from './useVariantWatch'
-import { failureDisplay } from '../utils/api-failure'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -85,7 +84,7 @@ export function useMediaPick(options: UseMediaPickOptions) {
       }
       return bad.length === 0 && gone.length === 0
     } catch (e) {
-      checkFailed.value = failureDisplay(t, t('media.pick.checkFailed'), toApiError(e), { idApart: true })
+      checkFailed.value = apiErrorDisplay(t, e, t('media.pick.checkFailed'))
       return false
     }
   }

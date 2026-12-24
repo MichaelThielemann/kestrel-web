@@ -64,6 +64,14 @@ describe('failureText', () => {
     expect(failureText(t, 'x', timeout)).toBe(`x. error.scopeTimeoutHint ${technical.map((part) => part.text).join(' · ')}`)
   })
 
+  it('keeps the error id of a display apart unless its caller asks for the sentence', () => {
+    const trace = { status: 500, requestId: 'a1b2c3d4e5f6' }
+    const sentence = t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') })
+    expect(failureDisplay(t, 'x', trace)).toEqual({ message: 'x', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
+    expect(failureDisplay(t, 'x', trace, { idApart: false })).toBe(sentence)
+    expect(failureText(t, 'x', trace)).toBe(sentence)
+  })
+
   it('names no pipeline or step for any other failure, nor for a scope timeout no server answered', () => {
     expect(failureParts(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
       .toEqual({ message: t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }) })

@@ -32,18 +32,9 @@ const text = computed(() => {
 <template>
   <KestrelUiAlert v-if="kind" :variant="kind === 'blocked' || (kind === 'leftover' && !state.equal) ? 'warning' : 'info'" class="working-copy-notice" :data-kind="kind">
     <KestrelUiMessageLines :text="text" />
-    <div v-if="kind === 'leftover' && !state.loaded && (canWrite || state.canDiscard)" class="working-copy-notice__actions">
+    <template v-if="kind === 'leftover' && !state.loaded && (canWrite || state.canDiscard)" #actions>
       <KestrelUiButton v-if="canWrite && !state.equal" type="button" variant="secondary" size="sm" icon="download" data-test="working-copy-load" :aria-label="t('workingCopy.loadLabel')" @click="emit('load')">{{ t('workingCopy.loadShort') }}</KestrelUiButton>
       <KestrelUiButton v-if="state.canDiscard" type="button" variant="secondary" size="sm" icon="trash" data-test="working-copy-drop" @click="emit('discard')">{{ t('workingCopy.drop') }}</KestrelUiButton>
-    </div>
+    </template>
   </KestrelUiAlert>
 </template>
-
-<style lang="scss" scoped>
-.working-copy-notice__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--k-space-6);
-  margin-block-start: var(--k-space-6);
-}
-</style>

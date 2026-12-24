@@ -4,7 +4,7 @@ import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay, apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { trashName, trashStatus } from '../utils/collection-trash'
 import { gapGroups, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
@@ -43,7 +43,7 @@ export interface TrashRestoreOutcome {
   /** What to do about a refused entry, where the answer's reason says so. */
   fix?: string
   /** The message of the answer for a refusal this module has no wording for. */
-  message?: string
+  message?: DisplayText
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
   /** Whether the entry was live and came back live. */
@@ -105,10 +105,10 @@ function problemLines(deps: ActionDeps, details: ReturnType<typeof toApiError>['
   return { lines, worded, ...(problems.fix === undefined ? {} : { fix: problems.fix }) }
 }
 
-function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: string, fix?: string } {
+function refusalOf(deps: ActionDeps, e: unknown, fields: Record<string, SerializedField>, parent: string | null = null): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], message: DisplayText, fix?: string } {
   const err = toApiError(e)
   const { lines, worded, fix } = problemLines(deps, err.details, fields, parent)
-  const message = worded ? deps.t('trash.refusal.other') : apiErrorText(deps.t, e, deps.t('trash.refusal.other'))
+  const message = worded ? deps.t('trash.refusal.other') : apiErrorDisplay(deps.t, e, deps.t('trash.refusal.other'))
   if (err.status === 404) return { refusal: 'gone', lines, message, ...(fix === undefined ? {} : { fix }) }
   if (isStaleConflict(err)) return { refusal: 'stale', lines, message, ...(fix === undefined ? {} : { fix }) }
   const reason = err.details?.reason

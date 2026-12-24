@@ -121,6 +121,7 @@ describe('DashImagesFailedAlert', () => {
 
     const wrapper = await mountSuspended(DashImagesFailedAlert)
     expect(wrapper.find('[role="alert"]').exists()).toBe(shown)
+    if (shown) expect(wrapper.get('[role="alert"]').classes()).toEqual(expect.arrayContaining(['ui-alert--error', 'ui-alert--band']))
     expect(wrapper.find('a').exists()).toBe(false)
     wrapper.unmount()
   })

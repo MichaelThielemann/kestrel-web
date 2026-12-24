@@ -12,7 +12,7 @@ export function signInErrorMessage(t: Translate, e: unknown, code?: string): Dis
   const reason = apiErrorCode(e)
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
   if (reason === 'RATE_LIMITED') return t('login.tooMany')
-  return failureDisplay(t, t('login.error'), toApiError(e), { idApart: true })
+  return failureDisplay(t, t('login.error'), toApiError(e))
 }
 
 /**

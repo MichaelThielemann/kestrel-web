@@ -1,6 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
@@ -103,6 +103,32 @@ describe('SystemUsers status columns', () => {
 
     const wrapper = await mountSuspended(SystemUsers)
     expect(wrapper.findAll('.ui-table-scroll tbody .ui-clipped').map((name) => name.text())).toEqual(['ada', 'grace', 'linus'])
+    wrapper.unmount()
+  })
+
+  it('offers to try again where the list could not be loaded, and shows it once it can', async () => {
+    let failing = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', {
+      method: 'GET',
+      handler: (event) => {
+        if (!failing) return users
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers, { attachTo: document.body })
+    const retry = wrapper.get('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+    failing = false
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(3))
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['system.tabs.users']))
     wrapper.unmount()
   })
 })

@@ -62,10 +62,10 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
 
     <KestrelUiAlert v-if="phase === 'confirm'" variant="info" live="off" data-test="suggest-confirm">
       <p class="media-suggest__text">{{ t('mediaSuggest.confirm', { size: formatSize(bytes) }) }}</p>
-      <div class="media-suggest__actions">
+      <template #actions>
         <KestrelUiButton size="sm" variant="primary" data-test="suggest-confirm-go" @click="emit('confirm')">{{ t('mediaSuggest.confirmGo') }}</KestrelUiButton>
         <KestrelUiButton size="sm" data-test="suggest-cancel" @click="emit('cancel')">{{ t('common.cancel') }}</KestrelUiButton>
-      </div>
+      </template>
     </KestrelUiAlert>
 
     <KestrelUiProgressRow v-if="working" class="media-suggest__loading" :title="title" :meta="sizeText" :progress="bar" data-test="suggest-loading">
@@ -81,8 +81,7 @@ const refusal = computed(() => props.refused || props.failure.kind !== 'unavaila
 <style lang="scss" scoped>
 .media-suggest { display: flex; flex-direction: column; align-items: flex-start; gap: var(--k-space-8); min-width: 0; }
 .media-suggest > * { max-width: 100%; }
-.media-suggest__text { margin: 0 0 var(--k-space-6); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
-.media-suggest__actions { display: flex; flex-wrap: wrap; gap: var(--k-space-6); }
+.media-suggest__text { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
 .media-suggest__loading { width: 100%; }
 .media-suggest > .ui-alert { width: 100%; }
 </style>

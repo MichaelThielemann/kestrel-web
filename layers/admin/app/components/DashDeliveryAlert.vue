@@ -32,10 +32,7 @@ try {
 </script>
 
 <template>
-  <p v-if="loadError" class="dash__alert dash__alert--error" role="alert">
-    <KestrelUiIcon :name="noticeIcon.error" :size="16" />
-    <KestrelUiMessageLines :text="loadError" />
-  </p>
+  <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
   <NuxtLink v-else-if="!notFound && status && status.dead > 0" to="/admin/system?tab=events" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <span>{{ deadText(status) }}</span>

@@ -15,20 +15,18 @@ const { formatDateTime } = useAdminFormat()
     <p class="editor-draft__text">{{ t('editor.draftBody', { date: formatDateTime(savedAt) }) }}</p>
     <p v-if="stale" class="editor-draft__text">{{ t('editor.draftStale') }}</p>
     <p class="editor-draft__text">{{ t('editor.draftUndoHint') }}</p>
-    <div class="editor-draft__actions">
+    <template #actions>
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-ccw" :disabled="disabled" @click="emit('restore')">{{ t('editor.draftRestore') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="trash" :disabled="disabled" @click="emit('discard')">{{ t('editor.draftDiscard') }}</KestrelUiButton>
-    </div>
+    </template>
   </KestrelUiAlert>
 </template>
 
 <style lang="scss" scoped>
 .editor-draft__text {
-  margin: 0 0 var(--k-space-6);
+  margin: 0;
 }
-.editor-draft__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--k-space-6);
+.editor-draft__text + .editor-draft__text {
+  margin-block-start: var(--k-space-6);
 }
 </style>

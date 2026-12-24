@@ -225,20 +225,24 @@ function retry() {
     flex-direction: column;
     align-items: center;
     gap: var(--k-space-4);
-    color: var(--k-danger-text);
+    color: var(--k-text);
     text-align: center;
+  }
+
+  .media-upload-tile__failed .media-upload-tile__badge .ui-icon {
+    color: var(--k-danger-text);
   }
 
   .media-upload-tile__failed--muted {
     color: var(--k-text-secondary);
+
+    .media-upload-tile__badge .ui-icon {
+      color: inherit;
+    }
   }
 
-  .media-upload-tile__failed--warning {
-    color: var(--k-warning-text);
-
-    .media-upload-tile__name {
-      color: var(--k-text);
-    }
+  .media-upload-tile__failed--warning .media-upload-tile__badge .ui-icon {
+    color: var(--k-warning-icon);
   }
 
   .media-upload-tile__message {

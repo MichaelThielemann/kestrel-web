@@ -3,6 +3,7 @@ import { getRequestHeader, setResponseHeader, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AdminReports, AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { de } from '#kestrel-admin/i18n/de'
 import { useSchema } from '../composables/useSchema'
 import SystemReferences from './SystemReferences.vue'
 
@@ -73,6 +74,29 @@ describe('SystemReferences', () => {
     expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unreached'].replace(' ({reference})', '')}`)
     expect(text).toContain(id(sent.links))
     wrapper.unmount()
+  })
+
+  it('names the cause and what to do about a report that could not be loaded', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 503)
+        return { error: 'the disk is full', code: 'TRANSIENT', step: 'content.list', details: { reason: 'storage-full' } }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+
+    expect(wrapper.get('.ui-alert--error .ui-message-lines__message').text()).toContain(en['reason.storage.storage-full'].replace(/\.$/, ''))
+    expect(wrapper.find('.ui-alert--error .fix-line').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it.each([['en', en], ['de', de]])('leads the failed load of the references with one clause in %s', (_lang, catalog) => {
+    expect(catalog['refs.loadError']).not.toContain('—')
   })
 
   it('counts the broken entries of each report in the head of its panel, and says all is fine for an empty one', async () => {

@@ -11,9 +11,8 @@ import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/co
 import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
 import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
 import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
-import { failureDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -200,7 +199,7 @@ async function onConfirm(picked: string[]) {
     try {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
     } catch (e) {
-      processingError.value = failureDisplay(t, t('field.media.lookupFailed'), toApiError(e), { idApart: true })
+      processingError.value = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
       return
     }
     for (const [id, item] of found) meta.value[id] = item
@@ -237,8 +236,8 @@ async function onConfirm(picked: string[]) {
         <KestrelUiAlert v-if="uploadNotice" variant="warning" data-test="media-upload-kept">{{ uploadNotice }}</KestrelUiAlert>
         <KestrelUiAlert v-if="trashedHint" variant="warning">{{ trashedHint }}</KestrelUiAlert>
         <KestrelUiAlert v-if="loadFailed" variant="warning">
-          <p class="field-media__failed">{{ t('field.media.loadFailed') }}</p>
-          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('field.media.reload') }}</KestrelUiButton>
+          {{ t('field.media.loadFailed') }}
+          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" data-test="media-reload" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <KestrelUiSortList
           v-if="multiple && !viewOnly"
@@ -332,5 +331,4 @@ async function onConfirm(picked: string[]) {
 .field-media__trashed--row { flex: none; padding-inline: var(--k-space-4); }
 .field-media__list :deep(.field-media__filename) { max-width: none; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text); }
 .field-media__row-crop { width: var(--k-h-control-sm); height: var(--k-h-control-sm); }
-.field-media__failed { margin: 0 0 var(--k-space-6); }
 </style>

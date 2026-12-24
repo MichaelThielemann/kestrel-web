@@ -183,6 +183,7 @@ describe('field/Media load watch', () => {
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
 
     expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.loadFailed'])
+    expect(wrapper.get('[role="alert"] .ui-alert__actions [data-test="media-reload"]').text()).toBe(en['common.retry'])
     expect(wrapper.find('.field-media__item').exists()).toBe(false)
     expect(wrapper.find('.field-media__empty').exists()).toBe(false)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -322,9 +323,9 @@ describe('field/Media confirm gate', () => {
       global: { stubs: { KestrelMediaPicker: PickerStub } },
     })
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed']))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, '')))
 
-    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'])
+    expect(wrapper.get('[role="alert"]').text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, ''))
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
@@ -357,12 +358,12 @@ describe('field/Media confirm gate', () => {
       global: { stubs: { KestrelMediaPicker: PickerStub } },
     })
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed']))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.lookupFailed'].replace(/\.$/, '')))
 
     failing = false
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['f2']))
-    expect(wrapper.text()).not.toContain(en['field.media.lookupFailed'])
+    expect(wrapper.text()).not.toContain(en['field.media.lookupFailed'].replace(/\.$/, ''))
   })
 
   it('accepts a newly picked id the fresh check finds available', async () => {

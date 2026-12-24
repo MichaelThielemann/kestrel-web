@@ -2216,10 +2216,9 @@
   `error.scopeTimeoutHint`, `error.scopeTimeoutHintNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
   failure, plain or with its technical line; the toast, inline error and progress row ports take either.
 - The editor's notice of a save that failed on the server, or got no answer, shows the error id once, on the technical
-  line below the message with its copy button, instead of in brackets after "Save failed". An upload row and tile do
-  the same, with the row's or tile's own copy button, and so does the password dialog. The crop editor and the restore
-  notice set the technical line of a timed-out atomic group apart as well; their other failures keep the error id in
-  brackets.
+  line below the message with its copy button, instead of in brackets after "Save failed". Toasts, dialogs, forms,
+  upload rows and tiles, progress rows and the notices of the media library show the error id of a failed request the
+  same way.
 - System, Images, "Remove orphaned" warns in its confirmation that published pages showing images in those sizes
   lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a page can
   show a broken image in their place. The dialog names every size it removes, stays open while
@@ -2667,7 +2666,12 @@
 
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
-  and the delete dialog, and the sign-in page do so too.
+  and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The
+  buttons of a message box sit below its text, a list or panel that did not load offers to try again, and the failed
+  loads of the dashboard look like its other failures.
+- Admin: System, "Broken references", the media viewer, the media field and the media picker name the cause of a failed
+  request and what to do about it, not only what failed.
+- Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,
   when the run completed its links, that those may be missing. An import view that cannot read the state asks less and

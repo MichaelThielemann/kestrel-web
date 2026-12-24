@@ -9,6 +9,7 @@ import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { reasonText } from '#kestrel-admin/utils/reason-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -59,19 +60,10 @@ onMounted(() => { if (loadError.value !== null || status.value?.job?.state === '
 onUnmounted(stopPolling)
 
 const panel = ref<{ focusTitle: () => void } | null>(null)
-const reloading = ref(false)
-const recovered = ref('')
-async function reload() {
-  reloading.value = true
-  recovered.value = ''
+const { reloading, recovered, reload } = useLoadRetry(async () => {
   await load()
-  reloading.value = false
   if (loadError.value !== null || status.value?.job?.state === 'running') startPolling()
-  if (loadError.value !== null) return
-  recovered.value = t('common.reloaded')
-  await nextTick()
-  panel.value?.focusTitle()
-}
+}, () => loadError.value !== null, panel)
 
 const syncBusy = ref(false)
 async function onSync() {

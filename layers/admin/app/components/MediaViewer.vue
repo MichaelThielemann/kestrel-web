@@ -8,8 +8,7 @@ import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
 import { saveButtonState } from '../utils/save-button-state'
-import { failureDisplay } from '#kestrel-admin/utils/api-failure'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -157,7 +156,7 @@ async function loadMeta(locale: string) {
     alt.value = item.alt ?? ''; title.value = item.title ?? ''; description.value = item.description ?? ''
   } catch (e) {
     if (mine !== metaRequest) return
-    metaError.value = failureDisplay(t, t('media.metaLoadFailed'), toApiError(e), { idApart: true })
+    metaError.value = apiErrorDisplay(t, e, t('media.metaLoadFailed'))
   } finally {
     if (mine === metaRequest) metaLoading.value = false
   }

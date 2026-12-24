@@ -4,6 +4,7 @@ import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTrash'
 import type { Translate } from '../actions/types'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
+import type { DisplayText } from './display-text'
 
 const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
 
@@ -35,12 +36,12 @@ export function trashStatus(item: Pick<CollectionTrashItem, 'kind' | 'fields'>, 
 }
 
 /** A row that was not written back, in words an editor can act on; `holder` is the entry that now holds the public path of a refused row. */
-export interface TrashProblem { id: string, name: string, text: string, lines: string[], fix?: string, holder?: { name: string, to: string }, partial?: boolean, server?: boolean }
+export interface TrashProblem { id: string, name: string, text: DisplayText, lines: string[], fix?: string, holder?: { name: string, to: string }, partial?: boolean, server?: boolean }
 
 /** One row of a trash dialog's list. */
-export interface TrashListRow { id: string, name: string, meta?: string, message?: string, lines?: readonly string[], fix?: string, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
+export interface TrashListRow { id: string, name: string, meta?: string, message?: DisplayText, lines?: readonly string[], fix?: string, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
 
-function refusalText(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): string {
+function refusalText(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): DisplayText {
   switch (refusal) {
     case 'path': return outcome.path === undefined ? t('trash.refusal.pathUnknown') : t('trash.refusal.path', { path: outcome.path })
     case 'unique': return t('trash.refusal.unique')

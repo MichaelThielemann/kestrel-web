@@ -68,6 +68,15 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: reason })
   })
 
+  it('keeps the error id of a refused row apart from its sentence', async () => {
+    const failed = Object.assign(apiError(500, 'INTERNAL', 'boom'), { options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) } })
+    const { deps } = fakeDeps([failed])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.message).toMatchObject({ technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+  })
+
   it('words a refused page tree like the editor does, without the server text or an English field name', async () => {
     const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'server text', { fields: [{ field: 'parent', message: 'server text only', reason: 'tooDeep', count: 2, maxDepth: 3 }] })])
 

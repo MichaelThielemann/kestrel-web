@@ -12,6 +12,8 @@ function fakeDeps(responses: Array<unknown | Error> = []) {
   return { deps, toast, t }
 }
 
+const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
+
 describe('notify steps', () => {
   it('toast.success skips a null pick', async () => {
     const { deps, toast } = fakeDeps()
@@ -46,7 +48,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}', 0)
+    expect(toast.error).toHaveBeenCalledWith(apart('boom', 'a1b2c3d4e5f6'), 0)
     expect(FAILURE_TOAST_MS).toBe(0)
   })
 
@@ -65,7 +67,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"run-3\\"}"}', FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith(apart('boom', 'run-3'), FAILURE_TOAST_MS)
   })
 
   it('toast.error says that a request without an answer did not reach the server', async () => {
@@ -74,7 +76,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.unreached:{"reference":"error.noAnswer · error.id:{\\"id\\":\\"0a0b0c0d0e0f\\"}"}', FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith(apart('error.unreached:{"reference":"error.noAnswer"}', '0a0b0c0d0e0f'), FAILURE_TOAST_MS)
   })
 
   it('toast.error prefers the retry hint for a retryable failure', async () => {
@@ -86,7 +88,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith('error.withReference:{"message":"editor.retryableIn:{\\"seconds\\":3}","reference":"error.id:{\\"id\\":\\"b1b2b3b4b5b6\\"}"}', FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith(apart('editor.retryableIn:{"seconds":3}', 'b1b2b3b4b5b6'), FAILURE_TOAST_MS)
   })
 
   it('toastFailure keeps the default lifetime for a failure without an id', () => {

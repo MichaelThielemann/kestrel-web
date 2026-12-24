@@ -439,10 +439,10 @@ describe('MediaTrash', () => {
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.restore'])?.trigger('click')
 
-    const expected = () => `${text('media.trash.restoreFailed', { names: 'a.png' })} (${text('error.id', { id: sent })})`
-    await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContain(expected()))
+    const expected = () => ({ message: text('media.trash.restoreFailed', { names: 'a.png' }), technical: [{ text: text('error.idSegment', { id: sent }), errorId: sent }] })
+    await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContainEqual(expected()))
     vi.advanceTimersByTime(60_000)
-    expect(useToast().items.map((item) => item.message)).toContain(expected())
+    expect(useToast().items.map((item) => item.message)).toContainEqual(expected())
   })
 
   it('names an item the empty kept by its file name, also when it is not on the page shown', async () => {

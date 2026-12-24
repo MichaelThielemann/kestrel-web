@@ -291,7 +291,7 @@ describe('renameOrMove', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(2)
     expect(refresh).toHaveBeenCalledTimes(1)
-    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBefore:{"dest":"dst"}`)
+    expect(ops.setError).toHaveBeenCalledWith('media.moveFailed. media.movedBefore:{"dest":"dst"}')
   })
 
   it('counts the targets that moved before a failure when there are several', async () => {
@@ -306,7 +306,7 @@ describe('renameOrMove', () => {
       refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBeforePlural:{"n":2,"dest":"dst"}`)
+    expect(ops.setError).toHaveBeenCalledWith('media.moveFailed. media.movedBeforePlural:{"n":2,"dest":"dst"}')
   })
 
   it('toasts what moved after the failure, so the error id stays with the failure', async () => {
@@ -317,7 +317,7 @@ describe('renameOrMove', () => {
     })
 
     expect(result).toEqual({ ok: false, error: 'media.moveFailed' })
-    expect(toast.error).toHaveBeenCalledWith(`${referencedFailure('media.moveFailed', 500)}. media.movedBefore:{"dest":"dst"}`)
+    expect(toast.error).toHaveBeenCalledWith('media.moveFailed. media.movedBefore:{"dest":"dst"}')
   })
 
   it('reloads after renaming an empty folder, which moved nothing', async () => {

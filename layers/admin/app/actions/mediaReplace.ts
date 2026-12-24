@@ -40,9 +40,9 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.reque
     const err = toApiError(e)
     if (code === 'UNSUPPORTED' && err.details?.reason === TYPE_MISMATCH) {
       const reason = [deps.t('mediaReplace.typeMismatch', { type: typeLabel }), deps.t('mediaReplace.notOfType', { name: file.name, type: typeLabel })].join('\n')
-      ops.setError?.(failureDisplay(deps.t, reason, err, { idApart: true }), 'warning')
+      ops.setError?.(failureDisplay(deps.t, reason, err), 'warning')
     } else if (code === 'NOT_FOUND') {
-      ops.setError?.(failureDisplay(deps.t, deps.t('mediaReplace.gone'), err, { idApart: true }), 'warning')
+      ops.setError?.(failureDisplay(deps.t, deps.t('mediaReplace.gone'), err), 'warning')
     } else if (code !== 'UNAUTHENTICATED') {
       ops.setError?.(uploadMessage(deps.t, e, file, deps.lang?.()), code === 'CONFLICT' || refusedByServer(e, failureCode(e)) ? 'warning' : undefined)
     }

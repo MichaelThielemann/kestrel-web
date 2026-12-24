@@ -70,7 +70,7 @@ describe('logoutAndReset', () => {
 
     await logoutAndReset({ call: () => Promise.reject(refusal), reset: vi.fn(), navigate: vi.fn(), toast, t: echo })
 
-    expect(toast.error).toHaveBeenCalledWith(echo('error.withReference', { message: 'toast.logoutFailed', reference: `${echo('error.id', { id: 'a1b2c3d4e5f6' })}` }), 0)
+    expect(toast.error).toHaveBeenCalledWith({ message: 'toast.logoutFailed', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] }, 0)
     errorSpy.mockRestore()
   })
 })

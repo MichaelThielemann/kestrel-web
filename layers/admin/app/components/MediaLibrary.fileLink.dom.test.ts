@@ -77,7 +77,7 @@ describe('MediaLibrary opening one file from a link', () => {
 
     await vi.waitFor(() => expect(useToast().items.at(-1)).toMatchObject({ type: 'error' }))
     expect(messageOf(useToast().items.at(-1)?.message ?? '')).toContain('The file could not be opened')
-    expect(useToast().items.at(-1)?.message).not.toBe(en['field.media.notFound'])
+    expect(messageOf(useToast().items.at(-1)?.message ?? '')).not.toBe(en['field.media.notFound'])
     expect(document.body.querySelector('.media-viewer')).toBeNull()
   })
 })

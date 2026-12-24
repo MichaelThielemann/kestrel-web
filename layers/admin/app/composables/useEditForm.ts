@@ -204,7 +204,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     failed: (e) => {
       formErrorTone.value = 'warning'
       const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e) }
-      formError.value = failureDisplay(deps.t, deps.t('workingCopy.loadFailed'), trace, { idApart: true })
+      formError.value = failureDisplay(deps.t, deps.t('workingCopy.loadFailed'), trace)
     },
     readPage: () => readPage(),
     readCopy: workingCopy.readWithBase,

@@ -92,6 +92,7 @@ describe('DashDeliveryAlert', () => {
 
     const wrapper = await mountSuspended(DashDeliveryAlert)
     const alert = wrapper.get('[role="alert"]')
+    expect(wrapper.get('[role="alert"]').classes()).toEqual(expect.arrayContaining(['ui-alert--error', 'ui-alert--band']))
     expect(alert.text()).toMatch(/Error ID\s[0-9a-f]{12}/)
     expect(alert.text()).not.toContain('boom')
     expect(alert.find('.ui-message-lines__technical .ui-message-lines__part--id').exists()).toBe(true)

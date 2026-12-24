@@ -106,7 +106,7 @@ onUnmounted(() => {
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">
         <KestrelUiMessageLines :text="failure" />
-        <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retryAndFocus">{{ t('common.retry') }}</KestrelUiButton>
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retryAndFocus">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
       <KestrelUiAlert v-if="truncated.length > 0 && query.trim() !== ''" variant="info" class="admin-search__alert">
         {{ t('search.truncated', { n: SEARCH_MAX_LISTED, sources: listText(truncated) }) }}
