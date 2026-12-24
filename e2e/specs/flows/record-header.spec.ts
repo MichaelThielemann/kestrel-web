@@ -712,6 +712,43 @@ test("puts a failed delivery on the second row of a phone head, not below the pl
   expect(place?.y, "the reserved place comes last").toBeGreaterThanOrEqual(lamp?.y ?? 0);
 });
 
+for (const [stopped, field, typed] of [["an empty field at the top", "title", ""], ["a time that is none far down", "doors", "25:99"]] as const) {
+  test(`keeps the refusal in view after a publish that ${stopped} stopped on a phone`, async ({ page }) => {
+    await signIn(page, []);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, await create({ kind: "copy", type: "blog", title: LONG }));
+    await page.locator(".editor3__switch").getByText("Bearbeiten").click();
+    const input = page.locator(`[data-field-key="${field}"] input:not([type=hidden])`).first();
+    await input.fill(typed);
+    await input.blur();
+    await page.locator(".record-actions__menu-phone > button").click();
+    await page.getByRole("menuitem", { name: /eröffentlichen/ }).click();
+    const refusal = page.locator(".editor__error");
+    await expect(refusal).toBeVisible();
+    await expect(input).toBeFocused();
+    await quiet(page);
+    await expect(refusal).toBeInViewport({ ratio: 1 });
+    await expect(input).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("keeps the refusal in view after the server named an empty field far down on a phone", async ({ page }) => {
+  await signIn(page, []);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, await create({ kind: "copy", type: "blog", title: LONG }));
+  await page.route(/\/working-copy\/apply/, (route) => route.fulfill({ status: 422, json: { error: "incomplete", code: "VALIDATION", retryable: false, details: { reason: "incomplete", gaps: [{ locale: "de", paths: ["/doors"] }], total: 1 } } }));
+  await page.locator(".editor3__switch").getByText("Bearbeiten").click();
+  await page.locator(".record-actions__menu-phone > button").click();
+  await page.getByRole("menuitem", { name: /eröffentlichen/ }).click();
+  const refusal = page.locator(".editor__notices .ui-alert").filter({ hasText: "nicht veröffentlicht" });
+  const input = page.locator('[data-field-key="doors"] input:not([type=hidden])').first();
+  await expect(refusal).toBeVisible();
+  await expect(input).toBeFocused();
+  await quiet(page);
+  await expect(refusal).toBeInViewport({ ratio: 1 });
+  await expect(input).toBeInViewport({ ratio: 1 });
+});
+
 test("gives the title the room of the change badge until that badge is there, without moving a button", async ({ page }) => {
   await signIn(page, []);
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -263,12 +263,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <div ref="noticesEl" class="editor__refusals">
-        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="!heldNotice && formErrorTone !== 'warning' ? formError : ''" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
       </div>
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />
-        <KestrelUiAlert v-if="heldNotice" variant="warning"><KestrelUiMessageLines :text="heldNotice" /></KestrelUiAlert>
-        <KestrelUiAlert v-else-if="formError && formErrorTone === 'warning'" variant="warning"><KestrelUiMessageLines :text="formError" /></KestrelUiAlert>
         <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
         <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
         <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />

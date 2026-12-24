@@ -7,6 +7,7 @@ defineProps<{
   places: readonly LimitPlace[]
   blocked: boolean
   error?: DisplayText
+  tone?: 'error' | 'warning'
   jumps: boolean
 }>()
 const emit = defineEmits<{ jump: [place: LimitPlace], reveal: [] }>()
@@ -16,7 +17,7 @@ const { t } = useT()
 
 <template>
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
-  <KestrelUiAlert v-if="error" variant="error" class="editor__error">
+  <KestrelUiAlert v-if="error" :variant="tone ?? 'error'" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="error" />
     <KestrelUiButton v-if="jumps" type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton>
   </KestrelUiAlert>
