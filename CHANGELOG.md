@@ -2396,7 +2396,7 @@
   during a search, and its preview link has an accessible name that says it opens the file in a new tab. New keys:
   `media.typeFile` and `mediaViewer.openPreview`.
 - The media library's search looks through every folder, not only the open one, and says so: the field's placeholder
-  and label, the result count ("3 files in all folders") and the empty answer name all folders. While a search is
+  and label, the result count ("3 files, all folders") and the empty answer name all folders. While a search is
   active, each hit shows the folder it is in as a path (a column in the table that moves under the name on narrow
   screens, a second line under the name in the grid; the top level reads "Top level"), the subfolder tiles and the
   parent row are left out from the moment the search starts, and an empty result says that no file in any folder

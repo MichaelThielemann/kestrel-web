@@ -6,7 +6,7 @@ const catalogs = {
   de: {
     messages: de,
     words: [
-      /Inhaltsbl[oö]ck/, /Block(struktur|typ|feld|alias|inhalt)/i, /Baustein/, /\bVerlauf\b/, /Umrechnen/, /\} erstellen|Übersetzung erstellen/, /Versionsverl[aä]uf/, /Versionsgeschichte/, /ins Leere/, /fehlerhafte[nr]? Links?/i, /kaputt/i, /\bweg\b/, /geklappt/,
+      /Inhaltsbl[oö]ck/, /Block(struktur|typ|feld|alias|inhalt)/i, /Baustein/, /\bVerlauf\b/, /Umrechnen/, /Serverprotokoll|Server-Log/, /\b[Ee]rstellen Sie\b/, /\} erstellen|Übersetzung erstellen/, /Versionsverl[aä]uf/, /Versionsgeschichte/, /ins Leere/, /fehlerhafte[nr]? Links?/i, /kaputt/i, /\bweg\b/, /geklappt/,
       /\bRestore\b/, /Wiederherstellung vorgemerkt/, /Festplatte|\bPlatten?\b/, /nächsten Bereinigung/, /Bearbeitungsstand/, /Medienbibliothek/, /Zuschnitt/, /Abmessung/,
       /\b[Gg]enerieren\b/, /\bKeys?\b/, /Weitere Aktionen/, /Weitere anzeigen/, /Mehr laden/, /Erneut laden/, /^Aktualisieren$/, /Ereignis/, /Neuer (Benutzer|Ordner)/,
     ],

@@ -263,7 +263,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
           <KestrelUiBadge :variant="failedPill.variant">{{ failedPill.text }}</KestrelUiBadge>
         </template>
         <template v-if="canRetryFailed" #actions>
-          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" @click="retryConfirmOpen = true">{{ t('images.retryFailedShort') }}</KestrelUiButton>
+          <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retryBusy" :disabled="!failedVariants" :aria-label="t('images.retryFailedLabel')" @click="retryConfirmOpen = true">{{ t('images.retryFailedShort') }}</KestrelUiButton>
         </template>
         <div v-if="retryError" class="images__notes">
           <KestrelUiAlert variant="error"><KestrelUiMessageLines :text="retryError" /></KestrelUiAlert>

@@ -35,7 +35,9 @@ describe('SystemPaths', () => {
     await useSchema().load()
 
     const wrapper = await mountSuspended(SystemPaths, { attachTo: document.body })
-    await wrapper.get('.ui-panel__head button.ui-button--primary').trigger('click')
+    const rebuild = wrapper.get('.ui-panel__head button.ui-button--primary')
+    expect(rebuild.attributes('aria-label')).toBe('Rebuild: public paths')
+    await rebuild.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     clickDialog('Rebuild paths')
     await vi.waitFor(() => expect(wrapper.find('tbody tr').exists()).toBe(true))

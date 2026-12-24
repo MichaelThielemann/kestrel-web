@@ -160,7 +160,7 @@ describe('MediaToolbar count line at the top level', () => {
     expect(await mount({ resultCount: 1, rootTotal: 13 })).toBe('1 file · 13 in total')
     expect(await mount({ resultCount: 4, rootTotal: 13 })).toBe('4 files · 13 in total')
     expect(await mount({ resultCount: 4, rootTotal: null })).toBe('4 files')
-    expect(await mount({ resultCount: 4, rootTotal: 13, searching: true })).toBe('4 files in all folders')
+    expect(await mount({ resultCount: 4, rootTotal: 13, searching: true })).toBe('4 files, all folders')
   })
 })
 
@@ -209,7 +209,7 @@ describe('MediaToolbar count line under a type filter', () => {
     expect(await count({ typeFilter: 'image', resultCount: 37, rootTotal: 40 })).toBe('37 images')
     expect(await count({ typeFilter: 'video', resultCount: 0 })).toBe('0 videos')
     expect(await count({ typeFilter: 'other', resultCount: 2 })).toBe('2 other files')
-    expect(await count({ typeFilter: 'image', resultCount: 3, searching: true })).toBe('3 images in all folders')
+    expect(await count({ typeFilter: 'image', resultCount: 3, searching: true })).toBe('3 images, all folders')
     expect(await count({ typeFilter: 'all', resultCount: 3 })).toBe('3 files')
   })
 })

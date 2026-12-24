@@ -74,7 +74,7 @@ function byline(item: HistoryItem): string {
   min-width: 0;
   overflow-y: auto;
 }
-.workflow-history > :where(.ui-alert, .ui-empty-state) {
+.workflow-history > :where(.ui-alert, .ui-empty) {
   align-self: stretch;
 }
 .workflow-history__failed {

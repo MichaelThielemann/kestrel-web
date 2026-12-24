@@ -139,16 +139,16 @@ test("taking a page offline saves the input into the working copy, which is load
   await expect(dialog.getByText("Ihre Änderungen werden in der Arbeitskopie gespeichert. Das Formular zeigt danach den Entwurf ohne sie.")).toBeVisible();
   await dialog.getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Entwurf");
-  await expect(button("Laden")).toBeVisible();
+  await expect(button("Laden: Arbeitskopie")).toBeVisible();
   expect(await stored()).toMatchObject({ status: "draft", title: "Entwurf" });
   expect(await copied()).toMatchObject({ title: "Noch nicht gespeichert" });
 
   await page.reload();
-  await button("Laden").click();
+  await button("Laden: Arbeitskopie").click();
   await expect(title).toHaveValue("Noch nicht gespeichert");
   await button("Speichern").click();
   await expect.poll(async () => (await stored()).title).toBe("Noch nicht gespeichert");
-  await expect(button("Laden")).toHaveCount(0);
+  await expect(button("Laden: Arbeitskopie")).toHaveCount(0);
   expect(refusals).toEqual([]);
 });
 
@@ -170,11 +170,11 @@ test("a workflow step out of the live state saves the input into the working cop
   await headerAction(page, "Zurückziehen");
   await page.getByRole("dialog").getByRole("button", { name: "Zurückziehen", exact: true }).click();
   await expect(title).toHaveValue("Veröffentlicht");
-  await expect(page.getByRole("button", { name: "Laden", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Laden: Arbeitskopie", exact: true })).toBeVisible();
 
   await title.fill("Daneben gespeichert");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect.poll(async () => (await row(admin, `/admin/blog/${id}?locale=de`)).title).toBe("Daneben gespeichert");
   expect((await row(admin, `/admin/blog/${id}/working-copy?locale=de`)).snapshot).toMatchObject({ title: "Ungespeichert" });
-  await expect(page.getByRole("button", { name: "Laden", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Laden: Arbeitskopie", exact: true })).toBeVisible();
 });

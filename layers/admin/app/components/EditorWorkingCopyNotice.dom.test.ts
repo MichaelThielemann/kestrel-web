@@ -42,4 +42,10 @@ describe('EditorWorkingCopyNotice', () => {
   it('says a loaded copy is not saved yet, and offers nothing more', async () => {
     expect(await shown({ pending: true, live: false, loaded: true, canDiscard: true })).toEqual({ kind: 'leftover', text: en['workingCopy.notice.leftoverLoaded'] })
   })
+
+  it('names the working copy for a screen reader on the button that loads it', async () => {
+    const wrapper = await mountSuspended(EditorWorkingCopyNotice, { props: { state: { ...idle, pending: true, savedAt: 1 }, canWrite: true } })
+    expect(wrapper.get('[data-test="working-copy-load"]').attributes('aria-label')).toBe('Load: working copy')
+    wrapper.unmount()
+  })
 })

@@ -133,6 +133,12 @@ describe('SystemTransfer import outcomes', () => {
     broken.unmount()
   })
 
+  it('offers to retry what failed, in the words of the failed entries', async () => {
+    const wrapper = await follow(job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1, failed: 1 } } }), () => ({ items: [item(1, { outcome: 'failed' })], total: 1 }))
+    await vi.waitFor(() => expect(wrapper.findAll('button').map((button) => button.text())).toContain('Retry failed'))
+    wrapper.unmount()
+  })
+
   it('reports a report download that failed instead of doing nothing', async () => {
     let calls = 0
     const wrapper = await follow(job({ phase: 'finished', conflictMode: 'skip', summary: { 'content.pages': { created: 1 } } }), () => {

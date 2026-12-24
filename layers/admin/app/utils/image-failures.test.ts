@@ -33,7 +33,7 @@ describe('image failure messages', () => {
     expect(imageFailureKeys('unknown').fix).toBeUndefined()
     for (const code of without) {
       expect(new Map(Object.entries(en)).get(imageFailureKeys(code).cause)).toContain('server log')
-      expect(new Map(Object.entries(de)).get(imageFailureKeys(code).cause)).toContain('Serverprotokoll')
+      expect(new Map(Object.entries(de)).get(imageFailureKeys(code).cause)).toContain('Server-Protokoll')
     }
   })
 
@@ -57,7 +57,7 @@ describe('image failure messages', () => {
   })
 
   it('words for everybody else no log and no decoding, and gives an unknown cause a next step', () => {
-    for (const [catalog, log] of [[catalogs[0], 'server log'], [catalogs[1], 'Serverprotokoll']] as const) {
+    for (const [catalog, log] of [[catalogs[0], 'server log'], [catalogs[1], 'Server-Protokoll']] as const) {
       const t = (key: string) => catalog?.get(key) ?? key
       for (const code of [...specific, 'unknown']) {
         const { message, fix } = imageFailureParts(t, code, false)

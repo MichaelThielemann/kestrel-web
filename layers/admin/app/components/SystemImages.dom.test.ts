@@ -60,6 +60,7 @@ describe('SystemImages retry of failed variants', () => {
     const wrapper = await mountSuspended(SystemImages, { attachTo: document.body })
     const retry = wrapper.findAll('button').find((button) => button.text() === en['images.retryFailedShort'])
     if (!retry) throw new Error('expected the retry button')
+    expect(retry.attributes('aria-label')).toBe('Retry: failed variants')
     await retry.trigger('click')
 
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
