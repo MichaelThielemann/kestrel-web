@@ -17,9 +17,19 @@ export interface RefusedPlaces {
   blocksField?: string
   /** The places the sentence names that the editor can lead to. */
   links?: PlaceLink[]
+  /** One entry for every place that can only be filled in another language. */
+  elsewhere?: { locale: string }[]
 }
 
 function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
+  const elsewhere = refused?.elsewhere ?? []
+  if (!elsewhere.length) return hereFix(t, refused)
+  const locales = [...new Set(elsewhere.map((place) => place.locale.toUpperCase()))].join(', ')
+  const open = t(elsewhere.length === 1 ? 'gaps.fix.elsewhere_one' : 'gaps.fix.elsewhere', { locales })
+  return elsewhere.length === refused?.paths.length ? open : `${hereFix(t, refused)} ${open}`
+}
+
+function hereFix(t: Translate, refused: RefusedPlaces | undefined): string {
   const links = refused?.links ?? []
   const fields = [...new Set(links.flatMap((link) => link.hiddenBy ?? []))].join(', ')
   if (!fields) return fillFix(t, refused)
@@ -60,6 +70,14 @@ function knownGroups(gaps: unknown, known: readonly string[], shown: string | un
     const paths = group.paths.filter((path) => known.includes(path.split('/')[1] ?? ''))
     const other = group.locale !== undefined && shown !== undefined && group.locale !== shown
     return paths.length ? [{ ...group, paths, total: group.total - (group.paths.length - paths.length), ...(other ? { document: {} } : {}) }] : []
+  })
+}
+
+/** The places of `groups` that another language than `shown` holds on its own, so they cannot be filled where the editor is. */
+export function placesElsewhere(groups: readonly GapGroup[], shown: string | undefined, fields: GapSchema['fields']): { locale: string }[] {
+  return groups.flatMap(({ locale, paths }) => {
+    if (locale === undefined || shown === undefined || locale === shown) return []
+    return paths.filter((path) => fields[path.split('/')[1] ?? '']?.localized === true).map(() => ({ locale }))
   })
 }
 

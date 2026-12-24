@@ -15,7 +15,7 @@ import { humanizeSchemaMessage } from '../../utils/schema-messages'
 import { mediaTypeText } from '../../utils/media-type-text'
 import { gapMarks } from '../../utils/gap-marks'
 import { gapGroups } from '../../utils/gap-places'
-import { answeredLinks, answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
+import { placesElsewhere, answeredLinks, answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { pluralRule } from '../../utils/validation-text'
 import { defineUiStep } from '../define'
 import { localizedPathProblems } from '../path-problems'
@@ -321,10 +321,12 @@ function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPo
   const write = refusedWrite(form, change)
   const named = [gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale] as const
   const paths = gapGroups(gaps).flatMap((group) => group.paths)
-  form.setFormError(incompleteNotice(t, write, answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named) }), 'warning')
   const shown = form.locales?.().locale
-  const elsewhere = gapGroups(gaps).filter((group) => group.locale !== undefined && shown !== undefined && group.locale !== shown)
-  if (elsewhere.length < gapGroups(gaps).length) form.holdGaps?.(write, elsewhere)
+  const groups = gapGroups(gaps)
+  const elsewhere = placesElsewhere(groups, shown, form.gapSchema?.().fields ?? {})
+  form.setFormError(incompleteNotice(t, write, answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named), elsewhere }), 'warning')
+  const others = groups.filter((group) => group.locale !== undefined && shown !== undefined && group.locale !== shown)
+  form.holdGaps?.(write, others, others.length < groups.length)
 }
 
 function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {

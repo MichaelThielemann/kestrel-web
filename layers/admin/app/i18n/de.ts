@@ -1766,6 +1766,8 @@ export const de: Record<CatalogKey, string> = {
   'gaps.row': 'Zeile {n}',
   'gaps.block': 'Block',
   'gaps.more': '{places} und {n} weitere',
+  'gaps.fix.elsewhere_one': 'Auf {locales} wechseln und das leere Pflichtfeld dort ausfüllen. Ungespeicherte Änderungen vorher speichern, sonst gehen sie verloren.',
+  'gaps.fix.elsewhere': 'Auf {locales} wechseln und die leeren Pflichtfelder dort ausfüllen. Ungespeicherte Änderungen vorher speichern, sonst gehen sie verloren.',
   'gaps.fix.hidden': '{fields} ändern, damit das ausgeblendete Feld erscheint, und es ausfüllen.',
   'gaps.fix.version': 'Eine andere Version wählen.',
   'gaps.fix.row': 'Die leeren Pflichtfelder ausfüllen oder die Zeile löschen.',

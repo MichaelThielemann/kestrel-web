@@ -43,7 +43,7 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { gapPlaceLinks, gapPlaces, type GapGroup } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
-import { incompleteNotice } from '../utils/gap-notice'
+import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
 import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -120,6 +120,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     mark: markGaps,
     named: (groups) => gapPlaces(...namedPlaces(groups)),
     links: (groups) => gapPlaceLinks(...namedPlaces(groups)),
+    empty: () => emptyPlaces(),
+    shared: (pointer) => fields.value[pointer.split('/')[1] ?? '']?.localized !== true,
+    elsewhere: (groups) => placesElsewhere(groups, locale.value, fields.value),
   })
 
   const {
@@ -476,7 +479,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     noteDeliveryToast,
     wasOnline,
     savedStatus: () => savedStatus.value,
-    holdGaps: (write, others) => gapRefusal.hold(write, !(id === 'new' && !savesLive()), others),
+    holdGaps: (write, others, here) => gapRefusal.hold(write, !(id === 'new' && !savesLive()), others, here),
     setInFlightSnapshot,
     onTranslationCopied: markCopied,
     recheckSession,

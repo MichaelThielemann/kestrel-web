@@ -171,8 +171,8 @@ export interface EditFormPort {
   /** Whether the record had a public page before the write that is being followed. */
   wasOnline: () => boolean
   savedStatus?: () => string
-  /** Keeps the notice just shown for empty required fields up to date; `others` are places of languages not on screen. */
-  holdGaps?: (write: RefusedWrite, others: GapGroup[]) => void
+  /** Keeps the notice just shown for empty required fields up to date; `others` are places of languages not on screen, `here` whether it names one of the language on screen. */
+  holdGaps?: (write: RefusedWrite, others: GapGroup[], here: boolean) => void
   revealError: () => void
   /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
   expectedUpdatedAt: () => number | null

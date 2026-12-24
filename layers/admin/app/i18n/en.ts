@@ -1764,6 +1764,8 @@ export const en = {
   'gaps.row': 'Row {n}',
   'gaps.block': 'Block',
   'gaps.more': '{places} and {n} more',
+  'gaps.fix.elsewhere_one': 'Open {locales} and fill in the empty required field there. Save unsaved changes first, or they are lost.',
+  'gaps.fix.elsewhere': 'Open {locales} and fill in the empty required fields there. Save unsaved changes first, or they are lost.',
   'gaps.fix.hidden': 'Change {fields} to show the hidden field, then fill it in.',
   'gaps.fix.version': 'Choose another version.',
   'gaps.fix.row': 'Fill in the empty required fields or delete the row.',

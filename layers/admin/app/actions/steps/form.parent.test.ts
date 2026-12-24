@@ -180,7 +180,9 @@ describe('the notice of a refusal for empty required fields after the next edit'
     expect(held([{ paths: ['/title'], total: 1 }])).toHaveBeenCalled()
   })
 
-  it('is left to be cleared where only other languages refuse', () => {
-    expect(held([{ locale: 'en', paths: ['/title'], total: 1 }])).not.toHaveBeenCalled()
+  it('keeps to what was named where only other languages refuse', () => {
+    const others = [{ locale: 'en', paths: ['/title'], total: 1 }]
+
+    expect(held(others)).toHaveBeenCalledWith(expect.anything(), others, false)
   })
 })

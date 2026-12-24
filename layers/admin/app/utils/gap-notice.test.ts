@@ -45,3 +45,17 @@ describe('the notice for a place the editor does not show', () => {
     expect(notice.fix).not.toBe('Change Title to show the hidden field, then fill it in.')
   })
 })
+
+describe('the fix for places of another language', () => {
+  it('names the language to open and what becomes of unsaved changes', () => {
+    const notice = incompleteNotice(t, { online: false }, 'Title (EN)', { paths: ['/title'], elsewhere: [{ locale: 'en' }] })
+
+    expect(notice.fix).toBe('Open EN and fill in the empty required field there. Save unsaved changes first, or they are lost.')
+  })
+
+  it('says it beside the fix for the places shown', () => {
+    const notice = incompleteNotice(t, { online: false }, 'Title, Title (EN)', { paths: ['/title', '/title'], elsewhere: [{ locale: 'en' }] })
+
+    expect(notice.fix).toBe(`${t('reason.content.incomplete.fix')} Open EN and fill in the empty required field there. Save unsaved changes first, or they are lost.`)
+  })
+})
