@@ -23,9 +23,15 @@ const { t } = useT()
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-pick-bar { display: flex; flex-direction: column; gap: var(--k-space-8); border-top: 1px solid var(--k-border); padding-top: var(--k-space-8); }
-.media-pick-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-8); justify-content: flex-end; }
+.media-pick-bar__actions,
+.media-pick-bar__buttons { @include mixins.dialog-actions; }
 .media-pick-bar__count { flex: 1 1 10rem; min-width: 0; }
-.media-pick-bar__buttons { display: flex; flex: none; align-items: center; gap: var(--k-space-8); }
-.media-pick-bar__buttons :deep(.btn), .media-pick-bar__buttons :deep(button) { white-space: nowrap; }
+.media-pick-bar__buttons { flex: none; }
+
+@media (max-width: 40rem) {
+  .media-pick-bar__count { flex: none; }
+}
 </style>

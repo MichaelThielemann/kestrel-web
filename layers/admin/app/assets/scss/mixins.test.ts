@@ -51,6 +51,13 @@ describe('bar-height', () => {
   })
 })
 
+describe('dialog-actions', () => {
+  it('puts the buttons under each other at full width on a phone', () => {
+    const css = compiled("@use 'mixins'; .row { @include mixins.dialog-actions; }")
+    expect(css).toMatch(/@media \(max-width: 40rem\) \{\s*\.row \{[^}]*flex-direction: column;[^}]*align-items: stretch;/)
+  })
+})
+
 describe('the bar of a selected row', () => {
   const css = compiled("@use 'mixins'; .row { border-radius: 6px; @include mixins.row-hover; @include mixins.selected-accent; } .table-row { @include mixins.selected-row; }")
 

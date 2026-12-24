@@ -1431,8 +1431,8 @@ Kit inventory:
 - `NoteLine.vue` — a line with the icon of its `tone` before the words; the icon carries the tone, the words keep
   the text colour unless `toned` gives them the colour of the tone, as a message at a field has it. `icon` replaces the tone's own icon. It is for warnings and hints; the failure of an action is
   `Alert.vue` with `variant="error"`.
-- `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text,
-  a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
+- `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text at
+  the end of its line, a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. The message of a warned or
   failed row without a status is a note line. A
   row narrower than 28rem puts the status below the title and wraps the title instead of cutting it off;
@@ -2794,7 +2794,7 @@ while the column scrolls, so the advice and its button stay in view with the hel
 column's `scroll-padding-bottom` to its own height, so a field reached with the keyboard scrolls clear of it.
 It is not a live region, because it changes while a gesture runs; a `KestrelUiLiveStatus` of its own speaks its
 lines 700ms after they last changed and empties three seconds later, so an old advice is not read again. Only
-the tile list and the side columns scroll, both with `scrollbar-gutter: stable`, and the stage is a size
+the tile list and the side columns scroll, and the stage is a size
 container whose content is sized from the dialog alone, so no warning moves the image.
 
 Below 48rem (`$narrow` in `assets/scss/_crop-stage.scss`, `CROP_NARROW_QUERY` in `utils/media-crop.ts`) the

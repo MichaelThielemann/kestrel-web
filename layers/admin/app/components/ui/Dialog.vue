@@ -322,12 +322,9 @@ function onKeydown(e: KeyboardEvent) {
     }
   }
   .ui-dialog__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--k-space-6);
     margin-top: var(--k-space-10);
+
+    @include mixins.dialog-actions;
 
     > p {
       flex: 1 1 16rem;
@@ -339,13 +336,7 @@ function onKeydown(e: KeyboardEvent) {
     }
   }
   @media (max-width: 40rem) {
-    .ui-dialog__footer {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-
-      > p { flex: 0 0 auto; }
-    }
+    .ui-dialog__footer > p { flex: 0 0 auto; }
   }
 }
 </style>

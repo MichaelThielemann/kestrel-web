@@ -126,7 +126,6 @@ onUnmounted(stopReveal)
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding: var(--k-space-6);
-  scrollbar-gutter: stable;
   border: 1px solid var(--k-border);
   border-radius: var(--k-radius-lg);
   background: var(--k-bg-surface);

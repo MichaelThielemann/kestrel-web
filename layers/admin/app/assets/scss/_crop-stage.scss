@@ -48,7 +48,6 @@ $narrow-stage-height: 40svh;
   gap: var(--k-space-10);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   background: var(--k-bg-surface);
 
   @media (max-width: $narrow) {

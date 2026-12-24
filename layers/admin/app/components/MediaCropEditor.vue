@@ -261,7 +261,6 @@ async function onSave(): Promise<void> {
     align-content: start;
     overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-gutter: stable;
   }
   .media-crop__panel { grid-template-rows: none; min-height: auto; }
 }

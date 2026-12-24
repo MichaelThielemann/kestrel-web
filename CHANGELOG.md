@@ -1885,6 +1885,9 @@
   the record editor have the icons of the buttons they replace, and from 1100 px on the separators in its header stand
   8 px from the buttons beside them.
 - The "+" of a slot and the "+" of a block with one slot stand in one column of the block tree.
+- The buttons under the media picker stand under each other at full width on a phone, as in every dialog; the SCSS mixin
+  `dialog-actions` lays out both. The side panels of the crop dialog have the same padding left and right, and the detail
+  of a `KestrelUiProgressRow`, the size of a file in the upload dialog, stands at the end of its line.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device

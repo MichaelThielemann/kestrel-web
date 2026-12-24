@@ -126,6 +126,7 @@ const reasonTone = computed(() => {
 
   .ui-progress-row__meta {
     flex: none;
+    margin-inline-start: auto;
     color: var(--k-text-secondary);
   }
 

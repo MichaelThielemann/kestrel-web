@@ -397,6 +397,20 @@
   }
 }
 
+@mixin dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--k-space-6);
+
+  @media (max-width: 40rem) {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+}
+
 @mixin section-head {
   display: flex;
   align-items: center;
