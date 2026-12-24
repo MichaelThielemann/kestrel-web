@@ -167,3 +167,20 @@ describe('the wording of a refused save', () => {
     expect([de['editor.notSaved'], de['gaps.empty']]).toEqual(['Nicht gespeichert.', 'Pflichtfelder sind leer: {places}.'])
   })
 })
+
+describe('the notice of a refusal for empty required fields after the next edit', () => {
+  const held = (gaps: { locale?: string, paths: string[], total: number }[]) => {
+    const holdGaps = vi.fn()
+    run(boundaryCast<SaveFailure>({ status: 400, code: 'VALIDATION', retryable: false, message: 'server text', details: { reason: 'incomplete', gaps, total: gaps.length } }, 'json'), { holdGaps, locales: () => ({ locale: 'de', locales: ['de', 'en'] }) })
+    return holdGaps
+  }
+
+  it('is recomputed where the refusal names the language shown', () => {
+    expect(held([{ locale: 'de', paths: ['/title'], total: 1 }])).toHaveBeenCalled()
+    expect(held([{ paths: ['/title'], total: 1 }])).toHaveBeenCalled()
+  })
+
+  it('is left to be cleared where only other languages refuse', () => {
+    expect(held([{ locale: 'en', paths: ['/title'], total: 1 }])).not.toHaveBeenCalled()
+  })
+})

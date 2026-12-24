@@ -323,7 +323,8 @@ function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPo
   const paths = gapGroups(gaps).flatMap((group) => group.paths)
   form.setFormError(incompleteNotice(t, write, answeredPlaces(...named), { paths, blocksField: form.blocksField(), links: answeredLinks(...named) }), 'warning')
   const shown = form.locales?.().locale
-  form.holdGaps?.(write, gapGroups(gaps).filter((group) => group.locale !== undefined && shown !== undefined && group.locale !== shown))
+  const elsewhere = gapGroups(gaps).filter((group) => group.locale !== undefined && shown !== undefined && group.locale !== shown)
+  if (elsewhere.length < gapGroups(gaps).length) form.holdGaps?.(write, elsewhere)
 }
 
 function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {
