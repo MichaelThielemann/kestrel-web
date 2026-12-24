@@ -1892,6 +1892,7 @@
   so that it no longer looks like "Undo". A workflow step that neither publishes nor unpublishes has a check mark.
 - The "+" of a slot and the "+" of a block with one slot stand in one column of the block tree, and the marks for a
   problem or an empty required field in one column before it, also the dot of a parent, with or without a "+" in the row.
+  In a deeply nested row without a "+" the room of that column goes to the name, and icon and mark keep their size.
 - The buttons under the media picker stand under each other at full width on a phone, as in every dialog; the SCSS mixin
   `dialog-actions` lays out both. The side panels of the crop dialog have the same padding left and right, and the detail
   of a `KestrelUiProgressRow`, the size of a file in the upload dialog, stands at the end of its line.

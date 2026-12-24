@@ -64,6 +64,32 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("keeps the name, the icon and the mark of a deeply nested block", async ({ page, adminApi }) => {
+  const image = (id: string) => ({ id, type: "image", props: {} });
+  const columns = (id: string, left: unknown[]) => ({ id, type: "columns", props: {}, slots: { left, right: [] } });
+  const body = [columns("c1", [columns("c2", [columns("c3", [image("i4"), columns("c4", [image("i5")])])])])];
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "tiefe-marken", title: "Tiefe Marken", status: "draft", body }));
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
+    await expect(page.locator(".block-tree__error-icon")).toHaveCount(2);
+    await page.mouse.move(0, 0);
+    const row = (block: string) => page.locator(`[data-block-id='${block}'] > .block-tree__row`);
+    const cut = (block: string) => row(block).locator(".block-tree__node-name").evaluate((name) => name.scrollWidth - name.clientWidth);
+    for (const block of ["c1", "c2", "c3"]) expect(await cut(block), block).toBe(0);
+    for (const block of ["i4", "c4"]) expect((await row(block).locator(".block-tree__node-name").boundingBox())?.width, block).toBeGreaterThan(14);
+    for (const block of ["i4", "i5"]) {
+      const sizes = await row(block).locator(".block-tree__type-icon, .block-tree__error-icon").evaluateAll((icons) => icons.map((icon) => icon.getBoundingClientRect()).map(({ width, height }) => [width, height]));
+      expect(sizes, block).toEqual([[16, 16], [16, 16]]);
+    }
+    const [mark, edge] = [await row("i5").locator(".block-tree__error-icon").boundingBox(), await row("i5").boundingBox()];
+    expect((mark?.x ?? 0) + (mark?.width ?? 0)).toBeLessThanOrEqual((edge?.x ?? 0) + (edge?.width ?? 0));
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 test("centres the mark of a row on a column of the row buttons beside it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/system?tab=redirects");

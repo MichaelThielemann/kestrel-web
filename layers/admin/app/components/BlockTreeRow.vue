@@ -218,16 +218,22 @@ function onMenu(action: string): void {
       border-radius: var(--k-radius-md);
       transition: background-color var(--k-duration) var(--k-ease);
     }
-    &__row:is(.block-tree__row--add, .block-tree__row--marked):not(.block-tree__row--readonly) {
+    &__row--add:not(.block-tree__row--readonly) {
       --_add: calc(2 * var(--k-h-target-min) + var(--k-space-4));
     }
-    &__row:not(.block-tree__row--readonly, .block-tree__row--add, .block-tree__row--marked):is(:hover, :focus-within, .block-tree__row--touch) {
+    &__row:not(.block-tree__row--readonly, .block-tree__row--add):is(:hover, :focus-within, .block-tree__row--touch, .block-tree__row--marked) {
       --_more: calc(var(--k-h-target-min) + var(--k-space-4));
     }
     @media (hover: none) {
-      &__row:not(.block-tree__row--readonly, .block-tree__row--add, .block-tree__row--marked) {
+      &__row:not(.block-tree__row--readonly, .block-tree__row--add) {
         --_more: calc(var(--k-h-target-min) + var(--k-space-4));
       }
+    }
+    &__row--marked:not(.block-tree__row--readonly, .block-tree__row--add) .block-tree__node-label::after {
+      content: '';
+      flex: var(--_spare, 0 10000 var(--k-h-target-min));
+      max-inline-size: var(--k-h-target-min);
+      margin-inline-start: calc(-1 * var(--k-space-4));
     }
 
     &__row:has(.block-tree__node-label:focus-visible) {
@@ -265,10 +271,10 @@ function onMenu(action: string): void {
     }
 
     &__type-icon,
-    &__kept,
     &__hidden-icon,
-    &__error-icon {
-      flex-shrink: 0;
+    &__error-icon,
+    &__limit-icon {
+      max-inline-size: none;
     }
 
     &__node-name {
@@ -300,13 +306,15 @@ function onMenu(action: string): void {
 
     @media (max-width: 342px) {
       &__node-label:has(.block-tree__node-excerpt) {
+        --_spare: 1 1 0;
         flex-wrap: wrap;
         align-content: center;
         row-gap: 0;
         padding-block: var(--k-space-4);
 
         .block-tree__node-name {
-          flex: 1 1 0;
+          flex: 10000 1 0;
+          max-inline-size: max-content;
         }
         .block-tree__node-excerpt {
           order: 1;
@@ -364,7 +372,6 @@ function onMenu(action: string): void {
       margin-inline-start: 0;
     }
     &__limit-icon {
-      flex-shrink: 0;
       color: var(--k-warning-text);
     }
     &__handle {
