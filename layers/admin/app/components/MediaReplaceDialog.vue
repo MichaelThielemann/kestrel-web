@@ -72,10 +72,7 @@ function onOpenAutoFocus(event: Event): void {
           <KestrelUiButton icon="upload" :disabled="busy || gone" aria-describedby="media-replace-label media-replace-chosen" data-test="media-replace-choose" @click="picker?.open()">{{ chosen ? t('mediaReplace.chooseAnother') : t('mediaReplace.choose') }}</KestrelUiButton>
           <span id="media-replace-chosen" class="media-replace__chosen" data-test="media-replace-chosen">
             <template v-if="chosen">
-              <KestrelUiTooltip side="top">
-                <span class="media-replace__name">{{ chosen.name }}</span>
-                <template #content>{{ chosen.name }}</template>
-              </KestrelUiTooltip>
+              <KestrelUiClipped class="media-replace__name" :text="chosen.name" />
               <span class="media-replace__size">({{ formatSize(chosen.size) }})</span>
             </template>
             <template v-else>{{ t('mediaReplace.none') }}</template>
@@ -111,6 +108,5 @@ function onOpenAutoFocus(event: Event): void {
 .media-replace__label { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); color: var(--k-text-secondary); }
 .media-replace__row { display: flex; align-items: center; gap: var(--k-space-8); flex-wrap: wrap; min-width: 0; }
 .media-replace__chosen { min-width: 0; display: flex; column-gap: var(--k-space-4); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
-.media-replace__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-replace__size { flex: none; color: var(--k-text-secondary); }
 </style>

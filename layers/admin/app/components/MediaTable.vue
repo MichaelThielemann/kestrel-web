@@ -152,8 +152,8 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td class="media-table__col-dimensions">{{ dimensionsLabel(item.file) }}</td>
           <td class="media-table__col-uploaded">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
-            <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm"
-              :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)"><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
+            <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"
+              :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)" />
           </td>
         </template>
       </tr>

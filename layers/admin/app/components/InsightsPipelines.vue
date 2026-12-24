@@ -65,7 +65,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip"><KestrelInsightsName :name="tr.label" /></span>
+                <KestrelUiBadge v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelInsightsName :name="tr.label" /></KestrelUiBadge>
               </div>
             </td>
             <td class="insights-num">{{ statsByName.get(p.name)?.count ?? '—' }}</td>

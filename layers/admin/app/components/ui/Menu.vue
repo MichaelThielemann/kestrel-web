@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuCheckboxItem, ContextMenuSeparator } from 'reka-ui'
 import UiMenuItemBody from './MenuItemBody.vue'
+import type { IconName } from '../../utils/icons'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 /** One entry of a menu; `separatorBefore` draws a rule above it to set it apart from the entries before. */
@@ -14,6 +15,7 @@ export interface MenuItem {
   separatorBefore?: boolean
   /** Whether the entry is chosen; shown only while the menu has a `selection`. */
   checked?: boolean
+  icon?: IconName
 }
 const props = defineProps<{ items: MenuItem[]; selection?: 'single' | 'multiple' }>()
 const emit = defineEmits<{ select: [string] }>()
@@ -49,7 +51,7 @@ function choose(event: Event, value: string) {
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          ><span class="ui-menu__label">{{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span></span></ContextMenuItem>
+          ><UiMenuItemBody :item="it" /></ContextMenuItem>
         </template>
       </ContextMenuContent>
     </ContextMenuPortal>
@@ -115,6 +117,7 @@ function choose(event: Event, value: string) {
     @include mixins.focus-ring;
     display: flex;
     align-items: center;
+    gap: var(--k-space-8);
     width: 100%;
     min-block-size: var(--k-h-control);
     padding: var(--k-space-4) var(--k-space-8);
@@ -128,12 +131,8 @@ function choose(event: Event, value: string) {
     &[data-highlighted] { background: var(--k-bg-subtle); }
     &:active:not([data-disabled]) { background: var(--k-bg-active); }
     &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
-    &--choice {
-      gap: var(--k-space-8);
-
-      &[data-state='checked'] {
-        font-weight: var(--k-weight-semibold);
-      }
+    &--choice[data-state='checked'] {
+      font-weight: var(--k-weight-semibold);
     }
     &--danger {
       color: var(--k-danger-text);

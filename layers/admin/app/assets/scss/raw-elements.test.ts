@@ -207,9 +207,7 @@ describe('raw elements in admin components', () => {
 
 const KIT_TAGS: Record<string, string> = { code: 'KestrelUiCode', dl: 'KestrelUiFactList', details: 'KestrelUiDisclosure' }
 
-const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = [
-  { file: 'components/InsightsGraphPanel.vue', tag: 'dl', reason: 'temporary: to be moved to KestrelUiFactList' },
-]
+const KIT_EXCEPTIONS: { file: string; tag: string; reason: string }[] = []
 
 function elementsOfTheKit(source: string): { tag: string; line: number }[] {
   const found: { tag: string; line: number }[] = []

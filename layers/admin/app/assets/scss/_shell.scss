@@ -15,9 +15,6 @@ $bp-phone: 640px;
     position: absolute;
     inset-block-start: calc(-1 * var(--k-space-8));
     inset-inline-end: 0;
-    min-block-size: var(--k-space-16);
-    min-inline-size: var(--k-space-16);
-    line-height: 1;
   }
 }
 

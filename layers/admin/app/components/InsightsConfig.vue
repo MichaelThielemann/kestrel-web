@@ -68,7 +68,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
             <td class="insights-config-table__key">
               <div class="insights-config-table__key-line">
                 <KestrelUiCode plain class="insights-config-table__path"><KestrelUiClipped :text="row.variable.path" /></KestrelUiCode>
-                <span v-if="row.variable.required" class="insights-config-table__required">{{ t('insights.config.required') }}</span>
+                <KestrelUiBadge v-if="row.variable.required" variant="outline" tone="strong" class="insights-config-table__required">{{ t('insights.config.required') }}</KestrelUiBadge>
                 <span class="insights-config-table__type">{{ row.variable.type }}</span>
               </div>
             </td>
@@ -101,7 +101,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
           {{ t(modulesWithoutConfig.length === 1 ? 'insights.modulesWithoutConfig_one' : 'insights.modulesWithoutConfig_other', { count: modulesWithoutConfig.length }) }}
         </KestrelUiButton>
         <div v-show="showModulesWithoutConfig" id="insights-config-without" class="insights-chips insights-config-tab__rest-list">
-          <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-chip" :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>
+          <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-config-tab__rest-link" :to="moduleRoute(m.name)"><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ m.name }}</KestrelUiBadge></NuxtLink>
         </div>
       </div>
     </div>
@@ -167,6 +167,12 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     &__rest-list {
       padding-block-end: var(--k-space-6);
     }
+
+    &__rest-link {
+      display: inline-flex;
+      max-width: 100%;
+      text-decoration: none;
+    }
   }
 
   .insights-config-table {
@@ -224,14 +230,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       max-inline-size: 100%;
     }
 
-    &__required {
-      padding: 0 var(--k-space-4);
-      border: var(--k-line) solid var(--k-border-strong);
-      border-radius: var(--k-radius-sm);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-medium);
-    }
 
     &__type {
       color: var(--k-text-muted);

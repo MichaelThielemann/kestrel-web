@@ -93,6 +93,10 @@ const rows = computed(() => items.value.map((item) => {
 }))
 const retryRows = computed(() => rows.value.filter((row) => !row.refused))
 const refusedRows = computed(() => rows.value.filter((row) => row.refused))
+const groups = computed(() => [
+  { key: 'retry', heading: undefined, rows: retryRows.value },
+  { key: 'refused', heading: t('list.publishRefusedHeading'), rows: refusedRows.value },
+].filter((group) => group.rows.length))
 
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.value, props.failures])
@@ -117,18 +121,10 @@ function close(): void {
         <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
           <template v-if="failures.length">
-            <KestrelUiRowList v-if="retryRows.length">
-              <li v-for="row in retryRows" :key="row.item.key" class="collection-publish__row">
-                <KestrelUiReferenceList :items="[row.item]" />
-                <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
-                  <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />
-                </p>
-              </li>
-            </KestrelUiRowList>
-            <template v-if="refusedRows.length">
-              <h3 class="collection-publish__heading" :class="{ 'collection-publish__heading--after': retryRows.length }">{{ t('list.publishRefusedHeading') }}</h3>
+            <template v-for="(group, i) in groups" :key="group.key">
+              <h3 v-if="group.heading" class="collection-publish__heading" :class="{ 'collection-publish__heading--after': i > 0 }">{{ group.heading }}</h3>
               <KestrelUiRowList>
-                <li v-for="row in refusedRows" :key="row.item.key" class="collection-publish__row">
+                <li v-for="row in group.rows" :key="row.item.key" class="collection-publish__row">
                   <KestrelUiReferenceList :items="[row.item]" />
                   <p v-if="row.reason" class="collection-publish__reason" :data-tone="row.tone">
                     <KestrelUiIcon :name="noticeIcon[row.tone]" :size="14" class="collection-publish__icon" /><KestrelUiMessageLines :text="row.reason" />

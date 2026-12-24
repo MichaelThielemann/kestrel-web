@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuItemIndicator } from 'reka-ui'
 import type { Editor } from '@tiptap/vue-3'
+import UiActionMenu from './ActionMenu.vue'
 import UiButton from './Button.vue'
+import type { MenuItem } from './Menu.vue'
 import UiIcon from './Icon.vue'
 import UiSelect from './Select.vue'
 import UiSeparator from './Separator.vue'
@@ -14,7 +15,6 @@ import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext
 import { richtextToolbarFormats } from '../../utils/richtext-toolbar-formats'
 import { measureToolbarRow } from '../../utils/row-fit'
 import { useRichtextLink } from '#kestrel-admin/composables/useRichtextLink'
-import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ editor: Editor | undefined; locale?: string; disabled?: boolean; config?: RichtextConfig; fullscreen?: boolean }>()
@@ -97,10 +97,10 @@ const blockBox = () => row.value?.querySelector<HTMLElement>('.ui-rt-toolbar__bl
 const hidden = ref<readonly string[]>([])
 const hiddenSet = computed(() => new Set(hidden.value))
 const overflowItems = computed(() => items.value.filter((item) => hiddenSet.value.has(item.key)))
+const overflowEntries = computed((): MenuItem[] => overflowItems.value.map((item) => ({ value: item.key, label: item.label, icon: item.icon, checked: item.toggle ? item.active : undefined })))
 const moreActive = computed(() => overflowItems.value.some((item) => item.active || item.expanded === true))
 const blockLabel = computed(() => BLOCK_OPTIONS.value.find((option) => option.value === blockValue.value)?.label ?? '')
 const blockCut = ref(false)
-const { target: portalTarget } = useAdminPortal()
 let observer: ResizeObserver | null = null
 let chosenFromMenu = false
 
@@ -139,9 +139,9 @@ const stopFit = watch(() => [items.value.map((item) => item.key).join(), blockVa
 onUnmounted(stopFit)
 
 
-function choose(item: ToolbarItem) {
+function chooseByKey(key: string) {
   chosenFromMenu = true
-  item.run()
+  overflowItems.value.find((item) => item.key === key)?.run()
 }
 
 function onMenuClosed(event: Event) {
@@ -185,28 +185,20 @@ function onMenuClosed(event: Event) {
         ><UiIcon :name="item.icon" :size="16" /></UiButton>
       </div>
 
-      <DropdownMenuRoot v-if="overflowItems.length > 0">
-        <DropdownMenuTrigger as-child>
-          <button type="button" class="ui-button ui-button--ghost ui-button--sm ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
+      <UiActionMenu
+        v-if="overflowItems.length > 0"
+        :items="overflowEntries"
+        selection="toggle"
+        :label="t('richtext.moreFormatting')"
+        @select="chooseByKey"
+        @close-auto-focus="onMenuClosed"
+      >
+        <template #trigger>
+          <UiButton type="button" size="sm" variant="ghost" class="ui-rt-toolbar__more" :class="{ 'rt-on': moreActive }" :aria-label="t('richtext.moreFormatting')" :disabled="disabled">
             <UiIcon name="more-horizontal" :size="16" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuPortal :to="portalTarget">
-          <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="onMenuClosed">
-            <template v-for="item in overflowItems" :key="item.key">
-              <DropdownMenuCheckboxItem v-if="item.toggle" :model-value="item.active" class="ui-menu__item ui-menu__item--choice" @select="choose(item)">
-                <UiIcon :name="item.icon" :size="16" />
-                <span>{{ item.label }}</span>
-                <span class="ui-menu__tick" aria-hidden="true"><DropdownMenuItemIndicator><UiIcon name="check" :size="16" /></DropdownMenuItemIndicator></span>
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuItem v-else class="ui-menu__item ui-menu__item--choice" @select="choose(item)">
-                <UiIcon :name="item.icon" :size="16" />
-                <span>{{ item.label }}</span>
-              </DropdownMenuItem>
-            </template>
-          </DropdownMenuContent>
-        </DropdownMenuPortal>
-      </DropdownMenuRoot>
+          </UiButton>
+        </template>
+      </UiActionMenu>
 
       <UiButton
         v-if="fullscreen !== undefined"

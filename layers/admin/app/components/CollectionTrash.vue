@@ -75,7 +75,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       <KestrelUiMessageLines :text="error" />
       <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" class="collection-trash__retry" @click="trash.load()">{{ t('common.retry') }}</KestrelUiButton>
     </KestrelUiAlert>
-    <p v-else-if="loading && !items.length" class="collection-trash__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('trash.loading') }}</p>
+    <KestrelUiLoadingText v-else-if="loading && !items.length" class="collection-trash__loading">{{ t('trash.loading') }}</KestrelUiLoadingText>
     <KestrelUiEmptyState v-else-if="!items.length" icon="trash" :title="t('trash.empty')" />
     <KestrelUiTableScroll v-else class="collection-trash__table" :label="t('trash.title')">
       <KestrelCollectionTrashTable
@@ -120,11 +120,6 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
 }
 .collection-trash__retry { margin-inline-start: var(--k-space-8); }
 .collection-trash__loading {
-  display: flex;
-  align-items: center;
-  gap: var(--k-space-6);
-  margin: 0;
   padding: var(--k-space-12) var(--k-space-10);
-  color: var(--k-text-secondary);
 }
 </style>

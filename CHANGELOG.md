@@ -1697,6 +1697,12 @@
   loading more, "Retry" and "Language" in English.
 - Explanations that stood permanently in the version dialog, the restore panel, the trash, the import and export panels
   and the start-up warnings of the Insights sit behind an "i" button. What can lose content stays visible.
+- The admin draws the same thing the same way everywhere. Row menus share one trigger button, the "More" menu of the
+  rich text toolbar is the menu of the kit, loading lines carry the spinner beside their words, a count on an icon
+  (bell, System, filters) has one size, the chips and marks of Insights, the version history, the page list and the
+  "Alt text missing" mark are the kit badge. A rule of your own on the classes `list__badge`, `history-tree__badge`,
+  `insights-chip`, `insights-badge`, `rail__badge` or `block-tree__btn` meets a kit badge or button now, and
+  `block-tree__btn` is gone.
 - The dialog of a workflow step of the admin's own words asks like publishing and withdrawing do ("Approve 2
   entries?"). Closing a workflow dialog that holds a typed comment or a chosen time asks first.
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and

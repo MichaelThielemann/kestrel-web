@@ -51,7 +51,8 @@ function pasteFromPicker(): void {
     >{{ t('blocks.addShort') }}</KestrelUiButton>
     <KestrelUiButton
       v-else
-      variant="bare"
+      variant="icon"
+      size="xs"
       class="block-tree__add-btn block-tree__add-btn--icon"
       :class="{ 'block-tree__add-btn--active': picking }"
       :disabled="disabled"
@@ -79,7 +80,6 @@ function pasteFromPicker(): void {
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -87,37 +87,6 @@ function pasteFromPicker(): void {
     &__add {
       position: relative;
       flex-shrink: 0;
-    }
-
-    &__add-btn--icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: var(--k-h-target-min);
-      height: var(--k-h-target-min);
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      color: var(--k-text-secondary);
-      cursor: pointer;
-      transition:
-        background-color var(--k-duration) var(--k-ease),
-        color var(--k-duration) var(--k-ease);
-
-      @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-bg-active);
-          color: var(--k-text);
-        }
-      }
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: calc(-1 * var(--k-focus-width));
-      }
-      &:disabled {
-        color: var(--k-disabled-text);
-        cursor: default;
-      }
     }
 
     &__add-btn--icon.block-tree__add-btn--active {

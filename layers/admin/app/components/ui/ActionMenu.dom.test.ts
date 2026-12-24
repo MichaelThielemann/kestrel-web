@@ -130,7 +130,7 @@ describe('ActionMenu hints', () => {
 })
 
 describe('ActionMenu with a selection', () => {
-  async function openMenu(items: MenuItem[], selection: 'single' | 'multiple') {
+  async function openMenu(items: MenuItem[], selection: 'single' | 'multiple' | 'toggle') {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })
     onTestFinished(() => host.unmount())
     const menu = await mountSuspended(ActionMenu, { props: { items, selection, label: 'View' }, attachTo: document.body })
@@ -155,6 +155,22 @@ describe('ActionMenu with a selection', () => {
     document.querySelectorAll<HTMLElement>('.ui-menu [role="menuitemcheckbox"]')[1]?.click()
     await vi.waitFor(() => expect(menu.emitted('select')?.at(-1)).toEqual(['press']))
     expect(document.querySelector('.ui-menu')).not.toBeNull()
+  })
+
+  it('mixes switches and plain entries in a toggle selection, each behind its icon, and closes after a switch', async () => {
+    const menu = await openMenu([{ label: 'Underline', value: 'underline', icon: 'link', checked: true }, { label: 'Rule', value: 'rule', icon: 'link' }], 'toggle')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu [role="menuitemcheckbox"]')).not.toBeNull())
+    const toggle = document.querySelector<HTMLElement>('.ui-menu [role="menuitemcheckbox"]')!
+    const plain = document.querySelector<HTMLElement>('.ui-menu [role="menuitem"]')!
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(toggle.querySelector('.ui-menu__tick svg')).not.toBeNull()
+    expect(plain.textContent).toContain('Rule')
+    expect(plain.querySelector('.ui-menu__tick')).toBeNull()
+    for (const item of [toggle, plain]) expect(item.firstElementChild?.matches('.ui-icon')).toBe(true)
+
+    toggle.click()
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).toBeNull())
+    expect(menu.emitted('select')?.at(-1)).toEqual(['underline'])
   })
 })
 

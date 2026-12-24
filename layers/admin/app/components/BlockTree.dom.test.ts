@@ -281,7 +281,7 @@ describe('BlockTree', () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    expect(wrapper.find('.block-tree__actions > .block-tree__btn').exists()).toBe(false)
+    expect(wrapper.find('.block-tree__actions > button').exists()).toBe(false)
 
     const first = await rowMenu(wrapper, 1)
     first.find((item) => item.textContent === en['blocks.menuMoveDown'])!.click()

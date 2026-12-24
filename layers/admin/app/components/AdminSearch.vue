@@ -102,10 +102,7 @@ onUnmounted(() => {
         @update:query="query = $event"
         @pick="pick"
       />
-      <p v-if="loading && !busy" class="admin-search__busy">
-        <KestrelUiSpinner :size="14" />
-        {{ t('search.searching') }}
-      </p>
+      <KestrelUiLoadingText v-if="loading && !busy" silent class="admin-search__busy">{{ t('search.searching') }}</KestrelUiLoadingText>
       <p v-if="selection.capped" class="admin-search__more">{{ t('search.capped') }}</p>
       <KestrelUiAlert v-if="failed.length > 0" variant="warning" class="admin-search__alert">
         <KestrelUiMessageLines :text="failure" />
@@ -146,7 +143,10 @@ onUnmounted(() => {
       flex: none;
     }
 
-    &__busy,
+    &__busy {
+      padding-inline: var(--k-space-8);
+    }
+
     &__more {
       display: flex;
       align-items: center;

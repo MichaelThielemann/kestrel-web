@@ -1,5 +1,9 @@
+<script setup lang="ts">
+defineProps<{ silent?: boolean }>()
+</script>
+
 <template>
-  <p class="ui-loading-text" role="status">
+  <p class="ui-loading-text" :role="silent ? undefined : 'status'">
     <KestrelUiSpinner :size="16" />
     <span><slot /></span>
   </p>

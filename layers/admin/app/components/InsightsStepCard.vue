@@ -14,26 +14,26 @@ const errorEntries = computed(() => Object.entries(description.value.errors ?? {
     <template #summary>
       <span class="insights-step__summary">
         <KestrelUiCode plain class="insights-step__name"><KestrelInsightsName :name="step.name" /></KestrelUiCode>
-        <span v-if="step.factory" class="insights-badge insights-badge--info">{{ t('insights.factoryBadge') }}</span>
+        <KestrelUiBadge v-if="step.factory" variant="outline" tone="accent" class="insights-badge">{{ t('insights.factoryBadge') }}</KestrelUiBadge>
         <KestrelInlineCodeText class="insights-step__summary-text" :text="description.summary" />
       </span>
     </template>
 
     <div class="insights-step__body">
       <div class="insights-step__badges">
-        <span v-if="description.security === 'required'" class="insights-badge insights-badge--warning">{{ t('insights.securityRequired') }}</span>
-        <span v-else-if="description.security === 'optional'" class="insights-badge">{{ t('insights.securityOptional') }}</span>
-        <span v-if="description.multipart" class="insights-badge">{{ t('insights.multipartBadge') }}</span>
-        <span v-if="description.binary" class="insights-badge">{{ t('insights.binaryBadge') }}</span>
+        <KestrelUiBadge v-if="description.security === 'required'" variant="outline" tone="warning" class="insights-badge">{{ t('insights.securityRequired') }}</KestrelUiBadge>
+        <KestrelUiBadge v-else-if="description.security === 'optional'" variant="outline" class="insights-badge">{{ t('insights.securityOptional') }}</KestrelUiBadge>
+        <KestrelUiBadge v-if="description.multipart" variant="outline" class="insights-badge">{{ t('insights.multipartBadge') }}</KestrelUiBadge>
+        <KestrelUiBadge v-if="description.binary" variant="outline" class="insights-badge">{{ t('insights.binaryBadge') }}</KestrelUiBadge>
       </div>
 
       <div v-if="description.reads.length" class="insights-step__row">
         <span class="insights-step__row-label">{{ t('insights.reads') }}</span>
-        <span v-for="r in description.reads" :key="r" class="insights-chip">{{ r }}</span>
+        <KestrelUiBadge v-for="r in description.reads" :key="r" variant="outline" wrap class="insights-chip">{{ r }}</KestrelUiBadge>
       </div>
       <div v-if="description.writes.length" class="insights-step__row">
         <span class="insights-step__row-label">{{ t('insights.writes') }}</span>
-        <span v-for="w in description.writes" :key="w" class="insights-chip">{{ w }}</span>
+        <KestrelUiBadge v-for="w in description.writes" :key="w" variant="outline" wrap class="insights-chip">{{ w }}</KestrelUiBadge>
       </div>
 
       <div v-if="description.input" class="insights-step__section">

@@ -1257,7 +1257,9 @@ Kit inventory:
   dots, sized by `size`; with a default slot the caller fills and styles the button (`triggerClass`), and the
   `trigger` slot replaces the button. `triggerTabindex` lets a roving listing keep the trigger out of the tab order
   except on the active item. While `busy` the menu stays closed with every trigger, which keeps its focus and carries
-  `aria-disabled` and `aria-busy`. `tooltip` gives the button a tooltip.
+  `aria-disabled` and `aria-busy`. `tooltip` gives the button a tooltip. `selection` makes the entries choices:
+  `single` and `multiple` as radios and checkboxes, `toggle` makes switches of the entries that carry `checked` and
+  closes after a choice. An entry may carry an `icon`.
 - `Alert.vue` — inline message box; `role="alert"` for warning/error, `role="status"` otherwise. `band` draws it as a
   full-width band (no radius, only a bottom line and the tone stripe) for notice areas above a page body.
 - `Badge.vue` — a small label that carries its meaning as text. `variant="muted"` (the default) names a state next
@@ -1268,7 +1270,9 @@ Kit inventory:
   shows a dot, and `dot` puts the dot in place of the glyph on any other variant (a status column draws `success`
   and `muted` pills with it), and `wrap` lets the text wrap and the badge shrink to its container where a long
   state would otherwise overflow, such as a stacked table cell. `variant="chip"` shows a value as a chip, without glyph or dot. `variant="outline"` names a kind with a
-  border in `tone` (`neutral` by default), without glyph or dot. The counter takes `tone` `accent` or `danger` only. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
+  border in `tone` (`neutral` by default), without glyph or dot; `tone="strong"` is the mark of a required value,
+  `tinted` fills it with the accent tint and `dashed` draws the border dashed. The counter takes `tone` `accent` or
+  `danger` only, and `size="sm"` for a count that sits on an icon. A caller places a badge and never restyles it. The tone is never carried by colour alone, and a text clipped by the badge's width shows in full in a tooltip.
 - `Brand.vue` — the decorative product mark.
 - `Button.vue` — every button and button-shaped link (`to` renders a `NuxtLink`).
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
@@ -1383,7 +1387,8 @@ Kit inventory:
   without a button (a full list), `still` keeps it closed under a passing pointer (while an entry is dragged).
 - `LiveStatus.vue` — a visually hidden polite status region for `message`; mount it once and keep it
   mounted, so each change of the text is announced.
-- `LoadingText.vue` — the spinner beside the text of the default slot, as a status region.
+- `LoadingText.vue` — the spinner beside the text of the default slot, as a status region; `silent` leaves the
+  region out where another one already announces the state.
 - `Menu.vue` — right-click context menu.
 - `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence with its technical
   segments (pipeline, step, error id) on a line of their own, each segment kept whole, the error id with a copy
@@ -1429,7 +1434,8 @@ Kit inventory:
 - `Slider.vue` — a labelled native range input bound to a number, with `min`, `max`, `step`, an optional
   `valueText` for `aria-valuetext`, `hideLabel` to keep the label for assistive technology only and `showValue` to
   show the current value (or `valueText`) beside the track.
-- `StatusDot.vue` — a decorative 6 px dot in `tone`; the state it marks must also be in text.
+- `StatusDot.vue` — a 6 px dot in `tone`. It is decorative, so the state it marks must also be in text, unless
+  `label` names it: then it is announced as an image of that name.
 - `Stat.vue` / `StatStrip.vue` — a strip of figures with 1 px dividers. `StatStrip` (`label`, `busy`, `busyLabel`) is the
   list and announces a busy state once as a status; `Stat` (`label`, `value`, `to`, `hint`, `error`, `plain`, `loading`)
   is one cell: a number gets tracking and tabular figures, a text value does not, `to` makes the cell a link with a

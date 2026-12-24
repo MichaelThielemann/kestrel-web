@@ -189,7 +189,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
               <template #trigger>
                 <KestrelUiButton size="sm" icon="filter" class="media-toolbar__filters" data-test="media-filters">
                   <span class="ui-button__hideable media-toolbar__filters-label">{{ t('list.filter') }}</span>
-                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent" class="media-toolbar__filters-count">{{ activeFilters }}</KestrelUiBadge>
+                  <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent" size="sm" class="media-toolbar__filters-count">{{ activeFilters }}</KestrelUiBadge>
                 </KestrelUiButton>
               </template>
               <KestrelMediaFilterControls :show="['type', 'usage']" labelled v-bind="filterProps" />
@@ -308,9 +308,6 @@ const fileInput = ref<{ open: () => void } | null>(null)
       position: absolute;
       inset-block-start: calc(-1 * var(--k-space-6));
       inset-inline-end: calc(-1 * var(--k-space-6));
-      min-block-size: var(--k-space-16);
-      min-inline-size: var(--k-space-16);
-      line-height: 1;
     }
   }
 }

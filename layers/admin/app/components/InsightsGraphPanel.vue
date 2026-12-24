@@ -74,12 +74,12 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
 
       <section class="insights-graph-panel__section">
         <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.contracts') }}</h4>
-        <dl class="insights-graph-panel__facts">
+        <KestrelUiFactList labels="secondary" class="insights-graph-panel__facts">
           <template v-for="[key, names] in contracts" :key="key">
             <dt>{{ t(`insights.graph.${key}`) }}</dt>
-            <dd>{{ names.join(', ') || '—' }}</dd>
+            <dd><KestrelUiCode plain>{{ names.join(', ') || '—' }}</KestrelUiCode></dd>
           </template>
-        </dl>
+        </KestrelUiFactList>
       </section>
 
       <p class="insights-graph-panel__counts">
@@ -240,25 +240,6 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       overflow-wrap: anywhere;
-    }
-
-    &__facts {
-      display: grid;
-      grid-template-columns: max-content 1fr;
-      gap: var(--k-space-2) var(--k-space-8);
-      margin: 0;
-
-      dt {
-        color: var(--k-text-secondary);
-      }
-
-      dd {
-        margin: 0;
-        font-family: var(--k-font-mono);
-        font-size: var(--k-text-sm);
-        line-height: var(--k-leading-sm);
-        overflow-wrap: anywhere;
-      }
     }
 
     &__counts {

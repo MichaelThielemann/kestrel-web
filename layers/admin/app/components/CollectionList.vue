@@ -268,12 +268,9 @@ await fetchRows()
           @duplicate="duplicate"
         />
 
-        <p v-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">
-          <KestrelUiSpinner v-if="searchScope === 'loading'" :size="16" />{{ searchLabel }}
-        </p>
-        <p v-else-if="!filteredRows.length && !error && searchScope === 'loading'" class="list__searching">
-          <KestrelUiSpinner :size="16" />{{ searchLabel }}
-        </p>
+        <KestrelUiLoadingText v-if="searchAcross && filteredRows.length && searchScope === 'loading'" silent class="list__searching-more" aria-hidden="true">{{ searchLabel }}</KestrelUiLoadingText>
+        <p v-else-if="searchAcross && filteredRows.length" class="list__search-status" aria-hidden="true">{{ searchLabel }}</p>
+        <KestrelUiLoadingText v-else-if="!filteredRows.length && !error && searchScope === 'loading'" silent class="list__searching">{{ searchLabel }}</KestrelUiLoadingText>
         <KestrelUiEmptyState
           v-else-if="!filteredRows.length && !error && searchScope !== 'none'"
           icon="search"
@@ -390,17 +387,14 @@ await fetchRows()
       min-width: 10rem;
     }
 
-    &__searching,
     &__search-status {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-6);
       margin: 0;
       color: var(--k-text-secondary);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
     }
-    &__search-status {
+    &__search-status,
+    &__searching-more {
       padding: var(--k-space-6) var(--k-space-10);
     }
     &__searching {

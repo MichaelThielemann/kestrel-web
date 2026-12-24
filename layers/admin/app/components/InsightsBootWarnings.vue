@@ -29,7 +29,7 @@ function keyOf(warning: InsightsBootWarning): string {
         </KestrelUiHeadingHelp>
         <ul class="insights-warnings__list">
           <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
-            <span class="insights-badge insights-badge--warning">{{ warning.code }}</span>
+            <KestrelUiBadge variant="outline" tone="warning" wrap class="insights-badge">{{ warning.code }}</KestrelUiBadge>
             <span class="insights-warnings__message" lang="en">{{ warning.message }}</span>
             <KestrelUiFixLine v-if="warning.hint" :fix="warning.hint" lang="en" />
             <KestrelUiFactList v-if="contextFields(warning).length">

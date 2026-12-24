@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ tone?: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger' }>()
+defineProps<{ tone?: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'; label?: string }>()
 </script>
 
 <template>
-  <span class="ui-status-dot" :data-tone="tone ?? 'neutral'" aria-hidden="true" />
+  <span class="ui-status-dot" :data-tone="tone ?? 'neutral'" :role="label ? 'img' : undefined" :aria-label="label" :aria-hidden="label ? undefined : true" />
 </template>
 
 <style lang="scss">

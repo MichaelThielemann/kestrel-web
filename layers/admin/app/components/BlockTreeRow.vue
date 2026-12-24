@@ -156,12 +156,12 @@ function onMenu(action: string): void {
           class="block-tree__limit-icon"
           :label="t('blocks.overLimit')"
         />
-        <span
+        <KestrelUiStatusDot
           v-else-if="nestedError || nestedFailure"
           class="block-tree__error-dot"
-          role="img"
-          :aria-label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
-        ></span>
+          tone="danger"
+          :label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
+        />
       </KestrelUiButton>
       <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
     </KestrelUiTooltip>
@@ -172,9 +172,9 @@ function onMenu(action: string): void {
           :items="rowMenu"
           :label="t('blocks.more', { n: index + 1, name })"
           :disabled="disabled"
-          trigger-class="block-tree__btn"
+          size="xs"
           @select="onMenu"
-        ><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
+        />
       </div>
     </div>
   </div>
@@ -336,14 +336,6 @@ function onMenu(action: string): void {
       flex-shrink: 0;
       color: var(--k-warning-text);
     }
-    &__error-dot {
-      flex-shrink: 0;
-      width: 6px;
-      height: 6px;
-      border-radius: var(--k-radius-full);
-      background: var(--k-danger-text);
-    }
-
     &__handle {
       display: flex;
       align-items: center;
@@ -423,34 +415,6 @@ function onMenu(action: string): void {
     @media (hover: hover) {
       &__row.block-tree__row--selected:hover {
         background: var(--k-accent-tint-hover);
-      }
-    }
-    &__btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: var(--k-h-target-min);
-      height: var(--k-h-target-min);
-      padding: 0;
-      border: 0;
-      border-radius: var(--k-radius-md);
-      background: transparent;
-      color: var(--k-text-secondary);
-      cursor: pointer;
-      transition:
-        background-color var(--k-duration) var(--k-ease),
-        color var(--k-duration) var(--k-ease);
-
-      @include mixins.hover {
-        &:not(:disabled) {
-          background: var(--k-bg-active);
-          color: var(--k-text);
-        }
-      }
-      @include mixins.focus-ring;
-      &:disabled {
-        color: var(--k-disabled-text);
-        cursor: default;
       }
     }
   }

@@ -185,11 +185,11 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
           <span class="history-tree__line-1">
             <span class="history-tree__time">{{ timeOf(row) }}</span>
             <span class="history-tree__branch">{{ t('revisions.branchN', { n: row.branch }) }}</span>
-            <span v-if="row.head" class="history-tree__badge history-tree__badge--head">{{ t('revisions.headMarker') }}</span>
-            <span v-if="row.revision.live" class="history-tree__badge history-tree__badge--live">{{ t('revisions.liveMarker') }}</span>
-            <span v-if="row.fork" class="history-tree__badge">{{ t('revisions.forkMarker') }}</span>
-            <span v-if="row.revision.kind === 'restore'" class="history-tree__badge">{{ t('revisions.kindRestore') }}</span>
-            <span v-if="row.revision.skipped" class="history-tree__badge history-tree__badge--skipped">{{ t('revisions.skippedMarker') }}</span>
+            <KestrelUiBadge v-if="row.head" variant="outline" tone="accent" class="history-tree__badge">{{ t('revisions.headMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.live" variant="outline" tone="success" class="history-tree__badge">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.fork" variant="outline" class="history-tree__badge">{{ t('revisions.forkMarker') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.kind === 'restore'" variant="outline" class="history-tree__badge">{{ t('revisions.kindRestore') }}</KestrelUiBadge>
+            <KestrelUiBadge v-if="row.revision.skipped" variant="outline" tone="warning" class="history-tree__badge">{{ t('revisions.skippedMarker') }}</KestrelUiBadge>
           </span>
           <span class="history-tree__line-2">
             <span>{{ authorOf(row) }}</span>
@@ -290,25 +290,6 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
 }
 .history-tree__badge {
   flex: 0 0 auto;
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-sm);
-  padding: 0 var(--k-space-4);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  color: var(--k-text-secondary);
-  white-space: nowrap;
-}
-.history-tree__badge--head {
-  border-color: var(--k-accent);
-  color: var(--k-accent);
-}
-.history-tree__badge--live {
-  border-color: var(--k-success);
-  color: var(--k-success-text);
-}
-.history-tree__badge--skipped {
-  border-color: var(--k-warning-icon);
-  color: var(--k-warning-text);
 }
 .history-tree__label {
   overflow: hidden;

@@ -17,7 +17,8 @@ export interface ActionMenuSlots {
 
 export interface ActionMenuProps {
   items: MenuItem[]
-  selection?: 'single' | 'multiple'
+  /** With `toggle` only the entries that carry `checked` are switches; choosing one closes the menu. */
+  selection?: 'single' | 'multiple' | 'toggle'
   label: string
   disabled?: boolean
   busy?: boolean
@@ -85,7 +86,7 @@ function returnFocus(event: Event) {
         <template v-for="it in items" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem
-            v-if="selection"
+            v-if="selection && (selection !== 'toggle' || it.checked !== undefined)"
             :model-value="!!it.checked"
             :disabled="it.disabled"
             v-bind="selection === 'single' ? { role: 'menuitemradio' } : {}"
@@ -99,7 +100,7 @@ function returnFocus(event: Event) {
             class="ui-menu__item"
             :class="{ 'ui-menu__item--danger': it.danger }"
             @select="emit('select', it.value)"
-          ><span class="ui-menu__label">{{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span></span></DropdownMenuItem>
+          ><UiMenuItemBody :item="it" /></DropdownMenuItem>
         </template>
       </DropdownMenuContent>
     </DropdownMenuPortal>

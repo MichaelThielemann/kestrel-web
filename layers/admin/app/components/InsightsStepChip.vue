@@ -3,11 +3,13 @@ defineProps<{ spec: string; module: string; highlight?: boolean; showModule?: bo
 </script>
 
 <template>
-  <span class="insights-chip insights-step-chip" :class="{ 'insights-chip--highlight': highlight, 'insights-step-chip--module': showModule }">
-    <KestrelInsightsName :name="spec" />
-    <span v-if="showModule" class="insights-step-chip__module">{{ module }}</span>
-    <span v-else class="insights-step-chip__sr"> ({{ module }})</span>
-  </span>
+  <KestrelUiBadge variant="outline" :tone="highlight ? 'accent' : 'neutral'" wrap class="insights-chip insights-step-chip">
+    <span :class="{ 'insights-step-chip__stacked': showModule }">
+      <KestrelInsightsName :name="spec" />
+      <span v-if="showModule" class="insights-step-chip__module">{{ module }}</span>
+      <span v-else class="insights-step-chip__sr"> ({{ module }})</span>
+    </span>
+  </KestrelUiBadge>
 </template>
 
 <style lang="scss">
@@ -19,7 +21,7 @@ defineProps<{ spec: string; module: string; highlight?: boolean; showModule?: bo
     @include mixins.sr-only;
   }
 
-  .insights-step-chip--module {
+  .insights-step-chip__stacked {
     display: inline-flex;
     flex-direction: column;
   }

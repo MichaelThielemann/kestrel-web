@@ -9,16 +9,16 @@ export type BadgeProps = {
   dot?: boolean
   wrap?: boolean
 } & (
-  | { variant: 'counter'; tone?: 'accent' | 'danger' }
-  | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' }
-  | { variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'; tone?: never }
+  | { variant: 'counter'; tone?: 'accent' | 'danger'; size?: 'sm'; tinted?: never; dashed?: never }
+  | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'strong'; size?: never; tinted?: boolean; dashed?: boolean }
+  | { variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'; tone?: never; size?: never; tinted?: never; dashed?: never }
 )
 </script>
 
 <script setup lang="ts">
 const props = withDefaults(
   defineProps<BadgeProps>(),
-  { tone: undefined, icon: undefined, dot: false, wrap: false },
+  { tone: undefined, size: undefined, icon: undefined, dot: false, wrap: false, tinted: false, dashed: false },
 )
 
 const shape = computed(() => props.variant ?? 'muted')
@@ -43,7 +43,7 @@ const clipped = useOverflowing(labelEl)
 </script>
 
 <template>
-  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="shape" :data-tone="shownTone">
+  <span class="ui-badge" :class="{ 'ui-badge--wrap': wrap }" :data-variant="shape" :data-tone="shownTone" :data-size="size" :data-tinted="tinted || undefined" :data-dashed="dashed || undefined">
     <KestrelUiIcon v-if="glyph" :name="glyph" :size="12" class="ui-badge__icon" />
     <KestrelUiStatusDot v-else-if="marked" :tone="dotTone" class="ui-badge__dot" />
     <KestrelUiTooltip :disabled="!clipped" touch>
@@ -82,6 +82,7 @@ const clipped = useOverflowing(labelEl)
       min-inline-size: 0;
       max-inline-size: 100%;
       white-space: normal;
+      overflow-wrap: break-word;
     }
 
     &__icon {
@@ -159,6 +160,22 @@ const clipped = useOverflowing(labelEl)
         --_text: var(--k-danger-text);
         border-color: var(--k-danger);
       }
+
+      &[data-tone='strong'] {
+        --_text: var(--k-text-secondary);
+        padding-inline: var(--k-space-6);
+        border-color: var(--k-border-strong);
+        font-weight: var(--k-weight-semibold);
+      }
+
+      &[data-tinted] {
+        --_text: var(--k-text);
+        background: var(--k-accent-tint);
+      }
+
+      &[data-dashed] {
+        border-style: dashed;
+      }
     }
 
     &[data-variant='counter'] {
@@ -174,6 +191,12 @@ const clipped = useOverflowing(labelEl)
       &[data-tone='accent'] {
         background: var(--k-accent-tint);
         color: var(--k-info-text);
+      }
+
+      &[data-size='sm'] {
+        min-block-size: var(--k-space-16);
+        min-inline-size: var(--k-space-16);
+        line-height: 1;
       }
     }
   }

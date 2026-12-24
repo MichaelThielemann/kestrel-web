@@ -1,39 +1,8 @@
 @use 'scope' as *;
 
 #{$root} :where(.insights-chip) {
-  display: inline-block;
   max-width: 100%;
-  margin: 0;
-  padding: 0 var(--k-space-4);
-  overflow-wrap: break-word;
   vertical-align: top;
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-sm);
-  color: var(--k-text);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-}
-
-#{$root} :where(.insights-chip--provides) {
-  background: var(--k-accent-tint);
-  border-color: var(--k-accent);
-}
-
-#{$root} :where(.insights-chip--requires) {
-  border-color: var(--k-border);
-}
-
-#{$root} :where(.insights-chip--optional) {
-  border-style: dashed;
-}
-
-#{$root} .insights-chip--highlight {
-  border-color: var(--k-accent);
-  color: var(--k-accent);
-}
-
-#{$root} .insights-step-chip {
-  cursor: default;
 }
 
 #{$root} :where(.insights-num) {
@@ -77,34 +46,7 @@
 }
 
 #{$root} :where(.insights-badge) {
-  display: inline-block;
   margin-inline-start: var(--k-space-4);
-  padding: 0 var(--k-space-4);
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-sm);
-  color: var(--k-text);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-}
-
-#{$root} :where(.insights-badge--warning) {
-  border-color: var(--k-warning-icon);
-  color: var(--k-warning-text);
-}
-
-#{$root} :where(.insights-badge--info) {
-  border-color: var(--k-accent);
-  color: var(--k-accent);
-}
-
-#{$root} :where(.insights-badge--danger) {
-  border-color: var(--k-danger);
-  color: var(--k-danger-text);
-}
-
-#{$root} :where(.insights-badge--success) {
-  border-color: var(--k-success);
-  color: var(--k-success-text);
 }
 
 @media (max-width: 40rem) {

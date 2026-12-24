@@ -18,7 +18,7 @@ const { t } = useT()
         </template>
         <template #body>
           <tr v-for="tr in manifest.triggers.http" :key="`${tr.method}:${tr.path}`">
-            <td><span class="insights-badge insights-badge--info">{{ tr.method }}</span></td>
+            <td><KestrelUiBadge variant="outline" tone="accent" class="insights-badge">{{ tr.method }}</KestrelUiBadge></td>
             <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.path }}</KestrelUiCode></td>
             <td>{{ tr.pipeline }}</td>
           </tr>

@@ -133,9 +133,8 @@ const { formatDateTime } = useAdminFormat()
                     :items="rowMenu(u)"
                     :label="t('users.rowActions', { username: u.username })"
                     :disabled="busyId === u.id"
-                    trigger-class="ui-button--icon ui-button--icon-sm"
                     @select="(action) => onSelect(u, action)"
-                  ><KestrelUiIcon name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+                  />
                 </div>
               </td>
             </tr>

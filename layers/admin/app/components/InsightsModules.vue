@@ -49,28 +49,28 @@ const filtered = computed(() => {
             <td>{{ m.version ?? '—' }}</td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.provides" :key="c" class="insights-chip insights-chip--provides">{{ c }}</span>
+                <KestrelUiBadge v-for="c in m.provides" :key="c" variant="outline" tone="accent" tinted wrap class="insights-chip">{{ c }}</KestrelUiBadge>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.requires" :key="c" class="insights-chip insights-chip--requires">{{ c }}</span>
+                <KestrelUiBadge v-for="c in m.requires" :key="c" variant="outline" wrap class="insights-chip">{{ c }}</KestrelUiBadge>
               </div>
             </td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
-                <span v-for="c in m.optional" :key="c" class="insights-chip insights-chip--optional">{{ c }}</span>
+                <KestrelUiBadge v-for="c in m.optional" :key="c" variant="outline" dashed wrap class="insights-chip">{{ c }}</KestrelUiBadge>
               </div>
             </td>
             <td class="insights-num">{{ m.steps.length }}</td>
             <td>
               <span>{{ configSummaries.get(m.name)?.set }} / {{ configSummaries.get(m.name)?.total }}</span>
-              <span v-if="configSummaries.get(m.name)?.missingRequired.length" class="insights-badge insights-badge--warning">
+              <KestrelUiBadge v-if="configSummaries.get(m.name)?.missingRequired.length" variant="outline" tone="warning" wrap class="insights-badge">
                 {{ t('insights.configMissing', { names: configSummaries.get(m.name)?.missingRequired.join(', ') }) }}
-              </span>
+              </KestrelUiBadge>
             </td>
             <td>
-              <span v-if="m.eventHook" class="insights-badge insights-badge--info">{{ t('insights.eventHookBadge') }}</span>
+              <KestrelUiBadge v-if="m.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
             </td>
           </tr>
           <tr v-if="filtered.length === 0">

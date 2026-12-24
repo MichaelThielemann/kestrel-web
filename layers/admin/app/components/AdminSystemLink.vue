@@ -13,7 +13,7 @@ const tip = computed(() => (count.value > 0 ? `${t('nav.system')} · ${dead.valu
 <template>
   <KestrelAdminRailLink to="/admin/system" class="rail__item--system" icon="settings" :label="t('nav.system')" :tip="tip">
     <template v-if="count > 0">
-      <KestrelUiBadge variant="counter" class="rail__badge" aria-hidden="true">{{ badgeCount(count) }}</KestrelUiBadge>
+      <KestrelUiBadge variant="counter" size="sm" class="rail__badge" aria-hidden="true">{{ badgeCount(count) }}</KestrelUiBadge>
       <span class="rail__sr">{{ dead }}</span>
     </template>
   </KestrelAdminRailLink>

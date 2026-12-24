@@ -152,8 +152,8 @@ function uploadProcessing(upload: UploadItem): boolean {
           <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :search-term="searchTerm" :usage="usageOf ? usageOf(item.file.id) : undefined" :usage-pending="usagePending" />
         </KestrelUiButton>
         <span v-if="tileMenu?.length" class="media-grid__menu">
-          <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })" trigger-class="ui-button--icon ui-button--icon-sm media-grid__menu-trigger"
-            :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)"><KestrelUiIcon name="more-horizontal" :size="16" /></KestrelUiActionMenu>
+          <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"
+            :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)" />
         </span>
       </li>
     </template>
@@ -184,7 +184,6 @@ function uploadProcessing(upload: UploadItem): boolean {
   .media-grid__check { transition: none; }
 }
 .media-grid__menu { border-radius: var(--k-radius-full); }
-.media-grid__menu :deep(.media-grid__menu-trigger) { min-inline-size: 1.75rem; min-block-size: 1.75rem; }
 .media-grid__tile { display: flex; flex-direction: column; gap: var(--k-space-6); width: 100%; padding: 0; border: 0; border-radius: var(--k-radius-md); background: transparent; color: var(--k-text); cursor: pointer; text-align: left; }
 .media-grid__tile:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: var(--k-space-4); }
 .media-grid__tile :deep(.media-grid__thumb-wrap) { border-radius: var(--k-radius-md); transition: box-shadow var(--k-duration) var(--k-ease); }

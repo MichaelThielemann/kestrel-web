@@ -378,5 +378,5 @@ defineExpose({ clearSelection: selection.clearListed })
 .media-library__dismissible { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 .media-library__alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-space-8); }
 p.media-library__empty--after { padding-block: var(--k-space-16); }
-p.media-library__empty { color: var(--k-text-secondary); font-size: var(--k-text-md); line-height: var(--k-leading-md); padding: calc(var(--k-space-16) * 2) 0; text-align: center; justify-content: center; }
+p.media-library__empty { padding: calc(var(--k-space-16) * 2) 0; text-align: center; justify-content: center; }
 </style>

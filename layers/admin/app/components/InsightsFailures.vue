@@ -28,13 +28,13 @@ const { t } = useT()
         <template #body>
           <tr v-for="f in failures" :key="f.runId">
             <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" stacked /></td>
-            <td><span class="insights-chip">{{ f.pipeline }}</span></td>
-            <td><span class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</span></td>
+            <td><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ f.pipeline }}</KestrelUiBadge></td>
+            <td><KestrelUiBadge variant="outline" wrap class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</KestrelUiBadge></td>
             <td class="insights-num">{{ f.status }}</td>
             <td class="insights-nowrap">{{ f.code ?? '—' }}</td>
-            <td><span v-if="f.step" class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></span><template v-else>—</template></td>
+            <td><KestrelUiBadge v-if="f.step" variant="outline" wrap class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></KestrelUiBadge><template v-else>—</template></td>
             <td class="insights-failures__message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
-            <td class="insights-failures__run"><span class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></span></td>
+            <td class="insights-failures__run"><KestrelUiBadge variant="outline" wrap class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></KestrelUiBadge></td>
           </tr>
         </template>
       </KestrelUiTable>

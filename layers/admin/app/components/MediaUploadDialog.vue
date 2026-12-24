@@ -106,15 +106,15 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
   >
     <div v-if="renames.length" class="media-upload__renamed">
       <p>{{ t('media.upload.foldersRenamed') }}</p>
-      <ul>
+      <KestrelUiRowList plain>
         <li v-for="line in renameLines" :key="line">{{ line }}</li>
         <li v-if="renamesHidden">{{ t('media.upload.foldersRenamedMore', { n: renamesHidden }) }}</li>
-      </ul>
+      </KestrelUiRowList>
     </div>
-    <ul v-if="existingLines.length" class="media-upload__existing" data-test="upload-existing-folders">
+    <KestrelUiRowList v-if="existingLines.length" plain class="media-upload__existing" data-test="upload-existing-folders">
       <li v-for="line in existingLines" :key="line">{{ line }}</li>
       <li v-if="existingHidden">{{ t('media.upload.foldersRenamedMore', { n: existingHidden }) }}</li>
-    </ul>
+    </KestrelUiRowList>
     <KestrelUiAlert v-if="error" :variant="tone ?? 'error'" class="media-upload__error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <KestrelMediaUploadRefused v-if="refusal" inline :refusal="refusal" :types="types ?? ''" />
     <KestrelUiRowList class="media-upload__list" tabindex="0" :aria-label="t('media.upload.title')" :aria-busy="reading">
@@ -164,17 +164,10 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
   p {
     margin: 0;
   }
-
-  ul {
-    margin: var(--k-space-4) 0 0;
-    padding: 0;
-    list-style: none;
-  }
 }
 
-.media-upload__existing {
-  padding: 0;
-  list-style: none;
+.media-upload__renamed p {
+  margin-block-end: var(--k-space-4);
 }
 
 .ui-alert.media-upload__error {

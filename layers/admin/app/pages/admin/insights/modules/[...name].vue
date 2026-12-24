@@ -64,18 +64,18 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         <header v-if="module.provides.length || module.requires.length || module.optional.length || module.eventHook || module.atomicScope" class="insights-module__head">
           <div v-if="module.provides.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colProvides') }}</span>
-            <span v-for="c in module.provides" :key="c" class="insights-chip insights-chip--provides">{{ c }}</span>
+            <KestrelUiBadge v-for="c in module.provides" :key="c" variant="outline" tone="accent" tinted wrap class="insights-chip">{{ c }}</KestrelUiBadge>
           </div>
           <div v-if="module.requires.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colRequires') }}</span>
-            <span v-for="c in module.requires" :key="c" class="insights-chip insights-chip--requires">{{ c }}</span>
+            <KestrelUiBadge v-for="c in module.requires" :key="c" variant="outline" wrap class="insights-chip">{{ c }}</KestrelUiBadge>
           </div>
           <div v-if="module.optional.length" class="insights-module__chip-group">
             <span class="insights-module__chip-group-label">{{ t('insights.colOptional') }}</span>
-            <span v-for="c in module.optional" :key="c" class="insights-chip insights-chip--optional">{{ c }}</span>
+            <KestrelUiBadge v-for="c in module.optional" :key="c" variant="outline" dashed wrap class="insights-chip">{{ c }}</KestrelUiBadge>
           </div>
-          <span v-if="module.eventHook" class="insights-badge insights-badge--info">{{ t('insights.eventHookBadge') }}</span>
-          <span v-if="module.atomicScope" class="insights-badge insights-badge--info">{{ t('insights.atomicScopeBadge') }}</span>
+          <KestrelUiBadge v-if="module.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
+          <KestrelUiBadge v-if="module.atomicScope" variant="outline" tone="accent" class="insights-badge">{{ t('insights.atomicScopeBadge') }}</KestrelUiBadge>
         </header>
 
         <KestrelInsightsConfigVariables :variables="module.config.variables" />
@@ -127,7 +127,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                   </td>
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
-                      <span v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" class="insights-chip">{{ tr.label }}</span>
+                      <KestrelUiBadge v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip">{{ tr.label }}</KestrelUiBadge>
                     </div>
                   </td>
                 </tr>

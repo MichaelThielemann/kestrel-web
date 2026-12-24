@@ -169,7 +169,7 @@ async function setTab(value: unknown) {
           <KestrelSystemImages v-else-if="tab === 'images'" />
           <KestrelSingletonEditor v-else-if="tabDef(tab)" :ref="singletonRef(tab)" :bar="false" :collection="tab" :title="tabTitle(tab)" :locale-param="tabDef(tab)?.translatable ? localeParam : undefined" />
           <template #fallback>
-            <p class="system__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('system.loading') }}</p>
+            <KestrelUiLoadingText class="system__loading">{{ t('system.loading') }}</KestrelUiLoadingText>
           </template>
         </Suspense>
         <KestrelUiFactList v-if="tab === 'settings' && presenceInLists" class="system__presence-lists" labels="secondary">
@@ -277,13 +277,7 @@ async function setTab(value: unknown) {
     }
 
     &__loading {
-      display: flex;
-      align-items: center;
-      gap: var(--k-space-8);
       padding: var(--k-space-12);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
     }
 
     &__missing {

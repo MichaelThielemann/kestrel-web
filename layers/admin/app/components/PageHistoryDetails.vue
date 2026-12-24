@@ -93,7 +93,7 @@ useUnsavedInput(() => labelDirty.value)
         <dt>{{ t('revisions.status') }}</dt>
         <dd>
           {{ summary.status ? statusLabel(statusChoices, summary.status, lang) : '—' }}
-          <span v-if="summary.live" class="history-details__live">{{ t('revisions.liveMarker') }}</span>
+          <KestrelUiBadge v-if="summary.live" variant="outline" tone="success" class="history-details__live">{{ t('revisions.liveMarker') }}</KestrelUiBadge>
         </dd>
         <dt>{{ t('revisions.size') }}</dt>
         <dd>{{ formatSize(summary.bytes) }}</dd>
@@ -190,12 +190,6 @@ useUnsavedInput(() => labelDirty.value)
 }
 .history-details__live {
   margin-inline-start: var(--k-space-4);
-  border: 1px solid var(--k-success);
-  border-radius: var(--k-radius-sm);
-  padding: 0 var(--k-space-4);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  color: var(--k-success-text);
 }
 .history-details__section {
   display: flex;

@@ -84,7 +84,7 @@ function onMove(block: BlockRow, index: number, dir: -1 | 1): void {
   props.ctx.announce(t('blocks.moved', { label: labelOf(block), pos: index + dir + 1, total: props.blocks.length }))
 }
 
-const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
+const { listEl, dragIndex, dragOffset, showsGap, onHandleDown, onHandleMove, onHandleUp, onHandleCancel } = useBlockPointerDrag({
   disabled: () => (props.disabled ?? false) || (props.readonly ?? false),
   count: () => props.blocks.length,
   keys: () => props.blocks.map((block) => block.id),
@@ -96,7 +96,6 @@ const { listEl, dragIndex, dropGap, dragOffset, onHandleDown, onHandleMove, onHa
   },
 })
 
-const isOwnGap = (gap: number): boolean => dragIndex.value !== null && (gap === dragIndex.value || gap === dragIndex.value + 1)
 
 function onKeydown(event: KeyboardEvent): void {
   const target = event.target
@@ -163,7 +162,7 @@ function onKeydown(event: KeyboardEvent): void {
         :data-block-id="block.id"
         :aria-invalid="hasDirectError(block) ? 'true' : undefined"
       >
-        <div v-if="dropGap === i && !isOwnGap(i)" class="block-tree__indicator is-drop-target" aria-hidden="true"></div>
+        <div v-if="showsGap(i)" class="block-tree__indicator is-drop-target" aria-hidden="true"></div>
 
         <BlockTreeRow
           :label="labelOf(block)"
@@ -209,7 +208,7 @@ function onKeydown(event: KeyboardEvent): void {
           </template>
         </BlockTreeRow>
 
-        <div v-if="i === blocks.length - 1 && dropGap === blocks.length && !isOwnGap(blocks.length)" class="block-tree__indicator block-tree__indicator--after is-drop-target" aria-hidden="true"></div>
+        <div v-if="i === blocks.length - 1 && showsGap(blocks.length)" class="block-tree__indicator block-tree__indicator--after is-drop-target" aria-hidden="true"></div>
 
         <div v-if="slotNamesOf(block.type).length && !collapse.isCollapsed(block.id)" class="block-tree__slots">
           <template v-for="name in slotNamesOf(block.type)" :key="name">
