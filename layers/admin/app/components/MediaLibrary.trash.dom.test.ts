@@ -249,7 +249,9 @@ describe('MediaLibrary with the trash', () => {
     expect(posted).toEqual([])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
-    dialogButton(text('media.remove.confirm.trash', { what: en['media.remove.files'] }))?.click()
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(text('media.remove.title.trash', { what: en['media.remove.files'] }))
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')?.textContent?.trim()).toBe(en['media.selection.delete'])
+    dialogButton(en['media.remove.confirm.trash'])?.click()
     await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1'] } }]))
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
@@ -422,8 +424,7 @@ describe('MediaLibrary with the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
-    const what = text('media.remove.both', { files: en['media.remove.files'], folders: en['media.remove.folders'] })
-    dialogButton(text('media.remove.confirm.trash', { what }))?.click()
+    dialogButton(en['media.remove.confirm.trash'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['media.trash.undo'])))

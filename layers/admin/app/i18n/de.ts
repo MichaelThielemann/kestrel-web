@@ -1400,7 +1400,7 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.title.partlyMoved': 'Nicht alles in den Papierkorb verschoben',
   'media.remove.confirm.delete': '{what} löschen',
   'media.remove.confirm.deleteUpTo': 'Bis zu {what} löschen',
-  'media.remove.confirm.trash': '{what} in den Papierkorb',
+  'media.remove.confirm.trash': 'Löschen',
   'media.remove.confirm.purge': '{what} endgültig löschen',
   'media.remove.confirm.empty': 'Papierkorb leeren',
   'media.remove.title.noFile': 'Keine Datei gelöscht',

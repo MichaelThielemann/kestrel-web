@@ -1398,7 +1398,7 @@ export const en = {
   'media.remove.title.partlyMoved': 'Not everything was moved to the trash',
   'media.remove.confirm.delete': 'Delete {what}',
   'media.remove.confirm.deleteUpTo': 'Delete up to {what}',
-  'media.remove.confirm.trash': 'Move {what} to the trash',
+  'media.remove.confirm.trash': 'Delete',
   'media.remove.confirm.purge': 'Delete {what} permanently',
   'media.remove.confirm.empty': 'Empty trash',
   'media.remove.title.noFile': 'No file deleted',

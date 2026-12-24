@@ -2763,7 +2763,8 @@
   them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
   stays in the bar, and a bar with one action keeps it.
 - Admin: the media library says "Delete" where the lists of entries do: in the selection bar, the menus, the file details
-  and the large view. The dialog and the notice go on saying that the files go to the trash.
+  and the large view. The dialog and the notice go on saying that the files go to the trash; the button of the dialog
+  reads "Delete" too, so `media.remove.confirm.trash` takes no `{what}` any more.
 - Admin: both trashes have one bar over the table, with their text at the left and "Empty trash" at the right end; it
   stays in place, without the button, while the trash is empty. The new component is `KestrelTrashBar`;
   `KestrelUiHeadingHelp` without its `help` slot shows no help button.

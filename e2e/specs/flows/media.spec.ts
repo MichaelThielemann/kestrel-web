@@ -79,7 +79,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await expect(warning.getByRole("link", { name: "Aktuelles" })).toBeVisible();
   await expect(warning.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   const trashed = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media/trash");
-  await warning.getByRole("button", { name: "1 Datei in den Papierkorb" }).click();
+  await warning.getByRole("button", { name: "Löschen", exact: true }).click();
   expect((await trashed).status()).toBe(200);
   await expect(page.getByRole("button", { name: /^teaser\.png/ })).toBeHidden();
   expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(404);
