@@ -51,10 +51,16 @@ onUpdated(labelCells)
     padding-block-start: var(--k-space-2);
   }
 
+  tbody td:has(> .ui-badge:only-child, > :only-child > .ui-badge:first-child) {
+    padding-block-start: calc(var(--k-space-4) - var(--k-line));
+  }
+
   tbody td.ui-table__col--actions {
     padding-block-start: var(--k-line);
   }
+}
 
+@mixin free-name {
   .ui-table__col--name {
     min-inline-size: 0;
   }
@@ -217,18 +223,26 @@ onUpdated(labelCells)
   @media (max-width: 48rem) {
     .ui-table--folds-md {
       @include first-line;
+      @include free-name;
+    }
+  }
+
+  @container (max-width: 48rem) {
+    .ui-table--folds-container {
+      @include first-line;
     }
   }
 
   @container (max-width: 40rem) {
     .ui-table--folds-container {
-      @include first-line;
+      @include free-name;
     }
   }
 
   @media (max-width: 40rem) {
     .ui-table--folds-sm {
       @include first-line;
+      @include free-name;
     }
 
     .ui-table--stack {

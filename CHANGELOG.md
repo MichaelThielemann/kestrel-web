@@ -2786,7 +2786,8 @@
   as a file name.
 - Admin: where a list has less than 48rem of room, as beside the open menu of a small window, the path of an entry, the
   day it was deleted in the trash and the folder of a file in the media trash stand under the name, so that the list
-  does not scroll sideways. `KestrelUiTableScroll` is the size container `table-scroll`.
+  does not scroll sideways, and checkbox and actions stand on the first line of the name. `KestrelUiTableScroll` is the
+  size container `table-scroll`.
 - Admin: the selection bar under a list keeps its padding and gaps at every width. Where its actions do not fit, more of
   them go into the "More actions" menu, the destructive one last, instead of standing closer together; the first action
   stays in the bar, and a bar with one action keeps it.

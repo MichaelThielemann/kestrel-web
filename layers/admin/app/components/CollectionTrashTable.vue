@@ -40,7 +40,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 </script>
 
 <template>
-  <KestrelUiTable class="collection-trash-table" folds="md">
+  <KestrelUiTable class="collection-trash-table" folds="container">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox standalone :model-value="allSelected" :indeterminate="headerIndeterminate" :aria-label="t('media.selection.selectAllPage')"

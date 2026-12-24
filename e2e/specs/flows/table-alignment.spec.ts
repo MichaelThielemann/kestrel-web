@@ -146,10 +146,13 @@ test("the pages as a tree and as a list have rows and heads of the same build", 
 const FILE = "Luftbild_Gelaende_Sued_2024-02-11_nicht_mehr_verwenden_alte_Fassung_mit_Beschriftung.png";
 const WORD = "Donaudampfschifffahrtsgesellschaftskapitänswitwenversicherungsangestelltenverband";
 
-interface Fit { outside: string[]; split: string[]; torn: string[]; name: number }
+interface Fit { outside: string[]; split: string[]; torn: string[]; apart: string[]; name: number }
+
+const TABLES_THAT_FOLD = ".list-table, .collection-trash-table, .media-table, .media-trash-table";
+const FOLD_WIDTH = 768;
 
 function fit(page: Page, table: string): Promise<Fit> {
-  return page.evaluate((selector) => {
+  return page.evaluate(([selector, TABLES_THAT_FOLD, FOLD_WIDTH]) => {
     const grid = document.querySelector(selector);
     const frame = grid?.parentElement?.getBoundingClientRect();
     if (!grid || !frame) throw new Error(`no ${selector}`);
@@ -171,13 +174,23 @@ function fit(page: Page, table: string): Promise<Fit> {
       return found.map((line) => line.text.trim()).filter(Boolean);
     };
     const shown = Array.from(grid.querySelectorAll("tbody *")).filter((element) => element.checkVisibility() && element.getBoundingClientRect().width > 1);
+    const middle = (rect: DOMRect | undefined) => (rect ? rect.top + rect.height / 2 : Number.NaN);
+    const firstLine = (name: Element | null | undefined) => {
+      const range = document.createRange();
+      if (name) range.selectNodeContents(name);
+      return middle(range.getClientRects()[0]);
+    };
     return {
       outside: shown.filter((element) => element.matches("a, button, .ui-badge") && element.getBoundingClientRect().right > frame.right + 0.5).map((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""),
       split: shown.filter((element) => element.matches("time, .collection-trash-table__date, .media-trash-table__col-date, .media-trash-expiry--date, .media-table__col-dimensions") && lines(element).length > 1).map((element) => element.textContent?.trim() ?? ""),
       torn: shown.filter((element) => element.matches(".record-name") && /\.png$/.test(element.textContent?.trim() ?? "")).flatMap((element) => lines(element).slice(0, -1)).filter((line) => /[-_][^-_]*[^-_.]$/.test(line)),
+      apart: grid.matches(TABLES_THAT_FOLD) && frame.width <= FOLD_WIDTH ? shown.filter((element) => element.matches(".ui-checkbox, .ui-table__actions, td > .ui-badge, td > .list-table__status")).flatMap((control) => {
+        const off = Math.round((middle(control.getBoundingClientRect()) - firstLine(control.closest("tr")?.querySelector(".record-name"))) * 100) / 100;
+        return Math.abs(off) <= 0.75 ? [] : [`${control.classList.item(0) ?? ""} ${off}`];
+      }) : [],
       name: Math.min(...Array.from(grid.querySelectorAll("tbody tr"), (row) => row.querySelector(".record-name")?.closest("td")?.getBoundingClientRect().width ?? Infinity)),
     };
-  }, table);
+  }, [table, TABLES_THAT_FOLD, FOLD_WIDTH] as const);
 }
 
 test("a long word, path or file name leaves the actions in view, short values whole and the controls on the first line", async ({ page, adminApi }) => {
@@ -196,7 +209,7 @@ test("a long word, path or file name leaves the actions in view, short values wh
     await adminApi.call("POST", "/media/trash", { ids: [idOf(await adminApi.upload(FILE.replace("Sued", "Nord"), image()))] });
 
     const found: string[] = [];
-    for (const width of [1440, 1100, 800, 390, 320]) {
+    for (const width of [1440, 1100, 940, 800, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       for (const [name, url, table, term] of [
         ["team", "/admin/team?locale=de", ".list-table", ""],
@@ -221,8 +234,8 @@ test("a long word, path or file name leaves the actions in view, short values wh
           if (name === "trash") await expect(row.getByText("Gelöscht am:")).toBeVisible();
           if (name === "media trash") await expect(row.getByText("Ordner:")).toBeVisible();
         }
-        const { outside, split, torn, name: room } = await fit(page, table);
-        found.push(...outside.map((what) => `${name} ${width}: "${what}" lies out of view`), ...split.map((what) => `${name} ${width}: "${what}" is on two lines`), ...torn.map((what) => `${name} ${width}: "${what}" ends inside a word`));
+        const { outside, split, torn, apart, name: room } = await fit(page, table);
+        found.push(...outside.map((what) => `${name} ${width}: "${what}" lies out of view`), ...split.map((what) => `${name} ${width}: "${what}" is on two lines`), ...torn.map((what) => `${name} ${width}: "${what}" ends inside a word`), ...apart.map((what) => `${name} ${width}: ${what} off the first line of the name`));
         if (width > 768 && room < 128) found.push(`${name} ${width}: the name has ${Math.round(room)} px`);
         if (name.startsWith("media")) found.push(...(await offCentre(page, table)).map((line) => `${name} ${width}: ${line}`));
         if (name === "list") await page.getByRole("button", { name: "Baum", exact: true }).click();

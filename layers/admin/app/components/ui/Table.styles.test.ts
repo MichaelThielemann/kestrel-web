@@ -91,8 +91,9 @@ describe('folded rows', () => {
   const rules = (table: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => [selector.trim(), body.trim()] as const).filter(([selector]) => selector.includes(`${table} `)).map(([selector, body]) => `${selector.replace(table, '')} ${body}`)
 
   it('follow the width of their container by the same rules as the width of the window', () => {
-    expect(css).toMatch(/@container \(max-width: 40rem\) \{[^@]*\.ui-table--folds-container/)
-    expect(rules('.ui-table--folds-container')).toHaveLength(4)
+    expect(css).toMatch(/@container \(max-width: 48rem\) \{[^@]*\.ui-table--folds-container tbody tr > :is\(th, td\) \{\s*vertical-align: top;/)
+    expect(css).toMatch(/@container \(max-width: 40rem\) \{[^@]*\.ui-table--folds-container \.ui-table__col--name \{\s*min-inline-size: 0;/)
+    expect(rules('.ui-table--folds-container')).toHaveLength(5)
     expect(rules('.ui-table--folds-container')).toEqual(rules('.ui-table--folds-md'))
   })
 
