@@ -45,6 +45,16 @@ describe('KestrelUiSortList', () => {
     wrapper.unmount()
   })
 
+  it('takes no room in its field while it is empty, and still announces the last removal', async () => {
+    const wrapper = await mountList({ items: items.slice(0, 1) })
+    expect(wrapper.classes()).not.toContain('ui-sort-list--empty')
+    await wrapper.get('[data-sort="remove"]').trigger('click')
+    await wrapper.setProps({ items: [] })
+    expect(wrapper.classes()).toContain('ui-sort-list--empty')
+    await vi.waitFor(() => expect(live(wrapper)).toBe(interpolate(en['sortList.removed'], { label: 'Anna' })))
+    wrapper.unmount()
+  })
+
   it('names the list and each control after its entry, and marks the arrows at the ends as unavailable', async () => {
     const wrapper = await mountList()
     expect(wrapper.get('ul').attributes('aria-label')).toBe('Team')

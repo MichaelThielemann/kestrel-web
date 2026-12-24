@@ -121,7 +121,7 @@ const setList = (el: unknown) => {
 </script>
 
 <template>
-  <div ref="rootRef" class="ui-sort-list" tabindex="-1">
+  <div ref="rootRef" class="ui-sort-list" :class="{ 'ui-sort-list--empty': !shown.length }" tabindex="-1">
     <ul v-show="shown.length" :ref="setList" class="ui-sort-list__rows" role="list" :aria-label="label" :aria-describedby="describedBy" :aria-invalid="invalid ? 'true' : undefined">
       <UiSortRow
         v-for="(item, i) in shown"
@@ -171,6 +171,10 @@ const setList = (el: unknown) => {
     position: relative;
     min-width: 0;
     container: sort-list / inline-size;
+
+    &--empty {
+      position: absolute;
+    }
   }
 
   .ui-sort-list__rows {

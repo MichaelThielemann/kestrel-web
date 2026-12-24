@@ -3673,6 +3673,7 @@
 - Admin: the text over the entries of a trash starts under the title instead of 4 px left of it.
 - Admin: the plus and the three dots of a row in the block tree stand on the centre line of the row, not half a pixel
   above it.
+- Admin: a sorted choice and a gallery without an entry leave no gap above their field.
 
 ### Upgrading
 
