@@ -19,6 +19,7 @@ import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelVie
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { revealInvalid } from '../utils/reveal'
 import { useT } from '#kestrel-admin/composables/useT'
+import { blockMarkTexts } from '../utils/row-gaps'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
 const { t, lang } = useT()
@@ -180,7 +181,11 @@ const treeCtx: BlockTreeCtx = {
 
 const directErrorIds = computed(() => new Set(ctx.blockErrors.value.keys()))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
-const errorMessages = computed(() => new Map([...ctx.blockErrors.value].map(([id, list]) => [id, [...new Set(list.map((e) => e.message))]])))
+const markTexts = computed(() => {
+  return new Map([...ctx.blockErrors.value].map(([id, list]) => [id, blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)]))
+})
+const errorMessages = computed(() => new Map([...markTexts.value].map(([id, texts]) => [id, texts.lines])))
+const markNames = computed(() => new Map([...markTexts.value].flatMap(([id, texts]) => (texts.name === undefined ? [] : [[id, texts.name] as const]))))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
@@ -264,6 +269,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :selected-id="selectedId"
         :error-ids="errorIds"
         :error-messages="errorMessages"
+        :mark-names="markNames"
         :limit-messages="limitMessages"
         :failed-blocks="failedBlocks"
         :unmarked-failures="ctx.unmarkedFailures?.value"

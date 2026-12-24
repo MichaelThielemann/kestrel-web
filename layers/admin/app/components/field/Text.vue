@@ -18,7 +18,7 @@ const noteOf = inject(fieldNoteKey, null)
 const note = computed(() => noteOf?.(props.fieldKey ?? props.name))
 const viewOnly = useViewOnly()
 function describedBy(base: string | undefined): string | undefined {
-  return [base, note.value?.id].filter(Boolean).join(' ') || undefined
+  return [base, props.error ? undefined : note.value?.id].filter(Boolean).join(' ') || undefined
 }
 const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model.value ?? '').length} / ${c.value.maxlength}` : undefined))
 </script>
@@ -48,7 +48,7 @@ const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model
         v-bind="f"
         :aria-describedby="describedBy(f['aria-describedby'])"
       />
-      <RedirectNote v-if="note" :id="note.id" :text="note.text" :items="note.items" :more="note.more" />
+      <RedirectNote v-if="note && !error" :id="note.id" :text="note.text" :items="note.items" :more="note.more" />
     </template>
   </UiField>
 </template>

@@ -2,6 +2,10 @@ import type { ApiErrorDetails, ApiSchemaProblem } from '#kestrel-admin/types/api
 import type { Translate } from '../actions/types'
 import { schemaProblemsOf } from './schema-problems'
 import { humanizeSchemaProblem } from './schema-messages'
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
 export interface FieldError {
   message?: string
   rows?: RowErrorMap
@@ -101,4 +105,43 @@ export function nestedRowErrorsOf(fields: Record<string, string | FieldError> | 
     if (typeof value === 'object' && value.rows) out[name] = value.rows
   }
   return out
+}
+
+function followedRow(entry: string | RepeaterRowError, before: unknown, after: unknown): RepeaterRowError | null {
+  if (typeof entry === 'string' || !isRecord(before) || !isRecord(after)) return null
+  const fields: Record<string, string | FieldError> = {}
+  for (const [name, value] of Object.entries(entry.fields ?? {})) {
+    if (same(before[name], after[name])) fields[name] = value
+    else if (typeof value === 'object' && value.rows) {
+      followRowErrors(value.rows, before[name], after[name])
+      if (Object.keys(value.rows).length) fields[name] = value
+    }
+  }
+  return Object.keys(fields).length ? { fields } : null
+}
+
+/** Keeps the errors of a list with their rows across an edit, in place: a row keeps its errors wherever it moved, a row edited where it stands keeps those of the fields left alone. */
+export function followRowErrors(errors: RowErrorMap, before: unknown, after: unknown): void {
+  const was = Array.isArray(before) ? before.map((row: unknown) => JSON.stringify(row)) : []
+  const now: unknown[] = Array.isArray(after) ? after : []
+  const taken = new Set<number>()
+  const origin = now.map((row, index) => {
+    const text = JSON.stringify(row)
+    const at = was[index] === text && !taken.has(index) ? index : was.findIndex((entry, i) => entry === text && !taken.has(i))
+    if (at >= 0) taken.add(at)
+    return at
+  })
+  const next: RowErrorMap = {}
+  now.forEach((row, index) => {
+    const at = origin[index] ?? -1
+    const entry = errors[at >= 0 ? at : index]
+    if (entry === undefined) return
+    if (at >= 0) next[index] = entry
+    else if (was.length === now.length && !taken.has(index) && Array.isArray(before)) {
+      const kept = followedRow(entry, before[index], row)
+      if (kept) next[index] = kept
+    }
+  })
+  for (const key of Object.keys(errors)) Reflect.deleteProperty(errors, key)
+  Object.assign(errors, next)
 }

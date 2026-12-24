@@ -38,7 +38,11 @@ const { schema } = vi.hoisted(() => {
   })
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-    collections: [collection('plainPages', false), collection('aliasedPages', true)],
+    collections: [
+      collection('plainPages', false),
+      collection('aliasedPages', true),
+      { ...collection('listPages', false), fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: true, options: { fields: { title: titleField } } } } },
+    ],
     features: [],
     capabilities: {},
   }
@@ -369,5 +373,25 @@ describe('the blocks editor form after a save conflict', () => {
     form.takeStored()
 
     expect(form.keptBlocks.value.size).toBe(0)
+  })
+})
+
+describe('the row marks of a refused save', () => {
+  it('stay with the rows that still miss something while one of them is filled', async () => {
+    registerEndpoint('/api/admin/listPages/p1', { method: 'GET', handler: () => storedPage({ body: [], links: [{ title: '' }, { title: '' }] }) })
+    const { form } = await mountBlocksForm('listPages')
+
+    expect((await form.submit()).ok).toBe(false)
+    const marks = form.rowErrors.links
+    expect(Object.keys(marks ?? {})).toEqual(['0', '1'])
+    expect(form.errors.links).toBeFalsy()
+
+    form.setField('links', [{ title: 'Kontakt' }, { title: '' }])
+
+    expect(form.rowErrors.links).toBe(marks)
+    expect(Object.keys(marks ?? {})).toEqual(['1'])
+
+    form.setField('links', [{ title: 'Kontakt' }, { title: 'Start' }])
+    expect(form.rowErrors.links).toBeUndefined()
   })
 })

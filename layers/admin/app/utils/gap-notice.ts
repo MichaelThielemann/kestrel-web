@@ -9,14 +9,35 @@ export interface RefusedWrite {
   online: boolean
 }
 
+/** The places a reader can fill, as JSON Pointers, for a refusal the reader can also resolve by removing a row or hiding a block. */
+export interface RefusedPlaces {
+  paths: readonly string[]
+  blocksField?: string
+}
+
+function fixOf(t: Translate, refused: RefusedPlaces | undefined): string {
+  let row = false
+  let block = false
+  for (const path of refused?.paths ?? []) {
+    const [name, ...rest] = path.split('/').slice(1)
+    const inBlock = name === refused?.blocksField && rest.length > 0
+    block ||= inBlock
+    const fields = inBlock ? rest.slice(rest.lastIndexOf('props') + 1) : rest
+    row ||= fields.some((segment) => Number.isInteger(Number(segment)))
+  }
+  if (row && block) return t('gaps.fix.both')
+  if (row) return t('gaps.fix.row')
+  return t(block ? 'gaps.fix.block' : 'reason.content.incomplete.fix')
+}
+
 /** The notice of a write refused for empty required fields; without `places`, that one would be empty. */
-export function incompleteNotice(t: Translate, write: RefusedWrite, places: string): { message: string, fix: string } {
+export function incompleteNotice(t: Translate, write: RefusedWrite, places: string, refused?: RefusedPlaces): { message: string, fix: string } {
   const kept: CatalogKey[] = [
     ...(write.lead === 'editor.notApplied' ? ['gaps.copyKept' as const] : []),
     ...(write.online ? ['gaps.previousOnline' as const] : []),
   ]
   const cause = places ? t('gaps.empty', { places }) : t('reason.content.incomplete')
-  return { message: [t(write.lead), cause, ...kept.map((key) => t(key))].join(' '), fix: t('reason.content.incomplete.fix') }
+  return { message: [t(write.lead), cause, ...kept.map((key) => t(key))].join(' '), fix: fixOf(t, refused) }
 }
 
 /** The places the `gaps` of an answer name, in the fields `known`; `document` is the one shown, in the language `shown`. */

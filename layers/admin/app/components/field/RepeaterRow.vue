@@ -22,6 +22,7 @@ const props = defineProps<{
   open: boolean
   hintId: string
   error?: boolean
+  problem?: string
   note?: string
   disabled?: boolean
   duplicateBlocked?: boolean
@@ -111,14 +112,18 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
         :open="open"
         :controls="bodyId"
         :invalid="invalid"
+        :problem="problem"
         @toggle="emit('toggle')"
       />
+    </template>
+    <template v-if="!readonly && invalid" #actions>
+      <span class="ui-sort-row__narrow"><RepeaterRowActions v-bind="actions" remove-only @remove="emit('remove')" /></span>
     </template>
     <template v-if="!readonly" #trailing>
       <RepeaterRowActions v-bind="actions" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template v-if="!readonly" #menu>
-      <RepeaterRowActions v-bind="actions" menu @duplicate="emit('duplicate')" @remove="emit('remove')" />
+      <RepeaterRowActions v-bind="actions" menu :remove-beside="invalid" @duplicate="emit('duplicate')" @remove="emit('remove')" />
     </template>
     <template #body>
       <KestrelUiNoteLine v-if="closedNote" :id="noteId" tone="warning" size="sm" class="ui-repeater__marker--note"><span class="ui-repeater__note">{{ closedNote }}</span></KestrelUiNoteLine>

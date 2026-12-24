@@ -14,6 +14,7 @@ const props = defineProps<{
   open: boolean
   controls: string
   invalid?: boolean
+  problem?: string
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 
@@ -33,6 +34,7 @@ function measureCut() {
   tipLines.value = [
     cutLines || overflows(titleEl.value) ? title.value : '',
     cutLines || overflows(summaryEl.value) ? props.summary : '',
+    props.invalid ? props.problem ?? '' : '',
   ].filter(Boolean)
   return tipLines.value.length > 0
 }
@@ -49,7 +51,7 @@ function measureCut() {
         <span v-if="summary" ref="summaryEl" class="ui-repeater__summary">{{ summary }}</span>
       </span>
       <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
-        <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ t('field.repeater.row_error') }}</span>
+        <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ problem || t('field.repeater.row_error') }}</span>
       </span>
     </UiButton>
     <template #content><span v-for="line in tipLines" :key="line" class="ui-repeater__tip-line">{{ line }}</span></template>

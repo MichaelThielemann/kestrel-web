@@ -341,11 +341,21 @@ describe('useEditFormValidation stored limits', () => {
       { id: 'b', type: 'teaser', hidden: true, props: { heading: '' } },
     ]
 
+    it('leaves the marks of an edited block on the places that are still empty', () => {
+      const { state, validation } = open(true, { links: [], body })
+      validation.validateBlocksClientSide()
+      const marks = validation.blockErrors.value.get('a') ?? []
+
+      state.body = [{ id: 'a', type: 'teaser', props: { heading: 'News', items: [{ label: 'x' }, { label: '' }] } }]
+
+      expect(validation.stillEmpty('a', marks)).toEqual([{ field: 'items', message: 'This field is required.', path: ['1', 'label'] }])
+    })
+
     it('refuses a save that goes live and marks the block, the prop and the row', () => {
       const { validation } = open(true, { links: [{ label: '' }], body })
 
       expect(validation.validateAll()).toBe(false)
-      expect(validation.errors.links).toBe('Required fields in rows are empty.')
+      expect(validation.errors.links).toBe('')
       expect(validation.rowErrors.links).toEqual({ 0: { fields: { label: 'This field is required.' } } })
       expect(validation.validateBlocksClientSide()).toBe(false)
       expect([...validation.blockErrors.value]).toEqual([['a', [

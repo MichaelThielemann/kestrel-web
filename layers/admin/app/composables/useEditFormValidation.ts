@@ -26,6 +26,7 @@ export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockI
 
 /** `alias` marks the refusal of the block's alias, which belongs to the folded alias section and not to a field. */
 export type BlockErrors = Map<string, { field?: string; message: string; path?: string[]; alias?: true }[]>
+type BlockMarks = NonNullable<ReturnType<BlockErrors['get']>>
 export type RowErrors = Record<string, RowErrorMap>
 
 export interface UseEditFormValidationOptions {
@@ -149,10 +150,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function refuseRows(): boolean {
     const found = Object.entries(nested().rows)
-    for (const [name, rows] of found) {
-      rowErrors[name] = rows
-      errors[name] ||= t('validation.requiredInRows')
-    }
+    for (const [name, rows] of found) rowErrors[name] = rows
     return found.length === 0
   }
 
@@ -227,6 +225,13 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return map.size === 0
   }
 
+  function stillEmpty(id: string, marks: BlockMarks): BlockMarks {
+    const texts = [t('validation.required'), t('validation.dateRangeBothEnds')]
+    const marked = new Set(marks.flatMap((mark) => (mark.field !== undefined && texts.includes(mark.message) ? [mark.field] : [])))
+    if (!marked.size) return []
+    return (nested().blocks.get(id) ?? []).filter((mark) => mark.field !== undefined && marked.has(mark.field))
+  }
+
   const overLimit = (field: SerializedField, value: unknown): string | undefined => {
     const problem = validateField(asFieldDef(field), value)
     return problem !== null && OVER_LIMIT_KEYS.includes(problem.key) ? validationText(t, lang?.(), problem) : undefined
@@ -298,5 +303,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

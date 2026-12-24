@@ -319,7 +319,8 @@ function refusedWrite(form: EditFormPort, change: Change): RefusedWrite {
 
 function showIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, gaps: unknown, change: Change): void {
   const places = answeredPlaces(gaps, form.fieldKeys(), form.values?.() ?? {}, form.gapSchema?.() ?? { fields: {}, blocks: [] }, lang ?? 'en', t, form.locales?.().locale)
-  form.setFormError(incompleteNotice(t, refusedWrite(form, change), places), 'warning')
+  const paths = gapGroups(gaps).flatMap((group) => group.paths)
+  form.setFormError(incompleteNotice(t, refusedWrite(form, change), places, { paths, blocksField: form.blocksField() }), 'warning')
 }
 
 function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails, change: Change): void {
@@ -331,10 +332,7 @@ function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPor
     .filter((path) => form.fieldKeys().includes(path.split('/')[1] ?? ''))
   const marks = gapMarks(paths, { fields: form.gapSchema?.().fields ?? {}, blocksField: form.blocksField() }, form.blocks(), t, lang)
   for (const name of marks.fields) form.setFieldError(name, t('validation.required'))
-  for (const [name, rows] of Object.entries(marks.rows)) {
-    form.setRowErrors(name, rows)
-    form.setFieldError(name, t('validation.requiredInRows'))
-  }
+  for (const [name, rows] of Object.entries(marks.rows)) form.setRowErrors(name, rows)
   if (marks.blocks.size) form.setBlockErrors(marks.blocks)
   showIncomplete(t, lang, form, gaps, change)
 }

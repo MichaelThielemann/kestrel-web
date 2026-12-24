@@ -338,6 +338,12 @@ describe('BlockTree', () => {
     await vi.waitFor(() => expect(ctx.announce).toHaveBeenCalledWith(movedMessage('Hero', 2, 2)))
   })
 
+  it('names the mark of a block by its empty places', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: nestedBlocks, selectedId: null, ctx: createCtx(), root: true, errorIds: new Set(['c1', 'c1a']), errorMessages: new Map([['c1a', ['Required fields are empty: Heading.']]]), markNames: new Map([['c1a', 'Required fields are empty: Heading.']]) } })
+
+    expect(wrapper.findAll('.block-tree__error-icon').map((icon) => icon.attributes('aria-label'))).toEqual(['Required fields are empty: Heading.'])
+  })
+
   it('marks a block that directly has a validation error: styling class, aria-invalid, and an icon with an accessible name', async () => {
     const ctx = createCtx()
     const errorMessages = new Map([['b1', ['Heading is required.']]])

@@ -11,6 +11,8 @@ const props = defineProps<{
   disabled?: boolean
   duplicateBlocked?: boolean
   menu?: boolean
+  removeOnly?: boolean
+  removeBeside?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -22,7 +24,7 @@ const { t } = useT()
 const named = computed(() => ({ n: props.n, row: props.name }))
 const items = computed<MenuItem[]>(() => [
   ...(props.duplicateBlocked ? [] : [{ value: 'duplicate', label: t('field.repeater.duplicate'), disabled: props.disabled }]),
-  { value: 'remove', label: t('common.delete'), danger: true, disabled: props.disabled },
+  ...(props.removeBeside ? [] : [{ value: 'remove', label: t('common.delete'), danger: true, disabled: props.disabled }]),
 ])
 
 let chosen = ''
@@ -37,8 +39,14 @@ function act(event: Event) {
 </script>
 
 <template>
-  <KestrelUiActionMenu v-if="menu" :items="items" :label="t('field.repeater.row_more', named)" @select="(value: string) => { chosen = value }" @close-auto-focus="act" />
-  <span v-else class="ui-repeater__actions">
+  <KestrelUiTooltip v-if="removeOnly">
+    <UiButton variant="bare" class="ui-sort-row__btn ui-sort-row__btn--remove ui-repeater__remove" :aria-label="t('field.repeater.remove_label', named)" :disabled="disabled" @click="emit('remove')">
+      <UiIcon name="trash" :size="16" />
+    </UiButton>
+    <template #content>{{ t('field.repeater.remove_label', named) }}</template>
+  </KestrelUiTooltip>
+  <KestrelUiActionMenu v-else-if="menu && items.length" :items="items" :label="t('field.repeater.row_more', named)" @select="(value: string) => { chosen = value }" @close-auto-focus="act" />
+  <span v-else-if="!menu" class="ui-repeater__actions">
     <KestrelUiTooltip v-if="!duplicateBlocked">
       <UiButton
         variant="bare"

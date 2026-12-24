@@ -26,6 +26,7 @@ const props = defineProps<{
   directError: boolean
   nestedError: boolean
   errorMessage?: string
+  markName?: string
   overLimit?: boolean
   limitMessage?: string
   failedMessage?: string
@@ -141,7 +142,7 @@ function onMenu(action: string): void {
           :name="noticeIcon.error"
           :size="16"
           class="block-tree__error-icon"
-          :label="t('blocks.hasProblems')"
+          :label="markName ?? t('blocks.hasProblems')"
         />
         <KestrelUiIcon
           v-else-if="failedMessage"

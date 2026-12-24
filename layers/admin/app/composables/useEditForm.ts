@@ -43,6 +43,7 @@ import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { gapPlaces } from '../utils/gap-places'
 import { incompleteNotice } from '../utils/gap-notice'
+import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -93,7 +94,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
@@ -311,6 +312,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function setField(name: string, value: unknown, coalesceAs: string = name) {
     assertFormField(name, fields.value, collection)
     recordHistory(coalesceAs)
+    const before: unknown = toRaw(values[name])
     values[name] = value
     versions.bump(name)
 
@@ -318,12 +320,18 @@ export function useEditForm(opts: UseEditFormOptions) {
       const editedId = /^content:prop:([^:]+):/.exec(coalesceAs)?.[1]
       if (editedId && blockErrors.value.has(editedId)) {
         const next = new Map(blockErrors.value)
-        next.delete(editedId)
+        const left = stillEmpty(editedId, next.get(editedId) ?? [])
+        if (left.length) next.set(editedId, left)
+        else next.delete(editedId)
         blockErrors.value = next
       }
     }
 
-    if (rowErrors[name]) Reflect.deleteProperty(rowErrors, name)
+    const marked = rowErrors[name]
+    if (marked) {
+      followRowErrors(marked, before, value)
+      if (!Object.keys(marked).length) Reflect.deleteProperty(rowErrors, name)
+    }
 
     if (name in derived.value) following[name] = false
     for (const [target, from] of Object.entries(derived.value)) {
@@ -650,6 +658,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   function refusedFields(): string[] {
     const keys = Object.keys(errors).filter((key) => errors[key])
+    keys.push(...Object.keys(rowErrors).filter((key) => !keys.includes(key)))
     if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
     return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key])))
   }
@@ -708,7 +717,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       const paths = emptyPlaces()
       const places = gapPlaces([{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
       formErrorTone.value = 'warning'
-      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, places)
+      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, places, { paths: emptyPlaces(), blocksField: blocksField.value })
       revealError()
       return false
     }

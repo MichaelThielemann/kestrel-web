@@ -363,6 +363,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       flex-direction: column;
       gap: var(--k-space-8);
       scroll-margin-block-start: var(--k-space-8);
+      padding-block-end: var(--k-space-8);
       border-block-end: var(--k-line) solid var(--k-border);
 
       > * > * {
@@ -373,7 +374,6 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
         display: contents;
       }
     }
-
     &__refusals,
     &__rest {
       display: flex;

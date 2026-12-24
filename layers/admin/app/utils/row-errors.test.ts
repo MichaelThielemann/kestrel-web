@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf } from './row-errors'
+import { followRowErrors, nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf, type RowErrorMap } from './row-errors'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
@@ -91,5 +91,38 @@ describe('schemaRowErrorsOf', () => {
     expect(schemaRowErrorsOf(t, 'en', { message: 'refused', step: 'validate.check:settings.other', details: { problems: [{ path: '/0/label', message: 'must be string' }] } }, 'settings.navigation')).toBeNull()
     expect(schemaRowErrorsOf(t, 'en', { message: 'refused', step: 'validate.check:settings.navigation', details: { problems: [{ path: '/0/label', message: 'must be string' }, { path: '/', message: 'must NOT have more than 3 items' }] } }, 'settings.navigation'))
       .toEqual({ rows: { 0: { fields: { label: 'This field is required.' } } }, unplaced: ['/ must NOT have more than 3 items'] })
+  })
+})
+
+describe('row errors that follow their rows', () => {
+  const before = [{ from: '/a', to: '' }, { from: '/b', to: '' }, { from: '/c', to: '/d' }]
+  const marked = () => ({ 0: { fields: { to: 'Empty.' } }, 1: { fields: { to: 'Empty.' } } })
+  const follow = (after: unknown[], errors: RowErrorMap = marked()) => {
+    followRowErrors(errors, before, after)
+    return errors
+  }
+
+  it('keeps the other marks when one row is corrected', () => {
+    expect(follow([{ from: '/a', to: '/x' }, before[1], before[2]])).toEqual({ 1: { fields: { to: 'Empty.' } } })
+  })
+
+  it('keeps the mark of a field the edit left alone', () => {
+    expect(follow([{ from: '/z', to: '' }, before[1], before[2]])).toEqual(marked())
+  })
+
+  it('moves a mark with its row', () => {
+    expect(follow([before[2], before[0], before[1]])).toEqual({ 1: { fields: { to: 'Empty.' } }, 2: { fields: { to: 'Empty.' } } })
+  })
+
+  it('drops the mark of a removed row and shifts the rest', () => {
+    expect(follow([before[1], before[2]])).toEqual({ 0: { fields: { to: 'Empty.' } } })
+  })
+
+  it('follows the rows of a list inside a row', () => {
+    const inner = [{ title: '' }, { title: '' }]
+    const errors: RowErrorMap = { 0: { fields: { links: { rows: { 0: { fields: { title: 'Empty.' } }, 1: { fields: { title: 'Empty.' } } } } } } }
+    followRowErrors(errors, [{ links: inner }], [{ links: [{ title: 'x' }, inner[1]] }])
+
+    expect(errors).toEqual({ 0: { fields: { links: { rows: { 1: { fields: { title: 'Empty.' } } } } } } })
   })
 })

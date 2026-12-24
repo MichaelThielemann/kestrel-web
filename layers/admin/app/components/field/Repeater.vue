@@ -14,6 +14,7 @@ import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-con
 import { rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
 import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
+import { rowGapText } from '../../utils/row-gaps'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
@@ -232,6 +233,7 @@ function insertRowAt(at: number) {
           :open="disclosure.isOpen(keys[i]!)"
           :hint-id="hintId"
           :error="!!rowErrors?.[i]"
+          :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
           :note="scopeNotes[i]?.text"
           :disabled="disabled"
           :duplicate-blocked="atLimit"
