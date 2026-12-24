@@ -1871,9 +1871,10 @@
   page row, and a block that is nested too deeply for its excerpt shows its name alone and its excerpt in the tooltip.
   Up to 342 px the excerpt has a line of its own.
 - The option lists of select and combobox have no shadow at their edges any more. A list with more options than fit
-  ends in the middle of a row, which shows that it goes on.
-- The offset of a time zone stands as muted text behind the name of the zone, in the list and on the field, and is no
-  badge any more. The `detail` of a chosen `FieldOption` shows on the field of every single choice.
+  ends in the middle of a line, also when names wrap, which shows that it goes on; an option reached with the arrow keys
+  leaves half of the next one in sight.
+- The offset of a time zone stands as muted text, on the field behind the name of the zone and in the list in a column at
+  the end of the rows, and is no badge any more. The `detail` of a chosen `FieldOption` shows on the field of every single choice.
 - The version history marks a version with the status pills of the lists, states its status once in the details, and the
   section heads of the differences are smaller than the title of the dialog. On a phone the branch stands beside the
   author, which leaves the line of the date to the pills. An `info` badge on a selected row has a border in the accent

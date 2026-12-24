@@ -1463,7 +1463,8 @@ Kit inventory:
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
   field and fills the viewport width on a phone. `v-model` stays a plain string; an option whose value is the empty
   string is allowed, and while it is chosen the field shows the `placeholder` where one is set. Attributes (`id`,
-  `aria-*`, `data-*`) land on the field button.
+  `aria-*`, `data-*`) land on the field button. A list with more options than fit ends inside a line of text, which
+  `useListCut()` measures from the rows, here and in `ComboboxList.vue`.
 - `Panel.vue` — a section with a 38 px head and a 1 px divider below: `title` is a level 2 heading naming the section,
   the `help` slot puts the info button behind it, `status` takes a status pill and `actions` the buttons at the end of
   the head (they wrap under the title on a phone). `flush` removes the body padding and the outer border of a table

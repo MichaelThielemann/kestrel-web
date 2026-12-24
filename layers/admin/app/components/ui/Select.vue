@@ -5,6 +5,7 @@ import {
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useListCut } from '#kestrel-admin/composables/useListCut'
 import { nextTabbable } from '../../utils/next-tabbable'
 
 defineOptions({ inheritAttrs: false })
@@ -48,6 +49,8 @@ const triggerAttrs = computed(() => {
 const isRequired = computed(() => attrs.required === true || attrs.required === '' || attrs.required === 'true')
 
 const open = ref(false)
+const list = ref<HTMLElement | null>(null)
+useListCut(list, () => props.options)
 const trigger = ref<{ $el?: unknown } | null>(null)
 let tabBackwards: boolean | null = null
 const viaKeyboard = ref(false)
@@ -99,11 +102,13 @@ function onCloseAutoFocus(event: Event) {
           @keydown.capture="onContentKeydown"
           @close-auto-focus="onCloseAutoFocus"
         >
-          <SelectViewport class="ui-select__viewport">
-            <SelectItem v-for="o in items" :key="o.key" :value="o.key" :data-key="o.key" class="ui-select__item">
-              <SelectItemText>{{ o.label }}</SelectItemText>
-              <SelectItemIndicator class="ui-select__check"><UiIcon name="check" :size="14" /></SelectItemIndicator>
-            </SelectItem>
+          <SelectViewport as-child>
+            <div ref="list" class="ui-select__viewport">
+              <SelectItem v-for="o in items" :key="o.key" :value="o.key" :data-key="o.key" class="ui-select__item">
+                <SelectItemText>{{ o.label }}</SelectItemText>
+                <SelectItemIndicator class="ui-select__check"><UiIcon name="check" :size="14" /></SelectItemIndicator>
+              </SelectItem>
+            </div>
           </SelectViewport>
         </SelectContent>
       </SelectPortal>
@@ -183,7 +188,7 @@ function onCloseAutoFocus(event: Event) {
     flex-direction: column;
     gap: var(--k-line);
     padding: var(--k-space-4);
-    @include mixins.option-list(calc(var(--_limit) - 2 * var(--k-line)), var(--k-space-4));
+    @include mixins.option-list(calc(var(--_limit) - 2 * var(--k-line)));
   }
   .ui-select__item {
     display: flex;

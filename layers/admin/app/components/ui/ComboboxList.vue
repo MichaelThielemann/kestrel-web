@@ -11,6 +11,7 @@ import type { FieldOption } from '../../utils/field-component'
 import { groupOptions } from '../../utils/option-groups'
 import { matchParts } from '../../utils/match-parts'
 import type { DisplayText } from '../../utils/display-text'
+import { useListCut } from '#kestrel-admin/composables/useListCut'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -45,6 +46,7 @@ const activeValue = ref<string | null>(null)
 const viaKeyboard = ref(false)
 const search = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
+useListCut(list, () => props.options)
 
 function resetActive() {
   const first = flat.value.find((o) => props.chosen.includes(o.value)) ?? flat.value[0]

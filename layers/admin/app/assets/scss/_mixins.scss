@@ -24,16 +24,11 @@
   background-attachment: local, local, scroll, scroll;
 }
 
-@mixin option-list($limit, $inset: 0px) {
-  --_step: calc(var(--k-h-control) + var(--k-line));
-  --_rest: calc(var(--k-h-control) / 2 + #{$inset});
+@mixin option-list($limit) {
   max-block-size: $limit;
+  scroll-padding-block: calc(var(--k-h-control) / 2 + var(--k-line));
   overflow-y: auto;
   overscroll-behavior: contain;
-
-  @supports (height: round(down, 1px, 1px)) {
-    max-block-size: calc(round(down, #{$limit} - var(--_rest), var(--_step)) + var(--_rest));
-  }
 }
 
 @mixin focus-room {

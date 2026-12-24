@@ -71,6 +71,37 @@ test("a long option list ends inside a row", async ({ page, adminApi }) => {
   expect(cut).toBeLessThan(0.7);
 });
 
+test("a list of wrapped names ends inside a line too, keeps the next option in sight, and has the offsets of the zones in one column", async ({ page, adminApi }) => {
+  await openBlocks(page, adminApi, [{ id: "e1", type: "event", props: { heading: "Fest", starts: 1_782_921_600_000, zone: "America/Argentina/Salta" } }]);
+  await treeBlock(page, "Termin").click();
+  await page.getByRole("combobox", { name: /^Zeitzone/ }).click();
+  await page.keyboard.type("Argentina");
+  const list = page.locator(".ui-combobox__list");
+  await expect(list.locator(".ui-combobox__match").first()).toBeVisible();
+  const halved = () => list.evaluate((element) => {
+    const end = element.getBoundingClientRect().bottom;
+    const range = document.createRange();
+    const lines = Array.from(element.querySelectorAll(".ui-combobox__title"), (title) => {
+      range.selectNodeContents(title);
+      return Array.from(range.getClientRects());
+    }).flat();
+    const line = lines.find((box) => box.top < end && box.bottom > end);
+    return line === undefined ? null : (end - line.top) / line.height;
+  });
+  await expect.poll(async () => Math.abs((await halved() ?? 9) - 0.5)).toBeLessThan(0.2);
+
+  const offsets = await list.locator(".ui-combobox__detail").evaluateAll((all) => all.map((offset) => offset.getBoundingClientRect().right));
+  expect(offsets.length).toBeGreaterThan(6);
+  expect(new Set(offsets).size).toBe(1);
+  await expect(list.locator("[aria-selected=true] .ui-combobox__detail")).toHaveCount(1);
+
+  for (let step = 0; step < 6; step++) await page.keyboard.press("ArrowDown");
+  const active = await boxOf(list.locator("[data-active]"));
+  const frame = await boxOf(list);
+  expect(active.y).toBeGreaterThanOrEqual(frame.y);
+  expect(active.bottom).toBeLessThanOrEqual(frame.bottom);
+});
+
 test("the side panels of the crop dialog have the same room left and right", async ({ page, seed }) => {
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   await treeBlock(page, "Bild").click();
