@@ -101,9 +101,9 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
   }
 
   async function compareWith(revisionId: string | null): Promise<void> {
+    if (revisionId !== compareId.value) compareError.value = null
     compareId.value = revisionId
     compareDetail.value = null
-    compareError.value = null
     compareLoading.value = false
     if (revisionId === null || !deps.capabilities.hasVerb(opts.collection, 'revision')) return
     compareLoading.value = true
@@ -111,7 +111,7 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     toastUnexpected(deps, result)
     if (compareId.value !== revisionId) return
     compareDetail.value = result.ok ? (result.result ?? null) : null
-    if (!result.ok) compareError.value = result.error
+    compareError.value = result.ok ? null : result.error
     compareLoading.value = false
   }
 
@@ -138,11 +138,12 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function reload(): Promise<void> {
     loading.value = true
-    showError(null, false)
+    if (!loadFailed.value) showError(null, false)
     void compareWith(null)
     const loaded = await fetchPage(0)
     loading.value = false
     if (!loaded) return
+    showError(null, false)
     const next = items.value.find((item) => item.id === selectedId.value) ?? items.value[0]
     if (!next) {
       selectedId.value = null

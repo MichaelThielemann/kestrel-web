@@ -1,6 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getRequestHeader, setResponseHeader, setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminReports, AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { de } from '#kestrel-admin/i18n/de'
@@ -222,4 +222,39 @@ describe('SystemReferences', () => {
     expect(panels[1]?.text().includes(en['refs.pillClean.scoped'])).toBe(reports?.links === true)
     wrapper.unmount()
   })
+
+  it.each(['references', 'links'])('offers to try again in the box of the %s report, which the rebuild button in the head does not do', async (failed) => {
+    let asked = 0
+    let down = true
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, rebuildReferences: { method: 'POST', path: '/admin/references/rebuild' }, rebuildLinks: { method: 'POST', path: '/admin/links/rebuild' } } }) }))
+    for (const report of ['references', 'links']) {
+      unregisterAll.push(registerEndpoint(`/api/admin/${report}/broken`, {
+        method: 'GET',
+        handler: (event) => {
+          if (report !== failed) return []
+          asked += 1
+          if (!down) return []
+          setResponseStatus(event, 500)
+          return { error: 'down', code: 'INTERNAL', retryable: false }
+        },
+      }))
+    }
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemReferences, { attachTo: document.body })
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+    expect(retry.text()).toBe(en['common.retry'])
+
+    retry.element.focus()
+    await retry.trigger('click')
+    await vi.waitFor(() => expect(asked).toBe(2))
+    await vi.waitFor(() => expect(retry.attributes('aria-disabled')).toBeUndefined())
+    expect(document.activeElement).toBe(retry.element)
+
+    down = false
+    await retry.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
+    wrapper.unmount()
+  })
 })
+

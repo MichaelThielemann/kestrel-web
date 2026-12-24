@@ -441,4 +441,36 @@ describe('CollectionTree', () => {
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it.each([
+    ['keeps the focus on the retry button through a second failure', false],
+    ['puts the focus on the empty text after a retry that finds no pages', true],
+  ])('%s', async (_name, recovers) => {
+    let asked = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', {
+      method: 'GET',
+      handler: (event) => {
+        asked += 1
+        if (recovers && asked > 1) return []
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(asked).toBe(2))
+    if (recovers) await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-empty__title')).toBe(true))
+    else {
+      await vi.waitFor(() => expect(retry.attributes('aria-disabled')).toBeUndefined())
+      expect(document.activeElement).toBe(retry.element)
+    }
+    wrapper.unmount()
+  })
 })

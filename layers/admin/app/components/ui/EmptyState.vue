@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { IconName } from '../../utils/icons'
 
 defineProps<{ icon?: IconName; title: string; description?: string; illustration?: boolean }>()
+
+const heading = ref<HTMLElement | null>(null)
+defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>
 
 <template>
   <div class="ui-empty" :class="{ 'ui-empty--page': illustration }">
     <div class="ui-empty__body">
       <KestrelUiIcon v-if="icon && !illustration" :name="icon" :size="22" class="ui-empty__icon" />
-      <p class="ui-empty__title">{{ title }}</p>
+      <p ref="heading" class="ui-empty__title" tabindex="-1">{{ title }}</p>
       <p v-if="description" class="ui-empty__desc">{{ description }}</p>
       <div v-if="$slots.action" class="ui-empty__action"><slot name="action" /></div>
     </div>

@@ -1,9 +1,12 @@
 import { computed, onUnmounted, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import type { ListPage } from '#kestrel-admin/types/api'
 import { normalizeSearch, searchMatches } from '../utils/list-search'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const BATCH = 100
 const START_DELAY_MS = 250
@@ -36,10 +39,12 @@ export function useListSearch(opts: ListSearchOptions) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const { primary } = useContentLocales()
+  const { t } = useT()
 
   const loaded = shallowRef<Row[]>([])
   const loadedTitles = ref<Record<string, string>>({})
   const status = ref<'idle' | 'loading' | 'done' | 'failed'>('idle')
+  const failure = shallowRef<DisplayText>('')
   let run = 0
   let timer: ReturnType<typeof setTimeout> | null = null
 
@@ -83,9 +88,10 @@ export function useListSearch(opts: ListSearchOptions) {
         loadedTitles.value = titles
       }
       status.value = 'done'
-    } catch {
+    } catch (e) {
       if (mine !== run) return
       loaded.value = []
+      failure.value = apiErrorDisplay(t, e, t('list.searchPageOnly'))
       status.value = 'failed'
     }
   }
@@ -161,5 +167,5 @@ export function useListSearch(opts: ListSearchOptions) {
 
   const progress = computed(() => ({ done: Math.min(loaded.value.length, opts.total.value), total: opts.total.value }))
 
-  return { results, scope, progress, titles, retry, invalidate }
+  return { results, scope, progress, titles, failure, retry, invalidate }
 }

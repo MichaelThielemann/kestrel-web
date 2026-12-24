@@ -331,7 +331,6 @@ function restyled(): Found[] {
 const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
   'utils/api-failure.ts': 'defines both',
   'composables/useSchema.ts': 'the boot failure page, a paragraph of its own',
-  'composables/useAuth.ts': 'the boot failure page, a paragraph of its own',
   'actions/steps/notify.ts': 'the reasons of a run over several, joined into one sentence and written without error ids',
   'actions/steps/duplicate.ts': 'the error of the action result, which no view shows',
 }
@@ -341,14 +340,11 @@ const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\
 const BARE_LEADS: Readonly<Record<string, string>> = {
   'actions/mediaReplace.ts': 'its lead is the cause itself: the file is gone',
   'utils/login-errors.ts': 'before sign-in a stranger is told no cause, which could tell whether an account exists: only too many attempts, a server not reached and the error id',
-}
-
-const BARE_FAILURE_BOXES: Readonly<Record<string, string>> = {
-  'pages/admin/login.vue': 'the box says that the backend did not answer the page before sign-in; there is no cause to name',
+  'composables/useAuth.ts': 'the session check of the sign-in page: before sign-in a stranger is told no cause, only a server not reached and the error id',
 }
 
 const bareFailureBox = (code: string): boolean => [...code.matchAll(/<KestrelUiAlert\b(?:[^>"]|"[^"]*")*>([\s\S]*?)<\/KestrelUiAlert>/g)]
-  .some(([, body = '']) => /^\{\{ t\('[\w.]*(?:fail|loadError|unreachable)[\w.]*'\) \}\}$/i.test(body.replace(/<template #actions>[\s\S]*?<\/template>/g, '').trim()))
+  .some(([, body = '']) => /^\{\{ t\('[\w.]*(?:fail|loadError|unreachable)[\w.]*'(?:, \{[^{}]*\})?\) \}\}$/i.test(body.replace(/<template #actions>[\s\S]*?<\/template>|<\/?p\b[^>]*>/g, '').trim()))
 
 const TRANSLATED = String.raw`[\w.]*\bt\(`
 const CHOSEN = String.raw`[^,()?]+\?\s*${TRANSLATED}'[\w.]*'\)\s*:\s*${TRANSLATED}`
@@ -375,9 +371,11 @@ describe('copies of kit parts in the admin', () => {
   })
 
   it('shows no failed load as a sentence without its error', () => {
-    expect([...sources, ...scripts].filter((source) => bareFailureBox(source.source)).map((source) => source.name).sort()).toEqual(Object.keys(BARE_FAILURE_BOXES).sort())
+    expect([...sources, ...scripts].filter((source) => bareFailureBox(source.source)).map((source) => source.name)).toEqual([])
     expect(bareFailureBox('<KestrelUiAlert v-if="failed" variant="warning">\n  {{ t(\'x.loadFailed\') }}\n  <template #actions><b /></template>\n</KestrelUiAlert>')).toBe(true)
     expect(bareFailureBox('<KestrelUiAlert v-if="failed"><KestrelUiMessageLines :text="failed" /></KestrelUiAlert>')).toBe(false)
+    expect(bareFailureBox('<KestrelUiAlert v-if="failed"><p class="a">{{ t(\'x.loadFailed\') }}</p></KestrelUiAlert>')).toBe(true)
+    expect(bareFailureBox('<KestrelUiAlert v-if="failed">{{ t(\'x.loadError\', { n: count }) }}</KestrelUiAlert>')).toBe(true)
   })
 
   it('words a failure as one string only where the place takes nothing else, so every box sets cause, fix and error id apart', () => {

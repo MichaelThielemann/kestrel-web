@@ -4,10 +4,12 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hasUnsavedChanges } from '../../composables/useUnsavedGuard'
 import LoginPage from './login.vue'
+import type { DisplayText } from '../../utils/display-text'
 
 const auth = vi.hoisted(() => ({
   login: vi.fn(),
   startSecondFactorSetup: vi.fn(),
+  sessionError: { value: null as DisplayText | null },
 }))
 const navigation = vi.hoisted(() => vi.fn())
 
@@ -15,7 +17,7 @@ mockNuxtImport('navigateTo', () => navigation)
 mockNuxtImport('useSchema', () => () => ({ load: () => Promise.resolve('ok' as const) }))
 
 mockNuxtImport('useAuth', () => () => ({
-  error: ref(null),
+  error: ref(auth.sessionError.value),
   checkSession: () => Promise.resolve(false),
   ensureSession: () => Promise.resolve(true),
   login: auth.login,
@@ -36,6 +38,21 @@ async function mountPage() {
 async function mountRoutedPage() {
   return mountSuspended(defineComponent({ render: () => h(RouterView) }), { attachTo: document.body, route: '/admin/login' })
 }
+
+describe('the sign-in page whose session check failed', () => {
+  afterEach(() => { auth.sessionError.value = null })
+
+  it('shows what failed with its error id in a box, and offers to try again', async () => {
+    auth.sessionError.value = { message: 'The session could not be checked.', technical: [{ text: 'Error ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }
+
+    const wrapper = await mountPage()
+
+    expect(wrapper.get('.ui-alert--error .ui-message-lines__message').text()).toBe('The session could not be checked.')
+    expect(wrapper.get('.ui-alert--error .ui-message-lines__technical').text()).toContain('a1b2c3d4e5f6')
+    expect(wrapper.text()).toContain('Retry')
+    wrapper.unmount()
+  })
+})
 
 describe('the sign-in page after an idle sign-out', () => {
   beforeEach(() => {

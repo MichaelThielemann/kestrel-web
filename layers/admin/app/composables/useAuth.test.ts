@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { logoutAndReset, sessionStateFor } from './useAuth'
+import { plainText } from '../utils/display-text'
 
 vi.mock('#kestrel/consumer-admin-i18n', () => ({ default: {} }))
 vi.mock('#kestrel/field-types', () => ({ default: {} }))
@@ -86,12 +87,22 @@ describe('sessionStateFor', () => {
     expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: 'bootFailure.sessionCheckFailed' })
   })
 
-  it('carries a message for a network failure with no status', () => {
-    expect(sessionStateFor(new Error('fetch failed'), echo).error).toBe(echo('error.detail', { lead: 'bootFailure.sessionCheckFailed', detail: 'fetch failed' }))
+  it('tells nobody who is not signed in what the server or the page said', () => {
+    expect(sessionStateFor(new Error('fetch failed'), echo).error).toBe('bootFailure.sessionCheckFailed')
+    const refused = new ApiError(403, 'authn/multi: setting authn.secret is unset', 'FORBIDDEN')
+    expect(sessionStateFor(refused, echo).error).toBe('bootFailure.sessionCheckFailed')
   })
-  it('carries the translated note with the status and the id when the request did not reach the server', () => {
+
+  it('keeps the error id of a failure the server answered apart from the sentence', () => {
+    const error = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
+    expect(sessionStateFor(error, echo).error).toEqual({ message: 'bootFailure.sessionCheckFailed', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
+  })
+  it('calls the backend unreachable only when nothing answered', () => {
     const error = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
-    const hint = echo('error.unreached', { reference: `${echo('error.id', { id: 'f0e1d2c3b4a5' })}` })
-    expect(sessionStateFor(error, echo).error).toBe(echo('error.withHint', { message: 'bootFailure.sessionCheckFailed', hint }))
+    const shown = plainText(sessionStateFor(error, echo).error ?? '')
+    expect(shown).toContain('login.backendUnreachable')
+    expect(shown).toContain('error.unreached')
+    expect(shown).toContain('f0e1d2c3b4a5')
+    expect(shown).not.toContain('bootFailure.sessionCheckFailed')
   })
 })

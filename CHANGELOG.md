@@ -2671,7 +2671,9 @@
   buttons of a message box sit below its text. A list, tree or panel that did not load offers to try again, in its box
   or, where its head has a reload button, with that one; the failed loads of the dashboard look like its other failures.
 - Admin: the boxes that only said that something did not load, in a media field, at the filter by use, at the use of
-  a file, at the next steps of a workflow and at the second-factor state, name the cause and the error id too. The
+  a file, at the next steps of a workflow, at the second-factor state, at the search of a list and on the sign-in
+  page, name the cause or the error id too. The sign-in page says that the backend is not reachable only when nothing
+  answered. The
   media picker shows a selection it could not check as a failure and says what to press, and a translation source that
   did not load is a warning instead of a note.
 - Admin: System, "Broken references", the media viewer, the media field, the media picker and the editor's load of a

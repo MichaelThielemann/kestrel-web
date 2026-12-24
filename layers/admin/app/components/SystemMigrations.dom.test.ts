@@ -107,4 +107,28 @@ describe('SystemMigrations', () => {
     await vi.waitFor(() => expect(document.activeElement?.classList.contains('ui-panel__title')).toBe(true))
     wrapper.unmount()
   })
+
+  it('keeps the focus on the retry button through a second failure', async () => {
+    let asked = 0
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', {
+      method: 'GET',
+      handler: (event) => {
+        asked += 1
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemMigrations, { attachTo: document.body })
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(asked).toBe(2))
+    await vi.waitFor(() => expect(retry.attributes('aria-disabled')).toBeUndefined())
+    expect(document.activeElement).toBe(retry.element)
+    wrapper.unmount()
+  })
 })

@@ -553,4 +553,27 @@ describe('MediaTrash bulk restore with an item whose delete has begun', () => {
     await vi.waitFor(() => expect(wrapper.text()).toContain('a.png'))
     expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
   })
+
+  it('keeps the focus on the retry button through a second failure', async () => {
+    let asked = 0
+    unregisterAll.push(registerEndpoint('/api/media/trash', {
+      method: 'GET',
+      handler: (event) => {
+        asked += 1
+        event.node.res.statusCode = 500
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    }))
+    const wrapper = await mountSuspended(MediaTrash, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error .ui-alert__actions button').exists()).toBe(true))
+    const retry = wrapper.get<HTMLButtonElement>('.ui-alert--error .ui-alert__actions button')
+
+    retry.element.focus()
+    await retry.trigger('click')
+
+    await vi.waitFor(() => expect(asked).toBe(2))
+    await vi.waitFor(() => expect(retry.attributes('aria-disabled')).toBeUndefined())
+    expect(document.activeElement).toBe(retry.element)
+  })
 })

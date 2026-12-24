@@ -9,6 +9,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -38,16 +39,24 @@ const refsBusy = ref(false)
 const linksBusy = ref(false)
 
 async function loadRefs() {
-  refsError.value = null
-  try { refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences')) }
+  try {
+    refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
+    refsError.value = null
+  }
   catch (e) { refsError.value = apiErrorDisplay(t, e, t('refs.loadError')) }
 }
 async function loadLinks() {
-  linksError.value = null
-  try { links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false) }
+  try {
+    links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false)
+    linksError.value = null
+  }
   catch (e) { linksError.value = apiErrorDisplay(t, e, t('references.links.loadError')) }
 }
 
+const refsPanel = ref<{ focusTitle: () => void } | null>(null)
+const linksPanel = ref<{ focusTitle: () => void } | null>(null)
+const refsRetry = useLoadRetry(loadRefs, () => refsError.value !== null, refsPanel)
+const linksRetry = useLoadRetry(loadLinks, () => linksError.value !== null, linksPanel)
 await Promise.all([hasReferences.value ? loadRefs() : null, hasLinks.value ? loadLinks() : null])
 
 async function rebuildRefs() {
@@ -119,14 +128,18 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
 
 <template>
   <div class="refs">
-    <KestrelUiPanel v-if="hasReferences" :title="t('refs.title')" :flush="refs.length > 0 && !refsError">
+    <KestrelUiLiveStatus :message="refsRetry.recovered.value || linksRetry.recovered.value" />
+    <KestrelUiPanel v-if="hasReferences" ref="refsPanel" :title="t('refs.title')" :flush="refs.length > 0 && !refsError">
       <template #status>
         <KestrelUiBadge :variant="refsPill.variant">{{ refsPill.text }}</KestrelUiBadge>
       </template>
       <template v-if="canRebuildReferences" #actions>
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
-      <KestrelUiAlert v-if="refsError" variant="error"><KestrelUiMessageLines :text="refsError" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="refsError" variant="error">
+        <KestrelUiMessageLines :text="refsError" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="refsRetry.reloading.value" @click="refsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
       <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>
@@ -144,14 +157,17 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       </KestrelUiTable>
     </KestrelUiPanel>
 
-    <KestrelUiPanel v-if="hasLinks" :title="t('references.links.title')" :flush="links.length > 0 && !linksError">
+    <KestrelUiPanel v-if="hasLinks" ref="linksPanel" :title="t('references.links.title')" :flush="links.length > 0 && !linksError">
       <template #status>
         <KestrelUiBadge :variant="linksPill.variant">{{ linksPill.text }}</KestrelUiBadge>
       </template>
       <template v-if="canRebuildLinks" #actions>
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="linksBusy" @click="rebuildLinks">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
-      <KestrelUiAlert v-if="linksError" variant="error"><KestrelUiMessageLines :text="linksError" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="linksError" variant="error">
+        <KestrelUiMessageLines :text="linksError" />
+        <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="linksRetry.reloading.value" @click="linksRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
       <KestrelUiEmptyState v-else-if="!links.length" icon="check" :title="emptyText.linksTitle" :description="emptyText.linksDesc" />
       <KestrelUiTable v-else :sticky="false" stack class="refs__table">
         <template #head>

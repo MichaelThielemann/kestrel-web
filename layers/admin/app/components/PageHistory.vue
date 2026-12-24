@@ -146,10 +146,10 @@ async function onLabel(label: string | null): Promise<void> {
     </div>
     <div v-show="tab === 'versions'" id="history-panel-versions" class="page-history" :role="statusHistory ? 'tabpanel' : undefined" :aria-labelledby="statusHistory ? 'history-tab-versions' : undefined">
       <div class="page-history__tree">
-        <p v-if="history.loading.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
+        <p v-if="history.loading.value && !history.loadFailed.value" class="page-history__muted">{{ t('revisions.loading') }}</p>
         <KestrelUiAlert v-else-if="history.error.value" variant="error">
           <KestrelUiMessageLines :text="history.error.value" />
-          <template v-if="history.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="versionsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template v-if="history.loadFailed.value" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="history.loading.value" @click="versionsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="history.items.value.length === 0" icon="history" :title="t('revisions.empty')" :description="t('revisions.emptyHint')" />
         <KestrelPageHistoryTree

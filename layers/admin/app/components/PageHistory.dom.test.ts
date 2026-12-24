@@ -280,9 +280,33 @@ describe('PageHistory whose load failed', () => {
     await vi.waitFor(() => expect(retryButton()).toBeDefined())
 
     failing = false
+    retryButton()?.focus()
     retryButton()?.click()
 
     await vi.waitFor(() => expect(document.body.querySelector('.history-details .ui-alert--error')).toBeNull())
     await vi.waitFor(() => expect(document.activeElement?.classList.contains('history-details__title')).toBe(true))
+  })
+
+  it.each([
+    ['the versions', '/api/admin/pages/p1/revisions', false],
+    ['the compared version', '/api/admin/pages/p1/revisions/r1', true],
+  ])('keeps the focus on the retry button when %s cannot be read a second time', async (_name, path, compares) => {
+    let asked = 0
+    serveHistory(SAVED)
+    unregisterAll.push(registerEndpoint(path, { method: 'GET', handler: (event) => { asked += 1; return fail(() => true, null)(event) } }))
+    const wrapper = await opened()
+    if (compares) {
+      await vi.waitFor(() => expect(document.body.querySelector('.history-details__title')).not.toBeNull())
+      boundaryCast<ComponentPublicInstance>(wrapper.findComponent(PageHistoryDetails).vm, 'host').$emit('compareTo', 'r1')
+    }
+    await vi.waitFor(() => expect(retryButton()).toBeDefined())
+    const retry = retryButton()
+
+    retry?.focus()
+    retry?.click()
+
+    await vi.waitFor(() => expect(asked).toBe(2))
+    await vi.waitFor(() => expect(retry?.getAttribute('aria-disabled')).toBeNull())
+    expect(document.activeElement).toBe(retry)
   })
 })

@@ -107,12 +107,12 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   async function load() {
     const my = ++token
     loading.value = true
-    error.value = null
     try {
       const res = await api<MediaTrashPage>(capabilities.route('listMediaTrash'), {
         query: { limit: perPage.value, offset: (page.value - 1) * perPage.value, locale: primary.value },
       })
       if (my !== token) return
+      error.value = null
       items.value = res.items
       total.value = res.total
       void referencedIds(api, capabilities, res.items.map((item) => item.id)).then((used) => { if (my === token) inUse.value = used })

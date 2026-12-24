@@ -37,7 +37,7 @@ const props = defineProps<{
   compareError?: DisplayText | null
   canPreview?: boolean
 }>()
-const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; retryCompare: []; showDiff: []; preview: [] }>()
+const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; retryCompare: [Event]; showDiff: []; preview: [] }>()
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -118,10 +118,10 @@ defineExpose({ focusTitle: () => title.value?.focus() })
             <KestrelUiSelect v-model="chosen" :options="choices" :disabled="busy" v-bind="f" />
           </template>
         </KestrelUiField>
-        <p v-if="loading || compareLoading" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
+        <p v-if="loading || (compareLoading && !compareError)" class="history-details__muted" role="status">{{ t(compareLoading ? 'revisions.compareLoading' : 'revisions.loadingDetail') }}</p>
         <KestrelUiAlert v-else-if="compareError" variant="error">
           <KestrelUiMessageLines :text="compareError" />
-          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('retryCompare')">{{ t('common.retry') }}</KestrelUiButton></template>
+          <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="compareLoading" @click="emit('retryCompare', $event)">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
         <p v-else-if="!diff" class="history-details__muted">{{ t('revisions.noSnapshot') }}</p>
         <p v-else-if="equalButAbsent" class="history-details__muted">{{ t(comparingVersions ? 'revisions.compareEqualExcept' : 'revisions.diffEqualExcept') }}</p>

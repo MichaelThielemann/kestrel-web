@@ -9,7 +9,8 @@ import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorCode, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
-import { answeredMessage, apiErrorText } from '../utils/api-failure'
+import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -19,7 +20,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 interface AuthState {
   identity: Identity | null
   checked: boolean
-  error: string | null
+  error: DisplayText | null
 }
 
 const SIGN_OUT_REFUSALS: ReadonlySet<string> = new Set(['ACCOUNT_CHANGED', 'ACCOUNT_UNCHECKED', 'ACCOUNT_REFUSED', 'ACCOUNT_STALE'])
@@ -59,7 +60,9 @@ export interface SecondFactorSetup {
 
 export function sessionStateFor(error: unknown, t: Translate): AuthState {
   if (apiErrorStatus(error) === 401) return { identity: null, checked: true, error: null }
-  return { identity: null, checked: true, error: apiErrorText(t, error, t('bootFailure.sessionCheckFailed')) }
+  const failure = toApiError(error)
+  const lead = failure.reached ? t('bootFailure.sessionCheckFailed') : t('login.backendUnreachable')
+  return { identity: null, checked: true, error: failureDisplay(t, lead, failure) }
 }
 
 /** Whether a sign-out is under way: true from its start until the next sign-in, so nothing leaves records behind it. */

@@ -76,7 +76,7 @@ function setView(next: string | string[] | null | undefined) {
   if (typeof next === 'string') view.value = next
 }
 const showTree = computed(() => hasTree.value && view.value === 'tree' && selected.size === 0)
-const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
+const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, failure: searchFailure, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
   collection,
   sort,
   perPage,
@@ -235,7 +235,7 @@ await fetchRows()
       />
 
       <KestrelUiAlert v-if="!showTree && searchFailed" variant="warning" band class="list__error">
-        {{ t('list.searchPageOnly') }}
+        <KestrelUiMessageLines :text="searchFailure" />
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
 

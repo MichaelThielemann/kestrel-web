@@ -112,9 +112,9 @@ export function usePageTree(
   async function load(): Promise<void> {
     if (!available.value) return
     loading.value = true
-    error.value = ''
     try {
       nodes.value = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute(collection, 'tree'))
+      error.value = ''
     } catch (e) {
       error.value = apiErrorDisplay(deps.t, e, deps.t('tree.loadError'))
     } finally {

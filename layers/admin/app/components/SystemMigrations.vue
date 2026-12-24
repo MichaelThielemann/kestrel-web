@@ -24,9 +24,9 @@ const applyBusy = ref(false)
 const confirmApply = ref(false)
 
 async function load() {
-  loadError.value = null
   try {
     list.value = await deps.api<MigrationsListResult>(deps.capabilities.route('listMigrations'))
+    loadError.value = null
   } catch (e) {
     loadError.value = apiErrorDisplay(t, e, t('migrations.loadError'))
   }

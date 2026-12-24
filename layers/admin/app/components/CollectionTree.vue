@@ -132,10 +132,11 @@ function onKeydown(event: KeyboardEvent, row: PageTreeRow, index: number) {
   event.preventDefault()
 }
 
+const empty = ref<{ focusTitle: () => void } | null>(null)
 const { reloading, recovered, reload } = useLoadRetry(
   () => Promise.all([load(), loadTitles()]),
   () => !!error.value,
-  computed(() => ({ focusTitle: () => { void focusRow(activeId.value) } })),
+  computed(() => ({ focusTitle: () => { if (rows.value.length) void focusRow(activeId.value); else empty.value?.focusTitle() } })),
 )
 
 onMounted(() => { void load() })
@@ -156,12 +157,14 @@ defineExpose({
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
     </KestrelUiAlert>
     <KestrelUiEmptyState
+      ref="empty"
       v-else-if="!loading && rows.length === 0 && filtering"
       icon="search"
       :title="t('list.noSearchMatch.title')"
       :description="t('tree.noSearchMatch.desc', { query: search?.trim() ?? '' })"
     />
     <KestrelUiEmptyState
+      ref="empty"
       v-else-if="!loading && rows.length === 0"
       illustration
       :title="t('list.empty.title')"
