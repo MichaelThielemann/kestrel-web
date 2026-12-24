@@ -1003,13 +1003,13 @@ describe("feature gating: events-queue and migrations", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), features: ["migrations"], migrations: { migrations: [migration], mode: "check" } });
 
     expect(moduleNames(modules).at(-1)).toBe("@michaelthielemann/kestrel-migrations-default");
-    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [migration], mode: "check" });
+    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [migration], mode: "check", liveWhen: expect.any(Object) });
   });
 
   it("omits the migrations mode when the option leaves it out", () => {
     const modules = presetModuleConfig({ ...playgroundOptions(), features: ["migrations"], migrations: { migrations: [] } });
 
-    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [] });
+    expect(configFor(modules, "migrations-default")).toEqual({ migrations: [], liveWhen: expect.any(Object) });
   });
 });
 
