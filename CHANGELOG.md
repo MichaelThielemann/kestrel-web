@@ -2770,7 +2770,8 @@
   `KestrelUiHeadingHelp` without its `help` slot shows no help button.
 - Admin: a search or filter of the media library without a match looks as in the lists of entries: icon, "No matching
   files" and the words that were looked for, 8 px below the bar. `media.searchEmpty` and `media.typeSearchEmpty.*` take
-  them as `{query}`. An empty folder shows its message with a folder icon.
+  them as `{query}`. An empty folder shows its message with a folder icon. The box of an empty list starts at the edge of
+  the bar above it.
 - Admin: the actions of a file in the media library have the padding and the gap of the toolbar of a block, and
   "Delete" keeps its word in a narrower column.
 - Admin: the lines of a wrapped bar stand 8 px apart in the media library, the page preview and the graph of the

@@ -67,7 +67,7 @@
   }
 
   :where(.ui-empty:not(.ui-empty--page)) {
-    margin: var(--k-space-8) var(--k-space-10);
+    margin: var(--k-space-8);
   }
 
   @media (max-width: 40rem) {

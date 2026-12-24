@@ -17,7 +17,6 @@ const emit = defineEmits<{ empty: [] }>()
 @use '../assets/scss/mixins';
 
 .trash-bar {
-  min-block-size: calc(var(--k-h-control-sm) + 2 * var(--k-space-4) + var(--k-line));
   @include mixins.list-bar;
 
   &__text {
