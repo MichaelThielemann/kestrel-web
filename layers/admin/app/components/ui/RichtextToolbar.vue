@@ -5,6 +5,7 @@ import UiActionMenu from './ActionMenu.vue'
 import UiButton from './Button.vue'
 import type { MenuItem } from './Menu.vue'
 import UiIcon from './Icon.vue'
+import UiRichtextLinkActions from './RichtextLinkActions.vue'
 import UiSelect from './Select.vue'
 import UiSeparator from './Separator.vue'
 import UiTooltip from './Tooltip.vue'
@@ -226,19 +227,13 @@ function onMenuClosed(event: Event) {
         @keydown.enter.prevent="applyLink"
       />
       <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
-      <div class="ui-rt-toolbar__link-actions">
-        <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
-        <UiButton type="button" size="sm" variant="primary" class="ui-rt-toolbar__link-apply" @click="applyLink">{{ t('richtext.apply') }}</UiButton>
-      </div>
+      <UiRichtextLinkActions :removable="inLink" @remove="removeLink" @apply="applyLink" />
     </div>
 
     <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" role="group" :aria-labelledby="internalTitleId" @keydown.esc="closePanelOnEscape">
       <p :id="internalTitleId" class="ui-rt-toolbar__link-title">{{ t('richtext.linkInternal') }}</p>
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
-      <div class="ui-rt-toolbar__link-actions">
-        <UiButton v-if="inLink" type="button" size="sm" variant="danger-ghost" icon="trash" @click="removeLink">{{ t('richtext.removeLink') }}</UiButton>
-        <UiButton type="button" size="sm" variant="primary" class="ui-rt-toolbar__link-apply" :disabled="pickRecordId == null" @click="applyInternalLink">{{ t('richtext.apply') }}</UiButton>
-      </div>
+      <UiRichtextLinkActions :removable="inLink" :apply-disabled="pickRecordId == null" @remove="removeLink" @apply="applyInternalLink" />
     </div>
   </div>
 </template>
@@ -334,6 +329,7 @@ function onMenuClosed(event: Event) {
 
     &__link {
       @include mixins.control-line;
+      container: rt-link / inline-size;
       display: flex;
       flex-wrap: wrap;
       flex-basis: 100%;
@@ -355,17 +351,6 @@ function onMenuClosed(event: Event) {
 
     &__live {
       @include mixins.sr-only;
-    }
-
-    &__link-actions {
-      display: flex;
-      flex: 1 1 auto;
-      flex-wrap: wrap;
-      gap: var(--k-space-6);
-    }
-
-    &__link-apply {
-      margin-inline-start: auto;
     }
 
     &__link-title {

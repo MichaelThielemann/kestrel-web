@@ -190,6 +190,23 @@ test("Escape in the internal panel closes an open list first and the panel after
   await expect(editor).toBeFocused();
 });
 
+test("the buttons of a link panel stand under each other at full width where one line is too short for both", async ({ page, adminApi, seed }) => {
+  for (const [width, stacked] of [[320, true], [390, false]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await openLinkedBlock(page, adminApi, seed.about);
+    await page.locator(".ProseMirror").getByText("altem Link").click();
+    await page.getByRole("button", { name: "Link", exact: true }).click();
+    const boxes = await Promise.all([page.getByRole("textbox", { name: "Link-URL" }), page.getByRole("button", { name: "Link entfernen" }), page.getByRole("button", { name: "Übernehmen" })].map(async (part) => {
+      await expect(part).toBeVisible();
+      return part.boundingBox();
+    }));
+    const [field, remove, apply] = boxes.map((box) => ({ left: box?.x, right: (box?.x ?? 0) + (box?.width ?? 0), top: box?.y }));
+    expect({ left: remove?.left, right: apply?.right }, String(width)).toEqual({ left: field?.left, right: field?.right });
+    expect(remove?.top === apply?.top, String(width)).toBe(!stacked);
+    if (stacked) expect({ left: apply?.left, right: remove?.right }).toEqual({ left: field?.left, right: field?.right });
+  }
+});
+
 test("both link panels with Link entfernen stay free of horizontal overflow at the narrowest width", async ({ page, adminApi, seed }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await openLinkedBlock(page, adminApi, seed.about);

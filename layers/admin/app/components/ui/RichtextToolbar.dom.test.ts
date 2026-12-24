@@ -142,7 +142,7 @@ describe('ui/Richtext link dialog', () => {
     expect(error.text()).toContain('cannot be used as a link')
     expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('.ui-rt-toolbar__link input').attributes('aria-describedby')).toBe(error.attributes('id'))
-    expect(error.element.nextElementSibling?.className).toBe('ui-rt-toolbar__link-actions')
+    expect(error.element.nextElementSibling?.className).toBe('ui-rt-link-actions')
     expect(editor.getHTML()).toBe('<p>words</p>')
   })
 
@@ -150,8 +150,8 @@ describe('ui/Richtext link dialog', () => {
     const { wrapper, editor } = await mountEditor('<p><a href="https://example.test/">words</a></p>', { formats: ['link'] })
     editor.commands.setTextSelection(2)
     await wrapper.get('.ui-rt-toolbar button[aria-label="Link"]').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('.ui-rt-toolbar__link-actions').exists()).toBe(true))
-    expect(wrapper.findAll('.ui-rt-toolbar__link-actions button').map((button) => button.text())).toEqual(['Remove link', 'Apply'])
+    await vi.waitFor(() => expect(wrapper.find('.ui-rt-link-actions').exists()).toBe(true))
+    expect(wrapper.findAll('.ui-rt-link-actions button').map((button) => button.text())).toEqual(['Remove link', 'Apply'])
   })
 
   it.each(['https://example.test/', 'http://example.test/', 'mailto:a@example.test', 'tel:+4930123', '/about', 'kestrel:pages:abc'])('accepts %s', async (address) => {
