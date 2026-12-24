@@ -4361,6 +4361,7 @@ const { items, total, status, query, marked, markedHtml, anchorOf, refresh, show
   anchor: 'team-{id}',
 })
 const failed = computed(() => status.value === 'error' || status.value === 'unavailable')
+const nobody = computed(() => status.value === 'ready' && total.value === 0 && !department.value && query.value.trim() === '')
 
 function typed(event: Event) {
   if (event.target instanceof HTMLInputElement) query.value = event.target.value
@@ -4382,7 +4383,7 @@ async function more() {
 <template>
   <section class="team">
     <h2 :id="`${id}-heading`">Team</h2>
-    <form role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
+    <form v-if="!nobody" role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
       <label>Search <input ref="input" :value="query" type="search" autocomplete="off" @input="typed"></label>
       <label>Department
         <select v-model="department">

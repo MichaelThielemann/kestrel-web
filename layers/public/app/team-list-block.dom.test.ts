@@ -67,6 +67,24 @@ describe('the team list block', () => {
     expect(wrapper.get('form').attributes('aria-labelledby')).toBe(heading.attributes('id'))
   })
 
+  it('offers no search and no filter while nobody is published', async () => {
+    answer = team(() => file('team', []))
+    const none = await mountSuspended(TeamList, { route: '/team', props: { heading: 'Unser Team' } })
+    await vi.waitFor(() => expect(status(none)).toBe('Hier ist noch niemand eingetragen.'))
+    expect(none.find('form').exists()).toBe(false)
+  })
+
+  it('keeps its search beside a choice that matches nobody and once it is emptied', async () => {
+    const wrapper = await rendered()
+    await wrapper.get('input').setValue('Nachtfalter')
+    await vi.waitFor(() => expect(status(wrapper)).toBe('Keine Person passt zu dieser Auswahl.'))
+    const field = wrapper.get('input').element
+    await wrapper.get('input').setValue('')
+    expect(wrapper.get('input').element).toBe(field)
+    await vi.waitFor(() => expect(people(wrapper)).toHaveLength(6))
+    expect(wrapper.get('input').element).toBe(field)
+  })
+
   it('keeps its number out of the index of the site search', async () => {
     const wrapper = await rendered()
     expect(wrapper.get('[role="status"]').attributes('data-kestrel-search')).toBe('off')

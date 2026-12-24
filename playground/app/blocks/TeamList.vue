@@ -30,11 +30,13 @@ const { items, total, status, query, marked, markedHtml, anchorOf, refresh, show
   anchor: 'team-{id}',
 })
 
+const choosing = computed(() => department.value !== '' || query.value.trim() !== '')
+const nobody = computed(() => status.value === 'ready' && total.value === 0 && !choosing.value)
 const failed = computed(() => status.value === 'error' || status.value === 'unavailable')
 const message = computed(() => {
   if (status.value === 'loading') return texts.value.loading
   if (failed.value) return ''
-  if (total.value === 0) return department.value !== '' || query.value.trim() !== '' ? texts.value.none : texts.value.empty
+  if (total.value === 0) return choosing.value ? texts.value.none : texts.value.empty
   return total.value === 1 ? texts.value.one : `${total.value} ${texts.value.many}`
 })
 
@@ -59,7 +61,7 @@ async function more(): Promise<void> {
   <section class="block-team">
     <h2 :id="`${id}-heading`" class="block-team__heading">{{ heading }}</h2>
 
-    <form class="block-team__form" role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
+    <form v-if="!nobody" class="block-team__form" role="search" :aria-labelledby="`${id}-heading`" @submit.prevent>
       <SiteField :input-id="`${id}-query`" :label="texts.search">
         <input :id="`${id}-query`" ref="input" :value="query" type="search" autocomplete="off" @input="typed">
       </SiteField>

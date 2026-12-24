@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue'
+
 const props = defineProps({
   filterByCollection: booleanField({ default: true, label: { en: 'Filter by collection', de: 'Filter nach Sammlung' }, hint: { en: 'Visitors can narrow the hits to pages, blog and so on. Appears only with hits from several collections.', de: 'Besucher können die Treffer auf Seiten, Blog usw. eingrenzen. Erscheint nur bei Treffern aus mehreren Sammlungen.' } }),
 })
@@ -19,6 +21,7 @@ const { query, status, total, totalOfAll, hits, collections, collection, searche
 const fieldId = `site-search-${useId()}`
 const input = useTemplateRef<HTMLInputElement>('input')
 const list = useTemplateRef<HTMLOListElement>('list')
+const again = useTemplateRef<ComponentPublicInstance>('again')
 const serverField = import.meta.client ? document.getElementById(fieldId) : null
 const typedEarly = serverField && serverField instanceof HTMLInputElement ? serverField.value : ''
 
@@ -65,6 +68,14 @@ const sharedTitles = computed(() => {
   return new Set(hits.value.filter((_, index) => titles.indexOf(titles[index]!) !== titles.lastIndexOf(titles[index]!)).map((hit) => hit.key))
 })
 
+const retrying = ref(false)
+const lacksSome = computed(() => status.value === 'error' || (status.value === 'ready' && incomplete.value))
+watch(status, (now) => {
+  if (!retrying.value || now === 'loading') return
+  retrying.value = false
+  if (!lacksSome.value && document.activeElement === again.value?.$el) input.value?.focus()
+}, { flush: 'sync' })
+
 const announced = shallowRef<Line[]>([])
 let timer: ReturnType<typeof setTimeout> | undefined
 let stop: (() => void) | undefined
@@ -105,7 +116,8 @@ function searchNow(): void {
 }
 
 function tryAgain(): void {
-  input.value?.focus()
+  if (retrying.value) return
+  retrying.value = true
   retry()
 }
 
@@ -134,12 +146,8 @@ async function more(): Promise<void> {
       <template v-for="(line, index) in lines" :key="line.key">{{ index ? ' ' : '' }}<span :lang="texts.lang(line.key)">{{ line.text }}</span></template>
     </p>
 
-    <SiteButton v-if="status === 'ready' && incomplete" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
-
-    <div v-if="status === 'error'" class="block-search__error" role="alert">
-      <p :lang="texts.lang('searchError')">{{ texts.text('searchError') }}</p>
-      <SiteButton :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
-    </div>
+    <p v-if="status === 'error'" class="block-search__error" role="alert" :lang="texts.lang('searchError')">{{ texts.text('searchError') }}</p>
+    <SiteButton v-if="lacksSome || retrying" ref="again" :busy="retrying" :lang="texts.lang('searchRetry')" @click="tryAgain">{{ texts.text('searchRetry') }}</SiteButton>
 
     <fieldset v-if="filter.length" class="block-search__filter">
       <legend :lang="texts.lang('searchFilter')">{{ texts.text('searchFilter') }}</legend>
@@ -198,9 +206,6 @@ async function more(): Promise<void> {
     white-space: nowrap;
   }
   &__error {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-3);
     color: var(--color-danger);
   }
   &__filter {

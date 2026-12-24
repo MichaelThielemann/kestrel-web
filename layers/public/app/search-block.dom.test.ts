@@ -184,15 +184,26 @@ describe('the search block', () => {
     await vi.waitFor(() => expect(message(missing)).toBe('Die Suche ist derzeit nicht verfügbar.'))
   })
 
-  it('offers to try again after a failed request and returns the focus to the field', async () => {
+  it('offers to try again after a failed request, keeps the focus there when that fails, and returns it to the field once there are hits', async () => {
     answer = () => Promise.reject(new TypeError('offline'))
     const wrapper = await typed('Rathaus')
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
     expect(wrapper.get('[role="alert"]').text()).toContain('Die Suche konnte nicht geladen werden.')
+    const again = wrapper.get<HTMLButtonElement>('.site-button')
+    expect(again.text()).toBe('Erneut versuchen')
+    again.element.focus()
+    await again.trigger('click')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(again.attributes('aria-disabled')).toBe('true')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+    expect(again.attributes('aria-disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(again.element)
+
     answer = file(fixture)
-    await wrapper.get('[role="alert"] button').trigger('click')
-    expect(document.activeElement).toBe(wrapper.get('input').element)
+    await again.trigger('click')
     await vi.waitFor(() => expect(wrapper.find('ol a').exists()).toBe(true))
+    expect(document.activeElement).toBe(wrapper.get('input').element)
+    expect(wrapper.find('.site-button').exists()).toBe(false)
   })
 
   it('moves the focus to the first new hit on "more"', async () => {
@@ -309,18 +320,23 @@ describe('the search block', () => {
       expect([wrapper.get('ol a').attributes('lang'), wrapper.get('.block-search__excerpt').attributes('lang')]).toEqual([undefined, 'en'])
     })
 
-    it('says that results are missing, announces it and loads them on request', async () => {
+    it('says that results are missing, announces it and loads them on request, without moving the focus a visitor took elsewhere', async () => {
       data = () => Promise.resolve(new Response('', { status: 404 }))
       const wrapper = await typed('Planung')
       await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
       await vi.waitFor(() => expect(message(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-      data = file({ ...people, revision: `r${++revision}` })
-      const again = wrapper.get('.site-button')
+      const again = wrapper.get<HTMLButtonElement>('.site-button')
       expect(again.text()).toBe('Erneut versuchen')
+      again.element.focus()
       await again.trigger('click')
-      expect(document.activeElement).toBe(wrapper.get('input').element)
+      await vi.waitFor(() => expect(count(wrapper)).toBe('1 Treffer für „Planung“ Ein Teil der Ergebnisse fehlt.'))
+      expect(document.activeElement).toBe(again.element)
+      data = file({ ...people, revision: `r${++revision}` })
+      await again.trigger('click')
+      again.element.blur()
       await vi.waitFor(() => expect(count(wrapper)).toBe('3 Treffer für „Planung“'))
+      expect(document.activeElement).toBe(document.body)
       expect(wrapper.find('.site-button').exists()).toBe(false)
     })
 
