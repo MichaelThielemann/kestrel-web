@@ -59,7 +59,7 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
         <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
-        <div v-if="state.gaps" class="collection-trash-dialog__offline"><KestrelUiIcon name="triangle-alert" :size="16" /><KestrelUiFailureLines :cause="state.gaps.message" :fix="state.gaps.fix" /></div>
+        <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
         <KestrelUiNoteLine v-else-if="state.offline > 0" tone="warning">{{ countMessage(t, 'trash.problems.offline', state.offline) }}</KestrelUiNoteLine>
         <p>{{ none ? t('trash.problems.ledeNone') : t('trash.problems.lede') }}</p>
         <KestrelCollectionTrashRows :rows="problemRows" />
@@ -101,11 +101,6 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
 </template>
 
 <style lang="scss" scoped>
-.collection-trash-dialog__offline {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--k-space-6);
-}
 .collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }
 :deep(p) { margin: 0; }
 :deep(p + p) { margin-block-start: var(--k-space-6); }

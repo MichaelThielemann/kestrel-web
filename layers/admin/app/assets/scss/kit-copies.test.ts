@@ -133,7 +133,7 @@ function named(element: Node): string {
 }
 
 function noteLinesByHand(source: string): string[] {
-  return elements(source).filter((element) => isRaw(element) && ['p', 'div', 'span'].includes(element.tag ?? '') && (element.children ?? []).some((child) => isWords(child) || child.tag === 'KestrelUiMessageLines')
+  return elements(source).filter((element) => isRaw(element) && ['p', 'div', 'span'].includes(element.tag ?? '') && (element.children ?? []).some((child) => isWords(child) || /^KestrelUi(Message|Failure)Lines$/.test(child.tag ?? ''))
     && (element.children ?? []).some((child) => /^(Kestrel)?UiIcon$/.test(child.tag ?? '') && TONE_ICON.test(attribute(child, 'name')))).map(named)
 }
 
@@ -457,6 +457,7 @@ describe('copies of kit parts in the admin', () => {
     expect(noteLinesByHand('<template><p class="a__note b"><KestrelUiIcon name="triangle-alert" />{{ a }}</p></template>')).toEqual(['.a__note'])
     expect(noteLinesByHand('<template><p><KestrelUiIcon :name="noticeIcon[tone]" /><KestrelUiMessageLines :text="a" /></p></template>')).toEqual(['p'])
     expect(noteLinesByHand('<template><p><KestrelUiIcon :name="missed ? \'triangle-alert\' : \'clock\'" />{{ a }}</p></template>')).toEqual(['p'])
+    expect(noteLinesByHand('<template><div class="a__gaps"><KestrelUiIcon name="triangle-alert" /><KestrelUiFailureLines :cause="a" /></div></template>')).toEqual(['.a__gaps'])
     expect(noteLinesByHand('<template><p><KestrelUiIcon name="folder" />{{ a }}</p></template>')).toEqual([])
     expect(noteLinesByHand('<template><p><KestrelUiIcon name="info" /></p></template>')).toEqual([])
     expect(selectionCountByHand('<template><span>{{ countMessage(t, \'selection.count\', n) }}</span></template>')).toBe(true)
