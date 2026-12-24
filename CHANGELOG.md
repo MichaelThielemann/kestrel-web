@@ -2673,6 +2673,12 @@
   longer one ends in an ellipsis and is shown in full on hover. The side panel is a `KestrelUiPanel` with its head
   line, and the arrow of a linked module stands at the right edge. The class `.insights-graph-panel__title` is gone.
 - Admin: `KestrelUiSeparator` takes `always` for a line that stands also with nothing before it in its own row.
+- System, "Import/Export": what a chosen import file holds is a list of areas, each with its number of entries beside
+  it, instead of a table with the numbers at the far edge. The text keys `transfer.staged.entries_one` and
+  `transfer.staged.entries_other` replace `transfer.status.entries` and `transfer.staged.summary`.
+- Insights: on a phone the search over a list takes the whole row, and the count starts below it at the left.
+- System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new
+  class `ui-table__cell--meta` of `KestrelUiTable` mutes a cell.
 
 ### Deprecated
 
@@ -3491,6 +3497,8 @@
   12, so text stuck to the line and an empty box stood higher than the same box in another tab.
 - Admin: a user name left empty is reported at its field, which gets the focus, instead of above the form.
 - Insights, "Module graph": on a phone the notice about the list has its icon beside its text instead of above it.
+- System, "Replication": on a phone each restore point is a card, as in the other tables of System, instead of a row
+  that scrolls sideways.
 
 ### Upgrading
 

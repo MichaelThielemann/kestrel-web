@@ -284,7 +284,7 @@ useUnsavedInput(() => restoreAt.value !== null)
         </KestrelUiAlert>
         <KestrelUiEmptyState v-else-if="points.length === 0" :title="t('replication.noPoints')" />
         <KestrelUiTableScroll v-else class="replication__points" :label="t('replication.colWhen')">
-          <KestrelUiTable>
+          <KestrelUiTable stack>
             <template #head>
               <th scope="col">{{ t('replication.colWhen') }}</th>
               <th scope="col">{{ t('replication.colKind') }}</th>

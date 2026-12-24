@@ -29,6 +29,9 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByRole("button", { name: "Zu diesem Punkt wiederherstellen" }).first()).toBeVisible();
     expect((await table.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TABLE_HEIGHT);
 
+    const sideways = await table.locator(".ui-table-scroll__region").evaluate((region) => region.scrollWidth - region.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
+
     const horizontal = () => section.evaluate((el) => ({ overflowX: getComputedStyle(el).overflowX, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
     const before = await horizontal();
     expect(before.scrollWidth).toBeLessThanOrEqual(before.clientWidth);

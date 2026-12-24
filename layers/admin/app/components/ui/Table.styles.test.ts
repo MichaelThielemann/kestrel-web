@@ -38,11 +38,22 @@ describe('table rows and number columns', () => {
   const css = compiledStyles('./Table.vue')
   const rule = (selector: RegExp): string => new RegExp(`${selector.source} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
 
-  it('sets a number column and its head to the end, in figures of one width, on one line', () => {
+  it('keeps a time on one line beside other columns and lets it wrap on a phone', () => {
+    const time = compiledStyles('./RelativeTime.vue')
+    expect(/\.ui-relative-time--tip \{([^}]*)\}/.exec(time)?.[1]).not.toContain('white-space')
+    expect(time).toMatch(/@media \(min-width: 40\.0625rem\) \{[^@]*\.ui-relative-time--tip \{\s*white-space: nowrap;/)
+  })
+
+  it('mutes what only adds to the name of a row', () => {
+    expect(rule(/\.ui-table td\.ui-table__cell--meta/)).toContain('color: var(--k-text-muted);')
+  })
+
+  it('sets a number column and its head to the end, in figures of one width, and keeps a figure but not its head on one line', () => {
     const numbers = rule(/\.ui-table :is\(th, td\)\[data-numeric\]/)
     expect(numbers).toContain('text-align: end;')
     expect(numbers).toContain('font-variant-numeric: tabular-nums;')
-    expect(numbers).toContain('white-space: nowrap;')
+    expect(numbers).not.toContain('white-space')
+    expect(rule(/\.ui-table td\[data-numeric\]/)).toContain('white-space: nowrap;')
   })
 
   it('gives a row of plain text the height of a row with a status pill, except in a plain table and in a card', () => {

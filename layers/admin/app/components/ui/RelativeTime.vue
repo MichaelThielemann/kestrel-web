@@ -28,9 +28,12 @@ const iso = computed(() => (props.at === null ? undefined : new Date(props.at).t
 
 #{$root} {
   .ui-relative-time--tip {
-    white-space: nowrap;
     text-decoration: underline dotted;
     text-underline-offset: var(--k-space-4);
+
+    @media (min-width: 40.0625rem) {
+      white-space: nowrap;
+    }
   }
 
   .ui-relative-time__stack {

@@ -92,6 +92,10 @@ onUpdated(labelCells)
       background: var(--k-bg-surface);
     }
 
+    td.ui-table__cell--meta {
+      color: var(--k-text-muted);
+    }
+
     tbody :is(th, td) {
       block-size: var(--ui-table-row);
     }
@@ -99,6 +103,9 @@ onUpdated(labelCells)
     :is(th, td)[data-numeric] {
       text-align: end;
       font-variant-numeric: tabular-nums;
+    }
+
+    td[data-numeric] {
       white-space: nowrap;
     }
 

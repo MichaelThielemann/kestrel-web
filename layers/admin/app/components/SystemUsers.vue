@@ -133,14 +133,14 @@ const { formatDateTime } = useAdminFormat()
           </template>
           <template #body>
             <tr v-for="u in users" :key="u.id">
-              <td><KestrelUiClipped :text="u.username" limited /></td>
+              <td><KestrelRecordName :name="u.username"><KestrelUiClipped :text="u.username" limited /></KestrelRecordName></td>
               <td><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
               <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
               <td v-if="factors !== null">
                 <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
                 <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
               </td>
-              <td><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
+              <td class="ui-table__cell--meta"><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
               <td class="ui-table__col--actions">
                 <div class="ui-table__actions">
                   <KestrelUiActionMenu

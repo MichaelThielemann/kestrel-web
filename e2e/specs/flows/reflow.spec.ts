@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { isRecord } from "../../support/api.ts";
 import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -89,6 +90,17 @@ test("the list and editor pages fit a 320 px wide viewport without horizontal sc
       await expectReflow(page);
     });
   }
+});
+
+test("the times of the event deliveries wrap within a 320 px wide viewport", async ({ page }) => {
+  await page.route("**/api/admin/events/delivery", async (route) => {
+    const answer = await route.fetch();
+    const body: unknown = await answer.json();
+    await route.fulfill({ response: answer, json: { ...(isRecord(body) ? body : {}), since: Date.now() - 33_000, lastDeadAt: Date.now() - 44_000 } });
+  });
+  await page.goto("/admin/system?tab=events");
+  await expect(page.locator(".events-inline time")).toHaveCount(2);
+  await expectReflow(page);
 });
 
 test("a refused redirect row keeps the redirects tab within a 320 px wide viewport", async ({ page }) => {

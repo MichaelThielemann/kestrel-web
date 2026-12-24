@@ -261,7 +261,7 @@
 
       .admin-bar__tools {
         position: absolute;
-        inset-block-start: calc((var(--k-h-bar) - var(--k-h-control-sm)) / 2);
+        inset-block-start: calc((var(--k-h-bar) - var(--k-line) - 28px) / 2);
         inset-inline-end: var(--k-space-8);
       }
     }
@@ -278,10 +278,6 @@
         flex-basis: 100%;
         margin-inline-end: calc(var(--admin-bar-tools-room) - var(--k-space-8));
       }
-
-      .admin-bar__tools {
-        inset-block-start: calc(var(--k-space-10) + (var(--k-leading-lg) - var(--k-h-control-sm)) / 2);
-      }
     }
 
     .admin-bar.admin-bar:has(.record-actions, .record-title--fit):not(:has(.editor-status-copy)) {
@@ -293,7 +289,8 @@
 
       .admin-bar__tools::before {
         content: '';
-        align-self: stretch;
+        align-self: center;
+        block-size: 20px;
         border-inline-start: var(--k-line) solid var(--k-border);
       }
     }

@@ -61,6 +61,26 @@ test("the line before the header tools stands 8 px before the bell in every page
   }
 });
 
+test("the line before the bell is 20 px high and the bell stands at one height at every width of one row", async ({ page, seed }) => {
+  for (const path of ["/admin/pages/new?locale=de", `/admin/pages/${seed.home}?locale=de`]) {
+    const tops = new Map<number, number>();
+    for (const width of [1440, 1100, 1099, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(page.locator("main header.admin-bar .record-actions")).toBeVisible();
+      const found = await page.locator("main header.admin-bar").first().evaluate((bar) => {
+        const tools = bar.querySelector<HTMLElement>(".admin-bar__tools");
+        const drawn = tools ? getComputedStyle(tools, "::before") : undefined;
+        const divider = bar.querySelector(".admin-bar__divider")?.getBoundingClientRect().height ?? 0;
+        return { bell: bar.querySelector(".admin-bell")?.getBoundingClientRect().top ?? 0, line: divider > 0 ? divider : drawn?.borderInlineStartWidth === "1px" ? Number.parseFloat(drawn.height) : null };
+      });
+      tops.set(width, found.bell);
+      if (found.line !== null) expect(found.line, `${path} at ${width} px`).toBe(20);
+    }
+    expect(new Set(tops.values()).size, `${path}: ${JSON.stringify([...tops])}`).toBe(1);
+  }
+});
+
 test("a focused control of a page head keeps the focus while the head changes its order", async ({ page, seed }) => {
   const editor = `/admin/pages/${seed.home}?locale=de`;
   const held = [

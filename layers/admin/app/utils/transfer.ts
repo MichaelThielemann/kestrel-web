@@ -33,7 +33,7 @@ export function transferAreaLabel(area: string, collections: readonly Pick<Admin
 }
 
 /** The areas of a summary in the order the page lists them: content first, then media, framing, media texts, users and account states. */
-export function summaryAreas(summary: Record<string, Record<string, number>> | null): string[] {
+export function summaryAreas(summary: Record<string, unknown> | null): string[] {
   const order = ['media', 'framing', 'details', 'users', 'flag']
   const areas = Object.keys(summary ?? {})
   return [...areas.filter((area) => area.startsWith('content.')).sort(), ...order.filter((area) => areas.includes(area))]
@@ -98,11 +98,12 @@ export function transferFailureDisplay(refusal: TransferRefusal, { message, fix 
   return compactText({ message, technical, ...(fix === undefined ? {} : { fix }) })
 }
 
-/** The file's counts per area in the shape of a summary, for the table of a staged file. */
-export function fileSummary(counts: { content: Record<string, number>, media: number, framing: number, users: number } | null): Record<string, Record<string, number>> | null {
-  if (counts === null) return null
-  const areas: [string, number][] = [...Object.entries(counts.content).map(([name, n]): [string, number] => [contentArea(name), n]), ['media', counts.media], ['framing', counts.framing], ['users', counts.users]]
-  return Object.fromEntries(areas.filter(([, n]) => n > 0).map(([area, n]) => [area, { entries: n }]))
+/** The areas a staged file holds something of, with their number of entries, in the order of a summary. */
+export function fileContents(counts: { content: Record<string, number>, media: number, framing: number, users: number } | null): { area: string, n: number }[] {
+  if (counts === null) return []
+  const content = Object.fromEntries(Object.entries(counts.content).map(([name, n]) => [contentArea(name), n]))
+  const areas: Record<string, number> = { ...content, media: counts.media, framing: counts.framing, users: counts.users }
+  return summaryAreas(areas).map((area) => ({ area, n: areas[area] ?? 0 })).filter(({ n }) => n > 0)
 }
 
 /** What an import is confirmed with: the conflict mode and the options of an overwrite. */

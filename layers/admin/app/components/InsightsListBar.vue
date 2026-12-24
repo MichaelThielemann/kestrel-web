@@ -34,6 +34,17 @@ const query = defineModel<string>({ required: true })
       line-height: var(--k-leading-md);
       font-variant-numeric: tabular-nums;
     }
+
+    @media (max-width: 40rem) {
+      &__search {
+        inline-size: 100%;
+      }
+
+      &__count {
+        flex: 0 0 100%;
+        margin-inline-start: 0;
+      }
+    }
   }
 }
 </style>

@@ -7,7 +7,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferImport, type ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { TransferMode } from '#kestrel-admin/types/api'
-import { fileSummary, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
+import { fileContents, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
 const { formatSize } = useAdminFormat()
@@ -28,7 +29,7 @@ const cancelling = ref(false)
 
 const modeOptions = computed(() => [{ value: 'migration', label: t('transfer.mode.migration') }, { value: 'import', label: t('transfer.mode.import') }])
 const conflictOptions = computed(() => (['skip', 'overwrite', 'stop'] as const).map((value) => ({ value, label: t(`transfer.conflict.${value}`) })))
-const staged = computed(() => fileSummary(job.value?.counts ?? null))
+const contents = computed(() => fileContents(job.value?.counts ?? null))
 const offersOmit = computed(() => Object.keys(job.value?.omittableBlockFields ?? {}).length > 0)
 const overwrites = computed(() => choice.conflictMode === 'overwrite')
 const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
@@ -147,7 +148,12 @@ async function downloadReport() {
 
     <template v-else-if="step === 'staged'">
       <p class="transfer-import__lead">{{ t('transfer.staged.lead') }}</p>
-      <KestrelTransferImportSummary :summary="staged" :columns="['entries']" :area-of="areaOf" :label="t('transfer.staged.summary')" />
+      <KestrelUiFactList>
+        <template v-for="{ area, n } in contents" :key="area">
+          <dt>{{ areaOf(area) }}</dt>
+          <dd>{{ t(`transfer.staged.entries_${pluralRule(lang, n)}`, { n }) }}</dd>
+        </template>
+      </KestrelUiFactList>
       <KestrelUiField :label="t('transfer.mode.label')" :hint="t(`transfer.mode.${mode}Hint`)" hint-visible>
         <template #default="f"><KestrelUiSelect v-model="modeModel" :options="modeOptions" :disabled="busy" v-bind="f" /></template>
       </KestrelUiField>

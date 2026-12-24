@@ -577,6 +577,17 @@ describe('SystemTransfer offers what the server says', () => {
     none.unmount()
   })
 
+  it('lists what a staged file holds as one line per area, with the number beside its name', async () => {
+    const wrapper = await opened(job({ phase: 'staged', mode: null, summary: null, counts: { content: { pages: 3 }, media: 1, framing: 0, users: 0 } }), [])
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.staged.check']))
+    const facts = wrapper.get('.ui-fact-list')
+    expect(facts.findAll('dt').map((term) => term.text())).toEqual(['Pages', en['transfer.area.media']])
+    expect(facts.findAll('dd').map((value) => value.text())).toEqual(['3 entries', '1 entry'])
+    expect(wrapper.find('table').exists()).toBe(false)
+    wrapper.unmount()
+    reset()
+  })
+
   it('offers to leave hidden blocks of the file out only when the staged job names block fields', async () => {
     const staged = (omittableBlockFields: Record<string, string[]> | null) => job({ phase: 'staged', mode: null, summary: null, omittableBlockFields })
     const offered = await opened(staged({ pages: ['body'] }), [])
