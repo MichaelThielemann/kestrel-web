@@ -139,6 +139,9 @@ type View = "tree" | "list" | "overview";
 async function geometry(page: Page, view: View): Promise<number[][]> {
   const rows = view === "overview" ? page.locator("main .ui-stat") : page.locator("main tbody tr");
   await expect(rows.first()).toBeVisible();
+  await page.locator("main .list-table__col--updatedAt:is(td), main .list-table__sub-updatedAt").evaluateAll((dates) => {
+    for (const date of dates) date.textContent = "01.01.2026, 00:00:00";
+  });
   return rows.evaluateAll((elements) => elements.slice(0, 6).map((row) => {
     const parts = row.querySelectorAll("td, .ui-stat__body > *, td.list-table__col--title > span:first-child, .collection-tree__label, td .ui-button:not(.presence-mark__button)");
     return [row, ...parts].flatMap((element) => {
