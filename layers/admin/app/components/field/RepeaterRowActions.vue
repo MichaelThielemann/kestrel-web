@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const named = computed(() => ({ n: props.n, row: props.name }))
-const moves = computed<MenuItem[]>(() => ((props.total ?? 0) > 1
+const moves = computed(() => ((props.total ?? 0) > 1
   ? [
       { value: 'up', label: t('blocks.menuMoveUp'), disabled: props.disabled || props.n === 1 },
       { value: 'down', label: t('blocks.menuMoveDown'), disabled: props.disabled || props.n === props.total },
