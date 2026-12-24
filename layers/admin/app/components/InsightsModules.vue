@@ -39,7 +39,7 @@ const filtered = computed(() => {
           <th scope="col">{{ t('insights.colProvides') }}</th>
           <th scope="col">{{ t('insights.colRequires') }}</th>
           <th scope="col">{{ t('insights.colOptional') }}</th>
-          <th scope="col" class="insights-num">{{ t('insights.colSteps') }}</th>
+          <th scope="col" data-numeric>{{ t('insights.colSteps') }}</th>
           <th scope="col">{{ t('insights.colConfig') }}</th>
           <th scope="col">{{ t('insights.colEvent') }}</th>
         </template>
@@ -62,7 +62,7 @@ const filtered = computed(() => {
                 <KestrelInsightsContractChips kind="optional" :names="m.optional" />
               </div>
             </td>
-            <td class="insights-num">{{ m.steps.length }}</td>
+            <td data-numeric>{{ m.steps.length }}</td>
             <td>
               <span>{{ configSummaries.get(m.name)?.set }} / {{ configSummaries.get(m.name)?.total }}</span>
               <KestrelUiBadge v-if="configSummaries.get(m.name)?.missingRequired.length" variant="outline" tone="warning" wrap class="insights-badge">

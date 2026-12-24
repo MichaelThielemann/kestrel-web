@@ -61,6 +61,12 @@ describe('InsightsLive', () => {
     expect(figures.get('.ui-panel__aside button').text()).toBe(en['insights.refresh'])
     expect(figures.get('.ui-panel__aside').text()).toContain(en['insights.lastUpdated'].replace('{time}', ''))
     expect(figures.findAll('.ui-stat')).toHaveLength(6)
+
+    const [runs] = wrapper.findAll('table')
+    const numeric = (cells: { attributes: (name: string) => string | undefined }[]) => cells.map((cell) => cell.attributes('data-numeric') !== undefined)
+    expect(numeric(runs!.findAll('thead th'))).toEqual([false, true, true, true, true, true, false])
+    expect(numeric(runs!.findAll('tbody td'))).toEqual([false, true, true, true, true, true, false])
+    expect(runs!.get('tbody time').attributes('tabindex')).toBe('0')
     wrapper.unmount()
   })
 

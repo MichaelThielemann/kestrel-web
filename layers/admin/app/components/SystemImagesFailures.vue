@@ -30,7 +30,7 @@ const countKey = computed(() => {
           <template #head>
             <th scope="col" class="images-failures__media-col">{{ t('images.colMedia') }}</th>
             <th scope="col" class="images-failures__size-col">{{ t('images.colSizeName') }}</th>
-            <th scope="col" class="images-failures__num-col">{{ t('images.colAttempts') }}</th>
+            <th scope="col" class="images-failures__num-col" data-numeric>{{ t('images.colAttempts') }}</th>
             <th scope="col" class="images-failures__error-col">{{ t('images.colError') }}</th>
             <th scope="col" class="images-failures__when-col">{{ t('images.colWhen') }}</th>
           </template>
@@ -42,12 +42,12 @@ const countKey = computed(() => {
                 <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" kind="details" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
               </td>
               <td>{{ f.size }}</td>
-              <td class="images-failures__num">{{ f.attempts }}</td>
+              <td data-numeric>{{ f.attempts }}</td>
               <td class="images-failures__error">
                 <KestrelUiEmptyText v-if="saysNothing(f)" as="span" />
                 <KestrelUiFailureLines v-else :cause="partsOf(f).message" :fix="partsOf(f).fix" :server="canFix ? f.error : null" :server-label="t('images.colError')" />
               </td>
-              <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" stacked /></td>
+              <td class="images-failures__when"><KestrelUiRelativeTime :at="f.updatedAt" /></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -104,17 +104,8 @@ const countKey = computed(() => {
       @include mixins.sr-only;
     }
 
-    &__num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
     &__error {
       overflow-wrap: anywhere;
-    }
-
-    &__when {
-      white-space: nowrap;
     }
 
     @media (max-width: 40rem) {

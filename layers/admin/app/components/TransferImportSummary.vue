@@ -18,12 +18,12 @@ const areas = computed(() => summaryAreas(props.summary))
     <KestrelUiTable stack>
       <template #head>
         <th scope="col">{{ t('transfer.col.area') }}</th>
-        <th v-for="column in columns" :key="column" scope="col" class="transfer-summary__count">{{ t(`transfer.status.${column}`) }}</th>
+        <th v-for="column in columns" :key="column" scope="col" data-numeric>{{ t(`transfer.status.${column}`) }}</th>
       </template>
       <template #body>
         <tr v-for="area in areas" :key="area">
           <th scope="row" class="transfer-summary__area">{{ areaOf(area) }}</th>
-          <td v-for="column in columns" :key="column" class="transfer-summary__count">{{ summary?.[area]?.[column] ?? 0 }}</td>
+          <td v-for="column in columns" :key="column" data-numeric>{{ summary?.[area]?.[column] ?? 0 }}</td>
         </tr>
       </template>
     </KestrelUiTable>
@@ -37,10 +37,6 @@ const areas = computed(() => summaryAreas(props.summary))
   .transfer-summary__area {
     font-weight: var(--k-weight-semibold);
     text-align: start;
-  }
-
-  .transfer-summary__count {
-    font-variant-numeric: tabular-nums;
   }
 }
 </style>

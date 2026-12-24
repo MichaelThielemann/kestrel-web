@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { humanizeRelativeTime } from '../../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
-const props = withDefaults(defineProps<{ at: number | null; inline?: boolean; stacked?: boolean }>(), { inline: false, stacked: false })
+const props = withDefaults(defineProps<{ at: number | null; stacked?: boolean }>(), { stacked: false })
 
 const { lang, formatDateTime } = useAdminFormat()
 const relative = computed(() => (props.at === null ? '' : humanizeRelativeTime(props.at, lang.value)))
@@ -13,10 +13,6 @@ const iso = computed(() => (props.at === null ? undefined : new Date(props.at).t
 
 <template>
   <KestrelUiEmptyText v-if="at === null" as="span" />
-  <template v-else-if="inline">
-    <time class="ui-relative-time" :datetime="iso"><slot :relative="relative">{{ relative }}</slot></time>
-    <span class="ui-relative-time__absolute"> ({{ absolute }})</span>
-  </template>
   <span v-else-if="stacked" class="ui-relative-time__stack">
     <time class="ui-relative-time" :datetime="iso"><slot :relative="relative">{{ relative }}</slot></time>
     <span class="ui-relative-time__absolute ui-relative-time__absolute--stacked">{{ absolute }}</span>
@@ -32,6 +28,7 @@ const iso = computed(() => (props.at === null ? undefined : new Date(props.at).t
 
 #{$root} {
   .ui-relative-time--tip {
+    white-space: nowrap;
     text-decoration: underline dotted;
     text-underline-offset: var(--k-space-4);
   }

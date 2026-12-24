@@ -18,7 +18,7 @@ const { t } = useT()
           <th scope="col">{{ t('insights.colWhen') }}</th>
           <th scope="col">{{ t('insights.colPipeline') }}</th>
           <th scope="col">{{ t('insights.colTrigger') }}</th>
-          <th scope="col" class="insights-num">{{ t('insights.colStatus') }}</th>
+          <th scope="col" data-numeric>{{ t('insights.colStatus') }}</th>
           <th scope="col">{{ t('insights.colCode') }}</th>
           <th scope="col">{{ t('insights.colStep') }}</th>
           <th scope="col">{{ t('insights.colMessage') }}</th>
@@ -26,10 +26,10 @@ const { t } = useT()
         </template>
         <template #body>
           <tr v-for="f in failures" :key="f.runId">
-            <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" stacked /></td>
+            <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" /></td>
             <td><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ f.pipeline }}</KestrelUiBadge></td>
             <td><KestrelUiBadge variant="outline" wrap class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</KestrelUiBadge></td>
-            <td class="insights-num">{{ f.status }}</td>
+            <td data-numeric>{{ f.status }}</td>
             <td class="insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
             <td><KestrelUiBadge v-if="f.step" variant="outline" wrap class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></KestrelUiBadge><KestrelUiEmptyText v-else as="span" /></td>
             <td class="insights-failures__message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>

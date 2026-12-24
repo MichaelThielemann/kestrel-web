@@ -223,10 +223,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
               <th scope="col">{{ t('images.colSize') }}</th>
               <th scope="col">{{ t('images.colSource') }}</th>
               <th scope="col">{{ t('images.colUsed') }}</th>
-              <th scope="col" class="images__num">{{ t('images.colReady') }}</th>
-              <th scope="col" class="images__num">{{ t('images.colPending') }}</th>
-              <th scope="col" class="images__num">{{ t('images.colRetrying') }}</th>
-              <th scope="col" class="images__num">{{ t('images.colFailed') }}</th>
+              <th scope="col" data-numeric>{{ t('images.colReady') }}</th>
+              <th scope="col" data-numeric>{{ t('images.colPending') }}</th>
+              <th scope="col" data-numeric>{{ t('images.colRetrying') }}</th>
+              <th scope="col" data-numeric>{{ t('images.colFailed') }}</th>
             </template>
             <template #body>
               <tr v-for="row in status.sizes" :key="row.name" class="images__row" :class="{ 'images__row--orphaned': orphanedNames.has(row.name) }">
@@ -239,10 +239,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
                 <td>
                   <KestrelUiBadge dot :variant="row.used ? 'success' : 'muted'">{{ row.used ? t('images.usedYes') : t('images.usedNo') }}</KestrelUiBadge>
                 </td>
-                <td class="images__num">{{ row.variants.done }}</td>
-                <td class="images__num">{{ row.variants.pending }}</td>
-                <td class="images__num">{{ row.variants.error }}</td>
-                <td class="images__num">{{ row.variants.failed }}</td>
+                <td data-numeric>{{ row.variants.done }}</td>
+                <td data-numeric>{{ row.variants.pending }}</td>
+                <td data-numeric>{{ row.variants.error }}</td>
+                <td data-numeric>{{ row.variants.failed }}</td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -295,10 +295,6 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       flex-direction: column;
       gap: var(--k-space-8);
       padding: var(--k-space-8) var(--k-space-12);
-    }
-    &__num {
-      text-align: end;
-      font-variant-numeric: tabular-nums;
     }
     &__desc,
     &__orphan-hint {

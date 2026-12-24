@@ -5,12 +5,6 @@
   vertical-align: top;
 }
 
-#{$root} :where(.insights-num) {
-  white-space: nowrap;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 #{$root} :where(.insights-nowrap) {
   white-space: nowrap;
 }

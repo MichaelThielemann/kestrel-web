@@ -609,6 +609,8 @@
   was added to the collection later as well, so all entries from before are concerned. The form leads to the field; the way
   out is to choose its value once in the entry, or for many entries a content migration that stores it
   (`docs/migrations.md`). Upgrade rule: none, by hand.
+- `KestrelUiRelativeTime` has no `inline` prop any more: the time itself in brackets behind "2 hours ago". Without a
+  prop it shows the time on hover, focus and tap, with `stacked` on a second line. Upgrade rule: none, by hand.
 
 ### Added
 
@@ -2642,6 +2644,11 @@
   gone; the parts are those of `KestrelUiPanel`.
 - Admin: the icon of a notice across the page starts at the edge of the page title, a badge at the edge of its column,
   the line above a trash and its button too. The icon of a notice stood 2 px further in, in a box 1 px.
+- Admin tables: a number column is right-aligned in figures of one width, its head too; the rule is `data-numeric` on
+  `th` and `td` of `KestrelUiTable`, and the classes `.insights-num`, `.images__num` and `.transfer-summary__count` are gone. A row of plain text
+  is as high as one with a status pill, 31 px with its line instead of 29. Runs, failures and snapshots show how long
+  ago they were on one line, with the time itself on hover, focus and tap; "Live" and the failed renditions of System,
+  "Images" took two lines for it. The last row of the user list has its closing line.
 
 ### Deprecated
 

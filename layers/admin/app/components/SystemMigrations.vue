@@ -134,15 +134,15 @@ function absolute(ms: number): string { return formatDateTime(ms) }
             <template #head>
               <th scope="col">{{ t('migrations.colId') }}</th>
               <th scope="col">{{ t('migrations.colAppliedAt') }}</th>
-              <th scope="col">{{ t('migrations.colDocuments') }}</th>
-              <th scope="col">{{ t('migrations.colDuration') }}</th>
+              <th scope="col" data-numeric>{{ t('migrations.colDocuments') }}</th>
+              <th scope="col" data-numeric>{{ t('migrations.colDuration') }}</th>
             </template>
             <template #body>
               <tr v-for="entry in list.applied" :key="entry.id">
                 <td>{{ entry.id }}</td>
                 <td>{{ absolute(entry.appliedAt) }}</td>
-                <td>{{ entry.documents }}</td>
-                <td>{{ t('migrations.durationMs', { ms: entry.durationMs }) }}</td>
+                <td data-numeric>{{ entry.documents }}</td>
+                <td data-numeric>{{ t('migrations.durationMs', { ms: entry.durationMs }) }}</td>
               </tr>
             </template>
           </KestrelUiTable>

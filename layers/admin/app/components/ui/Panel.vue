@@ -159,6 +159,7 @@ defineExpose({ focusTitle })
 
     &--fill > .ui-panel__body {
       flex: 1 1 auto;
+      --ui-table-end-line: var(--k-line);
     }
   }
 }

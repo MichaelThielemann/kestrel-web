@@ -34,6 +34,29 @@ describe('KestrelUiTable styles', () => {
   })
 })
 
+describe('table rows and number columns', () => {
+  const css = compiledStyles('./Table.vue')
+  const rule = (selector: RegExp): string => new RegExp(`${selector.source} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+
+  it('sets a number column and its head to the end, in figures of one width, on one line', () => {
+    const numbers = rule(/\.ui-table :is\(th, td\)\[data-numeric\]/)
+    expect(numbers).toContain('text-align: end;')
+    expect(numbers).toContain('font-variant-numeric: tabular-nums;')
+    expect(numbers).toContain('white-space: nowrap;')
+  })
+
+  it('gives a row of plain text the height of a row with a status pill, except in a plain table and in a card', () => {
+    expect(rule(/\.ui-table/)).toContain('--ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));')
+    expect(rule(/\.ui-table tbody :is\(th, td\)/)).toContain('block-size: var(--ui-table-row);')
+    expect(rule(/\.ui-table--plain/)).toContain('--ui-table-row: auto;')
+    expect(css.slice(css.indexOf('@media (max-width: 40rem)'))).toMatch(/\.ui-table--stack \{[^}]*--ui-table-row: auto;/)
+  })
+
+  it('closes the last row of a table in a panel that fills the page, whose own end is the end of the page', () => {
+    expect(compiledStyles('./Panel.vue')).toMatch(/\.ui-panel--fill > \.ui-panel__body \{[^}]*--ui-table-end-line: var\(--k-line\);/)
+  })
+})
+
 describe('stacked table cards', () => {
   const css = compiledStyles('./Table.vue')
   const panel = compiledStyles('./Panel.vue')

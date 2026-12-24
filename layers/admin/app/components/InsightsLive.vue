@@ -42,7 +42,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
 
     <KestrelUiPanel :title="t('insights.liveStatsLabel')" flush>
       <template v-if="lastUpdatedAt" #status>
-        <span class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt" inline><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
+        <span class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt"><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
       </template>
       <template #actions>
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refresh">{{ t('insights.refresh') }}</KestrelUiButton>
@@ -68,22 +68,22 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colRuns') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colFailed') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colErrors') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colP50') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colP95') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
               <th scope="col">{{ t('insights.colLastRun') }}</th>
             </template>
             <template #body>
               <tr v-for="p in stats.pipelines" :key="p.name">
                 <td><KestrelInsightsName :name="p.name" /></td>
-                <td class="insights-num">{{ p.count }}</td>
-                <td class="insights-num">{{ p.failed }}</td>
-                <td class="insights-num">{{ p.errors }}</td>
-                <td class="insights-num">{{ formatMs(p.p50Ms, lang) }}</td>
-                <td class="insights-num">{{ formatMs(p.p95Ms, lang) }}</td>
-                <td><KestrelUiRelativeTime :at="p.lastAt" stacked /></td>
+                <td data-numeric>{{ p.count }}</td>
+                <td data-numeric>{{ p.failed }}</td>
+                <td data-numeric>{{ p.errors }}</td>
+                <td data-numeric>{{ formatMs(p.p50Ms, lang) }}</td>
+                <td data-numeric>{{ formatMs(p.p95Ms, lang) }}</td>
+                <td><KestrelUiRelativeTime :at="p.lastAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -96,21 +96,21 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col">{{ t('insights.colSteps') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colRuns') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colFailed') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colErrors') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colP50') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colP95') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
             </template>
             <template #body>
               <tr v-for="s in stats.steps" :key="`${s.pipeline}:${s.step}`">
                 <td>{{ s.pipeline }}</td>
                 <td><KestrelUiCode plain>{{ s.step }}</KestrelUiCode></td>
-                <td class="insights-num">{{ s.count }}</td>
-                <td class="insights-num">{{ s.failed }}</td>
-                <td class="insights-num">{{ s.errors }}</td>
-                <td class="insights-num">{{ formatMs(s.p50Ms, lang) }}</td>
-                <td class="insights-num">{{ formatMs(s.p95Ms, lang) }}</td>
+                <td data-numeric>{{ s.count }}</td>
+                <td data-numeric>{{ s.failed }}</td>
+                <td data-numeric>{{ s.errors }}</td>
+                <td data-numeric>{{ formatMs(s.p50Ms, lang) }}</td>
+                <td data-numeric>{{ formatMs(s.p95Ms, lang) }}</td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -123,14 +123,14 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colEvent') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colCount') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colCount') }}</th>
               <th scope="col">{{ t('insights.colLast') }}</th>
             </template>
             <template #body>
               <tr v-for="e in stats.events" :key="e.name">
                 <td>{{ e.name }}</td>
-                <td class="insights-num">{{ e.count }}</td>
-                <td><KestrelUiRelativeTime :at="e.lastAt" stacked /></td>
+                <td data-numeric>{{ e.count }}</td>
+                <td><KestrelUiRelativeTime :at="e.lastAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -143,14 +143,14 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
           <KestrelUiTable class="insights-table" stack>
             <template #head>
               <th scope="col">{{ t('insights.colKey') }}</th>
-              <th scope="col" class="insights-num">{{ t('insights.colRemaining') }}</th>
+              <th scope="col" data-numeric>{{ t('insights.colRemaining') }}</th>
               <th scope="col">{{ t('insights.colResetAt') }}</th>
             </template>
             <template #body>
               <tr v-for="b in stats.ratelimit" :key="b.key">
                 <td>{{ b.key }}</td>
-                <td class="insights-num">{{ b.remaining }}</td>
-                <td><KestrelUiRelativeTime :at="b.resetAt" stacked /></td>
+                <td data-numeric>{{ b.remaining }}</td>
+                <td><KestrelUiRelativeTime :at="b.resetAt" /></td>
               </tr>
             </template>
           </KestrelUiTable>

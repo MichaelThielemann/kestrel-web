@@ -85,9 +85,9 @@ const canSeeInsights = computed(() => capabilities.has('insightsManifest'))
           <dt>{{ t('events.failedInline') }}</dt>
           <dd>{{ status.dead }}</dd>
           <dt>{{ t('events.since') }}</dt>
-          <dd><KestrelUiRelativeTime :at="status.since" inline /></dd>
+          <dd><KestrelUiRelativeTime :at="status.since" /></dd>
           <dt>{{ t('events.lastFailure') }}</dt>
-          <dd><KestrelUiRelativeTime :at="status.lastDeadAt" inline /></dd>
+          <dd><KestrelUiRelativeTime :at="status.lastDeadAt" /></dd>
         </KestrelUiFactList>
 
         <p class="events-inline__loss">{{ t('events.inlineLoss') }}</p>

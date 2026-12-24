@@ -184,7 +184,7 @@ async function retryOne(event: DeadEvent) {
               <th scope="col">{{ t('events.colEvent') }}</th>
               <th scope="col">{{ t('events.colPipeline') }}</th>
               <th scope="col">{{ t('events.colRun') }}</th>
-              <th scope="col">{{ t('events.colAttempts') }}</th>
+              <th scope="col" data-numeric>{{ t('events.colAttempts') }}</th>
               <th scope="col">{{ t('events.colError') }}</th>
               <th scope="col">{{ t('events.colFailedAt') }}</th>
               <th scope="col">{{ t('events.colCreatedAt') }}</th>
@@ -195,7 +195,7 @@ async function retryOne(event: DeadEvent) {
                 <td class="events__mono">{{ event.name }}</td>
                 <td class="events__mono"><KestrelUiEmptyText as="span" :value="event.pipeline" /></td>
                 <td class="events__mono events__run"><KestrelUiEmptyText as="span" :value="event.runId" /></td>
-                <td>{{ event.attempts }}</td>
+                <td data-numeric>{{ event.attempts }}</td>
                 <td class="events__error"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>

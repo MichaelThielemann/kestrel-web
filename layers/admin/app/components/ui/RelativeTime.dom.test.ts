@@ -13,15 +13,6 @@ describe('KestrelUiRelativeTime', () => {
     expect(wrapper.find('time').exists()).toBe(false)
   })
 
-  it('writes the absolute time behind the relative one as visible text when asked to', async () => {
-    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, inline: true } })
-
-    expect(wrapper.get('time').attributes('datetime')).toBe(new Date(FIVE_MINUTES_AGO).toISOString())
-    expect(wrapper.get('time').attributes('tabindex')).toBeUndefined()
-    expect(wrapper.get('.ui-relative-time__absolute').text()).toMatch(/^\(.+\)$/)
-    expect(wrapper.find('[title]').exists()).toBe(false)
-  })
-
   it('writes the absolute time on its own line without a tab stop when stacked', async () => {
     const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, stacked: true } })
 
@@ -59,7 +50,7 @@ describe('KestrelUiRelativeTime', () => {
   })
 
   it('lets the caller word the relative part', async () => {
-    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, inline: true }, slots: { default: '<template #default="{ relative }">Last tick {{ relative }}</template>' } })
+    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO }, slots: { default: '<template #default="{ relative }">Last tick {{ relative }}</template>' } })
 
     expect(wrapper.get('time').text()).toMatch(/^Last tick .+/)
   })

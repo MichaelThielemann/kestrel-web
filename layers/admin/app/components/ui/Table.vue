@@ -63,6 +63,7 @@ onUpdated(labelCells)
 #{$root} {
   .ui-table {
     --ui-table-select-w: 2.75rem;
+    --ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));
 
     width: 100%;
     border-collapse: separate;
@@ -91,9 +92,14 @@ onUpdated(labelCells)
       background: var(--k-bg-surface);
     }
 
-    td[data-numeric] {
+    tbody :is(th, td) {
+      block-size: var(--ui-table-row);
+    }
+
+    :is(th, td)[data-numeric] {
       text-align: end;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     tbody tr:focus-visible {
@@ -121,6 +127,8 @@ onUpdated(labelCells)
     }
 
     &--plain {
+      --ui-table-row: auto;
+
       th,
       td {
         padding: var(--k-space-4) var(--k-space-6);
@@ -191,6 +199,7 @@ onUpdated(labelCells)
     }
 
     .ui-table--stack {
+      --ui-table-row: auto;
       display: block;
       border: 0;
       border-radius: 0;
