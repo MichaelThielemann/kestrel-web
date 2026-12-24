@@ -126,7 +126,7 @@ describe('useWorkflowControls', () => {
 
   it('says why at once, names the places from the entry read fresh and leaves the request alone', async () => {
     let reads = 0
-    let title = 'title'
+    const title = 'title'
     registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [{ name: 'blog', capabilities: { readAny: { method: 'GET', path: '/admin/blog/:id' } } }], features: [], capabilities: {} }) })
     registerEndpoint('/api/admin/blog/b3/workflow', {
       method: 'GET',

@@ -71,7 +71,7 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
       continue
     }
     let node = nodeOf(row)
-    const named = (entry: BlockNode | undefined, position: number) => (entry ? blockLabel(t, lang, defs, entry, aliasOf(entry), { position }) : unnamed(position))
+    const named = (entry: BlockNode | undefined, position: number) => (entry ? blockLabel(t, lang, defs, entry, aliasOf(entry), { position, order: 0 }) : unnamed(position))
     parts.push(named(node, index + 1))
     while (tokens[i] === 'slots') {
       const slot = tokens[i + 1] ?? ''
