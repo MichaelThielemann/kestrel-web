@@ -57,7 +57,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       </div>
     </KestrelInsightsListBar>
 
-    <div class="u-scroll insights-config-tab__body">
+    <KestrelUiTableScroll class="insights-config-tab__body" :label="t('insights.tabs.config')">
       <KestrelUiTable v-if="visible.length > 0" class="insights-table insights-config-table" stack>
         <template #head>
           <th scope="col" class="insights-config-table__col-module">{{ t('insights.colModule') }}</th>
@@ -108,7 +108,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
           <NuxtLink v-for="m in modulesWithoutConfig" :key="m.name" class="insights-config-tab__rest-link" :to="moduleRoute(m.name)">{{ m.name }}</NuxtLink>
         </div>
       </div>
-    </div>
+    </KestrelUiTableScroll>
   </section>
 </template>
 
@@ -137,12 +137,9 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       line-height: var(--k-leading-sm);
     }
 
-    &__body {
-      display: flex;
-      flex-direction: column;
-    }
-
     &__rest {
+      position: sticky;
+      inset-inline-start: 0;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -167,29 +164,21 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
   }
 
   .insights-config-table {
-    @media (min-width: 64rem) {
+    @media (min-width: 40.0625rem) {
+      min-inline-size: 48rem;
       table-layout: fixed;
     }
 
     &__col-module {
-      width: 14%;
+      width: 10rem;
     }
 
     &__col-key {
       width: 28%;
     }
 
-    &__col-value:nth-child(3) {
-      width: 20%;
-    }
-
-    &__col-value:nth-child(4) {
-      width: 22%;
-    }
-
     &__col-status {
-      width: 16%;
-      min-width: 12rem;
+      width: 12rem;
     }
 
     &__module,
@@ -224,7 +213,6 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
       min-inline-size: 0;
       max-inline-size: 100%;
     }
-
 
     &__type {
       color: var(--k-text-muted);
