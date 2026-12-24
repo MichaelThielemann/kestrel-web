@@ -190,13 +190,11 @@ describe('KestrelUiSortList', () => {
     wrapper.unmount()
   })
 
-  it('writes the note of an entry under its row in the warning colour, in place of the icon of a warned entry', async () => {
-    const wrapper = await mountList({ warnings: ['b', 'c'], notes: { b: 'Alt text missing' } })
+  it('names a warned entry by the label given for it and keeps the standard one for the others', async () => {
+    const wrapper = await mountList({ warnings: ['b', 'c'], warningLabels: { b: 'Alt text missing' } })
     await nextTick()
-    const note = wrapper.get('li[data-key="b"] .ui-sort-row__note')
-    expect(note.text()).toBe('Alt text missing')
-    expect(note.classes()).toEqual(expect.arrayContaining(['ui-note-line--warning', 'ui-note-line--toned']))
-    expect(wrapper.find('li[data-key="b"] .ui-sort-row__warning').exists()).toBe(false)
+    expect(wrapper.get('li[data-key="b"] .ui-sort-row__warning').text()).toBe('Alt text missing')
+    expect(wrapper.find('li[data-key="b"] .ui-sort-row__note').exists()).toBe(false)
     expect(wrapper.get('li[data-key="c"] .ui-sort-row__warning').text()).toBe(en['sortList.warning'])
     wrapper.unmount()
   })

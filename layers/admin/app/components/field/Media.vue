@@ -182,7 +182,8 @@ const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 const missingIds = computed(() => listed.value.filter((r) => r.item === null).map((r) => r.id))
-const altNotes = computed(() => Object.fromEntries(listed.value.filter((r) => altMissing(r.id)).map((r) => [r.id, t('media.altMissing')])))
+const altLabels = computed(() => Object.fromEntries(listed.value.filter((r) => altMissing(r.id)).map((r) => [r.id, t('media.altMissing')])))
+const warnedIds = computed(() => [...missingIds.value, ...Object.keys(altLabels.value)])
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
   model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
@@ -245,8 +246,8 @@ async function onConfirm(picked: string[]) {
           :label="name"
           :reorderable="!disabled"
           :removable="!disabled"
-          :warnings="missingIds"
-          :notes="altNotes"
+          :warnings="warnedIds"
+          :warning-labels="altLabels"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           @move="moveItem"

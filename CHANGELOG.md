@@ -1099,9 +1099,10 @@
   chosen with "Upload" goes through the upload dialog (origin, size and type checks) and is stored in the library
   and in the field in one step; a failed upload stays in the field with its retry. A field that takes one file
   refuses several, and files of a type the field does not accept are named in the dialog or refused.
-- `KestrelUiSortList` takes `notes` by item key and `KestrelUiSortRow` a `note`: a line under the row in the warning
-  colour, as a gallery field shows "Alt text missing" for an image without one. An entry of `warnings` without a note
-  has the warning icon, which says "Needs attention"; the border of the row stays as it is in both cases.
+- `KestrelUiSortList` takes `warningLabels`, the words a warned row says (to the screen reader and in its tooltip)
+  by item key, as a gallery field says "Alt text missing"; a row without an entry still says "Needs attention". The
+  mark is the warning icon alone, the border of the row stays as it is. `KestrelUiSortRow` takes a `note`, a line with a
+  warning under the row.
 - `KestrelUiNoteLine` takes `toned`, which gives the words the colour of the tone, as a message at a field has it.
 - The media library shows a detail column beside the file list from 64 rem on: preview, type, size, dimensions,
   upload date, the file name and the alt text of the default language as inputs, where the file is used, a download
@@ -2188,7 +2189,7 @@
   of leaving the page blank.
 - A media field shows a chosen file as one row: 32 px preview, file name, size and dimensions (or type), and icon
   buttons for the crop, for replacing it by another file from the library, and for removing it. An image without
-  alt text in the library gets the line "No alt text in the media library" below its row, and a row of a list the
+  alt text in the library gets the line "Alt text missing" below its row, and a row of a list the
   warning icon of that name, whatever other fields the block holds. A field with several files shows its count in the label row
   and adds files with "+ Add media". A read-only field shows its files without crop, replace or remove buttons. A
   refused file (wrong type, several files for a single field) is a warning, not an error. A file uploaded into a

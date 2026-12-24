@@ -77,9 +77,9 @@ export const States: Story = {
       <span :style="labelStyle">.is-drop-target</span>
       <ul style="list-style: none; margin: 0; padding: 12px 0 0"><SortRow label="Anna Keller" :index="1" :total="3" hint-id="h" reorderable removable drop-before /></ul>
       <span :style="labelStyle">warning</span>
-      <ul style="list-style: none; margin: 0; padding: 0"><SortRow label="Anna Keller" :index="1" :total="3" hint-id="h" reorderable removable warning /></ul>
+      <ul style="list-style: none; margin: 0; padding: 0"><SortRow label="Anna Keller" :index="1" :total="3" hint-id="h" reorderable removable warning warning-label="Alternativtext fehlt" /></ul>
       <span :style="labelStyle">note</span>
-      <ul style="list-style: none; margin: 0; padding: 0"><SortRow label="Anna Keller" :index="1" :total="3" hint-id="h" reorderable removable note="Alternativtext fehlt" /></ul>
+      <ul style="list-style: none; margin: 0; padding: 0"><SortRow label="Anna Keller" :index="1" :total="3" hint-id="h" reorderable removable note="Der Pfad ist schon vergeben." /></ul>
       <span :style="labelStyle">first, last</span>
       <ul style="list-style: none; margin: 0; padding: 0; display: grid; gap: 4px">
         <SortRow label="Erste Zeile" :index="0" :total="2" hint-id="h" reorderable removable />

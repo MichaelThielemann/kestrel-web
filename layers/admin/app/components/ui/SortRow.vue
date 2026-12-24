@@ -18,6 +18,7 @@ const props = defineProps<{
   dropBefore?: boolean
   dropAfter?: boolean
   warning?: boolean
+  warningLabel?: string
   note?: string
   noteId?: string
   as?: 'li' | 'div'
@@ -89,12 +90,12 @@ function step(dir: -1 | 1) {
         <slot name="meta" />
       </span>
     </slot>
-    <KestrelUiTooltip v-if="warning && !note" touch>
+    <KestrelUiTooltip v-if="warning" touch>
       <span class="ui-sort-row__warning" tabindex="0">
-        <UiIcon name="triangle-alert" :size="16" />
-        <span class="ui-sort-row__vh">{{ t('sortList.warning') }}</span>
+        <UiIcon name="triangle-alert" :size="14" />
+        <span class="ui-sort-row__vh">{{ warningLabel ?? t('sortList.warning') }}</span>
       </span>
-      <template #content>{{ t('sortList.warning') }}</template>
+      <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
     </KestrelUiTooltip>
     <slot name="actions" />
     <KestrelUiTooltip v-if="reorderable && total > 1">
@@ -201,9 +202,6 @@ function step(dir: -1 | 1) {
       padding-inline-start: var(--k-space-6);
     }
 
-    &.ui-sort-row--lead > .ui-sort-row__head {
-      min-height: calc(var(--k-h-row-lg) + var(--k-space-2));
-    }
   }
 
   .ui-sort-row__note {
@@ -353,6 +351,11 @@ function step(dir: -1 | 1) {
   .ui-sort-row__warning {
     display: inline-flex;
     flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--k-h-target-min);
+    height: var(--k-h-control-sm);
+    border-radius: var(--k-radius-md);
     color: var(--k-warning-icon);
   }
 
