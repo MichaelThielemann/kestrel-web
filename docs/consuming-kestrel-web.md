@@ -3182,6 +3182,12 @@ The preset sets `rejectNullRequired: false` for `content-default`, so a draft ta
 languages. A module list written by hand sets it on that entry too; without the key `content-default` answers 400, and
 the preset warns with `preset/content-null-required`. `rejectNullRequired: true` keeps the refusal without a warning.
 
+A content migration is held to the same rule: the preset gives `migrations-default` a `liveWhen` with the live state of
+every collection (`true` for a single and a collection without a state), so a migration that would leave a required
+place of live content empty stops the start and names it. A module list written by hand sets `liveWhen` on the
+`migrations-default` entry; without the key the preset warns with `preset/migrations-live-when` and names the value to
+add.
+
 ### The generated page-body schema
 The same scan writes `.nuxt/kestrel/pages.body.json` (JSON Schema 2020-12) on every build, `nuxt prepare`
 and block change — inside the Nuxt build dir, so it needs no `.gitignore` entry and nothing to check in.

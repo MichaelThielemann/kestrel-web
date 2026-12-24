@@ -53,6 +53,7 @@ import { checkTransfer, TRANSFER_MODULE, withSettingsExport } from "./transfer";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { unjudgedWrites, withLiveWritesJudged } from "./live-writes";
+import { migrationLiveWhen } from "./migration-live-when";
 import { requiredNotJudged } from "./required-schemas";
 import { fieldBoundSchemaMismatches, referenceAcceptMismatches } from "./field-bound-schemas";
 import { fieldBoundSchemas } from "../field-bounds";
@@ -766,6 +767,7 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
 }
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
 const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
+const MIGRATIONS_MODULE = "@michaelthielemann/kestrel-migrations-default";
 const SITE_DEFAULT_MODULE = "@michaelthielemann/kestrel-site-default";
 
 function anonymousPermissions(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
@@ -1420,6 +1422,16 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     sink.warn({
       code: "preset/content-null-required",
       message: `preset: the "${CONTENT_DEFAULT_MODULE}" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400. Fix: set rejectNullRequired: false in its config`,
+    });
+  }
+
+  const migrationsEntry = options.modules.find((entry) => entry.use === MIGRATIONS_MODULE);
+  const migrationsConfig: unknown = migrationsEntry === undefined ? undefined : effectiveModuleConfig(migrationsEntry);
+  if (typeof migrationsConfig === "object" && migrationsConfig !== null && !("liveWhen" in migrationsConfig)) {
+    const derived = migrationLiveWhen(collections, options.collectionsUi, definitions === undefined ? {} : workflowLiveValues(definitions));
+    sink.warn({
+      code: "preset/migrations-live-when",
+      message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen, so a content migration can leave a required field of a live entry empty. Fix: add liveWhen: ${JSON.stringify(derived)} to its config`,
     });
   }
 

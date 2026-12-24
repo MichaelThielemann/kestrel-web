@@ -24,7 +24,9 @@
   A client that expected 400 for that now gets the save, and whoever reads drafts can meet `null` in such a field; to
   keep the refusal, set `config: { rejectNullRequired: true }` on the `content-default` entry. A module list written by
   hand sets `rejectNullRequired: false` there itself, which the preset otherwise reports as
-  `preset/content-null-required`. The generated page-body schema
+  `preset/content-null-required`. The preset also gives `migrations-default` the `liveWhen` of every collection, so a
+  content migration that would leave a required place of live content empty fails; a list written by hand adds it, or
+  the preset reports `preset/migrations-live-when` with the value. The generated page-body schema
   no longer refuses a missing or `null` required prop, so a draft with one is saved and a block in the preview of a
   draft can get an empty required prop. Upgrade rule: `data/required-gaps`.
 - A pipeline override that writes a document needs `content.complete` before the write; the preset reports

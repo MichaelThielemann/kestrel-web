@@ -113,6 +113,23 @@ describe("content with an empty required place", () => {
     expect(JSON.stringify(answer.details)).toContain(GAP);
   }
 
+  describe("a content migration", () => {
+    const emptied = (status: string): BootOptions => ({ migrations: { migrations: [{ id: "m1", collection: "pages", up: () => ({ title: "" }) }], mode: status === "off" ? "off" : "apply" } });
+
+    it("may leave a draft with a gap", async () => {
+      await start(emptied("off"));
+      const id = await created(complete);
+      await start(emptied("apply"));
+      expect((await read(id)).title).toBe("");
+    }, 60_000);
+
+    it("may not leave a live page with one", async () => {
+      await start(emptied("off"));
+      await created(complete, "published");
+      await expect(start(emptied("apply"))).rejects.toThrow("it leaves required places of a live document empty: title");
+    }, 60_000);
+  });
+
   describe("in a draft", () => {
     it.each([
       ["an empty text", { heading: "", rows: [] }],

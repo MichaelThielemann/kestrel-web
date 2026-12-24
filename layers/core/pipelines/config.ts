@@ -16,6 +16,7 @@ import { MEDIA_REPLACE_KEY } from "./media-replace";
 import { MEDIA_TRASH_RETENTION_KEY } from "./media-trash";
 import { anonymousFieldGrants, withConsumerGrants } from "./field-grants";
 import { presetAuthzPipelines } from "./authz-pipelines";
+import { migrationLiveWhen } from "./migration-live-when";
 import { mountedCollections, parentFieldOf, routedCollections } from "./paths";
 import type { PipelineChanges } from "./field-grants";
 import type { CollectionModel } from "./collections";
@@ -1040,6 +1041,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     const migrations = requireOption(options.migrations, "migrations");
     modules.push(preset("@michaelthielemann/kestrel-migrations-default", {
       migrations: [...migrations.migrations],
+      liveWhen: migrationLiveWhen(types, options.collectionsUi, workflowLive),
       ...(migrations.mode === undefined ? {} : { mode: migrations.mode }),
     }, { ...migrations }));
   }

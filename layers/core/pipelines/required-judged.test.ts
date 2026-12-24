@@ -1,5 +1,6 @@
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkPreset } from "./checkPreset";
@@ -142,5 +143,50 @@ describe("preset/content-null-required", () => {
     expect(warned({ rejectNullRequired: true })).toEqual([]);
     expect(warned({ rejectNullRequired: false })).toEqual([]);
     expect(check().warnings.filter((warning) => warning.code === "preset/content-null-required")).toEqual([]);
+  });
+});
+
+describe("liveWhen of the content migrations", () => {
+  const MIGRATIONS = "@michaelthielemann/kestrel-migrations-default";
+  const events: CollectionModel = { kind: "multi", fields: { name: { type: "text", required: true }, state: { type: "enum", options: ["hidden", "shown"] } } };
+  const types: Record<string, CollectionModel> = { ...collections, events };
+  const collectionsUi = { events: { workflow: { field: "state", live: "shown", draft: "hidden" } } };
+  const derived = { settings: true, pages: { field: "status", equals: "published" }, team: true, events: { field: "state", equals: "shown" } };
+
+  function withMigrations() {
+    const root = tempDir("kestrel-required-judged-");
+    dirs.push(root);
+    vi.stubEnv("KESTREL_APP_ROOT", root);
+    return presetModuleConfig({
+      dataDir: root,
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: join(root, "blobs") } },
+      model: { locales: ["de"], defaultLocale: "de", types },
+      features: ["migrations"],
+      migrations: { migrations: [] },
+      collectionsUi,
+      fieldTypes: contactType({ type: "object" }),
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: "scrypt$00$00" },
+    });
+  }
+  const warned = (modules: ReturnType<typeof withMigrations>) =>
+    checkPreset({ modules, features: ["migrations"], collections: types, collectionsUi, fieldTypes: contactType({ type: "object" }) }).warnings.filter((warning) => warning.code === "preset/migrations-live-when");
+
+  it("is derived for every collection, singles included", () => {
+    const entry = withMigrations().find((module) => module.use === MIGRATIONS);
+    expect(entry === undefined ? undefined : effectiveModuleConfig(entry)).toMatchObject({ liveWhen: derived });
+  });
+
+  it("is named, ready to copy, where a hand-written entry leaves it out", () => {
+    const modules = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [] } } : entry));
+    expect(warned(modules).map((warning) => warning.message)).toEqual([
+      `preset: the "${MIGRATIONS}" entry has no liveWhen, so a content migration can leave a required field of a live entry empty. Fix: add liveWhen: ${JSON.stringify(derived)} to its config`,
+    ]);
+  });
+
+  it("is silent for presetModuleConfig() and for an entry that sets its own", () => {
+    expect(warned(withMigrations())).toEqual([]);
+    const own = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: {} } } : entry));
+    expect(warned(own)).toEqual([]);
   });
 });
