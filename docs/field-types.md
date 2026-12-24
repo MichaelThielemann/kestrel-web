@@ -328,8 +328,9 @@ text that is no time of day is named on the field and not saved. The value is th
 the interface locale shows.
 
 `timeZone` (from `timeZoneField`, or `{ type: "timeZone" }`) is a searchable list of the IANA zones, grouped by region,
-each with its current offset (`UTC+01:00`). While the field is optional, its first entry is "Site time zone", which
-stores nothing (`null`); a required field has no such entry and starts unchosen. A stored name this browser does not
+each with its current offset (`UTC+01:00`). While the field is optional, the site time zone comes first, under the heading
+"Site default"; choosing it stores nothing (`null`), and the closed field shows its name with "Default" behind it. A
+required field has no such entry and starts unchosen. A stored name this browser does not
 know is shown with a warning, and the editor can pick another zone.
 
 A date field that names a `timeZone` field in `zoneField` shows that picker under the date and hides the zone field

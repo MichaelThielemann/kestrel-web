@@ -23,10 +23,24 @@ describe('field/TimeZone', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the site time zone as the default for null', async () => {
+  it('shows the site time zone by its name, marked as the default, for null', async () => {
     useRuntimeConfig().public.kestrelTimeZone = SITE_ZONE
     const wrapper = await mountZone()
-    expect(wrapper.get('[role="combobox"]').text()).toContain('Site default (Europe/Berlin)')
+    expect(wrapper.get('[role="combobox"]').text()).toMatch(/^Europe\/Berlin\s*Default$/)
+    wrapper.unmount()
+  })
+
+  it('says that a site without a time zone uses its default', async () => {
+    useRuntimeConfig().public.kestrelTimeZone = ''
+    const wrapper = await mountZone()
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Site default')
+    wrapper.unmount()
+  })
+
+  it('names the site time zone and its default to a reader who may not change the record', async () => {
+    useRuntimeConfig().public.kestrelTimeZone = SITE_ZONE
+    const wrapper = await mountZone({}, { [viewOnlyKey as symbol]: ref(true) })
+    expect(wrapper.get('input').element.value).toBe('Europe/Berlin · Default')
     wrapper.unmount()
   })
 

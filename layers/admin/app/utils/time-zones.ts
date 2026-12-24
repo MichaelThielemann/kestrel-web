@@ -64,26 +64,40 @@ export function zoneLabel(zone: string): string {
   return readable(zone)
 }
 
+/** The site time zone as the zone list offers it. */
+export interface SiteZone {
+  /** The IANA name, `null` for a site without a time zone. */
+  zone: string | null
+  /** What the entry is called: the heading over the zone in the list, or the entry itself for a site without a time zone. */
+  title: string
+  /** The word behind the name of the zone in the closed control. */
+  mark: string
+}
+
+function named(value: string, zone: string, at?: number): FieldOption {
+  const offset = zoneOffset(zone, at)
+  return { value, label: readable(zone), ...(offset === '' ? {} : { detail: offset }) }
+}
+
 /**
- * The entries of the zone list for the search `term`: the entry of the site time zone first (`siteLabel`, none when `null`), then every
+ * The entries of the zone list for the search `term`: the site time zone first (none when `site` is `null`), then every
  * zone whose name contains the term, grouped by region and each with its current offset. `otherGroup` heads zones
  * without a region. `at` is the instant the offsets are read at, now without one.
  */
-export function zoneOptions(term: string, siteLabel: string | null, otherGroup: string, at?: number): FieldOption[] {
-  const needle = term.trim().toLowerCase().replaceAll(' ', '_')
+export function zoneOptions(term: string, site: SiteZone | null, otherGroup: string, at?: number): FieldOption[] {
+  const words = term.trim().toLowerCase()
+  const needle = words.replaceAll(' ', '_')
+  const matches = (zone: string) => zone.toLowerCase().includes(needle)
   const options: FieldOption[] = []
-  if (siteLabel !== null && (needle === '' || siteLabel.toLowerCase().includes(term.trim().toLowerCase()))) options.push({ value: SITE_ZONE_VALUE, label: siteLabel })
-  for (const zone of knownZones()) {
-    if (needle !== '' && !zone.toLowerCase().includes(needle)) continue
-    const offset = zoneOffset(zone, at)
-    options.push({ value: zone, label: readable(zone), group: region(zone) ?? otherGroup, ...(offset === '' ? {} : { detail: offset }) })
+  if (site !== null && (site.title.toLowerCase().includes(words) || (site.zone !== null && matches(site.zone)))) {
+    options.push(site.zone === null ? { value: SITE_ZONE_VALUE, label: site.title } : { ...named(SITE_ZONE_VALUE, site.zone, at), group: site.title })
   }
+  for (const zone of knownZones()) if (matches(zone)) options.push({ ...named(zone, zone, at), group: region(zone) ?? otherGroup })
   return options
 }
 
 /** The option that stands for the stored `zone`, found or not in the list: a zone this runtime does not know still shows its name. */
-export function zoneSelection(zone: string | null, siteLabel: string, at?: number): FieldOption {
-  if (zone === null) return { value: SITE_ZONE_VALUE, label: siteLabel }
-  const offset = zoneOffset(zone, at)
-  return { value: zone, label: readable(zone), ...(offset === '' ? {} : { detail: offset }) }
+export function zoneSelection(zone: string | null, site: SiteZone, at?: number): FieldOption {
+  if (zone !== null) return named(zone, zone, at)
+  return site.zone === null ? { value: SITE_ZONE_VALUE, label: site.title } : { value: SITE_ZONE_VALUE, label: readable(site.zone), detail: site.mark }
 }

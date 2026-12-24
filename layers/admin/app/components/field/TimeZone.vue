@@ -20,7 +20,7 @@ const required = computed(() => !!props.field.required)
 const stored = computed(() => (typeof model.value === 'string' ? model.value : null))
 const unknown = computed(() => stored.value !== null && !isKnownZone(stored.value))
 const warning = computed(() => (unknown.value && stored.value !== null ? t('field.zone.unknown', { zone: stored.value }) : undefined))
-const shown = computed(() => (stored.value === null ? (siteZone === null ? t('field.zone.siteUnset') : t('field.zone.site', { zone: siteZone })) : zoneLabel(stored.value)))
+const shown = computed(() => (stored.value === null ? (siteZone === null ? t('field.zone.siteUnset') : `${zoneLabel(siteZone)} · ${t('field.zone.siteMark')}`) : zoneLabel(stored.value)))
 </script>
 
 <template>

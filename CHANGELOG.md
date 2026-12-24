@@ -629,6 +629,10 @@
   under the names it has without a trash, `media.menu.delete`, `media.menu.deleteN`, `media.selection.delete` and
   `common.delete`. A text of your own for one of the old keys is not shown any more; give it under the new key. Upgrade
   rule: none, by hand.
+- The admin string `field.zone.site` is removed: a time zone field shows the site time zone by its name with the new
+  `field.zone.siteMark` ("Default") behind it, on one line, and its list puts that zone under the heading
+  `field.zone.siteUnset` ("Site default"). A text of your own for the old key is not shown any more. Upgrade rule:
+  none, by hand; delete the override.
 
 ### Added
 
