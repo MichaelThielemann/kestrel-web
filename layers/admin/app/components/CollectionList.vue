@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'

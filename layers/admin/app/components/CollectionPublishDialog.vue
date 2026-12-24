@@ -143,7 +143,7 @@ function close(): void {
       <KestrelUiAlert v-if="failures.length" :variant="tone">{{ failedSummary }}</KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiDialogCancel :disabled="busy" :label="t(allRefused || entries.length === 0 ? 'common.close' : 'common.cancel')" @cancel="close" />
+      <KestrelUiDialogCancel :alone="allRefused || entries.length === 0" :disabled="busy" :label="allRefused || entries.length === 0 ? t('common.close') : undefined" @cancel="close" />
       <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: retryRows.length }) }}</KestrelUiButton>
       <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="icon" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>

@@ -119,6 +119,7 @@ export const de: Record<CatalogKey, string> = {
 
   'input.showPassword': 'Passwort anzeigen',
   'input.hidePassword': 'Passwort verbergen',
+  'input.clearSearch': 'Suchfeld leeren',
 
   'login.signIn': 'Anmelden',
   'login.password': 'Passwort',

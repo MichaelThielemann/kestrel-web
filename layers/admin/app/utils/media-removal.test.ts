@@ -6,7 +6,8 @@ import type { DeleteItemsResult } from '../actions/media'
 import { plainText } from './display-text'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
-import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, countMessage, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
+import { countMessage } from './count-message'
+import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 

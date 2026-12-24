@@ -387,7 +387,7 @@ function onMenu(action: string): void {
       @include mixins.row-hover;
     }
     @media (hover: hover) {
-      &__row:not(:hover, :focus-within, .block-tree__row--touch, :has([aria-expanded='true'])) .block-tree__row-more {
+      &__row:not(:hover, :focus-within, .block-tree__row--touch, :has(.block-tree__row-more [aria-expanded='true'])) .block-tree__row-more {
         opacity: 0;
         pointer-events: none;
       }

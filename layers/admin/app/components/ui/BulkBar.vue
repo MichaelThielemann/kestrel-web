@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countMessage } from '../../utils/media-removal'
+import { countMessage } from '../../utils/count-message'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { BULK_MORE, useBulkBarFit, type BulkMenu } from '#kestrel-admin/composables/useBulkBarFit'
 import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'

@@ -115,17 +115,17 @@ watch(
     </div>
 
     <div class="block-picker__filters">
-      <label ref="searchWrapRef" class="block-picker__search">
-        <span class="block-picker__vh">{{ t('blocks.pickerSearchLabel') }}</span>
+      <div ref="searchWrapRef" class="block-picker__search">
         <KestrelUiTextInput
           v-model="search"
           type="search"
           icon="search"
           slim
           :aria-controls="resultsId"
+          :aria-label="t('blocks.pickerSearchLabel')"
           :placeholder="t('blocks.pickerSearchPlaceholder')"
         />
-      </label>
+      </div>
 
       <section v-if="aliasMatches.length" class="block-picker__matches" :aria-label="t('blocks.pickerMatchesHeading')">
         <h3 class="block-picker__group-heading">{{ t('blocks.pickerMatchesHeading') }}</h3>

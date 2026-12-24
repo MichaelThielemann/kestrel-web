@@ -88,7 +88,7 @@ function onOpenAutoFocus(event: Event): void {
       <KestrelUiAlert v-else-if="error" :variant="tone ?? 'error'" data-test="media-replace-error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiDialogCancel ref="cancelButton" data-test="media-replace-cancel" :label="busy ? t('mediaReplace.stop') : gone ? t('common.close') : undefined" @cancel="onOpenChange(false)" />
+      <KestrelUiDialogCancel ref="cancelButton" :alone="gone" data-test="media-replace-cancel" :label="busy ? t('mediaReplace.stop') : gone ? t('common.close') : undefined" @cancel="onOpenChange(false)" />
       <KestrelUiButton v-if="!gone" variant="danger-primary" :loading="busy" :disabled="!canSubmit" data-test="media-replace-confirm" @click="replace.submit">{{ t('mediaReplace.confirm') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

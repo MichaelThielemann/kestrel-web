@@ -58,6 +58,15 @@ describe('CollectionPublishDialog', () => {
     expect(title()).toBe(en[key])
   })
 
+  it.each([
+    ['a close button that stands alone with a border, with nothing to do', { entries: [], step }, 'common.close', 'ui-button--secondary'],
+    ['a close button that stands alone with a border, with everything refused', { failures: [{ id: 'a', reason: 'No', refused: true }, { id: 'b', reason: 'No', refused: true }] }, 'common.close', 'ui-button--secondary'],
+    ['the cancel button beside the action without', {}, 'common.cancel', 'ui-button--ghost'],
+  ] as const)('draws %s', async (_case, props, key, variant) => {
+    await open(props)
+    expect(button(en[key])!.classList).toContain(variant)
+  })
+
   it('lists refused and retried entries as rows', async () => {
     await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }, { id: 'b', reason: 'Busy', refused: false }] })
     expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)

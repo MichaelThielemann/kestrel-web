@@ -272,6 +272,7 @@ describe('MediaViewer replace entry', () => {
     expect(document.body.querySelector('[data-test="media-replace-confirm"]')).toBeNull()
     expect(document.body.querySelector<HTMLButtonElement>('[data-test="media-replace-choose"]')?.disabled).toBe(true)
     expect(byText(en['common.close'])).toBeTruthy()
+    expect(document.body.querySelector('[data-test="media-replace-cancel"]')?.classList).toContain('ui-button--secondary')
     await choose('other.png')
     expect(document.body.querySelector('[data-test="media-replace-error"]')?.textContent).toContain(en['mediaReplace.gone'])
 

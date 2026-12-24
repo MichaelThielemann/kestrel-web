@@ -275,6 +275,16 @@ describe('EditorConflictDialog', () => {
     expect(wrapper.emitted('close')).toBeUndefined()
   })
 
+  it('draws the way out with a border where it is the only button', async () => {
+    await mount({ kind: 'gone' }, { canRecreate: false })
+    expect(button(en['editor.conflictKeepEditing']).classList).toContain('ui-button--secondary')
+  })
+
+  it('draws the way out without a border beside another action', async () => {
+    await mount({ kind: 'gone' })
+    expect(button(en['editor.conflictKeepEditing']).classList).toContain('ui-button--ghost')
+  })
+
   it('offers no creating again to an account that may not create the record', async () => {
     await mount({ kind: 'gone' }, { canRecreate: false })
     expect(dialog().textContent).toContain(en['editor.conflictGoneBodyNoCreate'])

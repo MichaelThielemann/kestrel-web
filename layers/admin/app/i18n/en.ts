@@ -117,6 +117,7 @@ export const en = {
 
   'input.showPassword': 'Show password',
   'input.hidePassword': 'Hide password',
+  'input.clearSearch': 'Clear search',
 
   'login.signIn': 'Sign in',
   'login.password': 'Password',

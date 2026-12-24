@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countMessage } from '../../utils/media-removal'
+import { countMessage } from '../../utils/count-message'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import UiBadge from './Badge.vue'
 import UiComboboxDetail from './ComboboxDetail.vue'

@@ -8,9 +8,7 @@ import type { MenuItem } from './Menu.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 export interface ActionMenuSlots {
-  /** Content of a button the caller styles through `triggerClass`. Without this and `trigger`, the menu draws its own icon button with three dots, sized by `size`. */
-  default?: () => unknown
-  /** Custom trigger element in place of the default button. With it `label`, `disabled`, `triggerClass` and `triggerTabindex` have no effect; set `aria-label` on the element. `busy` applies to every trigger. */
+  /** Custom trigger element in place of the menu's own icon button with three dots, sized by `size`. With it `label`, `disabled` and `triggerTabindex` have no effect; set `aria-label` on the element. `busy` applies to every trigger. */
   trigger?: () => unknown
 }
 
@@ -22,8 +20,6 @@ export interface ActionMenuProps {
   disabled?: boolean
   busy?: boolean
   size?: 'xs' | 'sm' | 'md'
-  /** Class of the button around the default slot. Ignored without that slot: the menu's own icon button takes no caller class. */
-  triggerClass?: string
   triggerTabindex?: number
   /** Text of a tooltip on the button. */
   tooltip?: string
@@ -70,10 +66,7 @@ function returnFocus(event: Event) {
     <component :is="tooltip ? UiTooltip : Primitive" v-bind="tooltip ? { side: 'bottom' } : { asChild: true }">
       <DropdownMenuTrigger ref="trigger" as-child :aria-busy="busy || undefined" :aria-disabled="busy || undefined">
         <slot name="trigger">
-          <button v-if="$slots.default" type="button" :class="triggerClass" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex">
-            <slot />
-          </button>
-          <UiButton v-else variant="icon" :size="size ?? 'sm'" icon="more-horizontal" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" />
+          <UiButton variant="icon" :size="size ?? 'sm'" icon="more-horizontal" :loading="busy" :disabled="disabled" :aria-label="label" :tabindex="triggerTabindex" />
         </slot>
       </DropdownMenuTrigger>
       <template v-if="tooltip" #content>{{ tooltip }}</template>

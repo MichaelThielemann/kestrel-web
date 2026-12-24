@@ -3,7 +3,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaDetailDraft } from '../utils/media-detail'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 
 const props = defineProps<{
   file: MediaItem | null

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { computed, onUnmounted, ref } from 'vue'
 import type { BulkAction } from '../utils/bulk-actions'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'

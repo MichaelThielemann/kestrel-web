@@ -56,15 +56,6 @@ function elements(source: string): Node[] {
   return found
 }
 
-function hasAttribute(element: Node, attribute: string): boolean {
-  return (element.props ?? []).some((prop) =>
-    (prop.type === ATTRIBUTE && prop.name === attribute) || (prop.type === DIRECTIVE && prop.name === 'bind' && prop.arg?.content === attribute))
-}
-
-function setsTriggerClass(source: string): boolean {
-  return elements(source).some((element) => element.tag === 'KestrelUiActionMenu' && (hasAttribute(element, 'trigger-class') || hasAttribute(element, 'triggerClass')))
-}
-
 const TEXT_TAGS = ['span', 'strong', 'em', 'p']
 
 function isWords(node: Node): boolean {
@@ -204,12 +195,12 @@ const BADGE_EXCEPTIONS: Exception[] = [
 ]
 
 const DOT_EXCEPTIONS: Exception[] = [
-  { file: 'components/EditorStatus.vue', name: '.editor-status__dot', reason: 'coloured by the tone of the button around it, whose tone names the status dot does not have' },
-  { file: 'components/EditorStatus.vue', name: '.editor-status-live__dot', reason: 'coloured by the tone of the button around it, whose tone names the status dot does not have' },
+  { file: 'components/EditorStatus.vue', name: '.editor-status__dot', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
+  { file: 'components/EditorStatus.vue', name: '.editor-status-live__dot', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
 ]
 
 const PLACE_EXCEPTIONS: Exception[] = [
-  { file: 'components/EditorStatus.vue', name: '.editor-status-pill', reason: 'the status pill sits 4 px from its edges, a padding no badge size has' },
+  { file: 'components/EditorStatus.vue', name: '.editor-status-pill', reason: 'one of the last copies; it is converted with the rewrite of the save button' },
 ]
 
 function subjectOf(selector: string): string {
@@ -227,7 +218,6 @@ function offenders(found: Found[], exceptions: Exception[]): string[] {
   return [...new Set(found.filter((copy) => !exceptions.some((entry) => same(entry, copy))).map(({ file, name }) => `${file} ${name}`))].sort()
 }
 
-const withTriggerClass = outsideKit.filter((source) => setsTriggerClass(source.source)).map((source) => source.name)
 const withBadge = drawn(drawsBadge)
 const withDot = drawn(drawsDot)
 
@@ -237,10 +227,6 @@ function restyled(): Found[] {
 }
 
 describe('copies of kit parts in the admin', () => {
-  it('leaves the button of a row menu to the menu', () => {
-    expect(withTriggerClass).toEqual([])
-  })
-
   it('writes a spinner beside its words as the loading text', () => {
     expect(outsideKit.filter((source) => spinnerWithWords(source.source)).map((source) => source.name)).toEqual([])
   })
@@ -281,8 +267,6 @@ describe('copies of kit parts in the admin', () => {
   })
 
   it('recognises each kind of copy and lets the primitive be placed', () => {
-    expect(setsTriggerClass('<template><KestrelUiActionMenu trigger-class="x" /></template>')).toBe(true)
-    expect(setsTriggerClass('<template><KestrelUiActionMenu label="x" /></template>')).toBe(false)
     expect(spinnerWithWords('<template><p><KestrelUiSpinner />{{ a }}</p></template>')).toBe(true)
     expect(spinnerWithWords('<template><KestrelUiButton><KestrelUiSpinner />{{ a }}</KestrelUiButton></template>')).toBe(false)
     expect(spinnerWithWords('<template><span><KestrelUiSpinner /></span></template>')).toBe(false)

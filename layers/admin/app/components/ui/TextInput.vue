@@ -3,6 +3,7 @@ import { ref, computed, useAttrs } from 'vue'
 import type { IconName } from '../../utils/icons'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import UiButton from './Button.vue'
 
 defineOptions({ inheritAttrs: false })
 
@@ -33,6 +34,14 @@ const revealable = computed(() => props.type === 'password' || props.reveal)
 const revealed = ref(false)
 
 const inputType = computed(() => (revealable.value && revealed.value ? 'text' : props.type))
+
+const field = ref<HTMLInputElement | null>(null)
+const clearable = computed(() => props.type === 'search' && !props.disabled && !isReadonly.value && Boolean(model.value))
+
+function clear(): void {
+  model.value = ''
+  field.value?.focus()
+}
 </script>
 
 <template>
@@ -54,14 +63,16 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     </KestrelUiTooltip>
     <input
       v-else
+      ref="field"
       v-model="model"
       :type="inputType"
       :placeholder="shownPlaceholder"
       :disabled="disabled"
       class="ui-input"
-      :class="{ 'ui-input--revealable': revealable, 'ui-input--slim': slim, 'ui-input--icon': icon }"
+      :class="{ 'ui-input--revealable': revealable, 'ui-input--slim': slim, 'ui-input--icon': icon, 'ui-input--search': type === 'search' }"
       v-bind="$attrs"
     >
+    <UiButton v-if="clearable" variant="icon" size="xs" icon="x" class="ui-input__clear" :aria-label="t('input.clearSearch')" @click="clear" />
     <button
       v-if="revealable"
       type="button"
@@ -99,6 +110,14 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
       padding-inline-end: calc(var(--k-h-control) + var(--k-space-4));
     }
 
+    &--search {
+      padding-inline-end: calc(var(--k-h-target-min) + var(--k-space-8));
+
+      &::-webkit-search-cancel-button {
+        appearance: none;
+      }
+    }
+
     &--icon {
       padding-inline-start: calc(var(--k-space-8) + var(--k-icon-md) + var(--k-space-6));
     }
@@ -119,6 +138,14 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
     transform: translateY(-50%);
     color: var(--k-text-muted);
     pointer-events: none;
+  }
+
+  .ui-input__clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--k-space-4);
+    margin-block: auto;
+    block-size: var(--k-h-target-min);
   }
 
   .ui-input__reveal {

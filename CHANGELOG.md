@@ -8,7 +8,11 @@
   `selection.countHere` and `selection.countHerePlural` replace `list.selected`, `media.selection.count`,
   `media.selection.countPlural`, `media.selection.countHere`, `media.selection.countHerePlural`, `media.pick.count`,
   `media.pick.countPlural` and `combobox.selected_count`, and every list and picker reads "{n} selected". A text of
-  your own for one of the old keys is not shown any more; give it under the new key. Upgrade rule: none, by hand.
+  your own for one of the old keys is not shown any more; give it under the new key. An override of
+  `combobox.selected_count` took the number as `{count}`; the new keys take it as `{n}`. Upgrade rule: none, by hand.
+- `KestrelUiActionMenu` has no `triggerClass` prop and no default slot any more: a button of your own around the three
+  dots goes into the `trigger` slot, with its own `class`, `aria-label` and content. Without that slot the menu draws
+  its own button, sized by `size`. Upgrade rule: none, by hand.
 - The static export refuses a page whose server render left something out: a block that threw, a block type without a
   component in `app/blocks/`, a media item, the data file of a collection or the site settings that could not be
   loaded, data of a collection the site does not publish, or a hook of the head (`entries:*`, `tags:*`, `ssr:*`), one
@@ -1713,9 +1717,10 @@
 - The fill of an icon button under the pointer, and of one whose menu is open, is one step stronger than the ground it
   lies on, so it shows in a hovered and in a selected row too. A row of your own that carries icon buttons sets
   `--ui-button-hover` to the fill it wants.
-- Dialogs cancel with one borderless button, a notice is closed by one button, the marks of the module contracts are
-  the same in the module list, on the module page and beside the graph, and "required" is drawn the same way in the
-  configuration table and in a configuration schema.
+- A search field has its own button to clear it, named "Clear search", in place of the browser's.
+- Dialogs cancel with one borderless button (bordered where it is the only one), a notice is closed by one button, the
+  marks of the module contracts are the same in the module list, on the module page and beside the graph, and
+  "required" is drawn the same way in the configuration table and in a configuration schema.
 - The dialog of a workflow step of the admin's own words asks like publishing and withdrawing do ("Approve 2
   entries?"). Closing a workflow dialog that holds a typed comment or a chosen time asks first.
 - The entry list publishes or withdraws a single entry without asking. From two selected entries on, publishing and

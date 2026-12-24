@@ -3,6 +3,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE_INCOMPLETE, PURGE_NOT_TRIED } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
+import { countMessage } from './count-message'
 import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
 import { plainText, shownErrorId, type DisplayText, withFix } from './display-text'
 import { emptyFoldersBelow } from './library'
@@ -244,11 +245,6 @@ export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: s
   if (report.renamed.length) messages.push({ type: 'info', message: t('media.trash.renamed', { names: report.renamed.map((rn) => `${rn.from} → ${rn.to}`).join(', ') }) })
   messages.push(...copyFailedMessages(t, report, nameOf, 'restore'))
   return messages
-}
-
-/** The success toast after a bulk run, by count. */
-export function countMessage(t: Translate, key: string, n: number): string {
-  return n === 1 ? t(key, { n }) : t(`${key}Plural`, { n })
 }
 
 /** What a trash run did to its targets: `moved` targets are in the trash, `folders` of them folders, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */

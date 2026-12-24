@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ count: number; blocked: boolean; busy?: boolean; confirming: boolean; refusal: string }>()

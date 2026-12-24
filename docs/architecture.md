@@ -1254,8 +1254,7 @@ returns the keyboard to that row.
 
 Kit inventory:
 - `ActionMenu.vue` — dropdown menu behind a trigger button. By default it draws its own icon button with three
-  dots, sized by `size`; with a default slot the caller fills and styles the button (`triggerClass`), and the
-  `trigger` slot replaces the button. `triggerTabindex` lets a roving listing keep the trigger out of the tab order
+  dots, sized by `size`; the `trigger` slot replaces the button. `triggerTabindex` lets a roving listing keep the trigger out of the tab order
   except on the active item. While `busy` the menu stays closed with every trigger, which keeps its focus and carries
   `aria-disabled` and `aria-busy`. `tooltip` gives the button a tooltip. `selection` makes the entries choices:
   `single` and `multiple` as radios and checkboxes, `toggle` makes switches of the entries that carry `checked` and
@@ -1472,7 +1471,8 @@ Kit inventory:
   labelled region, so the keyboard can scroll it; while the table fits it adds nothing. The collection list, the
   users, events, migrations, replication points, paths, images and automatic redirects use it.
 - `Textarea.vue` — multi-line text input.
-- `TextInput.vue` — single-line input with optional leading icon and password reveal.
+- `TextInput.vue` — single-line input with optional leading icon and password reveal; a `search` field with text has
+  a button of its own that clears it and leaves the focus in the field.
 - `Toasts.vue` — the toast host with its polite/assertive live regions. `useToast().push(type, message,
   { timeout, action: { label, run } })` (`message` is a `DisplayText`: a string, or a failure's sentence with its
   technical segments; the live region speaks it in one line) (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a

@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
 import type { BulkAction } from '../utils/bulk-actions'
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
 import { useMediaTrash } from '#kestrel-admin/composables/useMediaTrash'

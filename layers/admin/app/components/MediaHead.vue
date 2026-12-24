@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{

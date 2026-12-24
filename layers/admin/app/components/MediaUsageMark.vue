@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ count: number | null; pending?: boolean }>()

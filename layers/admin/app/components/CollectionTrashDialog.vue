@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TrashDialogState } from '../composables/useCollectionTrash'
-import { countMessage } from '../utils/media-removal'
+import { countMessage } from '../utils/count-message'
 import type { TrashListRow } from '../utils/collection-trash'
 import { useT } from '#kestrel-admin/composables/useT'
 

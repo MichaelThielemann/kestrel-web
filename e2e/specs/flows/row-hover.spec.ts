@@ -70,3 +70,17 @@ for (const scheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("shows no row menu at rest, an open container included", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zeile-ruhe", title: "Zeile Ruhe", status: "draft", body: [{ id: "c1", type: "columns", props: {}, slots: { left: [{ id: "p3", type: "prose", props: { body: "<p>Links.</p>" } }], right: [] } }] }));
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await expect(page.locator(".block-tree__toggle").first()).toHaveAttribute("aria-expanded", "true");
+    await page.mouse.move(1200, 700);
+    const menus = page.locator(".block-tree__row-more");
+    await expect(menus).toHaveCount(2);
+    for (const menu of await menus.all()) await expect(menu).toHaveCSS("opacity", "0");
+  } finally {
+    await adminApi.call("DELETE", `/pages/${id}`);
+  }
+});
