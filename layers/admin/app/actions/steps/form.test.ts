@@ -27,7 +27,7 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string }
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string, localizedSlug?: boolean }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
@@ -48,6 +48,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     blocksField: () => options.blocksField ?? '',
     fieldKeys: () => options.fieldKeys ?? ['title', 'slug', 'status'],
     locales: () => ({ locale: 'de', locales: ['de', 'en'] }),
+    ...(options.localizedSlug === undefined ? {} : { gapSchema: () => ({ fields: { slug: { type: 'slug', required: true, unique: false, localized: options.localizedSlug === true } }, blocks: [] }) }),
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
@@ -329,6 +330,36 @@ describe('formMapErrors', () => {
     expect(state.fieldErrors).toEqual({ slug: taken })
     expect(state.formError).toBe(referencedFailure(`editor.notSaved ${taken}`, 409))
     expect(JSON.stringify(state)).not.toContain('is taken by')
+  })
+
+  const languageFailure = (reason: string, locale: string, detail?: string): SaveFailure => ({
+    status: 400, code: 'VALIDATION', retryable: false, message: 'server text',
+    details: { fields: [{ field: 'slug', message: 'server text', reason, locale }], ...(detail === undefined ? {} : { reason: detail }) },
+  })
+
+  it.each([
+    ['translationFieldsEmpty', 'en', false], ['translationFieldsEmpty', 'en', true], ['translationFieldsEmpty', 'de', true],
+    ['translationIncomplete', 'de', false], ['translationIncomplete', 'de', true],
+  ])('does not mark the address for %s in %s (address per language: %s)', (detail, locale, localizedSlug) => {
+    const state = runMapErrors(languageFailure('translationIncomplete', locale, detail), fullAccessCapabilities, { localizedSlug })
+    expect(state.fieldErrors).toEqual({})
+    expect(messageOf(state.formError)).toContain(`languageRefusal.${detail}`)
+    expect(fixOf(state.formError)).toContain(`languageRefusal.${detail}.fix`)
+  })
+
+  it('marks the address the shown language lacks', () => {
+    const state = runMapErrors(languageFailure('ownSlugMissing', 'de'), fullAccessCapabilities, { localizedSlug: true })
+    expect(Object.keys(state.fieldErrors)).toEqual(['slug'])
+    expect(fixOf(state.formError)).toContain('languageRefusal.ownSlugMissing.fix')
+  })
+
+  it.each([[false, ['slug']], [true, []]])('marks an address taken in another language only where all languages share it (address per language: %s)', (localizedSlug, marked) => {
+    const state = runMapErrors({
+      status: 409, code: 'CONFLICT', retryable: false, message: 'server text',
+      details: { fields: [{ field: 'slug', message: 'server text', reason: 'taken', path: '/en/team', locale: 'en' }] },
+    }, fullAccessCapabilities, { localizedSlug })
+    expect(Object.keys(state.fieldErrors)).toEqual(marked)
+    expect(state.formError).toEqual(expect.objectContaining({ places: [{ label: 'EN', locale: 'en' }] }))
   })
 
   it('maps a slug that is a language code onto the slug field in the admin language', () => {

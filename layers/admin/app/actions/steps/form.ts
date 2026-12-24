@@ -1,4 +1,4 @@
-import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
@@ -175,12 +175,12 @@ function mapRowError(t: Translate, lang: string | undefined, form: EditFormPort,
   return shown.map(([, text]) => text)
 }
 
-function shownFieldDetails(form: EditFormPort, details: ApiErrorDetails | undefined): ApiErrorDetails | undefined {
+function markedDetails(form: EditFormPort, details: ApiErrorDetails | undefined): ApiErrorDetails | undefined {
+  if (!details?.fields) return details
   const shown = form.locales?.().locale
   const schema = form.gapSchema?.().fields ?? {}
-  return details?.fields && shown !== undefined
-    ? { ...details, fields: details.fields.filter((entry) => !entry.locale || entry.locale === shown || schema[entry.field]?.localized !== true) }
-    : details
+  const isHere = ({ field, locale }: ApiFieldError) => !locale || shown === undefined || locale === shown || schema[field]?.localized !== true
+  return { ...details, fields: details.fields.filter((entry) => entry.reason !== 'translationIncomplete' && isHere(entry)) }
 }
 
 function withLanguagePlaces(form: EditFormPort, details: ApiErrorDetails | undefined, text: string): DisplayText {
@@ -197,7 +197,7 @@ function pathNotice(t: Translate, form: EditFormPort, details: ApiErrorDetails |
 }
 
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
-  const fields = fieldErrorsFromDetails(shownFieldDetails(form, details), form.fieldKeys(), form.locales?.())
+  const fields = fieldErrorsFromDetails(markedDetails(form, details), form.fieldKeys(), form.locales?.())
   const dangling = new Set((details?.refs ?? []).filter((ref) => ref.accept === undefined).map((ref) => ref.field))
   return fields.map(({ field, message, reason }) => {
     let text: string
