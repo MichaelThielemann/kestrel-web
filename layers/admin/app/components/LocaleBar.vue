@@ -3,6 +3,7 @@
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
+import { recordAddress } from '../utils/editor-form-context'
 
 const props = defineProps<{
   collection: string
@@ -20,8 +21,7 @@ const { t } = useT()
 const viewOnly = useViewOnly()
 const locked = computed(() => props.disabled === true && !viewOnly.value)
 
-const base = computed(() => (props.mode === 'single' ? `/admin/${props.collection}` : `/admin/${props.collection}/${props.id}`))
-const linkTo = (loc: string): string => `${base.value}?locale=${encodeURIComponent(loc)}`
+const linkTo = (loc: string): string => recordAddress(props.collection, props.id, props.mode, loc)
 const translated = (loc: string): boolean => props.mode === 'single' || props.translations?.[loc] !== false
 const stale = (loc: string): boolean => props.mode === 'multi' && props.stale?.[loc] === true
 const up = (s: string) => s.toUpperCase()

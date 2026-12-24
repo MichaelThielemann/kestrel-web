@@ -7,7 +7,7 @@ import { rowMemoryKey } from '../utils/row-memory'
 import type { ComputedRef, Ref } from 'vue'
 import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
-import { editorFormContextKey } from '../utils/editor-form-context'
+import { editorFormContextKey, recordAddress } from '../utils/editor-form-context'
 import { savedAddress, useDeliveredRedirect } from '../composables/useDeliveredRedirect'
 import { PARENT_FIELD, pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
@@ -146,7 +146,7 @@ provide(editorFormContextKey, {
   renderable, undo: f.undo, redo: f.redo, restores: f.restores,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
-  markInvalid: f.markInvalid, kept: f.kept,
+  markInvalid: f.markInvalid, kept: f.kept, localeHref: ((router) => (locale: string) => router.resolve(recordAddress(props.collection, props.id, f.mode.value, locale)).href)(useRouter()),
   limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock,
   blockReveal: f.blockReveal,
   failedBlocks: computed(() => failedBlockTexts(t, failedEntry.value, renderRights.value)),

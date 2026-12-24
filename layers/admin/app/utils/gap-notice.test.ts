@@ -47,15 +47,15 @@ describe('the notice for a place the editor does not show', () => {
 })
 
 describe('the fix for places of another language', () => {
-  it('names the language to open and what becomes of unsaved changes', () => {
+  it('names the language to open in a new tab and what to do afterwards', () => {
     const notice = incompleteNotice(t, { online: false }, 'Title (EN)', { paths: ['/title'], elsewhere: [{ locale: 'en' }] })
 
-    expect(notice.fix).toBe('Open EN and fill in the empty required field there. Save unsaved changes first, or they are lost.')
+    expect(notice.fix).toBe('Open EN in a new tab, fill in the empty required field there and save. Then save or publish here again.')
   })
 
   it('says it beside the fix for the places shown', () => {
     const notice = incompleteNotice(t, { online: false }, 'Title, Title (EN)', { paths: ['/title', '/title'], elsewhere: [{ locale: 'en' }] })
 
-    expect(notice.fix).toBe(`${t('reason.content.incomplete.fix')} Open EN and fill in the empty required field there. Save unsaved changes first, or they are lost.`)
+    expect(notice.fix).toBe(`${t('reason.content.incomplete.fix')} Open EN in a new tab, fill in the empty required field there and save. Then save or publish here again.`)
   })
 })

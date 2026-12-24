@@ -211,7 +211,7 @@ describe('useEditFormValidation for blocks', () => {
 
     expect([...validation.limitBlocks.value.keys()]).toEqual(['g1'])
     expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed. Remove files to save.'])
-    expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Gallery › Images'])
+    expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Gallery (position 1) › Images'])
   })
 
   it('does not count a block list above its maximum as a problem of the block, whether or not the write carries it', () => {
@@ -334,7 +334,7 @@ describe('useEditFormValidation stored limits', () => {
     const mediaTypes = () => Promise.resolve({ f1: 'application/pdf' })
     const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'], mediaTypes })
     await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF. Choose another file.']))
-    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero › Image', kind: 'type', blocking: true })])
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Image', kind: 'type', blocking: true })])
   })
 
   describe('empty required places inside blocks and rows', () => {

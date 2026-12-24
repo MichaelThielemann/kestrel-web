@@ -20,7 +20,7 @@ const emit = defineEmits<{ jump: [place: LimitPlace], reveal: [] }>()
 
 const { t } = useT()
 
-const offersJump = computed(() => props.jumps && !placeParts(props.error ?? null))
+const offersJump = computed(() => props.jumps && !placeParts(props.error ?? null)?.some((part) => part.pointer !== undefined))
 
 const box = useTemplateRef<HTMLElement>('box')
 const height = useHeldHeight(box, () => props.error)
@@ -39,7 +39,7 @@ function lead(pointer: string) {
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
-      <KestrelUiMessageLines class="editor__error-text" :text="error" link-places @place="lead" />
+      <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />
       <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
     </KestrelUiAlert>
   </div>

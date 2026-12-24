@@ -4,7 +4,7 @@ import { fixOf, messageOf, technicalOf, type DisplayText } from '../../utils/dis
 import { breakParts } from '../../utils/break-parts'
 import { placeParts } from '../../utils/place-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; linkPlaces?: boolean }>(), { text: null, copyId: true, keepNames: false, linkPlaces: false })
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; linkPlaces?: boolean; localeHref?: (locale: string) => string }>(), { text: null, copyId: true, keepNames: false, linkPlaces: false, localeHref: undefined })
 const emit = defineEmits<{ place: [pointer: string] }>()
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
@@ -17,7 +17,7 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 <template>
   <span class="ui-message-lines">
     <span class="ui-message-lines__message">
-      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
+      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
       <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
       <template v-else>{{ message }}</template>
     </span>

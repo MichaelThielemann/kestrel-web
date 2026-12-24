@@ -58,7 +58,8 @@ function hidingFields(pointer: string, document: Record<string, unknown>, schema
   return [...new Set(conditionFields(field.condition))].map((name) => labelOf(schema.fields[name], name, lang)).join(', ')
 }
 
-function placeOf(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
+/** The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way. */
+export function placeName(pointer: string, document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): string {
   const tokens = tokensOf(pointer)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
@@ -117,6 +118,8 @@ export interface PlaceLink {
   label: string
   /** The JSON Pointer of the place in the document shown; absent where the place cannot be gone to. */
   pointer?: string
+  /** The other language the place lies in, which is where it is filled. */
+  locale?: string
   /** The fields whose values hide the place, by label, where a condition takes it off screen. */
   hiddenBy?: string
 }
@@ -128,9 +131,9 @@ function placed(groups: readonly GapGroup[], document: Record<string, unknown>, 
     for (const pointer of group.paths) {
       const values = group.document ?? document
       const hiddenBy = hidingFields(pointer, values, schema, lang)
-      const place = `${placeOf(pointer, values, schema, lang, t)}${hiddenBy && ` ${t('gaps.hiddenBy', { fields: hiddenBy })}`}`
+      const place = `${placeName(pointer, values, schema, lang, t)}${hiddenBy && ` ${t('gaps.hiddenBy', { fields: hiddenBy })}`}`
       const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
-      if (!all.has(label)) all.set(label, hiddenBy ? { hiddenBy } : here ? { pointer } : {})
+      if (!all.has(label)) all.set(label, { ...(hiddenBy ? { hiddenBy } : {}), ...(here ? (hiddenBy ? {} : { pointer }) : { locale: group.locale }) })
     }
   }
   return [...all]
@@ -151,7 +154,7 @@ export function gapPlaceLinks(groups: readonly GapGroup[], document: Record<stri
 
 /** The first three refused places of the document shown, each with what is wrong there, and their names to lead to. */
 export function problemPlaces(problems: readonly { pointer: string, cause: string }[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { text: string, links: PlaceLink[] } {
-  const shown = problems.slice(0, SHOWN).map(({ pointer, cause }) => ({ pointer, cause, label: placeOf(pointer, document, schema, lang, t) }))
+  const shown = problems.slice(0, SHOWN).map(({ pointer, cause }) => ({ pointer, cause, label: placeName(pointer, document, schema, lang, t) }))
   const places = shown.map(({ label, cause }) => `${label}: ${withoutFinalPeriod(cause)}`).join('; ')
   const rest = problems.length - shown.length
   return { text: rest > 0 ? t('gaps.more', { places, n: rest }) : places, links: shown.map(({ label, pointer }) => ({ label, pointer })) }

@@ -70,6 +70,8 @@ export interface EditorFormContext {
 
   fields: Ref<Record<string, SerializedField>>
   locale: Ref<string>
+  /** The address of this record in the language `locale`. */
+  localeHref?: (locale: string) => string
   saving: Ref<boolean>
   /** Counts the times the form took a stored state as its new baseline: a load, a save, a restore. */
   baselineGeneration: Ref<number>
@@ -117,6 +119,9 @@ export interface EditorFormContext {
   /** The blocks a save conflict kept although one version deleted them, by id, with the reason each stays, until the next save. */
   keptBlocks?: Ref<ReadonlyMap<string, KeptReason>>
 }
+
+/** The address of a record in the language `locale`. */
+export const recordAddress = (collection: string, id: string, mode: 'single' | 'multi', locale: string): string => `/admin/${collection}${mode === 'single' ? '' : `/${id}`}?locale=${encodeURIComponent(locale)}`
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */
 export const fieldScopeKey = Symbol('kestrel.fieldScope') as InjectionKey<string>

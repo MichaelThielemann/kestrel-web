@@ -84,7 +84,7 @@ describe('the places a reader can be led to', () => {
   it('are those the sentence names, with a pointer where the place is of the language shown', () => {
     const groups = [{ paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
 
-    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Title (DE)' }])
+    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Title (DE)', locale: 'de' }])
   })
 })
 

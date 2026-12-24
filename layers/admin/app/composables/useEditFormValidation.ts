@@ -9,8 +9,9 @@ import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
+import { placeName } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
-import { blockTypeLabel, type BlockRow } from '../utils/block-tree'
+import type { BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
 import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
 import { mediaTypeText } from '../utils/media-type-text'
@@ -275,7 +276,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
   const fieldName = (name: string, field: SerializedField) => resolveLocalized(field.label, lang?.() ?? 'en') ?? humanizeFieldName(name)
 
-  interface Spot { name: string, field: SerializedField, value: unknown, block?: BlockRow, def?: SerializedBlock }
+  interface Spot { name: string, field: SerializedField, value: unknown, block?: BlockRow, def?: SerializedBlock, pointer?: string }
 
   function spots(): Spot[] {
     const found: Spot[] = []
@@ -284,18 +285,19 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     }
     if (!blocksField.value) return found
     const byName = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d]))
-    const walk = (list: BlockRow[]) => {
-      for (const block of list) {
+    const walk = (list: BlockRow[], at: string) => {
+      for (const [index, block] of list.entries()) {
+        const here = `${at}/${index}`
         const def = byName[block.type]
         const props = block.props ?? {}
         const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, def })
+          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, def, pointer: `${here}/props/${name}` })
         }
-        if (block.slots) for (const sub of Object.values(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
+        if (block.slots) for (const [slot, sub] of Object.entries(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'), `${here}/slots/${slot}`)
       }
     }
-    walk(blocksOf(values, blocksField.value))
+    walk(blocksOf(values, blocksField.value), `/${blocksField.value}`)
     return found
   }
 
@@ -318,8 +320,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     const writtenKeys = new Set(written())
     const blocksWritten = blocksField.value !== '' && writtenKeys.has(blocksField.value)
     for (const spot of spots()) {
-      const { block, def, name, field } = spot
-      const where = block ? `${blockTypeLabel(block, def, lang?.() ?? 'en')} › ${fieldName(name, field)}` : fieldName(name, field)
+      const { block, name, field, pointer } = spot
+      const where = pointer ? placeName(pointer, values, { fields: fields.value, blocks: useBlocks().blocks.value }, lang?.() ?? 'en', t) : fieldName(name, field)
       const place = { where, blocking: block ? blocksWritten : writtenKeys.has(name), ...(block ? { blockId: block.id } : { field: name }) }
       const key = block ? `${block.id}/${name}` : name
       const message = overLimit(field, spot.value)
