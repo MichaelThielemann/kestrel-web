@@ -2613,8 +2613,8 @@ export const en = {
   'replication.fix.replica-unused': 'Restore that generation, not the newest point.',
   'replication.replicaUnused.same0': 'Note down or print the generation, the date and these steps.',
 
-  'editor.blocksHaveProblems_other': '{n} blocks have problems.',
-  'editor.blocksHaveProblems_one': '{n} block has problems.',
+  'editor.blocksHaveProblems_other': 'Not saved: {n} blocks have problems.',
+  'editor.blocksHaveProblems_one': 'Not saved: {n} block has problems.',
   'editor.blocksJumpToFirst': 'Jump to the first block with problems',
   'editor.limit.saveable_one': '{count} place breaks the rules of its field. Changes at this place can be saved only after it is corrected:',
   'editor.limit.saveable_other': '{count} places break the rules of their fields. Changes at these places can be saved only after they are corrected:',

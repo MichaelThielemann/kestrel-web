@@ -99,6 +99,7 @@ describe('a block with an empty required field', () => {
     await wrapper.get('form').trigger('submit')
 
     await vi.waitFor(() => expect(wrapper.find('.editor__error-text').text()).toBe(interpolate(en['editor.blocksHaveProblems_one'], { n: 1 })))
+    expect(wrapper.get('.editor__error-text').text()).toBe('Not saved: 1 block has problems.')
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
     expect(wrapper.get('[data-block-id="b1"]').classes()).not.toContain('block-tree__node--error')
