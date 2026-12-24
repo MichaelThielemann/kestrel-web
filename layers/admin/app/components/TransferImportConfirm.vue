@@ -65,10 +65,10 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="mode === 'migration'" variant="info" live="off">{{ t('transfer.confirm.migrationDates') }}</KestrelUiAlert>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.notUndone') }}</p>
       <p class="transfer-confirm__text">{{ t('transfer.confirm.password') }}</p>
-      <KestrelUiAlert v-if="error" :variant="stale ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <label v-if="overwrites" class="transfer-confirm__tick">
+      <KestrelUiAlert v-if="error" class="transfer-confirm__refusal" :variant="stale ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <label v-if="overwrites && !stale" class="transfer-confirm__tick">
         <KestrelUiCheckbox v-model="understood" :disabled="busy" />
         <span>{{ plural('transfer.confirm.tick', replaced) }}</span>
       </label>
@@ -99,6 +99,10 @@ function onOpenChange(open: boolean) {
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     font-weight: var(--k-weight-semibold);
+  }
+
+  .transfer-confirm__refusal {
+    flex: 1 0 100%;
   }
 
   .transfer-confirm__tick {
