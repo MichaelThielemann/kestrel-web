@@ -234,7 +234,8 @@ for (const view of [{ theme: "light", width: 1440 }, { theme: "dark", width: 144
       await expect(page).not.toHaveURL(/\/admin\/?$/);
 
       await page.goto("/admin/system?tab=settings");
-      await expect(page.getByRole("definition").filter({ hasText: "wird angezeigt" })).toContainText("Einstellbar in der Konfiguration der Website.");
+      await expect(page.getByRole("definition").filter({ hasText: "wird angezeigt" })).toBeVisible();
+      await expect(page.locator(".system__presence-hint")).toHaveText("Einstellbar in der Konfiguration der Website.");
       await expect(page.locator(".system__loading")).toHaveCount(0);
       await expect(page.locator("#system-panel-settings input").first()).toBeVisible();
       await shot(page, `system-${suffix}-on`);
@@ -257,6 +258,92 @@ test.describe("on a touch screen", () => {
     await expect(page.getByRole("tooltip")).toContainText(THREE);
     await expect(page.getByRole("button", { name: `Zweiter Beitrag: ${ONE.charAt(0).toLowerCase()}${ONE.slice(1)}` })).toBeVisible();
   });
+});
+
+async function unreachable(page: Page): Promise<string[]> {
+  const marks = page.locator("main .presence-mark__button:visible");
+  const misses: string[] = [];
+  for (let i = 0; i < await marks.count(); i++) {
+    const mark = marks.nth(i);
+    await mark.scrollIntoViewIfNeeded();
+    misses.push(...await mark.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const points = [[box.left + 2, box.top + 2], [box.right - 2, box.top + 2], [box.left + 2, box.bottom - 2], [box.right - 2, box.bottom - 2], [box.left + box.width / 2, box.top + box.height / 2]] as const;
+      const hit = points.filter(([x, y]) => button.contains(document.elementFromPoint(x, y))).length;
+      return box.width >= 24 && box.height >= 24 && hit === points.length ? [] : [`${button.getAttribute("aria-label") ?? ""} ${String(hit)}/5`];
+    }));
+  }
+  return misses;
+}
+
+async function awayFromBadge(page: Page): Promise<string[]> {
+  return page.locator("main tbody tr:has(.presence-mark__button:visible)").evaluateAll((rows) => rows.flatMap((row) => {
+    const shown = (selector: string): DOMRect | undefined => Array.from(row.querySelectorAll(selector), (element) => element.getBoundingClientRect()).find((box) => box.width > 0);
+    const badge = shown(".ui-badge");
+    const icon = shown(".presence-mark svg");
+    const follows = badge && icon && icon.left >= badge.right - 0.5 && icon.left - badge.right <= 8 && Math.abs((icon.top + icon.bottom) / 2 - (badge.top + badge.bottom) / 2) <= 4;
+    return follows ? [] : [row.querySelector("a[href], td:nth-child(2)")?.textContent ?? "row"];
+  }));
+}
+
+test("on phones the sign follows the status and stays clear of the row's actions, whatever the address", async ({ page }) => {
+  const admin = await new Api(URL).login(ADMIN.username, ADMIN.password);
+  const ada = people[0];
+  if (!ada) throw new Error("the accounts are not there");
+  const made: string[] = [];
+  for (let length = 18; length <= 29; length++) {
+    const slug = `adresse-${String(length)}-abcdefghijklmnopqrstuvwxyz`.slice(0, length - 1);
+    for (const collection of ["blog", "pages"]) {
+      const path = `/${collection}/${idOf(await admin.call("POST", `/${collection}`, { locale: "de", slug: collection === "blog" ? slug : `s-${slug}`.slice(0, length - 1), title: `Länge ${String(length)}`, status: "draft" }))}`;
+      await ada.call("POST", `${path}/presence`);
+      made.push(path);
+    }
+  }
+  await signIn(page);
+  for (const width of [390, 420]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["/admin/blog", "/admin/pages"]) {
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: "Länge 29: wird gerade von Ada Lovelace bearbeitet" })).toBeAttached();
+      await page.waitForLoadState("networkidle");
+      await shot(page, `${path.endsWith("blog") ? "list" : "tree"}-light-${String(width)}-addresses`);
+      expect(await unreachable(page), `${path} at ${String(width)}`).toEqual([]);
+      expect(await awayFromBadge(page), `${path} at ${String(width)}`).toEqual([]);
+      expect(await covered(page), `${path} at ${String(width)}`).toEqual([]);
+    }
+  }
+  for (const path of made) await ada.call("DELETE", `${path}/presence`);
+});
+
+test("the settings tab names the sign below its form", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await page.goto("/admin/system?tab=settings");
+  const row = page.locator(".system__presence-lists");
+  await expect(page.locator("#system-panel-settings input").first()).toBeVisible();
+  await expect(page.locator(".system__loading")).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  const above = await row.evaluate((element) => Array.from(element.parentElement?.querySelectorAll("input, select, button") ?? []).filter((field) => field.getBoundingClientRect().height > 0 && field.getBoundingClientRect().bottom > element.getBoundingClientRect().top).map((field) => field.outerHTML.slice(0, 160)));
+  expect(above).toEqual([]);
+  const [whole, hint] = await Promise.all([row.boundingBox(), row.locator(".system__presence-hint").boundingBox()]);
+  expect(Math.abs((hint?.width ?? 0) - (whole?.width ?? 0))).toBeLessThanOrEqual(1);
+  await row.scrollIntoViewIfNeeded();
+  await shot(page, "system-light-390-below");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await row.scrollIntoViewIfNeeded();
+  await shot(page, "system-light-1440-below");
+});
+
+test("the tooltip has an edge in forced colors", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await signIn(page);
+  await hold();
+  await page.goto("/admin/blog");
+  await page.getByRole("button", { name: MARKED_BY_THREE }).focus();
+  const tooltip = page.locator(".ui-tooltip").first();
+  await expect(tooltip).toContainText(THREE);
+  expect(await tooltip.evaluate((element) => [getComputedStyle(element).borderTopStyle, getComputedStyle(element).borderTopWidth])).toEqual(["solid", "1px"]);
+  await shot(page, "tooltip-forced-colors-1440");
 });
 
 test("the list view of pages marks its rows", async ({ page }) => {

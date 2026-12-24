@@ -343,7 +343,7 @@ describe('who else has a single collection open', () => {
 
   it('tells an account that manages the system where it is set', async () => {
     const wrapper = await settingsTab(true, true)
-    expect(wrapper.get('.system__presence-lists dd').text()).toContain(en['presence.lists.configured'])
+    expect(wrapper.get('.system__presence-hint').text()).toBe(en['presence.lists.configured'])
     wrapper.unmount()
   })
 })

@@ -353,6 +353,7 @@ defineExpose({
     }
     .collection-tree__sub {
       display: block;
+      padding-inline-end: calc(var(--k-space-4) + 14px);
     }
   }
 }

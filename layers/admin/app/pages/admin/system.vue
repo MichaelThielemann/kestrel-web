@@ -156,10 +156,6 @@ async function setTab(value: unknown) {
 
     <div v-if="hasAccess" class="system__tabs">
       <div v-for="tab in visibleTabs" :id="`system-panel-${tab}`" :key="tab" role="tabpanel" class="system__panel" :class="{ 'system__panel--form': !isSystemFeatureTab(tab) }" :aria-labelledby="`system-tab-${tab}`" :hidden="tab !== activeTab">
-        <KestrelUiFactList v-if="tab === 'settings' && presenceInLists" class="system__presence-lists" labels="secondary">
-          <dt>{{ t('presence.lists.term') }}</dt>
-          <dd>{{ t(`presence.lists.${presenceInLists}`) }}<span v-if="managesSettings" class="system__presence-hint">{{ t('presence.lists.configured') }}</span></dd>
-        </KestrelUiFactList>
         <Suspense v-if="tab === activeTab">
           <KestrelSystemUsers v-if="tab === 'users'" />
           <KestrelSystemTransfer v-else-if="tab === 'transfer'" />
@@ -176,6 +172,11 @@ async function setTab(value: unknown) {
             <p class="system__loading" role="status"><KestrelUiSpinner :size="16" />{{ t('system.loading') }}</p>
           </template>
         </Suspense>
+        <KestrelUiFactList v-if="tab === 'settings' && presenceInLists" class="system__presence-lists" labels="secondary">
+          <dt>{{ t('presence.lists.term') }}</dt>
+          <dd>{{ t(`presence.lists.${presenceInLists}`) }}</dd>
+          <dd v-if="managesSettings" class="system__presence-hint">{{ t('presence.lists.configured') }}</dd>
+        </KestrelUiFactList>
       </div>
     </div>
     <p v-else class="system__missing">{{ t('capability.unavailable') }}</p>
@@ -204,13 +205,17 @@ async function setTab(value: unknown) {
     }
 
     &__presence-lists {
-      margin-block-end: var(--k-space-12);
+      margin-block-start: var(--k-space-16);
     }
 
     &__presence-hint {
-      display: block;
+      grid-column: 2;
       color: var(--k-text-secondary);
       font-weight: var(--k-weight-regular);
+
+      @media (max-width: 48rem) {
+        grid-column: 1 / -1;
+      }
     }
 
     &__tablist {
@@ -245,6 +250,11 @@ async function setTab(value: unknown) {
       &--form {
         overflow-y: auto;
         padding: var(--k-space-12);
+
+        &:has(> .system__presence-lists) > .singleton {
+          flex: 0 0 auto;
+          overflow: visible;
+        }
 
         &:has(> .singleton--stacked) {
           padding: 0;
