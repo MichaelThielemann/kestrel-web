@@ -31,9 +31,9 @@ describe('WorkflowSchedules', () => {
 
   it('shows a schedule that was not carried out as a warning with its reason, what to do about it and a way to remove it', async () => {
     const wrapper = await mount([missed])
-    expect(wrapper.get('[role="alert"]').text()).toContain('Not run: “Unpublish”')
+    expect(wrapper.get('[role="alert"]').text()).toMatch(/Not run: “Unpublish” was scheduled for /)
     expect(wrapper.get('.ui-failure-lines__cause').text()).toBe('The status of the entry did not allow this step.')
-    expect(wrapper.get('.fix-line').text()).toBe('Fix: Plan again if needed.')
+    expect(wrapper.get('.fix-line').text()).toBe('Fix: Schedule again if needed.')
     expect(wrapper.get('button').text()).toBe(en['workflow.missedRemove'])
   })
 

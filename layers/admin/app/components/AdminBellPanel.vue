@@ -7,7 +7,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import type { InboxMessage } from '../utils/inbox'
 
-const props = defineProps<{ items: InboxMessage[]; total: number; loadingMore: boolean; unread: number; status: InboxStatus; failure: DisplayText | null; actionFailure: DisplayText | null }>()
+const props = defineProps<{ items: InboxMessage[]; inBackground: boolean; total: number; loadingMore: boolean; unread: number; status: InboxStatus; failure: DisplayText | null; actionFailure: DisplayText | null }>()
 const emit = defineEmits<{
   open: [message: InboxMessage, to: string | undefined]
   markRead: [message: InboxMessage]
@@ -19,7 +19,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
-const { rowOf } = useInboxTexts(() => props.items)
+const { rowOf } = useInboxTexts(() => props.items, () => props.inBackground)
 const entries = computed(() => props.items.map((message) => ({ message, row: rowOf(message) })))
 const hasItems = computed(() => props.items.length > 0)
 const listless = computed(() => props.status === 'error' && !hasItems.value)

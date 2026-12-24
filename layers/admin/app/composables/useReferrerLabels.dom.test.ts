@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -34,7 +35,7 @@ const { schema, apiHandler } = vi.hoisted(() => {
   const schema: { value: AdminSchema } = {
     value: { locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {} },
   }
-  const apiHandler = { fn: (_path: string, _locale?: string): Promise<unknown> => Promise.reject(new Error('not stubbed')) }
+  const apiHandler = { fn: (_path: string, _locale?: string, _background?: boolean): Promise<unknown> => Promise.reject(new Error('not stubbed')) }
   return { schema, apiHandler }
 })
 
@@ -45,20 +46,20 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { locale?: string } }) => apiHandler.fn(route.path, options?.query?.locale))
+mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { locale?: string }; background?: boolean }) => apiHandler.fn(route.path, options?.query?.locale, options?.background))
 
-async function mountProbe(refs: RecordRef[]) {
+async function mountProbe(refs: RecordRef[], background?: () => boolean) {
   let api: ReturnType<typeof useReferrerLabels> | undefined
   const list = ref(refs)
   const Probe = defineComponent({
     setup() {
-      api = useReferrerLabels(list)
+      api = useReferrerLabels(list, background)
       return () => h('div')
     },
   })
   const wrapper = await mountSuspended(Probe)
   if (!api) throw new Error('expected useReferrerLabels to run during setup')
-  return { wrapper, api }
+  return { wrapper, api, list }
 }
 
 afterEach(() => {
@@ -126,5 +127,81 @@ describe('useReferrerLabels', () => {
     const { api } = await mountProbe([{ type: 'pages', fields: [], id: 'p1' }, { type: 'shop', fields: [], id: 's1' }])
     await vi.waitFor(() => expect(api.canOpen({ type: 'pages', fields: [], id: 'p1' })).toBe(false))
     expect(api.canOpen({ type: 'shop', fields: [], id: 's1' })).toBe(false)
+  })
+
+  const pagesOf = (count: number): RecordRef[] => Array.from({ length: count }, (_, n) => ({ type: 'pages', fields: [], id: `p${n}` }))
+
+  function heldApi() {
+    const asked: { path: string, answer: () => void }[] = []
+    apiHandler.fn = (path) => new Promise((resolve) => { asked.push({ path, answer: () => resolve({ title: `Title of ${path}` }) }) })
+    return asked
+  }
+
+  it('asks for a record once while its answer is on the way, however often the list changes', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked = heldApi()
+    const { list } = await mountProbe(pagesOf(2))
+    list.value = pagesOf(3)
+    await flushPromises()
+    list.value = pagesOf(2)
+    await flushPromises()
+    expect(asked.map((read) => read.path)).toEqual(['/admin/pages/p0', '/admin/pages/p1', '/admin/pages/p2'])
+  })
+
+  it('has at most six reads on the way, takes the next one as each is answered, and asks for no more once its component is gone', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked = heldApi()
+    const { wrapper, api } = await mountProbe(pagesOf(20))
+    expect(asked).toHaveLength(6)
+    asked[0]?.answer()
+    asked[1]?.answer()
+    await flushPromises()
+    expect(asked).toHaveLength(8)
+    expect(api.labelOf({ type: 'pages', fields: [], id: 'p1' })).toBe('Title of /admin/pages/p1')
+
+    wrapper.unmount()
+    for (const read of asked) read.answer()
+    await flushPromises()
+    expect(asked).toHaveLength(8)
+  })
+
+  it('goes on with the next record after a read that failed', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const asked: string[] = []
+    apiHandler.fn = (path) => { asked.push(path); return Promise.reject(new Error('network down')) }
+    await mountProbe(pagesOf(8))
+    await flushPromises()
+    expect(asked).toHaveLength(8)
+  })
+
+  it('marks a read as one no person asked for where the caller says so', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked: unknown[] = []
+    apiHandler.fn = (path, _locale, background) => { asked.push([path, background === true]); return Promise.resolve({ title: 'x' }) }
+    const inBackground = ref(false)
+    const { list } = await mountProbe(pagesOf(1), () => inBackground.value)
+    inBackground.value = true
+    list.value = pagesOf(2)
+    await flushPromises()
+    expect(asked).toEqual([['/admin/pages/p0', false], ['/admin/pages/p1', true]])
+  })
+
+  it('says of a record that it is loading until the answer is there, and only then that it can be opened', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked = heldApi()
+    const [record] = pagesOf(1)
+    if (record === undefined) throw new Error('expected a record')
+    const { api } = await mountProbe([record])
+    expect([api.isLoading(record), api.canOpen(record)]).toEqual([true, false])
+    asked[0]?.answer()
+    await flushPromises()
+    expect([api.isLoading(record), api.canOpen(record)]).toEqual([false, true])
+  })
+
+  it('never says of a record the account may not read that it is loading', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(false)] }
+    const { api } = await mountProbe(pagesOf(1))
+    expect(api.isLoading({ type: 'pages', fields: [], id: 'p0' })).toBe(false)
   })
 })

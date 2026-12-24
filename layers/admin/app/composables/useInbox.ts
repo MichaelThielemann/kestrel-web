@@ -24,6 +24,7 @@ function inboxState() {
     sequence: useState<number>('kestrel-admin-inbox-seq', () => 0),
     applied: useState<number>('kestrel-admin-inbox-applied', () => 0),
     account: useState<number>('kestrel-admin-inbox-account', () => 0),
+    inBackground: useState<boolean>('kestrel-admin-inbox-in-background', () => false),
   }
 }
 
@@ -39,6 +40,7 @@ export function clearInboxState(): void {
   state.loadingMore.value = false
   state.failure.value = null
   state.actionFailure.value = null
+  state.inBackground.value = false
 }
 
 /**
@@ -49,14 +51,15 @@ export function clearInboxState(): void {
  * read of the list and a failed change are kept as texts that carry the error id. The list comes in pages;
  * `loadMore` appends the next one. A reload the person asks for keeps as many messages as were loaded, a background
  * reload reads only the first page and keeps the pages loaded after it. Without the `inboxMessages` capability
- * nothing is requested. The timer and the listeners end with the component.
+ * nothing is requested. `inBackground` tells whether the shown messages last came by a background read, so that what
+ * is read because of them can be one too. The timer and the listeners end with the component.
  */
 export function useInbox(open: Ref<boolean>) {
   const api = useAdminApi()
   const { t } = useT()
   const capabilities = useCapabilities()
   const available = computed(() => capabilities.has('inboxMessages'))
-  const { unread, items, status, total, loadingMore, failure, actionFailure, sequence, applied, account } = inboxState()
+  const { unread, items, status, total, loadingMore, failure, actionFailure, sequence, applied, account, inBackground } = inboxState()
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -90,6 +93,7 @@ export function useInbox(open: Ref<boolean>) {
     const seq = ++sequence.value
     const keep = background ? INBOX_PAGE_LIMIT : Math.max(items.value.length, INBOX_PAGE_LIMIT)
     if (!background || status.value !== 'ready') status.value = 'loading'
+    if (!background) inBackground.value = false
     try {
       let page = await readPage(0, background)
       const loaded = [...page.items]
@@ -99,6 +103,7 @@ export function useInbox(open: Ref<boolean>) {
       }
       if (seq < applied.value) return
       applied.value = seq
+      inBackground.value = background
       items.value = background ? mergeFirstPage(loaded, items.value) : loaded
       total.value = page.total
       unread.value = page.unread
@@ -126,6 +131,7 @@ export function useInbox(open: Ref<boolean>) {
       if (seq < applied.value) return
       applied.value = seq
       const have = new Set(items.value.map((message) => message.id))
+      inBackground.value = false
       items.value = [...items.value, ...page.items.filter((message) => !have.has(message.id))]
       total.value = page.total
       unread.value = page.unread
@@ -243,5 +249,5 @@ export function useInbox(open: Ref<boolean>) {
     removeListeners = null
   })
 
-  return { available, unread, items, total, loadingMore, status, failure, actionFailure, load, loadMore, markRead, markAllRead, remove, removeAll }
+  return { available, unread, items, inBackground, total, loadingMore, status, failure, actionFailure, load, loadMore, markRead, markAllRead, remove, removeAll }
 }

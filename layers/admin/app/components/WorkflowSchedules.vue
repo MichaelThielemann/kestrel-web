@@ -76,6 +76,10 @@ const { formatMoment } = useAdminFormat()
       color: var(--k-text-secondary);
     }
 
+    &__alert .workflow-schedules__text {
+      flex-basis: 16rem;
+    }
+
     &__alert .ui-alert__body {
       display: flex;
       align-items: center;

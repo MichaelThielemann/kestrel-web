@@ -1892,9 +1892,10 @@ With `workflow`, the person who planned a step gets one `workflow.missed` when t
 was deleted with a successor, the successor gets it. An account that no longer holds `<c>.manage` gets none. The
 message stores the collection, the id and the language of the entry, the step, the planned time, the code of the
 reason and, depending on it, a language, the number of empty fields or the allowed lateness; it stores neither the
-title of the entry nor another person. The bell reads the title when it opens, with the rights of the reader, and leads to
-the entry in that language; for an entry that is gone or that the reader may not read it names only the collection and
-leads nowhere. The entry shows the same reason above its fields until somebody removes the notice.
+title of the entry nor another person. The bell reads the titles anew each time it opens, with the rights of the reader,
+and leads to the entry in that language once the server has answered; for an entry that is gone, that the reader may not
+read or whose language is no longer configured it names only the collection and leads nowhere. The entry shows the same
+reason above its fields until somebody removes the notice.
 
 Each message type has an event pipeline of its own (`inboxPasswordSet`, `inboxAccountUpdated`,
 `inboxSecondFactorReset`, `inboxTransferFinished`, `inboxTransferFailed`, and `inbox<Name>Missed` for each collection

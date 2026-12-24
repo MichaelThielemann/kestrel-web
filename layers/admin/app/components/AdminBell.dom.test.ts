@@ -20,13 +20,14 @@ const { schemaState, backend, calls, navigated } = vi.hoisted(() => {
     failList: false,
     holdList: null as Promise<void> | null,
     entry: (_locale: string | undefined): Record<string, unknown> => ({}),
+    holdEntry: null as Promise<void> | null,
   }
   return { schemaState: { capabilities, collections }, backend, calls: [] as Call[], navigated: [] as unknown[] }
 })
 const state = reactive(schemaState)
 
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed<AdminSchema>(() => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: state.collections, features: [], capabilities: state.capabilities })),
+  schema: computed<AdminSchema>(() => ({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: state.collections, features: [], capabilities: state.capabilities })),
   error: computed(() => null),
   forbidden: computed(() => false),
   load: () => Promise.resolve('ok' as const),
@@ -35,7 +36,10 @@ mockNuxtImport('useSchema', () => () => ({
 mockNuxtImport('navigateTo', () => (to: unknown) => { navigated.push(to); return Promise.resolve() })
 mockNuxtImport('useAdminApi', () => () => async (route: { method: string; path: string }, options?: { background?: boolean; body?: Record<string, unknown>; query?: { limit?: number; offset?: number; locale?: string } }) => {
   calls.push({ method: route.method, path: route.path, background: options?.background === true, ...(options?.body === undefined ? {} : { body: options.body }), ...(options?.query?.offset === undefined ? {} : { offset: options.query.offset }), ...(options?.query?.locale === undefined ? {} : { locale: options.query.locale }) })
-  if (route.path.startsWith('/admin/pages/')) return backend.entry(options?.query?.locale)
+  if (route.path.startsWith('/admin/pages/')) {
+    if (backend.holdEntry !== null) await backend.holdEntry
+    return backend.entry(options?.query?.locale)
+  }
   const unread = () => backend.messages.filter((message) => !message.read).length
   if (route.path === '/admin/inbox/unread') return { unread: unread() }
   if (route.path === '/admin/inbox') {
@@ -110,6 +114,7 @@ describe('the bell', () => {
     state.collections = []
     backend.messages = []
     backend.entry = () => ({ title: 'Harbour festival' })
+    backend.holdEntry = null
     backend.failList = false
     backend.holdList = null
   })
@@ -163,6 +168,7 @@ describe('the bell', () => {
     expect(rows().map((row) => row.querySelector('.bell-row__text')?.textContent)).toEqual(['Your password was changed by someone else. If you did not ask for this, contact an administrator.', 'Your import has finished.'])
     expect(rows().map((row) => row.getAttribute('data-unread'))).toEqual(['true', null])
     expect(rows()[1]?.querySelector('.bell-row__detail')?.textContent).toBe('Entries that failed: 2')
+    expect(rows()[1]?.querySelector('.bell-row__headline')?.textContent).toBe('Your import has finished.')
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
   })
 
@@ -426,10 +432,67 @@ describe('the bell', () => {
     it('names the entry in the planned language, the step, the time and the reason, and what to do about it', async () => {
       backend.messages = [missed('a')]
       await openPanel(await mountBell())
-      expect(text()).toMatch(/^“Harbour festival” \(DE\): “Publish” not run, planned for .*2026.*\. Nothing changed online\.$/)
+      expect(text()).toMatch(/^“Harbour festival” \(DE\): “Publish” not run, scheduled for .*2026.*\. Nothing changed online\.$/)
+      expect(rows()[0]?.querySelector('.bell-row__headline')?.textContent).toBe('“Harbour festival” (DE): “Publish” not run')
       expect(rows()[0]?.querySelector('.ui-failure-lines__cause')?.textContent).toBe('The status of the entry did not allow this step.')
-      expect(rows()[0]?.querySelector('.fix-line')?.textContent).toBe('Fix: Plan again if needed.')
+      expect(rows()[0]?.querySelector('.fix-line')?.textContent).toBe('Fix: Schedule again if needed.')
       expect(rows()[0]?.querySelector('button p, button div')).toBeNull()
+    })
+
+    it('says that the title is loading, and links only once the server has shown that the entry is there', async () => {
+      let release: () => void = () => {}
+      backend.holdEntry = new Promise<void>((resolve) => { release = resolve })
+      backend.entry = () => { throw new ApiError(404, 'x', 'X') }
+      backend.messages = [missed('a')]
+      await openPanel(await mountBell())
+      expect(text()).toMatch(/^Loading title … \(DE\): “Publish” not run, scheduled for /)
+      expect(rows()[0]?.querySelector('.ui-spinner')).not.toBeNull()
+      expect(hasChevron()).toBe(false)
+      rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
+      await flushPromises()
+      expect(navigated).toEqual([])
+
+      release()
+      await flushPromises()
+      expect(text()).toMatch(/^Entry in Pages \(DE\): “Publish” not run/)
+      expect(rows()[0]?.querySelector('.ui-spinner')).toBeNull()
+      expect(hasChevron()).toBe(false)
+    })
+
+    it('reads a title in the background when the timer brought the message, and as the person when the person opened the bell', async () => {
+      vi.useFakeTimers()
+      backend.messages = [missed('a')]
+      const wrapper = await mountBell()
+      await openPanel(wrapper)
+      backend.messages = [missed('b', { id: 'p2' }), ...backend.messages]
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(entryReads().map((call) => [call.path, call.background])).toEqual([['/admin/pages/p1', false], ['/admin/pages/p2', true]])
+
+      await openPanel(wrapper)
+      expect(panel()).toBeNull()
+      calls.splice(0)
+      await openPanel(wrapper)
+      expect(entryReads().map((call) => [call.path, call.background])).toEqual([['/admin/pages/p2', false], ['/admin/pages/p1', false]])
+    })
+
+    it('asks once for each entry when the list is read again while the titles are on their way', async () => {
+      backend.messages = [missed('a'), missed('b', { id: 'p2' })]
+      const wrapper = await mountBell()
+      await openPanel(wrapper)
+      await openPanel(wrapper)
+      calls.splice(0)
+      backend.holdEntry = new Promise<void>(() => {})
+      await openPanel(wrapper)
+      expect(calls.filter((call) => call.path === '/admin/inbox')).toHaveLength(1)
+      expect(entryReads()).toHaveLength(2)
+    })
+
+    it('asks for no title and leads nowhere for a language the site no longer has', async () => {
+      backend.messages = [missed('a', { locale: 'fr' })]
+      await openPanel(await mountBell())
+      expect(entryReads()).toEqual([])
+      expect(text()).toMatch(/^Entry in Pages \(FR\): “Publish” not run/)
+      expect(hasChevron()).toBe(false)
     })
 
     it('opens the entry in the planned language and marks the message read', async () => {

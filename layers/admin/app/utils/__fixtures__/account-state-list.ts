@@ -12,6 +12,7 @@ export const RESET = [
   'kestrel-admin-inbox-seq',
   'kestrel-admin-inbox-applied',
   'kestrel-admin-inbox-account',
+  'kestrel-admin-inbox-in-background',
   'kestrel-admin-dead-letter-count',
   'kestrel-admin-dead-letter-seq',
   'kestrel-admin-dead-letter-applied',

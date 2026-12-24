@@ -27,10 +27,11 @@ function choose(value: string): void {
       <KestrelUiButton variant="bare" class="bell-row__open" @click="emit('open')">
         <span class="bell-row__content">
           <span v-if="!message.read" class="bell-row__sr">{{ t('inbox.unreadMark') }}</span>
-          <span class="bell-row__text">{{ row.text }}</span>
+          <span class="bell-row__text"><span class="bell-row__headline">{{ row.text }}</span>{{ row.rest }}</span>
           <KestrelUiFailureLines v-if="row.detail || row.fix" as="span" class="bell-row__detail" :cause="row.detail" :fix="row.fix" />
         </span>
-        <KestrelUiIcon v-if="row.to" name="chevron-right" :size="16" class="bell-row__link" />
+        <KestrelUiSpinner v-if="row.loading" :size="16" class="bell-row__loading" />
+        <KestrelUiIcon v-else-if="row.to" name="chevron-right" :size="16" class="bell-row__link" />
       </KestrelUiButton>
       <span class="bell-row__time"><KestrelUiRelativeTime :at="message.createdAt" /></span>
     </div>
@@ -57,7 +58,7 @@ function choose(value: string): void {
     }
 
     &--unread {
-      .bell-row__text {
+      .bell-row__headline {
         font-weight: var(--k-weight-bold);
       }
     }
@@ -92,7 +93,8 @@ function choose(value: string): void {
       overflow-wrap: anywhere;
     }
 
-    &__link {
+    &__link,
+    &__loading {
       flex: none;
       margin-block-start: var(--k-space-2);
       color: var(--k-text-secondary);

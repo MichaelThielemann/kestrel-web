@@ -48,6 +48,7 @@ const states: Record<string, State> = {
   'kestrel-admin-inbox-seq': counter('kestrel-admin-inbox-seq'),
   'kestrel-admin-inbox-applied': counter('kestrel-admin-inbox-applied'),
   'kestrel-admin-inbox-account': counter('kestrel-admin-inbox-account'),
+  'kestrel-admin-inbox-in-background': stored('kestrel-admin-inbox-in-background', true),
   'kestrel-admin-dead-letter-count': stored('kestrel-admin-dead-letter-count', 3),
   'kestrel-admin-dead-letter-seq': counter('kestrel-admin-dead-letter-seq'),
   'kestrel-admin-dead-letter-applied': counter('kestrel-admin-dead-letter-applied'),

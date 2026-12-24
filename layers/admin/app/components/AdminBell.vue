@@ -56,6 +56,7 @@ function cancelRemoveAll(value: boolean): void {
       </template>
       <KestrelAdminBellPanel
         :items="inbox.items.value"
+        :in-background="inbox.inBackground.value"
         :total="inbox.total.value"
         :loading-more="inbox.loadingMore.value"
         :unread="inbox.unread.value"

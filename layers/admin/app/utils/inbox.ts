@@ -16,9 +16,13 @@ export interface InboxPage {
   unread: number
 }
 
-/** What the bell shows for a message: its sentence, a second line, and what to do about it. */
+/**
+ * What the bell shows for a message: `text`, which stands out while the message is unread, `rest`, which goes on from
+ * it with its own punctuation, a second line, and what to do about it.
+ */
 export interface InboxText {
   text: string
+  rest?: string
   detail?: string
   fix?: string
 }

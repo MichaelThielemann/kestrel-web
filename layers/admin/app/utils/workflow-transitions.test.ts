@@ -132,13 +132,13 @@ describe('missedReason', () => {
   const said = (block: Block | null, lang: 'de' | 'en', locale: string | undefined = 'en') => missedReason(block, locale, catalogTranslate(lang), lang)
 
   it.each<[Block, { cause: string, fix?: string }, { cause: string, fix?: string }]>([
-    [{ code: 'incomplete', details: { locale: 'de', total: 3 } }, { cause: 'Zum Termin waren Pflichtfelder leer (3).', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time (3).', fix: 'Fill the fields, plan again.' }],
-    [{ code: 'incomplete', details: { locale: 'de' } }, { cause: 'Zum Termin waren Pflichtfelder leer.', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time.', fix: 'Fill the fields, plan again.' }],
+    [{ code: 'incomplete', details: { locale: 'de', total: 3 } }, { cause: 'Zum Termin waren Pflichtfelder leer (3).', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time (3).', fix: 'Fill in the fields, schedule again.' }],
+    [{ code: 'incomplete', details: { locale: 'de' } }, { cause: 'Zum Termin waren Pflichtfelder leer.', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time.', fix: 'Fill in the fields, schedule again.' }],
     [{ code: 'defaultLocale', details: { locale: 'de' } }, { cause: 'Die Fassung in DE hatte den nötigen Status noch nicht.', fix: 'Erst die Fassung in DE weiterführen.' }, { cause: 'The DE version did not have the required status yet.', fix: 'Move the DE version on first.' }],
-    [{ code: 'sameActor' }, { cause: 'Planung und vorheriger Schritt kamen von derselben Person.', fix: 'Andere Person planen lassen.' }, { cause: 'The same person planned this and did the step before.', fix: 'Have another person plan it.' }],
-    [{ code: 'unknownActor' }, { cause: 'Nicht erfasst, wer den vorherigen Schritt ausgeführt hat.', fix: 'Vorherigen Schritt wiederholen, neu planen.' }, { cause: 'It is not recorded who did the step before.', fix: 'Repeat that step, plan again.' }],
-    [{ code: 'state' }, { cause: 'Der Status des Eintrags ließ diesen Schritt nicht zu.', fix: 'Bei Bedarf neu planen.' }, { cause: 'The status of the entry did not allow this step.', fix: 'Plan again if needed.' }],
-    [{ code: 'late', details: { latenessSeconds: 86_400 } }, { cause: 'Der Server kam erst mehr als 24 Stunden nach dem Termin dazu.', fix: 'Jetzt ausführen oder neu planen.' }, { cause: 'The server got to it more than 24 hours after the time planned.', fix: 'Run it now or plan again.' }],
+    [{ code: 'sameActor' }, { cause: 'Planung und vorheriger Schritt kamen von derselben Person.', fix: 'Andere Person planen lassen.' }, { cause: 'The same person scheduled this and did the step before.', fix: 'Have another person schedule it.' }],
+    [{ code: 'unknownActor' }, { cause: 'Nicht erfasst, wer den vorherigen Schritt ausgeführt hat.', fix: 'Vorherigen Schritt wiederholen, neu planen.' }, { cause: 'It is not recorded who did the step before.', fix: 'Repeat that step, schedule again.' }],
+    [{ code: 'state' }, { cause: 'Der Status des Eintrags ließ diesen Schritt nicht zu.', fix: 'Bei Bedarf neu planen.' }, { cause: 'The status of the entry did not allow this step.', fix: 'Schedule again if needed.' }],
+    [{ code: 'late', details: { latenessSeconds: 86_400 } }, { cause: 'Der Server kam erst mehr als 24 Stunden nach dem Termin dazu.', fix: 'Jetzt ausführen oder neu planen.' }, { cause: 'The server got to it more than 24 hours after the scheduled time.', fix: 'Run it now or schedule again.' }],
     [{ code: 'gone' }, { cause: 'Der Eintrag oder seine Fassung in EN existierte nicht mehr.' }, { cause: 'The entry or its EN version no longer existed.' }],
   ])('states the cause of %j and apart from it what to do, in both languages', (block, german, english) => {
     expect(said(block, 'de')).toEqual(german)
