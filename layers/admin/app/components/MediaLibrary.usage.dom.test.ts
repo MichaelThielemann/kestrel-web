@@ -166,7 +166,7 @@ describe('MediaLibrary use of each file', () => {
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await held; return { referrers: {} } } }))
     const wrapper = await mountLibrary()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage-pending"]').exists()).toBe(true))
-    await vi.waitFor(() => expect(wrapper.get('[data-test="media-count"]').text()).toBe('1 file at the top level · 1 in total'))
+    await vi.waitFor(() => expect(wrapper.get('[data-test="media-count"]').text()).toBe('1 file · 1 in total'))
     release()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"] [data-test="media-usage"]').exists()).toBe(true))
     expect(wrapper.find('[data-test="media-usage-pending"]').exists()).toBe(false)

@@ -22,7 +22,7 @@ export const Pressed: Story = { parameters: forced("active") };
 export const Focus: Story = { parameters: forced("focusVisible") };
 export const Disabled: Story = { args: { disabled: true } };
 export const HiddenLabel: Story = { args: { hideLabel: true } };
-export const WithValueText: Story = { args: { label: "Zuschnitt-Zoom", min: 100, max: 300, step: 10, modelValue: 150, valueText: "150 %", showValue: true } };
+export const WithValueText: Story = { args: { label: "Ausschnitt-Zoom", min: 100, max: 300, step: 10, modelValue: 150, valueText: "150 %", showValue: true } };
 export const AtMinimum: Story = { args: { modelValue: 0 } };
 export const AtMaximum: Story = { args: { modelValue: 100 } };
 

@@ -104,7 +104,7 @@ test("ticking files moves nothing in the library, its trash and the picker, and 
       await page.getByRole("button", { name: "Mediathek, Bilder" }).click();
       const dialog = page.getByRole("dialog", { name: /Datei|Medien/ });
       const pickerBar = await tickTwo(dialog, [".media-toolbar", ".media-library__items", `${FLOW}${ITEMS}`, ".list__pager", ".media-pick-bar"], dialog.getByRole("checkbox", { name: /^leiste-\d+\.png auswählen$/ }), picker);
-      await expect(dialog.getByRole("button", { name: "Auswahl verwenden" }), picker).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: "Verwenden", exact: true }), picker).toBeInViewport({ ratio: 1 });
       expect(await covered(dialog.locator(ITEMS).last(), pickerBar), picker).toBeLessThanOrEqual(1);
     }
   } finally {

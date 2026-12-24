@@ -157,8 +157,8 @@ describe('MediaToolbar count line at the top level', () => {
       return wrapper.get('[data-test="media-count"]').text()
     }
 
-    expect(await mount({ resultCount: 1, rootTotal: 13 })).toBe('1 file at the top level · 13 in total')
-    expect(await mount({ resultCount: 4, rootTotal: 13 })).toBe('4 files at the top level · 13 in total')
+    expect(await mount({ resultCount: 1, rootTotal: 13 })).toBe('1 file · 13 in total')
+    expect(await mount({ resultCount: 4, rootTotal: 13 })).toBe('4 files · 13 in total')
     expect(await mount({ resultCount: 4, rootTotal: null })).toBe('4 files')
     expect(await mount({ resultCount: 4, rootTotal: 13, searching: true })).toBe('4 files in all folders')
   })

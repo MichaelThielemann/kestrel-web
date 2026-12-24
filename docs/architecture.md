@@ -966,7 +966,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     description adds how many are skipped.
   - Panel. While the queue holds anything, `MediaUploadPanel.vue` sits below the listing. Its header shows
     the summary ("3 of 4 uploaded, 1 failed, 1 skipped"; skipped files are not part of the total), an
-    overall bar and "Retry failed uploads" while a failed file can be retried. One button reads "Cancel"
+    overall bar and "Retry all" while a failed file can be retried. One button reads "Cancel"
     during the run and "Close" afterwards, so keyboard focus stays on it when the run ends. While files
     upload, the summary sits next to a spinner. Once they are sent and an image's variants are still being
     generated, the header reads "Generating variants (1 of 3 files)" with a spinner and keeps the upload
@@ -1096,7 +1096,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     "Move to trash" ("Delete" without the trash) when the role may delete everything selected (not rendered
     otherwise) and "Clear selection". The toolbar stays where it is, so nothing moves when the first item is
     selected. A multi-pick counts the listed picks as "selected here" (the footer counts all picks), and "Clear
-    selection" drops only the listed picks. "Use selected" stays in the footer. A `LiveStatus` that stays mounted
+    selection" drops only the listed picks. "Use" stays in the footer. A `LiveStatus` that stays mounted
     announces the count and "Selection cleared".
   - Keyboard (`useMediaKeyboard()`, one listener on the listing). The tiles or rows are one tab stop
     (roving `tabindex`); the arrow keys move it, Home and End to the ends. Up and down go to the tile in the
@@ -1169,7 +1169,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
     that was already open, focus moves to its "Undo", or to "Close" without one, and a status region in the
-    dialog announces the outcome. While a removal runs, "Use selected" in the picker's footer is disabled,
+    dialog announces the outcome. While a removal runs, "Use" in the picker's footer is disabled,
     and the media field refuses a new pick that its own lookup no longer finds. The viewer's delete button
     reads "Move to trash" while the trash is on, like the bar and the menu; and a
     multi-pick forgets them, the files below a removed folder included. "Stop" aborts the run between two
@@ -1190,7 +1190,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     shown (looked up with `findTrashed()`); a failed "Empty trash" is reported under "Trash". A failed
     delete for good or empty names what failed and the error id like the library's
     dialog, and so does the view when its page of trashed items cannot be loaded. With
-    `mediaReferrersMany`, the rows of items that pages still use say "In use – stays" in place of a date,
+    `mediaReferrersMany`, the rows of items that pages still use say "In use, stays" in place of a date,
     since the purge keeps them, and a row past its date says it goes with the next cleanup. A trashed item
     has no public copy, so the dialog shows type icons. Only the answer to the latest page request is shown. After a restore or a delete for good,
     focus goes to the checkbox of the row that took its place, or to the heading once the page is empty.

@@ -11,7 +11,7 @@ const { t } = useT()
     <template #title>{{ t('mediaSuggest.offerTitle') }}</template>
     <p class="media-offer__text">{{ text }}</p>
     <div class="media-offer__actions">
-      <KestrelUiButton size="sm" variant="primary" data-test="suggest-accept" @click="emit('accept')">{{ t('mediaSuggest.accept') }}</KestrelUiButton>
+      <KestrelUiButton size="sm" variant="primary" data-test="suggest-accept" :aria-label="t('mediaSuggest.acceptLabel', { field })" @click="emit('accept')">{{ t('mediaSuggest.accept') }}</KestrelUiButton>
       <KestrelUiButton size="sm" data-test="suggest-dismiss" @click="emit('dismiss')">{{ t('mediaSuggest.dismiss') }}</KestrelUiButton>
     </div>
   </KestrelUiAlert>

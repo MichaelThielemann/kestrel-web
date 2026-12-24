@@ -62,20 +62,20 @@ test("the crop editor opened from the media viewer saves a focus and a manual cr
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^framing-viewer\.png/ }).dblclick();
   const viewer = page.getByRole("dialog", { name: "framing-viewer.png" });
-  await viewer.getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await viewer.getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-viewer.png" });
   await expect(editor.getByRole("tab", { name: /^Fokus/ })).toBeFocused();
   await expect(editor.getByText("Gilt für alle Verwendungen dieses Bildes (1).")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Speichern" })).toBeDisabled();
 
   await setFocus(editor, { x: 60, y: 20, w: 30, h: 40 });
-  await expect(editor.getByText("Zuschnitte werden um den Fokus zentriert.")).toBeVisible();
+  await expect(editor.getByText("Ausschnitte werden um den Fokus zentriert.")).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
   await editor.getByRole("tab", { name: /^1:1/ }).click();
   const detail = editor.locator('[data-test="crop-ratio"]');
   await expect(detail.locator('[data-test="crop-state"]')).toHaveText("Automatisch");
-  await detail.getByRole("group", { name: "Zuschnitt für 1:1" }).focus();
+  await detail.getByRole("group", { name: "Ausschnitt für 1:1" }).focus();
   await page.keyboard.press("+");
   await page.keyboard.press("Shift+ArrowLeft");
   await expect(detail.locator('[data-test="crop-state"]')).toHaveText("Manuell");
@@ -87,7 +87,7 @@ test("the crop editor opened from the media viewer saves a focus and a manual cr
   await zoom.press("Tab");
   await expect(zoom).toHaveValue("200");
   await expect(detail.getByRole("slider", { name: "Zoom" })).toHaveAttribute("aria-valuetext", "200 %");
-  await expect(detail.getByRole("button", { name: "Auf automatisch zurücksetzen" })).toBeEnabled();
+  await expect(detail.getByRole("button", { name: "Zurücksetzen" })).toBeEnabled();
   expect(await violations(page)).toEqual([]);
 
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/media/${id}/framing`);
@@ -131,7 +131,7 @@ test("the crop editor opened at the image of a media field changes the image's f
 
   await page.goto(`/admin/pages/${pageId}?locale=de`);
   await treeBlock(page, "Bild").click();
-  await page.getByRole("button", { name: "Ausschnitt von framing-field.png anpassen" }).click();
+  await page.getByRole("button", { name: "framing-field.png zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-field.png" });
   await expect(editor.getByText("Gilt für alle Verwendungen dieses Bildes (1).")).toBeVisible();
 
@@ -146,7 +146,7 @@ test("the crop editor opened at the image of a media field changes the image's f
   await editor.getByRole("button", { name: "Speichern" }).click();
   expect((await saved).status()).toBe(200);
   await expect(editor).toBeHidden();
-  await expect(page.getByRole("button", { name: "Ausschnitt von framing-field.png anpassen" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "framing-field.png zuschneiden" })).toBeFocused();
 
   const item = await adminApi.call("GET", `/media/${id}`);
   expect(item.focus).toEqual({ x: 0.35, y: 0.25, w: 0.5, h: 0.5 });
@@ -159,7 +159,7 @@ test("a zoom typed into an unchanged crop editor is saved by a single click on S
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^framing-click\.png/ }).dblclick();
   const viewer = page.getByRole("dialog", { name: "framing-click.png" });
-  await viewer.getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await viewer.getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-click.png" });
   await editor.getByRole("tab", { name: /^1:1/ }).click();
   const save = editor.getByRole("button", { name: "Speichern" });
@@ -201,7 +201,7 @@ test("the crop editor shows a WebP tagged as turned upright, as kestrel cuts it"
 
   await page.reload();
   await page.getByRole("button", { name: /^framing-turned\.webp/ }).dblclick();
-  await page.getByRole("dialog", { name: "framing-turned.webp" }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await page.getByRole("dialog", { name: "framing-turned.webp" }).getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-turned.webp" });
   const image = editor.locator(".ui-rect-select__image");
   await expect(image).toHaveAttribute("src", /\/variants\//);
@@ -258,7 +258,7 @@ test("the crop editor shows an upside-down WebP, whose width and height survive 
 
   await page.reload();
   await page.getByRole("button", { name: /^framing-upside-down\.webp/ }).dblclick();
-  await page.getByRole("dialog", { name: "framing-upside-down.webp" }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await page.getByRole("dialog", { name: "framing-upside-down.webp" }).getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-upside-down.webp" });
   const image = editor.locator(".ui-rect-select__image");
   await expect(image).toHaveAttribute("src", /\/variants\//);
@@ -299,7 +299,7 @@ test("the crop editor stays accessible while it measures an original whose orien
 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^framing-measure\.png/ }).dblclick();
-  await page.getByRole("dialog", { name: "framing-measure.png" }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await page.getByRole("dialog", { name: "framing-measure.png" }).getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-measure.png" });
   const panel = editor.getByRole("tabpanel");
   await expect(panel.getByRole("status")).toHaveText("Bild wird geladen…");
@@ -325,7 +325,7 @@ test("the crop editor keeps the image in place when a warning appears", async ({
 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^framing-steady\.png/ }).dblclick();
-  await page.getByRole("dialog", { name: "framing-steady.png" }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+  await page.getByRole("dialog", { name: "framing-steady.png" }).getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-steady.png" });
   const surface = editor.getByRole("group", { name: "Fokusbereich des Bildes" });
   const aside = editor.locator(".ui-rect-select__aside");
@@ -346,7 +346,7 @@ test("the crop editor keeps the image in place when a warning appears", async ({
   await setFocus(editor, { x: 85, y: 40, w: 10, h: 10 });
   await editor.getByRole("tab", { name: /^16:9/ }).click();
   const ratio = editor.locator('[data-test="crop-ratio"]');
-  const frame = ratio.getByRole("group", { name: "Zuschnitt für 16:9" });
+  const frame = ratio.getByRole("group", { name: "Ausschnitt für 16:9" });
   const ratioAside = ratio.locator(".ui-crop-frame__aside");
   const ratioWidths = async () => [await ratioAside.evaluate((el) => el.clientWidth), await body.evaluate((el) => el.clientWidth)];
   const frameBefore = await box(frame);
@@ -367,7 +367,7 @@ test("the crop editor keeps the image in place when a warning appears", async ({
   await expect(editor.getByRole("button", { name: "Bedienhilfe" })).toHaveAttribute("aria-expanded", "true");
   expect(await violations(page)).toEqual([]);
 
-  await ratio.locator('[data-test="crop-status"]').getByRole("button", { name: "Auf automatisch zurücksetzen" }).click();
+  await ratio.locator('[data-test="crop-status"]').getByRole("button", { name: "Zurücksetzen" }).click();
   await expect(ratio.locator('[data-test="crop-state"]')).toHaveText("Automatisch");
   await expect(advice).toHaveCount(0);
   expect(await box(frame)).toEqual(frameBefore);
@@ -388,7 +388,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
 
     await page.goto("/admin/media");
     await page.getByRole("button", { name: new RegExp(`^${name.replace(".", "\\.")}`) }).dblclick();
-    await page.getByRole("dialog", { name }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+    await page.getByRole("dialog", { name }).getByRole("button", { name: "Zuschneiden" }).click();
     const editor = page.getByRole("dialog", { name: `Ausschnitt: ${name}` });
     await setFocus(editor, { x: 40, y: 0, w: 10, h: 100 });
     await editor.getByRole("button", { name: "Bedienhilfe" }).click();
@@ -412,7 +412,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800
     const status = ratio.locator('[data-test="crop-status"]');
     await expect(status.locator('[data-test="crop-advice"][data-miss="covered"]')).toBeVisible();
     await expectWithin(status, ratio.locator(".ui-crop-frame__aside"));
-    await expectWithin(status.getByRole("button", { name: "Auf automatisch zurücksetzen" }), ratio.locator(".ui-crop-frame__aside"));
+    await expectWithin(status.getByRole("button", { name: "Zurücksetzen" }), ratio.locator(".ui-crop-frame__aside"));
     expect(await violations(page)).toEqual([]);
   });
 }
@@ -424,11 +424,11 @@ test("the crop editor opened at a hero image field starts on the ratio of the fi
 
   await page.goto(`/admin/pages/${pageId}?locale=de`);
   await treeBlock(page, "Hero").click();
-  await page.getByRole("button", { name: "Ausschnitt von framing-hero.png anpassen" }).click();
+  await page.getByRole("button", { name: "framing-hero.png zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-hero.png" });
   const chosen = editor.getByRole("tab", { name: new RegExp(`^${key} `) });
   await expect(chosen).toHaveAttribute("aria-selected", "true");
   await expect(chosen).toBeFocused();
-  await expect(editor.getByRole("tabpanel").getByRole("group", { name: `Zuschnitt für ${key}` })).toBeVisible();
+  await expect(editor.getByRole("tabpanel").getByRole("group", { name: `Ausschnitt für ${key}` })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });

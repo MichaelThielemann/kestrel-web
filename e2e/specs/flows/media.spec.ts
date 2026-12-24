@@ -53,7 +53,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await page.getByRole("button", { name: "Hochladen" }).click();
   await (await chooser).setFiles({ name: "teaser.png", mimeType: "image/png", buffer: gradientPng(800, 500, [200, 60, 60], [60, 60, 200]) });
   const uploaded = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media");
-  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 Datei hochladen" }).click();
+  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 hochladen" }).click();
   const upload = await uploaded;
   expect(upload.status()).toBeLessThan(300);
   const body: unknown = await upload.json();
@@ -65,7 +65,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await page.getByRole("button", { name: "Mediathek, Share-Bild" }).click();
   const picker = page.getByRole("dialog", { name: "Datei auswählen" });
   await picker.getByRole("button", { name: /^teaser\.png/ }).click();
-  await picker.getByRole("button", { name: "Auswahl verwenden" }).click();
+  await picker.getByRole("button", { name: "Verwenden", exact: true }).click();
   await expect(picker).toBeHidden();
   const saved = await save(page);
   expect(saved.request().method()).toBe("PATCH");
@@ -164,7 +164,7 @@ async function startUpload(page: Page, name: string, buffer: Buffer): Promise<vo
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Hochladen" }).click();
   await (await chooser).setFiles({ name, mimeType: "image/png", buffer });
-  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 Datei hochladen" }).click();
+  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 hochladen" }).click();
 }
 
 test("an upload carries a request id that the server echoes and writes into its request log line", async ({ page }) => {
@@ -258,7 +258,7 @@ test("an image with more pixels than the limit is skipped in the dialog before a
   const dialog = page.getByRole("dialog", { name: "Dateien hochladen" });
   await expect(dialog.getByText(REFUSAL)).toBeVisible();
   await expect(dialog.getByText("Wird übersprungen", { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "1 Datei hochladen" }).click();
+  await dialog.getByRole("button", { name: "1 hochladen" }).click();
 
   const panel = page.getByRole("list", { name: "Uploads" });
   await expect(page.getByRole("button", { name: /^passt\.png/ })).toBeVisible({ timeout: 30_000 });
@@ -275,7 +275,7 @@ test("the server refuses an image over the limit as skipped, next to the one tha
   });
   await chooseBigAndSmall(page);
   const dialog = page.getByRole("dialog", { name: "Dateien hochladen" });
-  await dialog.getByRole("button", { name: "2 Dateien hochladen" }).click();
+  await dialog.getByRole("button", { name: "2 hochladen" }).click();
 
   const panel = page.getByRole("list", { name: "Uploads" });
   await expect(panel.getByText(REFUSAL)).toBeVisible({ timeout: 30_000 });

@@ -201,7 +201,7 @@ describe('MediaLibrary search', () => {
     expect(field.attributes('aria-label')).toBe(en['mediaToolbar.searchAriaLabel'])
     expect(en['mediaToolbar.searchAriaLabel']).toContain('all folders')
     expect(en['mediaToolbar.searchAriaLabel'].startsWith(en['mediaToolbar.searchPlaceholder'])).toBe(true)
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe('1 file at the top level · 3 in total'))
+    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toBe('1 file · 3 in total'))
 
     await search(wrapper, 'logo')
 

@@ -92,7 +92,7 @@ describe('MediaUploadDialog', () => {
   it('counts only the files that will be sent on the confirm button', async () => {
     await mountDialog([sized('huge.jpg', 60 * MiB), sized('a.jpg', 1024), sized('b.jpg', 1024)], 20 * MiB)
 
-    expect(confirmButton()?.textContent?.trim()).toBe('Upload 2 files')
+    expect(confirmButton()?.textContent?.trim()).toBe('Upload 2')
     expect(confirmButton()?.disabled).toBe(false)
   })
 

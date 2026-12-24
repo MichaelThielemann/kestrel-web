@@ -132,7 +132,7 @@ describe('MediaUploadPanel', () => {
     expect(wrapper.find('.ui-progress--danger').exists()).toBe(false)
   })
 
-  it('offers "Retry failed uploads" only when a failed file can be retried', async () => {
+  it('offers "Retry all" only when a failed file can be retried', async () => {
     const onlyTooLarge = await mount([item({ status: 'skipped', code: 'TOO_LARGE', message: 'Too large' })])
     const retryable = await mount([item({ status: 'failed', code: 'NETWORK', message: 'No connection' })])
 

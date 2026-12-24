@@ -49,7 +49,7 @@ async function openViewer(page: Page, name: string, alt = "Alternativtext") {
 }
 
 const de = { request: "Texte vorschlagen", retry: "Erneut versuchen", go: "Herunterladen", cancel: "Abbrechen", alt: "Alternativtext", ai: "KI-Text", mixed: "KI-Text, bearbeitet" };
-const en = { request: "Suggest texts", retry: "Try again", go: "Download", cancel: "Cancel", alt: "Alt text", ai: "AI text", mixed: "AI text, edited" };
+const en = { request: "Suggest texts", retry: "Retry", go: "Download", cancel: "Cancel", alt: "Alt text", ai: "AI text", mixed: "AI text, edited" };
 
 async function ask(viewer: Locator, words = de): Promise<void> {
   await viewer.getByRole("button", { name: words.request }).click();
@@ -120,7 +120,7 @@ test("a filled text is only replaced when the editor takes the suggestion, with 
   await expect(viewer.getByRole("textbox", { name: "Titel" })).toBeFocused();
   await expect(viewer.getByRole("group", { name: /^Vorschlag für/ })).toHaveCount(2);
 
-  await offer.getByRole("button", { name: "Vorschlag übernehmen" }).click();
+  await offer.getByRole("button", { name: "Übernehmen: Vorschlag für Alternativtext" }).click();
   await expect(viewer.getByRole("textbox", { name: de.alt })).toHaveValue(/^Testvorschlag: several long offers/);
   await expect(viewer.getByRole("textbox", { name: de.alt })).toBeFocused();
   await expect(viewer.getByText("Vorschlag übernommen. Bitte prüfen Sie den Text.")).toBeAttached();

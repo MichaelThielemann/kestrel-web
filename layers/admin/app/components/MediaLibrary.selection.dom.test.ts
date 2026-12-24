@@ -517,7 +517,7 @@ describe('MediaLibrary keyboard selection', () => {
 describe('MediaLibrary multi-pick selection', () => {
   function useSelectedButton(wrapper: VueWrapper) {
     const button = wrapper.findAll('button').find((b) => b.text() === en['media.useSelected'])
-    if (!button) throw new Error('expected a "Use selected" button')
+    if (!button) throw new Error('expected a "Use" button')
     return button
   }
 

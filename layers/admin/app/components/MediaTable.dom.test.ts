@@ -48,7 +48,7 @@ describe('MediaTable pick-mode gating', () => {
     await wrapper.get('[data-test="row-file-f1"]').trigger('click')
     expect(wrapper.emitted('select')).toBeUndefined()
     expect(wrapper.get('[data-test="row-file-f1"]').attributes('aria-disabled')).toBe('true')
-    expect(wrapper.get('.media-table__processing').text()).toBe('Still processing – available in a moment')
+    expect(wrapper.get('.media-table__processing').text()).toBe('Processing…')
   })
 
   it('ignores a double click and the Enter key on an unavailable file', async () => {

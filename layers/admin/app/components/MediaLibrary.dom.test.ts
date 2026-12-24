@@ -902,7 +902,7 @@ describe('MediaLibrary upload status', () => {
     listed = [pdf('f1', 'one.pdf'), pdf('f2', 'two.pdf')]
     uploadControl.state.deliver?.({ id: 'f2', contentType: 'application/pdf' })
     await vi.waitFor(() => expect(wrapper.find('.media-upload-tile').exists()).toBe(false))
-    expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( at the top level · 2 in total)?$/)
+    expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( · 2 in total)?$/)
     expect(wrapper.get('.media-toolbar__count').attributes('aria-live')).toBe('polite')
   })
 
@@ -1052,7 +1052,7 @@ function pickItem(id: string, filename: string, folder: string, available: boole
 
 function useSelectedButton(wrapper: Pick<VueWrapper, 'findAll'>) {
   const button = wrapper.findAll('button').find((b) => b.text() === en['media.useSelected'])
-  if (!button) throw new Error('expected a "Use selected" button')
+  if (!button) throw new Error('expected a "Use" button')
   return button
 }
 
@@ -1130,7 +1130,7 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     expect(idsQueries).toEqual(['f2'])
   })
 
-  it('refuses a new pick the confirm check finds unavailable, names it, disables "Use selected" until it is deselected, then confirms the rest', async () => {
+  it('refuses a new pick the confirm check finds unavailable, names it, disables "Use" until it is deselected, then confirms the rest', async () => {
     schema.features = ['images']
     const f1 = pickItem('f1', 'stored.jpg', '', false)
     const f2Listed = pickItem('f2', 'late.jpg', '', true)
@@ -1160,7 +1160,7 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     await vi.waitFor(() => expect(wrapper.emitted('confirm')).toEqual([[['f1']]]))
   })
 
-  it('refuses a new pick from another folder, disables "Use selected" while it is unavailable, and clears the refusal and enables it again once it becomes available', async () => {
+  it('refuses a new pick from another folder, disables "Use" while it is unavailable, and clears the refusal and enables it again once it becomes available', async () => {
     schema.features = ['images']
     let f2Available = false
     const f1 = pickItem('f1', 'stored.jpg', '', true)
@@ -1223,7 +1223,7 @@ describe('MediaLibrary multi-pick with ids the field already holds', () => {
     expect(idsQueries).toEqual(['f2', 'f3'])
   })
 
-  it('sends one check per confirm and keeps "Use selected" busy while it runs', async () => {
+  it('sends one check per confirm and keeps "Use" busy while it runs', async () => {
     const f2 = pickItem('f2', 'new.jpg', '', true)
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => { release = resolve })
@@ -1350,7 +1350,7 @@ describe('MediaLibrary type filter', () => {
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( at the top level · 2 in total)?$/))
+    await vi.waitFor(() => expect(wrapper.get('.media-toolbar__count').text()).toMatch(/^2 files( · 2 in total)?$/))
     expect(wrapper.get('.media-toolbar__count').attributes('aria-live')).toBe('polite')
 
     const filterButtons = wrapper.findAll('.media-toolbar__filter button')

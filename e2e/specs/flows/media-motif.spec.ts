@@ -144,7 +144,7 @@ for (const upload of UPLOADS) {
     }).toPass();
 
     await page.getByRole("button", { name: new RegExp(`^${upload.name.replace(".", "\\.")}`) }).dblclick();
-    await page.getByRole("dialog", { name: upload.name }).getByRole("button", { name: "Ausschnitt anpassen" }).click();
+    await page.getByRole("dialog", { name: upload.name }).getByRole("button", { name: "Zuschneiden" }).click();
     const editor = page.getByRole("dialog", { name: `Ausschnitt: ${upload.name}` });
     await expect(editor.getByRole("tab", { name: /^Fokus/ })).toBeFocused();
 
@@ -168,7 +168,7 @@ for (const upload of UPLOADS) {
 
     await editor.getByRole("tab", { name: new RegExp(`^${TALL.key}`) }).click();
     const detail = editor.locator('[data-test="crop-ratio"]');
-    await detail.getByRole("group", { name: `Zuschnitt für ${TALL.key}` }).focus();
+    await detail.getByRole("group", { name: `Ausschnitt für ${TALL.key}` }).focus();
     await page.keyboard.press("+");
     await page.keyboard.press("Shift+ArrowLeft");
     await expect(detail.locator('[data-test="crop-state"]')).toHaveText("Manuell");

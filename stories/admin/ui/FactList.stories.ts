@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import FactList from "#kestrel-admin/components/ui/FactList.vue";
 
 const facts = (folder: string) =>
-  `<dt>Typ</dt><dd>PNG</dd><dt>Größe</dt><dd>1,2 MB</dd><dt>Abmessungen</dt><dd>2400 × 1600</dd><dt>Ordner</dt><dd>${folder}</dd>`;
+  `<dt>Typ</dt><dd>PNG</dd><dt>Größe</dt><dd>1,2 MB</dd><dt>Maße</dt><dd>2400 × 1600</dd><dt>Ordner</dt><dd>${folder}</dd>`;
 
 const meta = {
   title: "Admin/UI/FactList",

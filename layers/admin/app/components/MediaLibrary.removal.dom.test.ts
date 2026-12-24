@@ -383,7 +383,7 @@ describe('MediaLibrary focus after a removal', () => {
 describe('MediaLibrary multi-pick during a removal', () => {
   const useSelected = (wrapper: VueWrapper) => wrapper.findAll('.media-pick-bar button').find((b) => b.text() === en['media.useSelected'])
 
-  it('keeps "Use selected" disabled while the picks move to the trash, so none of them is confirmed', async () => {
+  it('keeps "Use" disabled while the picks move to the trash, so none of them is confirmed', async () => {
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
     let release = () => {}
     trashGate = new Promise((resolve) => { release = resolve })

@@ -1046,7 +1046,7 @@ suggestion behind it, records none. The viewer and the library's detail column s
 visitors receive it as `textOrigin` on the media item. The admin sends `textOrigin` only when the served `updateMedia`
 names it. `kestrel-media-default` accepts it since Kestrel 6.1.0; a server on 6.0.x, or one whose `updateMedia` was
 replaced, answers a request that carries one with `400`, so the viewer offers no suggestions there. The file-level
-origin of the viewer ("File origin") is a separate record about the whole file. Nothing is recorded about the editor who took a
+origin of the viewer ("Origin") is a separate record about the whole file. Nothing is recorded about the editor who took a
 suggestion.
 
 A project that replaced the derived `roles.anonymousFields.media` grant needs `textOrigin` in it, or visitors cannot
@@ -2183,7 +2183,7 @@ the site tracks references and the role may not look them up. The admin offers t
 reach `trashMedia` (and `trashMediaFolder` for folders); a role that may only reach `deleteMedia` gets no
 delete while the trash is on, and `GET /api/admin/schema` says whether it is through `mediaTrash: true`.
 "Trash (n)" next to the folder path opens the trash: restore, delete permanently and empty, each item with
-the date it is deleted for good, or, with `references`, "In use – stays" for an item a page still uses. A
+the date it is deleted for good, or, with `references`, "In use, stays" for an item a page still uses. A
 media field that holds a trashed item names it and says it is in the trash. Trashed files keep using storage
 until they are purged; with `media.trashRetentionDays: 0` the admin deletes for good after a dialog, as
 without the trash. Restore or empty the trash before setting `0`: items left in it cannot be listed,
@@ -3421,7 +3421,7 @@ site renders here, not only in images-default's own `sizes` config. A call to
 `pickImageSources(item, size, only)` from your own component reads the same declared sizes
 (`#kestrel/image-sizes`) unless you pass them as the fourth argument.
 
-The admin's crop editor opens from the media viewer ("Adjust crop") and from the crop button on an image
+The admin's crop editor opens from the media viewer ("Crop") and from the crop button on an image
 chosen in a media field. It shows a focus tile and one tile per ratio of the `cover` sizes, each crop automatic
 until it is set by hand; the chosen tile decides whether the stage draws the focus or moves the crop of that
 ratio, with the fields in a column beside it. Opened from a media field in a block, it starts on the ratio of

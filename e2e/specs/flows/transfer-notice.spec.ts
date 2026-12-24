@@ -70,7 +70,7 @@ for (const width of [1440, 390]) {
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Hochladen" }).first().click();
     await (await chooser).setFiles(Array.from({ length: 6 }, (_, n) => ({ name: `${slug}-${n}.png`, mimeType: "image/png", buffer: gradientPng(40 + n, 30, [30, 160, 90], [160, 30, 90]) })));
-    await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "6 Dateien hochladen" }).click();
+    await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "6 hochladen" }).click();
     await expect.poll(() => files.length).toBe(6);
     const uploaded = await Promise.all(files);
     await expectNothingCovered(page);

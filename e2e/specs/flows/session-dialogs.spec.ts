@@ -71,7 +71,7 @@ async function uploadImage(page: Page, origin: string, name: string): Promise<vo
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Hochladen", exact: true }).click();
   await (await chooser).setFiles({ name, mimeType: "image/png", buffer: gradientPng(64, 64) });
-  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 Datei hochladen" }).click();
+  await page.getByRole("dialog", { name: "Dateien hochladen" }).getByRole("button", { name: "1 hochladen" }).click();
   await expect(page.getByRole("dialog", { name: "Dateien hochladen" })).toBeHidden();
 }
 
@@ -94,7 +94,7 @@ const UNDERNEATH: { name: string; origin: string; open: (page: Page, origin: str
   {
     name: "the crop editor", origin: BASE_URL, open: async (page, origin, run) => {
       await openViewer(page, origin, `crop-${run}.png`);
-      await page.getByRole("button", { name: "Ausschnitt anpassen" }).click();
+      await page.getByRole("button", { name: "Zuschneiden" }).click();
       return page.getByRole("dialog", { name: /^Ausschnitt:/ });
     },
   },

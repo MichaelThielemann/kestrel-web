@@ -77,7 +77,7 @@ class Stage {
     const chooser = this.page.waitForEvent("filechooser");
     await this.page.getByRole("button", { name: "Hochladen" }).click();
     await (await chooser).setFiles(NAMES.slice(0, count).map((name, i) => ({ name, mimeType: "image/png", buffer: gradientPng(320, 200, COLOURS[i], [230, 200, 120]) })));
-    await this.page.getByRole("button", { name: /^\d* ?Dateien? hochladen$|^1 Datei hochladen$/ }).click();
+    await this.page.getByRole("button", { name: /^\d+ hochladen$/ }).click();
   }
 
   panel() {
@@ -136,7 +136,7 @@ for (const setup of SETUPS) {
       };
       await plan.start(3);
       await expect(plan.panel().getByText("Upload fehlgeschlagen").first()).toBeVisible();
-      await expect(plan.panel().getByRole("button", { name: "Fehlgeschlagene erneut versuchen" })).toBeVisible();
+      await expect(plan.panel().getByRole("button", { name: "Alle erneut versuchen" })).toBeVisible();
       await shot(plan, "failed", [plan.panel().locator(".ui-message-lines__technical")]);
     });
 
