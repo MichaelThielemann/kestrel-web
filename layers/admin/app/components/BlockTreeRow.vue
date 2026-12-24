@@ -67,13 +67,13 @@ const tipLines = computed(() => [
 const marked = computed(() => !!(props.directError || props.failedMessage || props.overLimit || props.nestedError || props.nestedFailure || props.gapName || props.nestedGap))
 
 const rowMenu = computed<MenuItem[]>(() => [
-  { label: t('blocks.menuDuplicate'), value: 'duplicate' },
-  { label: t('blocks.menuCopy'), value: 'copy' },
-  { label: t('blocks.menuPaste'), value: 'paste' },
-  { label: t('blocks.menuMoveUp'), value: 'up', disabled: props.index === 0 },
-  { label: t('blocks.menuMoveDown'), value: 'down', disabled: props.index === props.total - 1 },
-  ...(props.hidden ? [{ label: t('blocks.menuShow'), value: 'show' }] : props.hideable ? [{ label: t('blocks.menuHide'), value: 'hide' }] : []),
-  { label: t('blocks.menuRemove'), value: 'remove', danger: true },
+  { label: t('blocks.menuDuplicate'), value: 'duplicate', icon: 'copy' },
+  { label: t('blocks.menuCopy'), value: 'copy', icon: 'clipboard' },
+  { label: t('blocks.menuPaste'), value: 'paste', icon: 'clipboard-paste' },
+  { label: t('blocks.menuMoveUp'), value: 'up', icon: 'arrow-up', disabled: props.index === 0 },
+  { label: t('blocks.menuMoveDown'), value: 'down', icon: 'arrow-down', disabled: props.index === props.total - 1 },
+  ...(props.hidden ? [{ label: t('blocks.menuShow'), value: 'show', icon: 'eye' as const }] : props.hideable ? [{ label: t('blocks.menuHide'), value: 'hide', icon: 'eye-off' as const }] : []),
+  { label: t('blocks.menuRemove'), value: 'remove', icon: 'trash', danger: true },
 ])
 
 function onMenu(action: string): void {

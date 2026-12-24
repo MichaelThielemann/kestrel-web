@@ -288,6 +288,13 @@ describe('BlockTree', () => {
     return [...document.querySelectorAll<HTMLElement>('.ui-menu__item')]
   }
 
+  it('draws the icon of every entry of the row menu', async () => {
+    const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx: createCtx(), root: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const items = await rowMenu(wrapper, 1)
+    expect(items.map((item) => item.querySelector('svg')?.getAttribute('data-icon'))).toEqual(['copy', 'clipboard', 'clipboard-paste', 'arrow-up', 'arrow-down', 'trash'])
+  })
+
   it('moves a block from its row menu, without inline arrows and without dragging', async () => {
     const ctx = createCtx()
     const wrapper = await mountSuspended(BlockTree, { props: { blocks: flatBlocks, selectedId: null, ctx, root: true }, attachTo: document.body })

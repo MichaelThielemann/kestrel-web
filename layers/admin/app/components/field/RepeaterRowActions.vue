@@ -26,14 +26,14 @@ const { t } = useT()
 const named = computed(() => ({ n: props.n, row: props.name }))
 const moves = computed(() => ((props.total ?? 0) > 1
   ? [
-      { value: 'up', label: t('blocks.menuMoveUp'), disabled: props.disabled || props.n === 1 },
-      { value: 'down', label: t('blocks.menuMoveDown'), disabled: props.disabled || props.n === props.total },
+      { value: 'up', label: t('blocks.menuMoveUp'), icon: 'arrow-up' as const, disabled: props.disabled || props.n === 1 },
+      { value: 'down', label: t('blocks.menuMoveDown'), icon: 'arrow-down' as const, disabled: props.disabled || props.n === props.total },
     ]
   : []))
 const items = computed<MenuItem[]>(() => [
   ...moves.value,
-  ...(props.duplicateBlocked ? [] : [{ value: 'duplicate', label: t('field.repeater.duplicate'), disabled: props.disabled }]),
-  ...(props.removeBeside ? [] : [{ value: 'remove', label: t('common.delete'), danger: true, disabled: props.disabled }]),
+  ...(props.duplicateBlocked ? [] : [{ value: 'duplicate', label: t('field.repeater.duplicate'), icon: 'copy' as const, disabled: props.disabled }]),
+  ...(props.removeBeside ? [] : [{ value: 'remove', label: t('common.delete'), icon: 'trash' as const, danger: true, disabled: props.disabled }]),
 ])
 
 let chosen = ''

@@ -2764,6 +2764,7 @@
   the texts of both have one form.
 - System, "Users": user names are set in medium weight and the dates are muted, as in the lists of entries. The new
   class `ui-table__cell--meta` of `KestrelUiTable` mutes a cell.
+- The menus of a block in the tree and of a repeater row draw an icon before each entry, as the other menus do.
 
 ### Deprecated
 
