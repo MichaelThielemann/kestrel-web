@@ -2,7 +2,6 @@
 import { Handle, Position } from '@vue-flow/core'
 import { computed } from 'vue'
 import type { GraphNode } from '#kestrel-admin/utils/insights-graph'
-import { wordBreakParts } from '#kestrel-admin/utils/word-breaks'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ data: GraphNode & { dim?: boolean }; selected: boolean }>()
@@ -15,7 +14,6 @@ const label = computed(() => {
   const trigger = props.data.trigger
   return trigger ? `${t(TRIGGER_LABEL_KEYS[trigger.kind])} (${trigger.count})` : props.data.label
 })
-const parts = computed(() => wordBreakParts(label.value))
 const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph.panel.configMissing_one' : 'insights.graph.panel.configMissing_other', { count: props.data.counts.notOk }))
 </script>
 
@@ -30,7 +28,7 @@ const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph
     <Handle id="events-out" :style="{ top: '50%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
     <Handle id="trigger-out" :style="{ top: '50%' }" type="source" :position="Position.Right" :connectable="false" class="insights-graph-node__handle" />
 
-    <span class="insights-graph-node__name"><template v-for="(part, i) in parts" :key="i">{{ part }}<wbr></template></span>
+    <KestrelUiClipped class="insights-graph-node__name" :focusable="false" :text="label" />
     <span v-if="data.counts.notOk > 0" class="insights-graph-node__missing">
       <KestrelUiIcon name="triangle-alert" :size="14" />
       <span aria-hidden="true">{{ data.counts.notOk }}</span>
@@ -78,13 +76,7 @@ const missing = computed(() => t(props.data.counts.notOk === 1 ? 'insights.graph
     }
 
     &__name {
-      display: -webkit-box;
       flex: 1 1 auto;
-      min-inline-size: 0;
-      overflow: hidden;
-      overflow-wrap: anywhere;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-medium);

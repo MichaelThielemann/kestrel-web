@@ -36,44 +36,41 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
 
 <template>
   <aside class="insights-graph-panel" :aria-label="t('insights.graph.panel.label')">
-    <template v-if="module && relations">
-      <header class="insights-graph-panel__head">
-        <h3 class="insights-graph-panel__title">{{ module.name }}</h3>
-        <KestrelUiBadge :variant="configState.variant">{{ configState.text }}</KestrelUiBadge>
-      </header>
+    <KestrelUiPanel v-if="module && relations" :title="module.name">
+      <template #status><KestrelUiBadge :variant="configState.variant">{{ configState.text }}</KestrelUiBadge></template>
       <p class="insights-graph-panel__meta">{{ level }}<template v-if="module.version"> · {{ module.version }}</template><template v-if="module.eventHook"> · {{ t('insights.graph.eventHook') }}</template></p>
 
       <section v-for="group in linkGroups" :key="group.key" class="insights-graph-panel__section">
-        <h4 class="insights-graph-panel__heading">{{ t(`insights.graph.panel.${group.key}`) }}<span class="insights-graph-panel__count">{{ group.names.length }}</span></h4>
+        <div class="insights-graph-panel__heading"><h3>{{ t(`insights.graph.panel.${group.key}`) }}</h3><span class="insights-graph-panel__count">{{ group.names.length }}</span></div>
         <ul v-if="group.names.length" class="insights-graph-panel__links">
           <li v-for="name in group.names" :key="name">
-            <KestrelUiButton variant="ghost" size="sm" class="insights-graph-panel__link" @click="emit('select', name)">
+            <KestrelUiButton variant="ghost" class="insights-graph-panel__link" @click="emit('select', name)">
               <span>{{ name }}</span>
-              <KestrelUiIcon name="chevron-right" :size="14" />
+              <KestrelUiIcon name="chevron-right" :size="16" />
             </KestrelUiButton>
           </li>
         </ul>
-        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
+        <KestrelUiEmptyText v-else size="sm" class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
-        <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.sends') }}<span class="insights-graph-panel__count">{{ sends.length }}</span></h4>
+        <div class="insights-graph-panel__heading"><h3>{{ t('insights.graph.panel.sends') }}</h3><span class="insights-graph-panel__count">{{ sends.length }}</span></div>
         <ul v-if="sends.length" class="insights-graph-panel__events">
           <li v-for="item in sends" :key="`${item.event}:${item.pipeline ?? ''}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> <template v-if="item.pipeline">{{ t('insights.graph.panel.sentBy', { pipeline: item.pipeline }) }}</template></li>
         </ul>
-        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
+        <KestrelUiEmptyText v-else size="sm" class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
-        <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.receives') }}<span class="insights-graph-panel__count">{{ receives.length }}</span></h4>
+        <div class="insights-graph-panel__heading"><h3>{{ t('insights.graph.panel.receives') }}</h3><span class="insights-graph-panel__count">{{ receives.length }}</span></div>
         <ul v-if="receives.length" class="insights-graph-panel__events">
           <li v-for="item in receives" :key="`${item.event}:${item.pipeline}`"><KestrelUiCode plain class="insights-graph-panel__chip">{{ item.event }}</KestrelUiCode> {{ t('insights.graph.panel.startsPipeline', { pipeline: item.pipeline }) }}</li>
         </ul>
-        <KestrelUiEmptyText v-else size="sm">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
+        <KestrelUiEmptyText v-else size="sm" class="insights-graph-panel__none">{{ t('insights.graph.panel.none') }}</KestrelUiEmptyText>
       </section>
 
       <section class="insights-graph-panel__section">
-        <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.contracts') }}</h4>
+        <div class="insights-graph-panel__heading"><h3>{{ t('insights.graph.panel.contracts') }}</h3></div>
         <KestrelUiFactList labels="secondary" class="insights-graph-panel__facts">
           <template v-for="[key, names] in contracts" :key="key">
             <dt>{{ t(`insights.graph.${key}`) }}</dt>
@@ -98,31 +95,27 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
         <KestrelUiButton size="sm" :to="moduleRoute(module.name)">{{ t('insights.graph.openModule') }}</KestrelUiButton>
         <KestrelUiButton v-if="node?.counts.config" size="sm" :to="configLink">{{ t('insights.graph.panel.openConfig') }}</KestrelUiButton>
       </div>
-    </template>
+    </KestrelUiPanel>
 
-    <template v-else-if="node?.trigger">
-      <header class="insights-graph-panel__head">
-        <h3 class="insights-graph-panel__title">{{ label(node) }}</h3>
-      </header>
+    <KestrelUiPanel v-else-if="node?.trigger" :title="label(node)">
       <section class="insights-graph-panel__section">
-        <h4 class="insights-graph-panel__heading">{{ t('insights.graph.panel.starts') }}<span class="insights-graph-panel__count">{{ targets.length }}</span></h4>
+        <div class="insights-graph-panel__heading"><h3>{{ t('insights.graph.panel.starts') }}</h3><span class="insights-graph-panel__count">{{ targets.length }}</span></div>
         <ul class="insights-graph-panel__links">
           <li v-for="name in targets" :key="name">
-            <KestrelUiButton variant="ghost" size="sm" class="insights-graph-panel__link" @click="emit('select', name)">
+            <KestrelUiButton variant="ghost" class="insights-graph-panel__link" @click="emit('select', name)">
               <span>{{ name }}</span>
-              <KestrelUiIcon name="chevron-right" :size="14" />
+              <KestrelUiIcon name="chevron-right" :size="16" />
             </KestrelUiButton>
           </li>
         </ul>
       </section>
-    </template>
+    </KestrelUiPanel>
 
     <KestrelUiEmptyState v-else icon="info" :title="t('insights.graph.selectHint')" />
   </aside>
 </template>
 
 <style lang="scss">
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -130,31 +123,24 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     display: flex;
     flex: none;
     flex-direction: column;
-    gap: var(--k-space-8);
     inline-size: 18rem;
     max-inline-size: 100%;
     overflow-y: auto;
-    padding: var(--k-space-10);
     border-inline-start: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
 
-    &__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: var(--k-space-6);
+    > .ui-panel {
+      border-block-end: 0;
+
+      > .ui-panel__body {
+        gap: var(--k-space-10);
+      }
     }
 
-    &__title {
-      margin: 0;
-      min-inline-size: 0;
-      overflow-wrap: anywhere;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-semibold);
+    > .ui-empty {
+      margin: var(--k-space-8) var(--k-space-12);
     }
 
     &__meta {
@@ -172,48 +158,56 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
 
     &__heading {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      margin: 0;
-      color: var(--k-text-muted);
+      min-block-size: var(--k-h-target-min);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
-      font-weight: var(--k-weight-semibold);
+
+      > h3 {
+        margin: 0;
+        color: var(--k-text-secondary);
+        font: inherit;
+        font-weight: var(--k-weight-semibold);
+      }
     }
 
     &__count {
+      color: var(--k-text-muted);
       font-variant-numeric: tabular-nums;
+    }
+
+    &__none {
+      padding-block: var(--k-space-4);
     }
 
     &__links {
       display: flex;
       flex-direction: column;
-      margin: 0;
+      gap: var(--k-space-2);
+      margin: 0 calc(-1 * var(--k-space-8));
       padding: 0;
       list-style: none;
     }
 
-    &__link {
-      @include mixins.focus-ring;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--k-space-6);
+    &__links > li > .insights-graph-panel__link {
       inline-size: 100%;
-      min-block-size: var(--k-h-target-min);
-      padding: 0 var(--k-space-4);
-      border: 0;
-      border-radius: var(--k-radius-sm);
-      background: transparent;
-      color: var(--k-text);
-      font: inherit;
-      text-align: start;
-      overflow-wrap: anywhere;
-      cursor: pointer;
+      padding-inline: calc(var(--k-space-8) - var(--k-line));
 
-      @include mixins.hover {
-        background: var(--k-bg-subtle);
+      > .ui-button__label {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--k-space-6);
+        min-inline-size: 0;
+        text-align: start;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .ui-icon {
+        color: var(--k-text-muted);
       }
     }
 

@@ -2,8 +2,8 @@ import dagre from '@dagrejs/dagre'
 import { boundaryCast } from '#kestrel/cast'
 import type { GraphNode } from '#kestrel-admin/utils/insights-graph'
 
-export const GRAPH_CARD = { width: 148, height: 40 } as const
-export const GRAPH_LANE = { width: 172, gap: 52, head: 44, foot: 16 } as const
+export const GRAPH_CARD = { width: 164, height: 40 } as const
+export const GRAPH_LANE = { width: 188, gap: 52, head: 44, foot: 16 } as const
 
 export interface GraphLane {
   /** The dependency level the lane holds; 0 holds the triggers. */

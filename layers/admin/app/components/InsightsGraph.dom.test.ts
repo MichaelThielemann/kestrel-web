@@ -137,13 +137,15 @@ describe('InsightsGraph', () => {
     await input.setValue('authn')
     await input.trigger('keydown.enter')
     await flushPromises()
-    expect(panel.get('.insights-graph-panel__title').text()).toBe('authn/multi')
+    expect(panel.get('.ui-panel__head h2').text()).toBe('authn/multi')
+    expect(panel.get('.ui-panel__head .ui-badge').text()).not.toBe('')
+    expect(panel.findAll('.ui-panel__body h3').map((heading) => heading.text())).toEqual([en['insights.graph.panel.uses'], en['insights.graph.panel.usedBy'], en['insights.graph.panel.sends'], en['insights.graph.panel.receives'], en['insights.graph.panel.contracts']])
     const uses = panel.findAll('.insights-graph-panel__link').map((l) => l.text())
     expect(uses).toContain('persistence/sqlite')
 
     await panel.findAll('.insights-graph-panel__link').find((l) => l.text() === 'persistence/sqlite')!.trigger('click')
     await flushPromises()
-    expect(panel.get('.insights-graph-panel__title').text()).toBe('persistence/sqlite')
+    expect(panel.get('.ui-panel__head h2').text()).toBe('persistence/sqlite')
     wrapper.unmount()
   })
 

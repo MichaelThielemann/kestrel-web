@@ -223,7 +223,7 @@ $bp-phone: 640px;
     }
 
     .insights-graph__phone-hint {
-      display: block;
+      display: flex;
     }
 
     .insights-graph--full {

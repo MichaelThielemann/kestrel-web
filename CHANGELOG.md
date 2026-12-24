@@ -2669,6 +2669,9 @@
   check instead of a circled one.
 - Admin: a session list and a sign-in page that could not load offer "Retry" in the notice itself, which is as wide as
   the others.
+- Insights, "Module graph": a card is 164 px wide instead of 148, so that the name of a module stays on one line; a
+  longer one ends in an ellipsis and is shown in full on hover. The side panel is a `KestrelUiPanel` with its head
+  line, and the arrow of a linked module stands at the right edge. The class `.insights-graph-panel__title` is gone.
 
 ### Deprecated
 
@@ -3486,6 +3489,7 @@
 - The content of a panel stands 8 px below its head line and 8 px above its end, in every tab of System. It was 4 and
   12, so text stuck to the line and an empty box stood higher than the same box in another tab.
 - Admin: a user name left empty is reported at its field, which gets the focus, instead of above the form.
+- Insights, "Module graph": on a phone the notice about the list has its icon beside its text instead of above it.
 
 ### Upgrading
 
