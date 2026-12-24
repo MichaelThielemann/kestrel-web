@@ -6,7 +6,7 @@ import type { BlockRow } from '../utils/block-tree'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, markTranslationCurrent, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
-import type { RowErrorMap } from '../utils/row-errors'
+import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly } from './__fixtures__/fake-deps'
@@ -49,6 +49,13 @@ interface FormState {
   sessionExpired: boolean
 }
 
+const refusedRow = (pointer: string) => ({
+  message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: `${pointer}: validation.rowRefused` })}`,
+  fix: 'reason.details.editor',
+  places: [{ label: pointer, pointer }],
+  unworded: 'part',
+})
+
 function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean, blockProblems?: number, blocks?: BlockRow[] } = {}) {
   const state: FormState = {
     formError: '',
@@ -88,6 +95,10 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     clearErrors: () => { state.cleared++; state.formError = ''; state.sessionExpired = false },
     setFieldError: (name, message) => { state.fieldErrors[name] = message },
     setRowErrors: (field, errors) => { state.rowErrors[field] = errors },
+    markedRows: () => {
+      const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
+      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })) }
+    },
     setBlockErrors: (errors) => { state.blockErrors = errors },
     setFormError: (message, tone = 'error') => { state.formError = message; state.formErrorTone = tone },
     setSessionExpired: (on) => { state.sessionExpired = on },
@@ -275,7 +286,7 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
-    expect(state.formError).toEqual(askPartly('editor.saveFailed'))
+    expect(state.formError).toEqual(refusedRow('/rules/1'))
   })
 
   it('names only the part of a row message that names no row', async () => {
@@ -285,7 +296,8 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
-    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
+    expect(state.formError).toEqual(refusedRow('/rules/1'))
+    expect(state.formErrorTone).toBe('error')
   })
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {
@@ -297,7 +309,11 @@ describe('saveRecord', () => {
     expect(state.rowErrors).toEqual({
       blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.minLength:{"min":"1"}' } } } } } } },
     })
-    expect(state.formError).toBe('editor.fixPageField')
+    expect(state.formError).toEqual({
+      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/blocks/0/items/1/label: validation.minLength:{"min":"1"}' })}`,
+      fix: 'editor.invalidFields.fix_one',
+      places: [{ label: '/blocks/0/items/1/label', pointer: '/blocks/0/items/1/label' }],
+    })
   })
 
   it('maps a 400 onto the field its details name, and the message goes to the form error', async () => {

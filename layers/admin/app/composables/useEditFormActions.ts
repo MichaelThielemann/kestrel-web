@@ -1,6 +1,7 @@
 import { blockPointers } from '../utils/gap-marks'
 import { findInTree } from '../utils/block-tree'
 import { problemPlaces } from '../utils/gap-places'
+import { rowProblems } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -136,6 +137,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return problemPlaces(problems, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t)
   }
 
+  function markedRows() {
+    const problems = Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
+    const count = Object.values(rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0)
+    return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t) }
+  }
+
   function port(): EditFormPort {
     return {
       collection,
@@ -169,6 +176,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       values: () => values,
       markedBlockPlaces: () => markedProblems().text,
       markedBlockLinks: () => markedProblems().links,
+      markedRows,
       refusedGaps,
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,

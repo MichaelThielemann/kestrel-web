@@ -4,7 +4,7 @@ import { defineAction, runAction, type ActionContext } from '#kestrel-core/app/u
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
-import type { RowErrorMap } from '../../utils/row-errors'
+import { rowProblems, type RowErrorMap } from '../../utils/row-errors'
 import type { BlockRow } from '../../utils/block-tree'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { answeredFailure } from '../__fixtures__/error-answers'
@@ -16,7 +16,7 @@ import { formMapErrors, formReset, showApplyFailure } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
-import { plainText, technicalOf, type DisplayText, fixOf } from '../../utils/display-text'
+import { plainText, technicalOf, type DisplayText, fixOf, messageOf } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -34,6 +34,10 @@ function fakeForm(options: FakeFormOptions = {}) {
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     markedBlockPlaces: () => options.blockPlaces ?? '',
+    markedRows: () => {
+      const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
+      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })) }
+    },
     id: 'p1',
     mode: 'multi',
     deliveryEnabled: true,
@@ -412,6 +416,13 @@ describe('formMapErrors', () => {
   })
 })
 
+const refusedRow = (pointer: string) => ({
+  message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: `${pointer}: validation.rowRefused` })}`,
+  fix: 'reason.details.editor',
+  places: [{ label: pointer, pointer }],
+  unworded: 'part',
+})
+
 describe('formMapErrors on a rejected redirect rule', () => {
   const redirects: FakeFormOptions = { collection: 'redirects', repeater: 'rules' }
   const serverText = 'redirects: Row 2: from can match the reserved path /admin'
@@ -449,7 +460,7 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('keeps the server text off the row for a reason it does not know, and gives it in the notice of the marked rows', () => {
     const state = runMapErrors(rejected({ row: 2, field: 'from', reason: 'something-new' }), fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
-    expect(state.formError).toEqual({ ...askPartly('editor.saveFailed'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
+    expect(state.formError).toEqual({ ...refusedRow('/rules/1'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
   })
 
   it('keeps the server text off the row for a rule reason that names no field', () => {
@@ -460,7 +471,7 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('keeps the server text off the row for an answer without a reason', () => {
     const state = runMapErrors(rejected({ row: 2 }), fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({ rules: { 1: 'validation.rowRefused' } })
-    expect(state.formError).toEqual({ ...askPartly('editor.saveFailed'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
+    expect(state.formError).toEqual({ ...refusedRow('/rules/1'), technical: [{ text: 'error.idSegment:{"id":"a1b2c3d4e5f6"}', errorId: 'a1b2c3d4e5f6' }] })
   })
 
   it('leaves the rejection of another collection as it is', () => {
@@ -701,7 +712,7 @@ describe('a value the server refuses without a known reason', () => {
   it('does the same for a repeater row', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'settings: Row 2: from is not allowed here' }, fullAccessCapabilities, { collection: 'settings', repeater: 'navigation' })
     expect(state.rowErrors).toEqual({ navigation: { 1: 'validation.rowRefused' } })
-    expect(state.formError).toMatchObject({ message: 'editor.saveFailed', fix: 'reason.details.editor' })
+    expect(state.formError).toMatchObject({ fix: 'reason.details.editor', places: [{ pointer: '/navigation/1' }] })
   })
 })
 
@@ -720,5 +731,52 @@ describe('formMapErrors, the lead of a form notice that only points at what is m
 
   it('keeps asking for a correction where one of the marked fields has words', () => {
     expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual(askPartly('editor.fixPageFields'))
+  })
+})
+
+describe('formMapErrors, a refusal that marks rows or blocks', () => {
+  const both = 'editor.invalidFields.fix reason.details.editor'
+  const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: {} }, { id: 'b2', type: 'event', props: {} }]
+  const onBlocks = (problems: { path: string, message: string }[]) => runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:pages.body', message: 'refused', details: { problems } }, fullAccessCapabilities, { blocksField: 'body', blocks })
+  const onRows = (problems: { path: string, message: string }[]) => runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:redirects.rules', message: 'refused', details: { problems } }, fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' })
+  const worded = { path: '/0/props/heading', message: 'must NOT have fewer than 1 characters' }
+  const unknown = { path: '/1/props/period', message: 'ends before it starts' }
+  const emptyFrom = { path: '/5/from', message: 'must NOT have fewer than 1 characters' }
+  const reservedTo = { path: '/7/to', message: 'is reserved by the house style' }
+
+  it('keeps the advice for the marked fields where only part of a block refusal has no words, followed by whom to ask', () => {
+    const state = onBlocks([worded, unknown])
+    expect(state.formError).toMatchObject({ fix: both })
+    expect(state.tone).toBe('warning')
+  })
+
+  it('only says whom to ask, as an error, where no marked block problem has words', () => {
+    const state = onBlocks([unknown])
+    expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
+    expect(state.tone).toBe('error')
+  })
+
+  it('names the marked rows and fields as places to lead to, as a block refusal does', () => {
+    const state = onRows([emptyFrom])
+    expect(state.formError).toEqual({
+      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/rules/5/from: validation.minLength:{"min":"1"}' })}`,
+      fix: 'editor.invalidFields.fix_one',
+      places: [{ label: '/rules/5/from', pointer: '/rules/5/from' }],
+    })
+    expect(state.tone).toBe('warning')
+  })
+
+  it('counts the rows, and adds whom to ask where one of the named problems has no words', () => {
+    const state = onRows([emptyFrom, reservedTo])
+    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_other:{"n":2,')
+    expect(state.formError).toMatchObject({ fix: both })
+    expect(state.tone).toBe('warning')
+  })
+
+  it('reads as an error that only says whom to ask where no marked row has words', () => {
+    const state = onRows([reservedTo])
+    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_one')
+    expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
+    expect(state.tone).toBe('error')
   })
 })

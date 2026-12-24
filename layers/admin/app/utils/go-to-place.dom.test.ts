@@ -35,6 +35,28 @@ describe('going to a place a notice names', () => {
     expect(document.activeElement).toBe(fifth().findAll('input')[1]!.element)
   })
 
+  it('opens the row a place ends in and focuses its first field', async () => {
+    const wrapper = await mountForm()
+    const fifth = () => wrapper.findAll('.ui-repeater__row')[4]!
+
+    await goToPlace(wrapper.get('form').element, '/rules/4', { blocksField: '', values: {}, showBlock: () => {} })
+    await flushPromises()
+
+    expect(fifth().classes()).toContain('is-open')
+    expect(document.activeElement).toBe(fifth().findAll('input')[0]!.element)
+  })
+
+  it('focuses the first refused field of the row a place ends in', async () => {
+    const wrapper = await mountForm()
+    const fifth = () => wrapper.findAll('.ui-repeater__row')[4]!
+    fifth().findAll('input')[1]!.element.setAttribute('aria-invalid', 'true')
+
+    await goToPlace(wrapper.get('form').element, '/rules/4', { blocksField: '', values: {}, showBlock: () => {} })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(fifth().findAll('input')[1]!.element)
+  })
+
   it('shows the block a place lies in, at any depth of slots', async () => {
     const form = document.createElement('form')
     form.innerHTML = '<div class="block-fields" data-history-panel="inner"><div data-field-key="heading"><input></div></div>'

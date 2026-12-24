@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -42,4 +43,42 @@ test("a redirect source that only shares characters with a reserved path is save
   await page.getByRole("textbox", { name: "Nach" }).fill("/team");
   const response = await submitSave(page);
   expect(response.status()).toBe(200);
+});
+
+const writes = (url: URL) => url.pathname.startsWith("/api/redirects") && !url.pathname.endsWith("/presence");
+
+async function refuseLastRow(page: Page, body: (row: number) => object): Promise<number> {
+  await page.goto("/admin/system?tab=redirects");
+  for (const at of [0, 1, 2, 3]) {
+    await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
+    await page.getByRole("textbox", { name: "Von" }).last().fill(`/neu-${at}`);
+    await page.getByRole("textbox", { name: "Nach" }).last().fill("/team");
+  }
+  const row = await page.locator(".ui-repeater__row").count();
+  await page.route(writes, (route) => (route.request().method() === "GET" ? route.fallback() : route.fulfill({ status: 400, json: { code: "VALIDATION", retryable: false, ...body(row) } })));
+  await page.getByRole("button", { name: "Alle zuklappen" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  return row;
+}
+
+async function leadsToTheLastRow(page: Page, place: string): Promise<void> {
+  await page.getByRole("button", { name: "Alle zuklappen" }).click();
+  await page.locator(".editor__error").getByRole("link", { name: place }).click();
+  await expect(page.getByRole("textbox", { name: "Von" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Von" })).toHaveValue("/neu-3");
+}
+
+test("a rule the schema check refuses is named by row and field and led to", async ({ page }) => {
+  const short = "must NOT have fewer than 1 characters";
+  const row = await refuseLastRow(page, (n) => ({ error: `redirects.rules: /${n - 1}/from ${short}`, step: "validate.check:redirects.rules", details: { problems: [{ path: `/${n - 1}/from`, message: short }] } }));
+
+  await expect(page.locator(".editor__error")).toContainText(`Nicht gespeichert. 1 Zeile hat fehlerhafte Felder: Regeln › Zeile ${row} › Von:`);
+  await leadsToTheLastRow(page, `Regeln › Zeile ${row} › Von`);
+});
+
+test("a row the server refuses without words is named and opened", async ({ page }) => {
+  const row = await refuseLastRow(page, (n) => ({ error: `redirects: Row ${n}: from is reserved by the house style`, details: { row: n, field: "from", reason: "something-new" } }));
+
+  await expect(page.locator(".editor__error")).toContainText(`Nicht gespeichert. 1 Zeile hat fehlerhafte Felder: Regeln › Zeile ${row}: Der Server nimmt diese Zeile nicht an.`);
+  await leadsToTheLastRow(page, `Regeln › Zeile ${row}`);
 });

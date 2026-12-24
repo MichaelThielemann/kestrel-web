@@ -150,3 +150,17 @@ export function followRowErrors(errors: RowErrorMap, before: unknown, after: unk
   for (const key of Object.keys(errors)) Reflect.deleteProperty(errors, key)
   Object.assign(errors, next)
 }
+
+/** The marked places of a list, each as the JSON Pointer of its row or of a field below `base`, with what is wrong there. */
+export function rowProblems(base: string, rows: RowErrorMap): { pointer: string, cause: string }[] {
+  return Object.entries(rows).flatMap(([index, entry]: [string, string | RepeaterRowError]) => {
+    const at = `${base}/${index}`
+    if (typeof entry === 'string') return [{ pointer: at, cause: entry }]
+    const own = entry.message ? [{ pointer: at, cause: entry.message }] : []
+    return [...own, ...Object.entries(entry.fields ?? {}).flatMap(([name, value]) => {
+      const field = `${at}/${name}`
+      if (typeof value === 'string') return [{ pointer: field, cause: value }]
+      return [...(value.message ? [{ pointer: field, cause: value.message }] : []), ...rowProblems(field, value.rows ?? {})]
+    })]
+  })
+}

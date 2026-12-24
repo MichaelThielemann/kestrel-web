@@ -2682,6 +2682,8 @@ export const de: Record<CatalogKey, string> = {
 
   'editor.blocksHaveProblems_other': '{n} Blöcke haben fehlerhafte Felder: {blocks}.',
   'editor.blocksHaveProblems_one': '{n} Block hat fehlerhafte Felder: {blocks}.',
+  'editor.rowsHaveProblems_other': '{n} Zeilen haben fehlerhafte Felder: {rows}.',
+  'editor.rowsHaveProblems_one': '{n} Zeile hat fehlerhafte Felder: {rows}.',
   'editor.blocksJumpToFirst': 'Zum ersten fehlerhaften Block springen',
   'editor.limit.saveable_one': '{count} Stelle verletzt die Regeln ihres Felds. Änderungen an dieser Stelle lassen sich erst speichern, wenn sie korrigiert ist:',
   'editor.limit.saveable_other': '{count} Stellen verletzen die Regeln ihrer Felder. Änderungen an diesen Stellen lassen sich erst speichern, wenn sie korrigiert sind:',

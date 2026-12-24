@@ -47,7 +47,7 @@ async function rendered<T>(find: () => T | null | undefined): Promise<T | undefi
 
 let chosen = 0
 
-/** Takes the editor to the place a JSON Pointer of the document names: its block, the rows around it, its field. */
+/** Takes the editor to the place a JSON Pointer of the document names: its block, the rows around it, its field or, where it ends at a row, that row. */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
   const choice = ++chosen
   const { block, path } = located(pointer, form)
@@ -56,20 +56,26 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   const scope = await rendered(() => (block ? root.querySelector(`.block-fields[data-history-panel="${CSS.escape(block)}"]`) : root))
   if (!scope) return
   let row: Element | null = null
+  let ended: Element | undefined
   let cell = path[0] === undefined ? undefined : await rendered(() => cellOf(scope, null, path[0] ?? ''))
-  for (let at = 1; cell && at + 1 < path.length; at += 2) {
+  for (let at = 1; cell && at < path.length; at += 2) {
     const list: Element = cell
     const next: Element | undefined = await rendered(() => list.querySelector('.ui-repeater__rows')?.children[Number(path[at])]?.querySelector('.ui-repeater__row'))
     if (!next) break
     reveal(next)
     await nextTick()
     row = next
-    cell = (await rendered(() => cellOf(next, row, path[at + 1] ?? ''))) ?? cell
+    const name = path[at + 1]
+    if (name === undefined) {
+      ended = next
+      break
+    }
+    cell = (await rendered(() => cellOf(next, row, name))) ?? cell
   }
-  if (cell) reveal(cell)
+  if (cell && !ended) reveal(cell)
   await nextTick()
-  const held: Element | undefined = cell
-  const control = held && await rendered(() => held.querySelector<HTMLElement>(CONTROLS))
+  const held: Element | undefined = ended ?? cell
+  const control = held && await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS))
   const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
   const target = invalid ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
   if (!target || choice !== chosen) return

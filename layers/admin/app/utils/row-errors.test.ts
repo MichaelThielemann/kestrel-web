@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { followRowErrors, nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf, type RowErrorMap } from './row-errors'
+import { followRowErrors, nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf, type RowErrorMap, rowProblems } from './row-errors'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
@@ -124,5 +124,21 @@ describe('row errors that follow their rows', () => {
     followRowErrors(errors, [{ links: inner }], [{ links: [{ title: 'x' }, inner[1]] }])
 
     expect(errors).toEqual({ 0: { fields: { links: { rows: { 1: { fields: { title: 'Empty.' } } } } } } })
+  })
+})
+
+describe('rowProblems', () => {
+  it('lists every marked row and row field by its JSON Pointer with its cause, lists inside a row included', () => {
+    expect(rowProblems('/rules', {
+      5: { fields: { from: 'empty', items: { message: 'too few', rows: { 2: { fields: { label: 'too long' } } } } } },
+      1: 'refused',
+      3: { message: 'twice', fields: {} },
+    })).toEqual([
+      { pointer: '/rules/1', cause: 'refused' },
+      { pointer: '/rules/3', cause: 'twice' },
+      { pointer: '/rules/5/from', cause: 'empty' },
+      { pointer: '/rules/5/items', cause: 'too few' },
+      { pointer: '/rules/5/items/2/label', cause: 'too long' },
+    ])
   })
 })

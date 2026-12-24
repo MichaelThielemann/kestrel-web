@@ -2680,6 +2680,8 @@ export const en = {
 
   'editor.blocksHaveProblems_other': '{n} blocks have invalid fields: {blocks}.',
   'editor.blocksHaveProblems_one': '{n} block has invalid fields: {blocks}.',
+  'editor.rowsHaveProblems_other': '{n} rows have invalid fields: {rows}.',
+  'editor.rowsHaveProblems_one': '{n} row has invalid fields: {rows}.',
   'editor.blocksJumpToFirst': 'Jump to the first block with problems',
   'editor.limit.saveable_one': '{count} place breaks the rules of its field. Changes at this place can be saved only after it is corrected:',
   'editor.limit.saveable_other': '{count} places break the rules of their fields. Changes at these places can be saved only after they are corrected:',
