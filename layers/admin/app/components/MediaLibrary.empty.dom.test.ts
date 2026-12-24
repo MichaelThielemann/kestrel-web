@@ -51,12 +51,12 @@ describe('MediaLibrary with nothing in it', () => {
     expect(wrapper.find('.media-library__empty').exists()).toBe(false)
   })
 
-  it('leaves the primary upload to the empty page and drops the count line', async () => {
+  it('keeps the primary upload in the title bar, as the lists do, and drops the count line', async () => {
     const wrapper = await mountSuspended(MediaLibrary, { props: { title: 'Media' }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-empty"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="media-upload"]').classes()).toContain('ui-button--secondary')
-    expect(wrapper.get('[data-test="media-empty-upload"]').classes()).toContain('ui-button--primary')
+    expect(wrapper.get('[data-test="media-upload"]').classes()).toContain('ui-button--primary')
+    expect(wrapper.get('[data-test="media-empty-upload"]').classes()).toContain('ui-button--secondary')
     expect(wrapper.get('[data-test="media-count"]').text()).toBe('')
   })
 

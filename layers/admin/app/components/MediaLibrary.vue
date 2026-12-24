@@ -218,7 +218,7 @@ defineExpose({ clearSelection: selection.clearListed })
 
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @focusin="entered = true" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
-    <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept" :quiet="libraryEmpty"
+    <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
       :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" :total="error || !headShowsTotal ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
     <KestrelMediaFolderTree

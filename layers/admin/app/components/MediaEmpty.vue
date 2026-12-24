@@ -16,7 +16,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
     <template v-if="canUpload || canCreateFolder" #action>
       <template v-if="canUpload">
         <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
-        <KestrelUiButton variant="primary" icon="upload" data-test="media-empty-upload" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
+        <KestrelUiButton icon="upload" data-test="media-empty-upload" @click="fileInput?.open()">{{ t('mediaToolbar.upload') }}</KestrelUiButton>
       </template>
       <KestrelUiButton v-if="canCreateFolder" icon="folder-plus" data-test="media-empty-new-folder" @click="emit('new-folder')">{{ t('mediaToolbar.newFolder') }}</KestrelUiButton>
     </template>

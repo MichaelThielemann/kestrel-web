@@ -9,7 +9,6 @@ const props = defineProps<{
   canUpload: boolean
   canCreateFolder: boolean
   disabled?: boolean
-  quiet?: boolean
   accept?: MediaAccept
   trashCount?: number | null
   trashTo?: string
@@ -22,8 +21,7 @@ const fileAccept = computed(() => mediaAcceptPatterns(props.accept)?.join(',') ?
 const fileInput = ref<{ open: () => void } | null>(null)
 
 function actionsInOrder(primaryFirst: boolean) {
-  if (!primaryFirst) return ['trash', 'folder', 'upload'] as const
-  return props.quiet ? ['folder', 'upload', 'trash'] as const : ['upload', 'folder', 'trash'] as const
+  return primaryFirst ? ['upload', 'folder', 'trash'] as const : ['trash', 'folder', 'upload'] as const
 }
 </script>
 
@@ -46,7 +44,7 @@ function actionsInOrder(primaryFirst: boolean) {
             <span class="ui-button__hideable media-head__label">{{ t('mediaToolbar.newFolder') }}</span>
           </KestrelUiButton>
         </template>
-        <KestrelUiButton v-else-if="canUpload" :variant="quiet ? 'secondary' : 'primary'" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
+        <KestrelUiButton v-else-if="canUpload" variant="primary" icon="upload" :disabled="disabled" data-test="media-upload" @click="fileInput?.open()">
           <span class="ui-button__hideable media-head__label">{{ t('mediaToolbar.upload') }}</span>
         </KestrelUiButton>
       </template>

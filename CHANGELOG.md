@@ -2179,8 +2179,8 @@
 - `KestrelUiEmptyState` wraps its title, description and action in a `.ui-empty__body` element and the gap between them
   moved there; a consumer that styled the direct children of `.ui-empty` should target `.ui-empty__body` instead.
 - The empty page tree names the collection and offers its create action like an empty list; the empty media library
-  shows its Upload and New folder buttons on the page itself, so the header's Upload turns secondary and the count
-  line goes.
+  shows its Upload and New folder buttons on the page itself, both secondary, and the count line goes. The primary
+  button stays in the header, in the media library as in the lists.
 - The sections of the system page are panels: every section has a 38 px head with its title, the info button for its
   explanation, a status pill where the section has a state (delivery, index files, broken references and links,
   pending migrations, event queue and failed deliveries, image variants and failed variants, storage check,
