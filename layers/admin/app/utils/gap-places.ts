@@ -57,10 +57,13 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
       continue
     }
     let block = isRecord(row) ? boundaryCast<BlockRow>(row, 'json') : undefined
-    if (!block) parts.push(label, t('gaps.block', { n: index + 1 }))
+    if (!block) {
+      parts.push(label, t('gaps.block', { n: index + 1 }))
+      break
+    }
     let def = schema.blocks.find((entry) => entry.name === block?.type)
-    if (block) parts.push(blockTypeLabel(block, def, lang))
-    while (tokens[i] === 'slots') {
+    parts.push(blockTypeLabel(block, def, lang))
+    while (block && tokens[i] === 'slots') {
       const slot: unknown = block?.slots?.[tokens[i + 1] ?? '']
       const at = Number(tokens[i + 2])
       const child: unknown = Array.isArray(slot) ? slot[at] : undefined
@@ -69,6 +72,7 @@ function placeOf(pointer: string, document: Record<string, unknown>, schema: Gap
       parts.push(block ? blockTypeLabel(block, def, lang) : t('gaps.block', { n: at + 1 }))
       i += 3
     }
+    if (!block) break
     if (tokens[i] === 'props') i += 1
     fields = def?.fields ?? {}
     value = block?.props

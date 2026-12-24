@@ -102,7 +102,7 @@ describe('TransferEntryList for entries with empty required fields', () => {
     return found
   }
   const filled = (key: keyof typeof en, params: Record<string, string>) => Object.entries(params).reduce<string>((text, [name, value]) => text.replace(`{${name}}`, value), en[key])
-  const places = 'title, body › Block 1 › heading'
+  const places = 'title, body › Block 1'
 
   it('says before the import what happens to the entry and which fields are empty', async () => {
     expect(await lines({ outcome: null, check: 'new', problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteWillBeOffline', { places })])

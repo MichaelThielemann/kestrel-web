@@ -36,6 +36,8 @@ export function useCollectionTrashCount(collection: Ref<string>) {
   return { count, refresh }
 }
 
+const NAMED = 3
+
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, or how far a delete for good got before it stopped or failed. */
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome'
@@ -185,11 +187,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
       return true
     }
-    const listed = found.flatMap((outcome) => {
-      if (!outcome.gaps) return []
-      const { locale, places } = placesOf(outcome.gaps)
-      return [t('trash.restoredGaps.entry', { name: nameOf(outcome.id), places: locale === undefined ? places : `${locale}: ${places}` })]
-    }).join(', ')
+    const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: nameOf(outcome.id) })).join(', ')
+    const listed = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
     const sentence = t('trash.restoredGapsPlural', { n: restoredCount(outcomes), places: listed })
     toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offlineSome', { offline })}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') })
     return true

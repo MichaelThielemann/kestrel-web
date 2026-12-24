@@ -30,8 +30,8 @@ describe('gapPlaces', () => {
     expect(named(['/title', '/body/1/props/heading', '/days/0/label', '/days/1/label'], 9).places).toBe('Title, Teaser › Heading, Days › Row 1 › Label and 6 more')
   })
 
-  it('numbers a block the document does not hold', () => {
-    expect(named(['/body/5/props/heading']).places).toBe('Body › Block 6 › heading')
+  it('numbers a block the document does not hold and leaves out the field name inside it', () => {
+    expect(named(['/body/5/props/heading', '/body/0/slots/main/4/props/heading']).places).toBe('Body › Block 6, Columns › Block 5')
   })
 
   it('hands the one language to the sentence and names several in the places', () => {

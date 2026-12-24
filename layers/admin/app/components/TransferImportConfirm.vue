@@ -13,7 +13,7 @@ const props = defineProps<{
   areaOf: (area: string) => string
   broken: number
   hiddenBlocks: number
-  incomplete: { skipped: number, offline: number, offlineOverwrite: number } | null
+  incomplete?: { skipped: number, offline: number, offlineOverwrite: number } | null
   revisions: boolean
   busy: boolean
   error: DisplayText | null

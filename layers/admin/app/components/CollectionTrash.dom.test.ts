@@ -262,6 +262,20 @@ describe('CollectionTrash', () => {
     ]]))
   })
 
+  it('names at most three of the restored entries that have empty required fields', async () => {
+    const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
+    incomplete = { e1: gaps, e2: gaps, e3: gaps, e4: gaps }
+    items = ['Home', 'About', 'News', 'Team'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    for (const n of [2, 3, 4]) post(`/admin/pages/trash/e${n}/restore`, () => ({ id: `d-e${n}`, updatedAt: 10, _incomplete: gaps }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About', 'News', 'Team']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => messageOf(toast.message))).toEqual([
+      text('trash.restoredGapsPlural', { n: 4, places: text('gaps.more', { places: '“Home”, “About”, “News”', n: 1 }) }),
+    ]))
+  })
+
   it('names each restored entry that has empty required fields', async () => {
     incomplete = { e1: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }
     items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'draft' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'draft' } })]
@@ -272,7 +286,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', text('trash.restoredGapsPlural', { n: 2, places: '“Home” (Status)' }), en['trash.restoredGaps.fix'],
+      'warning', text('trash.restoredGapsPlural', { n: 2, places: '“Home”' }), en['trash.restoredGaps.fix'],
     ]]))
   })
 
