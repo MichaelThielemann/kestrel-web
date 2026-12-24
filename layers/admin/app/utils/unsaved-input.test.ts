@@ -17,7 +17,7 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/CollectionTrashTable.vue': 'a search, filter, selection or view switch',
   'components/InsightsConfig.vue': 'a search, filter, selection or view switch',
   'components/InsightsGraphToolbar.vue': 'a search, filter, selection or view switch',
-  'components/InsightsModules.vue': 'a search, filter, selection or view switch',
+  'components/InsightsListBar.vue': 'a search, filter, selection or view switch',
   'components/InsightsPipelines.vue': 'a search, filter, selection or view switch',
   'components/LoginEnrollmentCode.vue': 'nobody is signed in on this page yet',
   'components/LoginRecoveryCodes.vue': 'nobody is signed in on this page yet',
