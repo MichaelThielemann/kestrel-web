@@ -31,6 +31,8 @@ defineProps<{
       gap: var(--k-space-2);
       min-height: var(--k-h-row);
       padding-inline: calc(var(--k-space-4) + var(--block-tree-depth, 0) * 16px + 22px) var(--k-space-2);
+
+      .block-tree__add { margin-inline-end: calc(var(--k-line) + var(--k-h-target-min)); }
     }
 
     &__slot-label {

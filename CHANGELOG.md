@@ -1884,6 +1884,7 @@
 - The buttons that move a block in the inspector have the arrows of every other row, the entries of the "More" menu of
   the record editor have the icons of the buttons they replace, and from 1100 px on the separators in its header stand
   8 px from the buttons beside them.
+- The "+" of a slot and the "+" of a block with one slot stand in one column of the block tree.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device
