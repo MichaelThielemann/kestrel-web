@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
-import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
+import type { TransferConflictMode, TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { contentArea, incompleteLine, lostItsRun, lostWhileLinking, transferEntryReason } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 
-const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean }>()
+const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, conflictMode?: TransferConflictMode }>()
 
 const { t, lang } = useT()
 const { collections } = useCollections()
@@ -39,7 +39,7 @@ function statusName(item: TransferReportItem, value: string): string {
 
 function incomplete(item: TransferReportItem): string | null {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
-  return incompleteLine(item, t, lang.value, fields, (value) => statusName(item, value))
+  return incompleteLine(item, t, lang.value, fields, (value) => statusName(item, value), props.replacing ? 'overwrite' : props.conflictMode)
 }
 
 function hasReason(item: TransferReportItem): boolean {
@@ -68,9 +68,9 @@ function shownNotes(item: TransferReportItem): readonly TransferNote[] {
 }
 
 function noteText(item: TransferReportItem, note: TransferNote): string {
-  if (note.reason !== 'state-not-kept') return t('transfer.note.other')
+  if (note.reason !== 'state-not-kept' && note.reason !== 'incomplete') return t('transfer.note.other')
   const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
-  return t('transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
+  return t(note.reason === 'incomplete' ? 'transfer.note.incomplete' : 'transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
 }
 </script>
 

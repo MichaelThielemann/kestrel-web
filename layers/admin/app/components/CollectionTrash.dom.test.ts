@@ -258,7 +258,7 @@ describe('CollectionTrash', () => {
     dialogButton(en['trash.restoreAsDraft'])?.click()
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', `${text('trash.restoredGaps', { places: 'Status (DE)' })} ${en['trash.restoredGaps.offline']}`, en['trash.restoredGaps.offlineFix'],
+      'warning', text('trash.restoredGaps.offline', { places: 'Status (DE)' }), en['reason.content.incomplete.fix'],
     ]]))
   })
 
@@ -301,7 +301,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', text('trash.restoredGapsPlural', { n: 2, places: '“Home”' }), en['trash.restoredGaps.fix'],
+      'warning', text('trash.restoredGapsPlural', { n: 2, places: '“Home”' }), en['reason.content.incomplete.fix'],
     ]]))
   })
 

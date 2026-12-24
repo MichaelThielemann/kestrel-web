@@ -186,14 +186,12 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
     const placesOf = (outcome: TrashRestoreOutcome, gaps: NonNullable<TrashRestoreOutcome['gaps']>) => gapPlaces(gaps.groups, gaps.document, schema, lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
     if (restoredCount(outcomes) === 1) {
-      const sentence = t('trash.restoredGaps', { places: placesOf(first, first.gaps) })
-      toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offline')}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') }, 0)
+      toasts.warning({ message: t(offline ? 'trash.restoredGaps.offline' : 'trash.restoredGaps', { places: placesOf(first, first.gaps) }), fix: t('reason.content.incomplete.fix') }, 0)
       return true
     }
     const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
     const listed = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
-    const sentence = t('trash.restoredGapsPlural', { n: restoredCount(outcomes), places: listed })
-    toasts.warning({ message: offline ? `${sentence} ${t('trash.restoredGaps.offlineSome', { offline })}` : sentence, fix: t(offline ? 'trash.restoredGaps.offlineFix' : 'trash.restoredGaps.fix') }, 0)
+    toasts.warning({ message: t(offline ? 'trash.restoredGapsPluralOffline' : 'trash.restoredGapsPlural', { n: restoredCount(outcomes), offline, places: listed }), fix: t('reason.content.incomplete.fix') }, 0)
     return true
   }
 

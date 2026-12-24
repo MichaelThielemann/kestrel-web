@@ -1,7 +1,7 @@
 import { reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
 import { compactText, type DisplayText } from './display-text'
-import type { TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
+import type { TransferConflictMode, TransferOverwriteCounts, TransferPhase, TransferRefusal, TransferReportItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { gapPlaces, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
@@ -99,15 +99,17 @@ export function fileSummary(counts: { content: Record<string, number>, media: nu
 }
 
 /** The line of an entry whose file leaves required fields of live content empty, naming the places; null when the report says nothing to add. `stateName` words a stored state value. */
-export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string): string | null {
+export function incompleteLine(item: TransferReportItem, t: Translate, lang: string, fields: GapSchema['fields'], stateName: (value: string) => string, conflictMode: TransferConflictMode | undefined): string | null {
   const found = item.problems.incomplete
   if (found === undefined) return null
   const places = gapPlaces(found.gaps, {}, { fields, blocks: [] }, lang, t, item.locale ?? undefined)
-  if (item.outcome === null) return t(found.action === 'skip' ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
-  if (item.outcome === 'skipped' && item.reason === 'incomplete') {
-    const skipped = t('transfer.entry.incompleteSkipped', { places })
-    return item.check === 'new' ? skipped : `${skipped} ${t('transfer.entry.storedStays')}`
+  const skips = found.action === 'skip'
+  if (item.outcome === null) {
+    const left = conflictMode !== undefined && conflictMode !== 'overwrite' && (item.check === 'changed' || item.check === 'conflict')
+    if (left) return t(skips ? 'transfer.entry.incompleteIfReplacedSkip' : 'transfer.entry.incompleteIfReplacedOffline', { places })
+    return t(skips ? 'transfer.entry.incompleteWillSkip' : 'transfer.entry.incompleteWillBeOffline', { places })
   }
+  if (item.outcome === 'skipped' && item.reason === 'incomplete') return t(item.check === 'new' ? 'transfer.entry.incompleteSkipped' : 'transfer.entry.incompleteSkippedKept', { places })
   if (found.action !== 'offline' || (item.outcome !== 'created' && item.outcome !== 'updated')) return null
   const note = item.notes.find((entry) => entry.reason === 'incomplete')
   if (note?.value === undefined || note.written === undefined) return t('transfer.entry.incompleteOffline', { places })

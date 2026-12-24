@@ -172,7 +172,7 @@ async function downloadReport() {
       <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="['new', 'unchanged', 'changed', 'conflict', 'invalid']" :area-of="areaOf" :label="t('transfer.checked.summary')" />
       <template v-if="problems.length">
         <h3 class="transfer-import__heading">{{ t('transfer.checked.problems') }}</h3>
-        <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" />
+        <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" :conflict-mode="choice.conflictMode" />
         <p v-if="cut" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       </template>
       <KestrelUiField :label="t('transfer.conflict.label')" :hint="t(`transfer.conflict.${choice.conflictMode}Hint`)" hint-visible>

@@ -95,8 +95,8 @@ describe('TransferEntryList for an entry whose run ended without a result', () =
 
 describe('TransferEntryList for entries with empty required fields', () => {
   const problems = (action: 'offline' | 'skip') => ({ incomplete: { action, total: 2, gaps: [{ locale: 'en', paths: ['/title', '/body/0/props/heading'], total: 2 }] } })
-  const lines = async (changes: Partial<TransferReportItem>) => {
-    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item(changes)], total: 1, areaOf } })
+  const lines = async (changes: Partial<TransferReportItem>, conflictMode?: 'skip' | 'overwrite') => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item(changes)], total: 1, areaOf, conflictMode } })
     const found = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
     wrapper.unmount()
     return found
@@ -109,13 +109,25 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await lines({ outcome: null, check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteWillSkip', { places })])
   })
 
+  it('words an entry that exists already by the chosen conflict mode', async () => {
+    const found = async (mode: 'skip' | 'overwrite', action: 'offline' | 'skip') => (await lines({ outcome: null, check: 'changed', problems: problems(action) }, mode)).at(-1)
+    expect(await found('overwrite', 'offline')).toBe(filled('transfer.entry.incompleteWillBeOffline', { places }))
+    expect(await found('skip', 'offline')).toBe(filled('transfer.entry.incompleteIfReplacedOffline', { places }))
+    expect(await found('skip', 'skip')).toBe(filled('transfer.entry.incompleteIfReplacedSkip', { places }))
+  })
+
+  it('names both states of an entry written offline whose gaps the check did not name', async () => {
+    const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
+    expect(await lines({ outcome: 'created', notes: [note], problems: {} })).toEqual([filled('transfer.note.incomplete', { value: 'published', written: 'draft' })])
+  })
+
   it('says as which state it was imported instead of the one in the file', async () => {
     const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
     expect(await lines({ outcome: 'created', notes: [note], problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteImported', { value: 'published', written: 'draft', places })])
   })
 
   it('says why an entry was not written and that the stored one stays', async () => {
-    expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'changed', problems: problems('skip') })).toEqual([`${filled('transfer.entry.incompleteSkipped', { places })} ${en['transfer.entry.storedStays']}`])
+    expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'changed', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkippedKept', { places })])
     expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkipped', { places })])
   })
 })
