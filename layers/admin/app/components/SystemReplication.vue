@@ -407,7 +407,6 @@ useUnsavedInput(() => restoreAt.value !== null)
 
     &__note {
       overflow-wrap: anywhere;
-
     }
 
     &__restore-hint {
