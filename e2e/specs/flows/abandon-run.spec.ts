@@ -70,7 +70,7 @@ test("gives a blocked run up after a confirmation and moves focus to the note th
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(abandon.requests).toEqual(["row-1"]);
   const note = page.locator(".events-blocked__note");
-  await expect(note).toHaveText("Aufgegeben. Das Ereignis steht unter „Fehlgeschlagene Zustellungen“.");
+  await expect(note).toHaveText("Aufgegeben. Das Event steht unter „Fehlgeschlagene Zustellungen“.");
   await expect(note).toBeFocused();
   await expect(page.getByRole("button", { name: "Lauf aufgeben: page.saved" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Lauf aufgeben: media.uploaded" })).toBeVisible();
@@ -88,14 +88,14 @@ test("shows a run that has ended meanwhile as a warning with its own text and of
   await dialog.getByRole("button", { name: "Lauf aufgeben" }).click();
 
   const warning = dialog.locator(".ui-alert--warning");
-  await expect(warning).toContainText("Dieses Ereignis wartet oder läuft nicht mehr.");
+  await expect(warning).toContainText("Dieses Event wartet oder läuft nicht mehr.");
   await expect(dialog.locator(".ui-alert--error")).toHaveCount(0);
   await expect(dialog.locator(".ui-dialog__footer").getByRole("button")).toHaveText(["Schließen"]);
   expect(await violations(page)).toEqual([]);
 
   await dialog.locator(".ui-dialog__footer").getByRole("button", { name: "Schließen" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".events-blocked__note")).toHaveText("Das Ereignis wartet oder läuft nicht mehr.");
+  await expect(page.locator(".events-blocked__note")).toHaveText("Das Event wartet oder läuft nicht mehr.");
 });
 
 test("shows a server failure inside the dialog with its error id and keeps the run listed", async ({ page }) => {
