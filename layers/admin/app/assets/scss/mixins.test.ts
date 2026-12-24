@@ -61,11 +61,12 @@ describe('dialog-actions', () => {
 describe('the bar of a selected row', () => {
   const css = compiled("@use 'mixins'; .row { border-radius: 6px; @include mixins.row-hover; @include mixins.selected-accent; } .table-row { @include mixins.selected-row; }")
 
-  it('is a stripe of one width that the corners of the row cut off', () => {
+  it('is a straight stripe of one width, and the corners of the row beside it are square', () => {
     expect(css).toContain('background-image: linear-gradient(var(--k-accent), var(--k-accent))')
     expect(css).toContain('background-size: var(--k-space-4) 100%')
     expect(css).not.toContain('box-shadow')
-    expect(css).not.toMatch(/border-(start|end)-start-radius/)
+    expect(css).toMatch(/\.row\s*\{[^}]*border-start-start-radius: 0;[^}]*border-end-start-radius: 0/)
+    expect(css).toMatch(/\.table-row > td:first-child\s*\{[^}]*border-start-start-radius: 0;[^}]*border-end-start-radius: 0/)
   })
 
   it('stays under the pointer, where only the colour behind it changes', () => {

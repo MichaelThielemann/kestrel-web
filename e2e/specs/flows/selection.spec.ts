@@ -34,11 +34,11 @@ test("marks a selected row of the block tree from its outer edge over its whole 
     await page.goto(`/admin/pages/${id}?locale=de`);
     const root = page.locator(".block-tree__root");
     await expect(root).toHaveClass(/block-tree__row--selected/);
-    expect(await box(root)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "6px 6px 6px 6px" });
+    expect(await box(root)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "0px 0px 6px 6px" });
     const block = page.locator("[data-block-id='p2'] > .block-tree__row");
     await block.locator(".block-tree__node-label").click();
     await expect(block).toHaveClass(/block-tree__row--selected/);
-    expect(await box(block)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "6px 6px 6px 6px" });
+    expect(await box(block)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "0px 0px 6px 6px" });
     await block.evaluate((element) => element.parentElement?.classList.add("is-dragging"));
     await expect(block).not.toHaveCSS("box-shadow", "none");
     expect(await box(block)).toMatchObject({ bar: "4px 100%" });
@@ -76,7 +76,7 @@ test("marks a selected folder and a selected file row from their outer edge", as
   await page.getByRole("button", { name: "Tabelle" }).click();
   const folder = page.locator(".media-folders__row[aria-selected='true']");
   await expect(folder).toBeVisible();
-  expect(await box(folder)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "6px 6px 6px 6px" });
+  expect(await box(folder)).toMatchObject({ left: "0px", height: 28, bar: "4px 100%", corners: "0px 0px 6px 6px" });
   await page.locator(".media-table__row").filter({ hasText: "auswahl.png" }).getByRole("checkbox").check();
   const row = page.locator(".media-table__row.is-selected");
   const cell = row.locator("> td").first();

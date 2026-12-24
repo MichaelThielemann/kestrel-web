@@ -205,6 +205,8 @@
   background-position: 0 0;
   background-size: var(--k-space-4) 100%;
   background-repeat: no-repeat;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 
   @media (forced-colors: active) {
     &::before {
