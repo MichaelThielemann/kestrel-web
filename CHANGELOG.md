@@ -2574,7 +2574,7 @@
 - The page sizes the admin lists offer (25, 50, 100, 200, 250, 500) are limited to the `limit` maximum the list route
   serves, which the admin schema reports as `maxLimit` on the capability: the default 200 of the content and media
   modules offers 25 to 200, a raised `maxLimit` more and a lowered one fewer, and a stored size above the maximum reads
-  as the largest offered size, in the list URL and the stored preference too. A maximum below 25 leaves one size, which the pager shows as text instead of a one-entry select. Before, 250 and 500 were always offered and answered 400 under the default.
+  as the largest offered size, in the list URL too. A maximum below 25 leaves one size, which the pager shows as text instead of a one-entry select. Before, 250 and 500 were always offered and answered 400 under the default.
 - The consuming guide and the deployment guide describe what `resumeStalePages` does beyond the render path: it repeats
   the removal of page files that the blobstore refused to delete, takes the outputs of dropped types and locales
   offline, scans for page files no status row owns, and `pagesStaleStatus` answers `undelivered` and `orphans` besides
@@ -3350,6 +3350,11 @@
   measured, instead of at fixed widths, and saving no longer changes its height. It broke into two rows at common
   widths in German, and "Working copy saved" could lie under "Cancel". On a live entry "Publish working copy" shows,
   disabled, before there is a copy.
+- Admin: when the browser's cookies are deleted while the admin is open, the lists show 25 entries per page again. They
+  showed and remembered one entry per page, the block preview stopped with an error, and the texts turned to English.
+  The six preference cookies are set only when somebody chooses the setting, and a value of no use in them reads as
+  the default. A size remembered in a list with a higher maximum stays remembered when a list serves fewer.
+  `clampPerPage()` gives the default for a number below 1, and `rememberedPerPage(stored, maxLimit)` reads a stored one.
 - In Insights at 641 to 860 px the version line gives way, so the title keeps clear of the sections and their names
   are not cut.
 
@@ -3526,7 +3531,8 @@
   links to an anchor the guide does not have.
 - Admin string `events.inlineNote`: an override has to drop the sentence "A failed delivery is not retried", which the admin now prints on its own line as `events.inlineLoss`.
 - Page sizes: `PER_PAGE_OPTIONS`, `MAX_PER_PAGE` and `MAX_BULK_IDS` no longer exist; use `perPageOptionsFor(maxLimit)` for
-  the sizes to offer and `clampPerPage(n, maxLimit)` for a size read from a URL or a preference.
+  the sizes to offer, `clampPerPage(n, maxLimit)` for a size read from a URL and `rememberedPerPage(stored, maxLimit)` for
+  a stored one.
 
 ## 3.0.1 – 2026-11-18
 

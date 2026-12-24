@@ -6,10 +6,13 @@ import { clampRailWidth, RAIL_WIDTH, railWidthLimit } from '#kestrel-admin/utils
  * `width` is the one to show: a narrow window limits it without changing what is remembered.
  */
 export function useRailWidth() {
-  const stored = usePreferenceCookie<number | null>('kestrel-rail-width', { default: () => null })
+  const stored = usePreferenceCookie<number | null>('kestrel-rail-width', {
+    default: () => null,
+    read: (value) => (typeof value === 'number' ? value : undefined),
+  })
   const viewport = ref(import.meta.client ? window.innerWidth : 0)
   const limit = computed(() => (viewport.value > 0 ? railWidthLimit(viewport.value) : RAIL_WIDTH.max))
-  const width = computed(() => (Number.isFinite(stored.value) ? Math.min(clampRailWidth(Number(stored.value)), limit.value) : null))
+  const width = computed(() => (stored.value === null ? null : Math.min(clampRailWidth(stored.value), limit.value)))
 
   function measure() {
     viewport.value = window.innerWidth

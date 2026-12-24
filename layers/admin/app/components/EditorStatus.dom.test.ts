@@ -526,7 +526,8 @@ describe('EditorStatus while the queue still owes the delivery', () => {
 
     it('copies the reference to the clipboard from the copy action', async () => {
       const writeText = vi.fn().mockResolvedValue(undefined)
-      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      onTestFinished(() => { Reflect.deleteProperty(navigator, 'clipboard') })
       const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [entry({ state: 'error', error: 'failed (3f9a2c7b1e04)' })] }, attachTo: document.body })
       await wrapper.find('.editor-status-live').trigger('click')
       await vi.waitFor(() => expect(document.body.querySelector('.editor-status-detail__id button')).not.toBeNull())

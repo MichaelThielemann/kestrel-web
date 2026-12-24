@@ -11,10 +11,24 @@ export interface PreviewViewport {
   free?: boolean
 }
 
+const isDim = (value: unknown): value is Dim => value === 'auto' || (typeof value === 'number' && value > 0)
+
+function storedViewport(stored: unknown): PreviewViewport | undefined {
+  if (typeof stored !== 'object' || stored === null || !('w' in stored) || !('h' in stored)) return undefined
+  if (!isDim(stored.w) || !isDim(stored.h)) return undefined
+  return {
+    w: stored.w,
+    h: stored.h,
+    ...('fit' in stored && typeof stored.fit === 'boolean' ? { fit: stored.fit } : {}),
+    ...('free' in stored && typeof stored.free === 'boolean' ? { free: stored.free } : {}),
+  }
+}
+
 /** The preview size kept in a cookie: either fitting the pane width or the width and height the editor picked. Setting either dimension leaves the fit; a stored size without `fit` fits when it is the desktop width at auto height. */
 export function usePreviewViewport(desktopWidth: number) {
   const state = usePreferenceCookie<PreviewViewport>('kestrel-preview-viewport', {
     default: () => ({ w: desktopWidth, h: 'auto', fit: true }),
+    read: storedViewport,
   })
 
   const fit = computed({

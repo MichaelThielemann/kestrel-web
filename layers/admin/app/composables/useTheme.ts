@@ -7,7 +7,10 @@ export function resolveInitialTheme(opts: { stored?: string | null; prefersDark?
 }
 
 export function useTheme() {
-  const stored = usePreferenceCookie<ThemeName | null>('kestrel-admin-theme', { default: () => null })
+  const stored = usePreferenceCookie<ThemeName | null>('kestrel-admin-theme', {
+    default: () => null,
+    read: (value) => (value === 'light' || value === 'dark' ? value : undefined),
+  })
   const prefersDark = ref(false)
   let mq: MediaQueryList | null = null
   const onChange = (e: MediaQueryListEvent) => { prefersDark.value = e.matches }

@@ -2,7 +2,7 @@ import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCoo
 import { toggleSort, isValidSort } from '../utils/list-query'
 import { sortableKeys } from '../utils/list-columns'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
-import { clampPerPage, DEFAULT_PER_PAGE } from '#kestrel-admin/utils/kestrel'
+import { clampPerPage, DEFAULT_PER_PAGE, rememberedPerPage } from '#kestrel-admin/utils/kestrel'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
 const DEFAULT_SORT = '-updatedAt'
@@ -12,7 +12,10 @@ export function useListUrlState(schema: SerializedCollection) {
   const capabilities = useCapabilities()
   const maxLimit = computed(() => capabilities.verbMaxLimit(schema.name, 'list'))
   const router = useRouter()
-  const perPageCookie = usePreferenceCookie<number>('kestrel-list-per-page', { default: () => DEFAULT_PER_PAGE })
+  const chosenPerPage = usePreferenceCookie<number>('kestrel-list-per-page', {
+    default: () => clampPerPage(DEFAULT_PER_PAGE, maxLimit.value),
+    read: (stored) => rememberedPerPage(stored, maxLimit.value),
+  })
   const validSortKeys = sortableKeys(schema)
 
   function firstStr(v: unknown): string | undefined {
@@ -29,22 +32,14 @@ export function useListUrlState(schema: SerializedCollection) {
     return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1
   })
   const perPage = computed(() => {
-    const pp = firstStr(route.query.perPage)
-    if (pp != null) {
-      const n = Number(pp)
-      if (Number.isFinite(n)) return clampPerPage(n, maxLimit.value)
-    }
-    return clampPerPage(perPageCookie.value, maxLimit.value)
+    const fromUrl = Number(firstStr(route.query.perPage))
+    return fromUrl >= 1 ? clampPerPage(fromUrl, maxLimit.value) : chosenPerPage.value
   })
 
   if (import.meta.client) {
-    watch([() => firstStr(route.query.perPage), () => perPageCookie.value, maxLimit], ([fromUrl, fromCookie, max]) => {
-      if (max === undefined) return
-      const storedCookie = clampPerPage(fromCookie, max)
-      if (storedCookie !== Number(fromCookie)) perPageCookie.value = storedCookie
-      if (fromUrl === undefined) return
-      const shownInUrl = clampPerPage(fromUrl, max)
-      if (shownInUrl !== Number(fromUrl)) void router.replace({ query: { ...route.query, perPage: shownInUrl } })
+    watch([() => firstStr(route.query.perPage), perPage, maxLimit], ([fromUrl, shown, max]) => {
+      if (max === undefined || fromUrl === undefined || Number(fromUrl) === shown) return
+      void router.replace({ query: { ...route.query, perPage: shown } })
     }, { immediate: true })
   }
 
@@ -58,7 +53,11 @@ export function useListUrlState(schema: SerializedCollection) {
   const setPage = (p: number) => go({ page: p }, 'push')
 
   const clampPage = (p: number) => go({ page: p }, 'replace')
-  const setPerPage = (n: number) => { perPageCookie.value = clampPerPage(n, maxLimit.value); return go({ perPage: clampPerPage(n, maxLimit.value), page: 1 }, 'replace') }
+  const setPerPage = (n: number) => {
+    const chosen = clampPerPage(n, maxLimit.value)
+    chosenPerPage.value = chosen
+    return go({ perPage: chosen, page: 1 }, 'replace')
+  }
 
   return { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage }
 }

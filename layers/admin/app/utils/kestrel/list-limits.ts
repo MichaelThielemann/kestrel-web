@@ -12,10 +12,19 @@ export function perPageOptionsFor(maxLimit: number | undefined = FALLBACK_MAX_LI
   return fitting.length > 0 ? fitting : [Math.max(1, Math.floor(maxLimit))]
 }
 
-/** Keeps a whole page size from 1 up to the largest offered size, reduces a larger one to it and gives the default for a value that is no number. */
+/** Keeps a whole page size from 1 up to the largest offered size, reduces a larger one to it and gives the default for a value that is no number from 1 up. */
 export function clampPerPage(n: unknown, maxLimit: number | undefined = FALLBACK_MAX_LIMIT): number {
   const largest = Math.max(...perPageOptionsFor(maxLimit))
   const v = Number(n)
-  if (!Number.isFinite(v)) return Math.min(DEFAULT_PER_PAGE, largest)
-  return Math.min(largest, Math.max(1, Math.floor(v)))
+  if (!Number.isFinite(v) || v < 1) return Math.min(DEFAULT_PER_PAGE, largest)
+  return Math.min(largest, Math.floor(v))
+}
+
+/** The page size a remembered choice stands for in a list: the size itself where the list offers it, the largest offered size where only other lists offer it, else `undefined`. */
+export function rememberedPerPage(stored: unknown, maxLimit: number | undefined = FALLBACK_MAX_LIMIT): number | undefined {
+  const offered = perPageOptionsFor(maxLimit)
+  const size = typeof stored === 'string' ? Number(stored) : stored
+  if (typeof size !== 'number') return undefined
+  if (offered.includes(size)) return size
+  return PER_PAGE_CANDIDATES.some((candidate) => candidate === size) ? Math.max(...offered) : undefined
 }

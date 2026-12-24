@@ -127,15 +127,10 @@ brackets after the message; elsewhere a failure other than a timed-out atomic gr
 
 ## Choosing the language
 
-`useAdminLang()` is a cookie, and the cookie wins whenever it is set:
+`useAdminLang()` gives the language in the cookie `kestrel-admin-lang`, and the cookie wins whenever it is set.
 
-```ts
-export function useAdminLang() {
-  return useCookie<string>('kestrel-admin-lang', { default: initialLang })
-}
-```
-
-With no cookie, `initialLang()` runs `pickLang(adminLangs, navigator.languages)`: the first entry of
+With no cookie, also when it is deleted while the admin is open, `initialLang()` runs
+`pickLang(adminLangs, navigator.languages)`: the first entry of
 `navigator.languages` that has a catalog, matched case-insensitively and by primary subtag as well, so
 `de-AT` reaches `de`. It is guarded by `import.meta.client` and answers `en` on the server; the admin
 is client-rendered, so the guard only matters for a server-rendered page that reads the cookie. There
