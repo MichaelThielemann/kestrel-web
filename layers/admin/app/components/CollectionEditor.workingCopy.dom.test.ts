@@ -31,8 +31,8 @@ const { schema } = vi.hoisted(() => {
     editor: 'fields',
     nav: true,
     placement: 'rail',
-    fields: { title: titleField, status: statusField },
-    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
+    fields: { title: titleField, meta: { type: 'json', required: false, unique: false, localized: true, label: 'Meta' }, status: statusField },
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['meta'], tracks: [1] }],
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     capabilities: {
       readAny: { method: 'GET', path: '/admin/posts/:id' },
@@ -159,6 +159,31 @@ describe('CollectionEditor when a working copy could not be published', () => {
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.appliedNotReloaded']))
     expect(notice(wrapper)).not.toContain(en['workingCopy.applyFailed'])
+  })
+})
+
+describe('CollectionEditor publishing a working copy while a field is being typed into', () => {
+  it('keeps JSON that is not complete yet when the entry is read back with the same value', async () => {
+    let answer: () => void = () => {}
+    const state = { applied: false }
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: () => record({ meta: { a: 1 }, ...(state.applied ? { title: 'Copy title', updatedAt: 40 } : {}) }) },
+      apply: { method: 'POST', handler: () => new Promise((resolve) => {
+        answer = () => {
+          state.applied = true
+          resolve(record({ meta: { a: 1 }, title: 'Copy title', updatedAt: 40 }))
+        }
+      }) },
+    })
+    const publishing = editor.applyWorkingCopy()
+    await vi.waitFor(() => expect(state.applied).toBe(false))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await wrapper.get('textarea').setValue('{ "a": ')
+
+    answer()
+    await publishing
+
+    expect(wrapper.get('textarea').element.value).toBe('{ "a": ')
   })
 })
 

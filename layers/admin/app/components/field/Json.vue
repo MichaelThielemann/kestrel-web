@@ -28,9 +28,10 @@ const report = useHeldInput<string>(() => props.fieldKey, () => props.name, unde
   },
 })
 
-watch(model, (v) => {
+watch(model, (v, before) => {
   const current = tryParseJson(raw.value)
   if (!current.ok) {
+    if (JSON.stringify(v ?? null) === JSON.stringify(before ?? null)) return
     raw.value = serialize(v)
     localError.value = null
     report(false)
