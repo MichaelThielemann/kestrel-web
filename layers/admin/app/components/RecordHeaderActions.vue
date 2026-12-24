@@ -277,10 +277,6 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
     min-width: 0;
     margin-inline-start: auto;
 
-    .ui-separator {
-      --ui-separator-space: var(--k-space-4);
-    }
-
     &__fold {
       display: contents;
     }
@@ -335,6 +331,10 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
       flex-wrap: wrap;
       row-gap: var(--k-space-4);
       margin-inline-start: 0;
+
+      .ui-separator {
+        --ui-separator-space: var(--k-space-4);
+      }
 
       &__main {
         flex-wrap: wrap;

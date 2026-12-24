@@ -65,6 +65,8 @@ async function openCompactMenu(props: Record<string, unknown>) {
   return { wrapper, items: Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')) }
 }
 
+const menuIcons = () => Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.querySelector('svg')?.getAttribute('data-icon'))
+
 describe('RecordHeaderActions', () => {
   it.each([['desktop', ['record-actions__status', 'record-actions__main']], ['wrapping', ['record-actions__main', 'record-actions__status']]] as const)('holds status and buttons in the document in the order a %s window shows them', async (viewport, order) => {
     stubMatchMedia(viewport)
@@ -122,6 +124,7 @@ describe('RecordHeaderActions', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
     const items = Array.from(document.querySelectorAll('.ui-menu__item')).map((el) => el.textContent)
     expect(items).toEqual([en['common.publish'], en['revisions.open'], en['history.undo'], en['history.redo'], en['common.delete']])
+    expect(menuIcons()).toEqual(['upload', 'history', 'undo', 'redo', 'trash'])
   })
 
   it('puts the menu after cancel and save on a phone, ahead of the status', async () => {
@@ -278,6 +281,7 @@ describe('RecordHeaderActions', () => {
     it('moves history, duplicate, cancel and delete into the menu, with a rule above delete', async () => {
       const { wrapper, items } = await openCompactMenu({ canDuplicate: true })
       expect(items.map((el) => el.textContent)).toEqual([en['revisions.open'], en['editor.duplicate'], en['common.cancel'], en['common.delete']])
+      expect(menuIcons()).toEqual(['history', 'copy', 'x', 'trash'])
       expect(document.querySelectorAll('.ui-menu__sep')).toHaveLength(1)
       expect(document.querySelector('.ui-menu__sep')?.nextElementSibling?.textContent).toBe(en['common.delete'])
       items.find((el) => el.textContent === en['common.cancel'])!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -446,6 +450,7 @@ describe('RecordHeaderActions', () => {
       const items = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item'))
       expect(items.map((el) => el.textContent)).toContain('Publish')
       expect(items.map((el) => el.textContent)).toContain('Schedule: Publish …')
+      expect(menuIcons()[items.findIndex((el) => el.textContent === 'Schedule: Publish …')]).toBe('calendar')
       items.find((el) => el.textContent === 'Publish')?.click()
       await nextTick()
       expect(wrapper.emitted('transition')).toEqual([['publish']])

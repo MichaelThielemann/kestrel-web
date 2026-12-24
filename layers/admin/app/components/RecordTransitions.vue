@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { layoutTransitions, type TransitionView } from '../utils/workflow-transitions'
+import { layoutTransitions, transitionIcon, type TransitionView } from '../utils/workflow-transitions'
 
 const props = defineProps<{
   views: readonly TransitionView[]
@@ -12,7 +12,7 @@ const emit = defineEmits<{ run: [name: string] }>()
 const layout = computed(() => layoutTransitions(props.views, props.live))
 const reasonId = useId()
 
-const mainIcon = computed(() => (layout.value.main?.transition.to === props.live ? 'upload' : layout.value.main?.transition.from.includes(props.live ?? '') ? 'undo' : 'chevron-right'))
+const mainIcon = computed(() => (layout.value.main === undefined ? undefined : transitionIcon(layout.value.main.transition, props.live)))
 const mainPrimary = computed(() => layout.value.main !== undefined && !layout.value.main.transition.from.includes(props.live ?? ''))
 </script>
 

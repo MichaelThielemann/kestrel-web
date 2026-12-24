@@ -1,4 +1,5 @@
 import type { DisplayText } from './display-text'
+import type { IconName } from './icons'
 import type { AdminCollection, AdminTransition, Localized } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { gapGroups, gapPlaces, type GapSchema } from './gap-places'
@@ -210,6 +211,13 @@ export interface TransitionLayout {
   more: TransitionView[]
   /** The steps that can be planned for later. */
   schedulable: TransitionView[]
+}
+
+/** The icon of a step, on its button and in a menu: going live, leaving the live state, or neither. */
+export function transitionIcon(transition: AdminTransition, live: string | undefined): IconName {
+  if (live === undefined) return 'chevron-right'
+  if (transition.to === live) return 'upload'
+  return transition.from.includes(live) ? 'undo' : 'chevron-right'
 }
 
 /** How the header lays out the open `views`: one main button, the rest in a menu, and the steps that can be planned. */

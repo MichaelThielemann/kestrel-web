@@ -1881,6 +1881,9 @@
 - The add buttons of repeater, gallery and sortable choice are 30 px high and 4 px under the last row, as the rows are
   among each other, and so are "Media library" and "Upload" of a media field. The title of an open repeater row stays
   semibold on one line in a narrow list; a closed row still wraps to two.
+- The buttons that move a block in the inspector have the arrows of every other row, the entries of the "More" menu of
+  the record editor have the icons of the buttons they replace, and from 1100 px on the separators in its header stand
+  8 px from the buttons beside them.
 - The head of the record editor has buttons of 30 px, also for undo and redo, and one line below it. The block tree
   has a head of its own, "Structure", with the add button and an i button that says how adding, moving and "Off" work
   (`blocks.structureTitle`, `blocks.structureHelp`), and "Off" keeps its distance to the edge of the row. The device

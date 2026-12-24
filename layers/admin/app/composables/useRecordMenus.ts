@@ -4,7 +4,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { MenuItem } from '../components/ui/Menu.vue'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import { layoutTransitions, type TransitionView } from '../utils/workflow-transitions'
+import type { IconName } from '../utils/icons'
+import { layoutTransitions, transitionIcon, type TransitionView } from '../utils/workflow-transitions'
 import type { WorkingCopyState } from '../utils/working-copy'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -64,12 +65,33 @@ export interface UseRecordMenusOptions {
   isPhone: Readonly<Ref<boolean>>
 }
 
+const ICONS: Readonly<Record<string, IconName>> = {
+  history: 'history',
+  undo: 'undo',
+  redo: 'redo',
+  duplicate: 'copy',
+  openPage: 'globe',
+  publish: 'upload',
+  applyCopy: 'upload',
+  unpublish: 'undo',
+  cancel: 'x',
+  delete: 'trash',
+  discardCopy: 'trash',
+}
+
 /** The entries of the record header's "More" menus, and what choosing one does. */
 export function useRecordMenus(source: UseRecordMenusOptions) {
   const { t } = useT()
   const phone = source.isPhone
   const transitionLayout = computed(() => (source.props.transitions === undefined ? undefined : layoutTransitions(source.props.transitions, source.props.workflow?.live)))
   const stepsBusy = computed(() => source.props.saving || source.props.gone === true || source.props.running !== null && source.props.running !== undefined)
+
+  function withIcon<T extends { value: string }>(item: T): T & { icon?: IconName } {
+    if (item.value.startsWith('schedule:')) return { ...item, icon: 'calendar' }
+    const step = source.props.transitions?.find((view) => item.value === `transition:${view.transition.name}`)
+    const icon = step === undefined ? ICONS[item.value] : transitionIcon(step.transition, source.props.workflow?.live)
+    return icon === undefined ? item : { ...item, icon }
+  }
 
   const stepMenuItems = computed(() => [
     ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
@@ -119,7 +141,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
   const moreMenu = computed(() => {
     if (phone.value) return []
     const steps = stepMenuItems.value.map((item, index) => (index === 0 && foldedItems.value.length > 0 ? { ...item, separatorBefore: true } : item))
-    return [...foldedItems.value, ...steps, ...copyItems.value]
+    return [...foldedItems.value, ...steps, ...copyItems.value].map(withIcon)
   })
 
   const online = computed(() => deliveredOnline(source.props.delivery?.find((d) => d.locale === source.props.locale)))
@@ -158,7 +180,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
       ...(source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting, danger: true }] : []),
       ...copyItems.value,
     ]
-    return publishingFirst(items)
+    return publishingFirst(items).map(withIcon)
   })
 
   const overflowHandlers: Record<string, () => void> = {

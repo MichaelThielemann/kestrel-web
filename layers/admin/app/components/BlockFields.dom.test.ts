@@ -231,6 +231,12 @@ describe('BlockFields head and alias', () => {
     expect(plain.get('.block-fields__tile svg').attributes('data-icon')).toBe('layout-grid')
   })
 
+  it('moves the block with the arrows every row of a list has', async () => {
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en', position: { canUp: true, canDown: true } } })
+    const icon = (name: string) => wrapper.get(`button[aria-label="${name}"] svg`).attributes('data-icon')
+    expect([icon(en['blocks.inspectorUp']), icon(en['blocks.inspectorDown'])]).toEqual(['arrow-up', 'arrow-down'])
+  })
+
   it('folds the alias away until it is opened, and shows the alias value on the closed row', async () => {
     const wrapper = await mountSuspended(BlockFields, { props: { block: { ...block, alias: 'Teaser' }, def, locale: 'en', aliasable: true } })
     const toggle = wrapper.get('.block-alias__toggle')

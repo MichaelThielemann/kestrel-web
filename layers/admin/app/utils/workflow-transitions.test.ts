@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { bulkSteps, layoutTransitions, missedReason, stateLabel, transitionLabel, transitionViews, type Block } from './workflow-transitions'
+import { bulkSteps, layoutTransitions, missedReason, stateLabel, transitionIcon, transitionLabel, transitionViews, type Block } from './workflow-transitions'
 
 const t = (key: string, params?: Record<string, unknown>): string => {
   const text = (en as Record<string, string>)[key] ?? key
@@ -89,6 +89,17 @@ describe('layoutTransitions', () => {
   it('takes the first step when none makes the entry live', () => {
     const layout = layoutTransitions(transitionViews(collection, 'draft', null, t, 'en'), 'published')
     expect(layout.main?.transition.name).toBe('submit')
+  })
+})
+
+describe('transitionIcon', () => {
+  const step = (from: string[], to: string) => ({ name: 'step', from, to, comment: 'none' as const })
+
+  it('tells going live, leaving the live state and every other step apart', () => {
+    expect(transitionIcon(step(['draft'], 'live'), 'live')).toBe('upload')
+    expect(transitionIcon(step(['live'], 'draft'), 'live')).toBe('undo')
+    expect(transitionIcon(step(['draft'], 'review'), 'live')).toBe('chevron-right')
+    expect(transitionIcon(step(['draft'], 'review'), undefined)).toBe('chevron-right')
   })
 })
 
