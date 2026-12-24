@@ -166,7 +166,7 @@ interface ExpectedExportOutcome {
   at: number
   entries: number
   error: string | null
-  reason?: string
+  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path'
   skipped: boolean
 }
 

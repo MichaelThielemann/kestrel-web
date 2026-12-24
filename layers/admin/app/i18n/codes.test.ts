@@ -12,6 +12,8 @@ import { en } from './en'
 const scope = fileURLToPath(new URL('../../../../node_modules/@michaelthielemann/', import.meta.url))
 const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS))\b/g
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
+const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported'])
+const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
 
 interface Wording {
   keysOf: (code: string) => string[]
@@ -34,6 +36,23 @@ const wordings: Record<string, Wording> = {
   STORAGE_REASONS: reasons('storage'),
   RESTART_REASONS: { keysOf: (code) => [serverReasonKeys('storage', code).cause], belongs: () => false },
   REVISIONS_REASONS: reasons('revisions'),
+  DELIVERY_REASONS: {
+    keysOf: (code) => reasons(code.startsWith('storage-') ? 'storage' : 'delivery').keysOf(code),
+    belongs: reasons('delivery').belongs,
+  },
+  MEDIA_REASONS: reasons('media'),
+  TRANSFER_REQUEST_REASONS: {
+    keysOf: (code) => (FILE_REFUSALS.has(code) ? [`transfer.refused.${code}`] : reasons('transfer').keysOf(code)),
+    belongs: reasons('transfer').belongs,
+  },
+  TRANSFER_JOB_REASONS: {
+    keysOf: (code) => [`transfer.refused.${code === 'unknown' ? 'other' : code}`],
+    belongs: () => false,
+  },
+  TRANSFER_ENTRY_REASONS: {
+    keysOf: (code) => [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`],
+    belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing',
+  },
   SITE_REASONS: reasons('site'),
   WORKFLOW_REASONS: reasons('workflow'),
   IMAGE_FAILURE_CODES: {

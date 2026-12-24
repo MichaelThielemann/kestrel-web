@@ -46,6 +46,7 @@ const KNOWN_REASONS = new Set([
   'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'no-route', 'not-checked', 'stopped',
   'own-account', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
   'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
+  'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept',
 ])
 const FAILURE_CODES = new Set(['VALIDATION', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND', 'TRANSIENT', 'UNAUTHENTICATED'])
 
@@ -125,19 +126,19 @@ const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'inval
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
 
-const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired'])
+const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan'])
 
 /** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text; a reason only an export gives reads as unknown on an import. */
 export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): string {
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
-  const known = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired']
+  const known = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'attempts']
   const reason = known.includes(refusal.reason) && !(kind === 'import' && EXPORT_ONLY_REFUSALS.has(refusal.reason)) ? refusal.reason : 'other'
   return t(area === '' ? `transfer.refused.${reason}` : `transfer.refused.${reason}.area`, { area })
 }
 
 /** What to do about a stopped export, where its reason says so. */
 export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string): string | undefined {
-  if (refusal.reason === 'expired') return t('transfer.refused.expired.fix')
+  if (['expired', 'model', 'route', 'plan', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
   if (refusal.reason !== 'forbidden') return undefined
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })

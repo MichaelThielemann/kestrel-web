@@ -95,7 +95,7 @@ describe("the transfer feature", () => {
     const headers = await preset.login("admin", ADMIN_PASSWORD);
     const refused = await preset.call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["settings"], omitHiddenBlocks: true } });
     expect(refused.status).toBe(400);
-    expect(refused.error).toContain("blockFields");
+    expect(refused.error).toContain("block fields");
     const started = await preset.call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["pages"], omitHiddenBlocks: true } });
     expect(started.status, started.error).toBe(200);
   }, 60_000);

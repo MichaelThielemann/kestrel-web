@@ -281,7 +281,7 @@ describe("withTransferPipelines", () => {
   it("derives from the final list, a project's own replacement included, and adds the event triggers", () => {
     const own = [definePipeline({ name: "createPage", steps: ["authn.requireUser", "authz.require:pages.write", "project.stamp", { atomic: ["content.create:pages"] }] }), save[1]!];
     const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: routes.slice(0, 1), exports } }], triggers: [], pipelines: own }, definitions);
-    expect(result.pipelines.find((pipeline) => pipeline.name === "importCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "project.stamp", { atomic: ["content.createWithId:pages?origin=import"] }]);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "importCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "project.stamp", { atomic: ["content.createWithId:pages?origin=import", "transfer.recordWrite"] }]);
     expect(result.pipelines.find((pipeline) => pipeline.name === "checkCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "content.planImport:pages?origin=new&completeWhen=true", "transfer.recordCheck:importCheck"]);
     expect(result.triggers).toEqual([
       { event: "transfer.importCreatePage.scheduled", pipeline: "importCreatePage" },

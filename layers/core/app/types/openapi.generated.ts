@@ -780,7 +780,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Compare the blobs under the media prefix with the media_items rows; with `delete` also removes blobs that no row points at (rows are never deleted, nor the 5.x-layout blobs listed in legacyKeys) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.manage → Compare the blobs under the media prefix with the media_items rows; with `delete` also removes blobs that no row points at (rows are never deleted, nor the 5.x-layout blobs listed in legacyKeys); when the blobstore refuses to remove one, it goes on with the others and then fails with the keys it could not remove in `details.keys` */
         post: operations["reconcileMediaReport"];
         delete?: never;
         options?: never;
@@ -2457,7 +2457,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items and those whose delete is not finished, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
         get: operations["listMediaTrash"];
         put?: never;
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
@@ -2477,7 +2477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item into result.ids for media.purge → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item, and every one whose delete is not finished, into result.ids for media.purge → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["emptyMediaTrash"];
         delete?: never;
         options?: never;
@@ -2511,7 +2511,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["purgeMedia"];
         delete?: never;
         options?: never;
@@ -6677,6 +6677,11 @@ export interface operations {
                                 error: string;
                                 locale: string;
                                 path: string | null;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -6781,6 +6786,11 @@ export interface operations {
                                 error: string;
                                 locale: string;
                                 path: string | null;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -6885,6 +6895,11 @@ export interface operations {
                                 error: string;
                                 locale: string;
                                 path: string | null;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -6989,6 +7004,11 @@ export interface operations {
                                 error: string;
                                 locale: string;
                                 path: string | null;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -8752,7 +8772,12 @@ export interface operations {
                         warnings: ({
                             /** @description The check that produced it; a minor release may add codes */
                             code: string;
+                            /** @description What to do about it; absent when no fix is certain */
+                            hint?: string;
+                            /** @description What is wrong, why and what follows from it */
                             message: string;
+                            /** @description Present and true when the instance may start with the condition but must not be deployed over production data */
+                            stopsDeploy?: boolean;
                         } & {
                             [key: string]: string;
                         })[];
@@ -12722,10 +12747,20 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -12824,28 +12859,44 @@ export interface operations {
                                 at: number;
                                 entries: number;
                                 error: string | null;
-                                reason?: string;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             indexes: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
-                                reason?: string;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             llmsFull: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
-                                reason?: string;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             search: {
                                 at: number;
                                 entries: number;
                                 error: string | null;
-                                reason?: string;
+                                /**
+                                 * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                                 * @enum {string}
+                                 */
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                         };
@@ -12954,10 +13005,20 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -14634,10 +14695,20 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -14755,10 +14826,20 @@ export interface operations {
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
                         staleFailed: boolean;
+                        /**
+                         * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
+                         * @enum {string}
+                         */
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -14905,10 +14986,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -15023,7 +15108,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; an export of the caller is still running (`details.reason` `limit`) */
+            /** @description the session belongs to another account than the one the request names; an export of the caller is still running (`details.reason` `export-running`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15094,10 +15179,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -15305,10 +15394,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -15432,7 +15525,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the job is past cancelling */
+            /** @description the session belongs to another account than the one the request names; the job is past cancelling (`details.reason` `phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15521,7 +15614,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the export is not finished (`details.reason` `phase`) */
+            /** @description the session belongs to another account than the one the request names; the export is not finished (`details.reason` `phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -15760,10 +15853,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -15971,10 +16068,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -16098,7 +16199,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the job is past cancelling */
+            /** @description the session belongs to another account than the one the request names; the job is past cancelling (`details.reason` `phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16177,10 +16278,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -16304,7 +16409,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the job is neither staged nor checked */
+            /** @description the session belongs to another account than the one the request names; the job is neither staged nor checked, or was cancelled before the check began (`details.reason` `phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16397,10 +16502,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -16524,7 +16633,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the job is not checked, or stop mode and the check found conflicting, changed or invalid entries (`details.reason` `stop`) */
+            /** @description the session belongs to another account than the one the request names; the job is not checked (`details.reason` `phase`, with `details.phase`), or stop mode and the check found conflicting, changed or invalid entries (`details.reason` `stop`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16638,6 +16747,8 @@ export interface operations {
                                     shared?: boolean;
                                     total: number;
                                 };
+                                /** @description The ids of the stored documents an entry matches when its unique values lead to different ones: it is a conflict in every language, and nothing is written */
+                                matches?: string[];
                                 missing?: {
                                     field: string;
                                     id: string;
@@ -16762,10 +16873,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -16889,7 +17004,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the job is not finished or has no failed entries */
+            /** @description the session belongs to another account than the one the request names; the job is not finished, or was cancelled before the retry began (`details.reason` `phase`, with `details.phase`), or has no failed entries (`none-failed`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16960,10 +17075,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -17087,7 +17206,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the upload is not complete or is staged already */
+            /** @description the session belongs to another account than the one the request names; the upload is not complete or is staged already (`details.reason` `phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17263,10 +17382,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -17381,7 +17504,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenUploads uploads open */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenUploads uploads open (`details.reason` `too-many-uploads`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17469,10 +17592,14 @@ export interface operations {
                         createdAt: number;
                         expiresAt: number;
                         failure: {
+                            /** @description For an export that could not read an area: the details.reason of the failed run, when it named one */
+                            cause?: string;
                             limit?: string;
                             line?: number;
                             member?: string;
                             message: string;
+                            /** @description For an export whose time was over: when it last finished a read, when that is known */
+                            progressAt?: number;
                             reason: string;
                         } | null;
                         finishedAt: number | null;
@@ -17596,7 +17723,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; a part out of order, or an upload that takes no more parts */
+            /** @description the session belongs to another account than the one the request names; a part out of order (`details.reason` `order`), or an upload that takes no more parts (`phase`, with `details.phase`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -21484,7 +21611,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; replaceOriginals is off (`details.reason` `replace-disabled`), the item is being replaced by another request (`details.reason` `replace-in-progress`), or the item changed while it was replaced */
+            /** @description the session belongs to another account than the one the request names; replaceOriginals is off (`details.reason` `replace-disabled`), the item is being replaced by another request (`details.reason` `replace-in-progress`), or the item changed while it was replaced (`details.reason` `stale`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -22115,6 +22242,11 @@ export interface operations {
                             alt: string | null;
                             contentType: string;
                             createdAt: number;
+                            /**
+                             * @description the delete of the item has begun and is not finished: its file may be gone, media.restore skips it as delete_started, and every selection for media.purge takes it. Absent for any other item
+                             * @constant
+                             */
+                            deleteStarted?: true;
                             description: string | null;
                             /** @description trashedAt plus trashRetentionDays; from then on media.selectExpiredTrash selects the item */
                             expiresAt: number;
@@ -22280,7 +22412,7 @@ export interface operations {
                         ids: string[];
                         skipped: {
                             id: string;
-                            /** @description not_found or not_trashed from media-default; an earlier step of a purge may add its own, such as referenced */
+                            /** @description not_found, not_trashed or, from media.restore, delete_started (the delete of the item has begun, and its file may be gone) from media-default; an earlier step of a purge may add its own, such as referenced */
                             reason: string;
                         }[];
                         /** @description per id in ids, the item's trash version after the step; it rises by one with every move into or out of the trash, which lets a later step tell which of two overlapping moves came last */
@@ -22385,11 +22517,16 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description ids whose delete was not finished, with the store's message, or that were not tried because the store refused another one; none is in ids, and a repeated purge finishes them. When nothing was deleted and one failed, the step answers with the error instead. Absent when none */
+                        failed?: {
+                            id: string;
+                            message: string;
+                        }[];
                         /** @description the ids the step acted on or selected */
                         ids: string[];
                         skipped: {
                             id: string;
-                            /** @description not_found or not_trashed from media-default; an earlier step of a purge may add its own, such as referenced */
+                            /** @description not_found, not_trashed or, from media.restore, delete_started (the delete of the item has begun, and its file may be gone) from media-default; an earlier step of a purge may add its own, such as referenced */
                             reason: string;
                         }[];
                     };
@@ -22607,11 +22744,16 @@ export interface operations {
                             /** @enum {string} */
                             status: "done" | "error" | "pending" | "queued";
                         };
+                        /** @description ids whose delete was not finished, with the store's message, or that were not tried because the store refused another one; none is in ids, and a repeated purge finishes them. When nothing was deleted and one failed, the step answers with the error instead. Absent when none */
+                        failed?: {
+                            id: string;
+                            message: string;
+                        }[];
                         /** @description the ids the step acted on or selected */
                         ids: string[];
                         skipped: {
                             id: string;
-                            /** @description not_found or not_trashed from media-default; an earlier step of a purge may add its own, such as referenced */
+                            /** @description not_found, not_trashed or, from media.restore, delete_started (the delete of the item has begun, and its file may be gone) from media-default; an earlier step of a purge may add its own, such as referenced */
                             reason: string;
                         }[];
                     };
@@ -22730,7 +22872,7 @@ export interface operations {
                         }[];
                         skipped: {
                             id: string;
-                            /** @description not_found or not_trashed from media-default; an earlier step of a purge may add its own, such as referenced */
+                            /** @description not_found, not_trashed or, from media.restore, delete_started (the delete of the item has begun, and its file may be gone) from media-default; an earlier step of a purge may add its own, such as referenced */
                             reason: string;
                         }[];
                         /** @description per id in ids, the item's trash version after the step; it rises by one with every move into or out of the trash, which lets a later step tell which of two overlapping moves came last */
