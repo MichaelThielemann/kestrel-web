@@ -52,14 +52,14 @@ test("the editor keeps its language and its preview when the browser's cookies a
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   const preview = page.getByRole("button", { name: "Mobil", exact: true });
-  await expect(page.getByRole("button", { name: "Speichern" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gespeichert" }).first()).toBeVisible();
   await expect(preview).toBeVisible();
   await preview.click();
   await expect.poll(async () => (await context.cookies()).some((cookie) => cookie.name === "kestrel-preview-viewport")).toBe(true);
 
   await context.clearCookies({ name: /^kestrel-/ });
   await expect(preview).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Speichern" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gespeichert" }).first()).toBeVisible();
   expect(errors).toEqual([]);
   expect((await context.cookies()).map((cookie) => cookie.name).filter((name) => name.startsWith("kestrel-"))).toEqual([]);
 });
