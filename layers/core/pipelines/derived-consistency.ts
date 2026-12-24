@@ -31,7 +31,7 @@ export function validatePixelLimits(modules: ModuleList, sink: PresetSink): void
   const limit = typeof written === "number" ? written : DEFAULT_LIMIT_INPUT_PIXELS;
   const maxPixels = media.maxPixels;
   if (typeof maxPixels !== "number") {
-    sink.warn({ code: "preset/pixel-limit-unset", message: `preset: media-default has no maxPixels while images-default decodes up to ${limit} pixels – an image above that is stored and then gets no variants; set maxPixels to ${limit} (presetModuleConfig() does)` });
+    sink.warn({ code: "preset/pixel-limit-unset", message: `preset: media-default has no maxPixels while images-default decodes up to ${limit} pixels, so an image above that is stored and then gets no variants`, hint: `set maxPixels to ${limit}, as presetModuleConfig() does` });
   } else if (maxPixels > limit) {
     sink.report({ code: "preset/pixel-limit-differs", message: `preset: media-default accepts images up to maxPixels ${maxPixels}, but images-default decodes only up to limitInputPixels ${limit} – an image in between is stored without variants; set maxPixels to at most ${limit} or raise limitInputPixels` });
   }
@@ -55,7 +55,7 @@ export function validateReportVerb(modules: ModuleList, sink: PresetSink): void 
   for (const use of REPORT_MODULES) {
     const config = configOf(modules, use);
     if (config === undefined || typeof config.reportVerb === "string") continue;
-    sink.warn({ code: "preset/report-verb-unset", message: `preset: module "${use}" has no reportVerb – its report lists the rows of every collection to anyone who may manage pages; set reportVerb: "manage" so a caller sees only the collections they may manage (presetModuleConfig() does)` });
+    sink.warn({ code: "preset/report-verb-unset", message: `preset: module "${use}" has no reportVerb, so its report lists the rows of every collection to anyone who may manage pages`, hint: 'set reportVerb: "manage", as presetModuleConfig() does' });
   }
 }
 
@@ -102,7 +102,7 @@ export function validateLiveWhen(modules: ModuleList, sink: PresetSink): void {
     if (Object.keys(siteConditions).length === 0) continue;
     const contentConditions = contentLive[type];
     if (contentConditions === undefined) {
-      sink.warn({ code: "preset/live-when-unset", message: `preset: site-default routes "${type}" with liveWhen ${JSON.stringify(siteConditions)}, but content-default has no liveWhen for "${type}" – its reads are not checked against it; set liveWhen.${type} to the same condition (presetModuleConfig() does)` });
+      sink.warn({ code: "preset/live-when-unset", message: `preset: site-default routes "${type}" with liveWhen ${JSON.stringify(siteConditions)}, but content-default has no liveWhen for "${type}", so its reads are not checked against it`, hint: `set liveWhen.${type} of content-default to the same condition, as presetModuleConfig() does` });
     } else if (!sameConditions(conditionsOf(contentConditions), siteConditions)) {
       sink.report({ code: "preset/live-when-differs", message: `preset: content-default liveWhen.${type} ${JSON.stringify(contentConditions)} differs from the liveWhen ${JSON.stringify(siteConditions)} of the site-default route "${type}" – both state when a "${type}" document is live; make them the same` });
     }

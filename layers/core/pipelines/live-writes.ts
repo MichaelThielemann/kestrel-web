@@ -78,12 +78,13 @@ export function unjudgedWrites(entries: readonly PresetEntry[], model: ContentMo
 export function unjudgedPipelineWarnings(
   pipelines: readonly { name: string; steps: readonly PresetEntry[] }[],
   model: ContentModel,
-): { code: "preset/live-write-not-judged"; pipeline: string; message: string }[] {
+): { code: "preset/live-write-not-judged"; pipeline: string; message: string; hint: string }[] {
   return pipelines.flatMap(({ name, steps }) => unjudgedWrites(steps, model)
     .filter(({ collection }) => Object.hasOwn(model.collections, collection))
     .map(({ collection, expected }) => ({
       code: "preset/live-write-not-judged" as const,
       pipeline: name,
-      message: `preset: pipeline "${name}" writes "${collection}" without "content.complete:${collection}" before the write – an empty required field goes live unnoticed. Fix: run "${expected}" directly before the write, in its atomic group`,
+      message: `preset: pipeline "${name}" writes "${collection}" without "content.complete:${collection}" before the write, so an empty required field goes live unnoticed`,
+      hint: `run "${expected}" directly before the write, in its atomic group`,
     })));
 }

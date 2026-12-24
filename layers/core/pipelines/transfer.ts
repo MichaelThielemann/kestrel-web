@@ -280,7 +280,7 @@ function kindOf(pipeline: string): "import" | "export" | undefined {
 
 function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]>, overridden: ReadonlySet<string>, sink: PresetSink): void {
   if (overridden.has(TRANSFER_SETTINGS_READ)) {
-    sink.warn({ code: "preset/transfer-settings-read-override", pipeline: TRANSFER_SETTINGS_READ, message: `preset: override for "${TRANSFER_SETTINGS_READ}" is replaced – feature "transfer" builds it from the steps of "${SETTINGS_READ}" without its link resolution, so the settings export reads what the editors read; override "${SETTINGS_READ}" to narrow both` });
+    sink.warn({ code: "preset/transfer-settings-read-override", pipeline: TRANSFER_SETTINGS_READ, message: `preset: override for "${TRANSFER_SETTINGS_READ}" is replaced: feature "transfer" builds it from the steps of "${SETTINGS_READ}" without its link resolution, so the settings export reads what the editors read`, hint: `override "${SETTINGS_READ}" to narrow both` });
   }
   for (const name of overridden) {
     const entries = pipelines[name];
@@ -316,7 +316,7 @@ export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly 
   const composed = Object.entries(pipelines).map(([name, steps]): PipelineDefinition => ({ name, steps }));
   for (const route of [...routes.map((route) => ({ pipeline: route.pipeline, source: route.save })), ...exports.map((route) => ({ pipeline: route.pipeline, source: route.read }))]) {
     if (Object.hasOwn(pipelines, route.source)) continue;
-    sink.warn({ code: "preset/transfer-source-missing", pipeline: route.pipeline, message: `preset: feature "transfer" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose – unless pipelines/index.ts defines "${route.source}", that part of a transfer file is not imported or exported` });
+    sink.warn({ code: "preset/transfer-source-missing", pipeline: route.pipeline, message: `preset: feature "transfer" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose, so that part of a transfer file is not imported or exported unless pipelines/index.ts defines it`, hint: `define "${route.source}" in pipelines/index.ts, or remove the route of "${route.pipeline}"` });
   }
   const derived = deriveTransferPipelines(composed, routes, { describe: describeRequestBound }, exports);
   for (const refused of derived.refused) {
@@ -339,10 +339,10 @@ export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly 
   }
   for (const permission of TRANSFER_PERMISSIONS) {
     if (rolesHolding(modules, permission).length > 0) continue;
-    sink.warn({ code: "preset/transfer-no-role", message: `preset: no role of "${AUTHZ_MODULE}" holds "${permission}" – nobody can use that part of the transfer routes; grant it to the administrators' role` });
+    sink.warn({ code: "preset/transfer-no-role", message: `preset: no role of "${AUTHZ_MODULE}" holds "${permission}", so nobody can use that part of the transfer routes`, hint: "grant it to the administrators' role" });
   }
   const references = parsedConfigOf(modules, REFERENCES_MODULE);
   if (references !== undefined && valueOf(references, "richtextLinks") !== true) {
-    sink.warn({ code: "preset/transfer-richtext-links", message: `preset: module "${REFERENCES_MODULE}" does not index the links in richtext fields (richtextLinks) – an import with new ids cannot rewrite them, so it is refused for collections that hold such links; set richtextLinks: true, or use presetModuleConfig()` });
+    sink.warn({ code: "preset/transfer-richtext-links", message: `preset: module "${REFERENCES_MODULE}" does not index the links in richtext fields (richtextLinks): an import with new ids cannot rewrite them, so it is refused for collections that hold such links`, hint: "set richtextLinks: true, or build the list with presetModuleConfig()" });
   }
 }

@@ -23,7 +23,7 @@ export function siteDataOf(exported: unknown): SiteData {
  * file names is not published, so a page that lists it has no entries. `warning`: one is published that the file does
  * not name.
  */
-export function siteDataProblem(modules: readonly { use: string; config?: unknown }[], data: SiteData): { failure?: string; warning?: string } {
+export function siteDataProblem(modules: readonly { use: string; config?: unknown }[], data: SiteData): { failure?: string; warning?: { message: string; hint: string } } {
   const written = configuredDataCollections(modules);
   const lost = Object.keys(data.collections).filter((name) => !Object.hasOwn(written, name)).join(", ");
   if (lost !== "" && !modules.some(({ use }) => use === DELIVERY_MODULE)) {
@@ -34,5 +34,5 @@ export function siteDataProblem(modules: readonly { use: string; config?: unknow
   }
   const unnamed = Object.keys(written).filter((name) => !Object.hasOwn(data.collections, name)).join(", ");
   if (unnamed === "") return {};
-  return { warning: `delivery-static writes data files of ${unnamed}, which shared/data.ts does not name, so useCollectionData() does not know their fields (fix: name ${unnamed} in shared/data.ts and pass that file as data to presetModuleConfig() and definePreset())` };
+  return { warning: { message: `delivery-static writes data files of ${unnamed}, which shared/data.ts does not name, so useCollectionData() does not know their fields`, hint: `name ${unnamed} in shared/data.ts and pass that file as data to presetModuleConfig() and definePreset()` } };
 }

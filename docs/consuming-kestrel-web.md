@@ -621,8 +621,8 @@ give `presetSchemas()`, as above: it picks the schemas of the `json` fields from
 under the same keys and paths, so the built server swaps in the bundled schemas for both modules. Without
 `pages.body` among them the index sees no file or page that only a block uses, and deleting one succeeds
 instead of answering 409, also in a bulk or folder delete; `definePreset()` warns about such an entry with
-`preset/references-needs-schemas`, naming the missing keys and the fix. The server logs the warning at start
-and still starts, and `kestrel check` reports it (§7); the next major version refuses such an entry. The
+`preset/references-needs-schemas`, naming the missing keys and the fix. It is a boot warning (below, "What the
+server says at start"), and `kestrel check` reports it (§7); the next major version refuses such an entry. The
 check asks for each `<collection>.body` schema and each inline `json` field schema carrying `x-kestrel-ref`;
 it reads no other schema file, so a schema file of your own that marks references belongs in the entry too. A validator config of your own goes in as `referenceSchemas({ …, schemas })`.
 
@@ -716,7 +716,7 @@ A second alias, independent of the preset, for what every deployment needs anywa
 |---|---|
 | `kestrelDataDir(env?, base?)` | `KESTREL_DATA_DIR`, else `data/` under `KESTREL_APP_ROOT` (the app root in dev, that variable or the process cwd on a production server); `KESTREL_APP_ROOT` and the fallback resolve against `base`, the process cwd by default. |
 | `requiredEnv(name, env?)` | The variable's value, or throws `kestrel.config: <name> must be set in this environment`. |
-| `adminPasswordHash()` | In production `KESTREL_ADMIN_PASSWORD_HASH`, required. Otherwise that variable when set, else the built-in development hash of `change-me`, with one `console.warn`. |
+| `adminPasswordHash()` | In production `KESTREL_ADMIN_PASSWORD_HASH`, required. Otherwise that variable when set, else the built-in development hash of `change-me`, with a boot warning. |
 | `envBlobstore(dataDir, env?)` | Picks the blobstore module from `KESTREL_BLOBSTORE`; see the list below the table for the exact variables each choice reads. |
 | `envRecovery(env?)` | `{ username, passwordHash }` from `KESTREL_RECOVERY_USERNAME` and `KESTREL_RECOVERY_PASSWORD_HASH`, `undefined` while neither is set; one without the other throws naming the missing variable. The hash is not checked there; the module refuses a malformed one at boot, naming `recovery.passwordHash`. `presetModuleConfig()` uses it as the default of its `recovery` option. |
 | `envReplication(env?)` | `{ siteId }` from `KESTREL_REPLICA_SITE_ID`, `{}` while it is unset or empty. Pass it as the `replication` option. |
@@ -2446,7 +2446,7 @@ stay checked alongside your addition.
 - `redirects` enabled without a `validate-jsonschema` module carrying the `redirects.rules` schema key →
   throws (use `presetSchemas({ features, collections })`, see §5, so this can't happen).
 - A module present in `modules` whose feature is **not** enabled → `preset/module-without-feature`, a
-  `console.warn`, not an error — you may use the module with pipelines of your own instead of the preset's.
+  warning, not an error — you may use the module with pipelines of your own instead of the preset's.
 - An inline schema `<collection>.<field>` in the `validate-jsonschema` entry, for a field of `collections`, that a
   write pipeline of the collection (`create<Name>`, `update<Name>`, `set<Name>`) never runs
   `validate.check:<collection>.<field>` for → `preset/unchecked-field-schema`, throws, naming the field and the
@@ -2470,30 +2470,38 @@ stay checked alongside your addition.
   throws `preset/write-without-precondition`, naming the pipeline and the step. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
-  a `console.warn`; no restore pipeline runs `migrations.upgrade`.
+  a warning; no restore pipeline runs `migrations.upgrade`.
 - `audit: { recordChanges: true }` set without the `audit` feature → throws `preset/audit-changes-unused`; a value
   that is not a boolean, or a key other than `recordChanges` and `recordTransferFailures`, → throws `preset/audit-option`.
 - `audit: { recordTransferFailures: true }` set without the `audit` feature → throws `preset/audit-transfer-failures-unused`.
 - A public read of a block collection (§5, "Hidden blocks") that an `overrides` entry leaves without its
-  `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a `console.warn` naming the pipeline; it delivers
+  `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a warning naming the pipeline; it delivers
   the blocks editors hid, and the editor no longer offers hiding there. The next major version refuses it.
 - A read the editor loads a block collection from (`listAll<Name>`, `readAny<Name>`, the revision reads,
   `getAny<Name>`, or `get<Name>` of a single without a workflow) that runs `site.omitHiddenBlocks` → throws,
   naming the pipeline: saving would delete every hidden block.
 - A block single with a workflow whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
-  `preset/hidden-blocks-view-only`, a `console.warn`: the editor could only load it from the public `get<Name>`,
+  `preset/hidden-blocks-view-only`, a warning: the editor could only load it from the public `get<Name>`,
   which leaves hidden blocks out, so the admin opens it view only for every role, admins included.
 - A `delivery-static` type of a block collection without `omitHiddenBlocks` for its block fields →
-  `preset/hidden-blocks-static`, a `console.warn`.
+  `preset/hidden-blocks-static`, a warning.
 - A collection that sets `hiddenBlocks: true` in `collectionsUi` while the body schema in the `validate-jsonschema`
-  entry declares no `hidden` property → `preset/hidden-blocks-schema`, a `console.warn`.
+  entry declares no `hidden` property → `preset/hidden-blocks-schema`, a warning.
 
 `checkPreset()` also returns `notes`, which `definePreset()` prints with `console.info` when the server starts:
 `preset/hidden-blocks-shared-read` for a single edited as blocks without a workflow, and
 `preset/hidden-blocks-own-schema` for a collection with its own body schema that has not set `hiddenBlocks: true`
 (§5, "Hidden blocks"). They say why the editor offers no hiding there; `kestrel check` does not list them.
 
-The server logs these warnings at start and still starts; `kestrel check` and `kestrel upgrade check` report them as warnings (§7).
+**What the server says at start.** The warnings above, those of `presetModuleConfig()` and of the config helpers
+(a fallback key or password outside production, `robots.policy` or `NUXT_PUBLIC_SITE_URL` not set), a collection of
+data files that `shared/data.ts` does not name, a write of a pipeline of your own that no `content.complete` stands
+before, and a `siteUrl` of `delivery-static` that differs from `NUXT_PUBLIC_SITE_URL` are boot warnings: the server
+logs each once with the fix as `hint`, still starts, and lists them under Insights and in
+`GET /admin/insights/manifest` as `host-warning` with their `check`. `kestrel check` and `kestrel upgrade check`
+report them as warnings (§7), so `kestrel check --fail-on warning` fails on each. When the start fails before the
+boot, the log carries them. `definePreset()` and `presetModuleConfig()` print nothing for them themselves; a
+`definePreset()` that throws prints the warnings it had found with `console.warn` first.
 
 ### Consumer-side prerequisites the preset cannot check
 

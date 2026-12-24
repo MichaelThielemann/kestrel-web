@@ -36,7 +36,7 @@ describe("siteDataProblem", () => {
 
   it("warns about data files of a collection shared/data.ts does not name", () => {
     expect(siteDataProblem(modules("team", "hours"), data("team"))).toEqual({
-      warning: "delivery-static writes data files of hours, which shared/data.ts does not name, so useCollectionData() does not know their fields (fix: name hours in shared/data.ts and pass that file as data to presetModuleConfig() and definePreset())",
+      warning: { message: "delivery-static writes data files of hours, which shared/data.ts does not name, so useCollectionData() does not know their fields", hint: "name hours in shared/data.ts and pass that file as data to presetModuleConfig() and definePreset()" },
     });
   });
 });

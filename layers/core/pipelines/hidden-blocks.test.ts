@@ -6,6 +6,7 @@ import { checkPreset, definePreset, hiddenBlockFields } from "./index";
 import { hiddenBlockVerdicts } from "./hidden-blocks";
 import type { CollectionModel, PresetOptions } from "./index";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 const pages: CollectionModel = { kind: "multi", fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
 const blog: CollectionModel = { kind: "multi", mount: true, fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" }, status: { type: "enum", options: ["draft", "published"] } } };
@@ -128,7 +129,8 @@ describe("checkPreset on hidden blocks", () => {
     expect(warnings).toEqual([{
       code: "preset/hidden-blocks-delivered",
       pipeline: "listPages",
-      message: 'preset: pipeline "listPages" reads collection "pages" without "site.omitHiddenBlocks:pages?field=body" – it delivers the blocks editors hid; run the step right after the read step, before site.resolveLinks and authz.fields; a later major release refuses the pipeline',
+      message: 'preset: pipeline "listPages" reads collection "pages" without "site.omitHiddenBlocks:pages?field=body", so it delivers the blocks editors hid; a later major release refuses the pipeline',
+      hint: 'run "site.omitHiddenBlocks:pages?field=body" right after the read step, before site.resolveLinks and authz.fields',
     }]);
   });
 
@@ -147,10 +149,10 @@ describe("checkPreset on hidden blocks", () => {
 
   it("has definePreset() print each note as an info line, apart from its warnings", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    clearHostWarnings();
     definePreset({ modules, features: [], collections, collectionsUi, unlimitedLogin: true });
     expect(info.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('collection "footer" has no workflow'), expect.stringContaining('collection "news" validates its body against its own schema')]);
-    expect(warn).not.toHaveBeenCalled();
+    expect(collectedHostWarnings()).toEqual([]);
   });
 
   it("warns about an opted-in own body schema that declares no hidden property, and accepts one that does", () => {
@@ -166,7 +168,7 @@ describe("checkPreset on hidden blocks", () => {
     const delivery = (types: unknown) => [...modules, { use: "@michaelthielemann/kestrel-renderer-nuxt" }, { use: "@michaelthielemann/kestrel-delivery-static", config: { types } }];
     const codes = (types: unknown) => check({ features: ["delivery"], modules: delivery(types) }).warnings.map((warning) => warning.message);
     expect(codes({ pages: {}, blog: { omitHiddenBlocks: ["body"] } })).toEqual([
-      'preset: module "@michaelthielemann/kestrel-delivery-static" renders type "pages" without omitHiddenBlocks for "body" – its renderer gets the blocks editors hid; set types.pages.omitHiddenBlocks from hiddenBlockFields(), or build the entry with presetModuleConfig()',
+      'preset: module "@michaelthielemann/kestrel-delivery-static" renders type "pages" without omitHiddenBlocks for "body", so its renderer gets the blocks editors hid',
     ]);
     expect(codes({ pages: { omitHiddenBlocks: ["body"] }, blog: { omitHiddenBlocks: ["body"] } })).toEqual([]);
   });

@@ -4,12 +4,13 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { join } from "node:path";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { definePipeline, definePreset, featureOrder, lanesFor, presetSchemas } from "./index";
 import type { CollectionModel, Feature, PresetStep } from "./index";
 import { presetModuleConfig } from "./config";
 import { checkPreset, reservedCollectionNames } from "./checkPreset";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 const baseModules = [
   { use: "@michaelthielemann/kestrel-authn-multi" },
@@ -689,21 +690,19 @@ describe("definePreset module coupling", () => {
     expect(preset.triggers).toContainEqual({ http: "POST /admin/migrations/apply", pipeline: "applyMigrations" });
   });
 
-  const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  afterEach(() => warnSpy.mockClear());
-  afterAll(() => warnSpy.mockRestore());
+  beforeEach(() => clearHostWarnings());
 
   it("warns when a feature module is configured but its feature is not enabled", () => {
     const modules = [...baseModules, { use: "@michaelthielemann/kestrel-revisions-default" }];
     definePreset({ modules, features: [] });
-    expect(warnSpy).toHaveBeenCalledWith(
-      'preset: module "@michaelthielemann/kestrel-revisions-default" is configured but feature "revisions" is not enabled – its pipelines and steps are not wired',
+    expect(collectedHostWarnings().map((warning) => warning.message)).toContain(
+      'preset: module "@michaelthielemann/kestrel-revisions-default" is configured but feature "revisions" is not enabled, so its pipelines and steps are not wired',
     );
   });
 
   it("never warns for a module mapped to no feature", () => {
     definePreset({ modules: baseModules, features: [], unlimitedLogin: true });
-    expect(warnSpy).not.toHaveBeenCalled();
+    expect(collectedHostWarnings()).toEqual([]);
   });
 
   it("throws when redirects is enabled but validate-jsonschema config lacks the redirects.rules schema key", () => {

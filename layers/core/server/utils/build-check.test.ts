@@ -178,10 +178,11 @@ describe("siteUrlMismatch", () => {
   });
 
   it("names both URLs when sitemap.xml and the canonical links would differ, also when one of them is missing", () => {
-    expect(siteUrlMismatch(delivery("https://example.org"), "https://www.example.org")).toBe(
-      'delivery-static writes sitemap.xml and llms.txt with siteUrl "https://example.org", but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "https://www.example.org" – give both the same URL',
-    );
-    expect(siteUrlMismatch(delivery("https://example.org"), "")).toContain('NUXT_PUBLIC_SITE_URL ""');
-    expect(siteUrlMismatch(delivery(), "https://example.org")).toContain('with no siteUrl');
+    expect(siteUrlMismatch(delivery("https://example.org"), "https://www.example.org")).toEqual({
+      message: 'delivery-static writes sitemap.xml and llms.txt with siteUrl "https://example.org", but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "https://www.example.org"',
+      hint: "give both the same URL",
+    });
+    expect(siteUrlMismatch(delivery("https://example.org"), "")?.message).toContain('NUXT_PUBLIC_SITE_URL ""');
+    expect(siteUrlMismatch(delivery(), "https://example.org")?.message).toContain('with no siteUrl');
   });
 });

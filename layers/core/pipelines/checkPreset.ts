@@ -17,6 +17,7 @@ import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
 import { conditionPatternProblems, requiredConditionFields } from "./condition-patterns";
+import { collectHostWarning } from "../config/host-warnings";
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
@@ -237,33 +238,42 @@ export interface Preset {
 /**
  * One violation or warning `checkPreset()` found while composing a preset: a stable `code`, the pipeline it
  * concerns when there is one, and a human-readable `message` — the same text `definePreset()` throws for the
- * first problem it meets, or logs for a warning.
+ * first problem it meets, or keeps for a warning.
  */
 export interface PresetProblem {
   code: string;
   pipeline?: string;
   message: string;
+  /** What to do about it, on a warning or problem whose fix is stated apart from the cause. */
+  hint?: string;
 }
+
+/** A warning, which always says what to do about it apart from the cause. */
+export type PresetWarning = PresetProblem & { hint: string };
 
 export interface PresetSink {
   report(problem: PresetProblem): void;
   /** A condition the preset still composes with, which the operator should fix. */
-  warn(problem: PresetProblem): void;
+  warn(problem: PresetWarning): void;
   /** A consequence of the configuration the operator may want to know about, which needs no fix. */
   note(problem: PresetProblem): void;
 }
 
 /**
- * A sink that throws `Error(message)` at the first reported problem, logs each warning with `console.warn` and
- * each note with `console.info` — `definePreset()`'s own behaviour.
+ * A sink that throws `Error(message)` at the first reported problem, keeps each warning for the boot and logs each
+ * note with `console.info` — `definePreset()`'s own behaviour. Before it throws it logs the warnings so far with
+ * `console.warn`, since no boot follows.
  */
 export function throwSink(): PresetSink {
+  const said: string[] = [];
   return {
     report(problem) {
+      for (const message of said) console.warn(message);
       throw new Error(problem.message);
     },
-    warn(problem) {
-      console.warn(problem.message);
+    warn({ code, message, hint, pipeline }) {
+      said.push(message);
+      collectHostWarning({ check: code, message, hint, ...(pipeline === undefined ? {} : { pipeline }) });
     },
     note(problem) {
       console.info(problem.message);
@@ -289,14 +299,14 @@ export function collectSink(into: PresetProblem[], warnings: PresetProblem[] = [
 export interface CheckPresetResult {
   preset: Preset;
   problems: PresetProblem[];
-  /** The conditions `definePreset()` logs instead of throwing, such as `preset/references-needs-schemas`. */
+  /** The conditions `definePreset()` keeps as boot warnings instead of throwing, such as `preset/references-needs-schemas`. */
   warnings: PresetProblem[];
   /** What the configuration leaves out on purpose, such as a block collection whose editors cannot hide blocks; `definePreset()` logs these with `console.info`. */
   notes: PresetProblem[];
 }
 
 /**
- * Composes a preset like `definePreset()`, but never throws or logs: every violation it finds is collected
+ * Composes a preset like `definePreset()`, but never throws, logs or keeps anything: every violation it finds is collected
  * into `problems` instead, every warning into `warnings`, and composition keeps going as far as it safely can (an override naming an existing
  * pipeline is still applied exactly as given, so a boot check downstream sees what the consumer wrote).
  */
@@ -678,7 +688,7 @@ function checkWorkflow(
   for (const finding of workflowProblems(resolved.definitions, collections, collectionsUi)) sink.report(finding);
   for (const finding of workflowConsistencyFindings(modules, resolved.definitions, collections)) sink.report(finding);
   for (const { collection, transition, permission } of unheldPermissions(modules, resolved.definitions)) {
-    sink.warn({ code: "preset/workflow-permission-unheld", message: `preset: no role holds "${permission}", which transition "${transition}" of "${collection}" requires – only a role with "*" can run it` });
+    sink.warn({ code: "preset/workflow-permission-unheld", message: `preset: no role holds "${permission}", which transition "${transition}" of "${collection}" requires, so only a role with "*" can run it`, hint: `grant "${permission}" to a role` });
   }
   return resolved.definitions;
 }
@@ -862,7 +872,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
   for (const message of conditionPatternProblems(options.collectionsUi)) sink.report({ code: "preset/field-condition-invalid", message: `preset: ${message}` });
-  for (const { collection, field } of requiredConditionFields(collections, options.collectionsUi)) sink.warn({ code: "preset/field-condition-required", message: `preset: collectionsUi "${collection}" field "${field}" has a condition and is required, so saving is refused while the field is empty and hidden (fix: make the field optional or drop the condition)` });
+  for (const { collection, field } of requiredConditionFields(collections, options.collectionsUi)) sink.warn({ code: "preset/field-condition-required", message: `preset: collectionsUi "${collection}" field "${field}" has a condition and is required, so saving is refused while the field is empty and hidden`, hint: "make the field optional, or drop the condition" });
   validatePixelLimits(options.modules, sink);
   validateReportVerb(options.modules, sink);
   validateReplicaSiteId(options.modules, sink);
@@ -870,7 +880,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateReplaceEtagGrant(options.modules, sink);
   const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
   for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
-  for (const message of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}` });
+  for (const { message, hint } of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}`, hint });
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
@@ -907,7 +917,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   context.workingCopies = workingCopiesOf(options.modules);
   context.migrateOnRestore = options.migrateOnRestore !== false && enabledFeatures.has("migrations");
   if (options.migrateOnRestore === true && !(enabledFeatures.has("migrations") && enabledFeatures.has("revisions"))) {
-    sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore needs the features "migrations" and "revisions" – without both, no restore pipeline runs migrations.upgrade' });
+    sink.warn({ code: "preset/migrate-on-restore-unused", message: 'preset: migrateOnRestore is set without both features "migrations" and "revisions", so no restore pipeline runs migrations.upgrade', hint: 'add "migrations" and "revisions" to features, or remove migrateOnRestore' });
   }
   const auditSwitches = auditSwitchesOf(options.audit, enabledFeatures, sink);
   context.auditChanges = auditSwitches.recordChanges;
@@ -970,7 +980,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       sink.report({ code: "preset/trash-needs-retention", message: `preset: feature "trash" needs "trashRetentionDays" in the config of module "${CONTENT_DEFAULT_MODULE}" – use presetModuleConfig()` });
     }
   } else if (contentTrashConfigured(options.modules)) {
-    sink.warn({ code: "preset/trash-retention-without-feature", message: `preset: module "${CONTENT_DEFAULT_MODULE}" has "trashRetentionDays" but feature "trash" is not enabled – deleting still removes for good and nothing reads the trash; enable the feature, or use presetModuleConfig()` });
+    sink.warn({ code: "preset/trash-retention-without-feature", message: `preset: module "${CONTENT_DEFAULT_MODULE}" has "trashRetentionDays" but feature "trash" is not enabled, so deleting still removes for good and nothing reads the trash`, hint: 'add "trash" to features, or build the list with presetModuleConfig()' });
   }
 
   for (const finding of workingCopyFindings(context, enabledFeatures.has("revisions"))) sink.report(finding);
@@ -1010,7 +1020,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     } else {
       for (const use of module.modules) {
         if (configuredModules.has(use) && feature !== "eventsQueue") {
-          sink.warn({ code: "preset/module-without-feature", message: `preset: module "${use}" is configured but feature "${feature}" is not enabled – its pipelines and steps are not wired` });
+          sink.warn({ code: "preset/module-without-feature", message: `preset: module "${use}" is configured but feature "${feature}" is not enabled, so its pipelines and steps are not wired`, hint: `add "${feature}" to features, or remove the module` });
         }
       }
     }
@@ -1079,8 +1089,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       sink.warn({
         code: "preset/references-needs-schemas",
         message: `preset: feature "references" needs ${missing.length === 1 ? "schema" : "schemas"} ${missing.map((key) => `"${key}"`).join(", ")} in references-default config, as validate-jsonschema has them`
-          + " – without them a file or page used only inside a content block or a field marked with x-kestrel-ref is not indexed and can be deleted;"
-          + " set schemas: referenceSchemas({ features, collections, collectionsUi, fieldTypes }) on the entry, with the options validate-jsonschema's presetSchemas() gets, or build the list with presetModuleConfig()",
+          + " – without them a file or page used only inside a content block or a field marked with x-kestrel-ref is not indexed and can be deleted",
+        hint: "set schemas: referenceSchemas({ features, collections, collectionsUi, fieldTypes }) on the entry, with the options validate-jsonschema's presetSchemas() gets, or build the list with presetModuleConfig()",
       });
     }
   }
@@ -1108,8 +1118,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       sink.warn({
         code: "preset/mounts-unmarked",
         message: `preset: schema "settings.mounts" in ${label} config lacks "x-kestrel-ref": "pages" on ${unmarked.map((name) => `"${name}"`).join(", ")}`
-          + " – the mount pages are not indexed as references, and deleting one is refused without naming the settings;"
-          + " use presetSchemas() and referenceSchemas(), or add \"x-kestrel-ref\": \"pages\" to each property",
+          + " – the mount pages are not indexed as references, and deleting one is refused without naming the settings",
+        hint: 'use presetSchemas() and referenceSchemas(), or add "x-kestrel-ref": "pages" to each property',
       });
     }
   }
@@ -1167,7 +1177,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const name of new Set((options.patches ?? []).map((patch) => patch.pipeline))) {
     if (overrideNames.has(name) || excludeNames.has(name)) {
       const how = overrideNames.has(name) ? "overridden, and the override replaces the whole step list" : "excluded";
-      sink.warn({ code: "preset/patch-replaced", pipeline: name, message: `preset: patches for pipeline "${name}" have no effect – it is ${how}` });
+      sink.warn({ code: "preset/patch-replaced", pipeline: name, message: `preset: patches for pipeline "${name}" have no effect, because it is ${how}`, hint: "remove the patches of this pipeline" });
     }
   }
 
@@ -1375,7 +1385,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const key of bounds.different) {
     sink.warn({
       code: "preset/field-bounds-schema",
-      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the bounds its collectionsUi override declares – the server then enforces the schema you wrote, so state the bounds in it as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()`,
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the bounds its collectionsUi override declares, so the server enforces that schema`,
+      hint: "state the bounds in the schema as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()",
     });
   }
 
@@ -1384,7 +1395,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (typeof contentConfig === "object" && contentConfig !== null && !("rejectNullRequired" in contentConfig)) {
     sink.warn({
       code: "preset/content-null-required",
-      message: `preset: the "${CONTENT_DEFAULT_MODULE}" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400. Fix: set rejectNullRequired: false in its config`,
+      message: `preset: the "${CONTENT_DEFAULT_MODULE}" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400`,
+      hint: "set rejectNullRequired: false in its config",
     });
   }
 
@@ -1397,16 +1409,17 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     const missing = Object.fromEntries(Object.entries(derived).filter(([name]) => named !== undefined && !named.includes(name)));
     const left = "so a content migration can leave a required field of a live entry empty";
     if (named === undefined) {
-      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen, ${left}. Fix: add liveWhen: ${JSON.stringify(derived)} to its config` });
+      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen, ${left}`, hint: `add liveWhen: ${JSON.stringify(derived)} to its config` });
     } else if (named.length > 0 && Object.keys(missing).length > 0) {
-      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen for ${Object.keys(missing).join(", ")}, ${left}. Fix: add ${JSON.stringify(missing)} to its liveWhen` });
+      sink.warn({ code: "preset/migrations-live-when", message: `preset: the "${MIGRATIONS_MODULE}" entry has no liveWhen for ${Object.keys(missing).join(", ")}, ${left}`, hint: `add ${JSON.stringify(missing)} to its liveWhen` });
     }
   }
 
   for (const key of requiredNotJudged(options.modules, collections, options.fieldTypes ?? {})) {
     sink.warn({
       code: "preset/required-not-judged",
-      message: `preset: the schema of "${key}" has a "required" member that no "x-kestrel-filled" names – an empty required place inside this field goes live unnoticed. Fix: add x-kestrel-filled beside required`,
+      message: `preset: the schema of "${key}" has a "required" member that no "x-kestrel-filled" names, so an empty required place inside this field goes live unnoticed`,
+      hint: "add x-kestrel-filled beside required",
     });
   }
 
@@ -1414,7 +1427,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     for (const key of referenceAcceptMismatches(options.modules, collections, options.collectionsUi)) {
       sink.warn({
         code: "preset/references-needs-accept",
-        message: `preset: module "${REFERENCES_MODULE}" lists other media types for "${key}" than its collectionsUi override accepts, or none – the server then holds that field to the list you wrote; set accept: referenceAccept({ collections, collectionsUi }) on the entry, or build the list with presetModuleConfig()`,
+        message: `preset: module "${REFERENCES_MODULE}" lists other media types for "${key}" than its collectionsUi override accepts, or none, so the server holds that field to the list in the entry`,
+        hint: "set accept: referenceAccept({ collections, collectionsUi }) on the entry, or build the list with presetModuleConfig()",
       });
     }
   }

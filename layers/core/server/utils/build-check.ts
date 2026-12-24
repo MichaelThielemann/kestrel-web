@@ -39,7 +39,7 @@ function normalized(siteUrl: unknown): string | undefined {
  * canonical link, `og:url` and `og:image` from (`pagesSiteUrl`, the runtime config's `public.siteUrl`), compared in
  * normalised form; `undefined` when they agree or no delivery-static entry is configured.
  */
-export function siteUrlMismatch(modules: readonly { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } }[], pagesSiteUrl: string | undefined): string | undefined {
+export function siteUrlMismatch(modules: readonly { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } }[], pagesSiteUrl: string | undefined): { message: string; hint: string } | undefined {
   const entry = modules.find((candidate) => candidate.use === DELIVERY_STATIC_MODULE);
   if (entry === undefined) return undefined;
   const config = effectiveModuleConfig(entry);
@@ -47,7 +47,7 @@ export function siteUrlMismatch(modules: readonly { use: string; config?: unknow
   const pages = normalized(pagesSiteUrl);
   if (delivery === pages) return undefined;
   const written = delivery === undefined ? "with no siteUrl" : `with siteUrl "${delivery}"`;
-  return `delivery-static writes sitemap.xml and llms.txt ${written}, but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "${pages ?? pagesSiteUrl ?? ""}" – give both the same URL`;
+  return { message: `delivery-static writes sitemap.xml and llms.txt ${written}, but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "${pages ?? pagesSiteUrl ?? ""}"`, hint: "give both the same URL" };
 }
 
 function reportsRestore(result: unknown): boolean {

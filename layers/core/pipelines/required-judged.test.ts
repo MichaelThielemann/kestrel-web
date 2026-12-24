@@ -70,7 +70,7 @@ describe("a pipeline of the project's own that writes a document", () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toMatchObject({ code: "preset/live-write-not-judged", pipeline: "importNews" });
     expect(warnings[0]?.message).toContain('pipeline "importNews" writes "pages" without "content.complete:pages"');
-    expect(warnings[0]?.message).toContain('Fix: run "content.complete:pages?status=published&initial=draft"');
+    expect(warnings[0]?.hint).toContain('run "content.complete:pages?status=published&initial=draft"');
   });
 
   it("is left alone with the step, and for a collection the model does not have", () => {
@@ -87,7 +87,7 @@ describe("preset/required-not-judged", () => {
     expect(found).toHaveLength(1);
     expect(found[0]?.message).toContain('"team.body"');
     expect(found[0]?.message).toContain("goes live unnoticed");
-    expect(found[0]?.message).toContain("Fix: add x-kestrel-filled beside required");
+    expect(found[0]?.hint).toBe("add x-kestrel-filled beside required");
   });
 
   it("warns about the schema of a declared field type", () => {
@@ -136,7 +136,8 @@ describe("preset/content-null-required", () => {
 
   it("warns where a hand-written content-default entry leaves rejectNullRequired out", () => {
     const [warning] = warned({ types: {} });
-    expect(warning?.message).toBe('preset: the "@michaelthielemann/kestrel-content-default" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400. Fix: set rejectNullRequired: false in its config');
+    expect(warning?.message).toBe('preset: the "@michaelthielemann/kestrel-content-default" entry does not set rejectNullRequired, so emptying a required field without languages in a draft is refused with 400');
+    expect(warning?.hint).toBe("set rejectNullRequired: false in its config");
   });
 
   it("is silent where the key says either, and for presetModuleConfig()", () => {
@@ -179,14 +180,14 @@ describe("liveWhen of the content migrations", () => {
 
   it("is named, ready to copy, where a hand-written entry leaves it out", () => {
     const modules = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [] } } : entry));
-    expect(warned(modules).map((warning) => warning.message)).toEqual([
+    expect(warned(modules).map((warning) => `${warning.message}. Fix: ${warning.hint ?? ""}`)).toEqual([
       `preset: the "${MIGRATIONS}" entry has no liveWhen, so a content migration can leave a required field of a live entry empty. Fix: add liveWhen: ${JSON.stringify(derived)} to its config`,
     ]);
   });
 
   it("names the collections a hand-written liveWhen leaves out, and only them", () => {
     const modules = withMigrations().map((entry) => (entry.use === MIGRATIONS ? { use: MIGRATIONS, config: { migrations: [], liveWhen: { settings: derived.settings, pages: derived.pages } } } : entry));
-    expect(warned(modules).map((warning) => warning.message)).toEqual([
+    expect(warned(modules).map((warning) => `${warning.message}. Fix: ${warning.hint ?? ""}`)).toEqual([
       `preset: the "${MIGRATIONS}" entry has no liveWhen for team, events, so a content migration can leave a required field of a live entry empty. Fix: add ${JSON.stringify({ team: derived.team, events: derived.events })} to its liveWhen`,
     ]);
   });

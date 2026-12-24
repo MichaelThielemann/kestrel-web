@@ -16,6 +16,7 @@ import { resolveStorageTypes } from "../field-types";
 import { contentModel, contentTypes, features } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
 import playgroundCollectionsUi from "../../../playground/shared/collections-ui";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 const DATA_DIR = "/srv/kestrel/data";
 const DATABASE_FILE = resolve(DATA_DIR, "kestrel.db");
@@ -30,6 +31,10 @@ const roles = {
 
 function playgroundOptions(): PresetModuleConfigOptions {
   return { dataDir: DATA_DIR, blobstore, model: contentModel, features, fieldTypes, roles, bootstrap: { username: "admin", passwordHash: PASSWORD_HASH } };
+}
+
+function said(part: string): string[] {
+  return collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes(part));
 }
 
 function configFor(modules: readonly ModuleEntry[], use: string): unknown {
@@ -1117,104 +1122,86 @@ describe("site URL, sitemap, robots and llms", () => {
     }
   });
 
-  it("warns once at boot when delivery has no site URL, and not with one", async () => {
+  it("warns once at boot when delivery has no site URL, and not with one", () => {
     vi.stubEnv("NUXT_PUBLIC_SITE_URL", "https://example.test");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
-    fresh.presetModuleConfig(playgroundOptions());
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("no site URL"))).toEqual([]);
+    clearHostWarnings();
+    presetModuleConfig(playgroundOptions());
+    expect(said("no site URL")).toEqual([]);
     vi.stubEnv("NUXT_PUBLIC_SITE_URL", "");
-    fresh.presetModuleConfig(playgroundOptions());
-    fresh.presetModuleConfig(playgroundOptions());
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("no site URL"))).toEqual([
-      ["presetModuleConfig: NUXT_PUBLIC_SITE_URL is not set, so the site has no site URL – no sitemap.xml is written, llms.txt lists paths instead of URLs and pages carry no canonical link"],
+    presetModuleConfig(playgroundOptions());
+    presetModuleConfig(playgroundOptions());
+    expect(said("no site URL")).toEqual([
+      "presetModuleConfig: NUXT_PUBLIC_SITE_URL is not set, so the site has no site URL: no sitemap.xml is written, llms.txt lists paths instead of URLs and pages carry no canonical link",
     ]);
-    warn.mockRestore();
   });
 
-  it("fills in robots.policy the way the bundled server sees NODE_ENV: allow in a production build, disallow otherwise, with one warning", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
-    expect(fieldOf(configFor(fresh.presetModuleConfig(playgroundOptions()), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
+  it("fills in robots.policy the way the bundled server sees NODE_ENV: allow in a production build, disallow otherwise, and says so", () => {
+    clearHostWarnings();
+    expect(fieldOf(configFor(presetModuleConfig(playgroundOptions()), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
     vi.stubEnv("NODE_ENV", "production");
     const extra = ["Disallow: /preview/"];
-    expect(fieldOf(configFor(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { extra } }), "delivery-static"), "robots")).toEqual({ policy: "allow", extra });
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("robots.policy"))).toEqual([
-      ["presetModuleConfig: robots.policy is not set – robots.txt keeps crawlers out because this is not a production build; set robots.policy or KESTREL_ROBOTS_POLICY"],
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { extra } }), "delivery-static"), "robots")).toEqual({ policy: "allow", extra });
+    expect(said("robots.policy")).toEqual([
+      "presetModuleConfig: robots.policy is not set, so robots.txt keeps crawlers out because this is not a production build",
+      "presetModuleConfig: robots.policy is not set, so robots.txt allows crawlers because this is a production build",
     ]);
-    warn.mockRestore();
   });
 
-  it("takes a missing robots.policy from KESTREL_ROBOTS_POLICY without a warning and refuses another value there", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
+  it("takes a missing robots.policy from KESTREL_ROBOTS_POLICY without a warning and refuses another value there", () => {
+    clearHostWarnings();
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "disallow");
-    expect(fieldOf(configFor(fresh.presetModuleConfig(playgroundOptions()), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
+    expect(fieldOf(configFor(presetModuleConfig(playgroundOptions()), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
     const extra = ["Disallow: /preview/"];
-    expect(fieldOf(configFor(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { extra } }), "delivery-static"), "robots")).toEqual({ policy: "disallow", extra });
-    expect(fieldOf(configFor(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("robots.policy"))).toEqual([]);
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { extra } }), "delivery-static"), "robots")).toEqual({ policy: "disallow", extra });
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
+    expect(said("robots.policy")).toEqual([]);
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "Allow");
-    expect(() => fresh.presetModuleConfig(playgroundOptions())).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Allow"');
-    warn.mockRestore();
+    expect(() => presetModuleConfig(playgroundOptions())).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Allow"');
   });
 
-  it("refuses an invalid KESTREL_ROBOTS_POLICY and warns once that a valid one is ignored when robots.policy differs or robots is false", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
+  it("refuses an invalid KESTREL_ROBOTS_POLICY and warns that a valid one is ignored when robots.policy differs or robots is false", () => {
+    clearHostWarnings();
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "Disallow");
-    expect(() => fresh.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "allow" } })).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Disallow"');
-    expect(() => fresh.presetModuleConfig({ ...playgroundOptions(), robots: false })).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Disallow"');
+    expect(() => presetModuleConfig({ ...playgroundOptions(), robots: { policy: "allow" } })).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Disallow"');
+    expect(() => presetModuleConfig({ ...playgroundOptions(), robots: false })).toThrow('kestrel.config: KESTREL_ROBOTS_POLICY must be "allow" or "disallow", not "Disallow"');
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "disallow");
-    expect(fieldOf(configFor(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "allow", extra: ["Disallow: /preview/"] } }), "delivery-static"), "robots")).toEqual({ policy: "allow", extra: ["Disallow: /preview/"] });
-    expect(fieldOf(configFor(fresh.presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("KESTREL_ROBOTS_POLICY"))).toEqual([
-      ['presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() sets robots.policy "allow" – remove robots.policy to let the variable decide, or unset KESTREL_ROBOTS_POLICY'],
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { policy: "allow", extra: ["Disallow: /preview/"] } }), "delivery-static"), "robots")).toEqual({ policy: "allow", extra: ["Disallow: /preview/"] });
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
+    expect(said("KESTREL_ROBOTS_POLICY")).toEqual([
+      'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() sets robots.policy "allow"',
+      'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written',
     ]);
-    warn.mockClear();
-    vi.resetModules();
-    const robotsOff = await import("./config");
-    expect(fieldOf(configFor(robotsOff.presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
-    expect(fieldOf(configFor(robotsOff.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
-    expect(warn.mock.calls.filter(([message]) => String(message).includes("KESTREL_ROBOTS_POLICY"))).toEqual([
-      ['presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written – remove robots: false to let the variable decide, or unset KESTREL_ROBOTS_POLICY'],
+    clearHostWarnings();
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
+    expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
+    expect(said("KESTREL_ROBOTS_POLICY")).toEqual([
+      'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written',
     ]);
-    warn.mockRestore();
   });
 
-  it("keeps a robots.policy the project set in config and the one the preset derived in defaults, so the source stays readable", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
+  it("keeps a robots.policy the project set in config and the one the preset derived in defaults, so the source stays readable", () => {
+    clearHostWarnings();
     const deliveryOf = (modules: readonly ModuleEntry[]) => modules.find((entry) => entry.use === "@michaelthielemann/kestrel-delivery-static");
-    const own = deliveryOf(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }));
+    const own = deliveryOf(presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }));
     expect(fieldOf(own?.config, "robots")).toEqual({ policy: "disallow" });
     expect(fieldOf(own?.defaults?.values, "robots")).toBeUndefined();
-    const derived = deliveryOf(fresh.presetModuleConfig({ ...playgroundOptions(), robots: { extra: ["Disallow: /preview/"] } }));
+    const derived = deliveryOf(presetModuleConfig({ ...playgroundOptions(), robots: { extra: ["Disallow: /preview/"] } }));
     expect(fieldOf(derived?.config, "robots")).toEqual({ extra: ["Disallow: /preview/"] });
     expect(fieldOf(derived?.defaults?.values, "robots")).toEqual({ policy: "disallow" });
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "allow");
-    const fromEnv = deliveryOf(fresh.presetModuleConfig(playgroundOptions()));
+    const fromEnv = deliveryOf(presetModuleConfig(playgroundOptions()));
     expect(fieldOf(fromEnv?.config, "robots")).toBeUndefined();
     expect(fieldOf(fromEnv?.defaults?.values, "robots")).toEqual({ policy: "allow" });
-    warn.mockRestore();
   });
 
-  it("drops the derived robots.policy when an override replaces robots, so the entry carries none", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.resetModules();
-    const fresh = await import("./config");
+  it("drops the derived robots.policy when an override replaces robots, so the entry carries none", () => {
+    clearHostWarnings();
     vi.stubEnv("KESTREL_ROBOTS_POLICY", "disallow");
-    const modules = fresh.presetModuleConfig({ ...playgroundOptions(), overrides: { "@michaelthielemann/kestrel-delivery-static": { robots: { extra: ["Disallow: /preview/"] } } } });
+    const modules = presetModuleConfig({ ...playgroundOptions(), overrides: { "@michaelthielemann/kestrel-delivery-static": { robots: { extra: ["Disallow: /preview/"] } } } });
     const entry = modules.find((candidate) => candidate.use === "@michaelthielemann/kestrel-delivery-static");
     expect(fieldOf(entry?.defaults?.values, "robots")).toBeUndefined();
     expect(fieldOf(entry?.config, "robots")).toEqual({ extra: ["Disallow: /preview/"] });
-    warn.mockRestore();
   });
 
   it("gives delivery-static the prefixPrimary site-default gets, so exported paths, sitemap <loc> and _paths agree", () => {

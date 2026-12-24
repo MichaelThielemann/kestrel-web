@@ -16,6 +16,7 @@ import { kestrelAliases } from "./aliases";
 import { namedExportArray } from "./edits";
 import { presetOverridesObjects } from "./locators";
 import type { CapturedPreset } from "./pipelinesCapture";
+import type * as HostWarnings from "../config/host-warnings";
 import { layerBootInput } from "../server/utils/boot-input";
 import type { SchemaBundle } from "../server/utils/bundled-schemas";
 import { SITE_DATA_ENTRY, siteDataOf, type SiteData } from "../server/utils/site-data";
@@ -52,7 +53,7 @@ function configLoadIssue(err: unknown, configFile: string): LoadIssue {
 export interface LayerProjectData {
   presetOptions?: unknown;
   presetProblems: Array<{ code: string; pipeline?: string; message: string }>;
-  presetWarnings?: Array<{ code: string; pipeline?: string; message: string }>;
+  presetWarnings?: Array<{ code: string; pipeline?: string; message: string; hint?: string }>;
   presetNotes?: Array<{ code: string; pipeline?: string; message: string }>;
   siteModel?: SiteModel;
   /** What `shared/data.ts` publishes, no collection without the file. Absent when it does not load. */
@@ -260,6 +261,8 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
   const previousAppRoot = process.env.KESTREL_APP_ROOT;
   process.env.KESTREL_APP_ROOT = scratch;
   try {
+    const hostWarnings = await jiti.import<typeof HostWarnings>(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "..", "config", "host-warnings.ts")).href);
+    hostWarnings.clearHostWarnings();
     let config: KestrelConfigInput;
     try {
       const configModule = await jiti.import<{ default: KestrelConfigInput }>(pathToFileURL(configFile).href);
@@ -362,7 +365,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     };
 
     const project: LoadedProject = {
-      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas }), root: scratch },
+      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas }), root: scratch, warnings: hostWarnings.collectedHostWarnings() },
       kind: "kestrel-web",
       configFile,
       moduleFiles,

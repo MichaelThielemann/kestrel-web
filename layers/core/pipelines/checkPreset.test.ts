@@ -3,6 +3,7 @@ import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kest
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, presetSchemas, relayPipelinesFor, reservedCollectionNames } from "./index";
 import type { PresetOptions } from "./index";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 function options(raw: unknown): PresetOptions {
   return boundaryCast<PresetOptions>(raw, "json");
@@ -419,23 +420,23 @@ describe("references-default schemas on a hand-written module list", () => {
   }
 
   function warnedBy(testOptions: PresetOptions): string[] {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    clearHostWarnings();
     definePreset(testOptions);
-    return warn.mock.calls.map((call) => String(call[0]));
+    return collectedHostWarnings().map((warning) => warning.message);
   }
 
   it("warns about an entry with targets only, naming the missing schema and the fix, and still composes", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    clearHostWarnings();
     const preset = definePreset(withReferences({ targets }));
     const full = definePreset(withReferences({ targets, schemas: validated }));
     expect(preset.pipelines.map((pipeline) => pipeline.name)).toEqual(full.pipelines.map((pipeline) => pipeline.name));
-    expect(warn).toHaveBeenCalledTimes(1);
-    const message = String(warn.mock.calls[0]?.[0]);
+    expect(collectedHostWarnings()).toHaveLength(1);
+    const { message = "", hint = "" } = collectedHostWarnings()[0] ?? {};
     expect(message).toContain('preset: feature "references" needs schema "pages.body" in references-default config, as validate-jsonschema has them');
-    expect(message).toMatch(/set schemas: referenceSchemas\(\{ features, collections, collectionsUi, fieldTypes \}\) on the entry/);
+    expect(hint).toMatch(/set schemas: referenceSchemas\(\{ features, collections, collectionsUi, fieldTypes \}\) on the entry/);
     const { problems, warnings } = checkPreset(withReferences({ targets }));
     expect(problems.map((problem) => problem.code)).not.toContain("preset/references-needs-schemas");
-    expect(warnings).toEqual([{ code: "preset/references-needs-schemas", message }]);
+    expect(warnings).toEqual([{ code: "preset/references-needs-schemas", message, hint }]);
   });
 
   it("reports a replication-sqlite entry without siteId as a problem, and not with one", () => {
@@ -762,7 +763,8 @@ describe("a configured module whose feature is off", () => {
     expect(warnings).toEqual([
       {
         code: "preset/module-without-feature",
-        message: 'preset: module "@michaelthielemann/kestrel-mfa-totp" is configured but feature "mfa" is not enabled – its pipelines and steps are not wired',
+        message: 'preset: module "@michaelthielemann/kestrel-mfa-totp" is configured but feature "mfa" is not enabled, so its pipelines and steps are not wired',
+        hint: 'add "mfa" to features, or remove the module',
       },
     ]);
     expect(warn).not.toHaveBeenCalled();
@@ -986,14 +988,14 @@ describe("the accept option of a collection's media field override", () => {
   });
 
   it("boots with a single string other than the shorthands and warns with the array form", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    clearHostWarnings();
     const { problems, warnings } = checkPreset(withAccept("video"));
     expect(problems).toEqual([]);
     expect(warnings).toEqual([
-      { code: "preset/media-accept-legacy", message: 'preset: collectionsUi "talks" field "recording": accept "video" is taken as "any", so the field takes every file – write a list of media types such as accept: ["video/*"] to limit it' },
+      { code: "preset/media-accept-legacy", message: 'preset: collectionsUi "talks" field "recording": accept "video" is taken as "any", so the field takes every file', hint: 'write a list of media types such as accept: ["video/*"] to limit it' },
     ]);
     expect(() => definePreset(withAccept("video"))).not.toThrow();
-    expect(warn).toHaveBeenCalledWith(warnings[0]?.message);
+    expect(collectedHostWarnings().map((warning) => warning.message)).toContain(warnings[0]?.message);
   });
 
   it("accepts a valid list and the shorthands without a finding", () => {
@@ -1032,7 +1034,8 @@ describe("the condition of a collection field override", () => {
     expect(warnings.filter((warning) => warning.code === "preset/field-condition-required")).toEqual([
       {
         code: "preset/field-condition-required",
-        message: 'preset: collectionsUi "talks" field "url" has a condition and is required, so saving is refused while the field is empty and hidden (fix: make the field optional or drop the condition)',
+        message: 'preset: collectionsUi "talks" field "url" has a condition and is required, so saving is refused while the field is empty and hidden',
+        hint: "make the field optional, or drop the condition",
       },
     ]);
   });

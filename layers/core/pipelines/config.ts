@@ -8,6 +8,7 @@ import type { WorkflowUi } from "../collections-ui/workflow";
 import { BLOCK_ALIASES_FIELD, BODY_FIELD } from "../collections-ui/serialize";
 import { deviceKeys, envRecovery, envRobots, envStorageMigrations, mfaKey, type EnvMap, type Recovery, type SigningKeys } from "../config";
 import { resolveStorageTypes } from "../field-types";
+import { collectHostWarning } from "../config/host-warnings";
 import type { FieldTypes } from "../field-types";
 import { isGenericCollection } from "./collections";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
@@ -728,7 +729,6 @@ function renderDependencies(queued: boolean, queue: PresetEventsQueue | undefine
   };
 }
 
-let warnedWithoutSiteUrl = false;
 
 const LOCAL_START_SITE_ID = "local-start";
 
@@ -756,15 +756,13 @@ function deliverySiteUrl(): string | undefined {
   }
 }
 
-let warnedRobotsDefault = false;
-let warnedRobotsEnvIgnored = false;
-
 function warnRobotsEnvIgnored(env: "allow" | "disallow", policy: "allow" | "disallow" | false): void {
-  if (warnedRobotsEnvIgnored) return;
-  warnedRobotsEnvIgnored = true;
-  console.warn(policy === false
-    ? `presetModuleConfig: KESTREL_ROBOTS_POLICY is "${env}" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written – remove robots: false to let the variable decide, or unset KESTREL_ROBOTS_POLICY`
-    : `presetModuleConfig: KESTREL_ROBOTS_POLICY is "${env}" but is ignored, since the robots option of presetModuleConfig() sets robots.policy "${policy}" – remove robots.policy to let the variable decide, or unset KESTREL_ROBOTS_POLICY`);
+  const set = policy === false ? "is false and no robots.txt is written" : `sets robots.policy "${policy}"`;
+  collectHostWarning({
+    check: "preset/robots-env-ignored",
+    message: `presetModuleConfig: KESTREL_ROBOTS_POLICY is "${env}" but is ignored, since the robots option of presetModuleConfig() ${set}`,
+    hint: `remove ${policy === false ? "robots: false" : "robots.policy"} to let the variable decide, or unset KESTREL_ROBOTS_POLICY`,
+  });
 }
 
 function robotsWithPolicy(robots: PresetRobots | undefined): PresetRobots {
@@ -779,19 +777,17 @@ function robotsWithPolicy(robots: PresetRobots | undefined): PresetRobots {
   }
   if (configured !== undefined) return { ...robots, policy: configured };
   const policy = process.env.NODE_ENV === "production" ? "allow" : "disallow";
-  if (!warnedRobotsDefault) {
-    warnedRobotsDefault = true;
-    console.warn(policy === "allow"
-      ? "presetModuleConfig: robots.policy is not set – robots.txt allows crawlers because this is a production build; set robots.policy or KESTREL_ROBOTS_POLICY"
-      : "presetModuleConfig: robots.policy is not set – robots.txt keeps crawlers out because this is not a production build; set robots.policy or KESTREL_ROBOTS_POLICY");
-  }
+  const crawlers = policy === "allow" ? "allows crawlers because this is a production build" : "keeps crawlers out because this is not a production build";
+  collectHostWarning({ check: "preset/robots-policy-unset", message: `presetModuleConfig: robots.policy is not set, so robots.txt ${crawlers}`, hint: "set robots.policy or KESTREL_ROBOTS_POLICY" });
   return { ...robots, policy };
 }
 
 function warnWithoutSiteUrl(): void {
-  if (warnedWithoutSiteUrl) return;
-  warnedWithoutSiteUrl = true;
-  console.warn("presetModuleConfig: NUXT_PUBLIC_SITE_URL is not set, so the site has no site URL – no sitemap.xml is written, llms.txt lists paths instead of URLs and pages carry no canonical link");
+  collectHostWarning({
+    check: "preset/site-url-unset",
+    message: "presetModuleConfig: NUXT_PUBLIC_SITE_URL is not set, so the site has no site URL: no sitemap.xml is written, llms.txt lists paths instead of URLs and pages carry no canonical link",
+    hint: "set NUXT_PUBLIC_SITE_URL to the public address of the site",
+  });
 }
 
 function requireBuildAssetsPath(value: string): string {

@@ -238,7 +238,7 @@ describe("checkPreset with the transfer feature", () => {
     const getAnySettings: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"];
     const { warnings } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { getAnySettings } });
     expect(warnings.map((warning) => [warning.code, warning.pipeline])).toEqual([["preset/transfer-settings-read-override", "getAnySettings"]]);
-    expect(warnings[0]?.message).toContain('override "getSettings"');
+    expect(warnings[0]?.hint).toContain('override "getSettings"');
   });
 
   it("records a finished transfer in the audit trail with the user the module names", () => {

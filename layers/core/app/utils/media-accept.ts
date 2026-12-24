@@ -29,10 +29,16 @@ export function mediaAcceptProblem(accept: unknown): string | undefined {
   return bad === undefined ? undefined : `accept entry ${JSON.stringify(bad)} is not a media type such as "video/mp4" or a wildcard such as "video/*"`;
 }
 
-/** The warning for a single-string `accept` other than `"any"` and `"image"`; `where` names the field. */
-export function legacyMediaAcceptWarning(where: string, accept: string): string {
+/** What is wrong with a single-string `accept` other than `"any"` and `"image"` and how to limit the field; `where` names the field. */
+export function legacyMediaAccept(where: string, accept: string): { message: string; hint: string } {
   const example = TOP_LEVEL_TYPES.has(accept.trim().toLowerCase()) ? `${accept.trim().toLowerCase()}/*` : "video/*";
-  return `${where}: accept ${JSON.stringify(accept)} is taken as "any", so the field takes every file – write a list of media types such as accept: ["${example}"] to limit it`;
+  return { message: `${where}: accept ${JSON.stringify(accept)} is taken as "any", so the field takes every file`, hint: `write a list of media types such as accept: ["${example}"] to limit it` };
+}
+
+/** {@link legacyMediaAccept} as one line, for the build log. */
+export function legacyMediaAcceptWarning(where: string, accept: string): string {
+  const { message, hint } = legacyMediaAccept(where, accept);
+  return `${message} – ${hint}`;
 }
 
 const TOP_LEVEL_TYPES: ReadonlySet<string> = new Set(["application", "audio", "font", "image", "model", "text", "video"]);

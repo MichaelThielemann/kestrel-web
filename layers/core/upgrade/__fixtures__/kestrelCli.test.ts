@@ -1,7 +1,7 @@
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkBoot, silentLogger, type BootCheck } from "@michaelthielemann/kestrel";
 import { loadHostPlugins, PLUGIN_API_VERSION, scanHosts, selectHostPlugin } from "@michaelthielemann/kestrel-upgrade/hosts";
 import { runUpgradeCli, type HostProblem, type LoadIssue, type UpgradePlugin } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -17,6 +17,7 @@ const CLI_VERSION: string = boundaryCast<{ version: string }>(JSON.parse(readFil
 const HOST = { pluginApiVersion: PLUGIN_API_VERSION, cliVersion: CLI_VERSION };
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanupAllFixtures();
 });
 
@@ -120,6 +121,26 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(layout[0]?.reason).toContain('Notice.vue: fieldLayout does not name "note"');
   }, 180_000);
 
+  it("names every warning of the host once, whether the preset checks or the boot check carry it, with the fix apart", async () => {
+    vi.stubEnv("NUXT_PUBLIC_SITE_URL", "");
+    const targetsOnly = [
+      "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",
+      "  ? { use: entry.use, config: { targets: { pages: { content: \"pages\" }, blog: { content: \"blog\" }, team: { content: \"team\" }, departments: { content: \"departments\" }, media: { media: true } } } }",
+      "  : entry));",
+      "export const preset = definePreset({ modules: listed,",
+    ].join("\n");
+    const root = playgroundProject((config) => config.replace("export const preset = definePreset({ modules,", targetsOnly).replace("defineConfig({ modules,", "defineConfig({ modules: listed,"));
+    await checkLikeTheCli(root);
+    const result = await checkLikeTheCli(root);
+    const booted = result.bootCheck?.warnings ?? [];
+    const said = [...booted.map((warning) => warning.message), ...result.host.filter((problem) => problem.severity === "warning").map((problem) => problem.reason)];
+    expect(said.filter((message) => message.includes("in references-default config"))).toHaveLength(1);
+    expect(said.filter((message) => message.includes("NUXT_PUBLIC_SITE_URL is not set"))).toHaveLength(1);
+    expect(new Set(said).size).toBe(said.length);
+    expect(booted).toContainEqual(expect.objectContaining({ code: "host-warning", check: "preset/site-url-unset", hint: "set NUXT_PUBLIC_SITE_URL to the public address of the site" }));
+    expect(result.host.find((problem) => problem.code === "preset/references-needs-schemas")?.hint).toMatch(/^set schemas: referenceSchemas\(/);
+  }, 180_000);
+
   it("boots a references-default entry with targets alone and reports the missing schemas as a host warning naming the fix", async () => {
     const targetsOnly = [
       "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",
@@ -133,7 +154,8 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(result.bootCheck?.errors).toEqual([]);
     const warning = result.host.find((problem) => problem.code === "preset/references-needs-schemas");
     expect(warning).toMatchObject({ severity: "warning", owner: "kestrel-web" });
-    expect(warning?.reason).toMatch(/needs schemas? .*"pages\.body".* in references-default config.* set schemas: referenceSchemas\(/);
+    expect(warning?.reason).toMatch(/needs schemas? .*"pages\.body".* in references-default config/);
+    expect(warning?.hint).toMatch(/^set schemas: referenceSchemas\(/);
     expect(result.host.filter((problem) => problem.severity === "error")).toEqual([]);
   }, 180_000);
 });

@@ -655,6 +655,10 @@
 
 ### Added
 
+- What the preset, `presetModuleConfig()`, the config helpers and the layer's own checks have to say at start are boot
+  warnings: each is logged once with the fix as `hint`, listed under Insights and in `GET /admin/insights/manifest`
+  as `host-warning` with its `check`, and reported by `kestrel check`. Needs `kestrel` 7. The messages state cause and
+  fix apart, and `PresetProblem` has `hint`. See `docs/consuming-kestrel-web.md` §5, "What the server says at start".
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks
@@ -3734,6 +3738,11 @@
 
 ### Upgrading
 
+- `kestrel check --fail-on warning` can fail where it passed: it reports the boot warnings of the preset and of the
+  config helpers, among them a `robots.policy` or `NUXT_PUBLIC_SITE_URL` that is not set and a fallback key outside
+  production. Set what the `hint` names, or set the variables in the environment the check runs in. Scripts that read
+  the server log for the former `console.warn` lines, or match the text of a preset warning, have to follow the new
+  texts: the fix is in `hint`, no longer in the message.
 - The notice "The form sent a field the server does not know" needs `kestrel` 7: the admin reads `details.unknownProperties`
   of the `VALIDATION` answer, which earlier backends do not send. Against one, the form shows the plain problem text
   without the notice.

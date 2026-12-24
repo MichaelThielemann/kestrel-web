@@ -84,7 +84,8 @@ describe("the kestrel Nitro plugin with static delivery", () => {
     expect(lines.map((line): unknown => JSON.parse(line))).toEqual([
       expect.objectContaining({
         level: "warn",
-        message: 'delivery-static writes sitemap.xml and llms.txt with siteUrl "https://example.org", but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "https://www.example.org" – give both the same URL',
+        message: 'delivery-static writes sitemap.xml and llms.txt with siteUrl "https://example.org", but the pages build their canonical link, og:url and og:image from NUXT_PUBLIC_SITE_URL "https://www.example.org"',
+        hint: "give both the same URL",
       }),
     ]);
   });

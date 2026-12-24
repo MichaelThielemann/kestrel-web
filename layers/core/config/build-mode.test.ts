@@ -5,12 +5,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 type ConfigModule = typeof import("./index");
+type WarningsModule = typeof import("./host-warnings");
 
 const SOURCE_DIR = import.meta.dirname;
 const MANAGED = ["NODE_ENV", "KESTREL_ADMIN_PASSWORD_HASH", "KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY", "KESTREL_BLOBSTORE", "KESTREL_BLOBS_DIR"];
 
 let dir: string;
 let built: ConfigModule;
+let builtWarnings: WarningsModule;
 
 function asServerBundle(source: string): string {
   return source.replace(/\bprocess\.env\.NODE_ENV\b(?!\.)/g, JSON.stringify("production"));
@@ -20,8 +22,10 @@ beforeAll(async () => {
   dir = tempDir("kestrel-config-build-");
   writeFileSync(join(dir, "index.ts"), asServerBundle(readFileSync(join(SOURCE_DIR, "index.ts"), "utf8")));
   copyFileSync(join(SOURCE_DIR, "development.ts"), join(dir, "development.ts"));
-  const jiti = createJiti(import.meta.url, { moduleCache: false, fsCache: false });
+  copyFileSync(join(SOURCE_DIR, "host-warnings.ts"), join(dir, "host-warnings.ts"));
+  const jiti = createJiti(import.meta.url, { moduleCache: true, fsCache: false });
   built = await jiti.import<ConfigModule>(join(dir, "index.ts"));
+  builtWarnings = await jiti.import<WarningsModule>(join(dir, "host-warnings.ts"));
 });
 
 afterAll(() => {
@@ -53,9 +57,8 @@ describe("the config helpers in a built server, where the build fixes NODE_ENV t
   });
 
   it("warn that known devices are forgotten at a restart without a device key", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     built.deviceKeys();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("KESTREL_DEVICE_KEY is not set"));
+    expect(builtWarnings.collectedHostWarnings().map((warning) => warning.message)).toContainEqual(expect.stringContaining("KESTREL_DEVICE_KEY is not set"));
   });
 
   it("take production from a given environment map's NODE_ENV", () => {

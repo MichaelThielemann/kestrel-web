@@ -183,7 +183,7 @@ describe("the preset with data files", () => {
 
   it("warns when the modules get data files that definePreset() does not, for all of them or for one", () => {
     const passed = (given: CollectionData | undefined) => check(presetModuleConfig(options(data)), given).warnings.filter(({ code }) => code === "preset/data-not-passed").map(({ message }) => message);
-    expect(passed(undefined)).toEqual(['preset: delivery-static publishes data files of team, departments, blog, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them (fix: pass the same data to definePreset() as to presetModuleConfig(), or name them in shared/data.ts when a hand-written module list adds them)']);
+    expect(passed(undefined)).toEqual(['preset: delivery-static publishes data files of team, departments, blog, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them']);
     expect(passed(defineCollectionData(types, { team: { fields: ["name"] }, blog: { fields: ["title"] } }))).toEqual([expect.stringContaining("data files of departments, which")]);
     expect(passed(data)).toEqual([]);
   });
@@ -232,10 +232,10 @@ describe("a hand-written module list", () => {
 
   it("is warned about entries the site search was to find and does not", () => {
     expect(dataMessages(check(written({ liveWhen }, { enabled: true }), data).warnings)).toEqual([
-      ["preset/data-search-not-configured", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: search.collections of delivery-static does not name the collection (fix: pass the same data to presetModuleConfig(), or list team in search.collections of a hand-written module list)'],
+      ["preset/data-search-not-configured", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: search.collections of delivery-static does not name the collection'],
     ]);
     expect(dataMessages(check(written({ liveWhen }, { enabled: false }), data).warnings)).toEqual([
-      ["preset/data-search-off", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: delivery-static writes no search index (fix: set search: true in presetModuleConfig(), or search.enabled of delivery-static in a hand-written module list; or remove search from team in shared/data.ts)'],
+      ["preset/data-search-off", 'preset: visitors do not find the entries of "team" in the site search, although shared/data.ts offers them: delivery-static writes no search index'],
     ]);
     expect(dataMessages(check(written({ liveWhen }), data).warnings)).toEqual([]);
   });

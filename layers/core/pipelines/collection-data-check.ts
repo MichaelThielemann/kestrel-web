@@ -108,8 +108,8 @@ function checkSearch(input: CollectionDataCheck, sink: PresetSink): void {
   const names = lost.join(", ");
   sink.warn(
     enabled === true
-      ? { code: "preset/data-search-not-configured", message: `${what}: search.collections of delivery-static does not name the collection (fix: pass the same data to presetModuleConfig(), or list ${names} in search.collections of a hand-written module list)` }
-      : { code: "preset/data-search-off", message: `${what}: delivery-static writes no search index (fix: set search: true in presetModuleConfig(), or search.enabled of delivery-static in a hand-written module list; or remove search from ${names} in shared/data.ts)` },
+      ? { code: "preset/data-search-not-configured", message: `${what}: search.collections of delivery-static does not name the collection`, hint: `pass the same data to presetModuleConfig(), or list ${names} in search.collections of a hand-written module list` }
+      : { code: "preset/data-search-off", message: `${what}: delivery-static writes no search index`, hint: `set search: true in presetModuleConfig(), or search.enabled of delivery-static in a hand-written module list; or remove search from ${names} in shared/data.ts` },
   );
 }
 
@@ -191,7 +191,7 @@ function checkGrants(name: string, configured: unknown, published: Record<string
   }
   const idle = confirmed === true && readable ? [`the collection "${name}"`] : names.filter((path) => !beyond.some((other) => covers([path], other))).map((path) => `${path} of "${name}"`);
   if (idle.length > 0) {
-    sink.warn({ code: "preset/data-confirm-unused", message: `preset: confirmPublic in shared/data.ts confirms ${idle.join(", ")} without need: visitors may read it through the API, or no data file has it (fix: remove the entry, so that a grant withdrawn later is noticed)` });
+    sink.warn({ code: "preset/data-confirm-unused", message: `preset: confirmPublic in shared/data.ts confirms ${idle.join(", ")} without need: visitors may read it through the API, or no data file has it`, hint: "remove the entry, so that a grant withdrawn later is noticed" });
   }
 }
 
@@ -217,7 +217,7 @@ export function checkCollectionData(input: CollectionDataCheck, sink: PresetSink
   }
   const unchecked = names.filter((name) => !Object.hasOwn(input.data?.collections ?? {}, name));
   if (unchecked.length > 0) {
-    sink.warn({ code: "preset/data-not-passed", message: `preset: delivery-static publishes data files of ${unchecked.join(", ")}, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them (fix: pass the same data to definePreset() as to presetModuleConfig(), or name them in shared/data.ts when a hand-written module list adds them)` });
+    sink.warn({ code: "preset/data-not-passed", message: `preset: delivery-static publishes data files of ${unchecked.join(", ")}, which definePreset() does not get, so where and confirmPublic in shared/data.ts are not checked for them`, hint: "pass the same data to definePreset() as to presetModuleConfig(), or name them in shared/data.ts when a hand-written module list adds them" });
   }
   const published = publishedFields(input.modules, input.images);
   const grants = grantsOf(input.modules);

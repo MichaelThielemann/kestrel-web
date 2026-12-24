@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
 import { definePreset } from "./index";
 import type { CollectionModel, Feature } from "./index";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 const pages: CollectionModel = { kind: "multi", fields: { slug: { type: "slug", localized: true }, title: { localized: true }, body: { localized: true }, status: { localized: true } } };
 const posts: CollectionModel = { kind: "multi", fields: { title: {} } };
@@ -89,18 +90,18 @@ describe("migrations on restore", () => {
   });
 
   it("warns when migrateOnRestore is set without the migrations or the revisions feature", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    clearHostWarnings();
     try {
       restoreSteps(["revisions"], true);
       definePreset({ modules: withRevisions, features: ["migrations"], collections: { pages }, migrateOnRestore: true });
-      const codes = warn.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("migrateOnRestore"));
-      expect(codes).toHaveLength(2);
-      warn.mockClear();
+      const codes = collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes("migrateOnRestore"));
+      expect(codes).toHaveLength(1);
+      clearHostWarnings();
       restoreSteps(["migrations", "revisions"], true);
       restoreSteps(["revisions"]);
-      expect(warn.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("migrateOnRestore"))).toEqual([]);
+      expect(collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes("migrateOnRestore"))).toEqual([]);
     } finally {
-      warn.mockRestore();
+      clearHostWarnings();
     }
   });
 });

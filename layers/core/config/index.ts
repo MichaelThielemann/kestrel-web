@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
+import { collectHostWarning } from "./host-warnings";
 import { DEVELOPMENT_ADMIN_PASSWORD_HASH, DEVELOPMENT_MFA_KEY } from "./development";
 
 export interface BlobstoreModuleEntry {
@@ -35,7 +36,7 @@ export function adminPasswordHash(): string {
   if (isProduction()) return requiredEnv("KESTREL_ADMIN_PASSWORD_HASH");
   const configured = envValue("KESTREL_ADMIN_PASSWORD_HASH");
   if (configured !== undefined) return configured;
-  console.warn('kestrel.config: KESTREL_ADMIN_PASSWORD_HASH is not set – falling back to the development hash of "change-me"');
+  collectHostWarning({ check: "config/admin-password-hash-unset", message: "kestrel.config: KESTREL_ADMIN_PASSWORD_HASH is not set, so the development password hash is used", hint: "set KESTREL_ADMIN_PASSWORD_HASH" });
   return DEVELOPMENT_ADMIN_PASSWORD_HASH;
 }
 
@@ -44,7 +45,7 @@ export function mfaKey(): string {
   if (isProduction()) return requiredEnv("KESTREL_MFA_KEY");
   const configured = envValue("KESTREL_MFA_KEY");
   if (configured !== undefined) return configured;
-  console.warn("kestrel.config: KESTREL_MFA_KEY is not set – falling back to a development key");
+  collectHostWarning({ check: "config/mfa-key-unset", message: "kestrel.config: KESTREL_MFA_KEY is not set, so a development key is used", hint: "set KESTREL_MFA_KEY" });
   return DEVELOPMENT_MFA_KEY;
 }
 
@@ -76,7 +77,6 @@ export interface SigningKeys {
 }
 
 let processDeviceKey: string | undefined;
-let warnedDeviceKey = false;
 
 /**
  * The keys that sign the device cookies of known devices: `KESTREL_DEVICE_KEY` (64 hex digits or 43 base64url
@@ -88,9 +88,8 @@ export function deviceKeys(fromMfa?: SigningKeys): SigningKeys {
   const configured = envValue("KESTREL_DEVICE_KEY");
   if (configured !== undefined) return { secretKey: configured };
   if (fromMfa !== undefined) return fromMfa.previousSecretKeys === undefined ? { secretKey: fromMfa.secretKey } : { secretKey: fromMfa.secretKey, previousSecretKeys: fromMfa.previousSecretKeys };
-  if (isProduction() && !warnedDeviceKey) {
-    warnedDeviceKey = true;
-    console.warn("kestrel.config: KESTREL_DEVICE_KEY is not set and the mfa feature is off – known devices are forgotten at every restart");
+  if (isProduction()) {
+    collectHostWarning({ check: "config/device-key-unset", message: "kestrel.config: KESTREL_DEVICE_KEY is not set and the mfa feature is off, so known devices are forgotten at every restart", hint: "set KESTREL_DEVICE_KEY" });
   }
   processDeviceKey ??= randomBytes(32).toString("hex");
   return { secretKey: processDeviceKey };

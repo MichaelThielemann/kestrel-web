@@ -1,4 +1,4 @@
-import { isLegacyMediaAccept, legacyMediaAcceptWarning, mediaAcceptProblem } from "../app/utils/media-accept";
+import { isLegacyMediaAccept, legacyMediaAccept, mediaAcceptProblem } from "../app/utils/media-accept";
 
 function recordOf(value: unknown): object | undefined {
   return typeof value === "object" && value !== null ? value : undefined;
@@ -18,9 +18,9 @@ function isMediaField(model: object | undefined, override: object): boolean {
 export function mediaAcceptOverrideFindings(
   collections: Record<string, { fields: Record<string, unknown> }>,
   collectionsUi: Record<string, unknown> | undefined,
-): { problems: string[]; warnings: string[] } {
+): { problems: string[]; warnings: { message: string; hint: string }[] } {
   const problems: string[] = [];
-  const warnings: string[] = [];
+  const warnings: { message: string; hint: string }[] = [];
   for (const [name, ui] of Object.entries(collectionsUi ?? {})) {
     const overrides = recordOf(Reflect.get(recordOf(ui) ?? {}, "fieldOverrides"));
     if (overrides === undefined) continue;
@@ -31,7 +31,7 @@ export function mediaAcceptOverrideFindings(
       const where = `collectionsUi "${name}" field "${field}"`;
       const problem = mediaAcceptProblem(accept);
       if (problem !== undefined) problems.push(`${where} ${problem}`);
-      else if (isLegacyMediaAccept(accept)) warnings.push(legacyMediaAcceptWarning(where, accept));
+      else if (isLegacyMediaAccept(accept)) warnings.push(legacyMediaAccept(where, accept));
     }
   }
   return { problems, warnings };

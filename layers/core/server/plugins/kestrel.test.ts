@@ -82,9 +82,9 @@ const SETTINGS = { settings: { kind: "single" as const, fields: { title: { type:
 async function startedPlugin(
   appRoot: string,
   collections: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> = SETTINGS,
-  options: { shutdownTimeoutMs?: number; migrations?: { migrations: unknown[] } } = {},
+  options: { shutdownTimeoutMs?: number; migrations?: { migrations: unknown[] }; beforeStart?: () => void | Promise<void> } = {},
 ) {
-  const { migrations, ...configOptions } = options;
+  const { migrations, beforeStart, ...configOptions } = options;
   const features = migrations === undefined ? [] : ["migrations" as const];
   const modules = presetModuleConfig({
     dataDir: appRoot,
@@ -110,17 +110,54 @@ async function startedPlugin(
     hooks: { beforeEach: () => undefined, hook: (name: string, fn: () => Promise<void>) => { if (name === "close") closeHooks.push(fn); } },
     localFetch: () => Promise.reject(new Error("not rendering in this test")),
   };
+  await beforeStart?.();
   plugin(boundaryCast<Parameters<typeof plugin>[0]>(nitro, "host"));
   cleanups.push(async () => { for (const close of closeHooks) await close(); });
   return { nitro, getKestrel, getKestrelState, closeHooks };
 }
 
+const ownWrite = { name: "importSettings", steps: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", { atomic: ["content.set:settings"] }] };
+
+async function collect(warning: { check: string; message: string; hint?: string }): Promise<void> {
+  const { collectHostWarning } = await import("../../config/host-warnings");
+  collectHostWarning(warning);
+}
+
+describe("what the server finds before it boots", () => {
+  it("is among the warnings of the manifest, the preset's own included, with one log line each", async () => {
+    const warn = vi.spyOn(consoleLogger, "warn");
+    consumer.contentTypes = SETTINGS;
+    const beforeStart = async (): Promise<void> => {
+      await collect({ check: "preset/probe", message: "preset: probe", hint: "change the probe" });
+      consumer.pipelines.push(ownWrite);
+    };
+    const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { beforeStart });
+
+    const kestrel = await getKestrel();
+    const warnings = kestrel.describe().warnings.filter((warning) => warning.code === "host-warning");
+    expect(warnings.find((warning) => warning.check === "preset/probe")).toEqual({ code: "host-warning", check: "preset/probe", message: "preset: probe", hint: "change the probe" });
+    expect(warnings.find((warning) => warning.check === "preset/live-write-not-judged")).toEqual(expect.objectContaining({ pipeline: "importSettings", hint: 'run "content.complete:settings" directly before the write, in its atomic group' }));
+    expect(messages(warn).filter((message) => message === "preset: probe")).toHaveLength(1);
+  });
+
+  it("is written to the log when the start fails before the boot", async () => {
+    const warn = vi.spyOn(consoleLogger, "warn");
+    consumer.contentTypes = SETTINGS;
+    consumer.data = { collections: { nothing: {} } };
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
+    vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { beforeStart: () => collect({ check: "preset/probe", message: "preset: probe" }) });
+
+    await expect(getKestrel()).rejects.toThrow(/shared\/data.ts/);
+    expect(messages(warn).filter((message) => message === "preset: probe")).toHaveLength(1);
+  });
+});
+
 describe("a pipeline of the project's own that writes a document", () => {
   it("is warned about at boot, which goes on", async () => {
     const warn = vi.spyOn(consoleLogger, "warn");
     consumer.contentTypes = SETTINGS;
-    const { getKestrel } = await startedPlugin(tempAppRoot());
-    consumer.pipelines.push({ name: "importSettings", steps: ["authn.requireUser", "authz.requireRole", "authz.require:settings.write", { atomic: ["content.set:settings"] }] });
+    const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { beforeStart: () => void consumer.pipelines.push(ownWrite) });
 
     await getKestrel();
     expect(messages(warn).filter((message) => message.includes('pipeline "importSettings" writes "settings" without "content.complete:settings"'))).toHaveLength(1);

@@ -38,7 +38,7 @@ export interface LayerHostCheckInput {
   blockLockWarnings?: readonly string[];
   presetProblems: readonly { code: string; pipeline?: string; message: string }[];
   /** The preset's warnings, which `definePreset()` logs at boot without stopping it. */
-  presetWarnings?: readonly { code: string; pipeline?: string; message: string }[];
+  presetWarnings?: readonly { code: string; pipeline?: string; message: string; hint?: string }[];
   bootErrors: readonly BootProblem[];
   /** The checked engine's manifest; absent when the boot check stopped before it resolved the modules. */
   manifest?: Manifest;
@@ -66,13 +66,13 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }));
   for (const warning of input.presetWarnings ?? []) {
-    problems.push({ code: warning.code, severity: "warning", owner: OWNER, reason: warning.message, ...(warning.pipeline === undefined ? {} : { pipeline: warning.pipeline }) });
+    problems.push({ code: warning.code, severity: "warning", owner: OWNER, reason: warning.message, ...(warning.hint === undefined ? {} : { hint: warning.hint }), ...(warning.pipeline === undefined ? {} : { pipeline: warning.pipeline }) });
   }
 
   if (input.contentTypes !== undefined) {
     const reported = new Set(input.presetProblems.filter((problem) => problem.code === "preset/live-write-not-judged").map((problem) => problem.pipeline));
-    for (const { code, pipeline, message } of unjudgedPipelineWarnings(input.pipelines, { collections: input.contentTypes, collectionsUi: input.collectionsUi, modules: input.configModules })) {
-      if (!reported.has(pipeline)) problems.push({ code, severity: "warning", owner: OWNER, pipeline, reason: message });
+    for (const { code, pipeline, message, hint } of unjudgedPipelineWarnings(input.pipelines, { collections: input.contentTypes, collectionsUi: input.collectionsUi, modules: input.configModules })) {
+      if (!reported.has(pipeline)) problems.push({ code, severity: "warning", owner: OWNER, pipeline, reason: message, hint });
     }
   }
 
@@ -101,7 +101,7 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   if (input.siteData !== undefined) {
     const { failure, warning } = siteDataProblem(input.configModules, input.siteData);
     if (failure !== undefined) problems.push(error("site-data", failure));
-    if (warning !== undefined) problems.push({ code: "site-data", severity: "warning", owner: OWNER, reason: warning });
+    if (warning !== undefined) problems.push({ code: "site-data", severity: "warning", owner: OWNER, reason: warning.message, hint: warning.hint });
   }
 
   const manifest = input.manifest;

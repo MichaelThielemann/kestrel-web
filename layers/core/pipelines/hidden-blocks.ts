@@ -216,12 +216,13 @@ export interface HiddenBlockFinding {
   code: string;
   pipeline?: string;
   message: string;
+  hint?: string;
 }
 
 /** What `hiddenBlockFindings()` found, by how `checkPreset()` reports it. */
 export interface HiddenBlockFindings {
   problems: HiddenBlockFinding[];
-  warnings: HiddenBlockFinding[];
+  warnings: (HiddenBlockFinding & { hint: string })[];
   notes: HiddenBlockFinding[];
 }
 
@@ -261,7 +262,8 @@ export function hiddenBlockFindings(
       findings.warnings.push({
         code: "preset/hidden-blocks-delivered",
         pipeline,
-        message: `preset: pipeline "${pipeline}" reads collection "${name}" without "${step}" – it delivers the blocks editors hid; run the step right after the read step, before site.resolveLinks and authz.fields; a later major release refuses the pipeline`,
+        message: `preset: pipeline "${pipeline}" reads collection "${name}" without "${step}", so it delivers the blocks editors hid; a later major release refuses the pipeline`,
+        hint: `run "${step}" right after the read step, before site.resolveLinks and authz.fields`,
       });
     }
     for (const pipeline of verdict.losing) {
@@ -276,7 +278,8 @@ export function hiddenBlockFindings(
       const load = blockReads(name, model, options.collectionsUi).load ?? "getAny";
       findings.warnings.push({
         code: "preset/hidden-blocks-view-only",
-        message: `preset: collection "${name}" runs without pipeline "${load}", so the editor could only load it from ${quoted(verdict.omitting)}, which leaves hidden blocks out – the admin opens it view only for everyone, admins included; keep "${load}" in the preset`,
+        message: `preset: collection "${name}" runs without pipeline "${load}", so the editor could only load it from ${quoted(verdict.omitting)}, which leaves hidden blocks out: the admin opens it view only for everyone, admins included`,
+        hint: `keep "${load}" in the preset`,
       });
     }
     if (verdict.sharedRead) {
@@ -300,7 +303,8 @@ export function hiddenBlockFindings(
     if (schema === undefined || bodySchemaDeclaresHidden(schema) !== false) continue;
     findings.warnings.push({
       code: "preset/hidden-blocks-schema",
-      message: `preset: collection "${name}" sets hiddenBlocks: true, but its body schema declares no "${HIDDEN_BLOCK_KEY}" property – saving a hidden block is refused; add "${HIDDEN_BLOCK_KEY}": { "const": true } next to "type" in each node of ${quoted(own.map((field) => `${name}.${field}`))}`,
+      message: `preset: collection "${name}" sets hiddenBlocks: true, but its body schema declares no "${HIDDEN_BLOCK_KEY}" property, so saving a hidden block is refused`,
+      hint: `add "${HIDDEN_BLOCK_KEY}": { "const": true } next to "type" in each node of ${quoted(own.map((field) => `${name}.${field}`))}`,
     });
   }
   const delivered = deliveryTypesOf(options.deliveryConfig);
@@ -310,7 +314,8 @@ export function hiddenBlockFindings(
     if (missing.length === 0) continue;
     findings.warnings.push({
       code: "preset/hidden-blocks-static",
-      message: `preset: module "${DELIVERY_STATIC_MODULE}" renders type "${name}" without omitHiddenBlocks for ${quoted(missing)} – its renderer gets the blocks editors hid; set types.${name}.omitHiddenBlocks from hiddenBlockFields(), or build the entry with presetModuleConfig()`,
+      message: `preset: module "${DELIVERY_STATIC_MODULE}" renders type "${name}" without omitHiddenBlocks for ${quoted(missing)}, so its renderer gets the blocks editors hid`,
+      hint: `set types.${name}.omitHiddenBlocks from hiddenBlockFields(), or build the entry with presetModuleConfig()`,
     });
   }
   return findings;

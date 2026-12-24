@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, toNodeListener } from "h3";
 import { boot, effectiveModuleConfig, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import { defineConfig } from "@michaelthielemann/kestrel/defineConfig";
@@ -13,6 +13,7 @@ import type { PresetOptions } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
 
 const REFERENCES = "@michaelthielemann/kestrel-references-default";
 
@@ -167,14 +168,12 @@ describe("a hand-written module list with the references feature", () => {
   it("still composes through definePreset() and warns, naming the fix, when the references-default entry has targets but no schemas", () => {
     const targetsOnly = handWritten({ use: REFERENCES, config: { reportVerb: "manage", targets: { pages: { content: "pages" }, blog: { content: "blog" }, team: { content: "team" }, departments: { content: "departments" }, media: { media: true } }, accept: referenceAccept({ collections: presetOptions?.collections }) } });
     if (presetOptions === undefined || kestrel === undefined) throw new Error("the hand-written list was not set up");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const preset = definePreset({ ...presetOptions, modules: targetsOnly });
-      expect([...preset.pipelines.map((pipeline) => pipeline.name)].sort()).toEqual([...kestrel.pipelines.keys()].sort());
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0]?.[0])).toMatch(/feature "references" needs schemas .*"pages\.body".* in references-default config.* set schemas: referenceSchemas\(/);
-    } finally {
-      warn.mockRestore();
-    }
+    clearHostWarnings();
+    const preset = definePreset({ ...presetOptions, modules: targetsOnly });
+    expect([...preset.pipelines.map((pipeline) => pipeline.name)].sort()).toEqual([...kestrel.pipelines.keys()].sort());
+    const said = collectedHostWarnings();
+    expect(said).toHaveLength(1);
+    expect(said[0]?.message).toMatch(/feature "references" needs schemas .*"pages\.body".* in references-default config/);
+    expect(said[0]?.hint).toMatch(/^set schemas: referenceSchemas\(/);
   });
 });

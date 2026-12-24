@@ -1,4 +1,4 @@
-import { localStartRequested, writeBootReport, type Kestrel } from "@michaelthielemann/kestrel";
+import { localStartRequested, writeBootReport, type HostWarningInput, type Kestrel } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { setNuxtRenderer } from "@michaelthielemann/kestrel-renderer-nuxt";
 import buildAssets from "#kestrel/build-assets";
@@ -15,6 +15,7 @@ import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
 import { collectionZoneFieldProblems } from "../../field-types";
+import { collectedHostWarnings } from "../../config/host-warnings";
 import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
 import { siteDataOf, siteDataProblem } from "../utils/site-data";
 import { siteModelProblem } from "../utils/site-model";
@@ -79,6 +80,17 @@ function projectLayerMigrations(): { migrations: ReturnType<typeof layerMigratio
   return { migrations: layerMigrations(plan, siteZoneForMigrations), mode: layerMigrationsMode(process.env, import.meta.dev) };
 }
 
+function foundBeforeBoot(): HostWarningInput[] {
+  const siteData = siteDataProblem(config.modules, siteDataOf(collectionData)).warning;
+  const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
+  return [
+    ...collectedHostWarnings(),
+    ...(siteData === undefined ? [] : [{ check: "site-data", ...siteData }]),
+    ...unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi, modules: config.modules }).map(({ code: check, ...warning }) => ({ check, ...warning })),
+    ...(mismatch === undefined ? [] : [{ check: "site-url-mismatch", ...mismatch }]),
+  ];
+}
+
 let instance: Promise<Kestrel> | undefined;
 let runningBuild: string | undefined;
 let runningSiteUrl: string | undefined;
@@ -108,13 +120,13 @@ export function probeDetailsAccess(): ProbeDetailsAccess {
 export function getKestrel(): Promise<Kestrel> {
   instance ??= (async () => {
     let kestrel: Kestrel | undefined;
+    let booted = false;
     let layer: ReturnType<typeof projectLayerMigrations> | undefined;
     try {
       const siteProblem = siteModelProblem(config.modules, { prefixPrimary, homeSlug });
       if (siteProblem !== undefined) throw new Error(siteProblem);
       const siteData = siteDataProblem(config.modules, siteDataOf(collectionData));
       if (siteData.failure !== undefined) throw new Error(siteData.failure);
-      if (siteData.warning !== undefined) logger.warn?.(siteData.warning);
       const unwired = migrationsNotWired(config.modules, migrationFiles);
       if (unwired !== undefined) throw new Error(unwired);
       const layoutProblems = collectionLayoutProblems(contentTypes, collectionsUi);
@@ -122,15 +134,14 @@ export function getKestrel(): Promise<Kestrel> {
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
-      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }), localStart: localStartRequested() });
+      const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }), localStart: localStartRequested(), warnings: foundBeforeBoot() };
+      booted = true;
+      kestrel = await bootWithAdminBootstrapCheck(input);
       writeBootReport(kestrel);
       assertStatusFilters(kestrel);
-      for (const warning of unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi, modules: config.modules })) logger.warn?.(warning.message);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
       await registerImageSizes(kestrel);
-      const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
-      if (mismatch !== undefined) logger.warn?.(mismatch);
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger });
       void warnAboutStoredBodies(kestrel, { types: contentTypes, locales, logger });
       state = "ready";
@@ -138,6 +149,7 @@ export function getKestrel(): Promise<Kestrel> {
     } catch (err) {
       const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)), layer);
       if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, logger);
+      if (!booted) for (const { message, hint, check } of collectedHostWarnings()) logger.warn?.(message, { check, ...(hint === undefined ? {} : { hint }) });
       recordBootFailure(hinted);
       throw hinted;
     }
