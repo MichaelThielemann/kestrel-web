@@ -56,6 +56,10 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
             <span class="media-trash-table__file">{{ item.filename }}</span>
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
+          <span v-if="item.deleteStarted" class="media-trash-table__started">
+            {{ t('media.trash.deleteStarted') }}
+            <KestrelUiFixLine as="span" :fix="t(canPurge ? 'media.trash.deleteStarted.fix' : 'reason.askAdministrator')" />
+          </span>
           <span class="media-trash-table__line">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
@@ -64,7 +68,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
         <td class="media-trash-table__col-wide"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
-            <KestrelUiButton v-if="canRestore" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
+            <KestrelUiButton v-if="canRestore && !item.deleteStarted" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
             <KestrelUiButton v-if="canPurge" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('media.trash.purgeItem', { name: item.filename })" @click="emit('purge', [item.id])" />
           </div>
         </td>
@@ -94,6 +98,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 }
 .media-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .media-trash-table__size,
+.media-trash-table__started,
 .media-trash-table__line {
   display: block;
   padding-inline-start: calc(1.5rem + var(--k-space-6));

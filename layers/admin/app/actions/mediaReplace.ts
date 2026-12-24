@@ -20,6 +20,7 @@ export interface ReplaceMediaInput extends WithDeps {
 }
 
 const TYPE_MISMATCH = 'type-mismatch'
+const CONCURRENT_REASONS = new Set(['stale', 'replace-in-progress'])
 
 const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.request', async (ctx) => {
   const { id, file, typeLabel, transport, ops, signal, onProgress, deps } = ctx.input
@@ -41,6 +42,9 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.reque
     if (code === 'UNSUPPORTED' && err.details?.reason === TYPE_MISMATCH) {
       const reason = [deps.t('mediaReplace.typeMismatch', { type: typeLabel }), deps.t('mediaReplace.notOfType', { name: file.name, type: typeLabel })].join('\n')
       ops.setError?.(failureDisplay(deps.t, reason, err, { idApart: true }), 'warning')
+    } else if (code === 'CONFLICT' && CONCURRENT_REASONS.has(err.details?.reason ?? '')) {
+      const key = `reason.media.${err.details?.reason}`
+      ops.setError?.(failureDisplay(deps.t, `${deps.t(key)}\n${deps.t(`${key}.fix`)}`, err, { idApart: true }), 'warning')
     } else if (code === 'NOT_FOUND') {
       ops.setError?.(failureDisplay(deps.t, deps.t('mediaReplace.gone'), err, { idApart: true }), 'warning')
     } else if (code !== 'UNAUTHENTICATED') {

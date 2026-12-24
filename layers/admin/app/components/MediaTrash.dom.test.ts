@@ -486,3 +486,16 @@ describe('MediaTrash', () => {
     expect(wrapper.findAll('tbody tr')[0]?.text()).not.toContain(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(0, 'day'))
   })
 })
+
+describe('MediaTrash with an item whose delete has begun', () => {
+  it('offers no restore for it and says why and what to do', async () => {
+    items = [{ ...trashedItem('f1', 'a.png'), deleteStarted: true }]
+    const wrapper = await mountSuspended(MediaTrash)
+    await vi.waitFor(() => expect(wrapper.text()).toContain('a.png'))
+
+    expect(wrapper.text()).toContain(en['media.trash.deleteStarted'])
+    expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fix'])
+    expect(wrapper.find(`[aria-label="${text('media.trash.restoreItem', { name: 'a.png' })}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[aria-label="${text('media.trash.purgeItem', { name: 'a.png' })}"]`).exists()).toBe(true)
+  })
+})

@@ -142,3 +142,18 @@ describe('replaceMedia', () => {
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 })
+
+describe('replaceMedia of an item that changes under it', () => {
+  it.each(['stale', 'replace-in-progress'])('says the cause and the fix of a %s conflict, not the text of the server', async (reason) => {
+    const { deps } = fakeDeps()
+    const ops = fakeOps()
+    const { transport } = fakeTransport(refusal(409, 'CONFLICT', 'media/default: m1 changed', { reason }))
+
+    await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
+
+    const said = JSON.stringify(ops.setError.mock.calls.at(-1))
+    expect(said).toContain(`reason.media.${reason}`)
+    expect(said).toContain(`reason.media.${reason}.fix`)
+    expect(said).not.toContain('media/default')
+  })
+})

@@ -75,6 +75,9 @@ interface BulkAnswer { ids: string[]; unchanged?: string[]; skipped?: BulkSkip[]
 /** The failure of an id the server could not move: its store's message, in an answer that otherwise succeeded. */
 export const MOVE_FAILED = 'MOVE_FAILED'
 
+/** The failure of an id whose final delete the server began and did not finish, or did not try after another one failed. */
+export const PURGE_UNFINISHED = 'PURGE_UNFINISHED'
+
 interface BulkCall { route: ApiRoute; body?: Record<string, unknown>; ids: readonly string[]; folder?: string }
 
 export function emptyBulkReport(): BulkReport {
@@ -97,6 +100,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
     const report = emptyBulkReport()
     ctx.result = report
     const list = calls(ctx)
+    const unfinished = name === 'media.purge' || name === 'media.emptyTrash' ? PURGE_UNFINISHED : MOVE_FAILED
     const settle = list.map((call) => mediaRunSent(call.ids))
     for (const [index, call] of list.entries()) {
       if (signal?.aborted) {
@@ -113,7 +117,7 @@ function bulkStep<I extends BulkInput>(name: UiStepName, calls: (ctx: ActionCont
         report.skipped.push(...(answer.skipped ?? []))
         report.renamed.push(...(answer.renamed ?? []))
         report.copyFailed.push(...(answer.copyFailed ?? []))
-        report.failed.push(...(answer.failed ?? []).map(({ id, message }) => ({ id, message, status: 0, code: MOVE_FAILED, reached: true })))
+        report.failed.push(...(answer.failed ?? []).map(({ id, message }) => ({ id, message, status: 0, code: unfinished, reached: true })))
         if (call.folder !== undefined) report.folders.push({ path: call.folder, moved: answer.ids.filter((id) => !unchanged.includes(id)) })
       } catch (e) {
         const failure = failureOf(e)

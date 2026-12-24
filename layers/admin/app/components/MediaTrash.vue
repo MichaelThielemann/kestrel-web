@@ -26,6 +26,7 @@ onUnmounted(() => clearInterval(clock))
 
 const back = computed(() => (typeof route.query.folder === 'string' && route.query.folder ? `/admin/media?folder=${encodeURIComponent(route.query.folder)}` : '/admin/media'))
 const selectedIds = computed(() => items.value.map((item) => item.id).filter((id) => selection.selected.has(id)))
+const restorable = computed(() => items.value.some((item) => selection.selected.has(item.id) && !item.deleteStarted))
 const label = computed(() => countMessage(t, 'media.selection.count', selectedIds.value.length))
 const status = useSelectionAnnouncement(() => selectedIds.value.length, (n) => countMessage(t, 'media.selection.count', n), () => t('media.selection.cleared'))
 const clearShortcut = computed(() => ({ keys: 'Escape', label: t('media.selection.keyEscape') }))
@@ -45,7 +46,7 @@ function onClear() {
 }
 
 const actions = computed<BulkAction[]>(() => [
-  ...(trash.canRestore.value ? [{ key: 'restore', label: t('media.trash.restore'), icon: 'rotate-ccw' as const, run: () => onRestore(selectedIds.value) }] : []),
+  ...(trash.canRestore.value && restorable.value ? [{ key: 'restore', label: t('media.trash.restore'), icon: 'rotate-ccw' as const, run: () => onRestore(selectedIds.value) }] : []),
   ...(trash.canPurge.value ? [{ key: 'purge', label: t('media.trash.purge'), icon: 'trash' as const, danger: true, run: () => onPurge(selectedIds.value) }] : []),
 ])
 

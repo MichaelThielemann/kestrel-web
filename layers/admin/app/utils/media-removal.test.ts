@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
+import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { ledFailure, noAnswerFailure, referencedFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
@@ -342,5 +342,23 @@ describe('the reason of a removal request that did not reach the server', () => 
     const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
 
     expect(failures[0]?.reason).toMatchObject({ message: en['media.remove.deleteFailed'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+  })
+})
+
+describe('a delete that has begun', () => {
+  const report = (over: Partial<BulkReport>): BulkReport => ({ done: [], unchanged: [], skipped: [], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [], ...over })
+
+  it('words the skip of a restore', () => {
+    const [message] = restoreMessages((key, params) => `${key}${params ? JSON.stringify(params) : ''}`, report({ skipped: [{ id: 'a', reason: 'delete_started' }] }), () => 'a.png')
+
+    expect(plainText(message!.message)).toContain('media.trash.reason.deleteStarted')
+  })
+
+  it('says of an unfinished delete that it was not finished, not that the store refused the file', () => {
+    const problems = reportProblems((key, params) => `${key}${params ? JSON.stringify(params) : ''}`, report({ failed: [{ id: 'a', message: 'EACCES /data', status: 0, code: PURGE_UNFINISHED, reached: true }] }), () => 'a.png', 'media.trash.purgeFailed')
+
+    const said = plainText(problems.failures[0]!.reason)
+    expect(said).toContain('media.trash.deleteUnfinished')
+    expect(said).not.toContain('EACCES')
   })
 })

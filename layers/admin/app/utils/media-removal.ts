@@ -1,6 +1,6 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { DeleteItemsResult } from '../actions/media'
-import { MOVE_FAILED, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
+import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { answeredMessage, errorIdOf, failureDisplay, itemMessage } from './api-failure'
@@ -102,6 +102,7 @@ const REASON_KEYS: Record<string, string> = {
   referenced: 'media.trash.reason.referenced',
   [NOT_FOUND]: 'media.trash.reason.notFound',
   not_trashed: 'media.trash.reason.notTrashed',
+  delete_started: 'media.trash.reason.deleteStarted',
 }
 
 function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, refsOf: (id: string) => readonly ReferenceTo[] = () => []): RemovalProblem[] {
@@ -123,6 +124,7 @@ export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string
 }
 
 function worded(t: Translate, failure: BulkFailure): BulkFailure {
+  if (failure.code === PURGE_UNFINISHED) return { ...failure, message: t('media.trash.deleteUnfinished') }
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
