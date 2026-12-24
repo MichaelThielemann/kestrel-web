@@ -186,6 +186,10 @@ const markTexts = computed(() => {
 })
 const errorMessages = computed(() => new Map([...markTexts.value].map(([id, texts]) => [id, texts.lines])))
 const markNames = computed(() => new Map([...markTexts.value].flatMap(([id, texts]) => (texts.name === undefined ? [] : [[id, texts.name] as const]))))
+const gapNames = computed(() => new Map([...(ctx.blockGaps?.value ?? [])].flatMap(([id, list]) => {
+  const { name } = blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
+  return name === undefined ? [] : [[id, name] as const]
+})))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
@@ -270,6 +274,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :error-ids="errorIds"
         :error-messages="errorMessages"
         :mark-names="markNames"
+        :gap-names="gapNames"
         :limit-messages="limitMessages"
         :failed-blocks="failedBlocks"
         :unmarked-failures="ctx.unmarkedFailures?.value"
@@ -297,6 +302,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :source="blockSource.counterpart.value"
         :disabled="readOnly"
         :errors="ctx.blockErrors.value.get(selectedBlock.id)"
+        :gaps="ctx.blockGaps?.value.get(selectedBlock.id)"
         :position="selectedPosition"
         @update="(k, v) => selectedId && tree.setProp(selectedId, k, v)"
         @update-alias="(v) => selectedId && tree.setAlias(selectedId, v)"

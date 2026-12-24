@@ -27,6 +27,7 @@ const props = defineProps<{
   nestedError: boolean
   errorMessage?: string
   markName?: string
+  gapName?: string
   overLimit?: boolean
   limitMessage?: string
   failedMessage?: string
@@ -60,7 +61,7 @@ const tipLines = computed(() => [
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
   props.failedMessage ? t('blocks.renderFailedCause', { cause: props.failedMessage }) : null,
-  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : null,
+  props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? null,
 ].filter((line): line is string => !!line))
 
 const rowMenu = computed<MenuItem[]>(() => [
@@ -163,6 +164,13 @@ function onMenu(action: string): void {
           class="block-tree__error-dot"
           tone="danger"
           :label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
+        />
+        <KestrelUiIcon
+          v-else-if="gapName"
+          :name="noticeIcon.warning"
+          :size="16"
+          class="block-tree__limit-icon"
+          :label="gapName"
         />
       </KestrelUiButton>
       <template #content><span v-for="line in tipLines" :key="line" class="block-tree__tip-line">{{ line }}</span></template>
@@ -339,8 +347,8 @@ function onMenu(action: string): void {
     &__error-dot {
       margin-inline-start: auto;
     }
-    &__kept ~ &__error-icon,
-    &__hidden ~ &__error-icon {
+    &__kept ~ .block-tree__error-icon,
+    &__hidden ~ .block-tree__error-icon {
       margin-inline-start: 0;
     }
     &__limit-icon {

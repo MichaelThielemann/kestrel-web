@@ -26,6 +26,8 @@ export interface FieldComponentProps {
   /** What the field still needs before the entry can go live, for a required field that is stored empty; shown as a warning, because a draft can be saved without it. */
   gap?: string | null
   rowErrors?: RowErrorMap
+  /** The required places of repeater rows that a saved draft still leaves empty. */
+  rowGaps?: RowErrorMap
   disabled?: boolean
   id?: string
   /** The `timeZone` field a date field names in `zoneField`; absent for a field without one. The form draws the zone control once, above the first date field that names it. */

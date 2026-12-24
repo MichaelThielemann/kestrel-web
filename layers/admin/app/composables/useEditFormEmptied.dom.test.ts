@@ -276,27 +276,31 @@ describe('a required field that is stored empty', () => {
     expect(form.gaps.value).toEqual(GAP)
   })
 
-  it('refuses the save of a draft when the editor emptied it now', async () => {
+  it('saves a draft with a required field the editor emptied now as null, and says where one is missing', async () => {
     const sent = reviewed({ status: 'draft', level: 'high' })
     const form = await open('reviewed')
     form.setField('level', null)
-    expect((await form.submit()).ok).toBe(false)
-    expect(sent).toEqual([])
-    expect(form.errors.level).toBe(en['validation.required'])
-    expect(form.gaps.value).toEqual({})
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent).toEqual([{ path: 'page', body: { level: null } }])
+    expect(form.errors.level).toBeFalsy()
+    expect(form.gaps.value).toEqual(GAP)
   })
 
-  it('refuses a new entry and a new translation, drafts included', async () => {
+  it('refuses a new entry, a draft included', async () => {
     const created = await open('stages', 'new')
     created.setField('title', 'Fair')
     created.setField('level', null)
     expect((await created.submit()).ok).toBe(false)
     expect(created.errors.level).toBe(en['validation.required'])
-    serve('/api/admin/stages/e1', { method: 'GET', handler: () => entry({ title: null, level: 'high', status: 'draft' }) })
+  })
+
+  it('saves a new translation of a draft with a required field left empty', async () => {
+    const server = backend('/api/admin/stages/e1', { path: '/api/stages/e1', method: 'PATCH' }, entry({ title: null, level: 'high', status: 'draft' }))
     const translated = await open('stages', 'e1', 'en')
     translated.setField('note', 'Bring a coat')
-    expect((await translated.submit()).ok).toBe(false)
-    expect(translated.errors.title).toBe(en['validation.required'])
+    expect((await translated.submit()).ok).toBe(true)
+    expect(translated.errors.title).toBeFalsy()
+    expect(server.bodies).toHaveLength(1)
   })
 
   it('refuses a save that stays live, where the collection has no working copies', async () => {

@@ -36,6 +36,7 @@ const shownFields = computed(() => {
       :errors="errors"
       :gaps="gaps"
       :row-errors="rowErrors"
+      :row-gaps="rowGaps"
       :locale="locale"
       :seo="seo"
       :seo-localized="seoLocalized"

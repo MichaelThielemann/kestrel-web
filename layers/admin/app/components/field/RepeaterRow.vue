@@ -23,6 +23,7 @@ const props = defineProps<{
   hintId: string
   error?: boolean
   problem?: string
+  gapText?: string
   note?: string
   disabled?: boolean
   duplicateBlocked?: boolean
@@ -113,6 +114,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
         :controls="bodyId"
         :invalid="invalid"
         :problem="problem"
+        :gap-text="gapText"
         @toggle="emit('toggle')"
       />
     </template>

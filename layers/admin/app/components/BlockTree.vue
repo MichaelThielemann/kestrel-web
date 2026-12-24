@@ -22,6 +22,7 @@ const props = withDefaults(
 
     errorMessages?: Map<string, string[]>
     markNames?: Map<string, string>
+    gapNames?: Map<string, string>
     limitMessages?: Map<string, string[]>
     failedBlocks?: ReadonlyMap<string, FailureText>
     unmarkedFailures?: number
@@ -39,7 +40,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, depth: 0, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -187,6 +188,7 @@ function onKeydown(event: KeyboardEvent): void {
           :nested-failure="hasNestedFailure(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
           :mark-name="markNames.get(block.id)"
+          :gap-name="gapNames.get(block.id)"
           :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
           @select="ctx.ops.select(block.id)"
@@ -229,6 +231,7 @@ function onKeydown(event: KeyboardEvent): void {
               :error-ids="errorIds"
               :error-messages="errorMessages"
               :mark-names="markNames"
+              :gap-names="gapNames"
               :limit-messages="limitMessages"
               :failed-blocks="failedBlocks"
               :ctx="ctx"

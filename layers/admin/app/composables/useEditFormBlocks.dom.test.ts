@@ -43,6 +43,7 @@ const { schema } = vi.hoisted(() => {
       collection('plainPages', false),
       collection('aliasedPages', true),
       { ...collection('listPages', false), fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: true, options: { fields: { title: titleField } } } } },
+      { ...collection('draftPages', false), workflow: { field: 'status', live: 'published', draft: 'draft' }, fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: true, options: { fields: { title: titleField } } }, status: { type: 'choice', required: true, unique: false, localized: true, options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] } } } },
     ],
     features: [],
     capabilities: {},
@@ -428,5 +429,26 @@ describe('the notice of a save refused for empty required fields', () => {
     form.undo()
     expect(Object.keys(form.rowErrors.links ?? {})).toEqual(['1'])
     expect(said(form)).toContain('Row 2')
+  })
+})
+
+describe('the save of a draft with empty required fields', () => {
+  it('goes through, writes an emptied field as null and marks the rows quietly', async () => {
+    registerEndpoint('/api/admin/draftPages/p1', { method: 'GET', handler: () => storedPage({ body: [], status: 'draft', links: [{ title: 'Start' }] }) })
+    const bodies = recordPatches('draftPages', () => storedPage({ body: [], status: 'draft' }))
+    const { form } = await mountBlocksForm('draftPages')
+    form.setField('title', '')
+    form.setField('links', [{ title: '' }])
+    expect(form.quiet.value.rows).toEqual({})
+
+    expect((await form.submit()).ok).toBe(true)
+
+    expect(bodies[0]?.title).toBeNull()
+    expect(form.formError.value).toBe('')
+    expect(form.rowErrors.links).toBeUndefined()
+    expect(Object.keys(form.quiet.value.rows.links ?? {})).toEqual(['0'])
+
+    form.setField('links', [{ title: 'Start' }])
+    expect(form.quiet.value.rows).toEqual({})
   })
 })

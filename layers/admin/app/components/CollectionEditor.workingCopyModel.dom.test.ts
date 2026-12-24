@@ -16,7 +16,7 @@ import EditorConflictDialog from './EditorConflictDialog.vue'
 import WorkingCopyDiscardDialog from './WorkingCopyDiscardDialog.vue'
 
 const { schema } = vi.hoisted(() => {
-  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
+  const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title', options: { maxLength: 40 } }
   const statusField: SerializedField = {
     type: 'choice', required: false, unique: false, localized: true, label: 'Status',
     options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'finished', label: 'finished' }, { value: 'published', label: 'published' }] },
@@ -762,7 +762,7 @@ describe('CollectionEditor before taking an entry offline', () => {
   it('names the fields to correct when the input cannot be saved', async () => {
     serve()
     const { editor, type } = await open()
-    await type('')
+    await type('x'.repeat(41))
 
     const step = editor.setStatus('draft')
     await press(en['common.unpublish'])

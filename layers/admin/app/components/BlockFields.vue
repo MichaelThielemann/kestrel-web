@@ -25,6 +25,7 @@ const props = defineProps<{
   disabled?: boolean
 
   errors?: { field?: string; message: string; path?: string[]; alias?: true }[]
+  gaps?: { field?: string; message: string; path?: string[] }[]
 
   position?: { canUp: boolean; canDown: boolean }
 }>()
@@ -59,6 +60,11 @@ const blockAlerts = computed(() =>
 )
 const showVisibility = computed(() => (props.hideable || props.block.hidden === true) && !viewOnly.value)
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
+
+const fieldGaps = computed<Record<string, string>>(() =>
+  Object.fromEntries((props.gaps ?? []).flatMap((mark) => (mark.field && mark.field in subFields.value && !mark.path?.length ? [[mark.field, t('validation.requiredLive')]] : []))),
+)
+const fieldRowGaps = computed(() => blockRowErrors((props.gaps ?? []).filter((mark) => mark.field && hasRows(mark.field))))
 
 const blockLayout = computed(() => props.def?.fieldLayout)
 const blockValues = computed(() => readonly(withPropDefaults(props.block.props, subFields.value)))
@@ -120,6 +126,8 @@ function onHiddenChange(hidden: boolean): void {
         :values="blockValues"
         :errors="fieldErrors"
         :row-errors="fieldRowErrors"
+        :gaps="fieldGaps"
+        :row-gaps="fieldRowGaps"
         :locale="locale"
         :disabled="disabled"
         :source="fieldSource"

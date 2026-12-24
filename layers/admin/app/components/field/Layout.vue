@@ -23,6 +23,7 @@ const props = defineProps<{
   errors?: Record<string, string>
   gaps?: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>
+  rowGaps?: Record<string, RowErrorMap>
   locale: string
   disabled?: boolean
   source?: FieldSource
@@ -162,6 +163,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :error="errors?.[fname] || null"
             :gap="gaps?.[fname] ?? null"
             :row-errors="rowErrors?.[fname]"
+            :row-gaps="rowGaps?.[fname]"
             :model-value="values[fname]"
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
@@ -195,6 +197,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :error="errors?.[fname] || null"
           :gap="gaps?.[fname] ?? null"
           :row-errors="rowErrors?.[fname]"
+          :row-gaps="rowGaps?.[fname]"
           :model-value="values[fname]"
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"

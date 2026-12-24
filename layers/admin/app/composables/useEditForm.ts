@@ -95,14 +95,14 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
-    storedEmpty,
+    mayBeEmpty,
     savesLive,
     mediaTypes: async (ids) => {
       if (!capabilities.has('listMedia')) return {}
@@ -275,10 +275,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     return current === undefined || (!workingCopy.writesCopy(dirtyKeys.value) && values[current.field] === current.live)
   }
 
-  function storedEmpty(name: string): boolean {
+  function mayBeEmpty(): boolean {
     void versions.revision.value
-    if (mode.value === 'single' || !stored.value || gone.value) return false
-    return !(missingTranslation.value && fields.value[name]?.localized) && !changed(name)
+    return mode.value !== 'single' && stored.value && !gone.value
   }
 
   const statusField = computed(() => workflow.value?.field ?? '')
@@ -372,6 +371,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (blocksField.value && keys.includes(blocksField.value)) {
       body[blocksField.value] = pruneBlockProps(values[blocksField.value], blockFields())
     }
+    for (const name of openGaps()) if (name in body) body[name] = null
     return body
   }
 
@@ -876,6 +876,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     errors,
     errorReasons,
     gaps,
+    quiet,
     blockErrors,
     rowErrors,
     following,

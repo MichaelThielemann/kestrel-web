@@ -15,6 +15,7 @@ const props = defineProps<{
   controls: string
   invalid?: boolean
   problem?: string
+  gapText?: string
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 
@@ -34,14 +35,14 @@ function measureCut() {
   tipLines.value = [
     cutLines || overflows(titleEl.value) ? title.value : '',
     cutLines || overflows(summaryEl.value) ? props.summary : '',
-    props.invalid ? props.problem ?? '' : '',
+    props.invalid ? props.problem ?? '' : props.gapText ?? '',
   ].filter(Boolean)
   return tipLines.value.length > 0
 }
 </script>
 
 <template>
-  <UiTooltip side="bottom" :align="invalid ? 'end' : 'center'" :when="measureCut">
+  <UiTooltip side="bottom" :align="invalid || gapText ? 'end' : 'center'" :when="measureCut">
     <UiButton variant="bare" class="ui-repeater__toggle" :aria-expanded="open" :aria-describedby="describedby" :aria-controls="controls" @click="emit('toggle')">
       <UiIcon :name="open ? 'chevron-down' : 'chevron-right'" :size="16" />
       <span ref="lineEl" class="ui-repeater__line">
@@ -52,6 +53,9 @@ function measureCut() {
       </span>
       <span v-if="invalid" class="ui-repeater__marker ui-repeater__marker--error">
         <UiIcon :name="noticeIcon.error" :size="14" /><span class="ui-repeater__marker-text">{{ problem || t('field.repeater.row_error') }}</span>
+      </span>
+      <span v-else-if="gapText" class="ui-repeater__marker ui-repeater__marker--gap">
+        <UiIcon :name="noticeIcon.warning" :size="14" /><span class="ui-repeater__marker-text">{{ gapText }}</span>
       </span>
     </UiButton>
     <template #content><span v-for="line in tipLines" :key="line" class="ui-repeater__tip-line">{{ line }}</span></template>
@@ -124,6 +128,7 @@ function measureCut() {
       flex: none;
 
       &--error { color: var(--k-danger-text); }
+      &--gap { color: var(--k-warning-text); }
     }
 
     &__position,

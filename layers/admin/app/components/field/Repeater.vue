@@ -59,6 +59,8 @@ const warning = computed(() => {
 })
 
 const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
+const gaps = useRepeaterRowErrors(() => props.rowGaps)
+const rowScalarGaps = (i: number) => Object.fromEntries(Object.keys(gaps.rowScalarErrors(i)).map((name) => [name, t('validation.requiredLive')]))
 
 const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
@@ -234,6 +236,7 @@ function insertRowAt(at: number) {
           :hint-id="hintId"
           :error="!!rowErrors?.[i]"
           :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
+          :gap-text="rowGapText(rowGaps?.[i], subFields, t, lang) || undefined"
           :note="scopeNotes[i]?.text"
           :disabled="disabled"
           :duplicate-blocked="atLimit"
@@ -266,6 +269,8 @@ function insertRowAt(at: number) {
                 :fields="renderedSubFields"
                 :values="readonly(rows[i]!)"
                 :errors="rowScalarErrors(i)"
+                :gaps="rowScalarGaps(i)"
+                :row-gaps="gaps.rowNestedErrors(i)"
                 :row-errors="rowNestedErrors(i)"
                 :locale="locale"
                 :disabled="disabled"

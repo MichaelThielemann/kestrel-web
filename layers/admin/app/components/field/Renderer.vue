@@ -33,6 +33,7 @@ const hint = computed(() => resolveLocalized(props.field.hint, lang.value) || un
     :error="error"
     :gap="gap"
     :row-errors="rowErrors"
+    :row-gaps="rowGaps"
     :disabled="disabled"
     :zone="zone"
   />

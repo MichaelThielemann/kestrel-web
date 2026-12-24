@@ -30,6 +30,7 @@ export interface PageFieldsBindings {
   /** The required fields that are stored empty and may stay so in a save that does not go live, by key, with the text that says so. */
   gaps?: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>
+  rowGaps?: Record<string, RowErrorMap>
   disabled?: boolean
 
   translations?: Record<string, boolean>
@@ -57,6 +58,8 @@ export interface EditorFormContext {
   errorReasons: Record<string, string>
 
   blockErrors: Ref<BlockErrors>
+  /** The required places a saved draft still leaves empty in its blocks. */
+  blockGaps?: Readonly<Ref<BlockErrors>>
 
   following: Record<string, boolean>
   formError: Ref<DisplayText>

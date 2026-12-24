@@ -20,6 +20,7 @@ const props = defineProps<{
   errors: Record<string, string>
   gaps?: Record<string, string>
   rowErrors?: Record<string, RowErrorMap>
+  rowGaps?: Record<string, RowErrorMap>
   locale: string
   seo?: boolean
   seoLocalized?: boolean
@@ -76,6 +77,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :errors="errors"
     :gaps="gaps"
     :row-errors="rowErrors"
+    :row-gaps="rowGaps"
     :locale="locale"
     :disabled="disabled"
     :source="fieldSource"
@@ -110,6 +112,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :errors="errors"
     :gaps="gaps"
     :row-errors="rowErrors"
+    :row-gaps="rowGaps"
     :locale="locale"
     :disabled="disabled"
     :source="fieldSource"
@@ -137,6 +140,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
       :errors="errors"
       :gaps="gaps"
       :row-errors="rowErrors"
+      :row-gaps="rowGaps"
       :locale="locale"
       :disabled="disabled"
       :source="fieldSource"

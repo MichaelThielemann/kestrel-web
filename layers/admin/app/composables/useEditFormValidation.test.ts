@@ -93,7 +93,7 @@ describe('useEditFormValidation', () => {
       const values = reactive<Record<string, unknown>>({ title: '', tags: [] })
       const validation = useEditFormValidation({
         fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [],
-        storedEmpty: (name) => name !== 'note', savesLive: () => live.value,
+        mayBeEmpty: (name) => name !== 'note', savesLive: () => live.value,
       })
       return { live, values, validation }
     }

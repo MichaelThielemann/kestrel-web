@@ -37,8 +37,8 @@ export interface UseEditFormValidationOptions {
   lang?: () => string
   /** The keys of the fields the next write carries. */
   written: () => readonly string[]
-  /** Whether the field `name` is stored without a value and the form left it so; absent, every empty required field refuses the save. */
-  storedEmpty?: (name: string) => boolean
+  /** Whether a write that does not go live may leave the required field `name` empty; absent, every empty required field refuses the save. */
+  mayBeEmpty?: (name: string) => boolean
   /** Whether the next save makes the content live or leaves it live; absent, every save counts as live. */
   savesLive?: () => boolean
   /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
@@ -126,7 +126,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
 
   function openGaps(): string[] {
-    return savesLive() ? [] : emptyFields().filter((name) => opts.storedEmpty?.(name) === true)
+    return savesLive() ? [] : emptyFields().filter((name) => opts.mayBeEmpty?.(name) === true)
   }
 
   function gapForm() {
@@ -157,6 +157,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const gapsShown = ref(false)
   const gaps = computed<Record<string, string>>(() =>
     Object.fromEntries((gapsShown.value ? openGaps() : []).filter((name) => !errors[name]).map((name) => [name, t('validation.requiredLive')])))
+
+  const quiet = computed(() => (gapsShown.value && !savesLive() ? nested() : { fields: [], rows: {}, blocks: new Map<string, BlockMarks>() }))
 
   function validateOne(name: string) {
     const field = fields.value[name]
@@ -323,5 +325,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

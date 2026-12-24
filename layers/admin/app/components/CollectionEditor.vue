@@ -105,7 +105,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
+  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, rowGaps: f.quiet.value.rows, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -141,7 +141,7 @@ const saveButton = computed(() => ({
 const { onRefusedSave, leaveForRefusal } = refusalExits()
 
 provide(editorFormContextKey, {
-  values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
+  values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, blockGaps: computed(() => f.quiet.value.blocks), following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
   renderable, undo: f.undo, redo: f.redo, restores: f.restores,
   pageFieldsBindings, pageFieldsHandlers,
