@@ -284,7 +284,11 @@ onUnmounted(() => {
     &[data-highlighted] { background: var(--k-bg-subtle); }
     &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
   }
-  .ui-time__check { color: var(--k-accent); }
+  .ui-time__check {
+    display: flex;
+    flex: none;
+    color: var(--k-accent);
+  }
   .ui-time__invalid {
     display: flex;
     align-items: flex-start;

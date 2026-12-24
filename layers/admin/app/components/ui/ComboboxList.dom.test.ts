@@ -51,6 +51,7 @@ describe('KestrelUiComboboxList', () => {
     const meta = item.get('.ui-combobox__meta')
     expect(meta.get('.ui-badge').text()).toBe('Draft')
     expect(meta.get('.ui-combobox__detail').text()).toBe('/alpha')
+    expect(wrapper.findAll('[role="option"]')[1]?.find('.ui-combobox__meta').exists()).toBe(false)
     wrapper.unmount()
   })
 

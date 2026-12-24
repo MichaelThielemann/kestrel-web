@@ -213,6 +213,7 @@ function onCloseAutoFocus(event: Event) {
     outline-offset: calc(-1 * var(--k-focus-width));
   }
   .ui-select__check {
+    display: flex;
     flex: none;
     color: var(--k-accent);
   }

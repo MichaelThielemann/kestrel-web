@@ -124,11 +124,11 @@ defineExpose({ focus: () => search.value?.focus() })
               <span class="ui-combobox__title">
                 <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match"><UiBreakableText :text="part.text" :breaks="breakNames" /></mark><UiBreakableText v-else :text="part.text" :breaks="breakNames" /></template>
               </span>{{ ' ' }}
-              <span v-if="stacked" class="ui-combobox__meta">
+              <span v-if="stacked && (o.hint || o.detail)" class="ui-combobox__meta">
                 <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>
                 <UiComboboxDetail v-if="o.detail" :text="o.detail" />
               </span>
-              <template v-else>
+              <template v-else-if="!stacked">
                 <UiBadge v-if="o.hint">{{ o.hint }}</UiBadge>{{ ' ' }}
                 <span v-if="o.detail" class="ui-combobox__detail">{{ o.detail }}</span>
               </template>
