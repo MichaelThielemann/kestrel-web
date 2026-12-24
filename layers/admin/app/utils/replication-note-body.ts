@@ -70,6 +70,7 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'lock-check-failed': { fix: true, cut: true },
   'lock-lost': { fix: true },
   'write-back-failed': {},
+  'local-start': { effect: true, fix: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))

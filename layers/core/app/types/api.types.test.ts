@@ -77,7 +77,7 @@ interface ExpectedReplicationStatus {
   lineage: number
   note: string | null
   notes: (
-    | { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'lock-check-failed' | 'lock-lost'; text: string }
+    | { code: 'wal-lost' | 'earlier-loss' | 'files-check-failed' | 'empty-start' | 'sync-behind' | 'other-writer' | 'database-size' | 'local-start' | 'lock-check-failed' | 'lock-lost'; text: string }
     | { code: 'write-back-failed'; failing: boolean; reason: ExpectedStorageReason; shippedUntil: number | null; since: number; text: string; walBytes: number }
     | { code: 'restore-prepared'; deferred: false; generation: string; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; restoreTo: number; text: string }
     | { code: 'restore-prepared'; deferred: true; markerFile: string; preparedBy: 'replication' | 'backup'; preparedFile: string; text: string }

@@ -122,12 +122,12 @@ export function getKestrel(): Promise<Kestrel> {
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
-      kestrel = await bootWithAdminBootstrapCheck(layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }));
-      writeBootReport(kestrel.warnings);
+      kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }), localStart: localStartRequested() });
+      writeBootReport(kestrel);
       assertStatusFilters(kestrel);
       for (const warning of unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi })) logger.warn?.(warning.message);
       assertMediaPaths(kestrel, modules, config.modules);
-      await kestrel.start({ localStart: localStartRequested() });
+      await kestrel.start();
       await registerImageSizes(kestrel);
       const mismatch = siteUrlMismatch(config.modules, runningSiteUrl);
       if (mismatch !== undefined) logger.warn?.(mismatch);

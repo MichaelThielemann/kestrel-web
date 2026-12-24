@@ -168,7 +168,7 @@ describe("the kestrel Nitro plugin", () => {
     cleanups.push(() => vi.unstubAllEnvs());
     const { getKestrel } = await startedPlugin(appRoot);
     await getKestrel();
-    expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, warnings: [] });
+    expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, localStart: false, warnings: [] });
   });
 
   it("starts no scheduler and no event consumer and warns when KESTREL_LOCAL_START is 1, and does not warn without it", async () => {
@@ -180,9 +180,13 @@ describe("the kestrel Nitro plugin", () => {
     vi.resetModules();
     vi.stubEnv("KESTREL_LOCAL_START", "1");
     cleanups.push(() => vi.unstubAllEnvs());
-    const local = await startedPlugin(tempAppRoot());
+    const appRoot = tempAppRoot();
+    const report = join(appRoot, "out", "boot-report.json");
+    vi.stubEnv("KESTREL_BOOT_REPORT", report);
+    const local = await startedPlugin(appRoot);
     await local.getKestrel();
     expect(messages(warn).filter((message) => notice.test(message))).toHaveLength(1);
+    expect(JSON.parse(readFileSync(report, "utf8"))).toMatchObject({ localStart: true });
   }, 30000);
 
   it("attaches the API handler for /api and the public media handler for /media/** to the Nitro app", async () => {

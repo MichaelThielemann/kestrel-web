@@ -45,6 +45,7 @@ export const REPLICATION_NOTE_TONES: Readonly<Record<ReplicationStatusNote['code
   'write-back-failed': 'error',
   'lock-check-failed': 'warning',
   'lock-lost': 'error',
+  'local-start': 'warning',
 }
 
 function isNoteCode(code: string): code is ReplicationStatusNote['code'] {

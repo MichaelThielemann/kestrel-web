@@ -102,7 +102,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `KESTREL_BLOBSTORE` | in production | `s3` or `filesystem`; `envBlobstore()` throws in production when it is neither |
 | `KESTREL_S3_BUCKET`, `KESTREL_S3_ENDPOINT`, `KESTREL_S3_REGION`, `KESTREL_S3_ACCESS_KEY_ID`, `KESTREL_S3_SECRET_ACCESS_KEY` | with `KESTREL_BLOBSTORE=s3` | the S3 blobstore, `forcePathStyle: true`; each missing one throws naming itself |
 | `KESTREL_S3_ALLOW_INSECURE_ENDPOINT` | no | `true` lets `KESTREL_S3_ENDPOINT` be plain `http://` outside loopback (`localhost`, `127.0.0.0/8`, `[::1]`), with a warning at every boot; otherwise such an endpoint stops the boot, since credentials, objects and replica snapshots would cross the network unencrypted |
-| `KESTREL_REPLICA_SITE_ID` | with `replication` | the name of the site the replica belongs to, one value per environment, read by `envReplication()` into `presetModuleConfig`'s `replication.siteId`; a start whose replica names another site stops at boot (§9). Unset or empty with the `replication` feature: the server does not start, and `definePreset()` names the missing `siteId` (`preset/replica-site-id-unset`) |
+| `KESTREL_REPLICA_SITE_ID` | with `replication` | the name of the site the replica belongs to, one value per environment, read by `envReplication()` into `presetModuleConfig`'s `replication.siteId`; a start whose replica names another site stops at boot (§9). Unset or empty with the `replication` feature: except in a local start (§9), the server does not start, and `definePreset()` names the missing `siteId` (`preset/replica-site-id-unset`) |
 | `NUXT_PUBLIC_SITE_URL` | no, but expected with `delivery` | the public site's absolute URL, with a base path when the site lives below the host's root; the editor's preview links, every exported page's `<link rel="canonical">` and `og:url`, `sitemap.xml`, the `Sitemap:` line of `robots.txt` and the URLs in `llms.txt` are built from it. Empty in a production build: no canonical link, no `sitemap.xml`, paths in `llms.txt`, and a warning at boot; empty under `nuxt dev`: the dev server's own origin, such as `http://localhost:3000`. A change re-renders every page at the next start. The Node server answers `/sitemap.xml` from the export, and so does a host that serves the export's `site/` prefix (§7, "Index files") |
 | `NUXT_PUBLIC_KESTREL_TIME_ZONE` | with date fields | the site time zone (`runtimeConfig.public.kestrelTimeZone`), an IANA name such as `Europe/Berlin`, in which editors enter dates and `formatFieldDate` renders them; usually set in `nuxt.config.ts` instead. Empty (default) is allowed only without date fields; with them, as with a name the server does not know, the start stops |
 | `NUXT_PUBLIC_KESTREL_ROUTE_FOCUS` | no | `false` switches off the public layer's focus move to `#site-main` after a client-side navigation (`runtimeConfig.public.kestrelRouteFocus`), for a project that manages focus itself. Default `true` |
@@ -1643,9 +1643,12 @@ public export keeps what the pages showed before the content migrations. The sta
 hook's `localBootEnv` and these, and `KESTREL_BOOT_REPORT`, which `kestrel update` sets for the check of the stored data:
 the server writes the warnings of its boot into the file that variable names before it answers `/api/ready`, so the
 check needs no setting of its own. The update also sets `KESTREL_LOCAL_START=1` for every local start. The server reads
-it and starts no scheduler and no event consumer on the copy, and logs a warning that scheduled and event-triggered
-pipelines are off: no queue worker drains its queue and no cron or event-triggered pipeline runs. A production manifest
-that sets the variable by mistake shows that warning at every start.
+it and passes `localStart` to `boot()`: no scheduler and no event consumer start on the copy, so no queue worker drains
+its queue and no cron or event-triggered pipeline runs, the database is neither restored from the replica nor replicated
+into it, and no backup is read or written. The server logs a warning that says so. A local start that replicates or backs
+up and finds no database file stops at boot (`local-start-without-database`). A production manifest that sets the
+variable by mistake therefore does not start on an empty disk, and on a disk that holds the database it shows the
+warning at every start and the replication page shows the note `local-start`.
 
 In a local start with the `replication` feature and no `siteId`, `presetModuleConfig()` takes the stand-in
 `local-start`, so `update prepare` needs no value and does not prove the one of the platform: set

@@ -172,8 +172,9 @@ browser (Nuxt SPA, /admin/**)
    ▼
 Nitro  server/api/[...].ts  →  createKestrelHandler(kestrel, { mountPath: "/api" })
        server/plugins/kestrel.ts  (layers/core)  boots once per process:
-         boot({ config: kestrel.config.ts, modules: #kestrel/consumer-modules, pipelines: #kestrel/consumer-pipelines })
-         kestrel.start()  (cron + event triggers)
+         boot({ config: kestrel.config.ts, modules: #kestrel/consumer-modules, pipelines: #kestrel/consumer-pipelines,
+                localStart: localStartRequested() })
+         kestrel.start()  (cron + event triggers, off in a local start)
        server/api/health.get.ts  →  { ok, uptimeSeconds } | 503        (liveness)
        server/api/ready.get.ts   →  { ready, uptimeSeconds } | 503     (readiness)
        server/api/admin/schema.get.ts  →  kestrel.run("adminSchemaModel")  (admin schema)

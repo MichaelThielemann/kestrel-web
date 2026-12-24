@@ -92,6 +92,10 @@
   into the file the variable `KESTREL_BOOT_REPORT` names, which the update sets itself. Add the block shown in
   `docs/deployment.md` to every environment of `kestrel.environments.json` that has none; the project from
   `create-kestrel` mentions it in its README. Upgrade rule: none, by hand.
+- In a local start (`KESTREL_LOCAL_START`) the layer's server passes `localStart` to `boot()`, so the modules leave
+  stores shared with the deployed app alone: the database is neither restored from the replica nor replicated into it,
+  no backup is read or written, and the replication page shows the note `local-start`. A local start that replicates or
+  backs up and finds no database file stops with `local-start-without-database`. Upgrade rule: none.
 - A collection cannot be named `content_model` since Kestrel 7: `content-default` stores the declared content model in
   the persistence collection of that name and fails the start for a type that takes it. Rename the collection, and move
   its stored documents to the new one, before the update. Upgrade rule: none, by hand.

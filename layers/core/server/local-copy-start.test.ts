@@ -7,7 +7,7 @@ import { boot, defineConfig, effectiveModuleConfig, localStartRequested, type Lo
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
-import { adminPasswordHash, envBlobstore, envReplication, kestrelDataDir } from "../config";
+import { adminPasswordHash, envBlobstore, envReplication, kestrelDataDir, type BlobstoreModuleEntry } from "../config";
 import { layerOpsFacts } from "../upgrade/ops";
 import { layerBootInput } from "./utils/boot-input";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
@@ -38,14 +38,14 @@ interface StartedProject {
   replica: unknown;
 }
 
-async function startProject(): Promise<StartedProject> {
+async function startProject(blobstore?: BlobstoreModuleEntry): Promise<StartedProject> {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
   const dataDir = kestrelDataDir();
   const modules = presetModuleConfig({
     dataDir,
-    blobstore: envBlobstore(dataDir),
+    blobstore: blobstore ?? envBlobstore(dataDir),
     model: contentModel,
     features: FEATURES,
     replication: envReplication(),
@@ -61,14 +61,21 @@ async function startProject(): Promise<StartedProject> {
     logged.push(message);
   };
   const logger: Logger = { step: () => {}, info: () => {}, warn: collect, error: collect };
-  const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: presetModules(config.modules), pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger });
+  const kestrel = await boot({ ...layerBootInput({ config: { ...config, http: null }, modules: presetModules(config.modules), pipelines: preset.pipelines, bundledSchemas: { mode: "none", schemas: {} } }), logger, localStart: localStartRequested() });
   try {
-    await kestrel.start({ localStart: localStartRequested() });
+    await kestrel.start();
     const replica = modules.find((entry) => entry.use === "@michaelthielemann/kestrel-replication-sqlite");
     return { warnings: kestrel.warnings, logged, replica: replica === undefined ? undefined : effectiveModuleConfig(replica) };
   } finally {
     await kestrel.stop();
   }
+}
+
+function stored(root: string): string[] {
+  return readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter((key) => statSync(join(root, key)).isFile())
+    .map((key) => `${key} ${createHash("sha256").update(readFileSync(join(root, key))).digest("hex")}`)
+    .sort();
 }
 
 describe("a local start of a copy of a project that replicates", () => {
@@ -80,11 +87,7 @@ describe("a local start of a copy of a project that replicates", () => {
     vi.stubEnv(SITE_ID_NAME, "production");
     vi.stubEnv("KESTREL_LOCAL_START", undefined);
     await startProject();
-    const stored = (): string[] => readdirSync(deployed.blobs, { recursive: true, encoding: "utf8" })
-      .filter((key) => statSync(join(deployed.blobs, key)).isFile())
-      .map((key) => `${key} ${createHash("sha256").update(readFileSync(join(deployed.blobs, key))).digest("hex")}`)
-      .sort();
-    const before = stored();
+    const before = stored(deployed.blobs);
 
     const copy = { database: join(work, "copy.db"), blobs: join(work, "copy-blobs") };
     copyFileSync(deployed.database, copy.database);
@@ -100,6 +103,30 @@ describe("a local start of a copy of a project that replicates", () => {
     expect(logged.filter((message) => message.includes("replication"))).toEqual([]);
     expect(replica).toMatchObject({ siteId: "local-start" });
     expect(before).not.toEqual([]);
-    expect(stored()).toEqual(before);
+    expect(stored(deployed.blobs)).toEqual(before);
+  }, 30000);
+
+  it("leaves a store named in the config as it is, one whose replica carries no marker included", async () => {
+    const root = join(work, "shared-store");
+    const store: BlobstoreModuleEntry = { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root } };
+    const database = join(work, "deployed.db");
+    vi.stubEnv("KESTREL_DATABASE_FILE", database);
+    vi.stubEnv(SITE_ID_NAME, "production");
+    vi.stubEnv("KESTREL_LOCAL_START", undefined);
+    await startProject(store);
+    const markers = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((key) => key.endsWith("replica.json"));
+    expect(markers).toHaveLength(1);
+    for (const marker of markers) rmSync(join(root, marker));
+    const before = stored(root);
+
+    const copy = join(work, "copy.db");
+    copyFileSync(database, copy);
+    vi.stubEnv("KESTREL_DATABASE_FILE", copy);
+    vi.stubEnv(SITE_ID_NAME, undefined);
+    vi.stubEnv("KESTREL_LOCAL_START", "1");
+    await startProject(store);
+
+    expect(before).not.toEqual([]);
+    expect(stored(root)).toEqual(before);
   }, 30000);
 });

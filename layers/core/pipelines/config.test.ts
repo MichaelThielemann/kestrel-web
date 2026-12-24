@@ -274,6 +274,12 @@ describe("presetModuleConfig keeps the values a consumer passes to its options a
       expect(siteIdOf({ replication: { siteId: "production" } })).toBe("production");
     });
 
+    it("gives way to a siteId given through overrides", () => {
+      vi.stubEnv("KESTREL_LOCAL_START", "1");
+
+      expect(siteIdOf({ overrides: { "@michaelthielemann/kestrel-replication-sqlite": { siteId: "production" } } })).toBe("production");
+    });
+
     it("is left out without the replication feature, with envReplication() passing nothing", () => {
       vi.stubEnv("KESTREL_LOCAL_START", "1");
       vi.stubEnv("KESTREL_REPLICA_SITE_ID", undefined);
