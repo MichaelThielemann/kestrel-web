@@ -3,6 +3,7 @@ import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { checkPreset, definePreset } from "./index";
 import { DEFAULT_COLLECTIONS } from "./collections";
+import type { CollectionModel } from "./collections";
 import type { Feature, Preset, PresetOptions } from "./index";
 
 const CONTENT = "@michaelthielemann/kestrel-content-default";
@@ -94,6 +95,20 @@ describe("trash feature", () => {
     const plain = presetOf(["trash"], { collections: { notes: { kind: "multi", fields: { title: { type: "text" } } } } });
     const restore = JSON.stringify(plain.pipelines.filter((pipeline) => pipeline.name.includes("FromTrash")).map((pipeline) => [pipeline.name, pipeline.steps]));
     expect(restore).toContain('"content.requireRestorable:notes"');
+  });
+
+  it("judges the public address of a restored entry only where the collection has one and a state to fall back to", () => {
+    const fields: CollectionModel["fields"] = { title: { type: "text", localized: true }, slug: { type: "slug" }, status: { type: "enum", options: ["draft", "published"] } };
+    const preset = presetOf(["trash"], { collections: { ...DEFAULT_COLLECTIONS, pages: { kind: "multi", fields }, routed: { kind: "multi", mount: true, fields }, plain: { kind: "multi", fields } } });
+    const restoring = (name: string) => JSON.stringify([stepsOf(preset, `restore${name}FromTrash`), stepsOf(preset, `restore${name}TranslationFromTrash`)]);
+    const question = "?liveField=status&live=published&initial=draft&address=slug";
+    const judge = "?status=published&initial=draft&origin=trash&address=slug";
+    for (const [name, type] of [["Page", "pages"], ["Routed", "routed"]] as const) {
+      expect(restoring(name).split(`content.requireRestorable:${type}${question}`)).toHaveLength(3);
+      expect(restoring(name).split(`content.complete:${type}${judge}`)).toHaveLength(3);
+    }
+    expect(restoring("Plain")).toContain("content.complete:plain?status=published&initial=draft&origin=trash");
+    expect(restoring("Plain")).not.toContain("address=");
   });
 
   it("asks before an entry of a served collection without a workflow comes back, and before a translation does", () => {

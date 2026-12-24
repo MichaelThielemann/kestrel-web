@@ -303,6 +303,51 @@ describe("content with an empty required place", () => {
     expect((await inEnglish(id)).status).toBe("published");
   }, 60_000);
 
+  const trashed = async (id: string, kind: string): Promise<string> => {
+    const items = boundaryCast<{ id: string; kind: string; documentId: string; translations?: { id: string }[] }[]>((await run("listPagesTrash")).result.items, "host");
+    const entry = items.find((item) => item.documentId === id);
+    return String(kind === "document" ? entry?.id : (entry?.translations?.[0]?.id ?? entry?.id));
+  };
+
+  it("takes a live page whose languages share address and state back offline, and lets it go live again with its translation", async () => {
+    await start({ pageFields: { ...SHARED_STATUS.pageFields, slug: { type: "slug", required: true } } });
+    const id = await created(complete);
+    const english = await run("updatePage", { params: { id }, query: { locale: "en", expectedUpdatedAt: await version(id) }, body: { locale: "en", title: "Page in English", body: complete } });
+    expect(english.status, english.error).toBe(200);
+    expect((await update(id, { status: "published" })).status).toBe(200);
+    expect((await run("deletePage", { params: { id } })).status).toBe(200);
+    const [document, translation] = [await trashed(id, "document"), await trashed(id, "translation")];
+
+    const question = await run("restorePageFromTrash", { params: { entry: document }, body: {} });
+    expect(question).toMatchObject({ status: 409, details: { reason: "confirm", written: "draft", gaps: [{ locale: "en", paths: ["/title"] }] } });
+    const restored = await run("restorePageFromTrash", { params: { entry: document }, query: { confirmed: "true" }, body: {} });
+    expect(restored.status, restored.error).toBe(200);
+    expect(restored.result).toMatchObject({ status: "draft", _incomplete: { gaps: [{ locale: "en", paths: ["/title"] }] } });
+    const back = await run("restorePageTranslationFromTrash", { params: { entry: translation }, query: { expectedUpdatedAt: await version(id) }, body: {} });
+    expect(back.status, back.error).toBe(200);
+    const published = await update(id, { status: "published" });
+    expect(published.status, published.error).toBe(200);
+    expect(await inEnglish(id)).toMatchObject({ title: "Page in English", status: "published" });
+  }, 60_000);
+
+  it("refuses an unfinished translation for a live page whose languages share the state, and takes it back once the page is offline", async () => {
+    await start(SHARED_STATUS);
+    const id = await created(complete);
+    const english = await run("updatePage", { params: { id }, query: { locale: "en", expectedUpdatedAt: await version(id) }, body: { locale: "en", slug: "page-en" } });
+    expect(english.status, english.error).toBe(200);
+    expect((await run("deletePage", { params: { id } })).status).toBe(200);
+    const [document, entry] = [await trashed(id, "document"), await trashed(id, "translation")];
+    expect((await run("restorePageFromTrash", { params: { entry: document }, body: {} })).status).toBe(200);
+    expect((await update(id, { status: "published" })).status).toBe(200);
+    const restore = async (): Promise<Answer> => run("restorePageTranslationFromTrash", { params: { entry }, query: { confirmed: "true", expectedUpdatedAt: await version(id) }, body: {} });
+
+    expect(await restore()).toMatchObject({ status: 400, details: { fields: [{ field: "slug", reason: "translationIncomplete", locale: "en" }] } });
+    expect((await update(id, { status: "draft" })).status).toBe(200);
+    const back = await restore();
+    expect(back.status, back.error).toBe(200);
+    expect((await inEnglish(id)).slug).toBe("page-en");
+  }, 60_000);
+
   it("refuses to empty a shared field that another language shows live", async () => {
     const options: BootOptions = { pageFields: { layout: { type: "text", required: true } } };
     await start(options);

@@ -1772,8 +1772,12 @@ document keeps its stored status, so a document that was published is published 
 restore: the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`; the step is
 `content.requireRestorable:<c>?liveField=<field>&live=<value>` from the collection's workflow, or `?always=true` for a
 served collection without one, whose stored documents are all live). A translation that returns onto a live document
-asks as well. The admin sends the restore unconfirmed, lists the entries the server named in a confirmation and sends
-those again with `?confirmed=true`. The restore raises
+asks as well. A published entry that would stand live with an empty required field comes back as a draft, and the
+question and the answer (`_incomplete`) name the places. For `pages` and a mounted collection the places its public
+address needs count too (`&address=slug` on this step and on `content.complete`): where the languages share the slug and
+the status, a page cannot be live before its translations are back, so it comes back as a draft; restore the
+translations, then publish it. The admin sends the restore unconfirmed, lists the entries the server named in a
+confirmation and sends those again with `?confirmed=true`. The restore raises
 `<event>.restoredFromTrash`, its own event, which republishes a published page and marks the pages that show it;
 `<event>.restored` stays with restoring a revision. A refused path names the entry that holds it in
 `details.holderId`. The trash shows the stored status with the badge of the page list.

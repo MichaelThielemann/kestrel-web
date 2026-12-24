@@ -1355,7 +1355,7 @@
       "content.loadTrash:blog?kind=document",
       "content.planImport:blog",
       "site.planImport:blog",
-      "content.requireRestorable:blog?liveField=status&live=published&initial=draft",
+      "content.requireRestorable:blog?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -1367,7 +1367,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.complete:blog?status=published&initial=draft&origin=trash",
+          "content.complete:blog?status=published&initial=draft&origin=trash&address=slug",
           "content.createWithId:blog?origin=trash",
           "content.dropTrash:blog",
           "revisions.record:blog",
@@ -1414,7 +1414,7 @@
       "authz.requireRole",
       "authz.require:blog.write",
       "content.loadTrash:blog?kind=translation",
-      "content.requireRestorable:blog?liveField=status&live=published&initial=draft",
+      "content.requireRestorable:blog?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -1426,7 +1426,7 @@
       {
         "atomic": [
           "references.check:blog",
-          "content.complete:blog?status=published&initial=draft&origin=trash",
+          "content.complete:blog?status=published&initial=draft&origin=trash&address=slug",
           "content.update:blog?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:blog",
           "revisions.record:blog",
@@ -1512,7 +1512,7 @@
       "content.loadTrash:pages?kind=document",
       "content.planImport:pages",
       "site.planImport:pages",
-      "content.requireRestorable:pages?liveField=status&live=published&initial=draft",
+      "content.requireRestorable:pages?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -1520,7 +1520,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.complete:pages?status=published&initial=draft&origin=trash",
+          "content.complete:pages?status=published&initial=draft&origin=trash&address=slug",
           "content.createWithId:pages?origin=trash",
           "content.dropTrash:pages",
           "revisions.record:pages",
@@ -1563,7 +1563,7 @@
       "authz.requireRole",
       "authz.require:pages.write",
       "content.loadTrash:pages?kind=translation",
-      "content.requireRestorable:pages?liveField=status&live=published&initial=draft",
+      "content.requireRestorable:pages?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -1571,7 +1571,7 @@
       {
         "atomic": [
           "references.check:pages",
-          "content.complete:pages?status=published&initial=draft&origin=trash",
+          "content.complete:pages?status=published&initial=draft&origin=trash&address=slug",
           "content.update:pages?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:pages",
           "revisions.record:pages",

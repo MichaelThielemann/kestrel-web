@@ -2866,6 +2866,11 @@
   cannot be used. Publishing several entries names the empty required places of each entry.
 - The report of an import says the same of an entry that would put such a language online: which language, and what to do.
   It said that the server does not accept the value of the address.
+- A published page whose languages share address and status can be restored from the trash. The server refused every
+  restore of one with a translation, because the other languages would have been online without their texts, and the page
+  was lost when its time in the trash was over. It comes back as a draft with its translations; publish it again. The
+  restore pipelines of `pages` and of mounted collections pass `&address=slug` to `content.requireRestorable` and
+  `content.complete`; add it to both in a restore pipeline of your own.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The

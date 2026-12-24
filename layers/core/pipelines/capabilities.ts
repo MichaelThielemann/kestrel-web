@@ -35,6 +35,9 @@ export function isRoutedCollection(name: string, model: Pick<CollectionModel, "k
   return name === "pages" || (model.kind === "multi" && model.mount === true);
 }
 
+/** The field that holds the public address of a routed collection. */
+export const ADDRESS_FIELD = "slug";
+
 function namesOf(pipelines: Partial<Record<CollectionVerb, CollectionPipeline>>): Partial<Record<CollectionVerb, string>> {
   const result: Partial<Record<CollectionVerb, string>> = {};
   for (const verb of ALL_VERBS) {
