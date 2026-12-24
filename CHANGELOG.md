@@ -2669,8 +2669,8 @@
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The
   buttons of a message box sit below its text, a list or panel that did not load offers to try again, and the failed
   loads of the dashboard look like its other failures.
-- Admin: System, "Broken references", the media viewer, the media field and the media picker name the cause of a failed
-  request and what to do about it, not only what failed.
+- Admin: System, "Broken references", the media viewer, the media field, the media picker and the editor's load of a
+  working copy name the cause of a failed request where the server gives one, not only what failed.
 - Admin: a failed upload has a red icon and neutral words on its tile, as in its row below.
 - Admin: an import that is still being planned says that it is being prepared instead of showing no progress. An entry
   whose run ended without a result says that it may have been imported, also in the view of a cancelled import, or,

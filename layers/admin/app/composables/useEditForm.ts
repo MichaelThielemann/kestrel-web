@@ -13,8 +13,7 @@ import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
 import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
-import { failureDisplay } from '../utils/api-failure'
-import { apiErrorCode, apiErrorRequestId, apiErrorRunId, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from '../utils/api-failure'
 import { showApplyFailure } from '../actions/steps/form'
 import { toApiFailure } from '../actions/steps/api'
 import { fieldLabel } from '../utils/field-label'
@@ -203,8 +202,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     reload: () => discardAndReload(),
     failed: (e) => {
       formErrorTone.value = 'warning'
-      const trace = { requestId: apiErrorRequestId(e), runId: apiErrorRunId(e), code: apiErrorCode(e), status: apiErrorStatus(e) }
-      formError.value = failureDisplay(deps.t, deps.t('workingCopy.loadFailed'), trace)
+      formError.value = apiErrorDisplay(deps.t, e, deps.t('workingCopy.loadFailed'))
     },
     readPage: () => readPage(),
     readCopy: workingCopy.readWithBase,

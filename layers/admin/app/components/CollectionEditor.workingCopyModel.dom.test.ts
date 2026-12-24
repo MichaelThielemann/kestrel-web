@@ -112,6 +112,7 @@ interface Server {
   refusals: number
   clock: number
   failReads?: boolean
+  refuseReads?: boolean
   failCopy?: boolean
   hold?: () => Promise<void>
 }
@@ -127,6 +128,11 @@ function fail(event: H3Event) {
   return { error: 'down', code: 'INTERNAL', retryable: false }
 }
 
+function refuseRead(event: H3Event) {
+  setResponseStatus(event, 429)
+  return { error: 'slow down', code: 'RATE_LIMITED', retryable: true }
+}
+
 function copyView(server: Server) {
   return server.copy === null ? null : { collection: 'posts', documentId: 'p1', locale: 'en', ...server.copy, bytes: 10, baseRevisionId: null, mine: true }
 }
@@ -139,6 +145,7 @@ function serve(initial: Partial<Server> = {}): Server {
   unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', {
     method: 'GET',
     handler: (event) => {
+      if (server.refuseReads) return refuseRead(event)
       if (server.failReads) return fail(event)
       const view = copyView(server)
       return view !== null && String(getQuery(event).base) === 'true' ? { ...view, base: server.base } : view
@@ -635,6 +642,17 @@ describe('CollectionEditor keeping what it has while loading fails or is cancell
     expect(editor.canUndo).toBe(true)
     expect(JSON.stringify([...store.map.values()])).toContain('Typed')
     expect(notices(wrapper)).toContain(en['workingCopy.loadFailed'])
+  })
+
+  it('names the cause when reading the copy is refused', async () => {
+    const server = left()
+    const { wrapper } = await open()
+
+    server.refuseReads = true
+    await load(wrapper)
+    await settle(150)
+
+    expect(notices(wrapper)).toContain(en['error.detail'].replace('{lead}', en['workingCopy.loadFailed'].replace(/\.$/, '')).replace('{detail}', en['error.status.429']))
   })
 
   it('keeps the unsaved input when the merge is cancelled', async () => {

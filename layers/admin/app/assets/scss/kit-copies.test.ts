@@ -292,7 +292,6 @@ const NOTE_EXCEPTIONS: Exception[] = [
 ]
 
 const BUTTON_EXCEPTIONS: Exception[] = [
-  { file: 'components/CollectionEditor.vue', name: '.editor__error-action', reason: 'the jump to the first field with an error, beside the words that name it' },
   { file: 'components/EditorLimitNotice.vue', name: 'KestrelUiButton', reason: 'each button is one place in the list the message gives, not an action on the box' },
   { file: 'components/SystemEventsBlocked.vue', name: 'KestrelUiButton', reason: 'one button per listed run, it acts on that entry and not on the box' },
 ]
@@ -341,7 +340,6 @@ const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\
 
 const BARE_LEADS: Readonly<Record<string, string>> = {
   'actions/mediaReplace.ts': 'its lead is the cause itself: the file is gone',
-  'composables/useEditForm.ts': 'the failed load of a working copy says what became of the form',
   'composables/useEditFormLocale.ts': 'its lead goes on to say that the translation stays editable, which no cause can follow',
   'utils/login-errors.ts': 'the sign-in page says no more than that the sign-in failed',
 }

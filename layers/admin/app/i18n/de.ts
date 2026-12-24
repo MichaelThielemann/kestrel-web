@@ -3752,7 +3752,7 @@ export const de: Record<CatalogKey, string> = {
   'workflow.copyStays': 'Die Arbeitskopie bleibt erhalten.',
   'workflow.refusedFields': 'Nichts wurde gespeichert. Diese Felder müssen zuerst korrigiert werden: {fields}.',
   'workflow.saveRefused': 'Ihre Änderungen konnten nicht gespeichert werden.',
-  'workingCopy.loadFailed': 'Die Arbeitskopie konnte nicht geladen werden. Das Formular ist unverändert.',
+  'workingCopy.loadFailed': 'Das Formular ist unverändert. Die Arbeitskopie konnte nicht geladen werden.',
   'workingCopy.notPublished': 'Die Arbeitskopie wurde nicht veröffentlicht und liegt weiter vor.',
   'workingCopy.notice.leftoverEqual': 'Arbeitskopie mit demselben Inhalt vorhanden.',
   'workingCopy.notice.leftoverEntry': 'Arbeitskopie vom {when} vorhanden. Ihr Inhalt fehlt im Eintrag (Status „{state}“).',

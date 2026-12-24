@@ -3750,7 +3750,7 @@ export const en = {
   'workflow.copyStays': 'The working copy is kept.',
   'workflow.refusedFields': 'Nothing was saved. These fields need correcting first: {fields}.',
   'workflow.saveRefused': 'Your changes could not be saved.',
-  'workingCopy.loadFailed': 'The working copy could not be loaded. The form is unchanged.',
+  'workingCopy.loadFailed': 'The form is unchanged. The working copy could not be loaded.',
   'workingCopy.notPublished': 'The working copy was not published and is still there.',
   'workingCopy.notice.leftoverEqual': 'There is a working copy with the same content.',
   'workingCopy.notice.leftoverEntry': 'There is a working copy from {when}. Its content is not in the entry (status “{state}”).',
