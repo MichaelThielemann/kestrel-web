@@ -191,7 +191,7 @@ defineExpose({
               <NuxtLink v-if="canEdit" class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }" :to="editTo(row)" tabindex="-1">{{ labelOf(row) }}</NuxtLink>
               <span v-else class="collection-tree__label" :class="{ 'collection-tree__label--untitled': isUntitled(row) }">{{ labelOf(row) }}</span>
               <KestrelUiTooltip v-if="fallbackOf(row)" touch>
-                <span class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</span>
+                <KestrelUiBadge variant="outline" class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</KestrelUiBadge>
                 <template #content>{{ t('list.missingTranslation') }}</template>
               </KestrelUiTooltip>
               <KestrelUiTooltip v-if="staleOf(row)" touch>
@@ -231,9 +231,8 @@ defineExpose({
               :disabled="busy && checkingId !== row.node.id"
               :busy="working(row.node.id)"
               :trigger-tabindex="row.node.id === activeId ? 0 : -1"
-              trigger-class="ui-button--icon ui-button--icon-sm"
               @select="(value: string) => onOverflow(row, value)"
-            ><KestrelUiSpinner v-if="working(row.node.id)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+            />
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
@@ -314,14 +313,7 @@ defineExpose({
       margin-inline-start: var(--k-space-6);
     }
     &__fallback {
-      display: inline-block;
       margin-inline-start: var(--k-space-6);
-      padding: 0 var(--k-space-4);
-      border: var(--k-line) solid var(--k-border);
-      border-radius: var(--k-radius-sm);
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
     }
     &__path {
       width: 30%;

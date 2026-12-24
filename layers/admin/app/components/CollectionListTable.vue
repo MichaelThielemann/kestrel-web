@@ -142,7 +142,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
           <template v-if="c.key === 'title'">
             <span :class="{ 'list-table__untitled': isUntitledRow(row) }">{{ rowTitle(row) }}</span>
             <KestrelUiTooltip v-if="fallbackLocale(row)" touch>
-              <span class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</span>
+              <KestrelUiBadge variant="outline" class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</KestrelUiBadge>
               <template #content>{{ t('list.missingTranslation') }}</template>
             </KestrelUiTooltip>
             <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.noTranslation') }}</span>
@@ -176,7 +176,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canEdit" :to="`/admin/${collection}/${row.id}${localeQuery}`" variant="ghost" size="sm" icon="pencil" :aria-label="t('list.rowEdit', { name: rowLabel(row) })" />
             <template v-if="isPhone && canDuplicate && overflowItems(row).length > 0">
-              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" trigger-class="ui-button--icon ui-button--icon-sm" @select="(value: string) => onOverflow(row, value)"><KestrelUiSpinner v-if="working(row)" :size="15" /><KestrelUiIcon v-else name="more-horizontal" :size="15" /></KestrelUiActionMenu>
+              <KestrelUiActionMenu :items="overflowItems(row)" :label="t('list.rowMore', { name: rowLabel(row) })" :disabled="busy && checkingId !== String(row.id)" :busy="working(row)" @select="(value: string) => onOverflow(row, value)" />
             </template>
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
@@ -294,14 +294,7 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
   }
 
   .list__badge {
-    display: inline-block;
     margin-inline-start: var(--k-space-6);
-    padding: 0 var(--k-space-4);
-    border: 1px solid var(--k-border);
-    border-radius: var(--k-radius-sm);
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
-    letter-spacing: 0.03em;
   }
 }
 </style>
