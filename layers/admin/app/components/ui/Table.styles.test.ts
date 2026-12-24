@@ -90,6 +90,12 @@ describe('folded rows', () => {
   const css = compiledStyles('./Table.vue')
   const rules = (table: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = '', body = '']) => [selector.trim(), body.trim()] as const).filter(([selector]) => selector.includes(`${table} `)).map(([selector, body]) => `${selector.replace(table, '')} ${body}`)
 
+  it('follow the width of their container by the same rules as the width of the window', () => {
+    expect(css).toMatch(/@container \(max-width: 40rem\) \{[^@]*\.ui-table--folds-container/)
+    expect(rules('.ui-table--folds-container')).toHaveLength(4)
+    expect(rules('.ui-table--folds-container')).toEqual(rules('.ui-table--folds-md'))
+  })
+
   it('keep room for the name of a row until they fold', () => {
     expect(css).toMatch(/\.ui-table__col--name \{\s*min-inline-size: 8rem;/)
     expect(rules('.ui-table--folds-md').join()).toMatch(/\.ui-table__col--name min-inline-size: 0;/)

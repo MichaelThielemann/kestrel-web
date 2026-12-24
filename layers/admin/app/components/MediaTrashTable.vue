@@ -33,14 +33,14 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 </script>
 
 <template>
-  <KestrelUiTable class="media-trash-table" folds="sm">
+  <KestrelUiTable class="media-trash-table" folds="md">
     <template #head>
       <th class="ui-table__col--select" scope="col">
         <KestrelUiCheckbox standalone :model-value="allSelected" :indeterminate="headerIndeterminate" :aria-label="t('media.selection.selectAllPage')"
           @update:model-value="(v) => emit('toggleAll', v)" />
       </th>
-      <th scope="col">{{ t('media.colName') }}</th>
-      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colOrigin') }}</th>
+      <th class="ui-table__col--name" scope="col">{{ t('media.colName') }}</th>
+      <th class="media-trash-table__col-wide media-trash-table__col-folder" scope="col">{{ t('media.trash.colOrigin') }}</th>
       <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colTrashed') }}</th>
       <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colExpires') }}</th>
       <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
@@ -54,7 +54,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
         <td>
           <span class="media-trash-table__name">
             <KestrelMediaThumb class="media-trash-table__icon" :path="null" :content-type="item.contentType" />
-            <KestrelRecordName class="media-trash-table__file" :name="item.filename" />
+            <KestrelRecordName class="media-trash-table__file" :name="item.filename" file />
           </span>
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
           <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(DELETE_STARTED_FIXES[inUse.has(item.id) ? 'fixInUse' : 'fix'])" />
@@ -62,7 +62,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
           <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
         <td class="media-trash-table__col-wide ui-table__cell--meta">{{ origin(item) }}</td>
-        <td class="media-trash-table__col-wide ui-table__cell--meta">{{ trashedOn(item) }}</td>
+        <td class="media-trash-table__col-wide media-trash-table__col-date ui-table__cell--meta">{{ trashedOn(item) }}</td>
         <td class="media-trash-table__col-wide ui-table__cell--meta"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
@@ -80,23 +80,28 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 @use '../assets/scss/mixins';
 
 .media-trash-table__name {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: var(--k-space-6);
-  min-width: 0;
 }
 .media-trash-table__icon {
   flex: 0 0 auto;
   width: 1.5rem;
   height: 1.5rem;
+  margin-block: calc((var(--k-leading-md) - 1.5rem) / 2);
 }
 .media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
-.media-trash-table__file { overflow-wrap: anywhere; }
+.media-trash-table__file { min-inline-size: 0; }
+.media-trash-table__col-date { white-space: nowrap; }
+@media (min-width: 64rem) {
+  .media-trash-table__col-folder { min-inline-size: 7rem; }
+}
 .media-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .media-trash-table__size,
 .media-trash-table__started,
 .media-trash-table__line {
   display: block;
+  margin-block-start: var(--k-space-4);
   padding-inline-start: calc(1.5rem + var(--k-space-6));
   color: var(--k-text-muted);
   font-size: var(--k-text-sm);
@@ -104,8 +109,8 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 }
 .media-trash-table__started { color: var(--k-text-secondary); }
 .media-trash-table__line { display: none; }
-@media (max-width: 40rem) {
+@media (max-width: 48rem) {
   .media-trash-table__col-wide { display: none; }
-  .media-trash-table__line { display: block; margin-block-start: var(--k-space-4); }
+  .media-trash-table__line { display: block; }
 }
 </style>

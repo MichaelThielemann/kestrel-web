@@ -5,7 +5,7 @@ const props = withDefaults(defineProps<{
   sticky?: boolean
   plain?: boolean
   stack?: boolean
-  folds?: 'sm' | 'md'
+  folds?: 'sm' | 'md' | 'container'
 }>(), { sticky: true, plain: false, stack: false, folds: undefined })
 
 const table = ref<HTMLTableElement | null>(null)
@@ -211,6 +211,12 @@ onUpdated(labelCells)
 
   @media (max-width: 48rem) {
     .ui-table--folds-md {
+      @include first-line;
+    }
+  }
+
+  @container (max-width: 40rem) {
+    .ui-table--folds-container {
       @include first-line;
     }
   }

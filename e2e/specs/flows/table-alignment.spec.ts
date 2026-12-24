@@ -136,3 +136,85 @@ test("the pages as a tree and as a list have rows and heads of the same build", 
     expect(tree.sub === "", `at ${width}`).toBe(width > 768);
   }
 });
+
+const FILE = "Luftbild_Gelaende_Sued_2024-02-11_nicht_mehr_verwenden_alte_Fassung_mit_Beschriftung.png";
+const WORD = "Donaudampfschifffahrtsgesellschaftskapitänswitwenversicherungsangestelltenverband";
+
+interface Fit { outside: string[]; split: string[]; torn: string[]; name: number }
+
+function fit(page: Page, table: string): Promise<Fit> {
+  return page.evaluate((selector) => {
+    const grid = document.querySelector(selector);
+    const frame = grid?.parentElement?.getBoundingClientRect();
+    if (!grid || !frame) throw new Error(`no ${selector}`);
+    const lines = (element: Element) => {
+      const found: { top: number; text: string }[] = [];
+      const walk = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        for (const [index, letter] of [...(node.textContent ?? "")].entries()) {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          const rect = range.getBoundingClientRect();
+          if (rect.width === 0) continue;
+          const last = found.at(-1);
+          if (last && Math.abs(last.top - rect.top) < 6) last.text += letter;
+          else found.push({ top: rect.top, text: letter });
+        }
+      }
+      return found.map((line) => line.text.trim()).filter(Boolean);
+    };
+    const shown = Array.from(grid.querySelectorAll("tbody *")).filter((element) => element.checkVisibility() && element.getBoundingClientRect().width > 1);
+    return {
+      outside: shown.filter((element) => element.matches("a, button, .ui-badge") && element.getBoundingClientRect().right > frame.right + 0.5).map((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""),
+      split: shown.filter((element) => element.matches("time, .collection-trash-table__date, .media-trash-table__col-date, .media-trash-expiry--date, .media-table__col-dimensions") && lines(element).length > 1).map((element) => element.textContent?.trim() ?? ""),
+      torn: shown.filter((element) => element.matches(".record-name") && /\.png$/.test(element.textContent?.trim() ?? "")).flatMap((element) => lines(element).slice(0, -1)).filter((line) => /[-_][^-_]*[^-_.]$/.test(line)),
+      name: Math.min(...Array.from(grid.querySelectorAll("tbody tr"), (row) => row.querySelector(".record-name")?.closest("td")?.getBoundingClientRect().width ?? Infinity)),
+    };
+  }, table);
+}
+
+test("a long word, path or file name leaves the actions in view, short values whole and the controls on the first line", async ({ page, adminApi }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem("kestrel-media-view", "table"));
+  const made: string[] = [];
+  const title = "Projektdokumentation und Baustellentagebuch für den dritten Bauabschnitt einschließlich aller Nachträge";
+  try {
+    made.push(`/team/${idOf(await adminApi.call("POST", "/team", { locale: "de", name: WORD, role: "Technik", bio: "<p>x</p>", status: "draft" }))}`);
+    const slug = "projektdokumentation-und-baustellentagebuch-dritter-bauabschnitt-einschliesslich-nachtraege";
+    made.push(`/pages/${idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title, status: "draft", body: [] }))}`);
+    const gone = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `${slug}-alt`, title, status: "draft", body: [] }));
+    await adminApi.call("DELETE", `/pages/${gone}`);
+    const image = () => gradientPng(480, 320, [10, 120, 200], [200, 10, 90]);
+    await adminApi.upload(FILE, image());
+    await adminApi.call("POST", "/media/trash", { ids: [idOf(await adminApi.upload(FILE.replace("Sued", "Nord"), image()))] });
+
+    const found: string[] = [];
+    for (const width of [1440, 1100, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [name, url, table, term] of [
+        ["team", "/admin/team?locale=de", ".list-table", ""],
+        ["tree", "/admin/pages?locale=de", ".collection-tree__grid", ""],
+        ["list", "/admin/pages?locale=de", ".list-table", ""],
+        ["trash", "/admin/pages?trash=1&locale=de", ".collection-trash-table", ""],
+        ["media", "/admin/media", ".media-table", ""],
+        ["media search", "/admin/media", ".media-table", "Luftbild"],
+        ["media trash", "/admin/media?trash=1", ".media-trash-table", ""],
+      ] as const) {
+        await page.goto(url);
+        if (name === "list") await page.getByRole("button", { name: "Liste", exact: true }).click();
+        if (term) await page.getByRole("searchbox").first().fill(term);
+        await expect(page.locator(`${table} tbody tr`).first(), `${name} at ${width}`).toBeVisible();
+        await quiet(page);
+        const { outside, split, torn, name: room } = await fit(page, table);
+        found.push(...outside.map((what) => `${name} ${width}: "${what}" lies out of view`), ...split.map((what) => `${name} ${width}: "${what}" is on two lines`), ...torn.map((what) => `${name} ${width}: "${what}" ends inside a word`));
+        if (width > 768 && room < 128) found.push(`${name} ${width}: the name has ${Math.round(room)} px`);
+        if (name.startsWith("media")) found.push(...(await offCentre(page, table)).map((line) => `${name} ${width}: ${line}`));
+        if (name === "list") await page.getByRole("button", { name: "Baum", exact: true }).click();
+      }
+    }
+    expect(found).toEqual([]);
+  } finally {
+    for (const path of made) await adminApi.raw("DELETE", path);
+  }
+});

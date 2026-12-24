@@ -1492,8 +1492,8 @@ Kit inventory:
   cell shows its column's header text before its value (`data-label`, copied from the header row after each
   render; a cell spanning columns shows none). The insights tables and the broken references and links stack.
   `folds` puts checkbox and actions on the first line of the name where a view moves its columns under the name:
-  `sm` and `md` below 40rem and 48rem of the window. The head cell of the name has `ui-table__col--name`, which keeps
-  8rem for the names until the table folds.
+  `sm` and `md` below 40rem and 48rem of the window, `container` below 40rem of the nearest size container. The head
+  cell of the name has `ui-table__col--name`, which keeps 8rem for the names until the table folds.
 - `TableScroll.vue` — the scroll container around a table that may be wider than its column (`label` names it).
   While the table is wider it shows a visible hint above it, fades the clipped edge and becomes a focusable,
   labelled region, so the keyboard can scroll it; while the table fits it adds nothing. The collection list, the
