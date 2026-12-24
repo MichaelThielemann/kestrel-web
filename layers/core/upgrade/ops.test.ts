@@ -108,6 +108,26 @@ afterAll(() => {
   for (const root of projects) rmSync(root, { recursive: true, force: true });
 });
 
+describe("the variables the release does not start without", () => {
+  const replicating = 'export const features = ["references", "replication"] as const;\n';
+  const config = (replication: string): string => `export default presetModuleConfig({ features, replication: ${replication} });\n`;
+  const required = (files: Record<string, string>): string[] => Object.keys(layerOpsFacts(project(files)).requiredEnv ?? {});
+
+  it("include the replica site id for a replicating project that reads it from the environment", () => {
+    expect(required({ "shared/model.ts": replicating, "kestrel.config.ts": config("envReplication()") })).toEqual(["KESTREL_REPLICA_SITE_ID"]);
+    expect(layerOpsFacts(project({ "shared/model.ts": replicating, "kestrel.config.ts": config("envReplication()") })).requiredEnv?.KESTREL_REPLICA_SITE_ID).toContain("one value per environment");
+  });
+
+  it.each([
+    ["a site id written in the config", replicating, config('{ siteId: "example" }')],
+    ["a config that passes no replication option", replicating, "export default presetModuleConfig({ features });\n"],
+    ["a project without the replication feature", 'export const features = ["references"] as const;\n', config("envReplication()")],
+    ["features that cannot be read statically", 'import { base } from "./base";\nexport const features = [...base, "replication"];\n', config("envReplication()")],
+  ])("are none for %s", (_, model, kestrelConfig) => {
+    expect(required({ "shared/model.ts": model, "kestrel.config.ts": kestrelConfig })).toEqual([]);
+  });
+});
+
 describe("the content migrations of the release", () => {
   const migration = (id: string): string => `import { defineMigration } from "@michaelthielemann/kestrel-migrations-default/helpers";\n\nexport default defineMigration({ id: ${JSON.stringify(id)}, collection: "pages", up: () => null });\n`;
   const features = 'export const features = ["references", "migrations"] as const;\n';

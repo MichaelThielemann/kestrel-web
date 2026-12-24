@@ -1584,6 +1584,8 @@ answers:
   and public development stand-ins for `KESTREL_ADMIN_PASSWORD_HASH` and `KESTREL_MFA_KEY`, so the start needs
   none of the deployment's secrets;
 - the variables that hold secrets;
+- `KESTREL_REPLICA_SITE_ID` as a variable the release does not start without, for a project that replicates and reads
+  it through `envReplication()` (below);
 - the ids of the files in `migrations/` (or the directory `kestrel.migrationsDir` names) as the release's content
   migrations when the `features` include `migrations` or cannot be read statically (a value that is no array literal,
   or an element that is neither a string literal nor a spread of an array declared in the same file; a spread of
@@ -1654,6 +1656,14 @@ In a local start with the `replication` feature and no `siteId`, `presetModuleCo
 `local-start`, so `update prepare` needs no value and does not prove the one of the platform: set
 `KESTREL_REPLICA_SITE_ID` there before the deploy. A `replication-sqlite` entry written by hand, without the preset,
 takes no stand-in; give its value in `localBoot.env`.
+
+When the project replicates and `kestrel.config.ts` passes `replication: envReplication()`, set
+`KESTREL_REPLICA_SITE_ID` before the deploy, on the app of each environment or in the configuration of the release.
+When neither holds a value, `update prepare` warns, and `update deploy` asks `missing-env` before it stops the app;
+`--yes` does not answer it. When the app gets the value another way, such as from a variable group of the platform or
+a bound service, answer `"missing-env": "accept"` in the file for `--answers`. The answer names no variable, so in a
+file that is kept it also accepts one that a later release starts to need: remove it after this update. A project that
+reads the site name in another way is not checked.
 
 ## 10. Zero downtime, and why there is none
 

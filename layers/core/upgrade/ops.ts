@@ -20,6 +20,7 @@ const LOOPBACK = "127.0.0.1";
 const FEATURE_FILES: readonly string[] = [join("shared", "model.ts"), "kestrel.config.ts"];
 const CONTENT_MIGRATIONS_SWITCH = "KESTREL_MIGRATIONS";
 const STORAGE_MIGRATIONS_SWITCH = "KESTREL_STORAGE_MIGRATIONS";
+const SITE_ID_HINT = "set KESTREL_REPLICA_SITE_ID to the name of the site the replica belongs to, one value per environment, on the app or in the configuration of the release";
 const BLOBSTORE_CHOICES: ReadonlySet<string> = new Set(["s3", "filesystem"]);
 
 const SECRET_ENV_NAMES: readonly string[] = ["KESTREL_ADMIN_PASSWORD_HASH", "KESTREL_MFA_KEY", "KESTREL_DEVICE_KEY", "KESTREL_S3_ACCESS_KEY_ID", "KESTREL_S3_SECRET_ACCESS_KEY"];
@@ -27,6 +28,18 @@ const STORED_DATA_SECRET_ENV_NAMES: readonly string[] = ["KESTREL_MFA_KEY", "KES
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readsSiteIdFromEnv(root: string): boolean {
+  const path = join(root, "kestrel.config.ts");
+  if (!existsSync(path)) return false;
+  let found = false;
+  walk(parseTs(readFileSync(path, "utf8")), (node) => {
+    if ((node.type !== "Property" && node.type !== "ObjectProperty") || !isAstNode(node.key) || node.key.name !== "replication" || !isAstNode(node.value)) return;
+    const { type, callee } = node.value;
+    if (type === "CallExpression" && isAstNode(callee) && callee.name === "envReplication") found = true;
+  });
+  return found;
 }
 
 function dataDir(env: OpsEnv, root: string): string {
@@ -103,13 +116,15 @@ function blobstoreFromEnv(env: OpsEnv, root: string): OpsModuleEntry | undefined
  * no array literal); the blob store and database file a deployed environment's variables select, read from the given
  * map and resolved against `root`; the variables that hold secrets; and among them the keys that seal second factors
  * (`KESTREL_MFA_KEY`) and known devices (`KESTREL_DEVICE_KEY`, which falls back to the second-factor key), which a
- * restore compares with the backup's; and the tables that hold only instance state: those of every shipped
+ * restore compares with the backup's; `KESTREL_REPLICA_SITE_ID` as a required variable, when those `features` can be read,
+ * include `replication` and `kestrel.config.ts` passes `replication: envReplication()`; and the tables that hold only instance state: those of every shipped
  * module and those `kestrel.config.ts` or `shared/model.ts` name in `export const instanceStateTables`, an array of
  * string literals. The answer holds no value of this process's environment.
  */
 export function layerOpsFacts(root: string): OpsFacts {
   const declared = declaredFeatures(root);
   const features = declared.values;
+  const siteIdRequired = !declared.unreadable && features.includes("replication") && readsSiteIdFromEnv(root);
   const contentMigrations = features.includes("migrations") || declared.unreadable ? contentMigrationIds(root) : [];
   return {
     localBootEnv: {
@@ -124,6 +139,7 @@ export function layerOpsFacts(root: string): OpsFacts {
       KESTREL_MFA_KEY: DEVELOPMENT_MFA_KEY,
     },
     ...(contentMigrations.length > 0 ? { contentMigrations } : {}),
+    ...(siteIdRequired ? { requiredEnv: { KESTREL_REPLICA_SITE_ID: SITE_ID_HINT } } : {}),
     blobstoreFromEnv: (env) => blobstoreFromEnv(env, root),
     databaseFile: (env) => presetDatabaseFile(dataDir(env, root), env, root),
     secretEnvNames: SECRET_ENV_NAMES,
