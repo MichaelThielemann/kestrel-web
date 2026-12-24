@@ -145,7 +145,7 @@ function step(dir: -1 | 1) {
       <template #content>{{ t('sortList.remove', { label }) }}</template>
     </KestrelUiTooltip>
     </div>
-    <KestrelUiNoteLine v-if="note" :id="noteId" tone="warning" size="sm" toned class="ui-sort-row__note">{{ note }}</KestrelUiNoteLine>
+    <KestrelUiNoteLine v-if="note" :id="noteId" tone="warning" size="sm" class="ui-sort-row__note">{{ note }}</KestrelUiNoteLine>
     <slot name="body" />
     <div v-if="dropAfter" class="ui-sort-row__drop ui-sort-row__drop--after is-drop-target" aria-hidden="true"></div>
   </component>
@@ -206,6 +206,7 @@ function step(dir: -1 | 1) {
 
   .ui-sort-row__note {
     padding: 0 var(--k-space-8) var(--k-space-6);
+    color: var(--k-text-secondary);
   }
 
   .ui-sort-row__grip,

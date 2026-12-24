@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 
@@ -43,6 +43,15 @@ for (const width of [1440, 390, 320]) {
     await expect(row.locator(".ui-repeater__toggle")).toHaveAccessibleDescription(/„Nach“/);
   });
 }
+
+test("the warning of a row has one colour, under its field and under the closed row", async ({ page }) => {
+  await rules(page, ["", "/ziel-2"]);
+  const row = page.locator(".ui-repeater__row").first();
+  const colour = (note: Locator) => note.evaluate((element) => getComputedStyle(element).color);
+  const open = await colour(row.locator(".redirect-note__text"));
+  await row.locator(".ui-repeater__toggle").click();
+  expect(await colour(row.locator(".ui-sort-row__note"))).toBe(open);
+});
 
 for (const width of [1440, 390]) {
   test(`at ${width} px every row keeps its box while rows are added above the fold of the list`, async ({ page }) => {
