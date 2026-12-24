@@ -1320,7 +1320,7 @@ Kit inventory:
   command on its own line).
 - `ControlRow.vue` — a wrapping row for a field and the buttons that belong to it. It sets `--ui-control-h` to the
   height of a field, so a `sm` button in it has the edges of the field. The bars of the admin do the same through the
-  `control-line` mixin.
+  `control-line` mixin; `bar-height` gives a bar and the head of a panel the same height and the same centre line.
 - `CropFrame.vue` — a fixed frame in an aspect ratio (`ratio`, a reduced key such as `"16:9"`) over an image
   that pans and zooms below it, bound to a manual crop (`v-model`, a rectangle normalised to the image as
   displayed, `null` for automatic) on an image of `width` × `height` pixels after EXIF orientation. It shows the

@@ -69,14 +69,13 @@ function setView(value: unknown) {
 #{$root} {
   .insights-graph-toolbar {
     @include mixins.control-line;
+    @include mixins.bar-height;
     display: flex;
     flex: none;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-8);
-    min-block-size: 38px;
-    padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-8);
-    border-block-end: var(--k-line) solid var(--k-border);
+    padding-inline: var(--k-space-8) var(--k-space-6);
     background: var(--k-bg-surface);
 
     &__search {

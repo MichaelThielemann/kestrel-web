@@ -305,6 +305,7 @@ function onKeydown(event: KeyboardEvent): void {
     }
 
     &__head {
+      @include mixins.bar-height;
       position: sticky;
       top: calc(-1 * var(--k-space-4));
       z-index: 5;
@@ -312,10 +313,8 @@ function onKeydown(event: KeyboardEvent): void {
       flex-shrink: 0;
       align-items: center;
       gap: var(--k-space-2);
-      block-size: var(--k-h-panel-head);
       margin: calc(-1 * var(--k-space-4)) calc(-1 * var(--k-space-4)) 0;
       padding-inline: var(--k-space-12) var(--k-space-6);
-      border-block-end: var(--k-line) solid var(--k-border);
       background: var(--k-bg-surface);
     }
 

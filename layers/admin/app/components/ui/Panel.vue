@@ -34,6 +34,7 @@ defineExpose({ focusTitle })
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -49,14 +50,13 @@ defineExpose({ focusTitle })
     }
 
     &__head {
+      @include mixins.bar-height(var(--k-space-6), $line: false);
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       flex: 0 0 auto;
       gap: var(--k-space-6) var(--k-space-8);
-      box-sizing: border-box;
-      min-block-size: var(--k-h-panel-head);
-      padding: var(--k-space-6) var(--k-space-12);
+      padding-inline: var(--k-space-12);
     }
 
     &__title {

@@ -34,3 +34,19 @@ describe('control-line', () => {
     expect(compiled("@use 'mixins'; .field { @include mixins.input-slim; }")).toMatch(/min-block-size: var\(--ui-control-h, var\(--k-h-control-sm\)\)/)
   })
 })
+
+describe('bar-height', () => {
+  const css = compiled("@use 'mixins'; .bar { @include mixins.bar-height; } .head { @include mixins.bar-height(var(--k-space-6), $line: false); }")
+
+  it('counts the line under a bar into its height and its padding', () => {
+    expect(css).toMatch(/\.bar\s*\{[^}]*padding-block: var\(--k-space-4\) calc\(var\(--k-space-4\) - var\(--k-line\)\)/)
+    expect(css).toMatch(/\.bar\s*\{[^}]*min-block-size: var\(--k-h-panel-head\)/)
+    expect(css).toMatch(/\.bar\s*\{[^}]*border-block-end: var\(--k-line\) solid var\(--k-border\)/)
+  })
+
+  it('leaves room for a line that is drawn above the head', () => {
+    expect(css).toMatch(/\.head\s*\{[^}]*padding-block: var\(--k-space-6\) calc\(var\(--k-space-6\) - var\(--k-line\)\)/)
+    expect(css).toMatch(/\.head\s*\{[^}]*min-block-size: calc\(var\(--k-h-panel-head\) - var\(--k-line\)\)/)
+    expect(css).not.toMatch(/\.head\s*\{[^}]*border-block-end/)
+  })
+})

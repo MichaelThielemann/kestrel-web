@@ -81,15 +81,27 @@
   --ui-control-h: var(--k-h-control);
 }
 
+@mixin bar-height($space: var(--k-space-4), $line: true) {
+  box-sizing: border-box;
+  padding-block: $space calc($space - var(--k-line));
+
+  @if $line {
+    min-block-size: var(--k-h-panel-head);
+    border-block-end: var(--k-line) solid var(--k-border);
+  } @else {
+    min-block-size: calc(var(--k-h-panel-head) - var(--k-line));
+  }
+}
+
 @mixin list-bar {
   @include control-line;
+  @include bar-height;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--k-space-8);
-  padding: var(--k-space-4) var(--k-space-8);
-  border-block-end: var(--k-line) solid var(--k-border);
+  padding-inline: var(--k-space-8);
 }
 
 @mixin folded-line {

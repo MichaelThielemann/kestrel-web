@@ -163,7 +163,7 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: var(--k-space-8);
-    min-height: 38px;
+    min-height: var(--k-h-panel-head);
     margin: var(--k-space-6) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6));
     padding: var(--k-space-4) var(--k-space-8);
     border-block-start: var(--k-line) solid var(--k-border);

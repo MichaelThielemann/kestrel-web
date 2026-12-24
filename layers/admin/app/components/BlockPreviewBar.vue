@@ -106,10 +106,9 @@ function onMode(next: string | string[] | null | undefined): void {
 #{$root} {
   .block-preview-bar {
     @include mixins.control-line;
+    @include mixins.bar-height;
     flex: 0 0 auto;
-    min-height: var(--k-h-panel-head);
-    padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--k-space-10);
-    border-bottom: var(--k-line) solid var(--k-border);
+    padding-inline: var(--k-space-10) var(--k-space-6);
     background: var(--k-bg-surface);
     container-type: inline-size;
 

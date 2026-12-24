@@ -383,13 +383,12 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
     &__pane-label {
       @include mixins.focus-ring;
+      @include mixins.bar-height;
       display: flex;
       align-items: center;
       flex: 0 0 auto;
-      min-height: var(--k-h-panel-head);
       margin: 0;
-      padding: 0 var(--k-space-10);
-      border-bottom: var(--k-line) solid var(--k-border);
+      padding-inline: var(--k-space-10);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-semibold);

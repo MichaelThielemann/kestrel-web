@@ -194,12 +194,11 @@ onUnmounted(() => { items.clear() })
   }
 
   &__head {
+    @include mixins.bar-height;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-block-size: var(--k-h-panel-head);
-    padding: 0 var(--k-space-6) 0 var(--k-space-12);
-    border-block-end: var(--k-line) solid var(--k-border);
+    padding-inline: var(--k-space-12) var(--k-space-6);
   }
 
   &__title {
