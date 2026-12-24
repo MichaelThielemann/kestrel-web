@@ -257,4 +257,3 @@ describe('SystemReferences', () => {
     wrapper.unmount()
   })
 })
-
