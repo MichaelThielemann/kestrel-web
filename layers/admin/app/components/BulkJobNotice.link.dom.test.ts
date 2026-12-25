@@ -54,10 +54,13 @@ describe('a link to the result of a job', () => {
     expect(useRoute().query).toEqual({})
   })
 
-  it('says that the result is not there any more', async () => {
+  it('says that the result is not there any more, until that is closed', async () => {
+    const warning = vi.spyOn(useToast(), 'warning')
     detail = () => { throw new ApiError(404, 'no such job', 'NOT_FOUND') }
     await page('/?job=j9')
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message)])).toEqual([['warning', en['bulkJob.gone']]]))
+    expect(warning).toHaveBeenCalledWith(en['bulkJob.gone'], 0)
+    warning.mockRestore()
     expect(dialog()).toBeNull()
   })
 

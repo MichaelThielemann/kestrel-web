@@ -925,7 +925,7 @@ describe('userDelete', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.error).toHaveBeenCalledWith(
-      'users.deletedFollowUpFailed:{"pipelines":"reassignRevisionAuthor"}users.followUpSeeEvents:{"tab":"system.tabs.events"}',
+      'users.deletedFollowUpFailed:{"pipelines":"reassignRevisionAuthor"}users.followUpSeeEvents:{"tab":"system.tabs.events"}', 0,
     )
     expect(toast.success).not.toHaveBeenCalled()
   })

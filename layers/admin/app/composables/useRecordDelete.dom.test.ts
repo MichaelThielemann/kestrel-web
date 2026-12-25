@@ -81,7 +81,7 @@ describe('useRecordDelete of a page whose removal failed', () => {
 
     await form.confirmDelete()
 
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(`${key}editorStatus`))
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(`${key}editorStatus`), 0)
   })
 })
 

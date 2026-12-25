@@ -20,7 +20,7 @@ export interface ToastErrorPick {
   note?: string
 }
 
-/** The timeout of an error toast that names an error id: 0, so that it stays until it is dismissed and the id can be copied. */
+/** The timeout of a toast that stays until it is dismissed: 0, for a failure to be read and its error id to be copied. A message with a `fix` stays without it. */
 export const FAILURE_TOAST_MS = 0
 
 /** Toasts `text`, which already names its request; a toast that shows the error id stays until it is dismissed. */

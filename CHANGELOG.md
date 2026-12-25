@@ -3183,6 +3183,9 @@
   schema complaint, a taken address, a reference to a deleted entry; what has no words is treated as above. The page
   that says the start failed and the boot warnings under Insights follow the same rule: without the right to manage the
   system the warnings show only their number. A toast that holds a server message stays until it is closed.
+- A toast that says what to do ("Fix: …") stays until it is closed; it left after four seconds, often before it was read.
+  One that says the same as an open one takes its place. The toasts about a deletion whose follow-up
+  failed and about a crop with missing variants stay as well.
 - Admin: a value the server refuses without a known reason reads "The server does not accept this value." at its field,
   block or row; the notice of the form holds the server's text or whom to ask. An answer the admin has no words for
   keeps its error id, also as a refusal, and shows as an error instead of a warning. A problem of a field the form does

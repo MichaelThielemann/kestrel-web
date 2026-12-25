@@ -868,7 +868,7 @@ describe('deleteRecord', () => {
 
     await runAction(deleteRecord, { ...input, hasDelivery: true, online: true })
 
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 0)
   })
 
   it('claims nothing about visitors when the deleted record had no public page', async () => {
@@ -877,7 +877,7 @@ describe('deleteRecord', () => {
 
     await runAction(deleteRecord, { ...input, hasDelivery: true, online: false })
 
-    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteUpdateFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}')
+    expect(toast.error).toHaveBeenCalledWith('editorStatus.delivery.deleteUpdateFailed' + 'editorStatus.delivery.retryDelivery:{"tab":"system.tabs.delivery"}', 0)
   })
 
   it('does not toast when only marking the pages that showed the deleted page failed', async () => {

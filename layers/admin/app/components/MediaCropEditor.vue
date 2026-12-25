@@ -67,7 +67,7 @@ const panelAttrs = computed(() => {
 function onRendered(outcome: CropRenderingOutcome): void {
   const canManage = canRetryVariants(capabilities)
   if (outcome === 'ready') toast.success(t('mediaCrop.rendered'))
-  else if (outcome === 'failed') toast.warning(t(canManage ? 'mediaCrop.renderFailed' : 'mediaCrop.renderFailedAsk'))
+  else if (outcome === 'failed') toast.warning(t(canManage ? 'mediaCrop.renderFailed' : 'mediaCrop.renderFailedAsk'), 0)
   else toast.warning(t(canManage ? 'mediaCrop.renderStalled' : 'mediaCrop.renderStalledAsk'), 0)
   if (props.open) emit('update:open', false)
 }

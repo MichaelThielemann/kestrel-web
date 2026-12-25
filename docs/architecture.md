@@ -1582,7 +1582,8 @@ Kit inventory:
   technical segments; the live region speaks it in one line) (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a
   bare number as the third argument is still the timeout. An action with `done` keeps the toast: `run` answers a
   promise, `null` puts `done` with a check mark on the button for two seconds and into the polite live region, a text
-  takes the place of the message. A toast's timeout pauses while the pointer
+  takes the place of the message. A toast whose message has a `fix`, or a text of the server to unfold, stays until it is
+  closed, whatever timeout it is given, and takes the place of one that says the same. A toast's timeout pauses while the pointer
   rests on it or focus is inside it, the timer is cleared on dismiss and when the host unmounts, and
   over the limit of four the oldest toast without an action goes first. The live region speaks a toast
   with an action as "<message>. <label> available in the notifications.", so a screen reader learns that

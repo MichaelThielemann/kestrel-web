@@ -13,7 +13,7 @@ import { formRebase } from './steps/rebase'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
-import { hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
+import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
@@ -232,7 +232,7 @@ function deleteDeliveryToast<I extends WithDeps & { hasDelivery?: boolean, onlin
     const status = worstDeliveryStatus(ctx.result)
     if (status !== 'error') return
     const { t, toast } = ctx.input.deps
-    toast.error(`${t(ctx.input.online === true ? 'editorStatus.delivery.deleteFailed' : 'editorStatus.delivery.deleteUpdateFailed')}${retrySuffix(t, isQueuedDelivery(status))}`)
+    toast.error(`${t(ctx.input.online === true ? 'editorStatus.delivery.deleteFailed' : 'editorStatus.delivery.deleteUpdateFailed')}${retrySuffix(t, isQueuedDelivery(status))}`, FAILURE_TOAST_MS)
   })
 }
 

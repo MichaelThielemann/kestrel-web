@@ -222,9 +222,12 @@ describe('MediaCropEditor while variants render', () => {
     }
     const wrapper = await mountEditor(photo(counts(3, 0)))
 
+    const warning = vi.spyOn(useToast(), 'warning')
     await saveFocus()
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
     expect(toasts()).toEqual([['warning', en['mediaCrop.renderFailedAsk']]])
+    expect(warning).toHaveBeenCalledWith(en['mediaCrop.renderFailedAsk'], 0)
+    warning.mockRestore()
     wrapper.unmount()
   })
 

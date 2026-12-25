@@ -151,6 +151,28 @@ describe('toast onClose', () => {
     expect(closed).toEqual(['a', 'b', 'c'])
   })
 
+  it.each(['error', 'warning', 'info', 'success'] as const)('keeps a toast of the type %s that says what to do until it is closed, whatever time it was given', (type) => {
+    vi.useFakeTimers()
+    const toasts = createToastStore()
+    toasts[type]({ message: 'The restore did not start.', fix: 'Close another result and try again.' })
+    toasts[type]({ message: 'The move did not start.', fix: 'Try again in a minute.' }, 2000)
+    vi.advanceTimersByTime(600_000)
+
+    expect(toasts.items).toHaveLength(2)
+    vi.useRealTimers()
+  })
+
+  it('puts a toast that stays in the place of one that says the same', () => {
+    const toasts = createToastStore()
+    const refused = { message: 'The restore did not start.', fix: 'Close another result and try again.' }
+    toasts.warning(refused)
+    toasts.warning({ ...refused, message: 'The move did not start.' })
+    const last = toasts.warning(refused)
+
+    expect(toasts.items.map((toast) => toast.message)).toEqual([{ ...refused, message: 'The move did not start.' }, refused])
+    expect(toasts.items.at(-1)?.id).toBe(last)
+  })
+
   it('keeps a toast that carries a folded text of the server until it is closed', () => {
     vi.useFakeTimers()
     const toasts = createToastStore()

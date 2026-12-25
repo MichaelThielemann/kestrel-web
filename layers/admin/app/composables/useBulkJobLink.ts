@@ -2,7 +2,7 @@ import { onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from '#imports'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { toastFailure } from '../actions/steps/notify'
+import { FAILURE_TOAST_MS, toastFailure } from '../actions/steps/notify'
 import { jobRequestFailure } from '../utils/bulk-jobs'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import type { BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
@@ -26,7 +26,7 @@ export function useBulkJobLink(jobs: Pick<BulkJobs, 'note'>, open: (id: string) 
       open(id)
     } catch (e) {
       const error = toApiError(e)
-      if (error.status === 404) toast.warning(t('bulkJob.gone'))
+      if (error.status === 404) toast.warning(t('bulkJob.gone'), FAILURE_TOAST_MS)
       else toastFailure({ t, toast }, jobRequestFailure(t, error, t('bulkJob.resultFailed')), error)
     }
   }

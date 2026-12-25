@@ -13,7 +13,7 @@ import type { UserOperation } from '../utils/user-errors'
 import { defineUiStep } from './define'
 import { apiRequest } from './steps/api'
 import { dialogConfirm, guardSelection } from './steps/guard'
-import { opsBusy, toastFailure } from './steps/notify'
+import { FAILURE_TOAST_MS, opsBusy, toastFailure } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { ApiCall, BusyPort, RefreshPort, WithDeps, Translate } from './types'
 
@@ -519,7 +519,7 @@ const userDeleteToast: ActionStep<UserDeleteInput, UserDeleteOutcome> = defineUi
   const events = ctx.result?.events ?? null
   if (events?.status === 'error') {
     const pipelines = events.pipelines.filter((p) => p.status === 'error').map((p) => p.pipeline).join(', ')
-    toast.error(t('users.deletedFollowUpFailed', { pipelines }) + t('users.followUpSeeEvents', { tab: t('system.tabs.events') }))
+    toast.error(t('users.deletedFollowUpFailed', { pipelines }) + t('users.followUpSeeEvents', { tab: t('system.tabs.events') }), FAILURE_TOAST_MS)
     return
   }
   const running = events?.pipelines.some((p) => p.status === 'queued' || p.status === 'pending') ?? false

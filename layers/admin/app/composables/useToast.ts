@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { isSilent, technicalOf, type DisplayText } from '../utils/display-text'
+import { fixOf, isSilent, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -24,7 +24,7 @@ const CONFIRMED_MS = 2000
 
 /** Options for `push`; a bare number as the third argument is the timeout. */
 export interface ToastOptions {
-  /** Milliseconds until the toast leaves; 0 keeps it until dismissed. */
+  /** Milliseconds until the toast leaves; 0 keeps it until dismissed, as does a message that says what to do. */
   timeout?: number
   action?: ToastAction
   /** Heard once when the toast leaves, however it does. */
@@ -36,7 +36,7 @@ export type ToastHold = 'hover' | 'focus'
 
 interface Timer { handle: ReturnType<typeof setTimeout> | null; remaining: number; startedAt: number; holds: Set<ToastHold> }
 
-/** The toast queue: at most `limit` toasts, a toast with an action is evicted only when every toast carries one, a held toast does not time out, and one that carries a folded text of the server stays until it is closed. */
+/** The toast queue: at most `limit` toasts, a toast with an action is evicted only when every toast carries one, a held toast does not time out, and one that says what to do or carries a folded text of the server stays until it is closed, or until another says the same. */
 export function createToastStore(opts: { limit?: number; defaultTimeout?: number } = {}) {
   const limit = opts.limit ?? 4
   const defaultTimeout = opts.defaultTimeout ?? 4000
@@ -84,13 +84,22 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     }
   }
 
+  const stays = (message: DisplayText): boolean => fixOf(message) !== undefined || technicalOf(message).some((part) => part.server)
+
+  function replaceSame(type: ToastType, message: DisplayText): void {
+    const said = plainText(message)
+    const same = items.find((toast) => toast.type === type && !toast.action && !closing.has(toast.id) && plainText(toast.message) === said)
+    if (same) dismiss(same.id)
+  }
+
   function push(type: ToastType, message: DisplayText, options: number | ToastOptions = {}): number {
     const { timeout = defaultTimeout, action, onClose } = typeof options === 'number' ? { timeout: options } : options
     const id = ++seq
     if (isSilent(message) && (type === 'error' || type === 'warning')) return id
+    if (stays(message) && !action && !onClose) replaceSame(type, message)
     if (onClose) closing.set(id, onClose)
     items.push(action ? { id, type, message, action } : { id, type, message })
-    if (timeout > 0 && !technicalOf(message).some((part) => part.server)) {
+    if (timeout > 0 && !stays(message)) {
       const timer: Timer = { handle: null, remaining: timeout, startedAt: 0, holds: new Set() }
       timers.set(id, timer)
       startTimer(id, timer)
