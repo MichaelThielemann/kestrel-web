@@ -399,6 +399,7 @@ describe('leaving the library after the file with unsaved input was deleted else
     await vi.waitFor(() => expect(acknowledge()).not.toBeNull())
     acknowledge()?.click()
     await vi.waitFor(() => expect(acknowledge()).toBeNull())
+    await vi.waitFor(() => expect(wrapper.get('.media-detail').text()).toContain(en['mediaConflict.gone']))
 
     const moved = wrapper.vm.$router.push('/elsewhere')
 
