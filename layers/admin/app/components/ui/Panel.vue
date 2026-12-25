@@ -100,7 +100,7 @@ defineExpose({ focusTitle })
       min-block-size: 0;
       padding: var(--k-space-8) var(--k-space-12);
       border-block-start: var(--k-line) solid var(--k-border);
-      --ui-table-end-line: 0;
+      --ui-table-end-line: 0px;
 
       &:empty {
         display: none;

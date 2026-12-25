@@ -340,7 +340,7 @@ useUnsavedInput(() => restoreAt.value !== null)
             </template>
             <template #body>
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
-                <td><span>{{ absolute(p.at) }} <span class="replication__ago">· <KestrelUiRelativeTime :at="p.at" /></span></span></td>
+                <td><KestrelUiDotList><span>{{ absolute(p.at) }}</span><span class="replication__ago"><KestrelUiRelativeTime :at="p.at" /></span></KestrelUiDotList></td>
                 <td><KestrelUiBadge variant="outline" :tone="p.kind === 'snapshot' ? 'accent' : 'neutral'">{{ t(`replication.kind.${p.kind}`) }}</KestrelUiBadge></td>
                 <td><KestrelReplicationCode :value="p.generation" plain /></td>
                 <td class="ui-table__col--actions">

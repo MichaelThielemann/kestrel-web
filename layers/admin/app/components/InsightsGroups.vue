@@ -25,7 +25,7 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
           <th scope="col" data-numeric>{{ t('insights.groups.colGroup') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
           <th scope="col" data-numeric>{{ t('insights.groups.colRollbacks') }}</th>
-          <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+          <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
           <th scope="col" data-numeric>{{ t('insights.groups.colTimeouts') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>

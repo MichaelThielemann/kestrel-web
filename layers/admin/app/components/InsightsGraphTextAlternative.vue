@@ -50,6 +50,7 @@ const levels = computed(() => [...new Set(props.modules.map((module) => module.l
     flex-direction: column;
     gap: var(--k-space-10);
     margin: var(--k-space-6) 0 0;
+    padding-inline: var(--k-space-4);
 
     &__level {
       display: flex;

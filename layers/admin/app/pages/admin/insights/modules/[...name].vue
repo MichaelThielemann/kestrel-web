@@ -56,8 +56,11 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
         />
       </template>
       <template v-if="module && hasManifestCapability" #context>
-        {{ module.use }} · {{ module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion') }}
-        · <span class="insights-module__fact">{{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}</span>
+        <KestrelUiDotList>
+          <span>{{ module.use }}</span>
+          <span>{{ module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion') }}</span>
+          <span class="insights-module__fact">{{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}</span>
+        </KestrelUiDotList>
       </template>
     </KestrelAdminBar>
 
@@ -170,7 +173,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       --ui-table-sticky-top: 0px;
 
       > :is(.ui-alert, .ui-empty) {
-        margin: var(--k-space-8) var(--k-space-12);
+        margin: var(--k-space-8);
       }
     }
 

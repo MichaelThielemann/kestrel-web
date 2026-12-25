@@ -38,7 +38,13 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
   <aside class="insights-graph-panel" :aria-label="t('insights.graph.panel.label')">
     <KestrelUiPanel v-if="module && relations" :title="module.name">
       <template #status><KestrelUiBadge :variant="configState.variant">{{ configState.text }}</KestrelUiBadge></template>
-      <p class="insights-graph-panel__meta">{{ level }}<template v-if="module.version"> · {{ module.version }}</template><template v-if="module.eventHook"> · {{ t('insights.graph.eventHook') }}</template></p>
+      <p class="insights-graph-panel__meta">
+        <KestrelUiDotList>
+          <span>{{ level }}</span>
+          <span v-if="module.version">{{ module.version }}</span>
+          <span v-if="module.eventHook">{{ t('insights.graph.eventHook') }}</span>
+        </KestrelUiDotList>
+      </p>
 
       <section v-for="group in linkGroups" :key="group.key" class="insights-graph-panel__section">
         <div class="insights-graph-panel__heading"><h3>{{ t(`insights.graph.panel.${group.key}`) }}</h3><span class="insights-graph-panel__count">{{ group.names.length }}</span></div>
@@ -82,12 +88,14 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       </section>
 
       <p class="insights-graph-panel__counts">
-        <span>{{ t(module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: module.steps.length }) }}</span>
-        <span>{{ t(node?.counts.config === 1 ? 'insights.graph.config_one' : 'insights.graph.config_other', { count: node?.counts.config ?? 0 }) }}</span>
-        <span class="insights-graph-panel__errors">
-          {{ t(node?.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: node?.counts.errors ?? 0 }) }}
-          <KestrelUiFieldHelp :name="t('insights.graph.errorsName')" side="top">{{ t('insights.graph.errorsHint') }}</KestrelUiFieldHelp>
-        </span>
+        <KestrelUiDotList>
+          <span>{{ t(module.steps.length === 1 ? 'insights.graph.steps_one' : 'insights.graph.steps_other', { count: module.steps.length }) }}</span>
+          <span>{{ t(node?.counts.config === 1 ? 'insights.graph.config_one' : 'insights.graph.config_other', { count: node?.counts.config ?? 0 }) }}</span>
+          <span class="insights-graph-panel__errors">
+            {{ t(node?.counts.errors === 1 ? 'insights.graph.errors_one' : 'insights.graph.errors_other', { count: node?.counts.errors ?? 0 }) }}
+            <KestrelUiFieldHelp :name="t('insights.graph.errorsName')" side="top">{{ t('insights.graph.errorsHint') }}</KestrelUiFieldHelp>
+          </span>
+        </KestrelUiDotList>
       </p>
 
       <div class="insights-graph-panel__actions">
@@ -242,16 +250,8 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     }
 
     &__counts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--k-space-2) var(--k-space-4);
       margin: 0;
       color: var(--k-text-secondary);
-
-      > span:has(+ span)::after {
-        content: '·' / '';
-        margin-inline-start: var(--k-space-4);
-      }
     }
 
     &__errors {

@@ -55,7 +55,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
-              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
@@ -85,7 +85,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col">{{ t('insights.colSteps') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
-              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>

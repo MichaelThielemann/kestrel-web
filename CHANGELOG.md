@@ -3138,6 +3138,8 @@
   `events__mono` and `events__run` are gone. Removed text keys: `insights.colVariable`, `insights.colValue`,
   `insights.colType`, `insights.colRequired`, `insights.required`, `insights.optional`, `migrations.durationMs`,
   `users.roleAdmin`, `users.roleEditor`.
+- A framed box that stands on a page keeps 8 from the sides and the head. Facts joined by "·" no longer start or end
+  a line with it (the new `KestrelUiDotList`); an unknown collection shows the same box as an unknown record.
 
 - Admin: what is typed while the editor reads an entry back, such as after a workflow step or after a version was
   restored, stays in the form as unsaved. It was replaced by the stored values without a word. The question about a

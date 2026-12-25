@@ -37,8 +37,8 @@ describe('exportLines', () => {
   it('words a written export with its time and entries, in the singular for one entry', () => {
     const lines = exportLines(tFor(en), exports({ indexes: { at: 5, entries: 12, error: null, skipped: false }, llmsFull: { at: 7, entries: 1, error: null, skipped: false } }), format, all)
     expect(lines.map((line) => [line.tone, line.icon, line.text, line.error])).toEqual([
-      ['current', 'check', 'Exported at <5>, 12 entries.', null],
-      ['current', 'check', 'Exported at <7>, 1 entry.', null],
+      ['current', 'check', 'Exported at <5>, 12\u00a0entries.', null],
+      ['current', 'check', 'Exported at <7>, 1\u00a0entry.', null],
     ])
   })
 
@@ -68,7 +68,7 @@ describe('exportLines', () => {
     const of = (search: StaleStatus['exports']['search'], catalog = en) => exportLines(tFor(catalog), exports({ search }), format, searching)[1]
     expect(exportLines(tFor(en), exports({ search: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
     expect(of(null)).toEqual({ id: 'search', name: 'Search index', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
-    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
+    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12\u00a0entries.' })
     expect(of({ at: 6, entries: 0, error: 'blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'blobstore unavailable' })
     expect(of({ at: 7, entries: 0, error: null, skipped: true })).toMatchObject({ tone: 'skipped', text: 'Skipped at <7>: published pages have no rendered output yet, so the search index was left as it is.' })
     expect(of(null, de)).toMatchObject({ name: 'Suchindex' })
@@ -80,7 +80,7 @@ describe('exportLines', () => {
     const of = (data: StaleStatus['exports']['data'], catalog = en) => exportLines(tFor(catalog), exports({ data }), format, publishing)[1]
     expect(exportLines(tFor(en), exports({ data: { at: 1, entries: 2, error: null, skipped: false } }), format, noLlmsFull)).toHaveLength(1)
     expect(of(null)).toEqual({ id: 'data', name: 'Data files of the collections', tone: 'none', icon: 'info', text: 'No export recorded yet.', error: null, hint: null })
-    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12 entries.' })
+    expect(of({ at: 5, entries: 12, error: null, skipped: false })).toMatchObject({ tone: 'current', text: 'Exported at <5>, 12\u00a0entries.' })
     expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false })).toMatchObject({ tone: 'failed', text: 'Export failed at <6>:', error: 'team: blobstore unavailable', hint: 'The site shows the last successful export; without one the entries are missing. Retried automatically.' })
     expect(of({ at: 6, entries: 0, error: 'team: blobstore unavailable', skipped: false }, de)).toMatchObject({ name: 'Datendateien der Sammlungen', hint: 'Die Website zeigt den letzten erfolgreichen Export; ohne ihn fehlen die Einträge. Neuer Versuch automatisch.' })
   })
@@ -111,10 +111,10 @@ describe('exportLines', () => {
       llmsFull: { at: 4, entries: 0, error: 'kaputt', skipped: false },
     }), format, all)
     expect(lines.map((line) => [line.name, line.text])).toEqual([
-      ['sitemap.xml + robots.txt + llms.txt', 'Exportiert am <1>, 2 Einträge.'],
+      ['sitemap.xml + robots.txt + llms.txt', 'Exportiert am <1>, 2\u00a0Einträge.'],
       ['llms-full.txt', 'Export am <4> fehlgeschlagen:'],
     ])
-    expect(exportLines(tFor(de), exports({ indexes: { at: 1, entries: 1, error: null, skipped: false } }), format, all)[0]?.text).toBe('Exportiert am <1>, 1 Eintrag.')
+    expect(exportLines(tFor(de), exports({ indexes: { at: 1, entries: 1, error: null, skipped: false } }), format, all)[0]?.text).toBe('Exportiert am <1>, 1\u00a0Eintrag.')
     const skipped = exportLines(tFor(de), exports({ indexes: { at: 1, entries: 0, error: null, skipped: true }, llmsFull: { at: 2, entries: 0, error: null, skipped: true } }), format, all)
     expect(skipped.map((line) => line.text)).toEqual([
       'Am <1> übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, sitemap.xml + llms.txt bleiben unverändert. robots.txt wurde geschrieben.',

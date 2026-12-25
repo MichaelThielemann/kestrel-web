@@ -43,7 +43,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
   <section class="collection">
     <template v-if="!def">
       <KestrelAdminBar :title="collection" />
-      <p class="collection__missing">{{ t('collection.unknown', { name: collection }) }}</p>
+      <KestrelBlockedView class="collection__missing" icon="search" :title="t('collection.unknown', { name: collection })" />
     </template>
     <template v-else-if="!hasCapability">
       <KestrelAdminBar :title="pluralTitle" />
@@ -92,11 +92,6 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
 
     &__loading {
       padding: var(--k-space-12);
-    }
-
-    &__missing {
-      padding: var(--k-space-12);
-      color: var(--k-text-secondary);
     }
   }
 }

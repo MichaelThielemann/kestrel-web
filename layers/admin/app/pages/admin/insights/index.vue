@@ -58,7 +58,7 @@ function onTabSelect(id: string) {
 <template>
   <section class="insights">
     <KestrelAdminBar tabbed :title="t('insights.title')">
-      <template v-if="manifest" #context><template v-for="(fact, n) in facts" :key="n"><template v-if="n > 0"> · </template><span class="insights__fact">{{ fact }}</span></template></template>
+      <template v-if="manifest" #context><KestrelUiDotList><span v-for="(fact, n) in facts" :key="n" class="insights__fact">{{ fact }}</span></KestrelUiDotList></template>
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"
@@ -123,16 +123,12 @@ function onTabSelect(id: string) {
       @include mixins.list-body;
       overflow: clip;
 
-      > :not(.insights__tabs) {
-        margin: var(--k-space-8) var(--k-space-12) 0;
+      > :not(.insights__tabs, .blocked-view) {
+        margin: var(--k-space-8) var(--k-space-8) 0;
       }
 
       > .insights-warnings + .insights__tabs {
         margin-block-start: var(--k-space-8);
-      }
-
-      .ui-empty:not(.ui-panel__body *) {
-        margin-inline: var(--k-space-12);
       }
 
       > .insights__loading {

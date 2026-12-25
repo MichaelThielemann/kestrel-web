@@ -21,7 +21,7 @@ for (const tab of ["config", "modules", "pipelines"]) {
 }
 
 for (const tab of ["modules", "pipelines", "config"]) {
-  test(`the empty box of the ${tab} filter stands as far from both sides as a panel's content`, async ({ page }) => {
+  test(`the empty box of the ${tab} filter stands as far from both sides as under the bar`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/admin/insights?tab=${tab}`);
     await page.locator(".insights-bar input").fill("zzzz");
@@ -32,7 +32,7 @@ for (const tab of ["modules", "pipelines", "config"]) {
       const section = element.parentElement!.getBoundingClientRect();
       return [box.left - section.left, section.right - box.right];
     });
-    expect(inset).toEqual([12, 12]);
+    expect(inset).toEqual([8, 8]);
   });
 }
 
