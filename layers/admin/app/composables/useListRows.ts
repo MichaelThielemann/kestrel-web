@@ -27,6 +27,10 @@ interface ListRowsOptions {
 export function useListRows(opts: ListRowsOptions): {
   rows: Ref<Record<string, unknown>[]>
   total: Ref<number>
+  /** How many entries the collection has, also where only those with a working copy are listed. */
+  entries: Readonly<Ref<number | undefined>>
+  /** What the list is read with. */
+  verb: () => 'listAll' | 'listWorkingCopies'
   fallbackTitles: Ref<Record<string, string>>
   error: Ref<DisplayText | null>
   totalPages: ComputedRef<number>
@@ -45,6 +49,8 @@ export function useListRows(opts: ListRowsOptions): {
   const { primary } = useContentLocales()
   const rows = ref<Record<string, unknown>[]>([])
   const total = ref(0)
+  const entries = ref<number>()
+  const verb = () => (opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' as const : 'listAll' as const)
 
   const fallbackTitles = ref<Record<string, string>>({})
 
@@ -86,13 +92,14 @@ export function useListRows(opts: ListRowsOptions): {
     const locale = opts.locale()
     const offset = (opts.page.value - 1) * opts.perPage.value
     try {
-      const verb = opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll'
-      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, verb), { query: query(locale, offset), background })
+      const read = verb()
+      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), { query: query(locale, offset), background })
       if (mine !== seq) return true
       if (!wanted()) return false
       quiet.value = background
       rows.value = res.items
       total.value = res.total
+      if (read === 'listAll') entries.value = res.total
       error.value = null
 
       if (res.items.length === 0 && res.total > 0 && opts.page.value > 1) {
@@ -130,5 +137,5 @@ export function useListRows(opts: ListRowsOptions): {
     })
   }
 
-  return { rows, total, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet }
+  return { rows, total, entries, verb, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet }
 }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { EntryFailure } from '../utils/bulk-result'
-import { countMessage } from '../utils/count-message'
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { stringOrEmpty } from '../utils/list-cell'
 import { titleKeyOf, titleOf } from '../utils/record-title'
+import { normalizeSearch } from '../utils/list-search'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -20,8 +20,8 @@ import { useListSchedules } from '#kestrel-admin/composables/useListSchedules'
 import { useListRows } from '#kestrel-admin/composables/useListRows'
 import { useListSearch } from '#kestrel-admin/composables/useListSearch'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
+import { useListStatus } from '#kestrel-admin/composables/useListStatus'
 import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
-import { useSettledText } from '#kestrel-admin/composables/useSettledText'
 import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -54,7 +54,7 @@ const statusChoices = computed(() => choicesOf(props.schema, t))
 const { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
 const copiesOnly = ref(false)
-const { rows, total, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
+const { rows, total, entries, verb, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
   collection,
   copiesOnly,
   sort,
@@ -82,6 +82,7 @@ const { results: filteredRows, scope: searchScope, progress: searchProgress, tit
   total,
   fallbackTitles,
   titleKey,
+  verb,
 })
 const searchAcross = computed(() => searchScope.value === 'loading' || (searchScope.value === 'all' && total.value > perPage.value))
 const searchFailed = computed(() => searchScope.value === 'page' && !error.value)
@@ -119,7 +120,7 @@ function rowUpdatedAt(id: string): number | null {
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
   steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState, () => clearSelection())
+} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState, () => clearSelection(), () => entries.value)
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
 const linkTo = (id: string, failures: readonly EntryFailure[]) => (failures.some((failure) => failure.id === id && failure.gone) ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` })
@@ -139,11 +140,12 @@ const searchLabel = computed(() => {
   const n = filteredRows.value.length
   return t(`list.searchResult_${pluralRule(lang.value, n)}`, { total: n })
 })
-const searchStatus = useSettledText(() => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value))
-const srStatus = computed(() => {
-  if (duplicating.value) return t('duplicate.running')
-  if (checking.value) return t('list.checkingDelete')
-  return selected.size ? countMessage(t, 'selection.count', selected.size) : searchStatus.value
+const srStatus = useListStatus({
+  selected,
+  clear: clearSelection,
+  shows: [() => normalizeSearch(search.value), copiesOnly, () => props.locale, collection],
+  listed: () => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value),
+  busy: () => (duplicating.value ? t('duplicate.running') : checking.value ? t('list.checkingDelete') : undefined),
 })
 
 const root = ref<HTMLElement | null>(null)

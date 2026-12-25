@@ -2997,6 +2997,8 @@
 
 ### Fixed
 
+- Admin: a changed search text or filter clears the selection of a collection list and says so to screen readers. Entries
+  that were no longer listed stayed selected before.
 - A project with the feature `transfer` and a collection whose name has an underscore, such as `case_studies`, no longer fails at the start.
   The import and export pipelines of such a collection are named without it (`importCreateCaseStudies`,
   `exportCaseStudies`), as the transfer module demands. Two collections whose names are then the same (`top_10` and

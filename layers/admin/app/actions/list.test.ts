@@ -321,9 +321,9 @@ describe('previewBulkDelete and the entries that leave the public site', () => {
 describe('previewBulkDelete and the languages an entry is public in', () => {
   const live = { field: 'status', state: 'published', locales: ['de', 'en'] }
 
-  const counted = async (responses: unknown[], extra: { ids?: string[], knownPublic?: (id: string) => boolean } = {}) => {
+  const counted = async (responses: unknown[], extra: { ids?: string[], shownState?: (id: string) => string | undefined, entries?: number } = {}) => {
     const { deps, calls } = fakeDeps(responses)
-    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: extra.ids ?? ['a'], capability: undefined, live, shown: 'de', knownPublic: extra.knownPublic })
+    const result = await runAction(previewBulkDelete, { deps, collection: 'pages', ids: extra.ids ?? ['a'], capability: undefined, live, shown: 'de', shownState: extra.shownState, entries: extra.entries })
     return { result, asked: calls.map((call) => call.query) }
   }
   const state = (status: string) => ({ status })
@@ -347,10 +347,51 @@ describe('previewBulkDelete and the languages an entry is public in', () => {
   })
 
   it('reads only the other languages of an entry the list already shows as public', async () => {
-    const { result, asked } = await counted([state('published')], { knownPublic: () => true })
+    const { result, asked } = await counted([state('published')], { shownState: () => 'published' })
 
     expect(asked).toEqual([{ locale: 'en' }])
     expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineLocales: ['de', 'en'], shownLive: true } })
+  })
+
+  it('does not read the shown language of an entry the list shows as a draft', async () => {
+    const { result, asked } = await counted([state('published')], { shownState: () => 'draft' })
+
+    expect(asked).toEqual([{ locale: 'en' }])
+    expect(result).toMatchObject({ ok: true, result: { offline: 1, offlineLocales: ['en'], shownLive: false } })
+  })
+
+  describe('of several entries', () => {
+    const ids = ['a', 'b', 'c']
+    const row = (id: string, status: string) => ({ id, status })
+    const page = (offset: number) => ({ limit: 100, offset, sort: 'id', locale: 'en' })
+
+    it('reads another language in pages of the list where that takes fewer requests', async () => {
+      const { result, asked } = await counted([{ items: [row('a', 'published'), row('x', 'published'), row('b', 'draft')], total: 120 }, { items: [row('c', 'published')], total: 120 }], { ids, shownState: () => 'draft', entries: 120 })
+
+      expect(asked).toEqual([page(0), page(100)])
+      expect(result).toMatchObject({ ok: true, result: { offline: 2, offlineLocales: ['en'], shownLive: false, unknownState: 0 } })
+    })
+
+    it.each([['the list has as many pages as there are entries', 300], ['the length of the list is not known', undefined]])('reads them one by one where %s', async (_case, entries) => {
+      const { result, asked } = await counted([state('published'), state('draft'), state('draft')], { ids, shownState: () => 'draft', ...(entries === undefined ? {} : { entries }) })
+
+      expect(asked).toEqual([{ locale: 'en' }, { locale: 'en' }, { locale: 'en' }])
+      expect(result).toMatchObject({ ok: true, result: { offline: 1 } })
+    })
+
+    it('reads an entry on its own that the pages did not hold', async () => {
+      const { result, asked } = await counted([{ items: [row('a', 'draft'), row('b', 'draft')], total: 2 }, state('published')], { ids, shownState: () => 'draft', entries: 3 })
+
+      expect(asked).toEqual([page(0), { locale: 'en' }])
+      expect(result).toMatchObject({ ok: true, result: { offline: 1, unknownState: 0 } })
+    })
+
+    it('names the entries whose state a failed page leaves open, and asks for none of them again', async () => {
+      const { result, asked } = await counted([{ items: [row('a', 'published')], total: 120 }, apiError(503, 'busy')], { ids, shownState: () => 'draft', entries: 120 })
+
+      expect(asked).toHaveLength(2)
+      expect(result).toMatchObject({ ok: true, result: { offline: 1, unknownState: 2 } })
+    })
   })
 
   it('counts every entry of a routed collection without a publishing step by the addresses the tree has', async () => {

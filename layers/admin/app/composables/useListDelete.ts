@@ -26,6 +26,7 @@ interface ListDeleteOptions {
   names?: ItemNames | undefined
   updatedAtOf: (id: string) => number | null
   stateOf: (id: string) => string | undefined
+  entries: () => number | undefined
   bulk: ReturnType<typeof useBulkStart>
   onStarted: () => void
 }
@@ -75,7 +76,7 @@ export function useListDelete(opts: ListDeleteOptions) {
         runAction(previewBulkDelete, {
           deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
           live, locales: schema.value?.locales.all, shown: locale,
-          knownPublic: (id) => live !== undefined && opts.stateOf(id) === live.state,
+          shownState: opts.stateOf, entries: opts.entries(),
         }),
         readVersions(deps, opts.name.value, ids, opts.updatedAtOf),
       ])

@@ -25,6 +25,7 @@ export function useListBatchActions(
   open?: (id: string) => void,
   stateOf: (id: string) => string | undefined = () => undefined,
   onStarted: () => void = () => {},
+  entries: () => number | undefined = () => undefined,
 ) {
   const deps = useActionDeps()
   const { t, lang } = useT()
@@ -46,7 +47,7 @@ export function useListBatchActions(
   }
 
   const bulk = useBulkStart(() => def.value)
-  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, names, updatedAtOf, stateOf, bulk, onStarted })
+  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, names, updatedAtOf, stateOf, entries, bulk, onStarted })
 
   const publishOpen = ref(false)
   const publishIds = ref<string[]>([])

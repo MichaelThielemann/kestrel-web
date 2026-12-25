@@ -3,6 +3,7 @@ import { defineUiStep } from './define'
 import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
+import { readStates } from '../utils/entry-states'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
@@ -23,11 +24,11 @@ export interface PreviewDeleteInput extends WithDeps {
   locales?: readonly string[] | undefined
   /** The language the view shows. */
   shown?: string | undefined
-  /** Whether the view already shows the entry as public in that language, so it is not read. */
-  knownPublic?: ((id: string) => boolean) | undefined
+  /** The state the view already shows of an entry in that language, so that it is not read; `undefined` where it shows none. */
+  shownState?: ((id: string) => string | undefined) | undefined
+  /** How many entries the collection has, where the view knows it. */
+  entries?: number | undefined
 }
-
-const PARALLEL_READS = 6
 
 type Visibility = { here: boolean, locales: readonly string[] } | 'unknown' | null
 
@@ -36,33 +37,30 @@ function publicIn(locales: readonly string[], shown: string | undefined): Visibi
   return { here: shown === undefined || locales.includes(shown), locales }
 }
 
-async function readState(input: PreviewDeleteInput, live: LiveProbe, id: string): Promise<Visibility> {
-  const { api, capabilities } = input.deps
-  const known = input.knownPublic?.(id) === true
-  const found: string[] = []
-  let here = false
+async function visibleByState(input: PreviewDeleteInput, live: LiveProbe, ids: readonly string[]): Promise<Visibility[]> {
+  const found = new Map<string, string[]>(ids.map((id) => [id, []]))
+  const here = new Set<string>()
+  const unread = new Set<string>()
   for (const locale of live.locales) {
     const shown = locale === undefined || input.shown === undefined || locale === input.shown
-    let entry: Record<string, unknown> | undefined
-    if (!(known && shown)) {
-      try {
-        entry = await api<Record<string, unknown>>(capabilities.verbRoute(input.collection, 'readAny', { id }), locale === undefined ? {} : { query: { locale } })
-      } catch {
-        return here || found.length > 0 || known ? { here: here || known, locales: found } : 'unknown'
-      }
-      if (entry[live.field] !== live.state) continue
+    const listed = (id: string): string | undefined => {
+      const state = shown ? input.shownState?.(id) : undefined
+      return input.shown !== undefined || locale === undefined || state === live.state ? state : undefined
     }
-    here ||= shown
-    if (locale !== undefined) found.push(locale)
-    if (input.shown === undefined) break
+    const open = ids.filter((id) => listed(id) === undefined && !unread.has(id) && !(input.shown === undefined && here.has(id)))
+    const states = await readStates(input.deps, { collection: input.collection, field: live.field, locale, ids: open, entries: input.entries })
+    for (const id of open) if (!states.has(id)) unread.add(id)
+    for (const id of ids) {
+      if ((listed(id) ?? states.get(id)) !== live.state) continue
+      if (shown) here.add(id)
+      if (locale !== undefined) found.get(id)?.push(locale)
+    }
   }
-  return here || found.length > 0 ? { here, locales: found } : null
-}
-
-async function inBatches<T>(ids: readonly string[], read: (id: string) => Promise<T>): Promise<T[]> {
-  const found: T[] = []
-  for (let from = 0; from < ids.length; from += PARALLEL_READS) found.push(...await Promise.all(ids.slice(from, from + PARALLEL_READS).map(read)))
-  return found
+  return ids.map((id) => {
+    const locales = found.get(id) ?? []
+    if (here.has(id) || locales.length > 0) return { here: here.has(id), locales }
+    return unread.has(id) ? 'unknown' : null
+  })
 }
 
 async function routedVisibility(input: PreviewDeleteInput, ids: readonly string[]): Promise<Visibility[] | null> {
@@ -81,7 +79,7 @@ async function routedVisibility(input: PreviewDeleteInput, ids: readonly string[
 async function visibilities(input: PreviewDeleteInput, ids: readonly string[]): Promise<Visibility[] | null> {
   const { live } = input
   if (live === undefined) return input.locales === undefined ? null : routedVisibility(input, ids)
-  return input.deps.capabilities.hasVerb(input.collection, 'readAny') ? inBatches(ids, (id) => readState(input, live, id)) : null
+  return input.deps.capabilities.hasVerb(input.collection, 'readAny') ? visibleByState(input, live, ids) : null
 }
 
 function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {

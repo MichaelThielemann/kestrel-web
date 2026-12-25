@@ -57,7 +57,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
         deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
         translationLocale: input.others().length > 0 ? input.locale() : undefined,
         live, locales: schema.value?.locales.all, shown: input.locale(),
-        knownPublic: () => live !== undefined && input.editor()?.savedStatus === live.state,
+        shownState: () => input.editor()?.savedStatus || undefined,
       })
       toastUnexpected(deps, r)
       deleteReport.value = r.ok ? (r.result ?? null) : null

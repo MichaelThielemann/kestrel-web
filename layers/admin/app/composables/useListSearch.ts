@@ -13,6 +13,11 @@ const START_DELAY_MS = 250
 
 type Row = Record<string, unknown>
 
+function addNew(items: Row[], batch: readonly Row[]): void {
+  const known = new Set(items.map((row) => String(row.id)))
+  items.push(...batch.filter((row) => !known.has(String(row.id))))
+}
+
 /** How far a list search reaches: `none` without search text, `loading` while the other pages load, `all` when every entry was searched, `page` when only the loaded page was. */
 export type ListSearchScope = 'none' | 'loading' | 'all' | 'page'
 
@@ -27,12 +32,13 @@ interface ListSearchOptions {
   total: Ref<number>
   fallbackTitles: Ref<Record<string, string>>
   titleKey?: () => string | undefined
+  verb: () => 'listAll' | 'listWorkingCopies'
 }
 
 /**
  * Searches a collection list by title, primary-locale title and slug. When the list has more entries than one page, every page is read once in
- * batches of 100 with the list's sort and locale, and later input filters what has been read. Clearing the search text drops what was read and
- * stops a read in progress, so each new search reads the pages afresh; so do a change of collection, sort or locale and `invalidate()`. When a
+ * batches of 100 with the list's `verb`, sort and locale, and later input filters what has been read. Clearing the search text drops what was read and
+ * stops a read in progress, so each new search reads the pages afresh; so do a change of collection, verb, sort or locale and `invalidate()`. When a
  * batch fails, the search stays on the loaded page. `rereadQuietly()` reads the pages of a finished search again in the background and
  * swaps the entries once all are there; where `wanted` does not hold then it leaves them and resolves with `false`.
  */
@@ -53,8 +59,8 @@ export function useListSearch(opts: ListSearchOptions) {
   const titleKey = () => opts.titleKey?.() ?? 'title'
   const needsAll = computed(() => query.value !== '' && opts.enabled() && opts.total.value > opts.perPage.value)
 
-  async function readAll(locale: string | undefined, mine: number, onBatch: (items: Row[]) => void, background = false): Promise<boolean> {
-    const route = capabilities.verbRoute(opts.collection.value, 'listAll')
+  async function readAll(verb: 'listAll' | 'listWorkingCopies', locale: string | undefined, mine: number, onBatch: (items: Row[]) => void, background = false): Promise<boolean> {
+    const route = capabilities.verbRoute(opts.collection.value, verb)
     for (let offset = 0; ;) {
       const page = await api<ListPage<Row>>(route, { query: { limit: BATCH, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }, background })
       if (mine !== run) return false
@@ -63,15 +69,15 @@ export function useListSearch(opts: ListSearchOptions) {
         return false
       }
       onBatch(page.items)
-      offset += page.items.length
-      if (page.items.length === 0 || offset >= page.total) return true
+      offset += page.items.length || BATCH
+      if (offset >= page.total) return true
     }
   }
 
   async function readTitles(items: readonly Row[], locale: string | undefined, mine: number, background = false): Promise<Record<string, string> | null> {
     const titles: Record<string, string> = {}
     if (!locale || locale === primary.value || !items.some((row) => row[titleKey()] == null)) return titles
-    const done = await readAll(primary.value, mine, (batch) => {
+    const done = await readAll('listAll', primary.value, mine, (batch) => {
       for (const row of batch) {
         const name = row[titleKey()]
         if (typeof name === 'string' && name) titles[String(row.id)] = name
@@ -86,7 +92,7 @@ export function useListSearch(opts: ListSearchOptions) {
     const locale = opts.locale()
     const items: Row[] = []
     try {
-      if (!await readAll(locale, mine, (batch) => { items.push(...batch) }, true)) return true
+      if (!await readAll(opts.verb(), locale, mine, (batch) => { addNew(items, batch) }, true)) return true
       const titles = await readTitles(items, locale, mine, true)
       if (titles === null) return true
       if (!wanted()) return false
@@ -106,8 +112,8 @@ export function useListSearch(opts: ListSearchOptions) {
     loadedTitles.value = {}
     try {
       const items: Row[] = []
-      const complete = await readAll(locale, mine, (batch) => {
-        items.push(...batch)
+      const complete = await readAll(opts.verb(), locale, mine, (batch) => {
+        addNew(items, batch)
         loaded.value = [...items]
       })
       if (!complete) return
@@ -153,7 +159,7 @@ export function useListSearch(opts: ListSearchOptions) {
   }
 
   const stopNeeds = watch(needsAll, schedule)
-  const stopKey = watch([opts.collection, opts.sort, opts.locale], invalidate)
+  const stopKey = watch([opts.collection, opts.sort, opts.locale, opts.verb], invalidate)
   const stopQuery = watch(query, (current) => {
     if (current === '') invalidate()
   })
