@@ -248,9 +248,9 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
       margin: 0;
       color: var(--k-text-secondary);
 
-      > span + span::before {
+      > span:has(+ span)::after {
         content: '·' / '';
-        margin-inline-end: var(--k-space-4);
+        margin-inline-start: var(--k-space-4);
       }
     }
 

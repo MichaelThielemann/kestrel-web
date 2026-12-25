@@ -73,6 +73,7 @@ describe('InsightsGraph', () => {
     expect(headings[0]).toContain('Level 1')
     expect(headings[1]).toContain('Level 2')
     expect(wrapper.get('.insights-graph-text').text()).toContain('authn/multi')
+    expect(wrapper.get('.insights-graph-text').text()).toContain(`${en['insights.graph.incoming']}: ${en['insights.graph.noEdges']}`)
 
     await pill(wrapper, en['insights.graph.viewGraph']).trigger('click')
     expect(wrapper.find('.insights-graph__body').exists()).toBe(true)

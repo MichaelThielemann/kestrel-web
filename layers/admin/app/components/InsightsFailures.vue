@@ -31,7 +31,7 @@ const { t } = useT()
             <td class="ui-table__cell--code insights-nowrap"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</td>
             <td data-numeric>{{ f.status }}</td>
             <td class="ui-table__cell--code insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
-            <td class="ui-table__cell--code insights-nowrap"><KestrelInsightsName v-if="f.step" :name="f.step" /><KestrelUiEmptyText v-else as="span" /></td>
+            <td class="ui-table__cell--code insights-nowrap"><KestrelInsightsName v-if="f.step" class="insights-failures__step" :name="f.step" /><KestrelUiEmptyText v-else as="span" /></td>
             <td class="insights-failures__message ui-table__col--message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
             <td class="insights-failures__run ui-table__cell--code ui-table__col--id">{{ f.runId }}</td>
           </tr>
@@ -45,6 +45,12 @@ const { t } = useT()
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  @media (min-width: 40.01rem) {
+    .insights-failures__step wbr {
+      display: none;
+    }
+  }
+
   .insights-failures__kind {
     color: var(--k-text-secondary);
   }

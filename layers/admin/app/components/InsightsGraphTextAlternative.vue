@@ -23,7 +23,7 @@ const levels = computed(() => [...new Set(props.modules.map((module) => module.l
         <li v-for="module in group.modules" :key="module.id" class="insights-graph-text__item">
           <strong class="insights-graph-text__name">{{ module.label }}</strong>
           <template v-for="direction in (['incoming', 'outgoing'] as const)" :key="direction">
-            <div>{{ t(`insights.graph.${direction}`) }}:<template v-if="module[direction].length === 0"> {{ t('insights.graph.noEdges') }}</template></div>
+            <div>{{ module[direction].length ? `${t(`insights.graph.${direction}`)}:` : `${t(`insights.graph.${direction}`)}: ${t('insights.graph.noEdges')}` }}</div>
             <KestrelUiFactList v-if="module[direction].length" class="insights-graph-text__connections" labels="secondary">
               <template v-for="connection in module[direction]" :key="connection.label">
                 <dt>{{ connection.label }}</dt>
