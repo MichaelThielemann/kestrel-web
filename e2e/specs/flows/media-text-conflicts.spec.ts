@@ -9,6 +9,9 @@ test.use({ storageState: ADMIN_STATE });
 
 const MERGED_TOAST = "Gespeichert. Änderungen, die inzwischen an anderer Stelle gespeichert wurden, sind erhalten geblieben.";
 const ALT = { name: "Alternativtext", exact: true } as const;
+const VERSIONS = { name: "Fassung für Alternativtext (DE)", exact: true } as const;
+const NOT_YET = "Ihre Texte sind noch nicht gespeichert";
+const GONE = "Ihre Eingaben wurden nicht gespeichert: Diese Datei wurde inzwischen gelöscht.";
 
 async function secondEditor(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
   const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 } });
@@ -69,7 +72,7 @@ test("two people changing the same alternative text in the detail column: the se
     expect((await refused).status()).toBe(409);
 
     const conflict = conflictOf(page);
-    await expect(conflict).toContainText("Diese Datei wurde inzwischen an anderer Stelle gespeichert");
+    await expect(conflict).toContainText(`„${name}“ wurde inzwischen an anderer Stelle gespeichert`);
     await expect(conflict).toContainText("Hafen im Winter");
     await expect(conflict).toContainText("Hafen bei Nacht");
     expect(await violations(page)).toEqual([]);
@@ -78,11 +81,12 @@ test("two people changing the same alternative text in the detail column: the se
     await page.keyboard.press("Escape");
     await expect(conflict).toHaveCount(0);
     await expect(mine.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+    await expect(mine.getByRole("alert")).toContainText(NOT_YET);
     await expect(saveButton).toBeFocused();
 
     await page.keyboard.press("Enter");
     await expect(conflict).toBeVisible();
-    const versions = conflict.getByRole("group", { name: "Fassung für Alternativtext" });
+    const versions = conflict.getByRole("group", VERSIONS);
     await tabTo(page, versions.getByRole("button", { name: "Gespeicherte Fassung" }));
     await page.keyboard.press("ArrowRight");
     await expect(versions.getByRole("button", { name: "Ihre Fassung" })).toBeFocused();
@@ -125,10 +129,11 @@ test("the question lies over the file dialog: Escape closes only the question an
     await expect(conflict).toHaveCount(0);
     await expect(viewer).toBeVisible();
     await expect(viewer.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+    await expect(viewer.getByRole("alert")).toContainText(NOT_YET);
     await expect(saveButton).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await conflict.getByRole("group", { name: "Fassung für Alternativtext" }).getByRole("button", { name: "Gespeicherte Fassung" }).click();
+    await conflict.getByRole("group", VERSIONS).getByRole("button", { name: "Gespeicherte Fassung" }).click();
     await conflict.getByRole("button", { name: "Übernehmen und speichern" }).click();
     await expect(conflict).toHaveCount(0);
     await expect(viewer).toHaveCount(0);
@@ -156,20 +161,63 @@ test("a new name, folder or other text stored meanwhile goes through without a q
   }
 });
 
-test("a file deleted while its texts were edited says so and keeps the input", async ({ page, adminApi }) => {
+test("a file deleted while its texts were edited in the file dialog says so, keeps the input to copy and offers nothing that would lose it", async ({ page, adminApi }) => {
   const name = "inzwischen-geloescht.png";
   const id = await upload(adminApi, name);
   const viewer = await openViewer(page, name);
-  await viewer.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+  const alt = viewer.getByRole("textbox", ALT);
+  await alt.fill("Hafen bei Nacht");
   await adminApi.call("POST", "/media/trash", { ids: [id] });
 
-  await viewer.getByRole("button", { name: "Speichern" }).click();
+  await viewer.getByRole("button", { name: "Speichern" }).focus();
+  await page.keyboard.press("Enter");
   const gone = page.getByRole("dialog", { name: "Datei gelöscht" });
-  await expect(gone).toContainText("Ihre Eingaben wurden nicht gespeichert und stehen noch im Formular.");
-  await gone.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(gone).toContainText(`„${name}“ wurde gelöscht`);
+  await expect(gone.getByRole("button", { name: "Weiter bearbeiten" })).toHaveCount(0);
+  await tabTo(page, gone.getByRole("button", { name: "Schließen" }).last());
+  await page.keyboard.press("Enter");
   await expect(gone).toHaveCount(0);
-  await expect(viewer.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
-  await expect(viewer.getByRole("alert")).toContainText("Diese Datei wurde inzwischen gelöscht.");
+
+  await expect(alt).toBeFocused();
+  await expect(alt).toHaveValue("Hafen bei Nacht");
+  await page.keyboard.type("x");
+  await expect(alt).toHaveValue("Hafen bei Nacht");
+  await alt.selectText();
+  expect(await page.evaluate(() => document.getSelection()?.toString())).toBe("Hafen bei Nacht");
+  await expect(viewer.getByRole("alert").filter({ hasText: GONE })).toHaveCount(1);
+  await expect(viewer.getByRole("button", { name: "Löschen" })).toBeDisabled();
+  for (const label of ["Speichern", "Datei ersetzen", "Zuschneiden"]) await expect(viewer.getByRole("button", { name: label })).toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+});
+
+test("a file deleted while its texts were edited in the detail column says so, stays there to copy from and goes once the input is discarded", async ({ page, adminApi }) => {
+  const name = "in-der-spalte-geloescht.png";
+  const id = await upload(adminApi, name);
+  const column = await select(page, name);
+  const alt = column.getByRole("textbox", ALT);
+  await alt.fill("Hafen bei Nacht");
+  await adminApi.call("POST", "/media/trash", { ids: [id] });
+
+  await column.getByRole("button", { name: "Speichern" }).focus();
+  await page.keyboard.press("Enter");
+  const gone = page.getByRole("dialog", { name: "Datei gelöscht" });
+  await expect(gone).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(gone).toHaveCount(0);
+
+  const fileName = column.getByRole("textbox", { name: "Dateiname" });
+  await expect(fileName).toBeFocused();
+  await tabTo(page, alt);
+  await page.keyboard.type("x");
+  await expect(alt).toHaveValue("Hafen bei Nacht");
+  await expect(column.getByRole("alert")).toContainText(GONE);
+  await expect(column.getByText("Speichern oder verwerfen Sie sie zuerst")).toHaveCount(0);
+  await expect(column.getByRole("button", { name: "Speichern" })).toHaveCount(0);
+  await expect(column.getByRole("button", { name: "Löschen" })).toBeDisabled();
+  expect(await violations(page)).toEqual([]);
+
+  await column.getByRole("button", { name: "Änderungen verwerfen" }).click();
+  await expect(column.getByRole("textbox", ALT)).toHaveCount(0);
 });
 
 test("on a phone the question lies over the details of the file and fits the screen", async ({ page, adminApi }) => {
@@ -193,6 +241,32 @@ test("on a phone the question lies over the details of the file and fits the scr
     await page.keyboard.press("Escape");
     await expect(conflict).toHaveCount(0);
     await expect(details.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+    await expect(details.getByRole("alert")).toContainText(NOT_YET);
+  } finally {
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});
+
+test("on a phone the message of a merged save stays off the text it was saved with", async ({ page, adminApi }) => {
+  const name = "meldung-am-telefon.png";
+  const id = await upload(adminApi, name);
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/media");
+    await page.getByRole("button", { name }).first().click();
+    await page.getByRole("button", { name: "Details", exact: true }).click();
+    const details = page.getByRole("dialog", { name });
+    const alt = details.getByRole("textbox", ALT);
+    await alt.fill("Hafen bei Nacht");
+    await adminApi.write("PATCH", `/media/${id}`, { locale: "de", title: "Hafen am Abend" });
+    await details.getByRole("button", { name: "Speichern" }).click();
+
+    const toast = page.locator(".ui-toast").filter({ hasText: MERGED_TOAST });
+    await expect(toast).toBeVisible();
+    await expect.poll(async () => {
+      const [message, text] = [await toast.boundingBox(), await alt.boundingBox()];
+      return message !== null && text !== null && message.y >= text.y + text.height;
+    }).toBe(true);
   } finally {
     await adminApi.raw("DELETE", `/media/${id}`);
   }

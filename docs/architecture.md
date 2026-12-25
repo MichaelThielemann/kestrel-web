@@ -2103,14 +2103,19 @@ it was read with differs. When no such field differs (another language or a fiel
 already had was saved), the form takes the stored `updatedAt` as its token, so the next restore or
 translation removal is not refused again.
 
-The texts of a file (alternative text, title, description) follow the same way through `useMediaTextSave()`, which the
-detail column and the file dialog of the media library share. A save sends the `updatedAt` the texts were read with, not
-the one a reload of the listing brought meanwhile (`followStored`, `metaOf`); where a new name or the origin of the file
-goes first, that write carries it too and the texts take the version it answers. On a stale `409` the texts are read again
-in the edited language and compared with `planRebase`: a new name, folder, file or other text goes through without a
-question, at most `MAX_REBASES` times; a text both sides changed opens `EditorConflictDialog` through
-`MediaTextConflict.vue`, before anything of the save is stored. A deleted file opens the same dialog; the input stays
-in the form, next to a message with cause and fix. A role whose field grant for media leaves out `updatedAt` cannot save texts, and the message names the grant.
+The texts of a file (alternative text, title, description) follow the same way through `useMediaTextSave()`,
+which the detail column and the file dialog of the media library share. A save sends the `updatedAt` the texts
+were read with, not the one a reload of the listing brought meanwhile (`followStored`, `metaOf`); where a new
+name or the origin of the file goes first, that write carries it too and the texts take the version it answers.
+On a stale `409` the texts are read again in the edited language and compared with `planRebase`: a new name,
+folder, file or other text goes through without a question, at most `MAX_REBASES` times; a text both sides
+changed opens `EditorConflictDialog` through `MediaTextConflict.vue`. A name or origin of the same save is not
+stored while the texts were already changed when it was sent; where they change between its write and the write
+of the texts, it is stored and only the texts are in question. The column and the dialog share one
+`useMediaTextSave()`, which asks one question after the other. A deleted file opens the same dialog; the input
+stays in fields that can only be read and copied, next to a message with cause and fix, and nothing that needs
+the file is offered. A save whose view was left asks nobody: a toast names the file. A role whose field grant
+for media leaves out `updatedAt` finds the texts locked, with the reason at the fields (`MediaTextsLocked.vue`).
 
 These writes carry no token:
 

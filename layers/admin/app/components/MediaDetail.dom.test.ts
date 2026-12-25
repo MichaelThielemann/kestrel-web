@@ -1,7 +1,8 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { holdSystemManager } from '../utils/reason-text'
 import MediaDetail from './MediaDetail.vue'
 
 function file(over: Partial<MediaItem> = {}): MediaItem {
@@ -63,5 +64,69 @@ describe('MediaDetail messages', () => {
     expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(false)
     expect(wrapper.text()).toContain(en['mediaConflict.gone'])
     wrapper.unmount()
+  })
+})
+
+describe('MediaDetail of a file that is gone', () => {
+  it('keeps the input readable and copyable, offers nothing that needs the file, and leaves the way out', async () => {
+    const item = file()
+    const error = { message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] }
+    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: 'boat.png', alt: 'A boat at night' }, dirty: true, diverged: true, gone: true, error, errorTone: 'warning', canSave: true, canDelete: true } })
+    const fields = [wrapper.get('input'), wrapper.get('textarea')]
+    expect(fields.map((field) => [field.attributes('readonly') !== undefined, field.attributes('disabled') !== undefined])).toEqual([[true, false], [true, false]])
+    expect(wrapper.get('textarea').element.value).toBe('A boat at night')
+    expect(wrapper.find('[data-test="media-detail-save"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-detail-all"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="media-detail-download"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="media-detail-delete"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(false)
+    const alert = wrapper.get('.media-detail__form .ui-alert')
+    expect(alert.classes()).toContain('ui-alert--warning')
+    expect(alert.text()).toContain(en['mediaConflict.gone'])
+
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')).toBeUndefined()
+    await wrapper.get('[data-test="media-detail-discard"]').trigger('click')
+    expect(wrapper.emitted('discard')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})
+
+describe('MediaDetail for an account that may not read when the file was saved', () => {
+  afterEach(() => { holdSystemManager(false) })
+  const unversioned = () => {
+    const item = file()
+    Reflect.deleteProperty(item, 'updatedAt')
+    return item
+  }
+
+  it('locks the alternative text beforehand and says why at the field, and leaves the name open', async () => {
+    const wrapper = await mountDetail(unversioned())
+    const alt = wrapper.get('textarea')
+    expect(alt.attributes('readonly')).toBeDefined()
+    expect(wrapper.get('input').attributes('readonly')).toBeUndefined()
+    const reason = wrapper.get(`[id="${alt.attributes('aria-describedby') ?? ''}"]`)
+    expect(reason.text()).toContain(en['mediaConflict.versionUnknown'])
+    expect(reason.text()).toContain(en['mediaConflict.versionUnknownFix'])
+    expect(wrapper.text()).not.toContain('updatedAt')
+    wrapper.unmount()
+  })
+
+  it('names the key of the field to who manages the system', async () => {
+    holdSystemManager(true)
+    const wrapper = await mountDetail(unversioned())
+    expect(wrapper.text()).toContain(en['mediaConflict.versionUnknownFixManager'])
+    wrapper.unmount()
+  })
+
+  it('locks nothing for an account that may read it, and says nothing to one that may not edit at all', async () => {
+    const free = await mountDetail(file())
+    expect(free.get('textarea').attributes('readonly')).toBeUndefined()
+    expect(free.text()).not.toContain(en['mediaConflict.versionUnknown'])
+    free.unmount()
+    const item = unversioned()
+    const viewing = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat' }, dirty: false, canSave: false, canDelete: false } })
+    expect(viewing.text()).not.toContain(en['mediaConflict.versionUnknown'])
+    viewing.unmount()
   })
 })

@@ -37,6 +37,8 @@ export type RenameOrMoveTarget =
 
 export interface RenameOrMoveInput extends WithDeps {
   target: RenameOrMoveTarget
+  /** The caller settles a renamed file that is gone, see `lostVersion`; without it the error says so. */
+  settlesGone?: boolean
   notify: 'inline' | 'toast'
   ops: BusyPort
   refresh: RefreshPort
@@ -175,9 +177,9 @@ export function lostVersion(result: ActionResult): LostVersion | null {
 
 const expecting = (expectedUpdatedAt: number | undefined) => (expectedUpdatedAt === undefined ? undefined : { expectedUpdatedAt })
 
-function failLostVersion<I, R>(ctx: ActionContext<I, R>, err: Pick<ApiFailure, 'message' | 'code' | 'details' | 'reached'>, expectedUpdatedAt: number | undefined): void {
-  if (expectedUpdatedAt === undefined || err.reached === false) return
-  const lost: LostVersion | null = isStaleConflict(err) ? 'stale' : err.code === 'NOT_FOUND' ? 'gone' : null
+function failLostVersion<I, R>(ctx: ActionContext<I, R>, err: Pick<ApiFailure, 'message' | 'code' | 'details' | 'reached'>, expectedUpdatedAt: number | undefined, settlesGone = true): void {
+  if (err.reached === false) return
+  const lost: LostVersion | null = expectedUpdatedAt !== undefined && isStaleConflict(err) ? 'stale' : settlesGone && err.code === 'NOT_FOUND' ? 'gone' : null
   if (lost !== null) ctx.fail(err.message, { lostVersion: lost })
 }
 
@@ -211,7 +213,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     }
   } catch (e) {
     result.failed = true
-    if (target.kind === 'file-rename') failLostVersion(ctx, toApiError(e), target.expectedUpdatedAt)
+    if (target.kind === 'file-rename') failLostVersion(ctx, toApiError(e), target.expectedUpdatedAt, target.expectedUpdatedAt !== undefined || ctx.input.settlesGone === true)
     const failure = applyFailureMessage(deps.t, target, e)
     const { err } = failure
     const partial = result.moved > 0 ? accountPartialText(deps.t, err.code) : undefined

@@ -23,7 +23,8 @@ async function setup(server: MediaServer) {
   const success = vi.fn()
   let detail!: ReturnType<typeof useMediaDetail>
   let texts!: ReturnType<typeof useMediaTextSave>
-  const reload = () => { files.value = [server.item()] }
+  const listed = ref(true)
+  const reload = () => { files.value = listed.value ? [server.item()] : [] }
   const wrapper = await mountSuspended(defineComponent({
     setup() {
       const ops = useMediaOps()
@@ -38,7 +39,7 @@ async function setup(server: MediaServer) {
       return () => h('div')
     },
   }))
-  return { detail, texts, files, reload, success, wrapper }
+  return { detail, texts, files, listed, reload, success, wrapper }
 }
 
 const asked = (texts: ReturnType<typeof useMediaTextSave>) => vi.waitFor(() => {
@@ -96,7 +97,8 @@ describe('saving the alt text in the detail column after somebody else saved the
     await saving
     expect(detail.dirty.value).toBe(true)
     expect(detail.draft.value.alt).toBe('Hafen bei Nacht')
-    expect(detail.error.value).toBe('')
+    expect(detail.error.value).toMatchObject({ message: en['mediaConflict.open'], fix: en['mediaConflict.openFix'] })
+    expect(detail.errorTone.value).toBe('warning')
 
     const again = detail.save()
     ;(await asked(texts)).answer(null)
@@ -194,18 +196,66 @@ describe('saving the alt text in the detail column after somebody else saved the
 
   it('says that the file was deleted meanwhile, keeps the input and leaves cause and fix next to it', async () => {
     const server = mediaServer({ de: { alt: 'Hafen' } })
-    const { detail, texts } = await setup(server)
+    const { detail, texts, listed } = await setup(server)
     detail.draft.value = { filename: 'a.jpg', alt: 'Hafen bei Nacht' }
     server.remove()
+    listed.value = false
 
     const saving = detail.save()
     const question = await asked(texts)
-    expect(question.conflict).toEqual({ kind: 'gone' })
+    expect(question).toMatchObject({ conflict: { kind: 'gone' }, name: 'a.jpg', locale: 'de' })
     question.answer(null)
     await saving
+    expect(detail.file.value?.id).toBe('a')
+    expect(detail.gone.value).toBe(true)
     expect(detail.draft.value.alt).toBe('Hafen bei Nacht')
     expect(detail.dirty.value).toBe(true)
     expect(detail.error.value).toMatchObject({ message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] })
+    expect(detail.errorTone.value).toBe('warning')
+
+    const sent = server.writes().length
+    await detail.save()
+    expect(server.writes()).toHaveLength(sent)
+    detail.discard()
+    expect(detail.gone.value).toBe(false)
+    expect(detail.file.value).toBeNull()
+  })
+
+  it('treats a file that is gone alike when only its name was changed', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { detail, texts, listed } = await setup(server)
+    detail.draft.value = { filename: 'hafen.jpg', alt: 'Hafen' }
+    server.remove()
+    listed.value = false
+
+    const saving = detail.save()
+    const question = await asked(texts)
+    expect(question).toMatchObject({ conflict: { kind: 'gone' }, name: 'a.jpg' })
+    question.answer(null)
+    await saving
+    expect(detail.gone.value).toBe(true)
+    expect(detail.draft.value.filename).toBe('hafen.jpg')
+    expect(detail.error.value).toMatchObject({ message: en['mediaConflict.gone'] })
+  })
+
+  it('can be edited and saved again once the file is back in the library', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { detail, texts, listed, reload } = await setup(server)
+    detail.draft.value = { filename: 'a.jpg', alt: 'Hafen bei Nacht' }
+    server.remove()
+    listed.value = false
+    const saving = detail.save()
+    ;(await asked(texts)).answer(null)
+    await saving
+
+    server.bringBack()
+    listed.value = true
+    reload()
+    expect(detail.gone.value).toBe(false)
+    expect(detail.error.value).toBe('')
+    expect(detail.draft.value.alt).toBe('Hafen bei Nacht')
+    await detail.save()
+    expect(server.item().alt).toBe('Hafen bei Nacht')
   })
 
   it('gives up with cause and fix when the file changes again before each attempt', async () => {

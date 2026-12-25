@@ -23,7 +23,7 @@ async function setup(server: MediaServer) {
       const base = useActionDeps()
       const deps = onServer({ ...base, toast: { ...base.toast, success } }, server)
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
-      state = useMediaViewerState({ deps, ops: ops.port, refresh, texts, opError: ops.error, saveFailed: () => 'failed' })
+      state = useMediaViewerState({ deps, ops: ops.port, refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed' })
       return () => h('div')
     },
   }))
@@ -98,7 +98,9 @@ describe('saving the texts in the file dialog after somebody else saved the file
     await saving
     expect(server.item()).toMatchObject({ alt: 'Hafen im Winter', provenance: { origin: 'human' } })
     expect(state.viewerOpen.value).toBe(true)
-    expect(state.viewerError.value).toBe('')
+    expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.open'], fix: en['mediaConflict.openFix'] })
+    expect(state.viewerErrorTone.value).toBe('warning')
+    expect(state.viewerGone.value).toBe(false)
   })
 
   it('needs no version for the origin of the file alone', async () => {
@@ -136,5 +138,36 @@ describe('saving the texts in the file dialog after somebody else saved the file
     expect(refresh).toHaveBeenCalled()
     expect(state.viewerOpen.value).toBe(true)
     expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] })
+    expect(state.viewerErrorTone.value).toBe('warning')
+    expect(state.viewerGone.value).toBe(true)
+
+    state.openViewer({ ...server.item(), id: 'b' })
+    expect(state.viewerGone.value).toBe(false)
+    expect(state.viewerErrorTone.value).toBeNull()
+  })
+
+  it('treats a file that is gone alike when only its origin was changed', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { state, texts } = await setup(server)
+    server.remove()
+
+    const saving = state.onSaveViewer({ provenance: { origin: 'ai' } })
+    const question = await asked(texts)
+    expect(question).toMatchObject({ conflict: { kind: 'gone' }, name: 'a.jpg' })
+    question.answer(null)
+    await saving
+    expect(state.viewerGone.value).toBe(true)
+    expect(state.viewerOpen.value).toBe(true)
+    expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.gone'] })
+  })
+
+  it('shows a failure of the server as an error', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { state } = await setup(server)
+    server.breakDown()
+    await state.onSaveViewer({ meta: input(server.item(), { alt: 'Hafen bei Nacht' }) })
+    expect(state.viewerError.value).not.toBe('')
+    expect(state.viewerErrorTone.value).toBeNull()
+    expect(state.viewerGone.value).toBe(false)
   })
 })

@@ -23,6 +23,7 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
     variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
   }
   let gone = false
+  let broken = false
   let beforeWrite: (() => void) | null = null
 
   const item = (locale = 'de'): MediaItem => ({ ...base, ...(stored.get(locale) ?? NONE) })
@@ -46,6 +47,7 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
       hook?.()
       const expected = options.query?.expectedUpdatedAt
       calls.push({ method, body, expected: typeof expected === 'number' ? expected : undefined })
+      if (broken) return Promise.reject(refuse(500, 'INTERNAL'))
       if (gone) return Promise.reject(refuse(404, 'NOT_FOUND'))
       if (expected === undefined && ['alt', 'title', 'description'].some((key) => key in body)) return Promise.reject(refuse(400, 'VALIDATION'))
       if (expected !== undefined && expected !== base.updatedAt) return Promise.reject(refuse(409, 'CONFLICT', { reason: 'stale', updatedAt: base.updatedAt }))
@@ -64,6 +66,9 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
     calls,
     writes: () => calls.filter((call) => call.method === 'PATCH'),
     remove: () => { gone = true },
+    bringBack: () => { gone = false },
+    /** Every write from now on fails with a server error. */
+    breakDown: () => { broken = true },
     /** Runs `change` once, right before the next write reaches the server. */
     onNextWrite: (change: () => void) => { beforeWrite = change },
     capabilities: { has: () => true, route: (name: string) => ({ method: name === 'getMedia' ? 'GET' : 'PATCH', path: `/${name}` }) },

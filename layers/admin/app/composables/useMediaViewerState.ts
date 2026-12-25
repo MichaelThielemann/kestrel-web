@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
-import { setMediaProvenance } from '#kestrel-admin/actions/media'
+import { lostVersion, setMediaProvenance } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
@@ -18,6 +18,8 @@ export interface UseMediaViewerStateOptions {
   texts: MediaTextSaver
   /** The last inline error the ops port reported, shown when a save fails. */
   opError: Ref<DisplayText | null>
+  /** `warning` while the last refusal is an expected one, such as a file deleted meanwhile. */
+  opErrorTone: Ref<'warning' | null>
   saveFailed: () => string
 }
 
@@ -28,6 +30,8 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
   const saving = ref(false)
   const viewerBusy = computed(() => saving.value && opts.texts.question.value === null)
   const viewerError = ref<DisplayText>('')
+  const viewerErrorTone = ref<'warning' | null>(null)
+  const viewerGone = ref(false)
   const { primary } = useContentLocales()
 
   async function reread(id: string) {
@@ -43,9 +47,15 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
   }
   useMediaSettle(() => [viewerFile.value], (id) => { void reread(id) })
 
+  function setViewerError(text: DisplayText, tone: 'warning' | null = null) {
+    viewerError.value = text
+    viewerErrorTone.value = tone
+  }
+
   function openViewer(file: MediaItem) {
     viewerFile.value = file
-    viewerError.value = ''
+    setViewerError('')
+    viewerGone.value = false
     viewerOpen.value = true
   }
 
@@ -56,24 +66,30 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
 
   async function onSaveViewer(save: MediaViewerSave) {
     const f = viewerFile.value
-    if (!f || saving.value) return
+    if (!f || saving.value || viewerGone.value) return
     const { deps, ops, refresh } = opts
     const { provenance, meta } = save
+    const named = { name: f.filename, locale: primary.value }
     saving.value = true
-    viewerError.value = ''
-    const storeOrigin = provenance && (async (expectedUpdatedAt?: number) => {
-      const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh })
+    setViewerError('')
+    ops.setError?.(null)
+    const storeOrigin = provenance && (async (expectedUpdatedAt?: number, reload = refresh) => {
+      const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh: reload })
       toastUnexpected(deps, result)
       return result
     })
     let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
-    if (meta) outcome = await opts.texts.save({ id: f.id, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
+    if (meta) outcome = await opts.texts.save({ id: f.id, ...named, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
     else if (storeOrigin) {
-      if (!(await storeOrigin()).ok) outcome = { kind: 'failed' }
+      const result = await storeOrigin()
+      if (!result.ok) outcome = lostVersion(result) === 'gone' ? await opts.texts.gone(named) : { kind: 'failed' }
     }
     saving.value = false
-    if (outcome.kind === 'failed') viewerError.value = opts.opError.value ?? opts.saveFailed()
-    if (outcome.kind !== 'saved') return
+    if (outcome.kind !== 'saved') {
+      viewerGone.value = outcome.kind === 'gone'
+      setViewerError(opts.opError.value ?? opts.saveFailed(), opts.opError.value ? opts.opErrorTone.value : null)
+      return
+    }
     viewerOpen.value = false
     if (provenance || meta) deps.toast.success(deps.t(outcome.merged ? 'toast.savedMerged' : 'mediaViewer.saved'))
   }
@@ -92,5 +108,5 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     await opts.refresh()
   }
 
-  return { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone }
+  return { viewerOpen, viewerFile, viewerBusy, viewerError, viewerErrorTone, viewerGone, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone }
 }

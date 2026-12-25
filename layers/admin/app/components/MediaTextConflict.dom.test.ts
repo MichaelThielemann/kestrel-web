@@ -1,18 +1,21 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { Document } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { MediaTextQuestion } from '../composables/useMediaTextSave'
 import MediaTextConflict from './MediaTextConflict.vue'
 
+const { locales } = vi.hoisted(() => ({ locales: { value: ['de', 'en'] } }))
+mockNuxtImport('useContentLocales', () => () => ({ locales: ref(locales.value), primary: ref('de') }))
+
 const dialog = () => document.body.querySelector('[role="dialog"]')
 const button = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((el) => el.textContent?.trim() === label)
 
 async function ask(conflict: MediaTextQuestion['conflict']) {
   const answer = vi.fn()
-  const wrapper = await mountSuspended(MediaTextConflict, { props: { question: { conflict, values: { alt: 'Harbour at night' }, answer } }, attachTo: document.body })
+  const wrapper = await mountSuspended(MediaTextConflict, { props: { question: { id: 1, name: 'harbour.jpg', locale: 'de', conflict, values: { alt: 'Harbour at night' }, answer } }, attachTo: document.body })
   return { answer, wrapper }
 }
 
@@ -22,13 +25,13 @@ const overlap: MediaTextQuestion['conflict'] = {
 }
 
 describe('MediaTextConflict', () => {
-  beforeEach(() => { document.body.innerHTML = '' })
+  beforeEach(() => { document.body.innerHTML = ''; locales.value = ['de', 'en'] })
 
   it('shows both versions of the text under its label and speaks of the file', async () => {
     const { answer, wrapper } = await ask(overlap)
     const text = dialog()?.textContent ?? ''
-    expect(text).toContain(en['mediaConflict.body'])
-    expect(text).toContain(en['mediaViewer.alt'])
+    expect(text).toContain(en['mediaConflict.body'].replace('{name}', 'harbour.jpg'))
+    expect(text).toContain(`${en['mediaViewer.alt']} (DE)`)
     expect(text).toContain('Harbour in winter')
     expect(text).toContain('Harbour at night')
 
@@ -39,6 +42,14 @@ describe('MediaTextConflict', () => {
     wrapper.unmount()
   })
 
+  it('leaves the language out where the project has only one', async () => {
+    locales.value = ['de']
+    const { wrapper } = await ask(overlap)
+    expect(dialog()?.textContent).toContain(en['mediaViewer.alt'])
+    expect(dialog()?.textContent).not.toContain('(DE)')
+    wrapper.unmount()
+  })
+
   it('goes on editing on Escape', async () => {
     const { answer, wrapper } = await ask(overlap)
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -46,11 +57,12 @@ describe('MediaTextConflict', () => {
     wrapper.unmount()
   })
 
-  it('says that the file is gone and offers only to go on editing', async () => {
+  it('says which file is gone and offers only to close, since nothing can be edited any more', async () => {
     const { answer, wrapper } = await ask({ kind: 'gone' })
     expect(dialog()?.textContent).toContain(en['mediaConflict.goneTitle'])
-    expect(dialog()?.textContent).toContain(en['mediaConflict.goneBody'])
-    button(en['editor.conflictKeepEditing'])?.click()
+    expect(dialog()?.textContent).toContain(en['mediaConflict.goneBody'].replace('{name}', 'harbour.jpg'))
+    expect(button(en['editor.conflictKeepEditing'])).toBeUndefined()
+    button(en['common.close'])?.click()
     expect(answer).toHaveBeenCalledWith(null)
     wrapper.unmount()
   })

@@ -1,4 +1,7 @@
 import type { Provenance } from '#kestrel-admin/types/api'
+import type { Translate } from '../actions/types'
+import type { FailureParts } from './display-text'
+import { seesServerDetail } from './reason-text'
 import type { MediaTextOrigins } from './text-origin'
 
 export interface MediaMetaLoaded {
@@ -23,6 +26,12 @@ export const noMeta = (): MediaMetaBase => ({ alt: null, title: null, descriptio
 
 /** The texts of `item` with the version they were read with. */
 export const metaOf = (item: MediaMetaLoaded & { updatedAt?: number }): MediaMetaBase => ({ alt: item.alt, title: item.title, description: item.description, updatedAt: item.updatedAt ?? null })
+
+/** Why an account that may not read when a file was saved cannot change its texts, and what helps; the key of the field only for who manages the system. */
+export const versionUnknownText = (t: Translate): FailureParts => ({
+  message: t('mediaConflict.versionUnknown'),
+  fix: t(seesServerDetail() ? 'mediaConflict.versionUnknownFixManager' : 'mediaConflict.versionUnknownFix'),
+})
 
 export type MediaMetaFields = Partial<{ alt: string | null, title: string | null, description: string | null }>
 

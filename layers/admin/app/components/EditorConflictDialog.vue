@@ -25,7 +25,7 @@ const props = defineProps<{
   baseUnknown?: boolean
   storedIsCopy?: boolean
   statusNow?: string
-  subject?: 'entry' | 'file'
+  file?: string
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -80,7 +80,7 @@ const unseen = computed<UnseenRow[]>(() => {
 const kept = computed(() => blockRows.value.kept)
 const loading = computed(() => props.workingCopy === 'load')
 const body = computed(() => {
-  if (props.subject === 'file') return t('mediaConflict.body')
+  if (props.file !== undefined) return t('mediaConflict.body', { name: props.file })
   if (props.workingCopy === 'published') return t(props.storedIsCopy ? 'workingCopy.publishedBody' : 'workingCopy.publishedBodyPage')
   if (props.workingCopy === 'load' && props.baseUnknown && rows.value.length) return t('workingCopy.loadDiffersBody')
   if (props.workingCopy === 'load') return t(rows.value.length && kept.value.length ? 'workingCopy.loadBodyMixed' : blockRows.value.choose.length ? 'workingCopy.loadBodyBlocks' : rows.value.length ? 'workingCopy.loadConflictBody' : 'workingCopy.loadBodyKept')
@@ -104,7 +104,7 @@ const hint = computed(() => {
 })
 
 const title = computed(() => {
-  if (props.conflict.kind === 'gone') return t(props.subject === 'file' ? 'mediaConflict.goneTitle' : 'editor.conflictGoneTitle')
+  if (props.conflict.kind === 'gone') return t(props.file !== undefined ? 'mediaConflict.goneTitle' : 'editor.conflictGoneTitle')
   if (props.workingCopy === 'load') return t('workingCopy.loadTitle')
   if (props.workingCopy && props.workingCopy !== 'published') return t(props.workingCopy === 'offline' ? 'workingCopy.conflictTitleOffline' : 'workingCopy.conflictTitle')
   return t(blocks.value ? 'editor.conflictBlocksTitle' : 'editor.conflictTitle')
@@ -140,7 +140,7 @@ function onOpen(open: boolean): void {
     <div class="conflict">
       <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">
-        <p>{{ t(subject === 'file' ? 'mediaConflict.goneBody' : canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
+        <p>{{ file !== undefined ? t('mediaConflict.goneBody', { name: file }) : t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
       </template>
       <template v-else-if="blocks && confirmingMine">
         <p>{{ t('editor.conflictSaveMineConfirm', { fields: affected }) }}</p>
@@ -232,7 +232,7 @@ function onOpen(open: boolean): void {
           <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('saveMine')">{{ saveMineWord }}</KestrelUiButton>
         </template>
         <template v-else>
-          <KestrelUiDialogCancel :alone="!blocks && conflict.kind !== 'overlap' && !(conflict.kind === 'gone' && canRecreate)" :disabled="busy" :label="t(loading ? 'common.cancel' : 'editor.conflictKeepEditing')" @cancel="emit('close')" />
+          <KestrelUiDialogCancel :alone="!blocks && conflict.kind !== 'overlap' && !(conflict.kind === 'gone' && canRecreate)" :disabled="busy" :label="t(loading ? 'common.cancel' : conflict.kind === 'gone' && file !== undefined ? 'common.close' : 'editor.conflictKeepEditing')" @cancel="emit('close')" />
           <KestrelUiButton v-if="conflict.kind === 'gone' && canRecreate" variant="primary" :loading="busy" @click="emit('recreate')">{{ t('editor.conflictRecreate') }}</KestrelUiButton>
           <KestrelUiButton v-else-if="blocks && loading" variant="primary" :disabled="busy" @click="emit('saveMine')">{{ t('workingCopy.load') }}</KestrelUiButton>
           <template v-else-if="blocks">

@@ -20,7 +20,7 @@ function setup() {
   const ops = boundaryCast<BusyPort>({}, 'host')
   const refresh = () => Promise.resolve()
   const state = useMediaViewerState({
-    deps, ops, refresh, texts: useMediaTextSave({ deps, ops, refresh }), opError: ref(null), saveFailed: () => 'failed',
+    deps, ops, refresh, texts: useMediaTextSave({ deps, ops, refresh }), opError: ref(null), opErrorTone: ref(null), saveFailed: () => 'failed',
   })
   state.openViewer(boundaryCast<MediaItem>({ id: 'm1' }, 'json'))
   return { state, success }

@@ -225,10 +225,11 @@
   that only renames or moves the file, or stores its origin, needs none. A script or service of your own sends the
   `updatedAt` of the file as it read it; where the last write may win, list `media` in `lastWriteWins`. An override of
   `updateMedia` without the step throws `preset/write-without-precondition`. A role whose `authz.fields:media` grant
-  leaves out `updatedAt` cannot save these texts in the admin any more; grant the field. The admin action `setMediaMeta`
-  gains the required input `expectedUpdatedAt`, `useMediaDetail()` and `useMediaViewerState()` the required option
-  `texts`, and the `save` event of `KestrelMediaViewer` the required member `meta.base`. An import keeps a text
-  that somebody typed for an uploaded file before the import wrote its own. Upgrade rule: `preset/write-precondition`.
+  leaves out `updatedAt` cannot change these texts in the admin any more: the fields are locked and say why; grant the
+  field. The admin action `setMediaMeta` gains the required input `expectedUpdatedAt`, `useMediaDetail()` and
+  `useMediaViewerState()` the required option `texts`, the latter `opErrorTone` too, and the `save` event of
+  `KestrelMediaViewer` the required member `meta.base`. An import keeps a text that somebody typed for an uploaded file
+  before the import wrote its own. Upgrade rule: `preset/write-precondition`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or
@@ -721,10 +722,12 @@
   and the outgoing connections a firewall has to let through.
 - Admin: two people who change the alternative text, title or description of the same file no longer overwrite each
   other. The second save compares both versions and asks which one to store, as for entries; a new name, folder or file
-  and a change of another text go through without a question and stay. A file deleted meanwhile says so and keeps the
-  input. This applies to the detail column and to the file dialog, accepted suggestions included.
-- Admin: the report of an import names the files whose stored texts it kept (`transfer.reason.text-kept`,
-  `transfer.note.textKept`).
+  and a change of another text go through without a question and stay. For a file deleted meanwhile the input stays to
+  be copied, and nothing that needs the file is offered. Whoever leaves the media library before the answer arrives
+  reads which file was not saved. This applies to the detail column and to the file dialog, accepted suggestions
+  included. `KestrelMediaViewer` takes `errorTone` and `fileGone`.
+- Admin: the report of an import names the files whose stored texts it kept, each kept text next to the one of the file
+  (`transfer.reason.text-kept`, `transfer.note.textKept`).
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks

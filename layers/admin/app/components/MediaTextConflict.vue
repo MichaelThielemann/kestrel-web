@@ -2,12 +2,17 @@
 import { computed } from 'vue'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { MediaTextQuestion } from '../composables/useMediaTextSave'
+import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ question: MediaTextQuestion }>()
+const props = defineProps<{ question: MediaTextQuestion }>()
 
 const { t } = useT()
-const field = (label: string): SerializedField => ({ type: 'text', required: false, unique: false, label })
+const { locales } = useContentLocales()
+const field = (label: string): SerializedField => ({
+  type: 'text', required: false, unique: false,
+  label: locales.value.length > 1 ? `${label} (${props.question.locale.toUpperCase()})` : label,
+})
 const fields = computed(() => ({
   alt: field(t('mediaViewer.alt')),
   title: field(t('mediaViewer.titleLabel')),
@@ -21,7 +26,7 @@ const fields = computed(() => ({
     :fields="fields"
     :values="question.values"
     blocks-field=""
-    subject="file"
+    :file="question.name"
     :busy="false"
     :can-recreate="false"
     :has-revisions="false"

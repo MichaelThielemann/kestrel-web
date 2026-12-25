@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
+import { metaOf } from '../utils/media-meta'
 import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -18,6 +19,7 @@ const props = defineProps<{
   error?: DisplayText | null
   errorTone?: 'warning' | null
   diverged?: boolean
+  gone?: boolean
   hideName?: boolean
 }>()
 const draft = defineModel<MediaDetailDraft>('draft', { required: true })
@@ -34,8 +36,11 @@ const isImage = computed(() => props.file.contentType.startsWith('image/'))
 const altMissing = computed(() => isImage.value && draft.value.alt.trim() === '')
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : null))
-const canSubmit = computed(() => props.canSave && props.dirty && !nameEmpty.value && !props.busy)
-const showDelete = computed(() => props.canDelete && !props.diverged)
+const editable = computed(() => props.canSave && !props.gone)
+const versionUnknown = computed(() => editable.value && metaOf(props.file).updatedAt === null)
+const lockId = useId()
+const canSubmit = computed(() => editable.value && props.dirty && !nameEmpty.value && !props.busy)
+const showDelete = computed(() => props.canDelete && (props.gone || !props.diverged))
 
 function submit() {
   if (canSubmit.value) emit('save')
@@ -48,13 +53,13 @@ function submit() {
       <h2 class="media-detail__name"><KestrelUiClipped :text="file.filename" /></h2>
     </div>
     <div class="media-detail__actions">
-      <KestrelUiTooltip>
+      <KestrelUiTooltip v-if="!gone">
         <KestrelUiButton variant="icon" size="sm" :to="file.path" external :download="file.filename" :aria-label="t('mediaDetail.download', { name: file.filename })" data-test="media-detail-download"><KestrelUiIcon name="download" :size="16" /></KestrelUiButton>
         <template #content>{{ t('mediaDetail.download', { name: file.filename }) }}</template>
       </KestrelUiTooltip>
-      <KestrelUiButton size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
+      <KestrelUiButton v-if="!gone" size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
       <KestrelUiTooltip v-if="showDelete">
-        <KestrelUiButton size="sm" variant="danger" icon="trash" class="media-detail__delete" :disabled="busy" data-test="media-detail-delete" @click="emit('delete')"><span class="ui-button__hideable media-detail__delete-label">{{ t('common.delete') }}</span></KestrelUiButton>
+        <KestrelUiButton size="sm" variant="danger" icon="trash" class="media-detail__delete" :disabled="busy || gone" data-test="media-detail-delete" @click="emit('delete')"><span class="ui-button__hideable media-detail__delete-label">{{ t('common.delete') }}</span></KestrelUiButton>
         <template #content>{{ t('common.delete') }}</template>
       </KestrelUiTooltip>
     </div>
@@ -71,19 +76,20 @@ function submit() {
       <form class="media-detail__form" novalidate @submit.prevent="submit">
         <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
           <template #default="f">
-            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!canSave" v-bind="f" />
+            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="f" />
           </template>
         </KestrelUiField>
+        <KestrelMediaTextsLocked v-if="versionUnknown" :id="lockId" />
         <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
           <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
           <template #default="f">
-            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!canSave" v-bind="f" />
+            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!editable || versionUnknown" v-bind="{ ...f, ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" />
           </template>
         </KestrelUiField>
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <div v-if="canSave" class="media-detail__save">
-          <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+          <KestrelUiButton v-if="!gone" type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
           <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
         </div>
       </form>

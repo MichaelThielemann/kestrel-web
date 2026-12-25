@@ -89,21 +89,23 @@ describe('TransferEntryList', () => {
 })
 
 describe('TransferEntryList for the texts of a file', () => {
-  const kept = (field: string, value: string) => ({ reason: 'text-kept', document: 'm1', locale: 'de', field, value })
+  const kept = (field: string, value: string, written: string) => ({ reason: 'text-kept', document: 'm1', locale: 'de', field, value, written })
   const lines = async (changes: Partial<TransferReportItem>) => {
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ area: 'details', collection: null, locale: 'de', label: 'garden.jpg', check: 'new', ...changes })], total: 1, areaOf } })
-    const found = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
+    const found = [...wrapper.findAll('.transfer-entries__reason'), ...wrapper.findAll('.fix-line')].map((line) => line.text())
     wrapper.unmount()
     return found
   }
-  const line = (field: string, value: string) => en['transfer.note.textKept'].replace('{field}', field).replace('{value}', value)
+  const line = (field: string, value: string, written: string) => en['transfer.note.textKept'].replace('{field}', field).replace('{value}', value).replace('{written}', written)
+  const fix = `${en['fix.label']}: ${en['transfer.note.textKept.fix']}`
 
-  it('names each text that was kept once, with the one of the file, when nothing of the entry was written', async () => {
-    expect(await lines({ outcome: 'skipped', reason: 'text-kept', notes: [kept('alt', 'Garten'), kept('title', 'Beet')] })).toEqual([line(en['mediaViewer.alt'], 'Garten'), line(en['mediaViewer.titleLabel'], 'Beet')])
+  it('names each text that was kept once, next to the one of the file, and what to do once, when nothing of the entry was written', async () => {
+    expect(await lines({ outcome: 'skipped', reason: 'text-kept', notes: [kept('alt', 'Garten', 'Garten im Mai'), kept('title', 'Beet', 'Rosen')] }))
+      .toEqual([line(en['mediaViewer.alt'], 'Garten', 'Garten im Mai'), line(en['mediaViewer.titleLabel'], 'Beet', 'Rosen'), fix])
   })
 
   it('names the kept text of an entry whose other texts were written', async () => {
-    expect(await lines({ outcome: 'updated', notes: [kept('description', 'Rosen')] })).toEqual([line(en['mediaViewer.descriptionLabel'], 'Rosen')])
+    expect(await lines({ outcome: 'updated', notes: [kept('description', 'Rosen', 'Tulpen')] })).toEqual([line(en['mediaViewer.descriptionLabel'], 'Rosen', 'Tulpen'), fix])
   })
 
   it('words the reason alone when the report holds no note', async () => {

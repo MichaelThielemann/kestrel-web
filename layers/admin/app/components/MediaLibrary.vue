@@ -105,8 +105,8 @@ function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 
 const mediaTexts = useMediaTextSave({ deps, ops: opsPort, refresh: mediaRefresh })
 const { question: textQuestion } = mediaTexts
-const { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone } = useMediaViewerState({
-  deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, saveFailed: () => t('mediaViewer.saveFailed'),
+const { viewerOpen, viewerFile, viewerBusy, viewerError, viewerErrorTone, viewerGone, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone } = useMediaViewerState({
+  deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
 })
 
 if (!props.pick) useMediaFileLink(openViewer)
@@ -130,7 +130,11 @@ const removalHoldsUnsaved = computed(() => {
 const detail = useMediaDetail({
   enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
 })
-useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true })
+useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
+function goneFileField() {
+  const view = viewerGone.value ? '.media-viewer' : detail.gone.value ? '.media-detail' : null
+  return view === null ? null : document.querySelector<HTMLElement>(`${view} [readonly]`)
+}
 const detailWide = useMediaQuery('(min-width: 64rem)')
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
@@ -302,7 +306,7 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaUploadDialog :open="uploadOpen" :uploads="pendingUploads" :renamed-folders="renamedFolders" :existing-folders="existingFolders" :error="folderFailure?.text" :tone="folderFailure?.tone" :folder="folder" :max-bytes="mediaUploads.maxUploadBytes.value" :max-pixels="mediaUploads.maxPixels.value" :refusal="uploadRefusal" :types="acceptText" @confirm="intake.onConfirmUpload" @update:open="intake.onUploadOpen" />
     <KestrelMediaNewFolderDialog v-model:open="newFolderOpen" :busy="opsBusy" :error="opError" :tone="opErrorTone" @create="intake.onCreateFolder" @edit-name="intake.clearFolderError" />
     <KestrelMediaViewer
-      :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :busy="viewerBusy" :error="viewerError"
+      :open="viewerOpen" :file="viewerFile" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value" :busy="viewerBusy" :error="viewerError" :error-tone="viewerErrorTone" :file-gone="viewerGone"
       @update:open="(v) => { viewerOpen = v }" @save="onSaveViewer" @delete="onViewerDelete" @framed="onFramed" @replaced="onReplaced" @gone="onGone"
     />
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
@@ -318,12 +322,12 @@ defineExpose({ clearSelection: selection.clearListed })
     <KestrelMediaDetailColumn
       v-if="mode === 'library'"
       v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
-      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :selection-count="selection.count.value" :draft="detail.draft.value"
+      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :selection-count="selection.count.value" :draft="detail.draft.value"
       @save="detail.save" @discard="detail.discard" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
       @update:draft="detail.draft.value = $event"
     />
     </div>
-    <KestrelMediaTextConflict v-if="textQuestion" :question="textQuestion" />
+    <KestrelMediaTextConflict v-if="textQuestion" :key="textQuestion.id" :question="textQuestion" />
     <KestrelMediaDropzone v-if="dragActive && dropFolder === null && !error && mediaCaps.canUpload.value" />
   </section>
 </template>

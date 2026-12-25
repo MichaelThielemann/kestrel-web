@@ -2,14 +2,14 @@ import { computed, getCurrentScope, onMounted, onScopeDispose, onUnmounted, ref,
 import { beforeAccountLeave, isLeavingForAccount } from '../utils/account-state'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { renameOrMove } from '#kestrel-admin/actions/media'
+import { lostVersion, renameOrMove } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { DisplayText } from '../utils/display-text'
 import { draftChanged, draftOf, draftSave, emptyDraft, followStored, type MediaDetailDraft } from '../utils/media-detail'
 import { metaOf, noMeta, type MediaMetaBase } from '../utils/media-meta'
 import type { MediaSelection } from './useMediaSelection'
-import type { MediaTextSaver } from './useMediaTextSave'
+import type { MediaTextOutcome, MediaTextSaver } from './useMediaTextSave'
 import { runAction, type ActionResult } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -53,6 +53,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
   const saving = computed(() => running.value && opts.texts.question.value === null)
   const error = ref<DisplayText>('')
   const errorTone = ref<'warning' | null>(null)
+  const goneId = ref<string | null>(null)
   let removed: { file: MediaItem, base: ReadVersion, draft: MediaDetailDraft } | null = null
 
   const dirty = computed(() => draftChanged(base.value, draft.value))
@@ -67,6 +68,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     if (!keep) return selected.value
     return opts.files.value.find((f) => f.id === keep.id) ?? keep
   })
+  const gone = computed(() => goneId.value !== null && goneId.value === file.value?.id)
   const diverged = computed(() => dirty.value && file.value !== null && selected.value?.id !== file.value.id)
 
   let resetting = false
@@ -104,14 +106,20 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     opts.ops.setError?.(null)
   }
   watch(draft, clearError, { deep: true })
+  watch(opts.files, (files) => {
+    if (!files.some((listed) => listed.id === goneId.value)) return
+    goneId.value = null
+    clearError()
+  }, { flush: 'sync' })
 
   function discard() {
+    goneId.value = null
     beginOn(file.value)
   }
 
   async function save() {
     const target = file.value
-    if (!target || running.value || !dirty.value) return
+    if (!target || running.value || !dirty.value || gone.value) return
     const version = base.value
     const sent = draft.value
     const { filename, alt } = draftSave(version, sent)
@@ -120,16 +128,16 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     error.value = ''
     errorTone.value = null
     ops.setError?.(null)
-    const rename = filename === undefined ? undefined : async (expectedUpdatedAt?: number): Promise<ActionResult<MediaItem>> => {
-      const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, notify: 'inline', ops, refresh })
+    const rename = filename === undefined ? undefined : async (expectedUpdatedAt?: number, reload = refresh): Promise<ActionResult<MediaItem>> => {
+      const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, settlesGone: true, notify: 'inline', ops, refresh: reload })
       toastUnexpected(deps, result)
       return result.ok ? { ok: true, ...(result.result?.item ? { result: result.result.item } : {}) } : result
     }
-    let failed = false
+    const named = { name: target.filename, locale: primary.value }
+    let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
     if (alt !== undefined) {
       const origins = schema.value?.mediaTextOrigin === true ? originsForSave({ alt }, {}, { alt: version.origins.alt }) : {}
-      const outcome = await opts.texts.save({ id: target.id, locale: primary.value, fields: { alt }, base: version.texts, origins, ...(rename ? { first: rename } : {}) })
-      failed = outcome.kind === 'failed'
+      outcome = await opts.texts.save({ id: target.id, ...named, fields: { alt }, base: version.texts, origins, ...(rename ? { first: rename } : {}) })
       if (outcome.kind === 'saved') {
         const { item } = outcome
         const listed = file.value
@@ -137,10 +145,12 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
         if (outcome.merged) deps.toast.success(deps.t('toast.savedMerged'))
       }
     } else if (rename) {
-      failed = !(await rename()).ok
+      const result = await rename()
+      if (!result.ok) outcome = lostVersion(result) === 'gone' ? await opts.texts.gone(named) : { kind: 'failed' }
     }
     running.value = false
-    if (failed) {
+    if (outcome.kind === 'gone') goneId.value = target.id
+    if (outcome.kind !== 'saved') {
       error.value = opts.opError.value ?? opts.saveFailed()
       errorTone.value = opts.opError.value ? opts.opErrorTone.value : null
     }
@@ -180,5 +190,5 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
   }
 
-  return { file, selected, draft, dirty, diverged, saving, error, errorTone, clearError, discard, save, forget, restored }
+  return { file, selected, draft, dirty, diverged, gone, saving, error, errorTone, clearError, discard, save, forget, restored }
 }
