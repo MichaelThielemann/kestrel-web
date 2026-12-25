@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-import type { ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { noticeIcon } from '../utils/notice-icon'
@@ -8,18 +7,16 @@ import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicat
 import { replicationNoteBody } from '../utils/replication-note-body'
 import { pluralRule } from '../utils/validation-text'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
-import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
-import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t, lang } = useT()
 const { formatDateTimeZone } = useAdminFormat()
 const bodyOf = (note: ReplicationNoteView) => replicationNoteBody(t, note, formatDateTimeZone)
 const labelOf = (note: ReplicationNoteView) => replicationNoteLabel(t, note, formatDateTimeZone)
-const api = useAdminApi()
-const capabilities = useCapabilities()
+const attention = useSystemAttention()
 
-const notes = ref<ReplicationNoteView[]>([])
+const notes = computed(() => replicationNotes(attention.answer('replication')))
 const loadError = ref<DisplayText | null>(null)
 const detailId = useId()
 const summaryId = (i: number) => `${detailId}-${i}`
@@ -31,11 +28,8 @@ const title = computed(() => {
   return t(replicationNotesTitleKey(tone.value, pluralRule(lang.value, n)), { n })
 })
 
-try {
-  notes.value = replicationNotes(await api<ReplicationStatusWithNote>(capabilities.route('replicationStatus')))
-} catch (e) {
-  if (apiErrorCode(e) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, e, t('replication.dashLoadError'))
-}
+const outcome = await attention.read('replication')
+if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, outcome.error, t('replication.dashLoadError'))
 </script>
 
 <template>

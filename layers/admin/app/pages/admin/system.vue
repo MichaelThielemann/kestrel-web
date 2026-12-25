@@ -18,6 +18,7 @@ import type { ComponentPublicInstance } from 'vue'
 import { isSingletonActionsEditor } from '../../utils/editor-expose'
 import { CREATE_PANEL, type CreatePanel } from '../../utils/system-bar'
 import { useSystemBarMenu } from '../../composables/useSystemBarMenu'
+import { useSystemAttention } from '../../composables/useSystemAttention'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -49,7 +50,11 @@ const activeTab = computed<string>(() => {
 })
 let pendingTab: string | null = null
 
-const tabItems = computed(() => visibleTabs.value.map((id) => ({ id, label: tabTitle(id) })))
+const attention = useSystemAttention()
+const tabItems = computed(() => {
+  const marked = new Set<string>(attention.areas.value)
+  return visibleTabs.value.map((id) => ({ id, label: tabTitle(id), mark: marked.has(id) ? t('system.tabAttention') : undefined }))
+})
 useAdminTitle(() => (activeTab.value === '' ? t('system.title') : `${tabTitle(activeTab.value)} · ${t('system.title')}`))
 
 const titleRef = ref<HTMLElement | null>(null)

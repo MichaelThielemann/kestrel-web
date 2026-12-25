@@ -53,14 +53,14 @@ const steps = (...texts: string[]): ReplicationNoteStep[] => texts.map((text) =>
 
 const SENTENCE_END = /(?<=\.) (?=[A-ZÄÖÜ])/
 
-/** What the note of a code has beside its message: what it says about stored content, a fix, and whether a short place may leave out the rest of the message and the fix. */
-export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect?: true, fix?: true, cut?: true }>> = {
+/** What the note of a code has beside its message: what it says about stored content, a fix, whether a short place may leave out the rest of the message and the fix, and whether someone has to act on it. */
+export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect?: true, fix?: true, cut?: true, acts?: true }>> = {
   'restore-prepared': { effect: true },
   'restore-rejected': { effect: true, fix: true, cut: true },
-  'replica-unused': { cut: true },
+  'replica-unused': { cut: true, acts: true },
   'restore-applied': { cut: true },
   'restore-superseded': { cut: true },
-  'wal-lost': { effect: true, fix: true },
+  'wal-lost': { effect: true, fix: true, acts: true },
   'earlier-loss': { effect: true, fix: true },
   'files-check-failed': { fix: true, cut: true },
   'empty-start': { fix: true },
@@ -68,14 +68,20 @@ export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect
   'other-writer': { effect: true, fix: true },
   'database-size': {},
   'lock-check-failed': { fix: true, cut: true },
-  'lock-lost': { fix: true },
-  'write-back-failed': {},
+  'lock-lost': { fix: true, acts: true },
+  'write-back-failed': { acts: true },
   'local-start': { effect: true, fix: true },
-  'superseded-generation': { effect: true },
+  'superseded-generation': { effect: true, acts: true },
   'restore-elsewhere': { effect: true, fix: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
+
+/** Whether someone has to act on a note; a superseded generation only as long as the replica keeps it. */
+export function replicationNoteNeedsAction(view: ReplicationNoteView): boolean {
+  if (partsOf(view.code)?.acts !== true) return false
+  return view.superseded === undefined || view.superseded.keptUntil !== null
+}
 
 const procedure = (t: Translate, title: string, lists: ReplicationNoteList[]): ReplicationNoteProcedure =>
   ({ title, name: t('replication.note.commandFor', { title }), lists })

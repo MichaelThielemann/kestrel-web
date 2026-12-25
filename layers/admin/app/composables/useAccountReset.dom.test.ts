@@ -83,18 +83,18 @@ describe('a change of account', () => {
     expect([useTransferTracker().file.value, localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`)]).toEqual([null, null])
   })
 
-  it('removes toasts, closes the search and empties the dead-letter count', async () => {
+  it('removes toasts, closes the search and forgets what the system page has to do', async () => {
     server()
     await signIn('u1')
     useToast().warningWithAction('moved', { label: 'Undo', run: () => {} }, 0)
     useAdminSearch().show()
-    useState<number>('kestrel-admin-dead-letter-count', () => 0).value = 3
+    useState<object>('kestrel-admin-system-answers', () => ({})).value = { images: { failed: { variants: 3 } } }
 
     useAuth().reset()
 
     expect(useToast().items).toEqual([])
     expect(useAdminSearch().open.value).toBe(false)
-    expect(useState<number>('kestrel-admin-dead-letter-count').value).toBe(0)
+    expect(useState<object>('kestrel-admin-system-answers').value).toEqual({})
   })
 
   it('asks to load the page again, without taking on the new account, when the session belongs to another one', async () => {

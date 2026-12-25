@@ -1,33 +1,25 @@
 <script setup lang="ts">
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-import type { StaleStatus } from '#kestrel-admin/types/api'
 import { staleCountText } from '../utils/stale-messages'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
-import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
-import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { noticeIcon } from '../utils/notice-icon'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
-const api = useAdminApi()
-const capabilities = useCapabilities()
+const attention = useSystemAttention()
 
-const status = ref<StaleStatus | null>(null)
-const notFound = ref(false)
+const status = computed(() => attention.answer('delivery'))
 const loadError = ref<DisplayText | null>(null)
 
-try {
-  status.value = await api<StaleStatus>(capabilities.route('pagesStaleStatus'))
-} catch (e) {
-  if (apiErrorCode(e) === 'NOT_FOUND') notFound.value = true
-  else loadError.value = apiErrorDisplay(t, e, t('delivery.staleLoadError'))
-}
+const outcome = await attention.read('delivery')
+if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NOT_FOUND') loadError.value = apiErrorDisplay(t, outcome.error, t('delivery.staleLoadError'))
 </script>
 
 <template>
   <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
-  <NuxtLink v-else-if="!notFound && status && status.failed > 0" to="/admin/system?tab=delivery" class="dash__alert">
+  <NuxtLink v-else-if="status && status.failed > 0" to="/admin/system?tab=delivery" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <span>{{ staleCountText(t, 'dashboardFailed', status.failed) }}</span>
   </NuxtLink>

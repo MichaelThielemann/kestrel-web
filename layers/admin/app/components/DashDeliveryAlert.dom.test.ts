@@ -24,6 +24,7 @@ describe('DashDeliveryAlert', () => {
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
   it('renders nothing when there is no failed delivery', async () => {

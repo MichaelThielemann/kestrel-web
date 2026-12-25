@@ -4,7 +4,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/en'
 import type { AdminSchema, DeadEvent, EventsQueueStatus } from '#kestrel-admin/types/api'
-import { useDeadLetterCount } from '../composables/useDeadLetterCount'
+import { useSystemAttention } from '../composables/useSystemAttention'
 import { useSchema } from '../composables/useSchema'
 import { useToast } from '../composables/useToast'
 import { messageOf, technicalOf } from '../utils/display-text'
@@ -61,7 +61,7 @@ describe('SystemEvents', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
-    clearNuxtState('kestrel-admin-dead-letter-count')
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
     vi.useRealTimers()
     broken.on = false
   })
@@ -185,9 +185,9 @@ describe('SystemEvents', () => {
     unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => ({ dead: queue.dead, scope: 'store', since: null, lastDeadAt: null }) }))
     unregisterAll.push(registerEndpoint('/api/admin/events/retry', { method: 'POST', handler: () => { queue.dead = 0; return { retried: 2 } } }))
     await useSchema().load()
-    const rail = useDeadLetterCount({ poll: false })
-    await rail.refresh()
-    expect(rail.count.value).toBe(2)
+    const rail = useSystemAttention()
+    await rail.refresh('events')
+    expect(rail.answer('events')?.dead).toBe(2)
 
     const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
     const retryAll = wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])
@@ -198,7 +198,7 @@ describe('SystemEvents', () => {
       return button
     })
     confirm.click()
-    await vi.waitFor(() => expect(rail.count.value).toBe(0))
+    await vi.waitFor(() => expect(rail.answer('events')?.dead).toBe(0))
     await flushPromises()
     wrapper.unmount()
   })

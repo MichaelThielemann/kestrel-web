@@ -131,4 +131,17 @@ describe('SystemMigrations', () => {
     expect(document.activeElement).toBe(retry.element)
     wrapper.unmount()
   })
+
+  it('takes migrations it finds applied out of the areas the rail counts', async () => {
+    const { useSystemAttention } = await import('../composables/useSystemAttention')
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ pending: [], applied: [] }) }))
+    await useSchema().load()
+    useSystemAttention().begin('migrations').answer({ applied: [], pending: [{ id: 'a', collection: 'pages' }] })
+    expect(useSystemAttention().areas.value).toEqual(['migrations'])
+
+    const wrapper = await mountSuspended(SystemMigrations)
+    await vi.waitFor(() => expect(useSystemAttention().areas.value).toEqual([]))
+    wrapper.unmount()
+  })
 })

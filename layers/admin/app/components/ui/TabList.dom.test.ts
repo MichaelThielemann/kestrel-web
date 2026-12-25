@@ -291,3 +291,14 @@ describe('KestrelUiTabList', () => {
     }
   })
 })
+
+describe('KestrelUiTabList with a marked tab', () => {
+  it('shows an icon and reads the text of the mark as part of the tab name, on that tab only', async () => {
+    const wrapper = await mountTabs({ tabs: [{ id: 'focus', label: 'Focus' }, { id: 'wide', label: 'Wide', mark: 'Action needed' }] })
+    const [plain, marked] = wrapper.findAll('[role="tab"]')
+    expect(marked?.find('.ui-badge svg').exists()).toBe(true)
+    expect(marked?.text()).toContain('Action needed')
+    expect(plain?.find('.ui-badge').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

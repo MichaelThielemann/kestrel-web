@@ -1,4 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, ListPage } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
@@ -165,6 +166,7 @@ describe('admin dashboard replication hint', () => {
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
   async function mountWith(schema: AdminSchema, body: unknown) {
@@ -197,6 +199,54 @@ describe('admin dashboard replication hint', () => {
   it('shows nothing without the replicationStatus capability, even if the endpoint would answer a note', async () => {
     const wrapper = await mountWith(authorSchema, { ...status, note: 'replication/sqlite: a restore is prepared' })
 
+    expect(wrapper.find('.dash__alert').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('admin dashboard notice for pending content migrations', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
+  })
+
+  async function dashboard(pending: number, granted = true) {
+    const schema: AdminSchema = { ...authorSchema, collections: [], capabilities: granted ? { listMigrations: { method: 'GET', path: '/admin/migrations' } } : {} }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ applied: [], pending: Array.from({ length: pending }, (_, i) => ({ collection: 'pages', version: i + 1 })) }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(DashboardPage)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('links the number of pending migrations to System › Migrations', async () => {
+    const wrapper = await dashboard(2)
+    await vi.waitFor(() => expect(wrapper.find('a.dash__alert').exists()).toBe(true))
+    const link = wrapper.get('a.dash__alert')
+    expect(link.attributes('href')).toBe('/admin/system?tab=migrations')
+    expect(link.text()).toBe(en['migrations.dashPending_other'].replace('{n}', '2'))
+    wrapper.unmount()
+  })
+
+  it('says one migration in the singular', async () => {
+    const wrapper = await dashboard(1)
+    await vi.waitFor(() => expect(wrapper.find('a.dash__alert').exists()).toBe(true))
+    expect(wrapper.get('a.dash__alert').text()).toBe(en['migrations.dashPending_one'])
+    wrapper.unmount()
+  })
+
+  it('shows no notice while nothing is pending', async () => {
+    const wrapper = await dashboard(0)
+    expect(wrapper.find('.dash__alert').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows no notice without the right to list migrations', async () => {
+    const wrapper = await dashboard(2, false)
     expect(wrapper.find('.dash__alert').exists()).toBe(false)
     wrapper.unmount()
   })

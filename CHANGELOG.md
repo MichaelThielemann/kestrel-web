@@ -4,6 +4,14 @@
 
 ### Breaking
 
+- The number beside "System" in the rail counts something else: in how many areas of the system page something has to
+  be done (events, static delivery, images, replication, content migrations), not how many events failed. The tooltip
+  and the screen reader text name the areas, and the affected tab carries a mark. The admin strings
+  `nav.systemDead_one` and `nav.systemDead_other` are removed; `nav.systemAttention` (`{areas}`),
+  `system.tabAttention`, `migrations.dashPending_one` and `migrations.dashPending_other` are new. The overview also
+  names pending content migrations. `useDeadLetterCount` and `clearDeadLetterCount` are replaced by
+  `useSystemAttention` and `clearSystemAttention`; a tab of `KestrelUiTabList` takes an optional `mark`. Upgrade rule:
+  none, by hand.
 - With a filesystem blobstore the preset names the prefixes of the replica and the transfer files in the
   `privatePrefixes` of the store, so their new files and directories are for the owner only (`0600`, `0700`; the group
   too where the directory above lets it write), and the backend creates new database files the same way. Pages, media

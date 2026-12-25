@@ -8,11 +8,13 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
+const attention = useSystemAttention()
 const pendingCount = computed(() => list.value?.pending.length ?? 0)
 const canApply = computed(() => deps.capabilities.has('applyMigrations'))
 
@@ -24,8 +26,10 @@ const applyBusy = ref(false)
 const confirmApply = ref(false)
 
 async function load() {
+  const sent = attention.begin('migrations')
   try {
     list.value = await deps.api<MigrationsListResult>(deps.capabilities.route('listMigrations'))
+    sent.answer(list.value)
     loadError.value = null
   } catch (e) {
     loadError.value = apiErrorDisplay(t, e, t('migrations.loadError'))

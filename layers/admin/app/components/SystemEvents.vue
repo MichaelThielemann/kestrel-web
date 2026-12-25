@@ -6,7 +6,7 @@ import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { toastUnexpected, unexpectedText } from '#kestrel-admin/actions/steps/notify'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import { useDeadLetterCount } from '#kestrel-admin/composables/useDeadLetterCount'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { pluralRule } from '../utils/validation-text'
@@ -25,7 +25,7 @@ const canRetryAll = computed(() => deps.capabilities.has('eventsRetryDead'))
 const canRetryOne = computed(() => deps.capabilities.has('eventsRetryOne'))
 const canDead = computed(() => deps.capabilities.has('eventsDead'))
 
-const { refresh: refreshRailCount } = useDeadLetterCount({ poll: false })
+const attention = useSystemAttention()
 
 const status = ref<EventsQueueStatus | null>(null)
 const dead = ref<DeadEvent[]>([])
@@ -87,7 +87,7 @@ function refreshView() {
 }
 
 async function reload() {
-  await Promise.all([load(), refreshRailCount()])
+  await Promise.all([load(), attention.refresh('events')])
 }
 
 function askRetryAll() {

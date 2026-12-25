@@ -8,6 +8,7 @@ import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const POLL_MS = 2000
@@ -38,6 +39,7 @@ export function useStaleStatus() {
   const capabilities = useCapabilities()
   const { t, lang } = useT()
   const { schema } = useSchema()
+  const attention = useSystemAttention()
 
   const status = ref<StaleStatus | null>(null)
   const loadError = ref<DisplayText | null>(null)
@@ -79,9 +81,11 @@ export function useStaleStatus() {
 
   async function load(): Promise<void> {
     if (!available.value) return
+    const sent = attention.begin('delivery')
     try {
       const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
       if (disposed) return
+      sent.answer(next)
       const listed = await listTypes(next)
       if (disposed) return
       const previous = status.value

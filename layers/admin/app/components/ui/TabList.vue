@@ -61,6 +61,7 @@ const bare = computed(() => menuMode.value && props.tabs.length > 0 && hiddenSet
 const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.has(tab.id)))
 const selectedHidden = computed(() => hiddenSet.value.has(props.modelValue))
 const selectedLabel = computed(() => props.tabs.find((tab) => tab.id === props.modelValue)?.label ?? '')
+const hiddenMark = computed(() => overflowTabs.value.find((tab) => tab.mark !== undefined)?.mark)
 const tabbableId = computed(() => {
   if (!selectedHidden.value) return props.modelValue
   return props.tabs.find((tab) => !hiddenSet.value.has(tab.id))?.id ?? props.modelValue
@@ -257,6 +258,7 @@ export type { TabListItem } from '../../utils/tab-list'
       >
         <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span>
         <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue"><span class="ui-tabs__text">{{ tab.label }}</span></slot>
+        <KestrelUiBadge v-if="tab.mark" variant="warning" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
       </KestrelUiButton>
     </div>
     <DropdownMenuRoot v-if="menuMode">
@@ -266,7 +268,8 @@ export type { TabListItem } from '../../utils/tab-list'
           class="ui-tabs__more"
           :data-idle="overflowTabs.length === 0 || undefined"
           :data-current="selectedHidden || undefined"
-          :aria-label="selectedHidden ? `${t('tabs.more')}: ${selectedLabel}` : t('tabs.more')"
+          :data-mark="hiddenMark !== undefined || undefined"
+          :aria-label="[selectedHidden ? `${t('tabs.more')}: ${selectedLabel}` : t('tabs.more'), hiddenMark].filter(Boolean).join(', ')"
           :inert="overflowTabs.length === 0 || undefined"
           :aria-hidden="overflowTabs.length === 0 || undefined"
           :style="{ insetInlineStart: `${moreOffset}px` }"
@@ -274,6 +277,7 @@ export type { TabListItem } from '../../utils/tab-list'
           <span class="ui-tabs__more-face">
             <span class="ui-tabs__more-fit">
               <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
+              <KestrelUiBadge v-if="hiddenMark !== undefined" variant="warning" wordless class="ui-tabs__mark" aria-hidden="true">{{ hiddenMark }}</KestrelUiBadge>
               <KestrelUiIcon name="chevron-down" :size="16" />
             </span>
           </span>
@@ -285,6 +289,7 @@ export type { TabListItem } from '../../utils/tab-list'
           <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
             <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
               <span>{{ tab.label }}</span>
+              <KestrelUiBadge v-if="tab.mark" variant="warning" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
               <span class="ui-menu__tick" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
@@ -506,6 +511,10 @@ export type { TabListItem } from '../../utils/tab-list'
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .ui-tabs__more[data-mark] .ui-tabs__more-reserve {
+    padding-inline-end: calc(var(--k-icon-md) + var(--k-icon-sm) + var(--k-space-20) + var(--k-space-8));
   }
 
   .ui-tabs__more-reserve {

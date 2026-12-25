@@ -12,11 +12,13 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { reasonText } from '#kestrel-admin/utils/reason-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const { t, lang } = useT()
 const variantFiles = (n: number) => t(`images.variantFiles_${pluralRule(lang.value, n)}`, { n })
 const deps = useActionDeps()
+const attention = useSystemAttention()
 const canSync = computed(() => deps.capabilities.has('registerImageSizes') && deps.capabilities.has('syncImages'))
 const canPrune = computed(() => deps.capabilities.has('pruneImages'))
 const canRetryFailed = computed(() => deps.capabilities.has('retryFailedImages'))
@@ -27,10 +29,12 @@ const loadError = ref<DisplayText | null>(null)
 let latest = 0
 async function load(background = false) {
   const mine = ++latest
+  const sent = attention.begin('images')
   try {
     const next = await deps.api<ImagesStatus>(deps.capabilities.route('imagesStatus'), { background })
     if (mine !== latest) return
     status.value = next
+    sent.answer(next)
     loadError.value = null
   }
   catch (e) {

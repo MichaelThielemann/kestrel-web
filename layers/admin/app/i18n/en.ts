@@ -2405,10 +2405,10 @@ export const en = {
   'refs.conflictAfterPrecheck': 'Used in the meantime — not deleted:',
 
   'nav.system': 'System',
-  'nav.systemDead_one': '1 failed delivery',
-  'nav.systemDead_other': '{n} failed deliveries',
+  'nav.systemAttention': 'Action needed: {areas}',
   'system.title': 'System',
   'system.tabsLabel': 'System sections',
+  'system.tabAttention': 'Action needed',
   'system.loading': 'Loading…',
   'system.tabs.users': 'Users',
   'system.tabs.references': 'Broken references',
@@ -2926,6 +2926,8 @@ export const en = {
   'media.strip.resultTitle': 'Last run',
 
   'system.tabs.migrations': 'Migrations',
+  'migrations.dashPending_one': '1 content migration is pending',
+  'migrations.dashPending_other': '{n} content migrations are pending',
   'migrations.dryRun': 'Dry run',
   'migrations.apply': 'Apply',
   'migrations.loadError': 'The migrations could not be loaded.',

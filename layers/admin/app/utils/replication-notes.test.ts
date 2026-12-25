@@ -4,13 +4,20 @@ import { describeRestore } from '../../../../node_modules/@michaelthielemann/kes
 import { boundaryCast } from '#kestrel/cast'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { NOTE_PARTS, replicationNoteBody, type ReplicationNoteBody } from './replication-note-body'
+import { NOTE_PARTS, replicationNoteBody, replicationNoteNeedsAction, type ReplicationNoteBody } from './replication-note-body'
 import { REPLICATION_NOTE_TONES, replicationNoteGroups, replicationNotes, replicationNotesTitleKey, replicationNotesTone, replicationNoteView, type ReplicationNoteView } from './replication-notes'
 
 const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
 
 describe('replication notes', () => {
+  it('asks for action on a lost or unused replica and a failed write back, and on a superseded generation only while it is kept', () => {
+    const needing = codes.filter((code) => replicationNoteNeedsAction(replicationNoteView(code, '')))
+    expect(needing.sort()).toEqual(['lock-lost', 'replica-unused', 'superseded-generation', 'wal-lost', 'write-back-failed'])
+    expect(replicationNoteNeedsAction(replicationNoteView('superseded-generation', '', { superseded: { generation: 'a', keptUntil: null } }))).toBe(false)
+    expect(replicationNoteNeedsAction(replicationNoteView('disk-on-fire', ''))).toBe(false)
+  })
+
   it.each(codes)('gives the code %s its own summary in both catalogs', (code) => {
     const view = replicationNoteView(code, 'server text')
     expect(view.summaryKey).toBe(`replication.notes.${code}`)

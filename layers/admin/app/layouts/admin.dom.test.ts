@@ -143,78 +143,84 @@ describe('the admin rail accessible names', () => {
   })
 })
 
-describe('the admin rail dead-letter count', () => {
+describe('the admin rail system mark', () => {
   const unregisterAll: (() => void)[] = []
   const initial: EventDeliveryStatus = { dead: 3, scope: 'store', since: null, lastDeadAt: null }
   const delivery = { calls: 0, status: initial }
+  const images = { variants: 0 }
+  const needs = (...areas: string[]) => en['nav.systemAttention'].replace('{areas}', areas.join(', '))
+  const EVENTS = { method: 'GET' as const, path: '/admin/events/delivery' }
+  const IMAGES = { method: 'GET' as const, path: '/admin/images/status' }
 
   beforeEach(() => {
     delivery.calls = 0
     delivery.status = initial
-    schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
+    images.variants = 0
+    schemaState.capabilities = { eventsDeliveryStatus: EVENTS, imagesStatus: IMAGES }
     unregisterAll.push(registerEndpoint('/api/ready', { method: 'GET', handler: () => ({}) }))
     unregisterAll.push(registerEndpoint('/api/admin/events/delivery', { method: 'GET', handler: () => { delivery.calls += 1; return delivery.status } }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => ({ failed: { variants: images.variants, recent: [] } }) }))
   })
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     schemaState.capabilities = {}
-    clearNuxtState('kestrel-admin-dead-letter-count')
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
-  async function mountRailWithCount() {
+  async function mountRail() {
     const wrapper = await mountSuspended(AdminLayout, { attachTo: document.body, slots: { default: () => 'content' } })
-    await vi.waitFor(() => expect(delivery.calls).toBeGreaterThan(0))
     await new Promise((resolve) => setTimeout(resolve, 50))
     await flushPromises()
     return wrapper
   }
 
-  it('shows the count as a kit counter badge on the System link', async () => {
-    const wrapper = await mountRailWithCount()
-    const link = wrapper.get('a[href="/admin/system"]')
-    const badge = link.get('.ui-badge')
+  it('counts the areas with something to do on the System link, not their entries', async () => {
+    images.variants = 140
+    const wrapper = await mountRail()
+    const badge = wrapper.get('a[href="/admin/system"]').get('.ui-badge')
     expect(badge.attributes('data-variant')).toBe('counter')
-    expect(badge.text()).toBe('3')
+    expect(badge.text()).toBe('2')
     wrapper.unmount()
   })
 
-  it('caps the badge at 99+ and keeps the exact number in the name of the link', async () => {
-    delivery.status = { ...initial, dead: 140 }
-    const wrapper = await mountRailWithCount()
+  it('names the only area that has failed images', async () => {
+    delivery.status = { ...initial, dead: 0 }
+    images.variants = 2
+    const wrapper = await mountRail()
     const link = wrapper.get('a[href="/admin/system"]')
-
-    expect(link.get('.ui-badge').text()).toBe('99+')
-    expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '140')}`)
+    expect(link.get('.ui-badge').text()).toBe('1')
+    expect(accessibleName(link.element)).toBe(`System ${needs(en['system.tabs.images'])}`)
     wrapper.unmount()
   })
 
-  it('names the link after its label and the count and announces nothing by itself', async () => {
-    const wrapper = await mountRailWithCount()
+  it('names the link after its label and the areas and announces nothing by itself', async () => {
+    images.variants = 1
+    const wrapper = await mountRail()
     const link = wrapper.get('a[href="/admin/system"]').element
-    expect(accessibleName(link)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '3')}`)
+    expect(accessibleName(link)).toBe(`System ${needs(en['system.tabs.events'], en['system.tabs.images'])}`)
     expect(link.hasAttribute('aria-label')).toBe(false)
     expect(link.querySelector('[aria-live], [role="status"], [role="alert"]')).toBeNull()
     wrapper.unmount()
   })
 
-  it('keeps the name of the link when the rail is collapsed', async () => {
+  it('keeps the name of the link and names the areas in the tooltip when the rail is collapsed', async () => {
     document.cookie = 'kestrel-rail-collapsed=1; path=/'
     try {
-      const wrapper = await mountRailWithCount()
+      const wrapper = await mountRail()
       const link = wrapper.get('a[href="/admin/system"]')
-      expect(accessibleName(link.element)).toBe(`System ${en['nav.systemDead_other'].replace('{n}', '3')}`)
+      expect(accessibleName(link.element)).toBe(`System ${needs(en['system.tabs.events'])}`)
       await link.trigger('focus')
-      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('3'))
+      await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
       wrapper.unmount()
     } finally {
       document.cookie = 'kestrel-rail-collapsed=; path=/; max-age=0'
     }
   })
 
-  it('shows no badge while nothing is dead', async () => {
+  it('shows no badge while nothing is to do', async () => {
     delivery.status = { dead: 0, scope: 'store', since: null, lastDeadAt: null }
-    const wrapper = await mountRailWithCount()
+    const wrapper = await mountRail()
     const link = wrapper.get('a[href="/admin/system"]')
     expect(link.find('.ui-badge').exists()).toBe(false)
     expect(accessibleName(link.element)).toBe('System')
@@ -223,12 +229,12 @@ describe('the admin rail dead-letter count', () => {
 
   it('shows no badge for a failure count that covers this process only', async () => {
     delivery.status = { dead: 2, scope: 'process', since: 1, lastDeadAt: 1 }
-    const wrapper = await mountRailWithCount()
+    const wrapper = await mountRail()
     expect(wrapper.get('a[href="/admin/system"]').find('.ui-badge').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('sends no request and shows no badge without the delivery status capability', async () => {
+  it('sends no request and shows no badge without the rights to ask', async () => {
     schemaState.capabilities = { listUsers: { method: 'GET', path: '/users' } }
     const wrapper = await mountSuspended(AdminLayout, { slots: { default: () => 'content' } })
     await nextTick()

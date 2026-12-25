@@ -11,6 +11,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { humanizeRelativeTime } from '#kestrel-admin/utils/humanize'
 import { replicationNoteGroups, replicationNoteLabel, replicationNotes, replicationNotesTitleKey, type ReplicationNoteView } from '../utils/replication-notes'
@@ -54,10 +55,13 @@ async function loadPoints(): Promise<ReplicationPoint[]> {
   }
 }
 
+const attention = useSystemAttention()
 async function load() {
+  const sent = attention.begin('replication')
   try {
     const [s, p] = await Promise.all([deps.api<ReplicationStatusWithNote>(deps.capabilities.route('replicationStatus')), loadPoints()])
     status.value = s
+    sent.answer(s)
     points.value = p
     loadError.value = null
     notFound.value = false

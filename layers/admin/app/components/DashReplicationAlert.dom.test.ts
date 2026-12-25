@@ -37,6 +37,7 @@ describe('DashReplicationAlert', () => {
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
   it('links the fixed line to System › Replication and describes it with a summary in the admin language, with an icon', async () => {

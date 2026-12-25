@@ -41,6 +41,7 @@ describe('DashImagesFailedAlert', () => {
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
   it('links the count to System › Images and names the most frequent cause with its fix for who may change the system', async () => {

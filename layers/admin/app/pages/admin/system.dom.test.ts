@@ -5,6 +5,7 @@ import type { AdminSchema, EventDeliveryStatus, EventsQueueStatus } from '#kestr
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import SystemPage from './system.vue'
+import { useSystemAttention } from '../../composables/useSystemAttention'
 import SingletonEditor from '../../components/SingletonEditor.vue'
 
 const { rawSchemaState } = vi.hoisted(() => {
@@ -345,6 +346,28 @@ describe('who else has a single collection open', () => {
   it('tells an account that manages the system where it is set', async () => {
     const wrapper = await settingsTab(true, true)
     expect(wrapper.get('.system__presence-hint').text()).toBe(en['presence.lists.configured'])
+    wrapper.unmount()
+  })
+})
+
+describe('the system page tabs that need something done', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' } }
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
+  })
+
+  it('marks the affected tab with a text a screen reader reads, and no other', async () => {
+    schemaState.capabilities = { eventsDeliveryStatus: { method: 'GET', path: '/admin/events/delivery' }, listUsers: { method: 'GET', path: '/users' } }
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'GET', handler: () => [] }))
+    useSystemAttention().begin('events').answer({ dead: 2, scope: 'store', since: null, lastDeadAt: null })
+
+    const wrapper = await mountSuspended(SystemPage, { route: { path: '/admin/system', query: { tab: 'users' } } })
+    await vi.waitFor(() => expect(wrapper.get('#system-tab-events').text()).toContain(en['system.tabAttention']))
+    expect(wrapper.get('#system-tab-users').text()).not.toContain(en['system.tabAttention'])
+    expect(wrapper.get('#system-tab-events .ui-badge').find('svg').exists()).toBe(true)
     wrapper.unmount()
   })
 })

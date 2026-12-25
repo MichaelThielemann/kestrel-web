@@ -5,6 +5,7 @@ import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 
@@ -22,13 +23,16 @@ const status = ref<EventDeliveryStatus | null>(null)
 const notFound = ref(false)
 const loadError = ref<DisplayText | null>(null)
 
+const attention = useSystemAttention()
 let inFlight = false
 
 async function load(background = false) {
   if (inFlight) return
   inFlight = true
+  const sent = attention.begin('events')
   try {
     status.value = await api<EventDeliveryStatus>(capabilities.route('eventsDeliveryStatus'), { background })
+    sent.answer(status.value)
     notFound.value = false
     loadError.value = null
   } catch (e) {

@@ -28,6 +28,7 @@ describe('DashDeliveryStaleAlert', () => {
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 
   it('renders nothing while no re-render failed, however many wait', async () => {

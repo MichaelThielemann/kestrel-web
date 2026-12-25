@@ -2407,10 +2407,10 @@ export const de: Record<CatalogKey, string> = {
   'refs.conflictAfterPrecheck': 'Inzwischen verwendet in — nicht gelöscht:',
 
   'nav.system': 'System',
-  'nav.systemDead_one': '1 fehlgeschlagene Zustellung',
-  'nav.systemDead_other': '{n} fehlgeschlagene Zustellungen',
+  'nav.systemAttention': 'Handlungsbedarf: {areas}',
   'system.title': 'System',
   'system.tabsLabel': 'System-Bereiche',
+  'system.tabAttention': 'Handlungsbedarf',
   'system.loading': 'Wird geladen …',
   'system.tabs.users': 'Benutzer',
   'system.tabs.references': 'Defekte Verweise',
@@ -2928,6 +2928,8 @@ export const de: Record<CatalogKey, string> = {
   'media.strip.resultTitle': 'Letzter Lauf',
 
   'system.tabs.migrations': 'Migrationen',
+  'migrations.dashPending_one': '1 Inhaltsmigration steht aus',
+  'migrations.dashPending_other': '{n} Inhaltsmigrationen stehen aus',
   'migrations.dryRun': 'Testlauf',
   'migrations.apply': 'Anwenden',
   'migrations.loadError': 'Die Migrationen konnten nicht geladen werden.',
