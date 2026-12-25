@@ -458,7 +458,8 @@ rather than booting with something plausible.
   block schema of `pages.body` included. The generated block schema marks each block `media` field with
   `"x-kestrel-ref": "media"` and each `relation` field with its collection, so a file or page used only
   inside a block — also in a `multiple` field, a repeater or a nested block — is indexed, and deleting it
-  answers 409 like a top-level `ref` field. Internal links in rich text and `link` fields are indexed
+  answers 409 like a top-level `ref` field. The schema of a collection field shown as `repeater` marks the media and
+  relation fields of its rows the same way, at every depth. Internal links in rich text and `link` fields are indexed
   as before. `references.watch` follows `NODE_ENV` like the validator, so a block edit in development
   applies to the next save; the index itself rebuilds at boot whenever targets, fields or schemas change.
   The schemas come from `referenceSchemas()` (`#kestrel/pipelines`), which a hand-written list uses too
@@ -3395,7 +3396,8 @@ Who checks which bound:
 | `maxLength` | `textField`, a text field of a collection | the server, and the admin |
 | `min`, `max` | `numberField`, a number field of a collection | the server, and the admin |
 | `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, a collection `json` field the admin shows as one of them | the server, and the admin |
-| `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list) | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
+| `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
+| `maxLength`, `min`, `max` of a field in a row | the rows of a collection field shown as `repeater` | the admin; in a block the server checks them too |
 | `min` of a repeater, `minLength`, `required`, non-blank | any | the admin; they are completeness, not a limit on what the server stores |
 
 Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`, and
@@ -3411,8 +3413,16 @@ the bounds and the rules of `x-kestrel-rules`.
 without a derived schema as `preset/field-bounds-schema`, and a references entry with other media types than
 `collectionsUi` accepts as `preset/references-needs-accept`.
 
+The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them are in the
+reference index, so the server refuses to delete what a row uses, and "Used in" names the entry. The index rebuilds at the
+start after such a field is added, changed or removed, so stored rows count without being saved again. A row that names a
+file or an entry which does not exist, for example one deleted before the field was declared, does not stop a save, and the
+id stays as it is. The editor lists each such place of a collection's repeater above the form, with a link that opens the
+row, and `kestrel upgrade data` lists them as `data/missing-reference`. A file in the trash still exists here; an entry in the
+trash does not.
+
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
-bound, `data/media-type` for a file of another type than a collection field or a block prop accepts, and `data/block-body`
+bound, `data/media-type` for a file of another type than a collection field, a field in its rows or a block prop accepts, and `data/block-body`
 for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and restoring a version of such a document or importing it is refused, naming the field. Correct those documents in the
 admin. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
