@@ -76,6 +76,7 @@ describe('what a move from the browser did not get done', () => {
     const { calls } = await drop([taken(), new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')], photos)
 
     await vi.waitFor(() => expect(headings()).toEqual([[en['bulkJob.heading.retry'], 'market.jpg'], [en['list.publishRefusedHeading'], 'harbour.jpg'], [en['bulkJob.heading.left'], 'station.jpg', 'bridge.jpg']]))
+    expect(dialog()?.querySelectorAll('.bulk-result .ui-note-line--warning')).toHaveLength(2)
     calls.length = 0
     buttonNamed(en['bulkJob.continue'])?.click()
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 4 with errors'))

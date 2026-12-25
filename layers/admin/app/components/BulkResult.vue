@@ -17,11 +17,13 @@ const failed = computed(() => props.rows.map((row) => ({
   tone: !row.parts?.length && (row.triable || row.written === true || row.unknown === true || isUnworded(row.reason)) ? 'error' as const : 'warning' as const,
 })))
 const groups = computed(() => {
+  const again = (row: ResultRow) => row.triable || row.again === true
+  const settled = failed.value.filter((row) => !again(row))
   const found = [
-    { key: 'retry', heading: t('bulkJob.heading.retry'), rows: failed.value.filter((row) => row.triable) },
-    { key: 'refused', heading: t('list.publishRefusedHeading'), rows: failed.value.filter((row) => !row.triable && row.written !== true && row.unknown !== true) },
-    { key: 'unknown', heading: t('bulkJob.heading.unknown'), rows: failed.value.filter((row) => !row.triable && row.unknown === true) },
-    { key: 'written', heading: t(props.restores ? 'bulkJob.heading.restored' : 'bulkJob.heading.written'), rows: failed.value.filter((row) => !row.triable && row.written === true) },
+    { key: 'retry', heading: t('bulkJob.heading.retry'), rows: failed.value.filter(again) },
+    { key: 'refused', heading: t('list.publishRefusedHeading'), rows: settled.filter((row) => row.written !== true && row.unknown !== true) },
+    { key: 'unknown', heading: t('bulkJob.heading.unknown'), rows: settled.filter((row) => row.unknown === true) },
+    { key: 'written', heading: t(props.restores ? 'bulkJob.heading.restored' : 'bulkJob.heading.written'), rows: settled.filter((row) => row.written === true) },
   ].filter((group) => group.rows.length > 0)
   return found.map((group) => ({ ...group, heading: group.key !== 'retry' || found.length > 1 || props.left.length > 0 ? group.heading : undefined }))
 })

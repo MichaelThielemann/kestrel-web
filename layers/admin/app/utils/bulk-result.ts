@@ -33,6 +33,8 @@ export interface ResultRow extends EntryFailure {
   to?: string
   /** The icon of what is no document, such as a folder. */
   icon?: IconName
+  /** It was refused, but ended the run, and is sent again with what was left. */
+  again?: boolean
   /** What `refs` are to the entry; without it they are what it is used on. */
   refsLabel?: string
   /** What failed for parts of the entry, each with its own reason. */

@@ -101,7 +101,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
         const item = now.failed.find((entry) => entry.id === opItemKey(moved.item))
         if (item === undefined) return []
         const failure = entryFailure(item, moved.item.type === 'file' ? fileReason(t, item, verb) : folderReason(t, item))
-        return [{ ...failure, triable: goesAgain(item), ...named(moved, failure.gone) }]
+        return [{ ...failure, ...(stopsRun(item) ? { again: true } : {}), ...named(moved, failure.gone) }]
       }),
       left: now.moved.filter(({ item }) => now.left.includes(opItemKey(item))).map((moved) => named(moved)),
       ...(retry === undefined ? {} : { retry }),
