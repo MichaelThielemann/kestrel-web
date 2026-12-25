@@ -775,3 +775,53 @@ describe('CollectionList duplicate', () => {
     wrapper.unmount()
   })
 })
+
+describe('CollectionList working copy filter in the tree view', () => {
+  const entries = [{ id: 'w1', title: 'Untouched', updatedAt: 0 }, { id: 'w2', title: 'Changed', updatedAt: 0, _workingCopy: true }]
+  const published: SerializedCollection = { ...widgetsCollection, status: true, workflow: { field: 'status', draft: 'draft', live: 'published' } }
+
+  async function mounted(copies: typeof entries) {
+    const { capabilities } = schema.collections[0]!
+    schema.collections[0]!.capabilities = { listAll: { method: 'GET', path: '/admin/widgets' }, tree: { method: 'GET', path: '/admin/widgets/tree' }, listWorkingCopies: { method: 'GET', path: '/admin/widgets/working-copies' } }
+    onTestFinished(() => { schema.collections[0]!.capabilities = capabilities })
+    onTestFinished(registerEndpoint('/api/admin/widgets', { method: 'GET', handler: (): ListPage<unknown> => ({ items: entries, total: entries.length }) }))
+    onTestFinished(registerEndpoint('/api/admin/widgets/tree', { method: 'GET', handler: () => entries.map((entry) => ({ id: entry.id, parent: null, label: entry.title, paths: {}, live: {} })) }))
+    onTestFinished(registerEndpoint('/api/admin/widgets/working-copies', { method: 'GET', handler: (): ListPage<unknown> => ({ items: copies, total: copies.length }) }))
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: published }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[role="treegrid"]').exists()).toBe(true))
+    const filter = () => wrapper.get('[data-test="working-copy-filter"]').trigger('click')
+    const view = (name: string) => wrapper.findAll('[aria-pressed]').find((button) => button.text() === name)!
+    const names = () => wrapper.findAll('tbody .record-name').map((name) => name.text())
+    return { wrapper, filter, view, names }
+  }
+
+  it('lists the working copies flat with the list shown as chosen, and brings the tree back when released', async () => {
+    const { wrapper, filter, view, names } = await mounted([entries[1]!])
+    await filter()
+    await vi.waitFor(() => expect(names()).toEqual(['Changed']))
+    expect(wrapper.find('[role="treegrid"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="working-copy-badge"]').exists()).toBe(true)
+    expect(view(en['tree.viewList']).attributes('aria-pressed')).toBe('true')
+    expect(view(en['tree.viewTree']).attributes('aria-pressed')).toBe('false')
+
+    await filter()
+    await vi.waitFor(() => expect(wrapper.find('[role="treegrid"]').exists()).toBe(true))
+    expect(view(en['tree.viewTree']).attributes('aria-pressed')).toBe('true')
+  })
+
+  it('releases the filter when the tree is chosen', async () => {
+    const { wrapper, filter, view } = await mounted([entries[1]!])
+    await filter()
+    await vi.waitFor(() => expect(wrapper.find('[role="treegrid"]').exists()).toBe(false))
+    await view(en['tree.viewTree']).trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[role="treegrid"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="working-copy-filter"]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('says so when no entry has a working copy', async () => {
+    const { wrapper, filter } = await mounted([])
+    await filter()
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['workingCopy.filterEmpty.title']))
+  })
+})

@@ -23,6 +23,7 @@ import { useListSelectAll } from '#kestrel-admin/composables/useListSelectAll'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useListStatus } from '#kestrel-admin/composables/useListStatus'
 import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
+import { useListView } from '#kestrel-admin/composables/useListView'
 import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTranslations'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
@@ -47,14 +48,13 @@ const trashCount = useCollectionTrashCount(collection)
 const columns = listColumns(props.schema)
 const titleKey = () => titleKeyOf(props.schema.fields)
 const hasTree = computed(() => capabilities.hasVerb(collection.value, 'tree'))
-const view = ref<string>(hasTree.value ? 'tree' : 'list')
+const { view, copiesOnly } = useListView(hasTree)
 const pluralLabel = computed(() => resolveLocalized(props.schema.label?.plural, lang.value) ?? props.schema.name)
 const workflow = computed(() => props.schema.workflow)
 const statusChoices = computed(() => choicesOf(props.schema, t))
 
 const { sort, page, perPage: chosenPerPage, maxLimit: chosenMaxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
-const copiesOnly = ref(false)
 const { rows, total, entries, verb, perPage, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
   collection,
   copiesOnly,
