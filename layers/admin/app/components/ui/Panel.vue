@@ -87,6 +87,10 @@ defineExpose({ focusTitle })
         margin-inline-start: 0;
         inline-size: 100%;
       }
+
+      > .ui-btngroup {
+        margin-block: calc(-1 * var(--k-space-2));
+      }
     }
 
     &__body {

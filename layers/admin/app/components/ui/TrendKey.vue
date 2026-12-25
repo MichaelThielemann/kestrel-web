@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ kind: 'gap' | 'bound' }>()
+defineProps<{ kind: 'gap' | 'bound' | 'limit' }>()
 </script>
 
 <template>
@@ -32,6 +32,11 @@ defineProps<{ kind: 'gap' | 'bound' }>()
       &[data-kind='bound'] {
         block-size: calc(var(--k-leading-sm) / 2);
         border-block-end: var(--k-line) dashed var(--k-text-secondary);
+      }
+
+      &[data-kind='limit'] {
+        block-size: calc(var(--k-leading-sm) / 2);
+        border-block-end: var(--k-line) solid var(--k-text-secondary);
       }
     }
   }

@@ -1525,9 +1525,10 @@ Kit inventory:
   `sm` and `md` below 40rem and 48rem of the window, `container` below 48rem of the nearest size container, where the
   lists and trashes move their columns. The head cell of the name has `ui-table__col--name`, which keeps 8rem for the
   names until the table folds, with `container` down to 40rem.
-- `TableScroll.vue` — the scroll container around a table that may be wider than its column (`label` names it).
-  While the table is wider it shows a visible hint above it, fades the clipped edge and becomes a focusable,
-  labelled region, so the keyboard can scroll it; while the table fits it adds nothing. The collection list, the
+- `TableScroll.vue` — the scroll container around a table that may be wider than its column or higher than its box
+  (`label` names it). While it scrolls, sideways or down, it is a focusable, labelled region, so the keyboard can
+  scroll it. While the table is wider it also shows a visible hint above it and fades the clipped edge; while the table
+  fits it adds nothing. The collection list, the
   users, events, migrations, replication points, paths, images and automatic redirects use it. It is the size
   container `table-scroll`: below 48rem of it the lists show the path, the trash of a collection the day of the
   deletion and the media trash the folder under the name instead of in a column.
@@ -1548,10 +1549,10 @@ Kit inventory:
   answers `false`, so a caller can measure then instead of watching its element.
 - `TrendLine.vue` / `TrendKey.vue` — a small curve of one value over time, without an animation. `points` hold `at`,
   `value` and `from`, where the line of the point starts: the `at` of the one before, or later after a gap, where the
-  line breaks. `gaps` marks the stretches without a value, `bound` draws a dashed line, `top` is the value at the upper
+  line breaks. `gaps` marks the stretches without a value, `bound` draws a dashed line, `limit` a solid one, `top` is the value at the upper
   edge and `ticks` holds the written ends of both axes. The plot is one image named by `label` and `summary`; the caller
   offers the values as a table as well. `v-model:active` is the `at` of the point under the pointer, so curves over the
-  same time can share it. `TrendKey` (`kind`: `gap` or `bound`) explains a mark below the curves.
+  same time can share it. `TrendKey` (`kind`: `gap`, `bound` or `limit`) explains a mark below the curves.
 
 Adding a variant: extend the kit component rather than dropping back to a raw element. A button variant is
 a new member of `Button.vue`'s `variant` union plus its SCSS block. `primary`, `secondary`, `ghost`,

@@ -183,6 +183,10 @@ onUpdated(labelCells)
       color: var(--k-text-secondary);
     }
 
+    &:not(.ui-table--stack) .ui-table__row--marked {
+      @include mixins.selected-row;
+    }
+
     &__col--select,
     &__col--actions {
       position: sticky;
@@ -221,6 +225,12 @@ onUpdated(labelCells)
 
     &__vh {
       @include mixins.sr-only;
+    }
+  }
+
+  @media (min-width: 40.0625rem) {
+    .ui-table--stack .ui-table__row--marked {
+      @include mixins.selected-row;
     }
   }
 
@@ -274,6 +284,10 @@ onUpdated(labelCells)
         background: var(--k-bg-surface);
       }
 
+      tbody tr.ui-table__row--marked {
+        @include mixins.selected-accent;
+      }
+
       &.ui-table :is(th, td)[data-numeric] {
         text-align: start;
 
@@ -322,7 +336,9 @@ onUpdated(labelCells)
 
         &::before {
           flex: 0 0 40%;
+          min-inline-size: 0;
           content: attr(data-label);
+          white-space: normal;
           color: var(--k-text-muted);
           font-family: var(--k-font);
           font-size: var(--k-text-sm);

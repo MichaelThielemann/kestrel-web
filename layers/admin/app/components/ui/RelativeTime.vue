@@ -3,10 +3,10 @@ import { computed } from 'vue'
 import { humanizeRelativeTime } from '../../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
-const props = withDefaults(defineProps<{ at: number | null; stacked?: boolean }>(), { stacked: false })
+const props = withDefaults(defineProps<{ at: number | null; stacked?: boolean; now?: number }>(), { stacked: false, now: undefined })
 
 const { lang, formatDateTime } = useAdminFormat()
-const relative = computed(() => (props.at === null ? '' : humanizeRelativeTime(props.at, lang.value)))
+const relative = computed(() => (props.at === null ? '' : humanizeRelativeTime(props.at, lang.value, props.now)))
 const absolute = computed(() => (props.at === null ? '' : formatDateTime(props.at)))
 const iso = computed(() => (props.at === null ? undefined : new Date(props.at).toISOString()))
 </script>

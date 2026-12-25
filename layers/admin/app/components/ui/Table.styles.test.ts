@@ -57,6 +57,22 @@ describe('table rows and number columns', () => {
     expect(rule(/\.ui-table td\[data-numeric\] > \.ui-badge:only-child/)).toContain('margin-inline-start: auto;')
   })
 
+  it('breaks the label of a figure in a card instead of pushing the figure out of its column', () => {
+    const label = [...css.matchAll(/\.ui-table--stack tbody td::before \{([^}]*)\}/g)].map((match) => match[1]).join('')
+    expect(label).toContain('white-space: normal;')
+    expect(label).toContain('min-inline-size: 0;')
+  })
+
+  it('marks the row a link leads to', () => {
+    expect(css).toMatch(/\.ui-table__row--marked > td \{[^}]*background-color: var\(--k-accent-tint\);/)
+  })
+
+  it('marks a card as a whole, so the mark does not cover the label of its first cell', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 40rem)'))
+    expect(narrow).toMatch(/\.ui-table--stack tbody tr\.ui-table__row--marked \{[^}]*background-color: var\(--k-accent-tint\);/)
+    expect(narrow).not.toMatch(/\.ui-table--stack[^{]*\.ui-table__row--marked > td/)
+  })
+
   it('gives a row of plain text the height of a row with a status pill, except in a plain table and in a card', () => {
     expect(rule(/\.ui-table/)).toContain('--ui-table-row: calc(var(--k-h-status) + 2 * var(--k-space-4) + var(--k-line));')
     expect(rule(/\.ui-table tbody :is\(th, td\)/)).toContain('block-size: var(--ui-table-row);')

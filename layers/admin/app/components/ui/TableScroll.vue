@@ -59,9 +59,9 @@ onUnmounted(() => {
     <div
       ref="region"
       class="ui-table-scroll__region"
-      :role="overflowing ? 'region' : undefined"
-      :tabindex="overflowing ? 0 : undefined"
-      :aria-label="overflowing ? label : undefined"
+      :role="scrolls ? 'region' : undefined"
+      :tabindex="scrolls ? 0 : undefined"
+      :aria-label="scrolls ? label : undefined"
       :data-scrolls="scrolls || undefined"
       :data-fade-start="fadeStart || undefined"
       :data-fade-end="fadeEnd || undefined"
@@ -105,6 +105,18 @@ onUnmounted(() => {
     &:focus-visible {
       outline: var(--k-focus-width) solid var(--k-focus-ring);
       outline-offset: calc(-1 * var(--k-focus-width));
+
+      .ui-table--sticky thead th {
+        box-shadow: inset 0 var(--k-focus-width) var(--k-focus-ring);
+
+        &:first-child {
+          box-shadow: inset var(--k-focus-width) var(--k-focus-width) var(--k-focus-ring);
+        }
+
+        &:last-child {
+          box-shadow: inset calc(-1 * var(--k-focus-width)) var(--k-focus-width) var(--k-focus-ring);
+        }
+      }
     }
 
     &[data-fade-end] {

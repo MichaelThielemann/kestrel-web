@@ -44,7 +44,10 @@ describe('KestrelUiTableScroll', () => {
     heights(scrollHeight, clientHeight)
     const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten' }, slots: { default: () => 'table' } })
 
-    expect(wrapper.get('.ui-table-scroll__region').attributes('data-scrolls')).toBeDefined()
+    const region = wrapper.get('.ui-table-scroll__region')
+    expect(region.attributes('data-scrolls')).toBeDefined()
+    expect([region.attributes('role'), region.attributes('tabindex'), region.attributes('aria-label')]).toEqual(['region', '0', 'Seiten'])
+    expect(wrapper.find('.ui-table-scroll__hint').exists()).toBe(scrollWidth > clientWidth)
     wrapper.unmount()
   })
 

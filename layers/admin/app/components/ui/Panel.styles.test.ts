@@ -14,6 +14,10 @@ function compiled(): string {
 describe('KestrelUiPanel styles', () => {
   const css = compiled()
 
+  it('keeps the height of its head with a choice of buttons in it, whose frame is higher than a button', () => {
+    expect(/\.ui-panel__aside > \.ui-btngroup \{([^}]*)\}/.exec(css)?.[1]).toContain('margin-block: calc(-1 * var(--k-space-2));')
+  })
+
   it('keeps the content of a panel as far from its head line as from its end, like an empty box in a flush one', () => {
     expect(/\.ui-panel__body \{([^}]*)\}/.exec(css)?.[1]).toMatch(/padding: var\(--k-space-8\) var\(--k-space-12\);/)
     expect(/\.ui-panel__body--flush \.ui-empty \{([^}]*)\}/.exec(css)?.[1]).toMatch(/margin: var\(--k-space-8\) var\(--k-space-12\);/)

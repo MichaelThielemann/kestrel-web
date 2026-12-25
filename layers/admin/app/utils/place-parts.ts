@@ -7,7 +7,7 @@ export function placeParts(text: DisplayText | null): { text: string, pointer?: 
   const parts: { text: string, pointer?: string, locale?: string }[] = []
   let from = 0
   for (const place of text.places) {
-    const at = message.indexOf(place.label, from)
+    const at = place.at ?? message.indexOf(place.label, from)
     if (at < 0) continue
     parts.push({ text: message.slice(from, at) }, { text: place.label, ...(place.pointer === undefined ? {} : { pointer: place.pointer }), ...(place.locale === undefined ? {} : { locale: place.locale }) })
     from = at + place.label.length

@@ -119,7 +119,9 @@ export function placeName(pointer: string, document: GapDocument, schema: GapSch
 /** A place a notice names and, in an editor, leads to. */
 export interface PlaceLink {
   label: string
-  /** The JSON Pointer of the place in the document shown; absent where the place cannot be gone to. */
+  /** Where `label` begins in the text; absent where its first appearance after the place before is meant. */
+  at?: number
+  /** The JSON Pointer of the place in the document shown, or the key of a row; absent where the place cannot be gone to. */
   pointer?: string
   /** The other language the place lies in, which is where it is filled. */
   locale?: string

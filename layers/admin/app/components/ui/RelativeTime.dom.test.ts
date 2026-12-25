@@ -22,6 +22,13 @@ describe('KestrelUiRelativeTime', () => {
     expect(wrapper.find('[title]').exists()).toBe(false)
   })
 
+  it('counts from the time given as now', async () => {
+    const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO, now: FIVE_MINUTES_AGO } })
+    expect(wrapper.get('time').text()).toBe('now')
+    await wrapper.setProps({ now: FIVE_MINUTES_AGO + 2 * 60_000 })
+    expect(wrapper.get('time').text()).toBe('2 minutes ago')
+  })
+
   it('offers the absolute time in a tooltip that opens on focus and on a tap', async () => {
     const wrapper = await mountSuspended(RelativeTime, { props: { at: FIVE_MINUTES_AGO }, attachTo: document.body })
     const time = wrapper.get('time')

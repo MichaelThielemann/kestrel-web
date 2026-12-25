@@ -12,18 +12,19 @@ const meta = {
   component: TrendLine,
   args: {
     label: "Speicher",
-    summary: "14:00 bis 14:20, zuletzt 372 MB, höchstens 381 MB, Grenze 435 MB",
+    summary: "14:00 bis 14:20, zuletzt 372 MB, Höchstwert 381 MB, Warnwert 435 MB, Speichergrenze 512 MB",
     from: 0,
     to: 20 * MINUTE,
     top: 512,
     points,
     bound: { value: 435, label: "435 MB" },
+    limit: { value: 512, label: "512 MB" },
     ticks: { top: "512 MB", bottom: "0", start: "14:00", end: "14:20" },
   },
   render: (args) => ({
     components: { TrendKey, TrendLine },
     setup: () => ({ args }),
-    template: `<div style="max-width: 30rem"><TrendLine v-bind="args" /><TrendKey kind="bound">Grenze für den Hinweis</TrendKey><TrendKey v-if="args.gaps" kind="gap">Keine Messung, zusammen 4 Min.</TrendKey></div>`,
+    template: `<div style="max-width: 30rem"><TrendLine v-bind="args" /><TrendKey kind="bound">Warnwert</TrendKey><TrendKey v-if="args.limit" kind="limit">Speichergrenze</TrendKey><TrendKey v-if="args.gaps" kind="gap">Keine Messung, zusammen 4 Min.</TrendKey></div>`,
   }),
 } satisfies Meta<typeof TrendLine>;
 
@@ -32,4 +33,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const WithGap: Story = { args: { points: withGap, gaps: [{ from: 8 * MINUTE, to: 12 * MINUTE }] } };
-export const WithoutBound: Story = { args: { bound: undefined, top: 420, ticks: { top: "420 MB", bottom: "0", start: "14:00", end: "14:20" } } };
+export const WithoutBound: Story = { args: { bound: undefined, limit: undefined, top: 420, ticks: { top: "420 MB", bottom: "0", start: "14:00", end: "14:20" } } };
