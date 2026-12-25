@@ -136,7 +136,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--k-space-8);
+  gap: var(--k-space-4) var(--k-space-8);
   margin-block-start: var(--k-space-4);
   color: var(--k-text-muted);
   font-size: var(--k-text-sm);

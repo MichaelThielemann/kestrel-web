@@ -212,12 +212,17 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
 
   .list-table__scheduled {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--k-space-4);
     margin-block-start: var(--k-space-2);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
     color: var(--k-text-secondary);
+
+    > .ui-icon {
+      flex: none;
+      block-size: var(--k-leading-sm);
+    }
 
     &[data-missed] {
       color: var(--k-warning-text);
@@ -232,7 +237,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
   .list-table__col--path .path-text {
     display: inline-block;
     inline-size: max-content;
-    max-inline-size: clamp(10rem, 40vw - 14rem, 22rem);
+    max-inline-size: clamp(8rem, 100cqi - 56rem, 22rem);
   }
 
   @container table-scroll (max-width: 48rem) {
@@ -289,7 +294,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
-    gap: var(--k-space-2);
+    gap: var(--k-space-4);
   }
 
   .list-table__status--card {
