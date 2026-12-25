@@ -16,6 +16,9 @@ const schema: AdminSchema = {
   },
 }
 
+const allow = vi.hoisted(() => vi.fn())
+vi.mock('../composables/useUnsavedGuard', async (original) => ({ ...await original<typeof import('../composables/useUnsavedGuard')>(), allowDiscard: allow }))
+
 const NOW = Date.now()
 const mine = { id: 'mine', createdAt: NOW - 3_600_000, lastSeenAt: NOW - 60_000, current: true }
 const other = { id: 'other', createdAt: NOW - 7_200_000, lastSeenAt: null, current: false }
@@ -90,6 +93,25 @@ describe('AccountSessionsDialog', () => {
     expect(calls).toEqual([])
     q('[data-test="session-cancel"]')!.click()
     await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).toBeNull())
+  })
+
+  it('lets the page be left without a second question after ending the current session, not after ending another', async () => {
+    unregister.push(registerEndpoint('/api/me/sessions/mine', { method: 'DELETE', handler: () => { calls.push('end mine'); return { ok: true, current: true } } }))
+    const end = async (row: number, sent: string) => {
+      all('.sessions__item')[row]!.querySelector<HTMLElement>('[data-test="session-end"]')!.click()
+      await vi.waitFor(() => expect(q('[data-test="session-confirm"]')).not.toBeNull())
+      q('[data-test="session-confirm"]')!.click()
+      await vi.waitFor(() => expect(calls).toContain(sent))
+    }
+    await mountOpen()
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(2))
+
+    await end(1, 'end other')
+    await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
+    expect(allow).not.toHaveBeenCalled()
+
+    await end(0, 'end mine')
+    await vi.waitFor(() => expect(allow).toHaveBeenCalledOnce())
   })
 
   it('shows a load failure with a retry', async () => {

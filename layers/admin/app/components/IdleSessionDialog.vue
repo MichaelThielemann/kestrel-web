@@ -58,8 +58,7 @@ function back() {
 async function leave() {
   if (busy.value) return
   busy.value = true
-  allowDiscard()
-  try { await logout() } finally { busy.value = false }
+  try { await logout({ beforeLeaving: allowDiscard }) } finally { busy.value = false }
 }
 
 function onOpen(open: boolean) {

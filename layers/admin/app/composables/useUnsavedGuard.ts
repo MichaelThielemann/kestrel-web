@@ -24,13 +24,15 @@ export function allowDiscard(): void {
 }
 
 /**
- * Asks before unsaved changes are dropped; a yes also lets the navigation that follows pass the route guard.
- * `ask` is given the question of the input that would be lost.
+ * Asks before unsaved changes are dropped, once for each input that would be lost. Only a yes to all of them lets
+ * the navigation that follows pass the route guards. `ask` is given the question of the input in turn.
  */
 export async function confirmDiscard(ask: (own: Question) => Promise<boolean>): Promise<boolean> {
-  const unsaved = [...dirtyChecks].find(([check]) => check())
-  if (!unsaved) return true
-  if (!await ask(unsaved[1].question())) return false
+  const unsaved = [...dirtyChecks].filter(([check]) => check())
+  if (unsaved.length === 0) return true
+  for (const [check, { question }] of unsaved) {
+    if (check() && !await ask(question())) return false
+  }
   allowDiscard()
   return true
 }

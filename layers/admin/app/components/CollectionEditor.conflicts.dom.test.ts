@@ -1,7 +1,7 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody, setResponseStatus } from 'h3'
+import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { computed } from 'vue'
+import { computed, defineComponent, h, type Component } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -9,6 +9,12 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import SingletonEditor from './SingletonEditor.vue'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { useUnsavedGuard } from '../composables/useUnsavedGuard'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { leaveAndStay } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
@@ -42,9 +48,20 @@ const { schema } = vi.hoisted(() => {
       update: { method: 'PATCH', path: '/gadgets/:id' },
     },
   }
+  const profile: AdminSchema['collections'][number] = {
+    ...widgets,
+    name: 'profile',
+    mode: 'single',
+    translatable: false,
+    fields: { title: { ...titleField, localized: false } },
+    capabilities: {
+      get: { method: 'GET', path: '/profile' },
+      set: { method: 'PUT', path: '/profile' },
+    },
+  }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [widgets, updateOnly],
+    collections: [widgets, updateOnly, profile],
     features: [],
     capabilities: {},
   }
@@ -108,6 +125,69 @@ async function mountEditor(collection: string) {
   onTestFinished(() => wrapper.unmount())
   return wrapper
 }
+
+describe('SingletonEditor creating its deleted entry again', () => {
+  async function deletedProfile(page: Component, props: Record<string, unknown>) {
+    let gone = false
+    const put = vi.fn()
+    unregisterAll.push(registerEndpoint('/api/profile', {
+      method: 'GET',
+      handler: (event) => {
+        if (!gone) return record()
+        setResponseStatus(event, 404)
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/profile', {
+      method: 'PUT',
+      handler: (event) => {
+        if (gone && getQuery(event).expectedUpdatedAt !== '0') {
+          setResponseStatus(event, 409)
+          return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' }, retryable: false }
+        }
+        put()
+        return record({ title: 'Rescued title', updatedAt: 2 })
+      },
+    }))
+    const wrapper = await mountOnPage(page, props)
+    await vi.waitFor(() => expect((wrapper.get('input').element as HTMLInputElement).value).toBe('Old title'))
+    gone = true
+
+    await wrapper.get('input').setValue('Rescued title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(dialogText()).toContain(en['editor.conflictGoneTitle']))
+    dialogButton(en['editor.conflictRecreate']).click()
+    return { wrapper, put }
+  }
+
+  it('asks no question about the input it writes, and asks about a later change', async () => {
+    const { wrapper, put } = await deletedProfile(SingletonEditor, { collection: 'profile', title: 'Profile' })
+
+    await vi.waitFor(() => expect(put).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(dialogText()).toBe(''))
+    expect(currentQuestion()).toBeNull()
+
+    await wrapper.get('input').setValue('Changed again')
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toContain('Profile')
+  })
+
+  it('asks again about other input it was told to drop, since no navigation follows', async () => {
+    const other = { title: 'Stop the other upload?', text: '', confirm: 'Stop' }
+    const Page = defineComponent({
+      setup() {
+        useUnsavedGuard(() => true, () => other)
+        return () => h(SingletonEditor, { collection: 'profile', title: 'Profile' })
+      },
+    })
+    const { wrapper, put } = await deletedProfile(Page, {})
+
+    expect(await replyToQuestion(true)).toEqual(other)
+    await vi.waitFor(() => expect(put).toHaveBeenCalledOnce())
+    await vi.waitFor(() => expect(dialogText()).toBe(''))
+
+    expect(await leaveAndStay(wrapper.vm.$router)).toEqual(other)
+  })
+})
 
 describe('CollectionEditor with a record deleted meanwhile', () => {
   it('keeps the dialog open until creating the record again returns, then says it was created again', async () => {

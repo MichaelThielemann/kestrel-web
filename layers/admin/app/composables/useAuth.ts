@@ -129,7 +129,7 @@ export function useAuth() {
     resetAccount()
   }
 
-  async function logout() {
+  async function logout({ beforeLeaving }: { beforeLeaving?: () => void } = {}) {
     const account = guard.forAccount()
     try {
       await guard.check()
@@ -153,7 +153,10 @@ export function useAuth() {
         publishAccount(site, '')
       },
       reset,
-      navigate: (to) => navigateTo(to),
+      navigate: (to) => {
+        beforeLeaving?.()
+        return navigateTo(to)
+      },
       stays: (e) => {
         const code = apiErrorCode(e) ?? ''
         if (!SIGN_OUT_REFUSALS.has(code)) return false

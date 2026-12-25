@@ -385,6 +385,21 @@ describe('confirmDiscard with a guard on the page', () => {
 
     expect(asked).toBe('leave the export?')
   })
+
+  it('asks about each loss in turn and passes the navigation only after every yes', async () => {
+    const { confirmDiscard, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, () => ({ ...question(), title: 'first' }))
+    useUnsavedGuard(() => true, () => ({ ...question(), title: 'second' }))
+    const asked: string[] = []
+
+    await expect(confirmDiscard((own) => { asked.push(own.title); return Promise.resolve(asked.length === 1) })).resolves.toBe(false)
+    expect(asked).toEqual(['first', 'second'])
+    expect(leave()).toBe(false)
+
+    await expect(confirmDiscard((own) => { asked.push(own.title); return Promise.resolve(true) })).resolves.toBe(true)
+    expect(asked.slice(2)).toEqual(['first', 'second'])
+    expect(leave()).toBeUndefined()
+  })
 })
 
 describe('hasUnsavedChanges', () => {

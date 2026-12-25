@@ -3,6 +3,7 @@ import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferExport, type ExportChoice } from '#kestrel-admin/composables/useTransferExport'
@@ -51,7 +52,14 @@ async function start() {
   await exporter.start(choice(offersHiddenBlocks.value && omitHiddenBlocks.value))
 }
 
-useUnsavedGuard(() => running.value || (job.value?.phase === 'finished' && !saved.value), () => exportQuestion(t))
+const unsaved = () => job.value?.phase === 'finished' && !saved.value
+useUnsavedGuard(() => running.value || unsaved(), () => exportQuestion(t))
+
+const ask = useConfirmQuestion()
+async function again() {
+  if (unsaved() && !await ask(exportQuestion(t))) return
+  exporter.reset()
+}
 
 const offered = JSON.stringify(choice(false))
 useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlocks.value)
@@ -109,7 +117,7 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-export__actions">
         <KestrelUiButton v-if="job.phase === 'finished'" variant="primary" icon="download" :loading="busy" @click="exporter.download">{{ t('transfer.export.download') }}</KestrelUiButton>
-        <KestrelUiButton variant="secondary" :disabled="busy" @click="exporter.reset">{{ t('transfer.export.again') }}</KestrelUiButton>
+        <KestrelUiButton variant="secondary" :disabled="busy" @click="again">{{ t('transfer.export.again') }}</KestrelUiButton>
       </div>
     </template>
   </KestrelUiPanel>

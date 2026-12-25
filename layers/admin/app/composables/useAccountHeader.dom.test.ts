@@ -190,11 +190,24 @@ describe('a request the server refuses because the session is another account\'s
     expect(sentFor('read')).toEqual(['u1'])
   })
 
+  it('runs what belongs before leaving once the sign-out is answered, and not when it is refused', async () => {
+    await page()
+    server.account = 'u1'
+    const beforeLeaving = vi.fn(() => expect([server.logouts, navigate.mock.calls.length]).toEqual([1, 0]))
+
+    await useAuth().logout({ beforeLeaving })
+
+    expect(beforeLeaving).toHaveBeenCalledOnce()
+    expect(navigate).toHaveBeenCalledOnce()
+  })
+
   it('keeps the page signed in when the sign-out is refused', async () => {
     await page()
     server.account = 'u2'
+    const beforeLeaving = vi.fn()
 
-    await useAuth().logout()
+    await useAuth().logout({ beforeLeaving })
+    expect(beforeLeaving).not.toHaveBeenCalled()
     await flushPromises()
 
     expect(server.logouts).toBe(0)

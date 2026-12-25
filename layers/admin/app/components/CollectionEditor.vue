@@ -223,7 +223,7 @@ async function writeRecord(write: () => ReturnType<typeof submit>): Promise<bool
   const release = props.id === 'new' || f.gone.value ? await confirmBeforeWrite(ask) : () => {}
   if (!release) return false
   const r = await write()
-  if (!r.ok) release()
+  if (!r.ok || props.id === 'single') release()
   await settle(r)
   return r.ok
 }

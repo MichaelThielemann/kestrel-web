@@ -6,6 +6,9 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useUnsavedGuard } from '../composables/useUnsavedGuard'
 import IdleSessionDialog from './IdleSessionDialog.vue'
 
+const allow = vi.hoisted(() => vi.fn())
+vi.mock('../composables/useUnsavedGuard', async (original) => ({ ...await original<typeof import('../composables/useUnsavedGuard')>(), allowDiscard: allow }))
+
 const { idle, auth } = await vi.hoisted(async () => {
   const { reactive } = await import('vue')
   return {
@@ -16,7 +19,7 @@ const { idle, auth } = await vi.hoisted(async () => {
       extend: vi.fn(() => Promise.resolve()),
       dismiss: vi.fn(),
     }),
-    auth: { logout: vi.fn(() => Promise.resolve()) },
+    auth: { logout: vi.fn((_options?: { beforeLeaving?: () => void }) => Promise.resolve()) },
   }
 })
 
@@ -106,6 +109,20 @@ describe('IdleSessionDialog', () => {
     await vi.waitFor(() => expect(button(en['session.idle.discardSignOut'])).toBeDefined())
     button(en['session.idle.discardSignOut']).click()
     await vi.waitFor(() => expect(auth.logout).toHaveBeenCalledTimes(1))
+    wrapper.unmount()
+  })
+
+  it('lets the page be left only once the sign-out is answered, so that a slow one is not asked about again', async () => {
+    const wrapper = await mountDialog({ dirty: true })
+    button(en['session.idle.signOut']).click()
+    await vi.waitFor(() => expect(button(en['session.idle.discardSignOut'])).toBeDefined())
+    button(en['session.idle.discardSignOut']).click()
+    await vi.waitFor(() => expect(auth.logout).toHaveBeenCalledTimes(1))
+    expect(allow).not.toHaveBeenCalled()
+
+    auth.logout.mock.calls[0]?.[0]?.beforeLeaving?.()
+
+    expect(allow).toHaveBeenCalledOnce()
     wrapper.unmount()
   })
 

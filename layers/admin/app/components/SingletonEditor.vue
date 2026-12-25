@@ -32,7 +32,7 @@ if (props.collection === 'redirects') {
 
 defineExpose({ editor: editorRef })
 
-useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, props.title))
+useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, props.title), { written: true })
 </script>
 
 <template>

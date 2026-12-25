@@ -2,6 +2,7 @@ import type { OwnSession } from '#kestrel-admin/types/api'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useAuth, useSigningOut } from '#kestrel-admin/composables/useAuth'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { allowDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 
 export type OwnSessionsState = 'idle' | 'loading' | 'ready' | 'failed'
 
@@ -32,6 +33,7 @@ export function useOwnSessions() {
     if (!session.current) return
     signingOut.value = true
     auth.reset()
+    allowDiscard()
     await navigateTo('/admin/login')
   }
 

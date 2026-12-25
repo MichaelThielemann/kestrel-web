@@ -37,7 +37,6 @@ import { useCopyLoad } from './useCopyLoad'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
-import { confirmDiscard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -828,7 +827,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = ''
       await discardAndReload()
     },
-    confirmDiscard: () => confirmDiscard(() => askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined))),
+    confirmDiscard: async () => !dirty.value || await askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined)),
     author: () => headAuthor(deps, collection, id, locale.value),
   })
   watch(conflict, (open) => {

@@ -13,6 +13,7 @@ import type { TransferJob, TransferReportItem } from '../types/api'
 import SystemTransfer from './SystemTransfer.vue'
 import TransferImportConfirm from './TransferImportConfirm.vue'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
@@ -659,6 +660,28 @@ describe('SystemTransfer offers what the server says', () => {
 
     expect(tabCloseWarns()).toBe(true)
     expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.export.title'], keep: en['ask.codes.keep'] })
+  })
+
+  it('asks as leaving does before "again" drops an export that was not saved', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase: 'finished' }), kind: 'export', id: 'exp-1' }) }))
+    await useSchema().load()
+    const wrapper = await mountOnPage(SystemTransfer)
+    const press = async (label: string) => {
+      await vi.waitFor(() => expect(wrapper.findAll('button').some((button) => button.text() === label)).toBe(true))
+      await wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+    }
+    await press(en['transfer.export.start'])
+
+    await press(en['transfer.export.again'])
+    expect(await replyToQuestion(false)).toMatchObject({ title: en['ask.export.title'] })
+    await flushPromises()
+    expect(wrapper.text()).toContain(en['transfer.export.ready'])
+
+    await press(en['transfer.export.again'])
+    await replyToQuestion(true)
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.lead']))
   })
 
   it('asks about the chosen file when a navigation would stop an import upload', async () => {
