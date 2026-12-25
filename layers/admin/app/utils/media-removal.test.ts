@@ -284,7 +284,7 @@ describe('deleteProblems', () => {
 
     const texts = deleteProblems(t, result, nameOf).failures.map((failure) => messageOf(failure.reason))
 
-    expect(texts).toEqual(['reason.unknownCause', 'error.status.403'])
+    expect(texts).toEqual(['list.entryFailed', 'error.status.403'])
   })
 
   it('treats a conflict without readable pages as a failure', () => {
@@ -371,7 +371,7 @@ describe('the reason of a removal request that did not reach the server', () => 
 
     const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
 
-    expect(failures[0]?.reason).toMatchObject({ message: en['reason.unknownCause'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+    expect(failures[0]?.reason).toMatchObject({ message: en['list.entryFailed'], fix: en['reason.details.editor'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 })
 

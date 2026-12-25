@@ -2,11 +2,12 @@ import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
 import { boundaryCast } from '#kestrel/cast'
 import { defineAction, type ActionContext, type ActionResult } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, isScopeTimeout, lacksAnswer, outcomeWords, type OutcomeWords, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
-import { partsOf, compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
+import { answeredMessage, failureDisplay, isScopeTimeout, lacksAnswer, outcomeWords, type OutcomeWords, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
+import { partsOf, compactText, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
+import { deleteFailure } from '../utils/bulk-files'
 import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
@@ -225,11 +226,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       onProgress: (ctx, done) => ctx.input.onProgress?.(done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         if (item.code === 'CONFLICT' && referrersOf(item.details).length > 0) return
-        const { t } = ctx.input.deps
-        const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
-        const said = itemMessage(t, item, t('media.remove.deleteFailed'))
-        const message = withMessage(said, (reason) => (reason ? t('media.deleteBlocked', { name, reason }) : name))
-        ctx.input.ops.setError?.(failureDisplay(t, message, item))
+        ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'file', ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id))
       },
       onDone: (ctx, report) => {
         ctx.result = { files: report, folders: EMPTY_EACH_REPORT }
@@ -241,10 +238,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
-      onItemError: (ctx, item) => {
-        const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
-      },
+      onItemError: (ctx, item) => ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'folder', item.id)),
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
         ctx.result = result

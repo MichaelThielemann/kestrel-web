@@ -3,9 +3,10 @@ import type { DeleteItemsResult } from '../actions/media'
 import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE_INCOMPLETE, PURGE_NOT_TRIED } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
+import { deleteReason } from './bulk-files'
 import { countMessage } from './count-message'
 import { answeredMessage, errorIdOf, failureDisplay, isOutcomeUnknown, itemMessage, outcomeWords, withDetail } from './api-failure'
-import { messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
+import { compactText, messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
@@ -174,7 +175,7 @@ export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: st
 /** Whether a run can say how far it got: not where nothing went through and a request had no answer, since the server may still be doing its work. */
 export const countIsKnown = (done: number, failed: readonly { reached?: boolean }[]): boolean => done > 0 || failed.every((entry) => entry.reached !== false)
 
-/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure worded by `failureText`. */
+/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure worded by `deleteReason`. */
 export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: (id: string) => string): Pick<RemovalDialogState, 'failures' | 'skipped'> {
   const failures: RemovalProblem[] = []
   const skipped: RemovalProblem[] = []
@@ -185,7 +186,8 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
       continue
     }
-    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, withCause(t, itemMessage(t, item, ''), item.reached), { ...item, outcome: outcomeWords(t, result.folders.results.includes(item) ? 'folderDelete' : 'fileDelete', { name: nameOf(item.id) }) }), ...(item.requestId ? { requestId: item.requestId } : {}) })
+    const reason = compactText(deleteReason(t, item, result.folders.results.includes(item) ? 'folder' : 'file', nameOf(item.id)))
+    failures.push({ id: item.id, name: nameOf(item.id), reason, ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
 }

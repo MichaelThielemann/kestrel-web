@@ -88,7 +88,6 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/useInsights.ts: insights.statsLoadError',
   'composables/useListRows.ts: list.loadError',
   'composables/useListSearch.ts: list.searchPageOnly',
-  "composables/useListSelectAll.ts: t, jobRequestFailure(t, error, countMessage(t, 'reason.listSelection.read-failed', selected.size)), error",
   'composables/useMediaFileLink.ts: media.fileLookupError',
   'composables/useMediaFramingSave.ts: mediaCrop.saveFailed',
   'composables/useMediaLibrary.ts: media.loadError',
@@ -100,6 +99,7 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/usePageTree.ts: tree.loadError',
   'composables/useRecordOptions.ts: combobox.load_failed',
   'composables/useSchema.ts: bootFailure.schemaLoadError',
+  'composables/useSelectAll.ts: t, jobRequestFailure(t, error, opts.unreadText(size.value)), error',
   'composables/useStaleStatus.ts: delivery.staleLoadError',
   'composables/useTransferExport.ts: transfer.error.load',
   'composables/useTransferImport.ts: transfer.error.state',
@@ -116,9 +116,7 @@ const READS_OR_CHANGES_NOTHING = [
 
 const CARRIES_WORDS_OR_ANSWERED = [
   'actions/list.ts: deps, text, trace',
-  'actions/media.ts: media.folderDeleteFailed',
   "actions/media.ts: t, '', e",
-  'actions/media.ts: t, message, item',
   'actions/mediaReplace.ts: deps.t, reason, err',
   'actions/mediaReplace.ts: mediaReplace.busyFailed',
   'actions/mediaReplace.ts: mediaReplace.gone',

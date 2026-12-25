@@ -293,7 +293,7 @@ describe('MediaLibrary with the trash', () => {
     expect(posted).toEqual([])
   })
 
-  it('names what failed in a final delete without the trash, with the HTTP status and the error id', async () => {
+  it('names what failed in a final delete without the trash, with the cause, the fix and the error id', async () => {
     schema.mediaTrash = false
     let sent = ''
     unregisterAll.push(registerEndpoint('/api/media/f1', {
@@ -312,7 +312,7 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))).toBeDefined())
     dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`))
   })
 
   const timedOut = { method: 'POST', handler: (event: H3Event) => { setResponseStatus(event, 504); return '<html>Gateway Time-out</html>' } } as const

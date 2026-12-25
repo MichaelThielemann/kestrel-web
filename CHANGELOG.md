@@ -794,7 +794,8 @@
   says what stays without the tick. With the media trash it says that the content of a folder goes along, and so does the
   message after the move. The final delete from the trash looks up the use of the chosen files, names and sends the unused
   ones alone, and offers only closing where all are in use. New text keys `media.remove.contents*`,
-  `media.remove.someInUseTrash`, `.someInUseTrashOne` and `media.trash.movedInside`; `media.deleteRecursive` is gone.
+  `media.remove.someInUseTrash`, `.someInUseTrashOne` and `media.trash.movedInside`; `media.deleteRecursive` is gone. A file or folder that a final
+  delete without the trash could not remove shows the cause and the fix that lists show for a failed entry.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
   An entry that could not be checked is counted as possibly affected. A single entry that the page does not show no longer changes

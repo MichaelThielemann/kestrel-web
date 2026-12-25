@@ -1187,9 +1187,10 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     "Stop" replaces "Cancel" only while another request is left to send after the one under way; during
     the last or only request, "Cancel" stays disabled. Items the server leaves alone (`skipped`) or whose request failed are
     listed in the dialog by name and reason, stay in the listing and stay selected; the rest leave. The
-    reason of a failed request says what failed ("Moving to the trash failed", "Deleting failed"), then
-    the error id of an unexpected failure (`bulkFailureText()` in `utils/media-removal.ts`), and
-    its row offers to copy the id; a reference check that failed says so in the dialog's warning with its
+    row of a failed one gives the cause and the error id of an unexpected failure, and offers to copy the id:
+    `bulkFailureText()` (`utils/media-removal.ts`) words it for the trash, `deleteReason()` (`utils/bulk-files.ts`) for a
+    final delete, with the cause and the fix `resultReason()` gives for any failed item. While a final delete still
+    runs, `deleteFailure()` puts the name of the file or folder in front; a reference check that failed says so in the dialog's warning with its
     id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
     `ProgressRow` with thumbnail, one-line name and "Used on" chips of the pages that use it, used files
     first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). Which files can go

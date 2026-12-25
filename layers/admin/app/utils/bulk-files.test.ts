@@ -4,7 +4,7 @@ import type { EachItemResult } from '../actions/types'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
-import { fileReason, worksOnFiles } from './bulk-files'
+import { deleteFailure, deleteReason, fileReason, worksOnFiles } from './bulk-files'
 import { bulkJobText, verbOf } from './bulk-jobs'
 import type { BulkVerb } from './bulk-outcome'
 
@@ -65,5 +65,49 @@ describe('why a file of a job failed', () => {
     for (const catalog of [de, en]) {
       for (const [key, text] of Object.entries(catalog)) if (key.startsWith('bulkJob.files.') && !key.endsWith('.used.fix')) expect(text).not.toMatch(/Eintr[aä]g|entr(y|ies)/i)
     }
+  })
+})
+
+describe('why a file or folder was not deleted for good', () => {
+  const boom = item({ status: 500, code: 'INTERNAL', message: 'boom', requestId: 'a1b2c3d4e5f6' })
+  const errorId = { text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }
+
+  it('names cause and fix of an error of the server as for any failed item, with the error id', () => {
+    const said = { message: de['list.entryFailed'], fix: de['reason.details.editor'], technical: [errorId], unworded: 'all' }
+
+    expect(deleteReason(t, boom, 'file', 'a.png')).toEqual(said)
+    expect(deleteReason(t, boom, 'folder', 'reisen')).toEqual(said)
+  })
+
+  it('says that the outcome is unknown where no answer came, in the words for a file or a folder', () => {
+    const lost = item({ status: 0, code: 'INTERNAL', reached: false, write: true, requestId: 'a1b2c3d4e5f6' })
+
+    expect(deleteReason(t, lost, 'file', 'a.png')).toEqual({ message: `${de['error.unreached']} ${t('outcome.fileDelete', { name: 'a.png' })}`, fix: de['outcome.fileDelete.fix'], technical: [errorId] })
+    expect(deleteReason(t, lost, 'folder', 'reisen')).toEqual({ message: `${de['error.unreached']} ${t('outcome.folderDelete', { name: 'reisen' })}`, fix: de['outcome.folderDelete.fix'], technical: [errorId] })
+  })
+
+  it.each<[string, 'file' | 'folder', Partial<EachItemResult<unknown>>, string, string | undefined]>([
+    ['a missing right', 'file', { status: 403, code: 'FORBIDDEN' }, de['error.status.403'], de['list.forbidden.fix']],
+    ['a file that is gone', 'file', { status: 404, code: 'NOT_FOUND' }, de['bulkJob.files.purgedBefore'], undefined],
+    ['a folder that is gone', 'folder', { status: 404, code: 'NOT_FOUND' }, de['media.move.folderGone'], de['media.move.folderGone.fix']],
+    ['a folder that is not empty', 'folder', { step: 'media.folderDelete', details: { reason: 'not-empty' } }, de['reason.media.not-empty'], de['reason.media.not-empty.fix']],
+  ])('names cause and fix of %s', (_case, kind, over, message, fix) => {
+    expect(deleteReason(t, item(over), kind, 'reisen')).toEqual({ message, ...(fix === undefined ? {} : { fix }) })
+  })
+
+  it('says outside the report first which file or folder was not deleted', () => {
+    expect(deleteFailure(t, boom, 'file', 'a.png')).toMatchObject({ message: `a.png: Löschen fehlgeschlagen. ${de['list.entryFailed']}`, fix: de['reason.details.editor'] })
+    expect(deleteFailure(t, boom, 'folder', 'reisen')).toMatchObject({ message: `Der Ordner reisen konnte nicht gelöscht werden. ${de['list.entryFailed']}`, fix: de['reason.details.editor'] })
+  })
+
+  it('leaves an expired session and a changed account to their own words, without what failed in front', () => {
+    expect(deleteFailure(t, item({ status: 401, code: 'UNAUTHENTICATED' }), 'file', 'a.png')).toBe(de['error.sessionExpiredShort'])
+    expect(deleteFailure(t, item({ status: 409, code: 'ACCOUNT_CHANGED' }), 'folder', 'reisen')).toMatchObject({ silent: true })
+  })
+
+  it('does not say outside the report that the delete failed where no answer came', () => {
+    const lost = item({ status: 0, code: 'INTERNAL', reached: false, write: true })
+
+    expect(deleteFailure(t, lost, 'file', 'a.png')).toEqual({ message: `${de['error.unreached']} ${t('outcome.fileDelete', { name: 'a.png' })}`, fix: de['outcome.fileDelete.fix'] })
   })
 })

@@ -11,7 +11,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -285,7 +285,7 @@ describe('deleteItems', () => {
 
     expect(result.ok).toBe(false)
     expect(calls.map((c) => c.route.path)).toEqual(['/media/f1', '/media/f2', '/media/folders/x'])
-    expect(ops.setError).toHaveBeenCalledWith(askFailure('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}'))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}', 'reason.unknownCause')))
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(toast.success).not.toHaveBeenCalled()
     expect(report).toHaveBeenCalledTimes(1)
@@ -300,10 +300,10 @@ describe('deleteItems', () => {
       deps, files: [file('f1', 'a.png')], folderPaths: [], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.deleteBlocked:{"name":"a.png","reason":"media.remove.deleteFailed"}', '0a0b0c0d0e0f'))
+    expect(ops.setError).toHaveBeenCalledWith({ ...apart('error.unreached outcome.fileDelete:{"name":"a.png"}', '0a0b0c0d0e0f'), fix: 'outcome.fileDelete.fix:{"name":"a.png"}' })
   })
 
-  it('names the HTTP status and the error id of a failed folder delete', async () => {
+  it('names the folder that was not deleted, the cause and the fix', async () => {
     const { deps } = fakeDeps([apiError(500, 'boom')])
     const ops = fakeOps()
 
@@ -311,7 +311,7 @@ describe('deleteItems', () => {
       deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderDeleteFailed:{"name":"a"}', 500))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'list.entryFailed')))
   })
 
   it('deletes folders after files and only sends recursive when asked', async () => {

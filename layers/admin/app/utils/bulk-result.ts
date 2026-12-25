@@ -64,8 +64,9 @@ function withoutIds(text: DisplayText): FailureParts {
   return shown.length ? { ...parts, technical: shown } : parts
 }
 
-function withId(t: Translate, item: EachItemResult<unknown>, said: FailureParts): FailureParts {
-  const id = !seesServerDetail() || (isAnsweredRefusal(item) && !said.unworded) ? undefined : errorIdPart(t, item)
+/** `said` with the error id of the request behind `item` apart, unless the server refused it for a reason the admin words. */
+export function withErrorId(t: Translate, item: EachItemResult<unknown>, said: FailureParts): FailureParts {
+  const id = isAnsweredRefusal(item) && !said.unworded ? undefined : errorIdPart(t, item)
   return id === undefined || said.technical?.some((part) => part.errorId !== undefined) ? said : { ...said, technical: [...(said.technical ?? []), id] }
 }
 
@@ -74,7 +75,10 @@ function withId(t: Translate, item: EachItemResult<unknown>, said: FailureParts)
  * server's own text and the id of the run are for accounts that may manage the system. `own` is the cause where the
  * caller has words of its own for it.
  */
-export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => withId(t, item, own ?? causeOf(t, item))
+export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => {
+  const said = own ?? causeOf(t, item)
+  return seesServerDetail() ? withErrorId(t, item, said) : said
+}
 
 function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailureParts {
   const linking = new Set(refs.filter((ref) => !isMountOnlyReferrer(ref)).map(referrerKey)).size
