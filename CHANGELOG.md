@@ -2934,6 +2934,8 @@
   it is loading when it takes long and no longer leaves a grey strip beside the page.
 - Admin: on a phone the room below a notification has the colour of the page, the automatic redirects are not cut
   into a scroll box of their own, and notices, cards and header lines sit on the lines of their neighbours.
+- A tooltip whose text goes away while it is open closes, instead of leaving an empty box, for example under a save
+  button that becomes active.
 - Insights: the notifications and the account stay at the end of the header when the module list did not load or is
   not available. The configuration table and the trigger tables say that they scroll sideways when they do, and the
   header counts and the values of the configuration break between words, not inside them.

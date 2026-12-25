@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { TooltipProvider, TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
@@ -22,6 +22,7 @@ let openTimer: ReturnType<typeof setTimeout> | null = null
 function setOpen(value: boolean) {
   open.value = value && (props.when?.() ?? true)
 }
+watch(() => props.disabled, (off) => { if (off) open.value = false })
 
 function onPointerdown(event: PointerEvent) {
   touched = event.pointerType === 'touch' || event.pointerType === 'pen'

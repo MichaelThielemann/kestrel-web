@@ -24,4 +24,16 @@ describe('KestrelUiTooltip', () => {
 
     expect(document.body.textContent).toContain('Saved a minute ago')
   })
+
+  it('closes when it is switched off while it is open and stays closed when it is switched on again', async () => {
+    const wrapper = await mountSuspended(Tooltip, { slots: { default: () => h('button', 'Trigger'), content: () => 'Nothing to save' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    wrapper.get('button').element.focus()
+    await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')).not.toBeNull())
+
+    await wrapper.setProps({ disabled: true })
+    await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')).toBeNull())
+    await wrapper.setProps({ disabled: false })
+    expect(document.querySelector('.ui-tooltip')).toBeNull()
+  })
 })
