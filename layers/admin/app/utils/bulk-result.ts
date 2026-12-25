@@ -1,11 +1,11 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, unwordedAnswer } from './api-failure'
+import { answerTimedOut, errorIdPart, isAnsweredRefusal, unwordedAnswer } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
-import { isMountOnlyReferrer } from './referrer-label'
+import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
 import { isVersionUnknown } from './save-conflict'
 import { serverReasonKeys } from './server-reasons'
 
@@ -57,14 +57,28 @@ function withId(t: Translate, item: EachItemResult<unknown>, said: FailureParts)
  */
 export const resultReason = (t: Translate, item: EachItemResult<unknown>): FailureParts => withId(t, item, causeOf(t, item))
 
+function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailureParts {
+  const linking = new Set(refs.filter((ref) => !isMountOnlyReferrer(ref)).map(referrerKey)).size
+  if (linking === 0) return { message: t('reason.site.mount'), fix: t('reason.site.mount.fix') }
+  const form = linking === 1 ? 'one' : 'other'
+  const said = { message: t(`error.referenced_${form}`, { n: linking }), fix: t(`list.referenced.fix_${form}`) }
+  if (!refs.some(isMountReferrer)) return said
+  return { message: `${said.message} ${t('list.referencedMounted')}`, fix: `${said.fix} ${t('list.referencedMounted.fix')}` }
+}
+
+function isUnanswered(item: EachItemResult<unknown>): boolean {
+  const status = item.status ?? 0
+  return !isVersionUnknown(item) && ((item.reached === false && (status === 0 || status >= 500)) || answerTimedOut(item))
+}
+
 function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (ofJob(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
   if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
   const refs = referrersOf(item.details)
-  if (refs.length > 0 && refs.every(isMountOnlyReferrer)) return { message: t('reason.site.mount'), fix: t('reason.site.mount.fix') }
+  if (refs.length > 0) return referencedText(t, refs)
+  if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix') }
   const said = withoutIds(itemReason(t, item))
-  if (refs.length > 0) return { ...said, fix: t('list.referenced.fix') }
   if (said.fix !== undefined || said.unworded) return said
   if (item.reached === false) return { ...said, fix: t('list.entryUnreached.fix') }
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }

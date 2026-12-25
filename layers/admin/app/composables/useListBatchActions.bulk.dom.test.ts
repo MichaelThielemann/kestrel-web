@@ -99,6 +99,7 @@ describe('an action on more than twenty entries', () => {
     expect(actions.publishOpen.value).toBe(false)
     expect(started).toHaveBeenCalledOnce()
     expect(useBulkJobs().jobs.value).toEqual([job])
+    expect(useBulkJobs().origin('j1')).toEqual({ locale: 'en', names: Object.fromEntries(ids(21).map((id) => [id, `Entry ${id}`])) })
     expect(success).not.toHaveBeenCalled()
   })
 
@@ -113,12 +114,13 @@ describe('an action on more than twenty entries', () => {
 
   it('deletes them as one job', async () => {
     const actions = await list('pages')
-    await actions.askDelete(ids(21))
+    await actions.askDelete(ids(21), 'en')
     await actions.confirmDelete()
 
     expect(sent.map((call) => call.path)).toEqual(['/admin/pages/bulk/delete'])
     expect(bodyOf(sent[0]).selection.entries).toHaveLength(21)
     expect(actions.deleteOpen.value).toBe(false)
+    expect(useBulkJobs().origin('j1')).toMatchObject({ locale: 'en', names: { e20: 'Entry e20' } })
   })
 
   it.each([
@@ -143,7 +145,7 @@ describe('an action on more than twenty entries', () => {
     await actions.confirmPublish()
 
     const failure = actions.startError.value
-    expect(failure?.signedOut).toBe(false)
+    expect([failure?.signedOut, failure?.refused]).toEqual([false, true])
     expect(messageOf(failure?.text ?? '')).toBe(`${en['bulkJob.startFailed']} ${en['reason.bulk.too-many-jobs']}`)
     expect(fixOf(failure?.text ?? '')).toBe(en['reason.bulk.too-many-jobs.fix'])
     expect(actions.publishOpen.value).toBe(true)
@@ -161,6 +163,7 @@ describe('an action on more than twenty entries', () => {
     answer = () => { throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }) }
     await actions.confirmPublish()
     expect(fixOf(actions.startError.value?.text ?? '')).toBe(en['bulkJob.startUnreached.fix'])
+    expect(actions.startError.value?.refused).toBe(false)
     answer = () => job
     await actions.confirmPublish()
 

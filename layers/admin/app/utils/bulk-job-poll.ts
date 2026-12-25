@@ -1,15 +1,15 @@
 import type { BulkJob } from '#kestrel-admin/types/api'
-import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorReached, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { isUnderWay } from './bulk-jobs'
 
-/** Why the state of the jobs cannot be read: no answer from the server, or the session has ended. */
-export type JobTrouble = 'away' | 'signedOut'
+/** Why the state of the jobs cannot be read: no answer from the server, an error as its answer, or the session has ended. */
+export type JobTrouble = 'away' | 'failing' | 'signedOut'
 
 const POLL_MS = 2000
 const REST_MS = 60_000
 const SOON_MS = 1000
 const MAX_RETRY_MS = 30_000
-const AWAY_AFTER = 3
+const TOLD_AFTER = 3
 
 /** What `createJobPoll` works with. */
 export interface JobPollPorts {
@@ -32,7 +32,7 @@ export interface JobPoll {
 /**
  * Asks for the jobs of the account: every two seconds while one is under way, once a minute while all of them rest,
  * not at all otherwise and in a hidden tab. After failures it asks less and less often, at most every 30 seconds, and
- * reports the third in a row; an ended session stops it until the person comes back.
+ * reports from the third in a row on; an ended session stops it until the person comes back.
  */
 export function createJobPoll({ read, apply, trouble, hidden }: JobPollPorts): JobPoll {
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -62,7 +62,7 @@ export function createJobPoll({ read, apply, trouble, hidden }: JobPollPorts): J
     apply(jobs)
   }
 
-  function failed(status: number): void {
+  function failed(status: number, reached: boolean): void {
     if (status === 401) {
       signedOut = true
       trouble('signedOut')
@@ -73,7 +73,7 @@ export function createJobPoll({ read, apply, trouble, hidden }: JobPollPorts): J
       return
     }
     failures += 1
-    if (failures === AWAY_AFTER) trouble('away')
+    if (failures >= TOLD_AFTER) trouble(reached ? 'failing' : 'away')
     nextMs = Math.min(POLL_MS * 2 ** (failures - 1), MAX_RETRY_MS)
   }
 
@@ -88,7 +88,7 @@ export function createJobPoll({ read, apply, trouble, hidden }: JobPollPorts): J
       answered(jobs)
     } catch (e) {
       if (mine !== latest) return
-      failed(apiErrorStatus(e))
+      failed(apiErrorStatus(e), apiErrorReached(e))
     }
     schedule()
   }

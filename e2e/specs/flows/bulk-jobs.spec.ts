@@ -90,11 +90,11 @@ test("a job that failed on some entries says which and why until the notice is c
     await page.getByRole("dialog").getByRole("button", { name: LABEL.delete, exact: true }).click();
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText("22 in den Papierkorb verschoben, 2 nicht gelöscht.")).toBeVisible({ timeout: 30_000 });
+    await expect(notice.getByText("22 in den Papierkorb verschoben, 2 fehlgeschlagen.")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#admin-main tbody tr")).toHaveCount(2);
 
     await notice.getByRole("button", { name: "Ergebnis ansehen" }).click();
-    const result = page.getByRole("dialog", { name: "2 von 24 nicht gelöscht" });
+    const result = page.getByRole("dialog", { name: "Löschen: 2 von 24 fehlgeschlagen" });
     await expect(result.getByText("Inzwischen an anderer Stelle gespeichert.")).toBeVisible();
     await expect(result.getByText("Ein anderer Eintrag verweist noch darauf.")).toBeVisible();
     await expect(result.getByRole("link", { name: /Verweist darauf/ })).toBeVisible();
@@ -141,7 +141,7 @@ test("without the start route of the action the browser sends one request per en
     await page.getByRole("button", { name: LABEL.delete, exact: true }).first().click();
     await page.getByRole("dialog").getByRole("button", { name: LABEL.delete, exact: true }).click();
 
-    const result = page.getByRole("dialog", { name: "1 von 22 nicht gelöscht" });
+    const result = page.getByRole("dialog", { name: "Löschen: 1 von 22 fehlgeschlagen" });
     await expect(result.getByText("Inzwischen an anderer Stelle gespeichert.")).toBeVisible();
     expect(sent).toHaveLength(22);
     expect(sent.every((request) => request.startsWith("DELETE /pages/"))).toBe(true);

@@ -300,13 +300,13 @@
   with the time each was last changed, and says that the saved version goes live with every change saved so far;
   only "Publish" in it sends the writes. Below a list longer than the dialog shows, "and N more" says how many
   entries are still to scroll to. When an entry did not go live the dialog stays open, its title states the result
-  ("2 of 3 not published"), and it lists only the entries that did not go live, each with its reason and error id,
+  ("Publish: 2 of 3 failed"), and it lists only the entries that did not go live, each with its reason and error id,
   marked as a warning for a refusal and as an error otherwise, the refused ones under "Not possible"; it says how
-  many went live ("1 published, 2 not published"), and only the number that went live is toasted. "Retry 1" then
+  many went live ("1 published, 2 failed"), and only the number that went live is toasted. "Retry 1" then
   sends again only the entries that were not refused, with the `updatedAt` each had when the dialog opened, so an
   entry saved elsewhere meanwhile comes back as a refusal; when only refused entries are left only "Close" is
   offered. A bulk take-back that failed for some entries toasts both counts
-  and the reasons by entry ("3 taken back, 1 not taken back – "Directions": You do not have permission for
+  and the reasons by entry ("3 unpublished, 1 failed – "Directions": You do not have permission for
   this."), one toast instead of one per reason; one that went through for every entry toasts the count. Taking
   entries back still runs at once. The admin action `bulkSetStatus` gains
   the required input `confirmed`, a `dialog.confirm` step that stops a publish without it, the input `inline` and
@@ -315,7 +315,7 @@
   `publishLocale`, `publishFailures`, `publishDone`, `publishUpdatedAt`) and `confirmPublish()` runs it. New admin composable `useHiddenBelow` and
   strings `list.publishTitle`, `list.publishTitlePlural`, `list.publishIntro`, `list.publishLocale`,
   `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`,
-  `list.publishResultTitle`, `list.publishRetryCount`, `list.publishRefusedHeading`,
+  `list.resultTitle`, `list.publishRetryCount`, `list.publishRefusedHeading`,
   `list.publishMore`, `list.publishDone`, `list.unpublishDone`, `list.publishOutcome`, `list.unpublishOutcome`,
   `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
   `list.statusFailedMany`, `list.statusFailedUnnamed`, `toast.published` and `toast.unpublished` are removed. Upgrade rule: none, by hand; code that runs `bulkSetStatus` itself passes
@@ -735,7 +735,8 @@
   starts a job. A line at the foot of every admin page shows how far it is, also after the tab was closed and opened
   again, and leads to the result with every failed entry, its cause and what to do. The limit is
   `runtimeConfig.public.kestrelBulkThreshold` (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`). Up to it, and without the feature, the
-  browser sends one request per entry as before and ends in the same result. New text keys `bulkJob.*`.
+  browser sends one request per entry as before and ends in the same result. New text keys `bulkJob.*`; a line that was
+  closed stays closed in this browser (`localStorage`, key `kestrel-bulk-hidden`, the id and the counts of the job).
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`

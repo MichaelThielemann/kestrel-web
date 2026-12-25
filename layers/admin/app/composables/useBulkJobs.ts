@@ -1,10 +1,12 @@
 import { computed, reactive, type ComputedRef } from 'vue'
 import type { BulkJob, BulkJobPage } from '#kestrel-admin/types/api'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { toastFailure } from '../actions/steps/notify'
+import { answeredMessage } from '../utils/api-failure'
 import type { JobTrouble } from '../utils/bulk-job-poll'
 import { hasOutcomeToShow } from '../utils/bulk-jobs'
+import { countsOf, readHiddenJobs, stillHidden, storeHiddenJobs, type HiddenJobs } from '../utils/hidden-jobs'
 import { noteAdminWrite } from '../utils/record-lists'
-import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -13,25 +15,45 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 /** What the person asked of a job that the server has not answered yet. */
 export type JobRequest = 'cancel' | 'retry' | 'remove'
 
+/** What this page knows of a job started here; the server does not tell it. */
+export interface JobOrigin {
+  /** The names of the entries, by id, as the list showed them. */
+  names: Readonly<Record<string, string>>
+  /** The content language of the list. */
+  locale?: string
+}
+
 interface Held {
   jobs: readonly BulkJob[]
   trouble: JobTrouble | null
   asked: Readonly<Record<string, JobRequest>>
-  hidden: readonly string[]
-  seen: readonly string[]
+  hidden: HiddenJobs
+  seen: Readonly<Record<string, string>>
+  origins: Readonly<Record<string, JobOrigin>>
   removed: readonly string[]
   changes: number
 }
 
 const JOBS_READ = 100
-const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: [], seen: [], removed: [], changes: 0 })
+const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, removed: [], changes: 0 })
 const held = reactive<Held>(empty())
 
 const settledOf = (jobs: readonly BulkJob[]): Map<string, number> => new Map(jobs.map((job) => [job.id, job.done + job.failed]))
-const sightOf = (job: BulkJob): string => `${job.id}:${job.state}`
-const without = (list: readonly string[], id: string): readonly string[] => list.filter((entry) => entry !== id)
+const runOf = (job: BulkJob): string => `${countsOf(job)}/${job.expiresAt ?? ''}`
+const only = <T>(record: Readonly<Record<string, T>>, keep: (id: string) => boolean): Readonly<Record<string, T>> => Object.fromEntries(Object.entries(record).filter(([id]) => keep(id)))
+const without = <T>(record: Readonly<Record<string, T>>, id: string): Readonly<Record<string, T>> => only(record, (other) => other !== id)
 
-/** Forgets every job, for a change of the signed-in user. */
+function hold(jobs: readonly BulkJob[], all = false): void {
+  const before = readHiddenJobs()
+  const runs = new Map(jobs.map((job) => [job.id, runOf(job)]))
+  held.jobs = jobs
+  held.hidden = stillHidden({ ...before, ...held.hidden }, jobs, all)
+  held.seen = only(held.seen, (id) => held.seen[id] === runs.get(id))
+  held.origins = only(held.origins, (id) => runs.has(id))
+  if (JSON.stringify(before) !== JSON.stringify(held.hidden)) storeHiddenJobs(held.hidden)
+}
+
+/** Forgets every job, for a change of the signed-in user. What the browser keeps goes with the first list of somebody else. */
 export function clearBulkJobs(): void {
   Object.assign(held, empty())
 }
@@ -42,7 +64,7 @@ export interface BulkJobs {
   available: ComputedRef<boolean>
   /** Newest first, without those removed here. */
   jobs: ComputedRef<readonly BulkJob[]>
-  /** Those the notice shows: not the ones the person has hidden in their present state. */
+  /** Those the notice shows: not the ones the person has hidden, until they end, run again or their counts change. */
   shown: ComputedRef<readonly BulkJob[]>
   /** Why the state of the jobs cannot be read right now. */
   trouble: ComputedRef<JobTrouble | null>
@@ -52,17 +74,23 @@ export interface BulkJobs {
   /** Takes over what the server lists. */
   apply: (listed: readonly BulkJob[]) => void
   report: (trouble: JobTrouble | null) => void
-  /** Takes over a job the server just answered. */
-  note: (job: BulkJob) => void
+  /** Takes over a job the server just answered, with what the page knows of one started here. */
+  note: (job: BulkJob, origin?: JobOrigin) => void
+  origin: (id: string) => JobOrigin | undefined
   requested: (id: string) => JobRequest | undefined
   cancel: (job: BulkJob) => Promise<void>
   /** Runs what failed and can go through, and what the job did not reach. */
   retry: (job: BulkJob) => Promise<void>
   /** Drops an ended job here and on the server. */
   remove: (job: BulkJob) => Promise<void>
-  /** The person has opened the result. */
-  markSeen: (id: string) => void
-  /** Closes the notice of a job: one whose result was seen is removed, any other is hidden until its state changes or the page loads again. */
+  /** Drops a job here that the server no longer has. */
+  lost: (id: string) => void
+  /** The person had every failed entry of the result to look at. */
+  markSeen: (job: BulkJob) => void
+  /**
+   * Hides the notice of a job in this browser. One whose result was seen is removed on the server too, unless entries
+   * are left or can be tried again, or the job has run again elsewhere since.
+   */
   close: (job: BulkJob) => Promise<void>
 }
 
@@ -78,18 +106,30 @@ export function useBulkJobs(): BulkJobs {
   function apply(listed: readonly BulkJob[]): void {
     const before = settledOf(held.jobs)
     if (listed.some((job) => before.has(job.id) && before.get(job.id) !== job.done + job.failed)) noteAdminWrite()
-    held.jobs = listed.filter((job) => !held.removed.includes(job.id))
+    hold(listed.filter((job) => !held.removed.includes(job.id)), true)
   }
 
-  function note(job: BulkJob): void {
+  function note(job: BulkJob, origin?: JobOrigin): void {
+    if (origin !== undefined) held.origins = { ...held.origins, [job.id]: origin }
     const known = held.jobs.some((entry) => entry.id === job.id)
-    held.jobs = known ? held.jobs.map((entry) => (entry.id === job.id ? job : entry)) : [job, ...held.jobs]
+    hold(known ? held.jobs.map((entry) => (entry.id === job.id ? job : entry)) : [job, ...held.jobs])
     held.changes += 1
+  }
+
+  function hide(job: BulkJob): void {
+    held.hidden = { ...held.hidden, [job.id]: countsOf(job) }
+    storeHiddenJobs({ ...readHiddenJobs(), ...held.hidden })
+  }
+
+  function show(id: string): void {
+    held.hidden = without(held.hidden, id)
+    storeHiddenJobs(without(readHiddenJobs(), id))
   }
 
   function drop(id: string): void {
     held.removed = [...held.removed, id]
-    held.jobs = held.jobs.filter((job) => job.id !== id)
+    show(id)
+    hold(held.jobs.filter((job) => job.id !== id))
   }
 
   async function ask(job: BulkJob, request: JobRequest, send: () => Promise<void>): Promise<void> {
@@ -99,11 +139,10 @@ export function useBulkJobs(): BulkJobs {
       await send()
     } catch (e) {
       if (apiErrorStatus(e) === 404) drop(job.id)
-      else if (request !== 'remove') toast.error(apiErrorDisplay(t, e, t(request === 'cancel' ? 'bulkJob.cancelFailed' : 'bulkJob.retryFailed')))
+      else if (request !== 'remove') toastFailure({ t, toast }, answeredMessage(t, toApiError(e), t(request === 'cancel' ? 'bulkJob.cancelFailed' : 'bulkJob.retryFailed')), toApiError(e))
       held.changes += 1
     } finally {
-      const { [job.id]: _, ...others } = held.asked
-      held.asked = others
+      held.asked = without(held.asked, job.id)
     }
   }
 
@@ -112,9 +151,7 @@ export function useBulkJobs(): BulkJobs {
   })
 
   const retry = (job: BulkJob) => ask(job, 'retry', async () => {
-    const running = await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id }))
-    held.seen = without(held.seen, job.id)
-    note(running)
+    note(await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id })))
   })
 
   const remove = (job: BulkJob) => ask(job, 'remove', async () => {
@@ -122,24 +159,39 @@ export function useBulkJobs(): BulkJobs {
     await api(capabilities.route('removeBulkJob', { id: job.id }), { background: true })
   })
 
+  const settled = (job: BulkJob): boolean => hasOutcomeToShow(job) && job.open === 0 && job.retryable === 0 && held.seen[job.id] === runOf(job)
+
+  const removeUnchanged = (job: BulkJob) => ask(job, 'remove', async () => {
+    const now = await api<BulkJob>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: 1 }, background: true })
+    if (runOf(now) !== runOf(job)) {
+      show(job.id)
+      note(now)
+      return
+    }
+    await api(capabilities.route('removeBulkJob', { id: job.id }), { background: true })
+    drop(job.id)
+  })
+
   return {
     available: computed(() => capabilities.has('listBulkJobs')),
     jobs,
-    shown: computed(() => held.jobs.filter((job) => !held.hidden.includes(sightOf(job)))),
+    shown: computed(() => held.jobs.filter((job) => held.hidden[job.id] !== countsOf(job))),
     trouble: computed(() => held.trouble),
     changes: computed(() => held.changes),
     read: async () => (await api<BulkJobPage>(capabilities.route('listBulkJobs'), { query: { limit: JOBS_READ }, background: true })).items,
     apply,
     report: (trouble) => { held.trouble = trouble },
     note,
+    origin: (id) => held.origins[id],
     requested: (id) => held.asked[id],
     cancel,
     retry,
     remove,
-    markSeen: (id) => { if (!held.seen.includes(id)) held.seen = [...held.seen, id] },
+    lost: drop,
+    markSeen: (job) => { held.seen = { ...held.seen, [job.id]: runOf(job) } },
     close: async (job) => {
-      if (hasOutcomeToShow(job) && held.seen.includes(job.id)) await remove(job)
-      else held.hidden = [...held.hidden, sightOf(job)]
+      hide(job)
+      if (settled(job)) await removeUnchanged(job)
     },
   }
 }

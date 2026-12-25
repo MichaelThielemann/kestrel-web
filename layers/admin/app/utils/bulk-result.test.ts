@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EachItemResult } from '../actions/types'
 import { de } from '../i18n/de'
+import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { isTriable, resultReason } from './bulk-result'
 
@@ -15,7 +16,9 @@ describe('why an entry of a run failed', () => {
     ['a missing right', { status: 403, code: 'FORBIDDEN' }, de['error.status.403'], de['list.forbidden.fix']],
     ['an entry deleted meanwhile', { status: 404, code: 'NOT_FOUND' }, de['list.entryGone'], de['list.entryGone.fix']],
     ['a busy server', { status: 503, code: 'TRANSIENT', retryable: true }, de['list.entryBusy'], de['list.entryBusy.fix']],
-    ['links from other entries', { details: { referrers: refs(['pages', ['body']], ['pages', ['body']]) } }, '2 andere Einträge verweisen noch darauf.', de['list.referenced.fix']],
+    ['a link from another entry', { details: { referrers: refs(['pages', ['body']]) } }, 'Ein anderer Eintrag verweist noch darauf.', 'Zuerst die Links in diesem Eintrag entfernen.'],
+    ['links from other entries', { details: { referrers: refs(['pages', ['body']], ['pages', ['body']]) } }, '2 andere Einträge verweisen noch darauf.', 'Zuerst die Links in diesen Einträgen entfernen.'],
+    ['a link and a collection below the page', { details: { referrers: refs(['pages', ['body']], ['settings', ['mounts.blog']]) } }, `Ein anderer Eintrag verweist noch darauf. ${de['list.referencedMounted']}`, `Zuerst die Links in diesem Eintrag entfernen. ${de['list.referencedMounted.fix']}`],
     ['a collection below the page', { details: { referrers: refs(['settings', ['mounts.blog']]) } }, de['reason.site.mount'], de['reason.site.mount.fix']],
     ['a run of the job that was lost', { status: 503, code: 'TRANSIENT', retryable: true, details: { reason: 'run-lost' } }, de['reason.bulkEntry.run-lost'], de['reason.bulkEntry.run-lost.fix']],
     ['a job without the version', { status: 400, code: 'VALIDATION', details: { reason: 'version-missing' } }, de['reason.bulkEntry.version-missing'], de['reason.bulkEntry.version-missing.fix']],
@@ -29,8 +32,20 @@ describe('why an entry of a run failed', () => {
     expect(resultReason(t, item({ status: 500, code: 'INTERNAL', message: 'content/default: boom', runId: 'r1' }))).toEqual({ message: de['list.entryFailed'], fix: de['reason.details.editor'], unworded: 'all' })
   })
 
-  it('asks to check the connection where no answer came', () => {
-    expect(resultReason(t, item({ status: 0, code: 'INTERNAL', reached: false, requestId: 'r1' })).fix).toBe(de['list.entryUnreached.fix'])
+  it.each([
+    ['no answer', { status: 0, code: 'INTERNAL', reached: false, requestId: 'r1' }],
+    ['a gateway without an answer', { status: 502, code: 'INTERNAL', reached: false }],
+    ['an answer that came too late', { status: 504, code: 'INTERNAL' }],
+  ])('does not know after %s whether the entry was changed, and says where to look', (_case, over) => {
+    expect(resultReason(t, item(over))).toEqual({ message: de['list.entryUnanswered'], fix: de['list.entryUnanswered.fix'] })
+  })
+
+  it('says that something in front of the server refused the request', () => {
+    expect(resultReason(t, item({ status: 403, code: 'INTERNAL', reached: false })).fix).toBe(de['list.entryUnreached.fix'])
+  })
+
+  it.each([de, en])('names the button that renders everything again by its label', (catalog) => {
+    for (const key of ['list.entryWritten.adminFix', 'reason.bulkEntry.written-before-lost-outcome.adminFix'] as const) expect(catalog[key]).toContain(catalog['delivery.publishAll'])
   })
 
   it('offers another try only where one can go through', () => {

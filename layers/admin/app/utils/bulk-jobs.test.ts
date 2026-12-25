@@ -4,7 +4,8 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import type { BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { interpolate } from '../i18n/translate'
-import { actionLabel, bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, runsAsJob, verbOf } from './bulk-jobs'
+import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobStateText, jobTitle, runsAsJob, troubleText, verbOf } from './bulk-jobs'
+import { actionLabel } from './bulk-outcome'
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
@@ -103,7 +104,7 @@ describe('the line of a job', () => {
   })
 
   it('counts a finished one like the list does', () => {
-    expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 nicht veröffentlicht.' } })
+    expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 fehlgeschlagen.' } })
   })
 
   it('says why a job on a copy of the data does not move', () => {
@@ -113,6 +114,33 @@ describe('the line of a job', () => {
 
   it('takes a state it does not know for one that says no more than the counts', () => {
     expect(said({ state: 'paused', expiresAt: 5 })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen: 10 erledigt, 15 nicht ausgeführt.' } })
+  })
+})
+
+describe('the result of a job', () => {
+  const said = (over: Partial<BulkJob>) => [jobTitle(t, job(over), { kind: 'publish' }), jobStateText(t, job(over)).text.message]
+
+  it.each<[Partial<BulkJob>, string, string]>([
+    [{}, 'Veröffentlichen läuft', '10 von 25. Sie können den Tab schließen.'],
+    [{ state: 'cancelling' }, 'Veröffentlichen wird abgebrochen', '10 von 25. Der laufende Eintrag endet noch.'],
+    [{ state: 'cancelled' }, 'Veröffentlichen abgebrochen', '10 erledigt, 15 nicht ausgeführt.'],
+    [{ state: 'stopped', stop: { code: 'right-withdrawn', message: '', fix: '' } }, 'Veröffentlichen angehalten', `10 erledigt, 15 nicht ausgeführt. ${de['reason.bulkStop.right-withdrawn']}`],
+    [{ rests: { code: 'local-start', message: '', fix: '' } }, 'Veröffentlichen ruht', de['reason.bulk.local-start']],
+    [{ state: 'paused', expiresAt: 5 }, 'Veröffentlichen beendet', '10 erledigt, 15 nicht ausgeführt.'],
+  ])('says for %j what the title does not', (over, title, below) => {
+    expect(said(over)).toEqual([title, below])
+  })
+
+  it('counts a change that is stored and failed afterwards as failed, not as not made', () => {
+    expect(jobTitle(t, job({ state: 'finished', done: 24, failed: 1, open: 0 }), { kind: 'delete' })).toBe('Löschen: 1 von 25 fehlgeschlagen')
+  })
+})
+
+describe('what is said while the state of the jobs cannot be read', () => {
+  it('asks to check the connection only where no answer came', () => {
+    expect(troubleText(t, 'away', 1).fix).toContain('Internetverbindung')
+    expect(troubleText(t, 'failing', 1)).toEqual({ message: de['bulkJob.failing_one'], fix: de['bulkJob.failing.fix'] })
+    expect(troubleText(t, 'failing', 2).message).toBe(de['bulkJob.failing_other'])
   })
 })
 

@@ -9,7 +9,7 @@ import { bulkSteps, stateLabel, type BulkStep } from '../utils/workflow-transiti
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import { useBulkStart } from '#kestrel-admin/composables/useBulkStart'
+import { originOf, useBulkStart } from '#kestrel-admin/composables/useBulkStart'
 import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
 import { useListDelete } from '#kestrel-admin/composables/useListDelete'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -168,6 +168,7 @@ export function useListBatchActions(
     const job = {
       action: step.value?.transition.name ?? (publishLive.value ? 'publish' : 'unpublish'),
       entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
+      origin: originOf(ids, publishName, locale),
       ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),
     }
     if (publishFailures.value.length > 0 || !bulk.asJob(job)) return false

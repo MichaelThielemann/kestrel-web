@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
-import { actionLabel, bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, retryLabel, severalText, troubleText } from '../utils/bulk-jobs'
+import { bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, retryLabel, severalText, troubleText } from '../utils/bulk-jobs'
+import { actionLabel } from '../utils/bulk-outcome'
 import { useBulkJobFollow } from '#kestrel-admin/composables/useBulkJobFollow'
 import { useIdleSessionEnded } from '#kestrel-admin/composables/useIdleSession'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -30,6 +31,11 @@ function open(id: string | null): void {
   opened.value = id
   dialog.value = true
 }
+const notice = ref<{ focus: () => void } | null>(null)
+function focusLine(event: Event): void {
+  event.preventDefault()
+  notice.value?.focus()
+}
 function dismiss(): void {
   for (const job of listed.value) void jobs.close(job)
 }
@@ -37,7 +43,7 @@ function dismiss(): void {
 
 <template>
   <KestrelUiLiveStatus :message="announcement" />
-  <KestrelAdminNoticeLine class="bulk-notice" :wanted="wanted" :tone="line.tone" @dismiss="dismiss">
+  <KestrelAdminNoticeLine ref="notice" class="bulk-notice" :wanted="wanted" :tone="line.tone" @dismiss="dismiss">
     <div class="bulk-notice__line" :class="{ 'bulk-notice__line--steady': progress }"><KestrelUiMessageLines :text="line.text" /></div>
     <KestrelUiProgress v-if="progress" size="sm" class="bulk-notice__progress" :label="progressLabel" :value="progress.value" :value-text="progress.valueText" />
     <template #actions>
@@ -51,7 +57,7 @@ function dismiss(): void {
       </template>
     </template>
   </KestrelAdminNoticeLine>
-  <KestrelBulkJobsDialog v-model:open="dialog" v-model:job="opened" :jobs="jobs" />
+  <KestrelBulkJobsDialog v-model:open="dialog" v-model:job="opened" :jobs="jobs" @opener-gone="focusLine" />
 </template>
 
 <style lang="scss" scoped>

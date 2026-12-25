@@ -11,7 +11,7 @@ import { liveProbe } from '../utils/live-probe'
 import { readVersions, type RecordVersions } from '../utils/record-versions'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import type { useBulkStart } from '#kestrel-admin/composables/useBulkStart'
+import { originOf, type useBulkStart } from '#kestrel-admin/composables/useBulkStart'
 import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
@@ -45,6 +45,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   const checking = ref(false)
   const names = shallowRef<ReadonlyMap<string, string | undefined>>(new Map())
   const versions = shallowRef<RecordVersions>(new Map())
+  let listedIn: string | undefined
 
   const nameOf = (id: string): string | undefined => names.value.get(id)
   const deleteName = computed(() => (deleteIds.value.length === 1 && deleteIds.value[0] !== undefined ? nameOf(deleteIds.value[0]) : undefined))
@@ -59,6 +60,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   async function askDelete(ids: string[], locale?: string) {
     if (!ids.length || opts.ops.busy()) return
     deleteIds.value = ids
+    listedIn = locale
     names.value = new Map(ids.map((id) => [id, opts.names?.(id)]))
     deleteConflicts.value = []
     deleteFailures.value = []
@@ -94,7 +96,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
-    const job = { action: 'delete', entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })) }
+    const job = { action: 'delete', entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false

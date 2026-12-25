@@ -2,13 +2,13 @@ import { ref, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { apiErrorReached, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { runsAsJob } from '../utils/bulk-jobs'
 import { routeFrom } from '../utils/capabilities'
 import { partsOf, type DisplayText } from '../utils/display-text'
 import { randomId } from '../utils/random-id'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
-import { useBulkJobs } from '#kestrel-admin/composables/useBulkJobs'
+import { useBulkJobs, type JobOrigin } from '#kestrel-admin/composables/useBulkJobs'
 import { useT } from '#kestrel-admin/composables/useT'
 
 /** An action on the entries of a selection, each with the `updatedAt` it was listed with. */
@@ -18,6 +18,8 @@ export interface BulkStart {
   entries: readonly { id: string, updatedAt: number | null | undefined }[]
   body?: Readonly<Record<string, unknown>>
   query?: Readonly<Record<string, unknown>>
+  /** What the result shows of the entries later, when they may be gone. */
+  origin?: JobOrigin
 }
 
 /** Why a job was not created. */
@@ -25,6 +27,14 @@ export interface StartFailure {
   text: DisplayText
   /** The session has ended. */
   signedOut: boolean
+  /** The server answered that it does not start the job; otherwise something went wrong. */
+  refused: boolean
+}
+
+/** The names `ids` go by in a list that shows them in `locale`; an entry without one is left out. */
+export function originOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale: string | undefined): JobOrigin {
+  const names = Object.fromEntries(ids.flatMap((id) => { const name = nameOf(id); return name === undefined ? [] : [[id, name]] }))
+  return { names, ...(locale === undefined ? {} : { locale }) }
 }
 
 /** Starts an action on many entries as a job of the server. */
@@ -49,7 +59,7 @@ export function useBulkStart(collection: () => AdminCollection | undefined): {
     return def !== undefined && jobs.available.value && runsAsJob(def, action, entries.length, threshold) && entries.every((entry) => typeof entry.updatedAt === 'number')
   }
 
-  async function start({ action, entries, body, query }: BulkStart): Promise<boolean> {
+  async function start({ action, entries, body, query, origin }: BulkStart): Promise<boolean> {
     const route = collection()?.bulk?.[action]
     if (route === undefined || starting.value) return false
     const selection = { kind: 'entries', entries: entries.map(({ id, updatedAt }) => ({ id, updatedAt })) }
@@ -61,13 +71,13 @@ export function useBulkStart(collection: () => AdminCollection | undefined): {
     try {
       const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) } })
       unanswered = null
-      jobs.note(job)
+      jobs.note(job, origin)
       return true
     } catch (e) {
       const status = apiErrorStatus(e)
       if (status >= 400 && status < 500) unanswered = null
       const text = partsOf(apiErrorDisplay(t, e, t('bulkJob.startFailed')))
-      failure.value = { text: !apiErrorReached(e) && text.fix === undefined ? { ...text, fix: t('bulkJob.startUnreached.fix') } : text, signedOut: status === 401 }
+      failure.value = { text: !apiErrorReached(e) && text.fix === undefined ? { ...text, fix: t('bulkJob.startUnreached.fix') } : text, signedOut: status === 401, refused: isAnsweredRefusal({ status, reached: apiErrorReached(e) }) }
       return false
     } finally {
       starting.value = false

@@ -5,7 +5,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { ResultRow } from '../utils/bulk-result'
 import { isUnworded } from '../utils/display-text'
 
-const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[] }>(), { left: () => [] })
+const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[], unloaded?: number }>(), { left: () => [], unloaded: 0 })
 
 const { t } = useT()
 const USED_ON_LIMIT = 3
@@ -26,7 +26,10 @@ const groups = computed(() => {
 const waiting = computed(() => props.left.map((entry) => ({ key: entry.id, label: entry.name, ...(entry.to === undefined ? {} : { to: entry.to }) })))
 
 const list = ref<HTMLElement | null>(null)
-const below = useHiddenBelow(list, '.bulk-result__row', () => [props.rows, props.left])
+const track = () => [props.rows, props.left, props.unloaded]
+const below = useHiddenBelow(list, '.bulk-result__row', track)
+const moreBelow = useHiddenBelow(list, '.bulk-result__more', track)
+const unseen = computed(() => below.value + props.unloaded)
 </script>
 
 <template>
@@ -50,9 +53,9 @@ const below = useHiddenBelow(list, '.bulk-result__row', () => [props.rows, props
           <li v-for="entry in waiting" :key="entry.key" class="bulk-result__row"><KestrelUiReferenceList :items="[entry]" /></li>
         </KestrelUiRowList>
       </section>
-      <slot name="more" />
+      <div v-if="unloaded > 0" class="bulk-result__more"><slot name="more" /></div>
     </div>
-    <p v-if="below > 0" class="bulk-result__below" aria-hidden="true">{{ t('list.publishMore', { n: below }) }}</p>
+    <p v-if="unseen > 0" class="bulk-result__below" :aria-hidden="unloaded === 0 || undefined">{{ t(below + moreBelow > 0 ? 'list.publishMore' : 'list.publishMoreUnloaded', { n: unseen }) }}</p>
   </div>
 </template>
 
@@ -82,6 +85,10 @@ const below = useHiddenBelow(list, '.bulk-result__row', () => [props.rows, props
 
 .bulk-result__reason {
   margin: var(--k-space-4) 0 0;
+}
+
+.bulk-result__more {
+  margin-block-start: var(--k-space-8);
 }
 
 .bulk-result__below {

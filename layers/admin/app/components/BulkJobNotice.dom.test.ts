@@ -63,6 +63,7 @@ afterEach(() => {
   unmount()
   vi.useRealTimers()
   clearBulkJobs()
+  localStorage.clear()
   useToast().clear()
   useSchema().clear()
 })
@@ -72,6 +73,7 @@ const notice = () => document.querySelector('.bulk-notice')
 const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
 const dialog = () => document.querySelector('[role="dialog"]')
 const spoken = () => document.querySelector('.ui-live-status')?.textContent
+const closeNotice = () => document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
 const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 
 async function page() {
@@ -79,6 +81,12 @@ async function page() {
   unmount = () => wrapper.unmount()
   await later(0)
   return wrapper
+}
+
+async function openResult() {
+  button('View result')?.click()
+  await later(0)
+  await later(0)
 }
 
 describe('the notice of a job', () => {
@@ -103,7 +111,7 @@ describe('the notice of a job', () => {
     expect(spoken()).toBe('1 failed')
     server.jobs = [job({ state: 'finished', done: 198, failed: 2, open: 0, expiresAt: 5 })]
     await later(2000)
-    expect(spoken()).toBe('198 published, 2 not published.')
+    expect(spoken()).toBe('198 published, 2 failed.')
   })
 
   it('tells a job that went through in a toast, removes it and is gone, also on a page opened later', async () => {
@@ -163,14 +171,12 @@ describe('the result of a job', () => {
     server.jobs = [ended]
     server.failures = [failure('a'), failure('b', { code: 'TRANSIENT', step: 'content.update:pages', retryable: true, details: undefined })]
     await page()
-    button('View result')?.click()
-    await later(0)
-    await later(0)
+    await openResult()
   }
 
   it('lists each entry by its title with cause and fix, and what can be tried again first', async () => {
     await opened()
-    expect(textOf(dialog()?.querySelector('h2'))).toBe('2 of 25 not published')
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Publish: 2 of 25 failed')
     expect([...dialog()?.querySelectorAll('h3') ?? []].map(textOf)).toEqual(['Can be tried again', 'Not possible'])
     const rows = [...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map(textOf)
     expect(rows[0]).toContain('Page b')
@@ -186,26 +192,77 @@ describe('the result of a job', () => {
     await later(0)
     expect(sent().slice(0, 2)).toEqual(['readBulkJob/j1', 'retryBulkJob/j1'])
     expect(dialog()).toBeNull()
+    expect(button('View result')).toBeUndefined()
+    await later(50)
+    expect(notice()?.contains(document.activeElement)).toBe(true)
   })
 
   it('stays on the server when the notice is closed before anybody looked, and goes when it was read', async () => {
-    server.jobs = [ended]
-    server.failures = [failure('a')]
+    server.jobs = [{ ...ended, retryable: 0 }]
+    server.failures = [failure('a'), failure('b')]
     await page()
-    const close = () => document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
-    close()
+    closeNotice()
     await later(0)
     expect(notice()).toBeNull()
     expect(sent()).toEqual([])
 
     unmount()
     clearBulkJobs()
-    await opened()
+    localStorage.clear()
+    await page()
+    await openResult()
     button('Close')?.click()
     await later(0)
-    close()
+    closeNotice()
     await later(0)
-    expect(sent()).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(sent()).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])
+  })
+
+  it('offers nothing for a result the server no longer has, and takes the notice away', async () => {
+    server.jobs = [ended, job({ id: 'j2' })]
+    await page()
+    server.jobs = [job({ id: 'j2' })]
+    button('View jobs')?.click()
+    await later(0)
+    await openResult()
+    expect(textOf(dialog())).toContain(en['bulkJob.gone'])
+    expect(button('Retry 1')).toBeUndefined()
+    expect(textOf(notice())).toContain('Publish: 78 of 200')
+    expect(dialog()?.contains(button('View jobs') ?? null)).toBe(true)
+  })
+
+  it('names loading the result apart from running the job again', async () => {
+    server.jobs = [ended]
+    api.mockImplementation((route, options) => Promise.resolve().then(() => {
+      if (route.path.startsWith('readBulkJob')) throw new ApiError(500, 'boom', 'INTERNAL')
+      return answer(route.path, options)
+    }))
+    await page()
+    await openResult()
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['bulkJob.resultFailed'])
+    expect(textOf(dialog()?.querySelector('.ui-alert button'))).toBe('Reload the result')
+    expect(button('Retry 1')).toBeDefined()
+  })
+
+  it('shows the entries of a job started here under the names and in the language they were chosen in, also where one is gone', async () => {
+    useBulkJobs().note({ ...ended, failed: 3, done: 22 }, { locale: 'de', names: { a: 'Anfahrt', b: 'Team' } })
+    server.jobs = [{ ...ended, failed: 3, done: 22 }]
+    server.failures = [failure('a', { code: 'NOT_FOUND', details: undefined }), failure('b'), failure('c')]
+    await page()
+    await openResult()
+    expect(textOf(dialog())).toContain('Language: DE')
+    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Anfahrt', null], ['Team', '/admin/pages/b?locale=de'], ['Page c', '/admin/pages/c?locale=de']])
+    expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([route, options]) => [route.path, boundaryCast<{ query?: unknown }>(options, 'host').query])).toEqual([['pages/readAny/c', { locale: 'de' }]])
+  })
+
+  it('names no language where every one is deleted', async () => {
+    useBulkJobs().note({ ...ended, action: 'delete' }, { locale: 'de', names: { a: 'Anfahrt' } })
+    server.jobs = [{ ...ended, action: 'delete' }]
+    server.failures = [failure('a')]
+    await page()
+    await openResult()
+    expect(textOf(dialog())).not.toContain('Language')
   })
 
   it('names the entries a halted job did not reach', async () => {
@@ -222,19 +279,41 @@ describe('the result of a job', () => {
     expect(button('Continue')).toBeDefined()
   })
 
-  it('loads the entries in pages', async () => {
+  it('says how many entries are not listed yet, loads them in pages, and stays until all were there to read', async () => {
     server.jobs = [job({ state: 'finished', total: 120, done: 0, failed: 120, open: 0, expiresAt: 5 })]
     server.failures = Array.from({ length: 120 }, (_, n) => failure(`e${n}`))
     await page()
-    button('View result')?.click()
+    await openResult()
+    const rows = () => dialog()?.querySelectorAll('.bulk-result__row').length
+    const more = () => textOf(dialog()?.querySelector('.bulk-result__below'))
+    await vi.waitFor(() => expect(rows()).toBe(50))
+    expect(more()).toBe('and 70 more')
+    button('Show more')?.click()
+    await vi.waitFor(() => expect(rows()).toBe(100))
+    expect(more()).toBe('and 20 more')
+    button('Close')?.click()
     await later(0)
-    const count = () => dialog()?.querySelectorAll('.bulk-result__row').length
-    await vi.waitFor(() => expect(count()).toBe(50))
+    closeNotice()
+    await later(0)
+    expect(sent().filter((path) => path.startsWith('remove'))).toEqual([])
+
+    localStorage.clear()
+    clearBulkJobs()
+    unmount()
+    await page()
+    await openResult()
+    await vi.waitFor(() => expect(rows()).toBe(50))
     button('Show more')?.click()
-    await vi.waitFor(() => expect(count()).toBe(100))
+    await vi.waitFor(() => expect(rows()).toBe(100))
     button('Show more')?.click()
-    await vi.waitFor(() => expect(count()).toBe(120))
+    await vi.waitFor(() => expect(rows()).toBe(120))
+    expect(more()).toBe('')
     expect(button('Show more')).toBeUndefined()
+    button('Close')?.click()
+    await later(0)
+    closeNotice()
+    await later(0)
+    expect(sent().at(-1)).toBe('removeBulkJob/j1')
   })
 })
 

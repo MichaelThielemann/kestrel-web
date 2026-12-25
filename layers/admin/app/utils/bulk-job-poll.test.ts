@@ -81,6 +81,17 @@ describe('the poll of the jobs', () => {
     poll.stop()
   })
 
+  it('tells an error the server answers with from a server that does not answer', async () => {
+    const broken = () => new ApiError(500, 'boom', 'INTERNAL')
+    const { poll, troubles } = poller([broken(), broken(), broken(), away(), broken()])
+    await poll.refresh()
+    await vi.advanceTimersByTimeAsync(2000 + 4000)
+    expect(troubles).toEqual(['failing'])
+    await vi.advanceTimersByTimeAsync(8000 + 16_000)
+    expect(troubles).toEqual(['failing', 'away', 'failing'])
+    poll.stop()
+  })
+
   it('stops when the session has ended, and asks once more when the person comes back', async () => {
     const { poll, read, troubles } = poller([[job()], new ApiError(401, 'no', 'UNAUTHENTICATED'), [job()]])
     await poll.refresh()

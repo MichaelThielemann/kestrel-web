@@ -2,7 +2,7 @@ import type { ApiErrorDetails, BulkJob, BulkJobFailure } from '#kestrel-admin/ty
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
-import { outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+import { actionLabel, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
 import type { FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
@@ -47,13 +47,6 @@ export function verbOf(job: Pick<BulkJob, 'action'>, collection: AdminCollection
   return { kind: 'step', label: t('bulkJob.action') }
 }
 
-/** The name of an action, as its button has it. */
-export function actionLabel(t: Translate, verb: BulkVerb): string {
-  if (verb.kind === 'step') return verb.label
-  if (verb.kind === 'publish') return t('list.bulkPublish')
-  return t(verb.kind === 'unpublish' ? 'list.bulkUnpublish' : 'list.bulkDelete')
-}
-
 type Said = NonNullable<BulkJob['stop']>
 
 function causeText(t: Translate, area: 'bulk' | 'bulkStop', said: Said): FailureParts {
@@ -63,26 +56,40 @@ function causeText(t: Translate, area: 'bulk' | 'bulkStop', said: Said): Failure
   return { message, fix: t('reason.details.editor') }
 }
 
-function withLead(lead: string, cause: FailureParts): FailureParts {
-  return { ...cause, message: `${lead} ${cause.message}` }
+function phaseOf(job: BulkJob): 'rests' | 'cancelling' | 'running' | 'cancelled' | 'stopped' | 'ended' {
+  if (job.rests !== undefined) return 'rests'
+  if (job.state === 'cancelling' || job.state === 'cancelled' || job.state === 'stopped') return job.state
+  return isUnderWay(job) ? 'running' : 'ended'
+}
+
+/** The heading over the result of a job. */
+export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb): string {
+  return job.state === 'finished' ? outcomeTitle(t, verb, job) : t(`bulkJob.title.${phaseOf(job)}`, { action: actionLabel(t, verb) })
+}
+
+/** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, why, and what to do. */
+export function jobStateText(t: Translate, job: BulkJob): { tone: NoticeTone, text: FailureParts } {
+  const phase = phaseOf(job)
+  if (phase === 'rests' && job.rests !== undefined) return { tone: 'warning', text: causeText(t, 'bulk', job.rests) }
+  if (phase === 'running' || phase === 'cancelling') return { tone: 'info', text: { message: t(`bulkJob.${phase}`, { settled: job.done + job.failed, total: job.total }) } }
+  const counts = `${partlyDone(t, job)}.`
+  if (phase !== 'stopped' || job.stop === undefined) return { tone: phase === 'ended' ? 'info' : 'warning', text: { message: counts } }
+  const cause = causeText(t, 'bulkStop', job.stop)
+  return { tone: 'warning', text: { ...cause, message: `${counts} ${cause.message}` } }
 }
 
 /** The line a job shows on every page of the admin: how far it is, or how it ended and what to do. */
 export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb): { tone: NoticeTone, text: FailureParts } {
-  const action = actionLabel(t, verb)
-  const counts = { action, settled: job.done + job.failed, total: job.total, outcome: partlyDone(t, job) }
-  if (job.rests !== undefined) return { tone: 'warning', text: withLead(t('bulkJob.rests', counts), causeText(t, 'bulk', job.rests)) }
-  if (job.state === 'cancelling') return { tone: 'info', text: { message: t('bulkJob.cancelling', counts) } }
-  if (isUnderWay(job)) return { tone: 'info', text: { message: t('bulkJob.running', counts) } }
-  if (job.state === 'cancelled') return { tone: 'warning', text: { message: t('bulkJob.cancelled', counts) } }
-  if (job.state === 'stopped') return { tone: 'warning', text: job.stop === undefined ? { message: t('bulkJob.stopped', counts) } : withLead(t('bulkJob.stopped', counts), causeText(t, 'bulkStop', job.stop)) }
   if (job.state === 'finished') return { tone: job.failed > 0 ? 'warning' : 'success', text: { message: `${outcomeText(t, verb, job)}.` } }
-  return { tone: 'info', text: { message: t('bulkJob.ended', counts) } }
+  const phase = phaseOf(job)
+  const { tone, text } = jobStateText(t, job)
+  const lead = phase === 'rests' ? `${jobTitle(t, job, verb)}.` : `${phase === 'running' || phase === 'ended' ? actionLabel(t, verb) : jobTitle(t, job, verb)}:`
+  return { tone, text: { ...text, message: `${lead} ${text.message}` } }
 }
 
 /** What is said while the state of `count` jobs under way cannot be read. */
 export const troubleText = (t: Translate, trouble: JobTrouble, count: number): FailureParts =>
-  ({ message: t(`bulkJob.${trouble}_${count === 1 ? 'one' : 'other'}`), fix: t(`bulkJob.${trouble}.fix`) })
+  ({ message: t(`bulkJob.${trouble}_${count === 1 ? 'one' : 'other'}`), fix: t(trouble === 'failing' && seesServerDetail() ? 'bulkJob.failing.adminFix' : `bulkJob.${trouble}.fix`) })
 
 /** The line for several jobs at once. */
 export function severalText(t: Translate, jobs: readonly BulkJob[]): { tone: NoticeTone, text: FailureParts } {
@@ -104,13 +111,6 @@ export function retryLabel(t: Translate, job: BulkJob): string | undefined {
   if (isUnderWay(job) || job.open + job.retryable === 0) return undefined
   if (job.open === 0) return t('list.publishRetryCount', { n: job.retryable })
   return t(job.state === 'stopped' ? 'bulkJob.continue' : 'bulkJob.runRest')
-}
-
-/** The heading over the result of a job. */
-export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb): string {
-  if (job.state === 'finished') return outcomeTitle(t, verb, job)
-  const key = isUnderWay(job) ? 'bulkJob.title.running' : job.state === 'cancelled' ? 'bulkJob.title.cancelled' : job.state === 'stopped' ? 'bulkJob.title.stopped' : 'bulkJob.title.ended'
-  return t(key, { action: actionLabel(t, verb) })
 }
 
 const STATUS: ReadonlyMap<string, number> = new Map(Object.entries({

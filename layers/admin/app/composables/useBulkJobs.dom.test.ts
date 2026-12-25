@@ -2,12 +2,13 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { sharedRecordList } from '../utils/record-lists'
 import { clearBulkJobs, useBulkJobs, type BulkJobs } from './useBulkJobs'
 import { useToast } from './useToast'
 
-const { api } = vi.hoisted(() => ({ api: vi.fn() }))
+const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }, options?: { background?: boolean }) => Promise<unknown>>() }))
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
@@ -16,6 +17,8 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
 
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
 const failed = job({ state: 'finished', done: 22, failed: 3, open: 0, retryable: 1, expiresAt: 9 })
+const refused = { ...failed, retryable: 0 }
+const stopped = job({ state: 'stopped', stop: { code: 'right-withdrawn', message: '', fix: '' } })
 
 let jobs: BulkJobs
 let unmount = () => {}
@@ -29,6 +32,7 @@ beforeEach(async () => {
 afterEach(() => {
   unmount()
   clearBulkJobs()
+  localStorage.clear()
   useToast().clear()
 })
 
@@ -82,14 +86,75 @@ describe('closing the notice of a job', () => {
     expect(ids(jobs.jobs.value)).toEqual(['j1'])
   })
 
-  it('removes a job whose result was opened', async () => {
-    api.mockResolvedValue({ id: 'j1' })
-    jobs.apply([failed])
-    jobs.markSeen('j1')
-    await jobs.close(failed)
-    expect(api).toHaveBeenCalledExactlyOnceWith({ method: 'POST', path: 'removeBulkJob/j1' }, { background: true })
-    jobs.apply([failed])
+  it.each([['entries that can be tried again', failed], ['entries it did not reach', stopped]])('only hides one with %s, also after its result was opened', async (_case, ended) => {
+    jobs.apply([ended])
+    jobs.markSeen(ended)
+    await jobs.close(ended)
+    expect(api).not.toHaveBeenCalled()
+    expect(ids(jobs.shown.value)).toEqual([])
+    expect(ids(jobs.jobs.value)).toEqual(['j1'])
+  })
+
+  it('removes a job whose result was opened and of which nothing can be tried again', async () => {
+    api.mockResolvedValue(refused)
+    jobs.apply([refused])
+    jobs.markSeen(refused)
+    await jobs.close(refused)
+    expect(api.mock.calls.map(([route]) => route.path)).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(api.mock.calls.every(([, options]) => options?.background === true)).toBe(true)
+    jobs.apply([refused])
     expect(ids(jobs.jobs.value)).toEqual([])
+  })
+
+  it('shows a job again that ran again elsewhere since its result was opened, and removes nothing', async () => {
+    api.mockResolvedValue({ ...refused, expiresAt: 20 })
+    jobs.apply([refused])
+    jobs.markSeen(refused)
+    await jobs.close(refused)
+    expect(api).toHaveBeenCalledOnce()
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+  })
+
+  it.each([
+    ['ran again', [job(), { ...refused, expiresAt: 20 }]],
+    ['ended with other counts', [{ ...refused, done: 21, failed: 4 }]],
+  ])('forgets that the result was opened once the job %s', async (_case, listed) => {
+    jobs.apply([refused])
+    jobs.markSeen(refused)
+    for (const entry of listed) jobs.apply([entry])
+    await jobs.close(boundaryCast(jobs.jobs.value[0], 'host'))
+    expect(api).not.toHaveBeenCalled()
+  })
+
+  it('shows a hidden job again when it runs again', async () => {
+    jobs.apply([job()])
+    await jobs.close(job())
+    jobs.apply([stopped])
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+    api.mockResolvedValue(job())
+    await jobs.retry(stopped)
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+
+    jobs.apply([failed])
+    await jobs.close(failed)
+    api.mockResolvedValue(job())
+    await jobs.retry(failed)
+    jobs.apply([failed])
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+  })
+
+  it('keeps it hidden on a page loaded later, by its id and counts, until the server no longer lists it', async () => {
+    jobs.apply([failed, job({ id: 'j2' })])
+    await jobs.close(failed)
+    await jobs.close(job({ id: 'j2' }))
+    expect(Object.values(localStorage)).toEqual(['{"j1":"22/3/0","j2":""}'])
+
+    clearBulkJobs()
+    jobs.apply([failed, job({ id: 'j2', done: 11, open: 14 })])
+    expect(ids(jobs.shown.value)).toEqual([])
+    jobs.apply([job({ id: 'other' })])
+    expect(localStorage).toHaveLength(0)
+    expect(ids(jobs.shown.value)).toEqual(['other'])
   })
 })
 
@@ -117,6 +182,15 @@ describe('a request about a job', () => {
     expect(jobs.changes.value).toBe(1)
   })
 
+  it.each([
+    ['a refusal as a warning', new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'bulk.retry', { reason: 'too-many-jobs' }), 'warning'],
+    ['a failure as an error', new ApiError(500, 'boom', 'INTERNAL'), 'error'],
+  ])('toasts %s', async (_case, error, tone) => {
+    api.mockRejectedValue(error)
+    await jobs.retry(stopped)
+    expect(useToast().items.map((item) => item.type)).toEqual([tone])
+  })
+
   it('drops a job the server no longer has', async () => {
     api.mockRejectedValue(new ApiError(404, 'no such job', 'NOT_FOUND'))
     jobs.apply([failed])
@@ -127,12 +201,12 @@ describe('a request about a job', () => {
 
   it('makes the result of a repeated job new again', async () => {
     api.mockResolvedValue(job({ done: 22, failed: 2, open: 1, retryable: 0 }))
-    jobs.apply([failed])
-    jobs.markSeen('j1')
-    await jobs.retry(failed)
+    jobs.apply([refused])
+    jobs.markSeen(refused)
+    await jobs.retry(refused)
     api.mockClear()
-    jobs.apply([failed])
-    await jobs.close(failed)
+    jobs.apply([refused])
+    await jobs.close(refused)
     expect(api).not.toHaveBeenCalled()
   })
 })

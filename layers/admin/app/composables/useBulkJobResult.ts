@@ -15,14 +15,14 @@ export interface JobResult {
   failures: readonly BulkJobFailure[]
   /** The ids of the entries the job did not reach; empty while it is under way. */
   left: readonly string[]
-  /** Whether the server has more of either. */
-  more: boolean
+  /** How many the server has besides. */
+  unloaded: number
 }
 
 /**
  * What a job failed on and what it left, page by page, read again whenever its state or its number of failed entries
- * changes. `gone` holds once the server no longer has the job. `onRead` is called with an ended job whose result is
- * there to look at.
+ * changes. `gone` holds once the server no longer has the job. `onRead` is called with an ended job, as the server
+ * answered it, once its whole result is there to look at.
  */
 export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: BulkJob) => void): {
   result: Readonly<Ref<JobResult | null>>
@@ -42,7 +42,7 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   let wanted = PAGE
   let latest = 0
 
-  async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult | null> {
+  async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult & { job: BulkJob } | null> {
     const failures: BulkJobFailure[] = []
     const left: string[] = []
     for (let offset = 0; ; offset += PAGE) {
@@ -51,8 +51,8 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
       failures.push(...page.failures.items)
       if (!isUnderWay(page)) left.push(...page.left.items)
       const end = offset + PAGE
-      const more = end < page.failures.total || (!isUnderWay(page) && end < page.left.total)
-      if (!more || end >= wanted) return { failures, left, more }
+      const unloaded = Math.max(0, page.failures.total - end) + (isUnderWay(page) ? 0 : Math.max(0, page.left.total - end))
+      if (unloaded === 0 || end >= wanted) return { failures, left, unloaded, job: page }
     }
   }
 
@@ -66,7 +66,7 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
       if (loaded === null) return
       result.value = loaded
       error.value = null
-      if (!isUnderWay(current)) onRead(current)
+      if (loaded.unloaded === 0 && !isUnderWay(loaded.job)) onRead(loaded.job)
     } catch (e) {
       if (mine !== latest) return
       if (apiErrorStatus(e) === 404) gone.value = true

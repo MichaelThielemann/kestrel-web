@@ -105,7 +105,7 @@ describe('bulkSetStatus', () => {
     await runAction(bulkSetStatus, { updatedAtOf: (id) => listed[id] ?? null, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     expect(calls.map((c) => c.query)).toEqual([{ expectedUpdatedAt: 11 }, { expectedUpdatedAt: 22 }])
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 failed – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`)
   })
 
   it('offers to open the one entry saved elsewhere meanwhile on the toast that names it', async () => {
@@ -121,7 +121,7 @@ describe('bulkSetStatus', () => {
     expect(warning).not.toHaveBeenCalled()
     expect(withAction).toHaveBeenCalledOnce()
     const [message, action, timeout] = withAction.mock.calls[0] ?? []
-    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`, en['list.openEntry'], 10_000])
+    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 failed – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`, en['list.openEntry'], 10_000])
     action?.run()
     expect(open).toHaveBeenCalledExactlyOnceWith('b')
   })
@@ -136,7 +136,7 @@ describe('bulkSetStatus', () => {
 
     expect(calls.map((c) => [c.route.path, c.query])).toEqual([['/pages/a', { expectedUpdatedAt: 11 }]])
     expect(result.ok && result.result?.results[1]).toMatchObject({ id: 'b', ok: false, code: 'VERSION_UNKNOWN', reached: false })
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusVersionUnknown']} ${en['list.statusVersionUnknown.fix']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 failed – “Page b”: ${en['list.statusVersionUnknown']} ${en['list.statusVersionUnknown.fix']}`)
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -169,7 +169,7 @@ describe('bulkSetStatus', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toHaveLength(3)
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('2 published, 1 not published – “Page b”: Slug: This value is already in use.')
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('2 published, 1 failed – “Page b”: Slug: This value is already in use.')
     expect(toast.success).not.toHaveBeenCalled()
     expect(ops.errorLog).toEqual([null])
     expect(refresh).toHaveBeenCalledTimes(1)
@@ -180,7 +180,7 @@ describe('bulkSetStatus', () => {
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c', 'd'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith({ message: '1 unpublished, 3 not unpublished – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again.', technical: [{ text: 'Error ID\u00a0a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }, 0)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith({ message: '1 unpublished, 3 failed – “Page a”, “Page c”: You do not have permission for this. “Page b”: Temporarily unavailable, try again.', technical: [{ text: 'Error ID\u00a0a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }, 0)
   })
 
   it('toasts a run that only met refusals as a warning, naming at most three entries', async () => {
@@ -190,7 +190,7 @@ describe('bulkSetStatus', () => {
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c', 'd', 'e'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(warning).toHaveBeenCalledExactlyOnceWith('0 published, 5 not published – “Page a”, “Page b”, “Page c” and 2 more: You do not have permission for this.')
+    expect(warning).toHaveBeenCalledExactlyOnceWith('0 published, 5 failed – “Page a”, “Page b”, “Page c” and 2 more: You do not have permission for this.')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -209,7 +209,7 @@ describe('bulkSetStatus', () => {
   it('reads an entry without a title as untitled', async () => {
     const { deps, toast } = englishDeps([apiError(400, 'invalid', { fields: [{ field: 'slug', message: 'invalid' }] })])
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 not published – “Untitled”: Cause unknown. An administrator can check this.', unworded: 'all' })
+    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 failed – “Untitled”: Cause unknown. An administrator can check this.', unworded: 'all' })
   })
 
   it('writes the field and values of a custom workflow', async () => {
