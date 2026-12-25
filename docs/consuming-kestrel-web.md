@@ -2039,12 +2039,13 @@ since no request runs the entry; the job itself gets none. A right taken away wh
   `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps. A job
   stored before stops at the next start with the code `action-gone`, also when you wrote `routes` by hand.
 
-A pipeline of your own with a `bulk.start` step, one that replaces a `startBulk…` pipeline of the preset included, always stays
-with its trigger, whether the preset composed the `routes` or you wrote them. Without an HTTP trigger for the single action its
+A pipeline of your own with a `bulk.start` step, one that replaces a `startBulk…` pipeline of the preset included, stays with
+its trigger, whether the preset composed the `routes` or you wrote them. Without an HTTP trigger for the single action its
 jobs run, those stored before too, and act past your route; `preset/bulk-source-unrouted` then names your pipeline. When the
 pipeline of the single action is missing or cannot run without the request, your pipeline could start nothing, so the server
 does not start and names the cause. A pipeline with the name, the guards and the start step of the preset counts as the
-preset's.
+preset's. So does an override that changes only the permission of the start of a workflow step, of `publish` or of
+`unpublish`: the permission holds, but without an HTTP trigger for the single action the route goes, with the same warning.
 
 Restoring a page and restoring its translations are one action here: when one of the two pipelines has no job, `restore` has none.
 
