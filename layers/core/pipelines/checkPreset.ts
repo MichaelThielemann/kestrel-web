@@ -245,8 +245,9 @@ export interface Preset {
 
 /**
  * One violation or warning `checkPreset()` found while composing a preset: a stable `code`, the pipeline it
- * concerns when there is one, and a human-readable `message` — the same text `definePreset()` throws for the
- * first problem it meets, or keeps for a warning.
+ * concerns when there is one, and a human-readable `message`, with the fix in `hint` where it is stated apart.
+ * `definePreset()` throws the message of the first problem it meets, followed by a `hint:` line if there is one, and
+ * keeps both for a warning.
  */
 export interface PresetProblem {
   code: string;
@@ -268,7 +269,7 @@ export interface PresetSink {
 }
 
 /**
- * A sink that throws `Error(message)` at the first reported problem, keeps each warning for the boot and logs each
+ * A sink that throws at the first reported problem, with its message and a `hint:` line if it has one, keeps each warning for the boot and logs each
  * note with `console.info` — `definePreset()`'s own behaviour. Before it throws it logs every warning kept so far,
  * those of `presetModuleConfig()` and the config helpers included, with its fix and `console.warn`, since no boot
  * follows.
@@ -874,7 +875,7 @@ function validateRoutedSlugs(collections: Record<string, CollectionModel>, sink:
 
 /**
  * Composes a preset from `options`, reporting every violation to `sink` instead of stopping at the first.
- * `throwSink()` reproduces `definePreset()`'s exact behaviour (same messages, same order, stops at the
+ * `throwSink()` reproduces `definePreset()`'s exact behaviour (same thrown text, same order, stops at the
  * first problem); `collectSink()` is what `checkPreset()` uses to keep composing as far as it safely can,
  * so a caller sees every independent problem in one pass. A problem that leaves no safe choice (an
  * override naming a pipeline the preset never composed, an exclude naming one that does not exist) is
@@ -904,7 +905,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
   for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
   for (const { message, hint } of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}`, hint });
-  for (const problem of relationSettingProblems(collections, options.collectionsUi)) sink.report(problem);
+  for (const problem of relationSettingProblems(collections, options.collectionsUi, options.fieldTypes ?? {})) sink.report(problem);
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };

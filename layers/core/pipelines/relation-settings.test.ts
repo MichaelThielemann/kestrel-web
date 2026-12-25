@@ -1,5 +1,8 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it } from "vitest";
+import { serializeCollections } from "../collections-ui/serialize";
+import { customFieldTypes, defineFieldTypes, resolveStorageTypes } from "../field-types";
+import type { FieldTypesModel } from "../field-types";
 import { checkPreset, definePreset } from "./index";
 import type { PresetOptions } from "./index";
 
@@ -14,13 +17,19 @@ const modules = [
   { use: "@michaelthielemann/kestrel-events-direct" },
 ];
 
-const collections = {
+const fieldTypes = defineFieldTypes({
+  author: { storage: "ref", schema: { type: "string" } },
+  cover: { storage: "ref", schema: { type: "string" } },
+  swatch: { storage: "json", schema: { type: "object" } },
+});
+
+const collections: Record<string, FieldTypesModel> = {
   speakers: { kind: "multi", fields: { name: { type: "text" } } },
-  talks: { kind: "multi", fields: { speaker: { type: "ref", to: "speakers" }, poster: { type: "ref", to: "media" }, extra: { type: "json" }, note: { type: "text" } } },
+  talks: { kind: "multi", fields: { speaker: { type: "ref", to: "speakers" }, poster: { type: "ref", to: "media" }, extra: { type: "json" }, note: { type: "text" }, writer: { type: "author", to: "speakers" }, art: { type: "cover", to: "media" }, tint: { type: "swatch" }, raw: "json" } },
 };
 
 function options(fieldOverrides: Record<string, unknown>): PresetOptions {
-  return boundaryCast<PresetOptions>({ modules, features: [], unlimitedLogin: true, collections, collectionsUi: { talks: { label: { singular: "Talk", plural: "Talks" }, fieldOverrides } } }, "json");
+  return boundaryCast<PresetOptions>({ modules, features: [], unlimitedLogin: true, collections, fieldTypes, collectionsUi: { talks: { label: { singular: "Talk", plural: "Talks" }, fieldOverrides } } }, "json");
 }
 
 function relationProblems(fieldOverrides: Record<string, unknown>) {
@@ -44,6 +53,9 @@ describe("relation settings of a collection field override", () => {
     ["extra", "json"],
     ["note", "text"],
     ["poster", "ref to media"],
+    ["art", "ref to media"],
+    ["tint", "json"],
+    ["raw", "json"],
   ])("refuses the field %s (%s) shown as a relation, which would have no target", (field, stored) => {
     const override = { [field]: { type: "relation", relation: { collection: "speakers", many: true } } };
     expect(relationProblems(override)).toEqual([
@@ -60,8 +72,23 @@ describe("relation settings of a collection field override", () => {
     ["a ref with a label field", { speaker: { relation: { labelField: "name" } } }],
     ["a ref with many false", { speaker: { relation: { many: false } } }],
     ["a ref shown as a relation", { speaker: { type: "relation" } }],
+    ["a custom type stored as ref shown as a relation", { writer: { type: "relation" } }],
     ["a relation with many in a repeater row", { extra: { type: "repeater", options: { fields: { speakers: { type: "relation", relation: { collection: "speakers", many: true } } } } } }],
   ])("accepts %s", (_, fieldOverrides) => {
     expect(relationProblems(fieldOverrides)).toEqual([]);
+  });
+
+  it("refuses many on a custom type stored as ref", () => {
+    expect(relationProblems({ writer: { relation: { many: true } } }).map((problem) => problem.code)).toEqual(["preset/relation-many"]);
+  });
+
+  it.each(["tint", "raw", "poster"])("starts with relation settings on the field %s, which is not shown as a relation and never gets them", (field) => {
+    const override = { [field]: { relation: { collection: "speakers", many: true } } };
+    expect(relationProblems(override)).toEqual([]);
+    const ui = { talks: { label: { singular: "Talk", plural: "Talks" }, fieldOverrides: boundaryCast<Record<string, object>>(override, "json") } };
+    const stored = boundaryCast<Parameters<typeof serializeCollections>[0]>(resolveStorageTypes(collections, fieldTypes, "test"), "json");
+    const talks = serializeCollections(stored, ui, {}, customFieldTypes(collections, fieldTypes)).find((collection) => collection.name === "talks");
+    expect(talks?.fields[field]).toBeDefined();
+    expect(talks?.fields[field]?.relation).toBeUndefined();
   });
 });

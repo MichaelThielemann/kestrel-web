@@ -30,7 +30,7 @@ const presetOptions = {
   },
 };
 
-function contextFor(overrides: Record<string, string[]>, problems: { code: string; pipeline?: string; message: string }[] = []): RuleContext {
+function contextFor(overrides: Record<string, string[]>, problems: { code: string; pipeline?: string; message: string; hint?: string }[] = []): RuleContext {
   const authz = { use: "@michaelthielemann/kestrel-authz-roles", config: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "media.read"] } };
   const project: LoadedProject = {
     input: { config: { modules: [authz], triggers: [], http: null }, modules: {}, pipelines: Object.entries(overrides).map(([name, steps]) => ({ name, steps })) },
@@ -55,6 +55,11 @@ describe("presetProblemsRule", () => {
       ["preset/index-exports-lane", "error", "manual", undefined],
     ]);
     expect(findings[0]?.message).toBe(problems[0]?.message);
+  });
+
+  it("suggests the fix a problem states", async () => {
+    const findings = await presetProblemsRule.check(contextFor({}, [{ code: "preset/relation-many", message: "preset: a cause", hint: "a fix" }]));
+    expect(findings[0]).toMatchObject({ message: "preset: a cause", suggestion: "a fix" });
   });
 
   it("says nothing without problems or without loaded preset data", async () => {

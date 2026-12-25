@@ -114,6 +114,12 @@ function fieldTypeName(field: unknown): string | undefined {
   return typeof field.type === "string" ? field.type : undefined;
 }
 
+/** The storage type behind a model field or its string shorthand; a name nothing declares is returned as it is. */
+export function storageTypeOf(field: unknown, declared: FieldTypes): string | undefined {
+  const type = fieldTypeName(field);
+  return type === undefined ? undefined : (withBuiltins(declared)[type]?.storage ?? type);
+}
+
 export function defineFieldTypes<T extends FieldTypes>(map: T): T {
   for (const [name, definition] of Object.entries(map)) {
     if (!FIELD_TYPE_NAME_PATTERN.test(name)) {

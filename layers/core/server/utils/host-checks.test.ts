@@ -40,6 +40,11 @@ describe("layerHostProblems", () => {
     expect(problems).toEqual([{ code: "preset/unknown-override", severity: "error", owner: "kestrel-web", pipeline: "updateThing", reason: "overrides names updateThing, which the preset does not define" }]);
   });
 
+  it("keeps the fix of a preset problem apart from its cause", () => {
+    const problems = layerHostProblems(input({ presetProblems: [{ code: "preset/relation-many", message: "preset: a cause", hint: "a fix" }] }));
+    expect(problems).toEqual([{ code: "preset/relation-many", severity: "error", owner: "kestrel-web", reason: "preset: a cause", hint: "a fix" }]);
+  });
+
   it("reports every preset warning as a warning with its code", () => {
     const message = 'preset: feature "references" needs schema "pages.body" in references-default config – set schemas: referenceSchemas(…) on the entry';
     const problems = layerHostProblems(input({ presetWarnings: [{ code: "preset/references-needs-schemas", message }] }));

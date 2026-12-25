@@ -42,7 +42,7 @@ export const presetProblemsRule: Rule = {
         tier: "source",
         where: problem.pipeline === undefined ? {} : { pipeline: problem.pipeline },
         message: problem.message,
-        suggestion: "resolve the override or configuration that causes this, then run check again",
+        suggestion: problem.hint ?? "resolve the override or configuration that causes this, then run check again",
         fix: { kind: "manual" },
         docs: docsAnchor("preset-problem"),
       }),

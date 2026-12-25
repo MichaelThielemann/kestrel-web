@@ -2699,8 +2699,8 @@ stay checked alongside your addition.
   works as a block prop or in a repeater row.
 - A collection field that `fieldOverrides` shows as `type: "relation"` although the model is no `ref` to a
   collection (`json`, `text`, `ref` to `media`) → throws `preset/relation-without-reference`, naming the collection
-  and the field: the relation would have no target. Declare the field as a `ref`, or remove `type` and `relation`
-  from the override.
+  and the field: the relation would have no target. A custom field type counts by its `storage`. Declare the field
+  as a `ref`, or remove `type` and `relation` from the override.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
 - `audit: { recordChanges: true }` set without the `audit` feature → throws `preset/audit-changes-unused`; a value

@@ -53,7 +53,7 @@ function configLoadIssue(err: unknown, configFile: string): LoadIssue {
 
 export interface LayerProjectData {
   presetOptions?: unknown;
-  presetProblems: Array<{ code: string; pipeline?: string; message: string }>;
+  presetProblems: Array<{ code: string; pipeline?: string; message: string; hint?: string }>;
   presetWarnings?: Array<{ code: string; pipeline?: string; message: string; hint?: string }>;
   presetNotes?: Array<{ code: string; pipeline?: string; message: string }>;
   siteModel?: SiteModel;

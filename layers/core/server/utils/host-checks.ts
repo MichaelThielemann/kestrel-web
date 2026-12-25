@@ -36,7 +36,7 @@ export interface LayerHostCheckInput {
   blockLockProblems?: readonly string[];
   /** The lock file is behind the blocks, which only a newer migration file holds up. */
   blockLockWarnings?: readonly string[];
-  presetProblems: readonly { code: string; pipeline?: string; message: string }[];
+  presetProblems: readonly { code: string; pipeline?: string; message: string; hint?: string }[];
   /** The preset's warnings, which `definePreset()` keeps as boot warnings without stopping. */
   presetWarnings?: readonly { code: string; pipeline?: string; message: string; hint?: string }[];
   bootErrors: readonly BootProblem[];
@@ -64,7 +64,7 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
  * bootstrap routes, the collections' and blocks' field layouts, the block schema against its lock file, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
  */
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
-  const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }));
+  const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, { ...(problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }), ...(problem.hint === undefined ? {} : { hint: problem.hint }) }));
   for (const warning of input.presetWarnings ?? []) {
     problems.push({ code: warning.code, severity: "warning", owner: OWNER, reason: warning.message, ...(warning.hint === undefined ? {} : { hint: warning.hint }), ...(warning.pipeline === undefined ? {} : { pipeline: warning.pipeline }) });
   }
