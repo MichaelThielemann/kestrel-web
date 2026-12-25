@@ -108,7 +108,7 @@ describe('trashItems', () => {
     const result = await runAction(trashItems, { deps, fileIds: ['a'], folderPaths: [], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.failed).toEqual([
-      { id: 'a', message: 'timed out', status: 503, code: 'TRANSIENT', reached: true, step: 'media.trash', details: { reason: 'scope-timeout', pipeline: 'trashMedia' } },
+      { id: 'a', message: 'timed out', status: 503, code: 'TRANSIENT', retryable: true, reached: true, step: 'media.trash', details: { reason: 'scope-timeout', pipeline: 'trashMedia' } },
     ])
   })
 })

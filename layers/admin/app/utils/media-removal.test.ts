@@ -553,3 +553,23 @@ describe('the reason of a failed or skipped restore', () => {
     expect(message).toEqual({ message: `error.detail:${JSON.stringify({ lead: `media.trash.notRestored:${JSON.stringify({ names })}`, detail: 'reason.unknownCause' })}`, fix: 'reason.details.editor' })
   })
 })
+
+describe('a failed bulk request the server or a proxy answered without words', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const failed = (init: Partial<BulkFailure>): BulkFailure => ({ id: 'a', message: '', status: 503, code: 'INTERNAL', reached: true, ...init })
+  const led = (detail: string) => `error.detail:${JSON.stringify({ lead: 'lead', detail })}`
+
+  it('names no missing right where a proxy refused the request', () => {
+    const text = bulkFailureText(t, failed({ status: 403, reached: false }), '')
+
+    expect(plainText(text)).not.toContain('list.forbidden.fix')
+  })
+
+  it.each([['', 'list.entryBusy'], ['lead', led('list.entryBusy')]])('says of a busy server what a final delete says, after the lead "%s"', (lead, message) => {
+    expect(bulkFailureText(t, failed({ retryable: true }), lead)).toEqual({ message, fix: 'list.entryBusy.fix' })
+  })
+
+  it('says of a refusal without words that it was refused also after a lead', () => {
+    expect(messageOf(bulkFailureText(t, failed({ status: 409, code: 'CONFLICT' }), 'lead'))).toBe(led('error.refused'))
+  })
+})

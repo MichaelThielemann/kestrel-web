@@ -21,6 +21,8 @@ export interface BulkFailure extends FailureTrace {
   code: string
   /** False when no answer came from kestrel or the host server. */
   reached: boolean
+  /** Whether the server marks the request as worth sending again. */
+  retryable?: boolean
 }
 
 export interface BulkRename { id: string; from: string; to: string }
@@ -92,7 +94,7 @@ export function emptyBulkReport(): BulkReport {
 export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   const err = toApiError(e)
   return {
-    message: err.message, status: err.status, code: err.code, reached: err.reached, ...(err.write ? { write: true } : {}),
+    message: err.message, status: err.status, code: err.code, reached: err.reached, ...(err.write ? { write: true } : {}), ...(err.retryable ? { retryable: true } : {}),
     ...(err.requestId ? { requestId: err.requestId } : {}), ...(err.runId ? { runId: err.runId } : {}),
     ...(err.step ? { step: err.step } : {}), ...(err.details ? { details: err.details } : {}),
   }

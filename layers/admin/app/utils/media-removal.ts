@@ -7,7 +7,7 @@ import { deleteReason, isNotEmpty } from './bulk-files'
 import { unexpected } from './bulk-result'
 import { countMessage } from './count-message'
 import { errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, type OutcomeWords, withDetail } from './api-failure'
-import { compactText, fixOf, messageOf, shownErrorId, type DisplayText, withFix } from './display-text'
+import { compactText, fixOf, messageOf, shownErrorId, technicalOf, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
@@ -177,8 +177,13 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
 
 function withStatement(t: Translate, said: DisplayText, failure: BulkFailure, lead: string): DisplayText {
   if (failure.code === MOVE_FAILED) return withFix(said, t('media.trash.moveFailed.fix'))
-  if (failure.status === 403 && fixOf(said) === undefined) return withFix(said, t('list.forbidden.fix'))
-  if (messageOf(said) !== withDetail(t, lead, '') || failure.reached === false || isAnsweredRefusal(failure) || lacksAnswer(failure) || isScopeTimeout(failure)) return said
+  if (failure.status === 403 && isAnsweredRefusal(failure) && fixOf(said) === undefined) return withFix(said, t('list.forbidden.fix'))
+  if (messageOf(said) !== withDetail(t, lead, '') || failure.reached === false || lacksAnswer(failure) || isScopeTimeout(failure)) return said
+  if (isAnsweredRefusal(failure)) {
+    const bare = lead !== '' && fixOf(said) === undefined && technicalOf(said).length === 0
+    return bare ? withMessage(said, () => withDetail(t, lead, t('error.refused'))) : said
+  }
+  if (failure.retryable === true) return { message: withDetail(t, lead, t('list.entryBusy')), fix: t('list.entryBusy.fix') }
   const parts = unexpected(t, failure)
   return { ...parts, message: withDetail(t, lead, parts.message) }
 }
