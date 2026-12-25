@@ -124,6 +124,14 @@ describe('CollectionPublishDialog', () => {
     await expect.poll(() => document.querySelector('.collection-publish__lead')?.textContent).toBe(lead)
   })
 
+  it('puts the focus into the comment a step needs and got none for', async () => {
+    const wrapper = await open({ step: { ...step, comment: 'required' }, live: false })
+    button('Unpublish 2 entries')!.click()
+    await flushPromises()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(document.activeElement).toBe(document.querySelector('.ui-dialog__content textarea'))
+  })
+
   it('closes without a question while nothing is typed', async () => {
     const wrapper = await open({ step, live: false })
     button(en['common.cancel'])!.click()

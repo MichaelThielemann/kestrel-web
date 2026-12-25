@@ -38,11 +38,15 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
+const commentEl = ref<HTMLElement | null>(null)
 const commentProblem = computed(() => (attempted.value && props.step?.comment === 'required' && comment.value.trim() === '' ? t('workflow.commentMissing') : null))
 watch(() => props.open, (value) => { if (value) { comment.value = ''; attempted.value = false } })
 function confirm(): void {
   attempted.value = true
-  if (props.step?.comment === 'required' && comment.value.trim() === '') return
+  if (props.step?.comment === 'required' && comment.value.trim() === '') {
+    commentEl.value?.querySelector('textarea')?.focus()
+    return
+  }
   emit('confirm', comment.value.trim())
 }
 
@@ -137,9 +141,11 @@ async function close(): Promise<void> {
           <KestrelUiReferenceList :items="items" />
         </div>
       </div>
-      <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
-        <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
-      </KestrelUiField>
+      <div v-if="step && step.comment !== 'none' && !failures.length && entries.length" ref="commentEl">
+        <KestrelUiField v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
+          <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
+        </KestrelUiField>
+      </div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
       <KestrelUiLiveStatus :message="outcome" />
     </div>
