@@ -82,7 +82,7 @@ test.describe("full screen", () => {
     await page.getByRole("button", { name: "Vollbild" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Link", exact: true }).click();
-    const field = dialog.getByRole("textbox", { name: "Link-URL" });
+    const field = dialog.getByRole("textbox", { name: "Ziel" });
     await expect(field).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(field).toBeHidden();

@@ -12,7 +12,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string }[]
+    options: { label: string; value: string; short?: string }[]
     placeholder?: string
     disabled?: boolean
     slim?: boolean
@@ -88,7 +88,7 @@ function onCloseAutoFocus(event: Event) {
         @keydown="viaKeyboard = true"
         @pointerdown="viaKeyboard = false"
       >
-        <span class="ui-select__value">{{ showsPlaceholder ? placeholder : chosen?.label }}</span>
+        <span class="ui-select__value">{{ showsPlaceholder ? placeholder : (chosen?.short ?? chosen?.label) }}</span>
         <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
       </SelectTrigger>
       <SelectPortal :to="portalTarget">

@@ -61,7 +61,7 @@ test("the external link panel gives the URL field a line of its own in the inspe
   await treeBlock(page, "Fließtext").click();
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
-  const field = page.getByRole("textbox", { name: "Link-URL" });
+  const field = page.getByRole("textbox", { name: "Ziel" });
   const apply = page.getByRole("button", { name: "Übernehmen" });
   await expect(field).toBeVisible();
   const fieldBox = await field.boundingBox();
@@ -103,7 +103,7 @@ test("the link button opens the panel on an existing link with its URL, keeps th
   await expect(linkButton).toHaveAttribute("aria-expanded", "true");
   await expect(linkButton).toHaveAttribute("aria-pressed", "true");
 
-  const field = page.getByRole("textbox", { name: "Link-URL" });
+  const field = page.getByRole("textbox", { name: "Ziel" });
   await expect(field).toHaveValue("https://alt.example/pfad");
   await expect(field).toBeFocused();
   await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(1);
@@ -127,7 +127,7 @@ test("Link entfernen removes the whole link and keeps its text", async ({ page, 
 
   await expect(editor.locator('a[href="https://alt.example/pfad"]')).toHaveCount(0);
   await expect(editor).toContainText("Text mit altem Link im Absatz.");
-  await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Ziel" })).toHaveCount(0);
 });
 
 test("Escape closes the URL panel and returns to the editor, and a second click on the link button closes it as well", async ({ page, adminApi, seed }) => {
@@ -137,7 +137,7 @@ test("Escape closes the URL panel and returns to the editor, and a second click 
   const button = page.getByRole("button", { name: "Link", exact: true });
   await button.click();
 
-  const field = page.getByRole("textbox", { name: "Link-URL" });
+  const field = page.getByRole("textbox", { name: "Ziel" });
   await expect(field).toBeFocused();
   await expect(page.getByRole("button", { name: "Link entfernen" })).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -158,7 +158,7 @@ test("the link button on an internal link opens the internal panel with its targ
   await editor.getByText("internes Ziel").click();
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
-  await expect(page.getByRole("textbox", { name: "Link-URL" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Ziel" })).toHaveCount(0);
   const panel = page.locator(".ui-rt-toolbar__link--internal");
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
@@ -190,20 +190,19 @@ test("Escape in the internal panel closes an open list first and the panel after
   await expect(editor).toBeFocused();
 });
 
-test("the buttons of a link panel stand under each other at full width where one line is too short for both", async ({ page, adminApi, seed }) => {
-  for (const [width, stacked] of [[320, true], [390, false]] as const) {
+test("the buttons of a link panel keep one line under the address at the narrowest widths", async ({ page, adminApi, seed }) => {
+  for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await openLinkedBlock(page, adminApi, seed.about);
     await page.locator(".ProseMirror").getByText("altem Link").click();
     await page.getByRole("button", { name: "Link", exact: true }).click();
-    const boxes = await Promise.all([page.getByRole("textbox", { name: "Link-URL" }), page.getByRole("button", { name: "Link entfernen" }), page.getByRole("button", { name: "Übernehmen" })].map(async (part) => {
+    const boxes = await Promise.all([page.getByRole("textbox", { name: "Ziel" }), page.getByRole("button", { name: "Link entfernen" }), page.getByRole("button", { name: "Übernehmen" })].map(async (part) => {
       await expect(part).toBeVisible();
       return part.boundingBox();
     }));
     const [field, remove, apply] = boxes.map((box) => ({ left: box?.x, right: (box?.x ?? 0) + (box?.width ?? 0), top: box?.y }));
     expect({ left: remove?.left, right: apply?.right }, String(width)).toEqual({ left: field?.left, right: field?.right });
-    expect(remove?.top === apply?.top, String(width)).toBe(!stacked);
-    if (stacked) expect({ left: apply?.left, right: remove?.right }).toEqual({ left: field?.left, right: field?.right });
+    expect(remove?.top, String(width)).toBe(apply?.top);
   }
 });
 
@@ -230,7 +229,7 @@ test("the link panel refuses an address the sanitizer would drop, in words, and 
   const editor = page.locator(".ProseMirror");
   await editor.getByText("freier Text").dblclick();
   await page.getByRole("button", { name: "Link", exact: true }).click();
-  const field = page.getByRole("textbox", { name: "Link-URL" });
+  const field = page.getByRole("textbox", { name: "Ziel" });
   await field.fill("legacy:page:7");
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "kann nicht als Link verwendet werden" })).toBeVisible();

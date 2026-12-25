@@ -10,7 +10,7 @@ const { t } = useT()
 
 <template>
   <div class="ui-rt-link-actions">
-    <UiButton v-if="removable" type="button" size="sm" variant="danger-ghost" icon="trash" @click="emit('remove')">{{ t('richtext.removeLink') }}</UiButton>
+    <UiButton v-if="removable" type="button" size="sm" variant="danger" icon="trash" :aria-label="t('richtext.removeLink')" @click="emit('remove')">{{ t('richtext.removeShort') }}</UiButton>
     <UiButton type="button" size="sm" variant="primary" class="ui-rt-link-actions__apply" :disabled="applyDisabled" @click="emit('apply')">{{ t('richtext.apply') }}</UiButton>
   </div>
 </template>
@@ -27,12 +27,6 @@ const { t } = useT()
 
     &__apply {
       margin-inline-start: auto;
-    }
-
-    @container rt-link (max-width: 16rem) {
-      > .ui-button {
-        flex: 1 1 100%;
-      }
     }
   }
 }

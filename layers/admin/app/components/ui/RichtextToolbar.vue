@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, useId } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import UiActionMenu from './ActionMenu.vue'
 import UiButton from './Button.vue'
+import UiField from './Field.vue'
 import type { MenuItem } from './Menu.vue'
 import UiIcon from './Icon.vue'
 import UiRichtextLinkActions from './RichtextLinkActions.vue'
@@ -26,8 +27,9 @@ const { t } = useT()
 const FORMATS = computed(() => richtextToolbarFormats(t))
 const BLOCK_OPTIONS = computed(() => [
   { label: t('richtext.paragraph'), value: 'p' },
-  ...cfg.value.headings.map((level) => ({ label: t(`richtext.heading${level}`), value: `h${level}` })),
+  ...cfg.value.headings.map((level) => ({ label: t(`richtext.heading${level}`), value: `h${level}`, short: props.fullscreen ? undefined : `H${level}` })),
 ])
+const linkTargetId = useId()
 const tick = ref(0)
 watch(() => props.editor, (editor, _old, onCleanup) => {
   if (!editor) return
@@ -100,8 +102,10 @@ const hiddenSet = computed(() => new Set(hidden.value))
 const overflowItems = computed(() => items.value.filter((item) => hiddenSet.value.has(item.key)))
 const overflowEntries = computed((): MenuItem[] => overflowItems.value.map((item) => ({ value: item.key, label: item.label, icon: item.icon, checked: item.toggle ? item.active : undefined })))
 const moreActive = computed(() => overflowItems.value.some((item) => item.active || item.expanded === true))
-const blockLabel = computed(() => BLOCK_OPTIONS.value.find((option) => option.value === blockValue.value)?.label ?? '')
+const chosenBlock = computed(() => BLOCK_OPTIONS.value.find((option) => option.value === blockValue.value))
+const blockLabel = computed(() => chosenBlock.value?.label ?? '')
 const blockCut = ref(false)
+const blockNamed = computed(() => blockCut.value || (chosenBlock.value !== undefined && 'short' in chosenBlock.value && chosenBlock.value.short !== undefined))
 let observer: ResizeObserver | null = null
 let chosenFromMenu = false
 
@@ -154,12 +158,12 @@ function onMenuClosed(event: Event) {
 <template>
   <div v-if="editor" class="ui-rt-toolbar" :class="{ 'ui-rt-toolbar--fullscreen': fullscreen }" :data-rev="tick">
     <div ref="row" class="ui-rt-toolbar__row">
-      <UiTooltip v-if="BLOCK_OPTIONS.length > 1" side="bottom" :disabled="!blockCut">
+      <UiTooltip v-if="BLOCK_OPTIONS.length > 1" side="bottom" :disabled="!blockNamed">
       <span class="ui-rt-toolbar__block">
         <UiSelect
           :model-value="blockValue"
           :options="BLOCK_OPTIONS"
-          :aria-label="blockCut ? `${t('richtext.blockType')}: ${blockLabel}` : t('richtext.blockType')"
+          :aria-label="blockNamed ? `${t('richtext.blockType')}: ${blockLabel}` : t('richtext.blockType')"
           :disabled="disabled"
           @update:model-value="onBlock"
         />
@@ -216,16 +220,18 @@ function onMenuClosed(event: Event) {
 
     <p class="ui-rt-toolbar__live" role="status">{{ announcement }}</p>
     <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
-      <UiTextInput
-        v-model="linkUrl"
-        type="url"
-        :placeholder="t('richtext.urlPlaceholder')"
-        :aria-label="t('richtext.linkUrl')"
-        :aria-invalid="linkRefused || undefined"
-        :aria-describedby="linkRefused ? linkErrorId : undefined"
-        @update:model-value="linkRefused = false"
-        @keydown.enter.prevent="applyLink"
-      />
+      <UiField :label="t('richtext.linkTarget')" :id="linkTargetId" class="ui-rt-toolbar__link-target">
+        <UiTextInput
+          :id="linkTargetId"
+          v-model="linkUrl"
+          type="url"
+          :placeholder="t('richtext.urlPlaceholder')"
+          :aria-invalid="linkRefused || undefined"
+          :aria-describedby="linkRefused ? linkErrorId : undefined"
+          @update:model-value="linkRefused = false"
+          @keydown.enter.prevent="applyLink"
+        />
+      </UiField>
       <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
       <UiRichtextLinkActions :removable="inLink" @remove="removeLink" @apply="applyLink" />
     </div>

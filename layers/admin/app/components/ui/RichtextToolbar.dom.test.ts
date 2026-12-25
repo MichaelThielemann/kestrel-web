@@ -151,7 +151,7 @@ describe('ui/Richtext link dialog', () => {
     editor.commands.setTextSelection(2)
     await wrapper.get('.ui-rt-toolbar button[aria-label="Link"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.ui-rt-link-actions').exists()).toBe(true))
-    expect(wrapper.findAll('.ui-rt-link-actions button').map((button) => button.text())).toEqual(['Remove link', 'Apply'])
+    expect(wrapper.findAll('.ui-rt-link-actions button').map((button) => button.text())).toEqual(['Remove', 'Apply'])
   })
 
   it.each(['https://example.test/', 'http://example.test/', 'mailto:a@example.test', 'tel:+4930123', '/about', 'kestrel:pages:abc'])('accepts %s', async (address) => {
@@ -182,5 +182,6 @@ describe('ui/Richtext toolbar block type select', () => {
     Object.defineProperty(value, 'clientWidth', { configurable: true, value: 50 })
     editor.commands.toggleHeading({ level: 2 })
     await vi.waitFor(() => expect(select().attributes('aria-label')).toBe('Block type: Heading 2'))
+    expect(select().text()).toBe('H2')
   })
 })
