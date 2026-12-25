@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- The preset refuses at start two `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
+  (`preset/relation-many`, a collection field stores one id) and `type: "relation"` on a field that is no `ref` to a
+  collection (`preset/relation-without-reference`, the relation has no target). The type of `fieldOverrides` allows
+  `relation.many: false` only. A thrown preset error that has a fix names it on a `hint:` line. Fix: remove `many`;
+  declare the field as a `ref` to the target, or remove `type` and `relation` from the override. Lists stay possible
+  in block props and repeater rows. Upgrade rule: none, by hand.
 - Menus of `KestrelUiMenu` and `KestrelUiActionMenu` show entries with `danger` last, behind one rule, also the menus a
   site adds itself. Upgrade rule: none, by hand.
 - The admin strings `seo.descriptionPlaceholder` and `richtext.linkUrl` are removed: the empty meta description shows

@@ -17,7 +17,8 @@ const NAVIGATION_LINK_OPTIONS = { types: ["internal", "external"] as const };
 const NAVIGATION_ENTRY_ROW = { kind: "row" as const, fields: ["label", "link", "target"], tracks: [2, 4, 1] };
 
 export type SerializedFieldOverride = Omit<Partial<SerializedField>, "relation"> & {
-  relation?: Partial<NonNullable<SerializedField["relation"]>>;
+  /** A collection field stores one id, so `many` can only be `false`. */
+  relation?: Partial<Omit<NonNullable<SerializedField["relation"]>, "many">> & { many?: false };
 };
 
 export type { Workflow };

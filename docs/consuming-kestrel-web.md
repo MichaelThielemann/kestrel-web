@@ -2694,6 +2694,13 @@ stay checked alongside your addition.
   without `media.expectTexts` before it, and for `images.setFraming` without `images.expectFraming`, unless
   `lastWriteWins` lists `media`. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
+- A collection field in `collectionsUi.<collection>.fieldOverrides` that sets `relation.many: true` → throws
+  `preset/relation-many`, naming the collection and the field: a collection field stores one id. Remove `many`; a list
+  works as a block prop or in a repeater row.
+- A collection field that `fieldOverrides` shows as `type: "relation"` although the model is no `ref` to a
+  collection (`json`, `text`, `ref` to `media`) → throws `preset/relation-without-reference`, naming the collection
+  and the field: the relation would have no target. Declare the field as a `ref`, or remove `type` and `relation`
+  from the override.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
 - `audit: { recordChanges: true }` set without the `audit` feature → throws `preset/audit-changes-unused`; a value

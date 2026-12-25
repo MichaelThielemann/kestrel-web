@@ -20,6 +20,7 @@ import { conditionPatternProblems, requiredConditionFields } from "./condition-p
 import { collectHostWarning, collectedHostWarnings } from "../config/host-warnings";
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
+import { relationSettingProblems } from "./relation-settings";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, PATH_PIPELINES, routedCollections, routeOptions, SITE_DEFAULT_MODULE } from "./paths";
 import { DATA_FILE_PIPELINE, routedPipelineNames, typeStatusPipeline } from "./delivery-names";
@@ -276,7 +277,7 @@ export function throwSink(): PresetSink {
   return {
     report(problem) {
       for (const { message, hint } of collectedHostWarnings()) console.warn(hint === undefined ? message : `${message}\n  hint: ${hint}`);
-      throw new Error(problem.message);
+      throw new Error(problem.hint === undefined ? problem.message : `${problem.message}\n  hint: ${problem.hint}`);
     },
     warn({ code, message, hint, pipeline }) {
       collectHostWarning({ check: code, message, hint, ...(pipeline === undefined ? {} : { pipeline }) });
@@ -903,6 +904,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const mediaAccept = mediaAcceptOverrideFindings(collections, options.collectionsUi);
   for (const message of mediaAccept.problems) sink.report({ code: "preset/media-accept-invalid", message: `preset: ${message}` });
   for (const { message, hint } of mediaAccept.warnings) sink.warn({ code: "preset/media-accept-legacy", message: `preset: ${message}`, hint });
+  for (const problem of relationSettingProblems(collections, options.collectionsUi)) sink.report(problem);
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
