@@ -27,5 +27,6 @@ export const jobResultLink = ({ collection, id }: Pick<FinishedJob, 'collection'
 export function finishedJobText(t: Translate, job: FinishedJob, action: string, place: string): InboxText {
   const end = job.state === 'stopped' || job.state === 'cancelled' ? job.state : 'finished'
   const failed = t(worksOnFiles(job) ? 'inbox.detail.failedFiles' : 'inbox.detail.failedEntries', { failed: job.failed })
-  return { text: t(`inbox.job.${end}`, { action, place }), detail: job.failed > 0 ? failed : t('inbox.detail.notReached') }
+  const detail = job.failed === 0 ? t('inbox.detail.notReached') : end === 'finished' ? failed : t('inbox.detail.failedAndRest', { failed })
+  return { text: t(`inbox.job.${end}`, { action, place }), detail }
 }

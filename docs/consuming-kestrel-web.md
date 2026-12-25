@@ -1946,8 +1946,8 @@ never the person who made the change, and signing in or changing one's own passw
 person who started an import or an export gets `transfer.finished` (kind, job and the number of failed entries) and
 `transfer.failed` (kind, job). With `bulk`, the person who started a job gets `bulk.finished` (action, collection, job,
 state and the number of failed entries) when it ended with failed entries or was stopped, and nothing when every entry went
-through. The message names the action, the collection and how many entries failed, no other person and no title, and
-opens the result of the job over the list it worked on. A message stores the type and a few parameters, never the wording; the admin words each
+through. The message names the action, the collection, how many entries failed and whether a rest was not carried out, no other person
+and no title, and opens the result of the job over the list it worked on. A message stores the type and a few parameters, never the wording; the admin words each
 type in the language of the reader. Persistent system notices stay in the system page's insights; the bell holds only
 what a person can dismiss.
 

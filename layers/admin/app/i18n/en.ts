@@ -103,6 +103,7 @@ export const en = {
   'inbox.removeAllConfirm': 'Remove all',
   'inbox.detail.failedEntries': 'Entries with errors: {failed}',
   'inbox.detail.failedFiles': 'Files with errors: {failed}',
+  'inbox.detail.failedAndRest': '{failed}. The rest was not carried out.',
   'inbox.detail.notReached': 'Part of it was not carried out.',
   'inbox.entry.named': '“{name}”',
   'inbox.entry.unnamed': 'Entry in {collection}',

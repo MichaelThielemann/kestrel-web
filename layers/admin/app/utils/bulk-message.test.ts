@@ -13,7 +13,11 @@ const textOf = (params: InboxMessage['params']) => {
 describe('the message about a job that did not get everything done', () => {
   it('says which job it was and how many entries failed', () => {
     expect(textOf({})).toEqual({ text: 'The job “Publish” in “Pages” has ended, but not everything is done.', detail: 'Entries with errors: 3' })
-    expect(textOf({ state: 'cancelled' })).toEqual({ text: 'The job “Publish” in “Pages” was cancelled.', detail: 'Entries with errors: 3' })
+  })
+
+  it('says of a cancelled or halted job with failures also that the rest was not carried out', () => {
+    expect(textOf({ state: 'cancelled' })).toEqual({ text: 'The job “Publish” in “Pages” was cancelled.', detail: 'Entries with errors: 3. The rest was not carried out.' })
+    expect(textOf({ state: 'stopped', collection: 'media' })?.detail).toBe('Files with errors: 3. The rest was not carried out.')
   })
 
   it('says of a halted job without a failure that part of it was not carried out', () => {

@@ -105,6 +105,7 @@ export const de: Record<CatalogKey, string> = {
   'inbox.removeAllConfirm': 'Alle entfernen',
   'inbox.detail.failedEntries': 'Einträge mit Fehlern: {failed}',
   'inbox.detail.failedFiles': 'Dateien mit Fehlern: {failed}',
+  'inbox.detail.failedAndRest': '{failed}. Der Rest wurde nicht ausgeführt.',
   'inbox.detail.notReached': 'Ein Teil wurde nicht ausgeführt.',
   'inbox.entry.named': '„{name}“',
   'inbox.entry.unnamed': 'Eintrag in {collection}',
