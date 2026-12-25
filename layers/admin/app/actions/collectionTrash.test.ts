@@ -223,6 +223,15 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: true, locales: ['en', 'fr'], kept: [{ locale: 'de', refusal: 'gone' }] })
   })
 
+  it('says what to do about a translation whose address another entry has taken', async () => {
+    const details = { fields: [{ field: 'slug', message: 'raw', reason: 'taken', path: '/de/harbour', locale: 'de' }], conflicts: [{ path: '/de/harbour', locale: 'de', type: 'pages', id: 'barge', label: 'Barge' }] }
+    const { deps } = fakeDeps([stored(10), apiError(409, 'CONFLICT', 'raw', details)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.kept).toMatchObject([{ locale: 'de', lines: [expect.stringContaining('/de/harbour') as unknown], fix: 'trash.refusal.path.fix' }])
+  })
+
   it('sends the confirmation with a document only when the person gave it', async () => {
     const { deps, calls } = fakeDeps([stored(10), stored(11)])
 

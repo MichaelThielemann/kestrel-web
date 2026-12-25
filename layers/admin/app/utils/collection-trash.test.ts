@@ -61,6 +61,13 @@ describe('trashProblems for a refused row', () => {
       .toEqual({ message: '', technical, fix: 'reason.details.editor', unworded: 'part' })
   })
 
+  it('puts the cause behind the language of a translation that stayed, and several under it', () => {
+    const reason = (lines: string[]) => problem({ restored: true, kept: [{ id: 'e2', locale: 'en', refusal: 'other', named: true, message: 'raw', lines, fix: 'Do this.' }] })?.parts?.[0]?.reason
+
+    expect(reason(['Address taken.'])).toEqual({ message: 'EN: Address taken.', fix: 'Do this.' })
+    expect(reason(['Address taken.', 'Title: required.'])).toEqual({ message: 'EN:', lines: ['Address taken.', 'Title: required.'], fix: 'Do this.' })
+  })
+
   it('keeps both where no line names a cause', () => {
     const message = { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' as const }
 

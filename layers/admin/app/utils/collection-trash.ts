@@ -93,9 +93,15 @@ const holderLabel = (t: Translate, refusal: TrashRefusal): string => t(refusal =
 export const holderRefs = (t: Translate, collection: string, { refusal, holderId }: Pick<TrashRefused, 'refusal' | 'holderId'>): Pick<ResultPart, 'refs' | 'refsLabel'> =>
   holderId === undefined ? {} : { refs: [documentRef(collection, holderId)], refsLabel: holderLabel(t, refusal) }
 
+function onOneLine(text: DisplayText): DisplayText {
+  const { lines = [], ...rest } = partsOf(text)
+  const [only] = lines
+  return rest.message === '' && only !== undefined && lines.length === 1 ? { ...rest, message: only } : text
+}
+
 /** A translation that stayed in the trash, under its language; `reason` is why. */
 export const keptPart = ({ id, locale }: { id: string, locale: string | null }, { reason, ...holder }: Omit<ResultPart, 'id'>): ResultPart =>
-  ({ id, reason: withMessage(reason, (message) => (locale === null ? message : `${locale.toUpperCase()}: ${message}`)), ...holder })
+  ({ id, reason: withMessage(onOneLine(reason), (message) => (locale === null ? message : `${locale.toUpperCase()}: ${message}`.trimEnd())), ...holder })
 
 /** The rows of a restore run in `collection` that did not fully come back: refused ones, and restored ones whose translations stayed in the trash. */
 export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutcome[], nameOf: (id: string) => string, collection: string): TrashProblem[] {

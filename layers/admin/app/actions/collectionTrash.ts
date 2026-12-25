@@ -168,8 +168,10 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const others = details === undefined ? [] : restoreProblems({ ...details, refs: otherType ? refs : [], fields: outside }, names, wording)
   const found = withoutNullBranch(details?.problems ?? [])
   const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
-  const fix = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : undefined)
-  return { lines: [...problems.texts, ...others, ...labels], unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
+  const lines = [...problems.texts, ...others, ...labels]
+  const onlyTaken = lines.length > 0 && lines.length === details?.conflicts?.length
+  const fix = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
+  return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
 }
 
 function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, raw }: ProblemLines): DisplayText {
