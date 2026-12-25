@@ -41,6 +41,16 @@ describe('KestrelUiReferenceList', () => {
     expect(entry.find('[data-icon]').exists()).toBe(false)
   })
 
+  it('lets a file name break only behind its separators and adds no hyphen to it', async () => {
+    const file = 'Gruppenfoto_Sommerfest_2026-07-14_final.png'
+    const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: file }, { key: 'b', label: 'Sommerfest im Hafen' }] } })
+
+    const [name, title] = wrapper.findAll('.ui-reference-list__label')
+    expect(name?.element.innerHTML.replace(/<!--.*?-->/g, '').split('<wbr>')).toEqual(['Gruppenfoto_', 'Sommerfest_', '2026-', '07-', '14_', 'final.', 'png'])
+    expect(name?.classes()).toContain('ui-reference-list__label--name')
+    expect(title?.classes()).not.toContain('ui-reference-list__label--name')
+  })
+
   it('keeps the detail of an entry in one line box with its label', async () => {
     const wrapper = await mountSuspended(ReferenceList, { props: { items: [{ key: 'a', label: 'Startseite', to: '/admin/pages/a', detail: 'DE' }], variant: 'rows' } })
 

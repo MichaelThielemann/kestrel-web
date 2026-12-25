@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from 'vue'
 import { useT } from '#kestrel-admin/composables/useT'
+import { wordBreakParts } from '../../utils/word-breaks'
 import UiRowList from './RowList.vue'
 
 export interface ReferenceListItem {
@@ -25,6 +26,7 @@ const props = defineProps<{
 
 const { t } = useT()
 const NuxtLink = resolveComponent('NuxtLink')
+const isName = (label: string) => !/\s/.test(label) && wordBreakParts(label).length > 1
 const shown = computed(() => (props.limit === undefined ? props.items : props.items.slice(0, props.limit)))
 const rest = computed(() => props.items.slice(shown.value.length))
 const hidden = computed(() => rest.value.length + (props.extra ?? 0))
@@ -36,7 +38,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     <li v-for="item in shown" :key="item.key" class="ui-reference-list__item">
       <component :is="item.to ? NuxtLink : 'span'" v-bind="item.to ? { to: item.to } : {}" class="ui-reference-list__chip">
         <KestrelUiIcon v-if="variant !== 'rows'" :name="item.icon ?? 'file-text'" :size="14" class="ui-reference-list__icon" />
-        <span class="ui-reference-list__text"><span class="ui-reference-list__label">{{ item.label }}</span><span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span></span>
+        <span class="ui-reference-list__text"><span class="ui-reference-list__label" :class="{ 'ui-reference-list__label--name': isName(item.label) }"><KestrelUiBreakableText :text="item.label" /></span><span v-if="item.detail" class="ui-reference-list__detail"><span v-if="item.detailLabel" class="ui-reference-list__sr">{{ ` ${item.detailLabel} ` }}</span>{{ item.detail }}</span></span>
         <KestrelUiIcon v-if="variant === 'rows' && item.to" name="chevron-right" :size="16" class="ui-reference-list__arrow" />
       </component>
     </li>
@@ -126,6 +128,10 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   .ui-reference-list__label {
     hyphens: auto;
     overflow-wrap: anywhere;
+  }
+
+  .ui-reference-list__label--name {
+    hyphens: manual;
   }
 
   .ui-reference-list__detail {
