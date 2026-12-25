@@ -108,12 +108,3 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(onlyDrafts.val
 :deep(p) { margin: 0; }
 :deep(p + p) { margin-block-start: var(--k-space-6); }
 </style>
-
-<style lang="scss">
-@use '../assets/scss/scope' as *;
-
-#{$root} .ui-dialog__content:has(.collection-trash-dialog__stack) .ui-dialog__title {
-  hyphens: auto;
-  overflow-wrap: break-word;
-}
-</style>

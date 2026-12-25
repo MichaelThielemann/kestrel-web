@@ -15,6 +15,7 @@ defineProps<{ plain?: boolean }>()
   font-weight: var(--k-weight-regular);
   min-inline-size: 0;
   overflow-wrap: break-word;
+  hyphens: manual;
 
   &[data-plain] {
     overflow-wrap: anywhere;

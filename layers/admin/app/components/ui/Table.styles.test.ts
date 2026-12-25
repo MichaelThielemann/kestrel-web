@@ -129,9 +129,10 @@ describe('stacked table cards', () => {
     expect(phone).toMatch(/td\.ui-table__col--actions \{[^}]*display: flex;[^}]*justify-content: flex-end;/)
   })
 
-  it('hyphenate long words and break a word that cannot be hyphenated, so no cell runs past the card', () => {
-    expect(phone).toMatch(/tbody td \{[^}]*overflow-wrap: anywhere;[^}]*hyphens: auto;/)
-    expect(phone).toMatch(/tbody th \{[^}]*overflow-wrap: anywhere;[^}]*hyphens: auto;/)
+  it('break a word that does not fit, without adding a hyphen to an address or a name', () => {
+    expect(phone).toMatch(/tbody td \{[^}]*overflow-wrap: anywhere;/)
+    expect(phone).toMatch(/tbody th \{[^}]*overflow-wrap: anywhere;/)
+    expect(css).not.toContain('hyphens: auto')
   })
 
   it('keep the first cell of every row aligned with the rest inside a flush panel', () => {

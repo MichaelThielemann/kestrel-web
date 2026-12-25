@@ -144,7 +144,7 @@ describe('admin stylesheet scope', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8')
       for (const property of blanket) {
-        if (property === 'hyphens' && /(ui-field(set)?|block-fields|transfer-entries|ui-dialog)__title|ui-table--stack|record-name--file|collection-trash-dialog__stack|images-failures__media|ui-copy-box__text/.test(source)) continue
+        if (property === 'hyphens' && /(ui-field(set)?|block-fields|transfer-entries)__title|\.path-text|\.insights-name|\.ui-code|record-name--file|images-failures__media|ui-copy-box__text/.test(source)) continue
         if (new RegExp(`^\\s*${property}\\s*:`, 'm').test(source)) offenders.push(`${basename(file)}: ${property}`)
       }
       if (/^\s*letter-spacing\s*:/m.test(source) && !allowedTracking.some((name) => source.includes(name))) {

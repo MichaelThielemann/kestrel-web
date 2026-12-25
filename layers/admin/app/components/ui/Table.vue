@@ -300,7 +300,6 @@ onUpdated(labelCells)
         display: block;
         padding: var(--k-space-4) 0;
         overflow-wrap: anywhere;
-        hyphens: auto;
       }
 
       &.ui-table tbody tr > :is(th, td:not(:last-child)) {
@@ -317,7 +316,6 @@ onUpdated(labelCells)
         text-align: start;
         white-space: normal;
         overflow-wrap: anywhere;
-        hyphens: auto;
 
         > * {
           min-width: 0;

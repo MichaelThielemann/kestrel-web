@@ -12,6 +12,10 @@ const partsOf = (path: string): string[] => path.split(/(?<=[^/:]\/)/)
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .path-text {
+    hyphens: manual;
+  }
+
   .path-text__part {
     display: inline-block;
     max-inline-size: 100%;

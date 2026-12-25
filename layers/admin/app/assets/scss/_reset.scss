@@ -39,7 +39,7 @@ $tracked: '.admin-account__avatar, .block-picker-details__heading, .block-picker
   visibility: inherit;
 }
 
-#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title, .block-fields__title, .transfer-entries__title, .ui-dialog__title, .ui-table--stack :is(th, td))) {
+#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title, .block-fields__title, .transfer-entries__title)) {
   hyphens: inherit;
 }
 
@@ -88,7 +88,7 @@ $tracked: '.admin-account__avatar, .block-picker-details__heading, .block-picker
 
 #{$root} :where(input, textarea)::placeholder {
   color: var(--k-text-secondary);
-  -webkit-text-fill-color: var(--k-text-secondary);
+  -webkit-text-fill-color: currentcolor;
   font: inherit;
   letter-spacing: inherit;
   text-transform: none;

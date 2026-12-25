@@ -12,6 +12,10 @@ const parts = computed(() => wordBreakParts(props.name))
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
+#{$root} .insights-name {
+  hyphens: manual;
+}
+
 #{$root-where} .insights-name {
   overflow-wrap: break-word;
 }
