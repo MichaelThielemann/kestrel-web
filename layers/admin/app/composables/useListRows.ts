@@ -1,9 +1,9 @@
-
-
 import type { DisplayText } from '../utils/display-text'
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { ListPage } from '#kestrel-admin/types/api'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { readField } from '../utils/entry-field'
+import type { ListVerb } from '../utils/list-reader'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -30,7 +30,9 @@ export function useListRows(opts: ListRowsOptions): {
   /** How many entries the collection has, also where only those with a working copy are listed. */
   entries: Readonly<Ref<number | undefined>>
   /** What the list is read with. */
-  verb: () => 'listAll' | 'listWorkingCopies'
+  verb: () => ListVerb
+  /** The chosen page size, or what the route of `verb` serves at once if that is less. */
+  perPage: ComputedRef<number>
   fallbackTitles: Ref<Record<string, string>>
   error: Ref<DisplayText | null>
   totalPages: ComputedRef<number>
@@ -50,12 +52,13 @@ export function useListRows(opts: ListRowsOptions): {
   const rows = ref<Record<string, unknown>[]>([])
   const total = ref(0)
   const entries = ref<number>()
-  const verb = () => (opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' as const : 'listAll' as const)
+  const verb = (): ListVerb => (opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll')
+  const perPage = computed(() => Math.min(opts.perPage.value, capabilities.verbMaxLimit(opts.collection.value, verb()) ?? opts.perPage.value))
 
   const fallbackTitles = ref<Record<string, string>>({})
 
   const error = ref<DisplayText | null>(null)
-  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / opts.perPage.value)))
+  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
 
   const quiet = ref(false)
   let seq = 0
@@ -63,25 +66,27 @@ export function useListRows(opts: ListRowsOptions): {
   let asked = 0
 
   function query(locale: string | undefined, offset: number) {
-    return { limit: opts.perPage.value, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }
+    return { limit: perPage.value, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }
   }
 
-  async function loadFallbackTitles(items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number, background: boolean) {
+  async function readTitles(read: ListVerb, field: string, nameless: readonly string[], offset: number, background: boolean): Promise<Iterable<[string, unknown]>> {
+    if (read === 'listWorkingCopies') {
+      return readField({ api, capabilities }, { collection: opts.collection.value, field, locale: primary.value, ids: nameless, entries: entries.value, background })
+    }
+    const page = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), { query: query(primary.value, offset), background })
+    return page.items.map((row) => [String(row.id), row[field]])
+  }
+
+  async function loadFallbackTitles(read: ListVerb, items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number, background: boolean) {
     if (!background) fallbackTitles.value = {}
     if (!locale || locale === primary.value) return
-    const key = opts.titleKey?.() ?? 'title'
-    if (!items.some((r) => r[key] == null)) return
+    const field = opts.titleKey?.() ?? 'title'
+    const nameless = items.filter((row) => row[field] == null).map((row) => String(row.id))
+    if (nameless.length === 0) return
     try {
-      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, 'listAll'), {
-        query: query(primary.value, offset), background,
-      })
+      const titles = await readTitles(read, field, nameless, offset, background)
       if (mine !== seq) return
-      const map: Record<string, string> = {}
-      for (const r of res.items) {
-        const name = r[key]
-        if (typeof name === 'string' && name) map[String(r.id)] = name
-      }
-      fallbackTitles.value = map
+      fallbackTitles.value = Object.fromEntries([...titles].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''))
     } catch {
       fallbackTitles.value = {}
     }
@@ -90,7 +95,7 @@ export function useListRows(opts: ListRowsOptions): {
   async function load(background: boolean, wanted: () => boolean = () => true): Promise<boolean> {
     const mine = ++seq
     const locale = opts.locale()
-    const offset = (opts.page.value - 1) * opts.perPage.value
+    const offset = (opts.page.value - 1) * perPage.value
     try {
       const read = verb()
       const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, read), { query: query(locale, offset), background })
@@ -104,10 +109,10 @@ export function useListRows(opts: ListRowsOptions): {
 
       if (res.items.length === 0 && res.total > 0 && opts.page.value > 1) {
         clamping = background
-        opts.clampPage(Math.max(1, Math.ceil(res.total / opts.perPage.value)))
+        opts.clampPage(Math.max(1, Math.ceil(res.total / perPage.value)))
       }
       if (!background) opts.onLoaded?.()
-      await loadFallbackTitles(res.items, locale, offset, mine, background)
+      await loadFallbackTitles(read, res.items, locale, offset, mine, background)
     } catch (e) {
       if (mine !== seq || background) return true
       error.value = apiErrorDisplay(t, e, t('list.loadError'))
@@ -137,5 +142,5 @@ export function useListRows(opts: ListRowsOptions): {
     })
   }
 
-  return { rows, total, entries, verb, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet }
+  return { rows, total, entries, verb, perPage, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet }
 }

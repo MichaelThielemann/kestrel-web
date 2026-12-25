@@ -3,7 +3,7 @@ import { defineUiStep } from './define'
 import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
-import { readStates } from '../utils/entry-states'
+import { readField } from '../utils/entry-field'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
@@ -48,7 +48,7 @@ async function visibleByState(input: PreviewDeleteInput, live: LiveProbe, ids: r
       return input.shown !== undefined || locale === undefined || state === live.state ? state : undefined
     }
     const open = ids.filter((id) => listed(id) === undefined && !unread.has(id) && !(input.shown === undefined && here.has(id)))
-    const states = await readStates(input.deps, { collection: input.collection, field: live.field, locale, ids: open, entries: input.entries })
+    const states = await readField(input.deps, { collection: input.collection, field: live.field, locale, ids: open, entries: input.entries })
     for (const id of open) if (!states.has(id)) unread.add(id)
     for (const id of ids) {
       if ((listed(id) ?? states.get(id)) !== live.state) continue

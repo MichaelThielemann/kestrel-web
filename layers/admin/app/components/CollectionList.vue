@@ -51,20 +51,21 @@ const pluralLabel = computed(() => resolveLocalized(props.schema.label?.plural, 
 const workflow = computed(() => props.schema.workflow)
 const statusChoices = computed(() => choicesOf(props.schema, t))
 
-const { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
+const { sort, page, perPage: chosenPerPage, maxLimit: chosenMaxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
 const copiesOnly = ref(false)
-const { rows, total, entries, verb, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
+const { rows, total, entries, verb, perPage, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
   collection,
   copiesOnly,
   sort,
   page,
-  perPage,
+  perPage: chosenPerPage,
   locale: () => props.locale,
   titleKey,
   clampPage: (p: number) => { void clampPage(p) },
   onLoaded: () => clearSelection(),
 })
+const maxLimit = computed(() => (verb() === 'listAll' ? chosenMaxLimit.value : capabilities.verbMaxLimit(collection.value, verb())))
 
 const rowIds = computed(() => rows.value.map((row) => String(row.id)))
 const { staleIds } = useStaleTranslations(() => collection.value, () => props.locale, rowIds, () => quiet.value)
@@ -186,7 +187,7 @@ useJobReload({
   }),
 })
 
-watch([sort, page, perPage], fetchRows)
+watch([sort, page, chosenPerPage], fetchRows)
 
 await fetchRows()
 </script>

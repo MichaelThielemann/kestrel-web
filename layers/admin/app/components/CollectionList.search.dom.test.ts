@@ -13,9 +13,10 @@ const notes: SerializedCollection = {
   fields: { title: { type: 'text', required: true, unique: false, localized: false, label: 'Title' } },
   fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }],
 }
+const capabilities: AdminSchema['collections'][number]['capabilities'] = { listAll: { method: 'GET', path: '/admin/notes' }, listWorkingCopies: { method: 'GET', path: '/admin/notes/working-copies' }, readAny: { method: 'GET', path: '/admin/notes/:id' }, update: { method: 'PATCH', path: '/notes/:id' }, delete: { method: 'DELETE', path: '/notes/:id' } }
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-  collections: [{ ...notes, capabilities: { listAll: { method: 'GET', path: '/admin/notes' }, listWorkingCopies: { method: 'GET', path: '/admin/notes/working-copies' }, update: { method: 'PATCH', path: '/notes/:id' }, delete: { method: 'DELETE', path: '/notes/:id' } } }],
+  collections: [{ ...notes, capabilities }],
   features: [],
   capabilities: {},
 }
@@ -44,8 +45,8 @@ describe('searching a list', () => {
     } }))
   })
 
-  async function mounted() {
-    const wrapper = await mountSuspended(CollectionList, { props: { schema: notes }, attachTo: document.body })
+  async function mounted(locale?: string) {
+    const wrapper = await mountSuspended(CollectionList, { props: { schema: notes, ...(locale === undefined ? {} : { locale }) }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     const search = async (text: string) => { await wrapper.get('input[type="search"]').setValue(text); await nextTick() }
     const choose = (n: number) => wrapper.get(`tbody tr:nth-child(${n}) input[type="checkbox"]`).setValue(true)
@@ -88,5 +89,31 @@ describe('searching a list', () => {
     await expect.poll(spoken, { timeout: 5000 }).toBe('41 matches across all pages')
     expect(copyReads[0]).toEqual({ limit: 100, offset: 0 })
     expect(names()).toEqual([1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, ...Array.from({ length: 30 }, (_, n) => 100 + n)].map((n) => `Note ${n}`))
+  }, 15_000)
+
+  it('asks for no more entries at once than the route of the working copies serves, so that no page is left out', async () => {
+    schema.collections[0]!.capabilities = { ...capabilities, list: { method: 'GET', path: '/notes', maxLimit: 200 }, listWorkingCopies: { method: 'GET', path: '/admin/notes/working-copies', maxLimit: 100 } }
+    onTestFinished(() => { schema.collections[0]!.capabilities = capabilities })
+    const { wrapper, spoken, names } = await mounted()
+    await useRouter().replace({ query: { perPage: 200 } })
+    onTestFinished(async () => { await useRouter().replace({ query: {} }) })
+    await expect.poll(() => names().length, { timeout: 5000 }).toBe(160)
+    await wrapper.get('[data-test="working-copy-filter"]').trigger('click')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('130 results')
+    expect(copyReads).toEqual([{ limit: 100, offset: 0 }])
+    expect(wrapper.get('.list__page').text()).toBe('Page 1 of 2 · 130 total')
+  }, 15_000)
+
+  it('names an entry without a title in this language by its own title in the primary one, also where only working copies are listed', async () => {
+    schema.locales = { all: ['en', 'de'], primary: 'en', prefixPrimary: false }
+    onTestFinished(() => { schema.locales = { all: ['en'], primary: 'en', prefixPrimary: false } })
+    onTestFinished(registerEndpoint('/api/admin/notes/working-copies', { method: 'GET', handler: (): ListPage<unknown> => ({ items: [{ ...row(90, true), title: null }, row(91, true)], total: 2 }) }))
+    const read: unknown[] = []
+    onTestFinished(registerEndpoint('/api/admin/notes/n90', { method: 'GET', handler: (event) => { read.push(getQuery(event)); return row(90, true) } }))
+    const { wrapper, spoken, names } = await mounted('de')
+    await wrapper.get('[data-test="working-copy-filter"]').trigger('click')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('2 results')
+    await expect.poll(names, { timeout: 5000 }).toEqual(['Note 90', 'Note 91'])
+    expect(read).toEqual([{ locale: 'en' }])
   }, 15_000)
 })
