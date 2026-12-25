@@ -28,11 +28,11 @@ export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
     canDelete: (targets) => opts.caps.canDeleteTargets(targets),
   })
   const contextMenu = computed(() => menuItems.value.map((s) => ({
-    label: t(s.labelKey, s.count != null ? { n: s.count } : undefined), value: s.value, ...(s.danger ? { danger: true } : {}),
+    label: t(s.labelKey, s.count != null ? { n: s.count } : undefined), value: s.value, icon: s.icon, ...(s.danger ? { danger: true } : {}),
   })))
 
   const tileMenu = computed(() => (opts.mode === 'pick-single' && opts.caps.canDeleteFile.value
-    ? [{ label: t('media.menu.delete'), value: 'delete', danger: true }]
+    ? [{ label: t('media.menu.delete'), value: 'delete', icon: 'trash' as const, danger: true }]
     : null))
   function onTileMenu(item: LibraryItem, value: string) { if (value === 'delete') opts.onDelete([toOpItem(item)]) }
 

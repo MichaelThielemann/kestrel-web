@@ -40,7 +40,7 @@ describe('userRowMenu', () => {
   it('offers activate instead of deactivate for an inactive user, gated by its own capability', () => {
     const inactive: User = { ...user, active: false }
     const items = userRowMenu(inactive, { self: false, capabilities: resolverWith(['activateUser']), t })
-    expect(items).toEqual([{ value: 'toggle', label: 'users.activate', disabled: false }])
+    expect(items).toEqual([{ value: 'toggle', icon: 'circle-check', label: 'users.activate', disabled: false }])
   })
 
   it('offers nothing when no user-management capability is present', () => {
@@ -50,13 +50,13 @@ describe('userRowMenu', () => {
 
   it('offers to reset the second factor of a user who has one, and never on the caller\'s own row', () => {
     const capabilities = resolverWith(['resetSecondFactor'])
-    expect(userRowMenu(user, { self: false, capabilities, t, secondFactor: true })).toEqual([{ value: 'resetFactor', label: 'users.resetSecondFactor', disabled: false }])
+    expect(userRowMenu(user, { self: false, capabilities, t, secondFactor: true })).toEqual([{ value: 'resetFactor', icon: 'lock', label: 'users.resetSecondFactor', disabled: false }])
     expect(userRowMenu(user, { self: true, capabilities, t, secondFactor: true })[0]?.disabled).toBe(true)
   })
 
   it('offers a new enrollment code to a user without a second factor, so a lost or mistyped code can be replaced', () => {
     const capabilities = resolverWith(['resetSecondFactor'])
-    expect(userRowMenu(user, { self: false, capabilities, t, secondFactor: false })).toEqual([{ value: 'resetFactor', label: 'users.issueEnrollmentCode', disabled: false }])
+    expect(userRowMenu(user, { self: false, capabilities, t, secondFactor: false })).toEqual([{ value: 'resetFactor', icon: 'lock', label: 'users.issueEnrollmentCode', disabled: false }])
     expect(userRowMenu(user, { self: true, capabilities, t, secondFactor: false })[0]?.disabled).toBe(true)
   })
 

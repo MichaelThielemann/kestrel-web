@@ -46,8 +46,8 @@ const presence = usePresenceMarks(() => [{ collection: props.collection, ids: ro
 
 function overflowItems(row: PageTreeRow): MenuItem[] {
   return [
-    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: props.busy }] : []),
-    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', danger: true, disabled: props.busy }] : []),
+    ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }] : []),
+    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy }] : []),
   ]
 }
 

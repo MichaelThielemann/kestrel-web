@@ -23,8 +23,8 @@ const blocks = computed(() => (props.primaryFirst
   : ['status', 'history', 'save', 'menu'] as const))
 
 const historyItems = computed<MenuItem[]>(() => [
-  { label: t('history.undo'), value: 'undo', disabled: saving.value || !props.editor?.canUndo },
-  { label: t('history.redo'), value: 'redo', disabled: saving.value || !props.editor?.canRedo },
+  { label: t('history.undo'), value: 'undo', icon: 'undo' as const, disabled: saving.value || !props.editor?.canUndo },
+  { label: t('history.redo'), value: 'redo', icon: 'redo' as const, disabled: saving.value || !props.editor?.canRedo },
 ])
 
 function onHistorySelect(value: string) {

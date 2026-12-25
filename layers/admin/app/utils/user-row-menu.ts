@@ -1,8 +1,9 @@
 import type { User } from '#kestrel-admin/types/api'
+import type { IconName } from './icons'
 import type { Translate } from '../actions/types'
 import type { CapabilityResolver } from './capabilities'
 
-export interface UserRowMenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
+export interface UserRowMenuItem { label: string; value: string; icon: IconName; danger?: boolean; disabled?: boolean }
 
 export interface UserRowMenuContext {
   self: boolean
@@ -16,16 +17,16 @@ export interface UserRowMenuContext {
 export function userRowMenu(user: User, ctx: UserRowMenuContext): UserRowMenuItem[] {
   const items: UserRowMenuItem[] = []
   if (ctx.capabilities.has('updateUser')) {
-    items.push({ value: 'edit', label: ctx.t('users.editShort') })
+    items.push({ value: 'edit', icon: 'pencil', label: ctx.t('users.editShort') })
   }
   if (ctx.capabilities.has(user.active ? 'deactivateUser' : 'activateUser')) {
-    items.push({ value: 'toggle', label: user.active ? ctx.t('users.deactivate') : ctx.t('users.activate'), disabled: user.active && ctx.self })
+    items.push({ value: 'toggle', icon: user.active ? 'ban' : 'circle-check', label: user.active ? ctx.t('users.deactivate') : ctx.t('users.activate'), disabled: user.active && ctx.self })
   }
   if (ctx.secondFactor !== undefined && ctx.capabilities.has('resetSecondFactor')) {
-    items.push({ value: 'resetFactor', label: ctx.secondFactor ? ctx.t('users.resetSecondFactor') : ctx.t('users.issueEnrollmentCode'), disabled: ctx.self })
+    items.push({ value: 'resetFactor', icon: 'lock', label: ctx.secondFactor ? ctx.t('users.resetSecondFactor') : ctx.t('users.issueEnrollmentCode'), disabled: ctx.self })
   }
   if (ctx.capabilities.has('deleteUser')) {
-    items.push({ value: 'delete', label: ctx.t('common.delete'), danger: true, disabled: ctx.self })
+    items.push({ value: 'delete', icon: 'trash', label: ctx.t('common.delete'), danger: true, disabled: ctx.self })
   }
   return items
 }

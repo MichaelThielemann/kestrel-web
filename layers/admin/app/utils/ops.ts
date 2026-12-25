@@ -5,7 +5,7 @@ export type OpItem = { type: 'file'; id: string } | { type: 'folder'; path: stri
 
 export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
 
-export interface MenuItemSpec { labelKey: string; count?: number; value: string; danger?: boolean }
+export interface MenuItemSpec { labelKey: string; count?: number; value: string; icon: 'pencil' | 'trash'; danger?: boolean }
 
 export function toOpItem(item: LibraryItem): OpItem {
   return item.type === 'folder' ? { type: 'folder', path: item.folder.path } : { type: 'file', id: item.file.id }
@@ -42,11 +42,11 @@ export function effectiveTargets(clicked: LibraryItem, isSelected: (i: LibraryIt
 export function buildMenuItems(ctx: { targetCount: number; canRename: boolean; canDelete: boolean }): MenuItemSpec[] {
   if (ctx.targetCount === 0) return []
   const items: MenuItemSpec[] = []
-  if (ctx.targetCount === 1 && ctx.canRename) items.push({ labelKey: 'media.menu.rename', value: 'rename' })
+  if (ctx.targetCount === 1 && ctx.canRename) items.push({ labelKey: 'media.menu.rename', value: 'rename', icon: 'pencil' })
   if (ctx.canDelete) {
     items.push(ctx.targetCount === 1
-      ? { labelKey: 'media.menu.delete', value: 'delete', danger: true }
-      : { labelKey: 'media.menu.deleteN', count: ctx.targetCount, value: 'delete', danger: true })
+      ? { labelKey: 'media.menu.delete', value: 'delete', icon: 'trash', danger: true }
+      : { labelKey: 'media.menu.deleteN', count: ctx.targetCount, value: 'delete', icon: 'trash', danger: true })
   }
   return items
 }

@@ -6,6 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 export interface BarMenuItem {
   label: string
   value: string
+  icon: 'undo' | 'redo'
   disabled?: boolean
 }
 
@@ -17,8 +18,8 @@ export function useSystemBarMenu(editor: Ref<SingletonActionsEditor | null>) {
     const current = editor.value
     if (!current?.canWrite) return []
     return [
-      { label: t('history.undo'), value: 'undo', disabled: current.saving || !current.canUndo },
-      { label: t('history.redo'), value: 'redo', disabled: current.saving || !current.canRedo },
+      { label: t('history.undo'), value: 'undo', icon: 'undo' as const, disabled: current.saving || !current.canUndo },
+      { label: t('history.redo'), value: 'redo', icon: 'redo' as const, disabled: current.saving || !current.canRedo },
     ]
   })
 

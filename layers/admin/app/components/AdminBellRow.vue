@@ -10,8 +10,8 @@ const emit = defineEmits<{ open: []; markRead: []; remove: [] }>()
 
 const { t } = useT()
 const actions = computed<MenuItem[]>(() => [
-  { value: 'read', label: t('inbox.markRead'), disabled: props.message.read },
-  { value: 'remove', label: t('inbox.remove'), danger: true },
+  { value: 'read', icon: 'check', label: t('inbox.markRead'), disabled: props.message.read },
+  { value: 'remove', icon: 'trash', label: t('inbox.remove'), danger: true },
 ])
 
 function choose(value: string): void {

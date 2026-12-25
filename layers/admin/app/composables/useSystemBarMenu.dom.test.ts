@@ -12,8 +12,8 @@ describe('useSystemBarMenu', () => {
     const menu = useSystemBarMenu(ref(editor({ canUndo: true, canSave: true })))
 
     expect(menu.items.value).toEqual([
-      { label: 'Undo', value: 'undo', disabled: false },
-      { label: 'Redo', value: 'redo', disabled: true },
+      { label: 'Undo', value: 'undo', icon: 'undo', disabled: false },
+      { label: 'Redo', value: 'redo', icon: 'redo', disabled: true },
     ])
   })
 
