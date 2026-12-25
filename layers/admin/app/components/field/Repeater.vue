@@ -43,7 +43,7 @@ const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? pro
 const memory = inject(rowMemoryKey, null)
 const saved = memory?.get(path)
 const form = inject(editorFormContextKey, null)
-const { rows, keys, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
+const { rows, keys, nextKey, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const hintId = `${useId()}-repeater-hint`
@@ -96,7 +96,7 @@ onReplaced((change) => {
   replacements.value++
   disclosure.replaced(change)
 })
-const remember = () => memory?.set(path, { rows: rows.value, keys: keys.value, open: disclosure.openKeys() })
+const remember = () => memory?.set(path, { rows: rows.value, keys: keys.value, next: nextKey(), open: disclosure.openKeys() })
 watch([rows, keys], remember)
 onBeforeUnmount(remember)
 const collapsible = computed(() => rows.value.length > 3)

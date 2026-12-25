@@ -11,7 +11,7 @@ export interface PlaceForm {
   showBlock: (id: string) => void
 }
 
-const CONTROLS = 'input:not([type="hidden"]), textarea, select, button:not([disabled]), [contenteditable="true"], [tabindex]'
+const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled]), [contenteditable="true"], [tabindex]'
 
 function located(pointer: string, form: PlaceForm): { block: string, path: string[] } {
   const tokens = pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
@@ -77,7 +77,8 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   const held: Element | undefined = ended ?? cell
   const control = held && await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS))
   const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
-  const target = invalid ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
+  const retry = held?.querySelector<HTMLElement>('.media-upload-row__retry')
+  const target = invalid ?? retry ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
   if (!target || choice !== chosen) return
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))

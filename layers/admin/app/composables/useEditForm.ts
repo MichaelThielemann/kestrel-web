@@ -372,6 +372,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     values,
     blocksField: () => blocksField.value,
     memory: rowMemory,
+    blockLabel: (block) => resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(block.type),
+    publishStep: () => workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
+    conflicted: () => actions.conflict.value !== null,
     propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
     write: (name, value, step) => ownStep(() => setField(name, value, step)),
   })
@@ -443,6 +446,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const actions = useEditFormActions({
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
     sayUploadsLeft: uploads.sayLeft,
+    replayUploads: uploads.replay,
     applyingCopy: () => workingCopy.view.value.applying,
     refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,

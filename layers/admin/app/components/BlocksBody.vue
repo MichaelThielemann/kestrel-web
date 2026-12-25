@@ -193,6 +193,7 @@ const gapNames = computed(() => new Map([...(ctx.blockGaps?.value ?? [])].flatMa
 const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 
+const uploadingIds = computed(() => ctx.uploads?.uploadingBlocks.value ?? new Set<string>())
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())
 const selectedFailure = computed(() => (selectedId.value === null ? undefined : failedBlocks.value.get(selectedId.value)))
 
@@ -279,6 +280,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :gap-ids="gapIds"
         :limit-messages="limitMessages"
         :failed-blocks="failedBlocks"
+        :uploading-ids="uploadingIds"
         :unmarked-failures="ctx.unmarkedFailures?.value"
         :ctx="treeCtx"
         :disabled="saving"

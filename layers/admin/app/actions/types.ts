@@ -86,7 +86,7 @@ export interface BusyPort {
 
 export interface EditFormPort {
   /** The files still uploading when the write starts, which the stored record therefore lacks. */
-  uploadsLeft?: readonly string[]
+  uploadsLeft?: () => readonly string[]
   sayUploadsLeft?: (how: { published: boolean, merged: boolean }) => void
   collection: string
   id: string

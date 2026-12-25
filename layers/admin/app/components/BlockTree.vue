@@ -27,6 +27,7 @@ const props = withDefaults(
     gapIds?: Set<string>
     limitMessages?: Map<string, string[]>
     failedBlocks?: ReadonlyMap<string, FailureText>
+    uploadingIds?: ReadonlySet<string>
     unmarkedFailures?: number
     ctx: BlockTreeCtx
     disabled?: boolean
@@ -42,7 +43,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), uploadingIds: () => new Set<string>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -63,6 +64,8 @@ const hasDirectError = (block: BlockRow): boolean => props.errorMessages.has(blo
 const hasLimit = (block: BlockRow): boolean => !hasDirectError(block) && props.limitMessages.has(block.id)
 const failedIds = computed(() => errorBearingIds(props.blocks, new Set(props.failedBlocks.keys())))
 const hasNestedFailure = (block: BlockRow): boolean => !props.failedBlocks.has(block.id) && failedIds.value.has(block.id)
+const uploadingWithin = computed(() => errorBearingIds(props.blocks, new Set(props.uploadingIds)))
+const isUploading = (block: BlockRow): boolean => props.uploadingIds.has(block.id) || (collapse.isCollapsed(block.id) && uploadingWithin.value.has(block.id))
 const hasNestedGap = (block: BlockRow): boolean => !props.gapNames.has(block.id) && props.gapIds.has(block.id)
 const hasNestedError = (block: BlockRow): boolean => !hasDirectError(block) && props.errorIds.has(block.id)
 
@@ -200,6 +203,7 @@ function onKeydown(event: KeyboardEvent): void {
           :mark-name="markNames.get(block.id)"
           :gap-name="gapNames.get(block.id)"
           :nested-gap="hasNestedGap(block)"
+          :uploading="isUploading(block)"
           :collapsible="hasChildBlocks(block) || slotNamesOf(block.type).length > 1"
           :expanded="!collapse.isCollapsed(block.id)"
           @select="ctx.ops.select(block.id)"
@@ -246,6 +250,7 @@ function onKeydown(event: KeyboardEvent): void {
               :gap-ids="gapIds"
               :limit-messages="limitMessages"
               :failed-blocks="failedBlocks"
+              :uploading-ids="uploadingIds"
               :ctx="ctx"
               :disabled="disabled"
               :readonly="readonly"

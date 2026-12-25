@@ -39,7 +39,7 @@ function rowOf(known: RowMemory, rows: readonly Row[], key: number): number {
   const now = rows.map((row) => JSON.stringify(row))
   const own = saved[at]
   const sameLength = saved.length === now.length
-  if (sameLength && saved.every((row, i) => i === at || row === now[i])) return at
+  if (sameLength && saved.every((row, i) => row === now[i])) return at
   const found = now.flatMap((row, i) => (row === own ? [i] : []))
   return found.length === 1 && saved.filter((row) => row === own).length === 1 ? found[0]! : -1
 }
@@ -73,10 +73,10 @@ function walk(container: Row, at: string, steps: readonly string[], memory: Map<
     replaced: (next) => ({ ...container, [name]: rowsWith(next) }),
     remember: (next) => {
       const after = rowsWith(next)
-      let seq = Math.max(-1, ...known.keys) + 1
+      let seq = known.next
       const keys = reconcileKeys(known.rows, known.keys, typed, () => seq++).keys
       keys[index] = Number(key)
-      memory.set(list, { ...known, rows: after, keys })
+      memory.set(list, { ...known, rows: after, keys, next: seq })
       inner.remember(next)
     },
   }

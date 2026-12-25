@@ -28,6 +28,7 @@ const props = defineProps<{
   markName?: string
   gapName?: string
   nestedGap?: boolean
+  uploading?: boolean
   overLimit?: boolean
   limitMessage?: string
   failedMessage?: string
@@ -61,10 +62,11 @@ const tipLines = computed(() => [
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
   props.failedMessage ? t('blocks.renderFailedCause', { cause: props.failedMessage }) : null,
+  props.uploading ? t('blocks.uploading') : null,
   props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? (props.nestedGap ? t('blocks.gapsInside') : null),
 ].filter((line): line is string => !!line))
 
-const marked = computed(() => !!(props.directError || props.failedMessage || props.overLimit || props.nestedError || props.nestedFailure || props.gapName || props.nestedGap))
+const marked = computed(() => !!(props.directError || props.failedMessage || props.overLimit || props.nestedError || props.nestedFailure || props.uploading || props.gapName || props.nestedGap))
 
 const rowMenu = computed<MenuItem[]>(() => [
   { label: t('blocks.menuDuplicate'), value: 'duplicate', icon: 'copy' },
@@ -165,6 +167,13 @@ function onMenu(action: string): void {
           class="block-tree__error-dot"
           tone="danger"
           :label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
+        />
+        <KestrelUiIcon
+          v-else-if="uploading"
+          name="upload"
+          :size="16"
+          class="block-tree__upload-icon"
+          :label="t('blocks.uploading')"
         />
         <KestrelUiIcon
           v-else-if="gapName"
@@ -270,7 +279,8 @@ function onMenu(action: string): void {
     &__type-icon,
     &__hidden-icon,
     &__error-icon,
-    &__limit-icon {
+    &__limit-icon,
+    &__upload-icon {
       max-inline-size: none;
     }
 
@@ -358,14 +368,15 @@ function onMenu(action: string): void {
     }
     &__error-icon,
     &__limit-icon,
+    &__upload-icon,
     &__error-dot {
       margin-inline-start: auto;
     }
     &__error-dot {
       margin-inline-end: calc((16px - var(--k-space-6)) / 2);
     }
-    &__kept ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__error-dot),
-    &__hidden ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__error-dot) {
+    &__kept ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot),
+    &__hidden ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot) {
       margin-inline-start: 0;
     }
     &__limit-icon {

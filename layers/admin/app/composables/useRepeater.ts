@@ -27,16 +27,18 @@ export interface UseRepeater {
   restoreRow: (at: number, row: Record<string, unknown>, key: number) => void
   /** Calls `listener` after a value from outside replaced the rows. */
   onReplaced: (listener: (change: RowsReplaced) => void) => void
+  /** The key the next new row gets. */
+  nextKey: () => number
 }
 
 export function useRepeater(
   model: Ref<Record<string, unknown>[] | null | undefined>,
   subFields: Ref<Record<string, FieldDef>>,
-  saved?: { rows: Record<string, unknown>[], keys: number[] },
+  saved?: { rows: Record<string, unknown>[], keys: number[], next?: number },
   /** Runs the write of a row action, so that the undo history can keep it apart from typing. */
   asStep: (write: () => void) => void = (write) => write(),
 ): UseRepeater {
-  let seq = saved ? Math.max(-1, ...saved.keys) + 1 : 0
+  let seq = saved ? Math.max(saved.next ?? 0, ...saved.keys.map((key) => key + 1)) : 0
   let replaced: ((change: RowsReplaced) => void) | undefined
 
   function cloneRows(v: unknown): Record<string, unknown>[] {
@@ -131,5 +133,5 @@ export function useRepeater(
 
   const onReplaced = (listener: (change: RowsReplaced) => void) => { replaced = listener }
 
-  return { rows, keys, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
+  return { rows, keys, nextKey: () => seq, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
 }

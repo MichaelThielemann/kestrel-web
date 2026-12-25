@@ -8,6 +8,8 @@ import { boundaryCast } from '#kestrel/cast'
 export interface RowMemory {
   rows: Record<string, unknown>[]
   keys: number[]
+  /** The key the next new row gets; a key is never given twice. */
+  next: number
   open: number[]
 }
 

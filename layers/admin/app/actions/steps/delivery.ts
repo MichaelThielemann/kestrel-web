@@ -97,6 +97,6 @@ export function deliveryToast<I extends WithDeps & { form: EditFormPort }>(): Ac
     const { t, toast } = ctx.input.deps
     const withdrawn = isWithdrawn(ctx.input.form.workflow(), outcome.record) && ctx.input.form.wasOnline()
     if (status === 'error') toast.error(deliveryFailedText(t, withdrawn, ctx.input.deps.capabilities.has('publishAllPages')), RETRY_TOAST_MS)
-    else if (!ctx.input.form.uploadsLeft?.length) ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
+    else if (!ctx.input.form.uploadsLeft?.().length) ctx.input.form.noteDeliveryToast(toast.info(t('editorStatus.delivery.pending'), PENDING_TOAST_MS))
   })
 }

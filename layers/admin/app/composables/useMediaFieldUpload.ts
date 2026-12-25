@@ -19,6 +19,8 @@ export interface UseMediaFieldUploadOptions {
   onUploaded: (items: MediaItem[], unchanged: boolean) => void
   /** Called for each file whose upload failed. */
   onFailed?: (item: UploadItem) => void
+  /** Called for a file the person cancelled. */
+  onCancelled?: (filename: string) => void
 }
 
 /** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry, a cancelled one leaves it. */
@@ -58,6 +60,14 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
   function unhandled(): string[] {
     const sending = upload.queue.value.filter((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed' || item.status === 'processing')
     return sending.length ? [...stored.map((item) => item.filename), ...sending.map((item) => item.filename)] : []
+  }
+
+  function cancel(id: string): void {
+    const item = upload.queue.value.find((entry) => entry.id === id)
+    if (!item || item.status === 'processing') return upload.cancelItem(id)
+    const { filename } = item
+    upload.cancelItem(id)
+    options.onCancelled?.(filename)
   }
 
   function offer(files: File[]) {
@@ -100,5 +110,5 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
+  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
 }
