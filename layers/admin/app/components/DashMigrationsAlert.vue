@@ -21,6 +21,6 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
   <NuxtLink v-else-if="pending > 0" to="/admin/system?tab=migrations" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-    <span class="dash__title">{{ t(`migrations.dashPending_${pluralRule(lang, pending)}`, { n: pending }) }}</span>
+    <span class="dash__title">{{ t(`migrations.dashPending_${pluralRule(lang, pending)}`, { n: pending }) }}<KestrelUiIcon name="chevron-right" :size="14" /></span>
   </NuxtLink>
 </template>

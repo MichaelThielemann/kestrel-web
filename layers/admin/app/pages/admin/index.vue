@@ -120,7 +120,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelUiAlert v-if="brokenError" variant="error" band><KestrelUiMessageLines :text="brokenError" /></KestrelUiAlert>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-          <span class="dash__title">{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}</span>
+          <span class="dash__title">{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}<KestrelUiIcon name="chevron-right" :size="14" /></span>
         </NuxtLink>
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
@@ -194,11 +194,36 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
     }
 
     &__title {
+      display: inline-flex;
       align-self: flex-start;
-      color: inherit;
+      align-items: center;
+      gap: var(--k-space-4);
+      color: var(--k-accent);
       font-weight: var(--k-weight-semibold);
-      text-decoration: underline;
+      text-decoration: none;
       text-underline-offset: 2px;
+
+      > .ui-icon {
+        flex: none;
+      }
+    }
+
+    a.dash__title,
+    a.dash__alert > .dash__title {
+      @include mixins.hover {
+        color: var(--k-accent-hover);
+        text-decoration: underline;
+      }
+    }
+
+    a.dash__title:focus-visible,
+    a.dash__alert:focus-visible > .dash__title {
+      text-decoration: underline;
+    }
+
+    a.dash__alert:hover > .dash__title {
+      color: var(--k-accent-hover);
+      text-decoration: underline;
     }
 
     &__alert {

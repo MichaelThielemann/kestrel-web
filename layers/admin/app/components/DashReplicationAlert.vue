@@ -37,7 +37,7 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">
-      <NuxtLink to="/admin/system?tab=replication" class="dash__title" :aria-describedby="describedBy">{{ t('replication.dashTitle', { title }) }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=replication" class="dash__title" :aria-describedby="describedBy">{{ t('replication.dashTitle', { title }) }}<KestrelUiIcon name="chevron-right" :size="14" /></NuxtLink>
       <div>
         <KestrelReplicationNote
           v-for="(n, i) in ordered"

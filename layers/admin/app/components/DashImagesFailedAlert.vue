@@ -46,7 +46,7 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <div v-else-if="failed?.variants" class="dash__alert dash-images">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-images__text">
-      <NuxtLink to="/admin/system?tab=images" class="dash__title" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=images" class="dash__title" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}<KestrelUiIcon name="chevron-right" :size="14" /></NuxtLink>
       <div :id="causeId" class="dash-images__detail">
         <p class="dash-images__cause"><KestrelInlineCodeText :text="cause.line" /></p>
         <KestrelUiFixLine v-if="cause.fix" :fix="cause.fix" />
