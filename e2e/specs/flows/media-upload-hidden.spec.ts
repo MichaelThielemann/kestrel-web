@@ -120,6 +120,7 @@ test("a new page saved while the picture of a block that is not chosen uploads i
 
     const asked = page.getByRole("dialog", { name: "Hochladen abbrechen und Seite verlassen?" });
     await saveButton(page).click();
+    await expect(asked).toContainText("Der Eintrag wird gespeichert. Noch nicht hochgeladene Dateien gehen verloren");
     await asked.getByRole("button", { name: "Weiter hochladen" }).click();
     expect(writes).toBe(0);
     const stored = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media");
@@ -205,5 +206,52 @@ test("a file for a block that was removed meanwhile is said to be not inserted",
     await expect(page.locator(".ui-toast").filter({ hasText: "ohne-block.png" })).toContainText("Der Block „Hero“ wurde inzwischen entfernt.");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a picture the server refuses while another block is chosen is said at once", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-abgelehnt");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "abgelehnt.png", held);
+    await treeBlock(page, "Fließtext").click();
+
+    await held[0]!.fulfill({ status: 415, contentType: "application/json", body: JSON.stringify({ error: "unsupported media type", code: "UNSUPPORTED", retryable: false }) });
+
+    await expect(page.locator(".ui-toast")).toContainText("Upload in „Bild“ fehlgeschlagen: abgelehnt.png.");
+    await expect(page.locator(".block-tree__upload-icon")).toHaveCount(0);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a picture that arrives during a save conflict is not put over the other side's picture, and that is said", async ({ page, adminApi }) => {
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array(gradientPng(80, 40, [200, 60, 30], [240, 240, 240]))], { type: "image/png" }), "deren.png");
+  const theirs = idOf(await adminApi.call("POST", "/media", undefined, form));
+  const id = await heroPage(adminApi, "hochladen-konflikt");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "meins.png", held);
+    await treeBlock(page, "Fließtext").click();
+    await page.locator(".ProseMirror").fill("Meins");
+    const read = await adminApi.versionOf(`/pages/${id}?locale=de`);
+    await adminApi.call("PATCH", `/pages/${id}?expectedUpdatedAt=${read}`, { locale: "de", body: [{ id: "h1", type: "hero", props: { heading: "Kopf", image: theirs } }, { id: "p1", type: "prose", props: { body: "<p>Deren</p>" } }] });
+    await saveButton(page).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("group", { name: /^Fassung für Fließtext/ }).getByRole("button", { name: "Ihre Fassung" }).click();
+
+    await held[0]!.continue();
+    await expect(page.locator(".block-tree__upload-icon")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
+
+    await expect(page.locator(".ui-toast").filter({ hasText: "wurde nicht eingefügt" })).toContainText("„meins.png“ wurde nicht eingefügt. Das Feld „Bild“ hat inzwischen eine andere Datei.");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+    await adminApi.raw("DELETE", `/media/${theirs}`);
   }
 });

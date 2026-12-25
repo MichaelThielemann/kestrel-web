@@ -137,7 +137,7 @@ describe('useWorkflowControls', () => {
       pageUpdatedAt: 7,
       workingCopy: { pending: false },
       leavesLive: () => false,
-      runningUploads: () => ['cover.png'],
+      runningUploads: () => [{ id: '1', name: 'cover.png' }],
       sayUploadsLeft: (names: unknown, how: unknown) => { said.push([names, how]) },
       snapshotDelivery: () => Promise.resolve(),
       followDelivery: () => Promise.resolve(),
@@ -155,7 +155,7 @@ describe('useWorkflowControls', () => {
 
     controls?.run('publish')
 
-    await vi.waitFor(() => expect(said).toEqual([[['cover.png'], { published: true }]]))
+    await vi.waitFor(() => expect(said).toEqual([[[{ id: '1', name: 'cover.png' }], { published: true }]]))
     expect(useToast().items).toEqual([])
     wrapper.unmount()
   })
