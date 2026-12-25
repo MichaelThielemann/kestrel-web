@@ -13,7 +13,7 @@ const USED_ON_LIMIT = 3
 const failed = computed(() => props.rows.map((row) => ({
   ...row,
   item: { key: row.id, label: row.name, ...(row.to === undefined ? {} : { to: row.to }) },
-  tone: row.triable || row.written === true || row.unknown === true || isUnworded(row.reason) ? 'error' as const : 'warning' as const,
+  tone: !row.parts?.length && (row.triable || row.written === true || row.unknown === true || isUnworded(row.reason)) ? 'error' as const : 'warning' as const,
 })))
 const groups = computed(() => {
   const found = [

@@ -49,6 +49,7 @@ async function show(origin?: JobOrigin): Promise<VueWrapper> {
 }
 const links = (wrapper: VueWrapper) => wrapper.findAll('.bulk-result a').map((link) => [link.text(), link.attributes('href')])
 const headings = (wrapper: VueWrapper) => wrapper.findAll('h3').map((heading) => heading.text())
+const tones = (wrapper: VueWrapper) => wrapper.findAll('.ui-note-line').map((line) => ['error', 'warning'].find((tone) => line.classes(`ui-note-line--${tone}`)))
 const textOf = (wrapper: VueWrapper) => wrapper.text().replace(/\s+/g, ' ')
 
 describe('the result of a restore job', () => {
@@ -84,6 +85,7 @@ describe('the result of a restore job', () => {
     })]
     const wrapper = await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } })
     expect(headings(wrapper)).toEqual([en['bulkJob.heading.restored']])
+    expect(tones(wrapper)).toEqual(['warning', 'warning', 'warning'])
     expect(links(wrapper)).toEqual([['Harbour', '/admin/pages/d-harbour']])
     const text = textOf(wrapper)
     expect(text).toContain(en['trash.keptReasons'])
@@ -104,7 +106,9 @@ describe('the result of a restore job', () => {
 
   it('says of a restored entry that only a step after it failed', async () => {
     failures = [failure('harbour', { written: true, code: 'INTERNAL', step: 'events.emit:page.created' })]
-    const text = textOf(await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } }))
+    const wrapper = await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } })
+    const text = textOf(wrapper)
+    expect(tones(wrapper)).toEqual(['error'])
     expect(text).toContain(en['trash.restoredWritten'])
     expect(text).toContain(en['trash.restoredWritten.fix'])
   })
