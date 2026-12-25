@@ -128,6 +128,10 @@ onUpdated(labelCells)
 
     td[data-numeric] {
       white-space: nowrap;
+
+      > .ui-badge:only-child {
+        margin-inline-start: auto;
+      }
     }
 
     tbody tr:focus-visible {
@@ -272,6 +276,10 @@ onUpdated(labelCells)
 
       &.ui-table :is(th, td)[data-numeric] {
         text-align: start;
+
+        > .ui-badge:only-child {
+          margin-inline-start: 0;
+        }
       }
 
       tbody th {

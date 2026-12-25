@@ -21,7 +21,11 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
 <template>
   <li class="ui-stat">
     <component :is="tag" :to="to" class="ui-stat__body" :class="{ 'ui-stat__body--link': to }">
-      <span class="ui-stat__label">{{ label }}</span>
+      <KestrelUiHeadingHelp v-if="$slots.help && !to" :name="label">
+        <span class="ui-stat__label">{{ label }}</span>
+        <template #help><slot name="help" /></template>
+      </KestrelUiHeadingHelp>
+      <span v-else class="ui-stat__label">{{ label }}</span>
       <KestrelUiIcon v-if="to" name="chevron-right" :size="16" class="ui-stat__go" />
       <span v-if="loading" class="ui-stat__value ui-stat__value--loading">
         <span class="ui-stat__skeleton" aria-hidden="true" />

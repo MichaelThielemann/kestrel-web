@@ -1498,7 +1498,8 @@ Kit inventory:
   list and announces a busy state once as a status; `Stat` (`label`, `value`, `to`, `hint`, `error`, `plain`, `loading`)
   is one cell: a number gets tracking and tabular figures, a text value does not, `to` makes the cell a link with a
   chevron, `error` is a short text beside the value (the full message belongs in an `Alert` band), `loading` shows a
-  skeleton instead of the value.
+  skeleton instead of the value. The `help` slot puts an explanation behind a button beside the label; a cell with `to`
+  does not render it.
 - `SortList.vue` — a list of entries the user orders and removes: `items` (`key`, `label`), `label` names the list,
   events `move`, `remove` and `empty`; slots `lead`, `label`, `meta` and `actions`. It announces each step, keeps the
   focus on a control that deletes nothing and ends a move when the entries change under it. Keyboard moves are
@@ -1545,6 +1546,12 @@ Kit inventory:
   gone.
 - `Tooltip.vue` — hover and focus tooltip. `when` is asked as it is about to open and keeps it closed when it
   answers `false`, so a caller can measure then instead of watching its element.
+- `TrendLine.vue` / `TrendKey.vue` — a small curve of one value over time, without an animation. `points` hold `at`,
+  `value` and `from`, where the line of the point starts: the `at` of the one before, or later after a gap, where the
+  line breaks. `gaps` marks the stretches without a value, `bound` draws a dashed line, `top` is the value at the upper
+  edge and `ticks` holds the written ends of both axes. The plot is one image named by `label` and `summary`; the caller
+  offers the values as a table as well. `v-model:active` is the `at` of the point under the pointer, so curves over the
+  same time can share it. `TrendKey` (`kind`: `gap` or `bound`) explains a mark below the curves.
 
 Adding a variant: extend the kit component rather than dropping back to a raw element. A button variant is
 a new member of `Button.vue`'s `variant` union plus its SCSS block. `primary`, `secondary`, `ghost`,

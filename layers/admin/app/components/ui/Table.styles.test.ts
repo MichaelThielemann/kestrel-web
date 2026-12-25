@@ -54,6 +54,7 @@ describe('table rows and number columns', () => {
     expect(numbers).toContain('font-variant-numeric: tabular-nums;')
     expect(numbers).not.toContain('white-space')
     expect(rule(/\.ui-table td\[data-numeric\]/)).toContain('white-space: nowrap;')
+    expect(rule(/\.ui-table td\[data-numeric\] > \.ui-badge:only-child/)).toContain('margin-inline-start: auto;')
   })
 
   it('gives a row of plain text the height of a row with a status pill, except in a plain table and in a card', () => {

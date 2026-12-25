@@ -421,3 +421,12 @@
     align-items: flex-start;
   }
 }
+
+@mixin missing-stretch {
+  background: repeating-linear-gradient(135deg, var(--k-border-strong) 0 1px, var(--k-bg-active) 1px 6px);
+
+  @media (forced-colors: active) {
+    border-inline: var(--k-line) dashed CanvasText;
+    background: none;
+  }
+}

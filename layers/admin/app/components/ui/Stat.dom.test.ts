@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { en } from '#kestrel-admin/i18n/en'
 import Stat from './Stat.vue'
 import StatStrip from './StatStrip.vue'
 
@@ -47,6 +48,14 @@ describe('Stat', () => {
     const wrapper = await mountSuspended(Stat, { props: { label: 'Pages', value: null, loading: true } })
     expect(wrapper.find('.ui-stat__skeleton').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('—')
+  })
+
+  it('explains its value behind a button beside the label', async () => {
+    const wrapper = await mountSuspended(Stat, { props: { label: 'Memory', value: '412 MB' }, slots: { help: () => 'How much is in use.' } })
+    expect(wrapper.get('.ui-heading-help .ui-stat__label').text()).toBe('Memory')
+    expect(wrapper.get('.ui-heading-help button').attributes('aria-label')).toBe(en['field.helpFor'].replace('{name}', 'Memory'))
+    const plain = await mountSuspended(Stat, { props: { label: 'Memory', value: '412 MB' } })
+    expect(plain.find('button').exists()).toBe(false)
   })
 
   it('sets a text value in the plain style', async () => {
