@@ -71,7 +71,7 @@ describe('a date and time picker with separate date and time fields', () => {
     await leavePair(wrapper)
     expect(timeField(wrapper).getAttribute('aria-invalid')).toBe('true')
     expect(wrapper.get('.ui-datepicker__field').attributes('aria-invalid')).toBe('true')
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing. Add it or clear the date to save.')
+    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing. Add a time or clear the date.')
     expect(wrapper.get('.ui-datepicker__missing').classes()).toContain('ui-field__error')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true])
     expect(wrapper.get('.ui-datepicker__field').attributes('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
@@ -89,7 +89,7 @@ describe('a date and time picker with separate date and time fields', () => {
     expect(wrapper.find('.ui-datepicker__missing').exists()).toBe(false)
     await leavePair(wrapper)
     expect(wrapper.get('.ui-datepicker__field').attributes('aria-invalid')).toBe('true')
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Date missing. Add it or clear the time to save.')
+    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Date missing. Add a date or clear the time.')
   })
 
   it('names the missing date after real focus moves out of the pair', async () => {
@@ -102,14 +102,14 @@ describe('a date and time picker with separate date and time fields', () => {
     await flushPromises()
     outside.focus()
     await flushPromises()
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Date missing. Add it or clear the time to save.')
+    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Date missing. Add a date or clear the time.')
   })
 
   it('names the missing part at once after a save attempt, without the focus having left', async () => {
     const wrapper = await mountPicker({ modelValue: '2026-03-05T09:30' })
     await typeTime(wrapper, '')
     await wrapper.setProps({ reveal: true })
-    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing. Add it or clear the date to save.')
+    expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing. Add a time or clear the date.')
   })
 
   it('holds a typed time that is no time of day', async () => {

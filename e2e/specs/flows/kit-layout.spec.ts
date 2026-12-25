@@ -183,3 +183,19 @@ for (const width of [320, 390, 700]) {
     expect(await top("/admin/insights/modules/delivery/static")).toBe(plain);
   });
 }
+
+test("the title of a module page and its subtitle stand on one baseline", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/insights/modules/delivery/static");
+  await expect(page.locator(".admin-bar__context")).toBeVisible();
+  const baseline = (selector: string) => page.locator(selector).evaluate((element) => {
+    const mark = document.createElement("span");
+    mark.style.cssText = "display:inline-block;width:0;height:0";
+    element.append(mark);
+    const top = mark.getBoundingClientRect().top;
+    mark.remove();
+    return Math.round(top);
+  });
+  expect(await baseline(".admin-bar__context")).toBe(await baseline(".record-title__heading"));
+  expect(await baseline(".record-title__back-text")).toBe(await baseline(".record-title__heading"));
+});

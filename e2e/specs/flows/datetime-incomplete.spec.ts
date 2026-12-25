@@ -34,7 +34,7 @@ test("a date without a time is not saved, is named at the field, and clearing bo
     if (["POST", "PUT", "PATCH"].includes(request.method()) && new URL(request.url()).pathname.startsWith("/api/blog")) writes.push(request.url());
   });
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Uhrzeit fehlt. Ergänzen oder das Datum leeren, um zu speichern.")).toBeVisible();
+  await expect(page.getByText("Uhrzeit fehlt. Uhrzeit ergänzen oder Datum leeren.")).toBeVisible();
   await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(first.time).toHaveAttribute("aria-invalid", "true");
   expect(writes).toEqual([]);

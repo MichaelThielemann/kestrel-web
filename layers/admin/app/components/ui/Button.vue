@@ -317,6 +317,7 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   }
 
   .ui-button__icon {
+    flex: none;
     inline-size: var(--k-icon-md);
     block-size: var(--k-icon-md);
   }

@@ -56,3 +56,10 @@ describe('admin punctuation', () => {
     expect(entries(de).filter(([, text]) => /\bz\. ?B\./.test(text)).map(([key]) => key)).toEqual([])
   })
 })
+
+describe('date field messages', () => {
+  it('name no button, since the field stands beside different ones', () => {
+    expect([de['datePicker.dateMissing'], de['datePicker.timeMissing']].filter((text) => /speichern/.test(text))).toEqual([])
+    expect([en['datePicker.dateMissing'], en['datePicker.timeMissing']].filter((text) => /\bsave\b/.test(text))).toEqual([])
+  })
+})

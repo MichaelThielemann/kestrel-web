@@ -141,6 +141,14 @@ defineExpose({ element: titleEl })
     }
   }
 
+  .admin-bar__head:has(> .admin-bar__context) .record-title {
+    align-items: baseline;
+
+    .record-title__back-text {
+      align-self: baseline;
+    }
+  }
+
   .admin-bar[data-short-back] {
     .record-title__back-text,
     .record-title__sep {
