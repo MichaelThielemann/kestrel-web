@@ -10,6 +10,9 @@ import { refitFraming } from '@michaelthielemann/kestrel-images-default/refit'
 import { plainText } from '../utils/display-text'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import MediaCropEditor from './MediaCropEditor.vue'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 function stubMatchMedia(matches: boolean) {
   const base: MediaQueryList = {
@@ -428,5 +431,53 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     await nextTick()
     expect(toasts()).not.toContain(en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1'))
     wrapper.unmount()
+  })
+})
+
+describe('MediaCropEditor left while a save runs into a framing changed elsewhere', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    api.calls = []
+  })
+
+  async function leaveWhileSaving() {
+    const { store } = server(photo({ updatedAt: 3 }))
+    const answer = api.answer
+    let release: (() => void) | undefined
+    api.answer = async (call) => {
+      if (call.method === 'PUT') await new Promise<void>((resolve) => { release = resolve })
+      return answer(call)
+    }
+    const wrapper = await mountOnPage(MediaCropEditor, { open: true, item: photo({ updatedAt: 3 }) })
+    await setFocus()
+    store({ focus: { x: 0, y: 0, w: 0.2, h: 0.2 } })
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    const moved = wrapper.vm.$router.push('/elsewhere')
+    await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+    release?.()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    return { wrapper, moved }
+  }
+
+  it('does not ask which framing to keep on top of the question about leaving, and asks it after staying', async () => {
+    const { moved } = await leaveWhileSaving()
+    expect(conflictDialog()).toBeUndefined()
+
+    await replyToQuestion(false)
+    await moved
+
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+  })
+
+  it('asks nothing more once leaving was confirmed', async () => {
+    const { wrapper, moved } = await leaveWhileSaving()
+
+    await replyToQuestion(true)
+    await moved
+
+    await vi.waitFor(() => expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere'))
+    expect(conflictDialog()).toBeUndefined()
+    expect(currentQuestion()).toBeNull()
   })
 })

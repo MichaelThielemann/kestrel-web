@@ -10,7 +10,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 import { plainText } from '#kestrel-admin/utils/display-text'
-import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { currentQuestion, useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { cropQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
@@ -43,6 +43,7 @@ const versionUnknown = computed(() => {
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
 const asking = computed(() => question.value !== null)
+const questionShown = computed(() => (currentQuestion() === null ? question.value : null))
 const waiting = computed(() => !asking.value && (saving.value || busy.value || rendering.active.value))
 const afterSave = (text: string) => `${t('mediaCrop.savedShort')} ${text}`
 const progress = computed(() => {
@@ -214,7 +215,7 @@ async function onSave(): Promise<void> {
       <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && (versionUnknown || !(dirty || pending))" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
-  <KestrelMediaFramingConflict v-if="question" :key="question.id" :question="question" />
+  <KestrelMediaFramingConflict v-if="questionShown" :key="questionShown.id" :question="questionShown" />
 </template>
 
 <style lang="scss" scoped>
