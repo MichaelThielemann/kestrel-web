@@ -60,7 +60,7 @@ async function onOpenViewer() {
       <KestrelUiEmptyState icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
     </template>
   </aside>
-  <KestrelUiDialog v-else :open="open && file !== null" size="md" more-below :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone" hide-name
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"

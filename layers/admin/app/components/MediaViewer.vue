@@ -12,7 +12,6 @@ import { saveButtonState } from '../utils/save-button-state'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
@@ -86,7 +85,6 @@ const lockId = useId()
 const textLock = computed(() => (versionUnknown.value ? { 'readonly': true, 'aria-describedby': lockId } : gone.value ? { readonly: true } : {}))
 const unsaved = (changed: boolean) => (gone.value && changed ? { 'data-unsaved': '' } : {})
 const details = ref<HTMLElement | null>(null)
-const detailsMore = useMoreBelow(details)
 const FOCUS_SELECTORS = { request: '[data-test="suggest-request"]', confirm: '[data-test="suggest-confirm-go"]', cancel: '[data-test="suggest-cancel"]' } as const
 
 function focusSuggest(target: SuggestionFocus, byEditor: boolean) {
@@ -215,7 +213,7 @@ function save() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" more-below @update:open="onOpenChange">
+  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <div v-if="file" class="media-viewer__frame">
       <KestrelUiAlert v-if="gone" variant="warning" data-test="viewer-gone"><KestrelUiMessageLines :text="error || t('mediaReplace.gone')" /></KestrelUiAlert>
       <div class="media-viewer">
@@ -228,7 +226,7 @@ function save() {
             <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
           </div>
         </div>
-        <aside ref="details" class="media-viewer__details" :data-more="detailsMore || undefined" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
+        <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
           <KestrelMediaViewerFacts :file="file" />
           <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
@@ -314,7 +312,7 @@ function save() {
 </template>
 
 <style lang="scss" scoped>
-@use '../assets/scss/scroll-fade' as fade;
+@use '../assets/scss/mixins';
 
 .media-viewer__frame {
   display: flex;
@@ -371,10 +369,10 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   overflow-x: hidden;
   overflow-y: auto;
   padding-inline: var(--k-space-4);
-  margin-inline-start: calc(-1 * var(--k-space-4));
+  margin-inline: calc(-1 * var(--k-space-4));
 
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
-  @include fade.scroll-fade(var(--k-space-10));
+  @include mixins.scroll-shadow;
 }
 .media-viewer__details > * { min-width: 0; }
 .media-viewer__delete { white-space: nowrap; }
