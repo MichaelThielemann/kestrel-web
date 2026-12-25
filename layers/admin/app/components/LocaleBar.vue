@@ -22,7 +22,10 @@ const viewOnly = useViewOnly()
 const locked = computed(() => props.disabled === true && !viewOnly.value)
 
 const linkTo = (loc: string): string => recordAddress(props.collection, props.id, props.mode, loc)
-const translated = (loc: string): boolean => props.mode === 'single' || props.translations?.[loc] !== false
+const translated = (loc: string): boolean => {
+  if (props.mode === 'single') return true
+  return props.id === 'new' ? loc === props.current : props.translations?.[loc] !== false
+}
 const stale = (loc: string): boolean => props.mode === 'multi' && props.stale?.[loc] === true
 const up = (s: string) => s.toUpperCase()
 </script>
@@ -40,10 +43,11 @@ const up = (s: string) => s.toUpperCase()
       <span
         v-else-if="locked"
         class="locale-bar__item locale-bar__btn locale-bar__btn--locked"
+        :class="{ 'locale-bar__btn--add': !translated(loc) }"
         role="link"
         aria-disabled="true"
         :aria-label="up(loc)"
-      >{{ up(loc) }}</span>
+      >{{ up(loc) }}<template v-if="translated(loc)"><KestrelUiIcon v-if="stale(loc)" name="triangle-alert" :size="14" /><KestrelUiIcon name="pencil" :size="14" /></template><KestrelUiIcon v-else name="plus" :size="14" /></span>
 
       <KestrelUiTooltip v-else-if="translated(loc) && stale(loc)" side="bottom">
         <NuxtLink

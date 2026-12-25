@@ -156,7 +156,9 @@ const uploadField: UploadField = {
     if (result.notice !== undefined) uploadNotice.value = result.notice
   },
 }
-const uploads = inject(editorFormContextKey, null)?.uploads
+const form = inject(editorFormContextKey, null)
+const uploads = form?.uploads
+const saving = computed(() => form?.saving.value === true)
 const address = props.fieldKey === undefined ? null : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
 const session = uploads && address !== null ? uploads.session(address, uploadField) : null
 const uploadNotice = ref(session?.left.value ?? '')
@@ -294,9 +296,9 @@ async function onConfirm(picked: string[]) {
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
-        <KestrelUiEmptyText v-else-if="!ids.length && (disabled || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
+        <KestrelUiEmptyText v-else-if="!ids.length && ((disabled && !saving) || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
         <KestrelFieldMediaDropzone
-          v-else-if="!ids.length" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
+          v-else-if="!ids.length" :inert="saving || undefined" :class="{ 'field-media__locked': saving }" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
         />
         <KestrelUiButton
@@ -338,6 +340,7 @@ async function onConfirm(picked: string[]) {
 .field-media__read { align-self: stretch; }
 .field-media__upload { align-self: stretch; }
 .field-media__pick { align-self: stretch; }
+.field-media__locked { opacity: 0.5; }
 .field-media__pick[aria-invalid='true'] {
   @include mixins.invalid-frame($focus: true);
 }

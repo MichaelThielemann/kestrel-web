@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, nextTick, provide } from 'vue'
+import { computed, defineComponent, h, nextTick, provide, ref } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -8,6 +8,8 @@ import { interpolate } from '#kestrel-admin/composables/useT'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { notifyMediaChanged, notifyMediaFramed, notifyMediaRemoved } from '../../composables/useMediaChanges'
 import { blockImageSizesKey } from '../../utils/media-crop'
+import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
+import { boundaryCast } from '#kestrel/cast'
 import FieldMedia from './Media.vue'
 
 function stubMatchMedia(matches: boolean) {
@@ -160,6 +162,14 @@ describe('field/Media load watch', () => {
     await wrapper.setProps({ modelValue: ['f1', 'f2'] })
     await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename').map((n) => n.text())).toEqual(['f1.jpg', 'f2.jpg']))
     expect(asked).toEqual(['f1', 'f1,f2'])
+  })
+
+  it('keeps the drop zone of an empty field while it is locked, out of reach', async () => {
+    const form = boundaryCast<EditorFormContext>({ saving: ref(true) }, 'host')
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: null, disabled: true }, global: { provide: { [editorFormContextKey as symbol]: form } } })
+    const zone = wrapper.get('[data-test="media-dropzone"]')
+    expect(zone.attributes('inert')).toBeDefined()
+    expect(wrapper.find('.field-media__empty').exists()).toBe(false)
   })
 
   it('loads an id again on the next media change after its first load failed', async () => {
