@@ -161,12 +161,18 @@ describe('transferRefusalText on an import', () => {
 })
 
 describe('an import whose prepared files are gone', () => {
-  it('says so and what to do, as the refused request that found it does', () => {
+  it('says so, that nothing was written, and what to do', () => {
     const failure = { reason: 'file-missing', message: 'the staged files of 2 of 3 media items are missing from the blobstore, so nothing was imported' }
 
-    expect(transferFailureText(failure, t, (area) => area, 'import')).toEqual({ message: en['reason.transfer.file-missing'], fix: en['reason.transfer.file-missing.fix'] })
-    expect(transferRequestText('file-missing', t, (area) => area, 'import')).toEqual(transferFailureText(failure, t, (area) => area, 'import'))
+    expect(transferFailureText(failure, t, (area) => area, 'import')).toEqual({ message: 'A prepared media file is missing from the file storage. Nothing was written.', fix: 'Upload the file again.' })
     expect(isExpectedRefusal(failure)).toBe(true)
+  })
+
+  it('does not say of a request or of one entry that nothing was written', () => {
+    const entry = item({ area: 'media', collection: null, check: null, outcome: 'failed', failure: { code: 'TRANSIENT', message: 'x', step: 'transfer.item', reason: 'file-missing' } })
+
+    expect(transferRequestText('file-missing', t, (area) => area, 'import').message).toBe(en['reason.transfer.file-missing'])
+    expect(JSON.stringify(transferEntryReason(entry, t, 'Media'))).not.toContain('Nothing was written')
   })
 })
 

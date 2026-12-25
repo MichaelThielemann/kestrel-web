@@ -660,12 +660,12 @@ describe('useTransferImport whose prepared files are gone', () => {
     await steps[step].act(api)
 
     expect(api.step.value).toBe('failed')
-    expect(api.refusal.value).toEqual({ message: en['reason.transfer.file-missing'], technical: [], fix: en['reason.transfer.file-missing.fix'] })
+    expect(api.refusal.value).toEqual({ message: en['transfer.refused.file-missing'], technical: [], fix: en['transfer.refused.file-missing.fix'] })
     expect(api.error.value).toBeNull()
     wrapper.unmount()
   })
 
-  it.each(['check', 'confirm'] as const)('says why the %s was refused when the import cannot be read again', async (step) => {
+  it.each(['check', 'confirm'] as const)('shows the import as failed after the refused %s also when it cannot be read again', async (step) => {
     refuse(step)
     answerRead((event) => {
       setResponseStatus(event, 503)
@@ -675,7 +675,23 @@ describe('useTransferImport whose prepared files are gone', () => {
 
     await steps[step].act(api)
 
-    expect(plainText(api.error.value ?? '')).toContain(en['reason.transfer.file-missing'])
+    expect(api.step.value).toBe('failed')
+    expect(api.refusal.value).toEqual({ message: en['transfer.refused.file-missing'], technical: [], fix: en['transfer.refused.file-missing.fix'] })
+    expect(api.error.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('shows the running import and no failure when another window started it before the refusal', async () => {
+    refuse('confirm')
+    answerRead(() => job({ phase: 'importing' }))
+    const { wrapper, api } = await mountedIn('checked')
+
+    await steps.confirm.act(api)
+
+    expect(api.step.value).toBe('importing')
+    expect(api.refusal.value).toBeNull()
+    expect(api.error.value).toBe(en['transfer.error.phase'])
+    expect(api.stale.value).toBe(true)
     wrapper.unmount()
   })
 })

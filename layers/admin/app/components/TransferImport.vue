@@ -291,7 +291,7 @@ async function downloadReport() {
 
     <template v-else>
       <KestrelUiAlert :variant="refusedVariant">
-        <template #title>{{ t('transfer.import.failed') }}</template>
+        <template #title>{{ t(job?.failure?.reason === 'file-missing' ? 'transfer.import.failed.file-missing' : 'transfer.import.failed') }}</template>
         <KestrelUiMessageLines :text="refusal ?? t('transfer.refused.other')" />
       </KestrelUiAlert>
       <div class="transfer-import__actions">

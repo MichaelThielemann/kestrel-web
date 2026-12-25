@@ -65,7 +65,7 @@ const wordings: Record<string, Wording> = {
     belongs: reasons('transfer').belongs,
   },
   TRANSFER_JOB_REASONS: {
-    keysOf: (code) => (code === 'file-missing' ? reasons('transfer').keysOf(code) : refusalKeys(code === 'unknown' ? 'other' : code)),
+    keysOf: (code) => (code === 'file-missing' ? ['transfer.refused.file-missing', 'transfer.refused.file-missing.fix', 'transfer.import.failed.file-missing'] : refusalKeys(code === 'unknown' ? 'other' : code)),
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {

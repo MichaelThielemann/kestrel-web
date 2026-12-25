@@ -60,13 +60,13 @@ afterEach(() => {
 type Wrapper = Awaited<ReturnType<typeof mountImport>>
 const button = (wrapper: Wrapper, label: string) => wrapper.findAll('button').find((found) => found.text() === label)
 
-async function mountImport(open: (event: H3Event) => unknown = () => opened, stored: TransferJob = opened) {
+async function mountImport(open: (event: H3Event) => unknown = () => opened, stored: TransferJob | ((event: H3Event) => unknown) = opened) {
   transport.sent = []
   transport.options = null
   unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   unregister.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: open }))
-  unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => stored }))
+  unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: typeof stored === 'function' ? stored : () => stored }))
   await useSchema().load()
   const wrapper = await mountSuspended(TransferImport, { attachTo: document.body })
   return wrapper
@@ -230,10 +230,18 @@ describe('TransferImport with too many open uploads', () => {
 })
 
 describe('TransferImport whose prepared files are gone', () => {
+  const ended = { ...opened, phase: 'failed' as const, failure: { reason: 'file-missing', message: 'the staged files are missing' } }
+  const down = (event: H3Event) => {
+    setResponseStatus(event, 503)
+    return { error: 'down', code: 'TRANSIENT', retryable: true }
+  }
+
   it.each([
-    ['check', 'staged', en['transfer.staged.check']],
-    ['confirm', 'checked', en['transfer.checked.import']],
-  ] as const)('shows the end of the import with a way to a new one after the %s, and moves the focus to the title', async (step, phase, label) => {
+    ['check', 'the import is read again', 'staged', en['transfer.staged.check'], () => ended],
+    ['confirm', 'the import is read again', 'checked', en['transfer.checked.import'], () => ended],
+    ['check', 'reading the import again fails', 'staged', en['transfer.staged.check'], down],
+    ['confirm', 'reading the import again fails', 'checked', en['transfer.checked.import'], down],
+  ] as const)('shows the failed import with a way to a new one after the %s when %s, and moves the focus to the title', async (step, _read, phase, label, read) => {
     unregister.push(registerEndpoint(`/api/admin/transfer/jobs/job-1/${step}`, {
       method: 'POST',
       handler: (event) => {
@@ -244,7 +252,7 @@ describe('TransferImport whose prepared files are gone', () => {
     unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
     useTransferTracker().track('job-1')
     useTransferTracker().job.value = { ...opened, phase }
-    const wrapper = await mountImport(undefined, { ...opened, phase: 'failed', failure: { reason: 'file-missing', message: 'the staged files are missing' } })
+    const wrapper = await mountImport(undefined, read)
 
     const start = button(wrapper, label)
     start?.element.focus()
@@ -256,7 +264,11 @@ describe('TransferImport whose prepared files are gone', () => {
     }
 
     await vi.waitFor(() => expect(button(wrapper, en['transfer.import.again'])).toBeDefined())
-    expect(wrapper.text()).toContain(en['reason.transfer.file-missing.fix'])
+    expect(wrapper.text()).toContain(en['transfer.import.failed.file-missing'])
+    expect(wrapper.text()).not.toContain(en['transfer.import.failed'])
+    expect(wrapper.text()).toContain(en['transfer.refused.file-missing'])
+    expect(wrapper.text()).toContain(en['transfer.refused.file-missing.fix'])
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(button(wrapper, label)).toBeUndefined()
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.import.title']))

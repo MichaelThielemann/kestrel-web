@@ -271,8 +271,7 @@ export function transferFailureText(
 ): { message: string, fix?: string } {
   const limit = refusal.reason === 'limit' ? limitText(t, refusal, areaOf) : null
   if (limit !== null) return limit
-  const missing = refusal.reason === 'file-missing' ? reasonText(t, { step: 'transfer', details: { reason: refusal.reason } }) : null
-  if (missing !== null) return missing
+  if (refusal.reason === 'file-missing') return { message: t('transfer.refused.file-missing'), fix: t('transfer.refused.file-missing.fix') }
   const cause = refusal.cause === 'scope-timeout'
     ? { message: t('transfer.cause.scopeTimeout'), fix: t('transfer.cause.scopeTimeout.fix') }
     : refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
