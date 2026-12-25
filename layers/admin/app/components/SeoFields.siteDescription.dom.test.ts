@@ -63,6 +63,23 @@ describe('SeoFields preview of the site description', () => {
     wrapper.unmount()
   })
 
+  it('explains nothing in the empty description field when there is no site description', async () => {
+    apiHandler.fn = () => Promise.resolve({ description: null })
+    const wrapper = await mountFields()
+    await settle()
+    expect(wrapper.get('textarea').attributes('placeholder')).toBeUndefined()
+    expect(wrapper.get('.seo-preview__desc').classes()).toContain('seo-preview__desc--none')
+    wrapper.unmount()
+  })
+
+  it('shows the site description as the placeholder of the empty description field', async () => {
+    apiHandler.fn = () => Promise.resolve({ description: 'About the site' })
+    const wrapper = await mountFields()
+    await settle()
+    expect(wrapper.get('textarea').attributes('placeholder')).toBe('About the site')
+    wrapper.unmount()
+  })
+
   it('shows a neutral note instead of the no-description text after a failed load', async () => {
     apiHandler.fn = () => Promise.reject(new Error('offline'))
     const wrapper = await mountFields()

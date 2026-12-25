@@ -41,13 +41,14 @@ const pageTitleText = computed(() => titleText(props.pageTitle))
 const ownTitle = computed(() => props.value.title?.trim() || pageTitleText.value.trim())
 const previewTitle = computed(() => ownTitle.value || t('common.untitled'))
 const ownDescription = computed(() => props.value.description?.trim() ?? '')
+const noDescription = computed(() => !ownDescription.value && !siteDescription.value && siteStatus.value === 'ready')
 const previewDesc = computed(() => {
   if (ownDescription.value || siteDescription.value) return ownDescription.value || siteDescription.value
-  return siteStatus.value === 'ready' ? t('seo.noDescription') : ''
+  return noDescription.value ? t('seo.noDescription') : ''
 })
 const previewPending = computed(() => !ownDescription.value && siteStatus.value === 'loading')
 const previewFailed = computed(() => !ownDescription.value && siteStatus.value === 'failed')
-const descPlaceholder = computed(() => siteDescription.value || t('seo.descriptionPlaceholder'))
+const descPlaceholder = computed(() => siteDescription.value || undefined)
 
 const siteUrl = computed(() => String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, ''))
 const previewUrl = computed(() => {
@@ -72,7 +73,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       <div class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
       <div class="seo-preview__title" :class="{ 'seo-preview__title--untitled': !ownTitle }" aria-hidden="true">{{ previewTitle }}</div>
       <p v-if="previewFailed" class="seo-preview__note" role="status">{{ t('seo.siteDescriptionFailed') }}</p>
-      <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending }" aria-hidden="true">{{ previewDesc }}</div>
+      <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending, 'seo-preview__desc--none': noDescription }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
 
     <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`">
@@ -200,6 +201,10 @@ const descLen = computed(() => (props.value.description ?? '').length)
       -webkit-line-clamp: 2;
       line-clamp: 2;
       -webkit-box-orient: vertical;
+
+      &--none {
+        color: var(--k-text-muted);
+      }
     }
   }
 }

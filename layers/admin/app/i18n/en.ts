@@ -1569,7 +1569,6 @@ export const en = {
   'seo.noindexLabel': 'Hide from search engines',
   'seo.noindexLabelSearch': 'Hide from search engines and site search',
   'seo.noDescription': 'No meta description — search engines will choose a snippet.',
-  'seo.descriptionPlaceholder': 'Without an entry the website description is used.',
   'seo.siteDescriptionFailed': 'The website description could not be loaded; the preview is incomplete.',
   'field.boolean.yes': 'Yes',
   'field.boolean.no': 'No',
