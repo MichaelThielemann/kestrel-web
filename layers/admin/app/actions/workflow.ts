@@ -2,7 +2,7 @@ import { defineAction } from '#kestrel-core/app/utils/actions'
 import type { Document } from '#kestrel-admin/types/api'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { routeFrom } from '../utils/capabilities'
-import { answeredMessage, outcomeWords } from '../utils/api-failure'
+import { answeredMessage, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
 import { isStaleConflict } from '../utils/save-conflict'
 import { apiRequest } from './steps/api'
 import { toastFailure, toastSuccess } from './steps/notify'
@@ -25,6 +25,8 @@ export interface TransitionInput extends WithDeps {
   comment?: string
   /** Called when the server reports the entry as stored under another version. */
   onStale?: () => void
+  /** Called when nobody knows whether the server ran the transition. */
+  onUnanswered?: () => void
 }
 
 export interface ScheduleInput extends WithDeps {
@@ -67,6 +69,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
       },
       onError: (ctx, err) => {
         const { deps, action } = ctx.input
+        if (isOutcomeUnknown(err)) ctx.input.onUnanswered?.()
         if (isStaleConflict(err)) {
           (deps.toast.warning ?? deps.toast.error)(deps.t('workflow.stale'))
           ctx.input.onStale?.()

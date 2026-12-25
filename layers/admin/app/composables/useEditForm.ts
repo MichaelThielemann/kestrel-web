@@ -231,6 +231,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
+    published: async (sent) => {
+      const page = await readPage()
+      const live = workflow.value?.live
+      if (page === null || live === undefined || page.row[statusField.value] !== live) return false
+      const theirs = formValuesOf(sent.snapshot)
+      return fieldKeys().filter((key) => key !== statusField.value && key in sent.snapshot).every((key) => sameFieldValue(key, theirs[key], page.values[key], locale.value))
+    },
   })
 
   const { fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({

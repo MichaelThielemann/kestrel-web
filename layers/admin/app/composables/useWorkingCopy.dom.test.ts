@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps, fullAccessSchema } from '../actions/__fixtures__/fake-deps'
 import type { WorkingCopyView } from '../utils/working-copy'
@@ -26,7 +27,7 @@ function error(status: number, code: string, details?: Record<string, unknown>):
   return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
 }
 
-function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities) {
+function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false) {
   const { deps, calls, toast } = fakeDeps(responses, caps)
   const reload = vi.fn(() => Promise.resolve())
   const save = vi.fn(() => Promise.resolve(true))
@@ -40,7 +41,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
     dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, signedOut, fourEyes: () => fourEyes, pageChanged,
-    savedStatus: () => status.value, hold: (work) => work(),
+    savedStatus: () => status.value, hold: (work) => work(), published: () => Promise.resolve(published),
   })
   const read = state.overlay
   state.overlay = async (row, background) => {
@@ -108,6 +109,30 @@ describe('useWorkingCopy: applying', () => {
     expect(await withEdits.state.apply()).toBe(false)
     expect(withEdits.save).toHaveBeenCalledTimes(1)
     expect(withEdits.calls).toHaveLength(1)
+  })
+
+  const lost = new ApiError(504, 'no answer', 'HTTP', false, undefined, undefined, undefined, { reached: false, write: true })
+  const gone = error(404, 'NOT_FOUND')
+
+  it('says the copy is already published when the unanswered apply arrived', async () => {
+    const { state, toast, warn } = setup([copy, lost, gone], false, false, capabilities, true)
+    await state.overlay(liveRow, false)
+    await expect(state.apply()).rejects.toBe(lost)
+    expect(await state.apply()).toBe(true)
+    expect(toast.success).toHaveBeenCalledWith('workingCopy.alreadyApplied')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the entry does not show the copy', [copy, lost, gone], false, 2],
+    ['no answer went missing', [copy, gone], true, 1],
+  ])('keeps the refusal when %s', async (_title, responses, published, tries) => {
+    const { state, toast, warn } = setup(responses, false, false, capabilities, published)
+    await state.overlay(liveRow, false)
+    if (tries === 2) await state.apply().catch(() => {})
+    expect(await state.apply()).toBe(false)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledTimes(1)
   })
 
   it('blocks the button after a refusal because the person saved into the copy', async () => {

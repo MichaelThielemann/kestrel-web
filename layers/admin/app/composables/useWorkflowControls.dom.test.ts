@@ -1,6 +1,6 @@
 import { defineComponent, nextTick, ref } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery } from 'h3'
+import { createError, getQuery, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
@@ -29,6 +29,56 @@ const collection = boundaryCast<AdminCollection>({
 afterEach(() => useToast().clear())
 
 describe('useWorkflowControls', () => {
+  it.each([
+    ['says the step has already run when the unanswered request arrived', 'b5', true, 'published', 1, [['success', en['workflow.alreadyDone']]]],
+    ['sends the step again when the unanswered request did not arrive', 'b6', true, 'draft', 2, null],
+    ['sends the step again after an answered failure', 'b7', false, 'published', 2, null],
+  ])('%s', async (_title, id, lost, stateAfterwards, sent, said) => {
+    let runs = 0
+    registerEndpoint(`/api/admin/blog/${id}/workflow`, {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: id, locale: 'de', state: runs === 0 ? 'draft' : stateAfterwards, options: [], schedules: [] }),
+    })
+    registerEndpoint(`/api/admin/blog/${id}/transitions/publish`, {
+      method: 'POST',
+      handler: (event) => {
+        runs += 1
+        if (runs > 1) return { id, updatedAt: 60 }
+        setResponseStatus(event, lost ? 502 : 500)
+        return lost ? 'Bad gateway' : { error: 'down', code: 'INTERNAL', retryable: false }
+      },
+    })
+    const editor = boundaryCast<EditorExpose>({
+      dirty: false,
+      savedStatus: 'draft',
+      pageUpdatedAt: 7,
+      workingCopy: { pending: false },
+      leavesLive: () => false,
+      snapshotDelivery: () => Promise.resolve(),
+      followDelivery: () => Promise.resolve(),
+      sync: () => Promise.resolve(),
+      holdSaves: (work: () => Promise<unknown>) => work(),
+    }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(collection), id, locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    const toasts = useToast()
+
+    controls?.run('publish')
+    await vi.waitFor(() => expect(toasts.items.map((toast) => toast.type)).toEqual(['error']))
+    await vi.waitFor(() => expect(controls?.busy.value).toBe(false))
+    controls?.run('publish')
+    await vi.waitFor(() => expect(toasts.items.map((toast) => toast.type)).toEqual(['success']))
+    if (said !== null) expect(toasts.items.map((toast) => [toast.type, toast.message])).toEqual(said)
+    expect(runs).toBe(sent)
+    wrapper.unmount()
+  })
+
   it('takes down the failure toast of a step once the same step succeeds on a retry', async () => {
     let answers = 0
     registerEndpoint('/api/admin/blog/b1/workflow', {

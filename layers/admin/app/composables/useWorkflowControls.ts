@@ -36,6 +36,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
   const dialogBusy = ref(false)
   let failureToasts: number[] = []
+  let unanswered: string | null = null
 
   async function settling<R>(work: () => Promise<R>, succeeded: (result: R) => boolean): Promise<R> {
     const shown = new Set(toasts.items.map((toast) => toast.id))
@@ -79,6 +80,17 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     running.value = name
     try {
       return await settling<'done' | 'stale' | 'failed' | 'refused'>(async () => {
+        const step = `${name}:${opts.locale()}`
+        if (unanswered === step) {
+          await state.reload()
+          if (state.status.value?.state === transition.to) {
+            unanswered = null
+            toasts.success(t('workflow.alreadyDone'))
+            if (withoutInput) await editor.reload()
+            await editor.sync()
+            return 'done'
+          }
+        }
         if (!withoutInput && editor.dirty && !(await editor.save())) {
           if (editor.leavesLive?.(transition.to) === true && request.value !== null) {
             request.value = { ...request.value, refused: editor.takeRefusal() }
@@ -102,6 +114,9 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
             stateAfter: stateLabel(collection, transition.to, t, lang.value),
             comment,
             quiet: missing.length > 0,
+            onUnanswered: () => {
+              unanswered = step
+            },
             onStale: () => {
               stale = true
               void editor.checkFreshness()
@@ -109,6 +124,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           })
           toastUnexpected(deps, result)
           if (result.ok) {
+            unanswered = null
             if (missing.length) editor.sayUploadsLeft?.(missing, { published: true })
             if (withoutInput) await editor.reload()
             await refresh()

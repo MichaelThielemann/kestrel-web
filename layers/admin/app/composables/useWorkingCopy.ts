@@ -4,7 +4,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
 import { compactText, fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { answerTimedOut, apiErrorDisplay, errorIdOf, errorIdPart } from '../utils/api-failure'
+import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown, answerTimedOut } from '../utils/api-failure'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -40,6 +40,8 @@ export interface UseWorkingCopyOptions {
   /** Whether applying a copy needs a person other than those who saved into it. */
   fourEyes: () => boolean
   pageChanged: (copy: WorkingCopyView, base: Record<string, unknown> | null | undefined) => Promise<void>
+  /** Whether the stored entry is live and holds what `copy` holds. */
+  published: (copy: WorkingCopyView) => Promise<boolean>
 }
 
 /**
@@ -57,6 +59,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   const discardError = shallowRef<DisplayText>('')
   const blocked = ref<'sameActor' | null>(null)
   const rebasing = ref<number | null>(null)
+  let unanswered: number | null = null
   const reads = new WeakMap<object, { page: Document, copy: WorkingCopyView | null }>()
   let page: Document | null = null
   let generation = 0
@@ -161,6 +164,11 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       await opts.hold(async () => {
         await opts.applying()
         const answer = await api<Document & { _events?: EventRelayStatus }>(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt } })
+          .catch((e: unknown) => {
+            if (isOutcomeUnknown(toApiError(e))) unanswered = saved.updatedAt
+            throw e
+          })
+        unanswered = null
         deps.toast.success(t('workingCopy.applied'))
         await opts.applied(answer)
       })
@@ -173,6 +181,17 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
         return false
       }
       if (refusal === null) throw e
+      if (unanswered === saved.updatedAt && await opts.published(saved).catch(() => false)) {
+        unanswered = null
+        try {
+          await opts.sync()
+        } catch {
+          opts.warnUnread(unreadView(t('workingCopy.alreadyApplied')))
+          return true
+        }
+        deps.toast.success(t('workingCopy.alreadyApplied'))
+        return true
+      }
       if (refusal === 'pageChanged') {
         try {
           await opts.pageChanged(saved, details?.base)
