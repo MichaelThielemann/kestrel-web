@@ -9,7 +9,7 @@ import { blockErrorFromPointer, bodyErrorsOf, fieldErrorsFromDetails, hasAdditio
 import { seesServerDetail } from '../../utils/reason-text'
 import { isStaleConflict } from '../../utils/save-conflict'
 import { redirectRuleError } from '../../utils/redirect-rule-errors'
-import { schemaRowErrorsOf } from '../../utils/row-errors'
+import { insert, schemaRowErrorsOf, type RowErrorMap } from '../../utils/row-errors'
 import { schemaProblemsOf, withoutNullBranch } from '../../utils/schema-problems'
 import { BLOCK_ALIASES_FIELD } from '../../utils/block-fields'
 import type { BlockRow } from '../../utils/block-tree'
@@ -110,11 +110,23 @@ function markedLead(t: Translate, marked: readonly string[], saveFailed: string)
 const fixPageFields = (t: Translate, one: boolean): DisplayText =>
   ({ message: t(one ? 'editor.fixPageField' : 'editor.fixPageFields'), fix: t(one ? 'editor.fixPageField.fix' : 'editor.fixPageFields.fix') })
 
+function rowsText(t: Translate, lang: string | undefined, form: EditFormPort, lead: string | undefined): DisplayText | undefined {
+  const marked = form.markedRows?.() ?? { count: 0, text: '', links: [] }
+  if (marked.count === 0) return undefined
+  return placesText(t, t(`editor.rowsHaveProblems_${pluralRule(lang, marked.count)}`, { n: marked.count, rows: marked.text }), marked.links, lead)
+}
+
+function rowFieldPath(path: readonly (string | number)[] | undefined): string[] {
+  const steps = path ?? []
+  return steps.slice(0, steps.findLastIndex((step) => typeof step === 'string') + 1).map(String)
+}
+
 function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined, change: Change): boolean {
   const refs = (details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
   const blocksField = form.blocksField()
   const blockErrors: BlockErrors = new Map()
   const fieldMessages: string[] = []
+  const rowErrors: Record<string, RowErrorMap> = {}
   for (const ref of refs) {
     const message = mediaTypeText(t, ref.accept ?? [], ref.contentType ?? '')
     if (blocksField !== undefined && ref.field === blocksField && ref.path?.length) {
@@ -122,14 +134,17 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
       if (!resolved) continue
       blockErrors.set(resolved.blockId, [...(blockErrors.get(resolved.blockId) ?? []), { field: resolved.field, message: resolved.message, path: resolved.path }])
     } else if (form.fieldKeys().includes(ref.field)) {
-      form.setFieldError(ref.field, message)
+      const steps = rowFieldPath(ref.path)
+      if (steps.length > 0) insert(rowErrors[ref.field] ??= {}, steps, message)
+      else form.setFieldError(ref.field, message)
       fieldMessages.push(message)
     }
   }
+  for (const [field, rows] of Object.entries(rowErrors)) form.setRowErrors(field, rows)
   if (blockErrors.size) {
     form.setBlockErrors(blockErrors)
     form.setFormError(blocksProblemText(t, lang, form, blockErrors.size, refusedLead(t, change)), 'warning')
-  } else if (fieldMessages.length) form.setFormError(markedLead(t, fieldMessages, t('editor.saveFailed')), 'warning')
+  } else if (fieldMessages.length) form.setFormError(rowsText(t, lang, form, refusedLead(t, change)) ?? markedLead(t, fieldMessages, t('editor.saveFailed')), 'warning')
   return blockErrors.size > 0 || fieldMessages.length > 0
 }
 
@@ -503,9 +518,9 @@ function showSaveFailure(
     if (rows) {
       if (code === 'VALIDATION' && !problems.text) {
         unsaid.unshift(...rows.unmapped)
-        const marked = form.markedRows?.() ?? { count: 0, text: '', links: [] }
-        if (marked.count === 0) refuse(saveFailed, [])
-        else refuse(placesText(t, t(`editor.rowsHaveProblems_${pluralRule(deps.lang?.(), marked.count)}`, { n: marked.count, rows: marked.text }), marked.links, refusedLead(t, change)), rows.marked)
+        const text = rowsText(t, deps.lang?.(), form, refusedLead(t, change))
+        if (text === undefined) refuse(saveFailed, [])
+        else refuse(text, rows.marked)
       } else setFormError(shown, problems.text ? 'warning' : undefined)
       return
     }

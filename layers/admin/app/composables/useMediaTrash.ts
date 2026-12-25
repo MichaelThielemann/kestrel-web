@@ -4,6 +4,7 @@ import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestr
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../utils/in-blocks'
+import { lookUpMedia } from '../utils/media-lookup'
 import { needsWarning } from '../actions/mediaPrecheck'
 import { WHOLE_TRASH, emptyTrash, purgeItems, restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
@@ -57,6 +58,21 @@ export async function findTrashed(api: ApiClient, capabilities: CapabilityResolv
     if ((page + 1) * TRASH_SCAN_PAGE >= res.total) break
   }
   return found
+}
+
+/** Where a file is: in the library or in the trash, with its name. */
+export interface MediaLocation {
+  name: string
+  trashed: boolean
+}
+
+/** Looks each of `ids` up in the library, then in the trash; `null` for a file in neither. An account that may not list one of the two finds nothing there. */
+export async function locateMedia(api: ApiClient, capabilities: CapabilityResolver, ids: readonly string[]): Promise<Map<string, MediaLocation | null>> {
+  const places = new Map<string, MediaLocation | null>()
+  if (capabilities.has('listMedia')) for (const item of await lookUpMedia(api, capabilities.route('listMedia'), ids)) places.set(item.id, { name: item.filename, trashed: false })
+  const trashed = await findTrashed(api, capabilities, ids.filter((id) => !places.has(id)))
+  for (const id of ids) if (!places.has(id)) places.set(id, trashed.has(id) ? { name: trashed.get(id) ?? '', trashed: true } : null)
+  return places
 }
 
 /** The ids among `ids` that pages still use, looked up in blocks; empty without the lookup or when it fails. */

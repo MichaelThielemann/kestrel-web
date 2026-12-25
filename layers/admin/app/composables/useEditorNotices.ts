@@ -1,5 +1,6 @@
 import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
+import { goToPlace, type PlaceForm } from '../utils/go-to-place'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { revealInvalid } from '../utils/reveal'
 import type { LimitPlace } from './useEditFormValidation'
@@ -8,13 +9,23 @@ export interface UseEditorNoticesOptions {
   places: Readonly<Ref<readonly LimitPlace[]>>
   blocked: Readonly<Ref<boolean>>
   revealBlock: (blockId: string) => void
+  /** What the editor's document holds, to lead to a place in it. */
+  form: () => Omit<PlaceForm, 'showBlock'>
 }
 
-/** The notices above the editor's form: the jump to a limit and the focus on what a save refused. */
+/** The notices above the editor's form: the jump to a limit, `leadTo` for the place a JSON Pointer names, and the focus on what a save refused. */
 export function useEditorNotices(opts: UseEditorNoticesOptions) {
   const formEl = ref<HTMLFormElement | null>(null)
 
+  function leadTo(pointer: string) {
+    if (formEl.value) void goToPlace(formEl.value, pointer, { ...opts.form(), showBlock: opts.revealBlock })
+  }
+
   function showLimit(place: LimitPlace) {
+    if (place.pointer !== undefined) {
+      leadTo(place.pointer)
+      return
+    }
     if (place.blockId !== undefined) {
       opts.revealBlock(place.blockId)
       return
@@ -45,5 +56,5 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     afterToastsPainted(() => void revealAboveToasts(target))
   }
 
-  return { formEl, showLimit, focusFirstInvalid }
+  return { formEl, showLimit, leadTo, focusFirstInvalid }
 }

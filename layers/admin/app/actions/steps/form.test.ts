@@ -630,6 +630,15 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field, path }) => ({ field, path }))])).toEqual([['b1', [{ field: 'period', path: ['to'] }]]])
   })
 
+  it('marks a file of another type at the field of its row, also in a list of files and below a nested row', () => {
+    const at = (path: (string | number)[]) => ({ field: 'panels', path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] })
+    const state = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at([1, 'picture']), at([0, 'steps', 2, 'files', 3])] } }, fullAccessCapabilities, { fieldKeys: ['title', 'panels'] })
+    const marked = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ ...at([]), field: 'title' }] } }).fieldErrors.title
+    expect(marked).toBeTruthy()
+    expect(state.fieldErrors).toEqual({})
+    expect(state.rowErrors).toEqual({ panels: { 0: { fields: { steps: { rows: { 2: { fields: { files: marked } } } } } }, 1: { fields: { picture: marked } } } })
+  })
+
   it('names a file of another type than a media field accepts on that field and on the block prop, with the types the field takes', () => {
     const refusal = (ref: Record<string, unknown> & { field: string }): SaveFailure => ({
       status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'pages: cover accepts only images',

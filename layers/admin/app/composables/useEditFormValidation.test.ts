@@ -327,6 +327,21 @@ describe('useEditFormValidation stored limits', () => {
     expect(validation.limitBlocked.value).toBe(true)
   })
 
+  it('names the row of a stored file of a type the field of the row does not accept, in a collection field and in a block', async () => {
+    blocks.definitions.length = 0
+    const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
+    const rows = field('repeater', { label: 'Rows', options: { fields: { icon } } })
+    blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { rows } })
+    const values = reactive<Record<string, unknown>>({ panels: [{ icon: 'f2' }, { icon: 'f1' }], body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }] } }] })
+    const mediaTypes = () => Promise.resolve({ f1: 'application/pdf', f2: 'image/png' })
+    const validation = useEditFormValidation({ fields: ref({ panels: { ...rows, label: 'Panels' } }), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['panels'], mediaTypes })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(2))
+    expect(validation.limitPlaces.value).toEqual([
+      expect.objectContaining({ field: 'panels', where: 'Panels › Row 2 › Icon', pointer: '/panels/1/icon', kind: 'type', blocking: true }),
+      expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Rows › Row 1 › Icon', pointer: '/body/0/props/rows/0/icon', kind: 'type', blocking: false }),
+    ])
+  })
+
   it('lists the stored file of a block field that its field no longer accepts, whether or not the block is shown', async () => {
     blocks.definitions.length = 0
     blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { image: field('media', { label: 'Image', options: { accept: 'image' } }) } })

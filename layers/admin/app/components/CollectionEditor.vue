@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { goToPlace } from '../utils/go-to-place'
 import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { refusalExits } from '../utils/refusal-exits'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
@@ -215,11 +214,8 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const { formEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
-f.uploads.onReveal((pointer) => {
-  const root = formEl.value
-  if (root) void goToPlace(root, pointer, { blocksField: f.blocksField.value, values: f.values, showBlock: f.revealLimitBlock })
-})
+const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }) })
+f.uploads.onReveal(leadTo)
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 async function onCopyTranslation(source: string) {
@@ -231,7 +227,7 @@ async function onCopyTranslation(source: string) {
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <div class="editor__refusals">
-        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @reveal="revealError" />
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @lead="leadTo" @reveal="revealError" />
       </div>
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />

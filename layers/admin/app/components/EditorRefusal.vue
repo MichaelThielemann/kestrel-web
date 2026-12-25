@@ -16,7 +16,7 @@ const props = defineProps<{
   jumps: boolean
   unread?: DisplayText
 }>()
-const emit = defineEmits<{ jump: [place: LimitPlace], reveal: [] }>()
+const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], reveal: [] }>()
 
 const { t } = useT()
 
@@ -37,6 +37,7 @@ function lead(pointer: string) {
 
 <template>
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
+  <KestrelEditorMissingNotice v-if="form?.canWrite.value" @jump="emit('lead', $event.pointer)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />

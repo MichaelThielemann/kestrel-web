@@ -3,14 +3,11 @@ import { fileReason } from '../utils/bulk-files'
 import { failedItem } from '../utils/bulk-jobs'
 import { entryFailure } from '../utils/bulk-result'
 import { fileInLibrary } from '../utils/library'
-import { lookUpMedia } from '../utils/media-lookup'
 import type { JobRows, JobRowsOptions } from '#kestrel-admin/composables/useEntryRows'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
+import { locateMedia, type MediaLocation } from '#kestrel-admin/composables/useMediaTrash'
 import { useT } from '#kestrel-admin/composables/useT'
-
-interface Found { name: string, trashed: boolean }
 
 /**
  * The rows of a job on files. A file goes by the name it was started with, else by the one it has in the library or in
@@ -21,7 +18,7 @@ export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const { t } = useT()
-  const found = shallowRef<ReadonlyMap<string, Found | null>>(new Map())
+  const found = shallowRef<ReadonlyMap<string, MediaLocation | null>>(new Map())
   let there = true
 
   const nameOf = (id: string) => origin()?.names[id]
@@ -32,17 +29,9 @@ export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
   }))
   const unnamed = computed(() => [...failed.value.filter((failure) => failure.gone !== true).map((failure) => failure.id), ...(result.value?.left ?? [])].filter((id) => nameOf(id) === undefined && !found.value.has(id)))
 
-  async function lookUp(ids: readonly string[]): Promise<Map<string, Found | null>> {
-    const names = new Map<string, Found | null>()
-    if (capabilities.has('listMedia')) for (const item of await lookUpMedia(api, capabilities.route('listMedia'), ids)) names.set(item.id, { name: item.filename, trashed: false })
-    const trashed = await findTrashed(api, capabilities, ids.filter((id) => !names.has(id)))
-    for (const id of ids) if (!names.has(id)) names.set(id, trashed.has(id) ? { name: trashed.get(id) ?? '', trashed: true } : null)
-    return names
-  }
-
   const stop = watch(() => unnamed.value.join(), async (asked) => {
     if (asked === '') return
-    const names = await lookUp(asked.split(',')).catch(() => undefined)
+    const names = await locateMedia(api, capabilities, asked.split(',')).catch(() => undefined)
     if (there && names !== undefined) found.value = new Map([...found.value, ...names])
   }, { immediate: true })
   onUnmounted(() => {

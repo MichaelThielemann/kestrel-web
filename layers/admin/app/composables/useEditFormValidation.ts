@@ -55,6 +55,8 @@ export interface LimitPlace {
   message: string
   field?: string
   blockId?: string
+  /** The JSON Pointer of the field in the document, for one that stands in a row. */
+  pointer?: string
   /** What the place breaks: the maximum of its list, or the file types its field accepts. */
   kind: 'limit' | 'type'
   /** Whether the next write carries this place, so the server would refuse it. */
@@ -317,15 +319,17 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     const found: LimitPlace[] = []
     const writtenKeys = new Set(written())
     const blocksWritten = blocksField.value !== '' && writtenKeys.has(blocksField.value)
+    const named = (pointer: string) => placeName(pointer, values, { fields: fields.value, blocks: useBlocks().blocks.value }, lang?.() ?? 'en', t)
     for (const spot of spots()) {
       const { block, name, field, pointer } = spot
-      const where = pointer ? placeName(pointer, values, { fields: fields.value, blocks: useBlocks().blocks.value }, lang?.() ?? 'en', t) : fieldName(name, field)
+      const where = pointer ? named(pointer) : fieldName(name, field)
       const place = { where, blocking: block ? blocksWritten : writtenKeys.has(name), ...(block ? { blockId: block.id } : { field: name }) }
       const key = block ? `${block.id}/${name}` : name
       const message = overLimit(field, spot.value)
       if (message !== undefined) found.push({ ...place, key, message, kind: 'limit' })
       const refused = refusedMedia(mediaRefsOf(field, spot.value), contentTypes)
-      if (refused) found.push({ ...place, key: `${key}/type`, message: mediaTypeText(t, refused.patterns, refused.contentType), kind: 'type' })
+      const inRow = refused?.path ? `${pointer ?? `/${name}`}${refused.path}` : undefined
+      if (refused) found.push({ ...place, ...(inRow === undefined ? {} : { where: named(inRow), pointer: inRow }), key: `${key}/type`, message: mediaTypeText(t, refused.patterns, refused.contentType), kind: 'type' })
     }
     return found
   })
