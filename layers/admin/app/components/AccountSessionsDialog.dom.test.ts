@@ -1,4 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { en } from '#kestrel-admin/i18n/en'
 import { setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
@@ -72,6 +73,13 @@ describe('AccountSessionsDialog', () => {
     await vi.waitFor(() => expect(all('.sessions__item')).toHaveLength(1))
     expect(q('[data-test="sessions-empty"]')).not.toBeNull()
     await vi.waitFor(() => expect(document.activeElement?.getAttribute('data-test')).toBe('session-end'), { timeout: 2000 })
+  })
+
+  it('opens on Close, not on the X, since its red button ends sessions', async () => {
+    await mountOpen()
+
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.close']))
+    expect(document.activeElement?.matches('[data-dialog-cancel]')).toBe(true)
   })
 
   it('asks before ending all other sessions', async () => {

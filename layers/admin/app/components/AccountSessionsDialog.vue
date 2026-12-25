@@ -104,7 +104,7 @@ async function run() {
       <KestrelUiEmptyText v-if="!others.length" ref="noneEl" tabindex="-1" class="sessions__none" data-test="sessions-empty">{{ t('account.sessions.noOthers') }}</KestrelUiEmptyText>
     </template>
     <template #footer>
-      <KestrelUiButton variant="ghost" @click="open = false">{{ t('common.close') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :label="t('common.close')" @cancel="open = false" />
       <KestrelUiButton variant="danger-primary" data-test="sessions-end-others" :disabled="state !== 'ready' || !others.length" @click="ask({ kind: 'others' })">{{ t('account.sessions.endOthers') }}</KestrelUiButton>
     </template>
     <KestrelAccountSessionConfirm :target="confirming" :busy="busy" :error="failure" @confirm="run" @cancel="confirming = null" />
