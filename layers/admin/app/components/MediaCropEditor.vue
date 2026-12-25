@@ -17,6 +17,7 @@ const { t } = useT()
 const toast = useToast()
 const capabilities = useCapabilities()
 const idPrefix = `media-crop-${useId()}`
+const lockId = `${idPrefix}-locked`
 const root = ref<HTMLElement | null>(null)
 const editor = useMediaCropEditor(toRef(props, 'item'), toRef(props, 'open'))
 const { question, current, draft, dirty, busy, error, errorTone, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
@@ -52,9 +53,10 @@ const locked = computed(() => waiting.value || versionUnknown.value || src.value
 const alt = computed(() => props.item?.alt ?? props.item?.filename ?? '')
 const description = computed(() => (usage.value === null ? t('mediaCrop.usageUnknown') : t('mediaCrop.usage', { n: usage.value })))
 const panelAttrs = computed(() => {
-  if (!hasCover.value) return {}
+  const locked = versionUnknown.value ? { 'aria-describedby': lockId } : {}
+  if (!hasCover.value) return versionUnknown.value ? { 'role': 'group', 'aria-label': t('mediaCrop.focusTitle'), ...locked } : {}
   const id = tileId(ratio.value ? selected.value : FOCUS_TILE)
-  return { 'role': 'tabpanel', 'id': `${idPrefix}-panel-${id}`, 'aria-labelledby': `${idPrefix}-tab-${id}` }
+  return { 'role': 'tabpanel', 'id': `${idPrefix}-panel-${id}`, 'aria-labelledby': `${idPrefix}-tab-${id}`, ...locked }
 })
 
 function onRendered(outcome: CropRenderingOutcome): void {
@@ -174,7 +176,7 @@ async function onSave(): Promise<void> {
     @open-auto-focus="onOpenAutoFocus"
     @escape-key-down="onEscape"
   >
-    <KestrelMediaVersionLocked v-if="item && versionUnknown" class="media-crop__locked" :reason="framingVersionUnknownText(t)" data-test="crop-locked" />
+    <KestrelMediaVersionLocked v-if="item && versionUnknown" :id="lockId" class="media-crop__locked" :reason="framingVersionUnknownText(t)" data-test="crop-locked" />
     <div v-if="item" ref="root" class="media-crop" :class="{ 'media-crop--single': !hasCover }">
       <KestrelMediaCropTiles
         v-if="hasCover"
