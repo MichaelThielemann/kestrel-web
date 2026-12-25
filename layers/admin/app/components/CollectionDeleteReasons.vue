@@ -51,7 +51,7 @@ const entries = computed(() => props.report.blocked.slice(0, drawn.value).map((e
 
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.delete-reasons__entry', () => entries.value)
-const hidden = computed(() => below.value + (rows.value ? blocked.value - entries.value.length : 0))
+const hidden = computed(() => (rows.value && scrolls.value ? below.value + blocked.value - entries.value.length : 0))
 watch(() => props.report, () => { drawn.value = STEP })
 function drawMore() {
   if (rows.value && below.value < MOST_IN_FULL && entries.value.length < blocked.value) drawn.value += STEP
@@ -79,6 +79,7 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
       <KestrelUiRowList>
         <li v-for="entry in entries" :key="entry.id" class="delete-reasons__entry">
           <KestrelUiProgressRow :title="entry.title" tone="warning">
+            <template #title><KestrelRecordName :name="entry.title"><KestrelUiBreakableText :text="entry.title" /></KestrelRecordName></template>
             <template #details>
               <KestrelCollectionDeleteReason v-for="section in entry.sections" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" />
             </template>
@@ -111,9 +112,6 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
   line-height: var(--k-leading-sm);
 }
 
-.delete-reasons__entry :deep(.ui-progress-row__title) {
-  font-weight: var(--k-weight-semibold);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
+.delete-reasons__entry :deep(.ui-progress-row__title) { white-space: normal; }
+.delete-reasons__entry :deep(.record-name) { font-weight: var(--k-weight-semibold); }
 </style>

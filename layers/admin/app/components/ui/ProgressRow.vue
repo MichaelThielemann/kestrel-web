@@ -26,7 +26,7 @@ const reasonTone = computed(() => {
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
         <div class="ui-progress-row__line">
-          <KestrelUiClipped class="ui-progress-row__title" :text="title" />
+          <KestrelUiClipped class="ui-progress-row__title" :text="title"><slot name="title">{{ title }}</slot></KestrelUiClipped>
           <span v-if="meta" class="ui-progress-row__meta">{{ meta }}</span>
         </div>
         <KestrelUiProgress

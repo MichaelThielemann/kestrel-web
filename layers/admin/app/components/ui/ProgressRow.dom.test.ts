@@ -44,6 +44,12 @@ describe('KestrelUiProgressRow', () => {
     expect(status.find('svg[data-icon="circle-check"]').exists()).toBe(true)
   })
 
+  it('takes a title drawn by its user and keeps it in its place', async () => {
+    const wrapper = await mountSuspended(ProgressRow, { props: { title: 'A long title' }, slots: { title: () => h('em', 'A long title') } })
+    expect(wrapper.get('.ui-progress-row__title em').text()).toBe('A long title')
+    wrapper.unmount()
+  })
+
   it('renders a thin progress bar only when progress is given', async () => {
     const without = await mountSuspended(ProgressRow, { props: { title: 'a.png' } })
     const withBar = await mountSuspended(ProgressRow, {

@@ -497,6 +497,14 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.querySelectorAll('.delete-reasons__entry')).toHaveLength(2)
   })
 
+  it('does not ask to scroll to entries that all show', async () => {
+    const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(500)
+    onTestFinished(() => top.mockRestore())
+    await render({ collection: 'pages', report: reportOf({ count: 2, blocked: [mounted('a'), mounted('b')] }) })
+    expect(document.body.querySelectorAll('.delete-reasons__entry')).toHaveLength(2)
+    expect(document.body.querySelector('.delete-reasons__more')).toBeNull()
+  })
+
   it('gives each blocked entry its own row with its own reasons, also when none can go', async () => {
     const blocked = [linked('a', link('p1')), entry('b', { children: [link('c1')] })]
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
