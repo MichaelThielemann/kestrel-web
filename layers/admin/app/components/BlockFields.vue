@@ -86,6 +86,7 @@ function onHiddenChange(hidden: boolean): void {
 
 <template>
   <div class="block-fields" :data-history-panel="block.id">
+    <div class="block-fields__top">
     <div class="block-fields__head">
       <div class="block-fields__name">
         <span class="block-fields__tile" aria-hidden="true"><KestrelUiIcon :name="icon" /></span>
@@ -109,6 +110,7 @@ function onHiddenChange(hidden: boolean): void {
       @remove="emit('remove')"
       @update-hidden="onHiddenChange"
     />
+    </div>
     <div class="block-fields__body">
       <slot name="notice" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
@@ -145,15 +147,30 @@ function onHiddenChange(hidden: boolean): void {
 #{$root} {
   .block-fields {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    min-block-size: 0;
 
+    &__top {
+      position: sticky;
+      inset-block-start: var(--editor-head-top, 0px);
+      z-index: 1;
+      flex: 0 0 auto;
+      background: var(--k-bg-surface);
+      border-bottom: var(--k-line) solid var(--k-border);
+    }
     &__head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--k-space-8);
+      box-sizing: border-box;
       min-height: var(--k-h-panel-head);
-      padding: var(--k-space-4) var(--editor-pane-inset, var(--k-space-10));
+      padding: var(--k-space-4) var(--k-space-6) var(--k-space-4) var(--editor-pane-inset, var(--k-space-10));
+
+      &:only-child {
+        min-height: calc(var(--k-h-panel-head) - var(--k-line));
+      }
     }
     &__name {
       display: flex;
@@ -198,8 +215,11 @@ function onHiddenChange(hidden: boolean): void {
       display: flex;
       flex-direction: column;
       gap: var(--k-space-8);
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      scroll-padding-block: calc(var(--k-focus-width) + var(--k-focus-offset));
       padding: var(--k-space-8) var(--editor-pane-inset, var(--k-space-10)) var(--k-space-16);
-      border-top: var(--k-line) solid var(--k-border);
     }
     &__note {
       margin: 0;

@@ -18,6 +18,10 @@
       scroll-padding-block-start: calc(2 * var(--k-space-8) + var(--k-h-control) + var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
     }
 
+    &:has(.editor3[data-view='fields'] .block-fields-toolbar) {
+      scroll-padding-block-start: calc(2 * var(--k-space-8) + var(--k-h-control) + var(--k-h-panel-head) + var(--k-h-control-sm) + var(--k-space-6) + 2 * var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
+    }
+
     > .editor3,
     > .editor__flat {
       flex: none;

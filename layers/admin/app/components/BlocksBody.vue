@@ -374,6 +374,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
     &__fields {
       container-type: inline-size;
+      overflow: hidden;
       border-inline-start: var(--k-line) solid var(--k-border);
     }
 
@@ -388,9 +389,13 @@ function onTreeKeydown(e: KeyboardEvent): void {
       @include mixins.bar-height;
       display: flex;
       align-items: center;
+      position: sticky;
+      inset-block-start: var(--editor-head-top, 0px);
+      z-index: 1;
       flex: 0 0 auto;
       margin: 0;
       padding-inline: var(--editor-pane-inset, var(--k-space-10));
+      background: var(--k-bg-surface);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       font-weight: var(--k-weight-semibold);
@@ -398,6 +403,10 @@ function onTreeKeydown(e: KeyboardEvent): void {
     }
 
     &__pane-body {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      overflow-y: auto;
+      scroll-padding-block: calc(var(--k-focus-width) + var(--k-focus-offset));
       padding: var(--k-space-8) var(--editor-pane-inset, var(--k-space-10)) var(--k-space-16);
     }
 
@@ -437,6 +446,10 @@ function onTreeKeydown(e: KeyboardEvent): void {
         grid-row: 1;
         border-inline-start: 0;
       }
+      .block-fields__body,
+      .editor3__pane-body {
+        overflow: visible;
+      }
       .editor3__preview {
         grid-column: 1 / -1;
         min-height: 32rem;
@@ -447,6 +460,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
 
     &--phone {
       --editor-pane-inset: var(--k-space-12);
+      --editor-head-top: calc(2 * var(--k-space-8) + var(--k-h-control) + var(--k-line));
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
       align-content: start;
@@ -460,7 +474,10 @@ function onTreeKeydown(e: KeyboardEvent): void {
         border-inline: 0;
       }
       .editor3__preview {
-        padding: var(--k-space-8) var(--k-space-12);
+        padding: 0;
+      }
+      .editor3__preview-toggle {
+        margin: var(--k-space-8) var(--k-space-12) 0;
       }
       .block-tree__head {
         position: static;

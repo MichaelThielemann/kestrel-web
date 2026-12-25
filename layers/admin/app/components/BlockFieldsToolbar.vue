@@ -65,6 +65,15 @@ const { t } = useT()
     gap: var(--ui-bar-gap);
     padding: 0 var(--k-space-6) var(--k-space-6) var(--editor-pane-inset, var(--k-space-10));
 
+    .ui-field-help {
+      inline-size: var(--k-h-control-sm);
+      min-inline-size: var(--k-h-control-sm);
+      block-size: var(--k-h-control-sm);
+      min-block-size: var(--k-h-control-sm);
+      margin-block: 0;
+      border-radius: var(--k-radius-md);
+    }
+
     &__remove {
       margin-inline-start: auto;
     }
