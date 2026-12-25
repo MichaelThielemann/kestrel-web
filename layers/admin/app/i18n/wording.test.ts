@@ -40,3 +40,19 @@ describe('german admin wording', () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe('admin punctuation', () => {
+  const OTHERS = /[\p{L}}] ?…/u
+
+  it('sets an ellipsis after a German word with a no-break space', () => {
+    expect(entries(de).filter(([, text]) => OTHERS.test(text)).map(([key]) => key)).toEqual([])
+  })
+
+  it('sets an ellipsis after an English word without a space', () => {
+    expect(entries(en).filter(([, text]) => /[\p{L}}][ \u00a0]…/u.test(text)).map(([key]) => key)).toEqual([])
+  })
+
+  it('writes "z. B." with a no-break space', () => {
+    expect(entries(de).filter(([, text]) => /\bz\. ?B\./.test(text)).map(([key]) => key)).toEqual([])
+  })
+})

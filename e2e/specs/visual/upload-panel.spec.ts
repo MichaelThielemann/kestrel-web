@@ -105,7 +105,7 @@ for (const setup of SETUPS) {
       let open: () => void = () => undefined;
       plan.gate = new Promise((resolve) => { open = resolve; });
       await plan.start(2);
-      await expect(plan.panel().getByText("Wartet…")).toBeVisible();
+      await expect(plan.panel().getByText("Wartet …")).toBeVisible();
       await shot(plan, "uploading");
       open();
     });
@@ -163,7 +163,7 @@ for (const setup of SETUPS) {
       const plan = await stage(page, adminApi, seed.photo);
       plan.gate = new Promise(() => undefined);
       await plan.start(2);
-      await expect(plan.panel().getByText("Wartet…")).toBeVisible();
+      await expect(plan.panel().getByText("Wartet …")).toBeVisible();
       await plan.panel().getByRole("button", { name: "Uploads abbrechen" }).click();
       await expect(plan.panel().getByRole("button", { name: "Uploads schließen" })).toBeVisible();
       await shot(plan, "cancelled");

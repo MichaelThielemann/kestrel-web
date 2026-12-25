@@ -302,11 +302,11 @@ test("the crop editor stays accessible while it measures an original whose orien
   await page.getByRole("dialog", { name: "framing-measure.png" }).getByRole("button", { name: "Zuschneiden" }).click();
   const editor = page.getByRole("dialog", { name: "Ausschnitt: framing-measure.png" });
   const panel = editor.getByRole("tabpanel");
-  await expect(panel.getByRole("status")).toHaveText("Bild wird geladen…");
+  await expect(panel.getByRole("status")).toHaveText("Bild wird geladen …");
   await expect(editor.getByRole("tab", { name: /^Fokus/ })).toBeFocused();
   expect(await violations(page)).toEqual([]);
   await editor.getByRole("tab", { name: /^1:1/ }).click();
-  await expect(panel.getByRole("status")).toHaveText("Bild wird geladen…");
+  await expect(panel.getByRole("status")).toHaveText("Bild wird geladen …");
   expect(await violations(page)).toEqual([]);
 
   release();

@@ -156,9 +156,9 @@ test("a preview that takes long says that it is loading, one that is there does 
     await route.fallback();
   });
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
-  await expect(page.getByText("Die Vorschau wird geladen…")).toBeVisible();
+  await expect(page.getByText("Die Vorschau wird geladen …")).toBeVisible();
   await expect(page.locator(".block-preview__loading")).toHaveCSS("opacity", "1");
   release();
   await page.locator(".block-preview__viewport[aria-busy=false]").waitFor();
-  await expect(page.getByText("Die Vorschau wird geladen…")).toHaveCount(0);
+  await expect(page.getByText("Die Vorschau wird geladen …")).toHaveCount(0);
 });

@@ -18,9 +18,9 @@ test("the internal link picker keeps the chosen record readable next to its stat
   await openMoreFormatting(page);
   await page.getByRole("menuitemcheckbox", { name: "Interner Link" }).click();
   const collection = page.getByRole("combobox", { name: "Sammlung" });
-  await expect(collection).toHaveText("Sammlung wählen…");
+  await expect(collection).toHaveText("Sammlung wählen …");
   await chooseOption(page, collection, "Seiten");
-  const record = page.getByRole("combobox", { name: "Eintrag wählen…" });
+  const record = page.getByRole("combobox", { name: "Eintrag wählen …" });
   await record.click();
   await page.getByRole("option", { name: /Unveröffentlichter Entwurf/ }).click();
 
@@ -162,7 +162,7 @@ test("the link button on an internal link opens the internal panel with its targ
   const panel = page.locator(".ui-rt-toolbar__link--internal");
   await expect(panel).toBeVisible();
   await expect(panel.getByRole("combobox", { name: "Sammlung" })).toBeFocused();
-  await expect(panel.getByRole("combobox", { name: "Eintrag wählen…" })).toContainText("Über uns");
+  await expect(panel.getByRole("combobox", { name: "Eintrag wählen …" })).toContainText("Über uns");
   await openMoreFormatting(page);
   await expect(page.getByRole("menuitemcheckbox", { name: "Interner Link" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
@@ -180,7 +180,7 @@ test("Escape in the internal panel closes an open list first and the panel after
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
   const panel = page.locator(".ui-rt-toolbar__link--internal");
-  await panel.getByRole("combobox", { name: "Eintrag wählen…" }).click();
+  await panel.getByRole("combobox", { name: "Eintrag wählen …" }).click();
   await expect(page.locator(".ui-combobox__content")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".ui-combobox__content")).toHaveCount(0);

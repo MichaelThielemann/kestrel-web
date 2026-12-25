@@ -116,8 +116,8 @@ test("the record list of the internal link picker has no WCAG 2.2 AA violation w
     await route.continue().catch(() => undefined);
   });
   await chooseOption(page, page.getByRole("combobox", { name: "Sammlung" }), "Seiten");
-  await page.getByRole("combobox", { name: "Eintrag wählen…" }).click();
-  await expect(page.locator(".ui-combobox__note")).toHaveText("Wird geladen…");
+  await page.getByRole("combobox", { name: "Eintrag wählen …" }).click();
+  await expect(page.locator(".ui-combobox__note")).toHaveText("Wird geladen …");
   expect(await violations(page)).toEqual([]);
   await expect(page.getByRole("option", { name: /Unveröffentlichter Entwurf/ })).toBeVisible();
   await page.getByRole("combobox", { name: "Suchen" }).fill("qqqq");

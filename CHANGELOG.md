@@ -2965,6 +2965,15 @@
   The import and export pipelines of such a collection are named without it (`importCreateCaseStudies`,
   `exportCaseStudies`), as the transfer module demands. Two collections whose names are then the same (`top_10` and
   `top10`), or a collection `media_items`, are refused with `preset/derived-name-taken`; rename one of the two.
+- Admin: search, bell and account stay on the title line when a title has a second line; a long media path is cut
+  short in the bar (the tooltip gives the full path) and no longer makes the bar grow; the message about a missing date
+  or time no longer widens its fields; identifiers in the System and Insights tables break between their words; the
+  menu with undo and redo is disabled on a phone, as on a wide screen, while there is nothing to choose.
+- Admin: the account menu is built like every other menu, with the mark of the chosen language at the end. The classes
+  `admin-account__item`, `admin-account__item--danger`, `admin-account__item-icon`, `admin-account__check` and
+  `admin-account__sep` are replaced by `ui-menu__item`, `ui-menu__item--danger`, `ui-menu__tick` and `ui-menu__sep`.
+- Admin texts: one form of the ellipsis (German with a no-break space, English without a space) and "z. B." with a
+  no-break space. A test or override that compares these strings has to follow.
 - Admin: in tabular figures comma, point, colon and semicolon have their own width instead of that of a digit, so a
   value such as "1.6 s" no longer looks spaced out. The digits stay equally wide. The two Latin font files of the layer
   changed for this.

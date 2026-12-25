@@ -488,7 +488,7 @@ describe('the bell', () => {
       backend.entry = () => { throw new ApiError(404, 'x', 'X') }
       backend.messages = [missed('a')]
       await openPanel(await mountBell())
-      expect(text()).toMatch(/^Loading title … \(DE\): “Publish” not run, scheduled for /)
+      expect(text()).toMatch(/^Loading title… \(DE\): “Publish” not run, scheduled for /)
       expect(rows()[0]?.querySelector('.ui-spinner')).not.toBeNull()
       expect(hasChevron()).toBe(false)
       rows()[0]?.querySelector<HTMLButtonElement>('.bell-row__open')?.click()
