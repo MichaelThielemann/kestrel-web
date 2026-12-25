@@ -156,7 +156,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     routing[name] = { routed: isRoutedCollection(name, collection), published };
   }
 
-  const actions = bulkActionsWith(workflows ?? {}, models, collectionsUi);
+  const actions = bulkActionsWith(workflows ?? {}, models, collectionsUi, features.includes("trash"));
   const mediaTrash = triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash);
   const mediaActions = bulkMediaActions(mediaTrash);
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});

@@ -837,6 +837,10 @@
         "delete": {
           "method": "POST",
           "path": "/admin/pages/bulk/delete"
+        },
+        "restore": {
+          "method": "POST",
+          "path": "/admin/pages/bulk/restore"
         }
       }
     },
@@ -1257,6 +1261,10 @@
         "delete": {
           "method": "POST",
           "path": "/admin/blog/bulk/delete"
+        },
+        "restore": {
+          "method": "POST",
+          "path": "/admin/blog/bulk/restore"
         }
       }
     },
@@ -1583,6 +1591,10 @@
         "delete": {
           "method": "POST",
           "path": "/admin/team/bulk/delete"
+        },
+        "restore": {
+          "method": "POST",
+          "path": "/admin/team/bulk/restore"
         }
       }
     },
@@ -1756,6 +1768,10 @@
         "delete": {
           "method": "POST",
           "path": "/admin/departments/bulk/delete"
+        },
+        "restore": {
+          "method": "POST",
+          "path": "/admin/departments/bulk/restore"
         }
       }
     }

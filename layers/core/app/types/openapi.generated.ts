@@ -328,6 +328,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/blog/bulk/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action restore on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkRestoreBlogFromTrash in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/blog/bulk/unpublish": {
         parameters: {
             query?: never;
@@ -388,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -405,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -1403,6 +1420,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pages/bulk/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action restore on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkRestorePageFromTrash in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pages/bulk/unpublish": {
         parameters: {
             query?: never;
@@ -1463,7 +1497,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1480,7 +1514,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -6348,10 +6382,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -6406,7 +6444,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6433,7 +6471,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6487,10 +6525,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -6545,7 +6587,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6572,7 +6614,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6626,10 +6668,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -6684,7 +6730,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6711,7 +6757,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6765,10 +6811,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -6823,7 +6873,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6850,7 +6900,150 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6904,10 +7097,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -6962,7 +7159,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6989,7 +7186,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7894,6 +8091,27 @@ export interface operations {
                                 runId?: string;
                                 /** @description The step that refused the entry, as the error answer of a single request names it, without its argument ?optional for the version check of a delete; absent when no step did, such as for a lost run */
                                 step?: string;
+                                /** @description For a document that is back from the trash, the translations of it that failed, each under the id of its own entry there; one without written is still in the trash */
+                                translations?: {
+                                    code: string;
+                                    details?: {
+                                        [key: string]: unknown;
+                                    };
+                                    fix?: string;
+                                    id: string;
+                                    /** @description The language of the translation */
+                                    locale: string | null;
+                                    message: string;
+                                    retryable: boolean;
+                                    /** @description The run to look for in the log, for a failure with status 500 or above */
+                                    runId?: string;
+                                    /** @description The step that refused the entry, as the error answer of a single request names it, without its argument ?optional for the version check of a delete; absent when no step did, such as for a lost run */
+                                    step?: string;
+                                    /** @description true when the change is stored although the entry failed, since a later step failed or its run was lost behind the change; absent when nothing was written, and when writtenUnknown is set */
+                                    written?: boolean;
+                                    /** @description true for a medium of which nobody knows whether the change is stored, since the step that makes it failed halfway or every run was lost; bulk.retry recognises what is done already */
+                                    writtenUnknown?: boolean;
+                                }[];
                                 /** @description true when the change is stored although the entry failed, since a later step failed or its run was lost behind the change; absent when nothing was written, and when writtenUnknown is set */
                                 written?: boolean;
                                 /** @description true for a medium of which nobody knows whether the change is stored, since the step that makes it failed halfway or every run was lost; bulk.retry recognises what is done already */
@@ -10988,10 +11206,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -11046,7 +11268,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11073,7 +11295,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11127,10 +11349,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -11185,7 +11411,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11212,7 +11438,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13747,10 +13973,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -13805,7 +14035,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13832,7 +14062,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13886,10 +14116,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -13944,7 +14178,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13971,7 +14205,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14025,10 +14259,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -14083,7 +14321,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14110,7 +14348,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14164,10 +14402,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -14222,7 +14464,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14249,7 +14491,150 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14303,10 +14688,14 @@ export interface operations {
                     selection: {
                         entries?: {
                             id: string;
-                            /** @description The version the entry was read in */
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
                             updatedAt?: number;
                         }[];
-                        /** @description entries; an open list */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
                     } & {
                         [key: string]: unknown;
@@ -14361,7 +14750,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14388,7 +14777,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
             409: {
                 headers: {
                     [name: string]: unknown;

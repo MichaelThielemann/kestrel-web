@@ -20,7 +20,7 @@ import { bootPlaygroundPreset } from "./__fixtures__/boot-preset";
 import { ATOMIC_SAFE_STEPS } from "../pipelines/atomic-safe";
 import { CONTENT_WRITE_STEP } from "../pipelines/compose";
 import { GUARDED_WRITE } from "../pipelines/precondition";
-import { REQUEST_BOUND_READS, REQUEST_BOUND_STEPS } from "../pipelines/request-bound";
+import { PARAM_WRITING_STEPS, REQUEST_BOUND_READS, REQUEST_BOUND_STEPS } from "../pipelines/request-bound";
 import { uploadLimits } from "./utils/limits";
 import { inlineTypesFor } from "./utils/inline-types";
 import { bootWithAdminBootstrapCheck } from "./utils/admin-bootstrap";
@@ -476,6 +476,14 @@ describe("boot", () => {
         return read === undefined ? [] : [[step.name, read]];
       })));
       expect(Object.fromEntries(REQUEST_BOUND_STEPS)).toEqual(bound);
+    });
+
+    it("keeps request-bound.ts's list of the steps that write a route parameter in sync with the steps of every module", async () => {
+      const writing = await bootPlaygroundModelWith([...featureOrder], "kestrel-web-boot-param-writes-", { migrations: [], mode: "check" }, (kestrel) => Object.fromEntries(kestrel.describe().steps.flatMap((step) => {
+        const written = step.description.writes.filter((path) => path.startsWith("params."));
+        return written.length === 0 ? [] : [[step.name, written]];
+      })));
+      expect(Object.fromEntries(PARAM_WRITING_STEPS)).toEqual(writing);
     });
 
     it("keeps compose.ts's and precondition.ts's content write patterns in step with the write steps content/default declares", async () => {

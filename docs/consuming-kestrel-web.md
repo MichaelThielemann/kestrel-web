@@ -1989,6 +1989,7 @@ No entry is written twice: one whose run a restart cut off behind the write coun
 | `POST /admin/<c>/bulk/<t>` for every transition `<t>` of the collection's workflow | `startBulk<Name><T>` | the transition's |
 | `POST /admin/<c>/bulk/publish` and `…/unpublish`, without a workflow and with a status field | `startBulk<Name>Publish`, `startBulk<Name>Unpublish` | `<c>.write` |
 | `POST /admin/<c>/bulk/delete` | `startBulk<Name>Delete` | `<c>.delete` |
+| `POST /admin/<c>/bulk/restore`, with the `trash` feature | `startBulk<Name>Restore` | `<c>.write` |
 | `POST /admin/media/bulk/move`, with the target folder as `folder` in `body` (`""` for the root) | `startBulkMediaMove` | `media.write` |
 | `POST /admin/media/bulk/delete`: deletes files for good, with the media trash only those in it | `startBulkMediaDelete` | `media.delete` |
 | `GET /admin/bulk-jobs`, `GET /admin/bulk-jobs/:id` | `listBulkJobs`, `readBulkJob` | a signed-in account with a role |
@@ -2002,6 +2003,15 @@ entry as they would reach the route of a single one, such as the comment of a tr
 (`bulk.start:bulkUpdatePage?action=publish&set.status=published`; field and values as in the collection's `workflow` in
 `collectionsUi`): leave it out of `body`. A body that names another status is refused with 400 and `details.reason`
 `body-fixed`.
+
+**The trash.** `restore` takes the ids of trash entries, `entries: [{ id }]` without `updatedAt`, and brings each document back
+with its translations: one run of `restore<Name>FromTrash` for the document, then one of `restore<Name>TranslationFromTrash` per
+translation. A translation that lies in the trash on its own is selected as `{ id, translationOf: "<document>" }`. To take a bulk
+delete back, send `selection: { kind: "job", job: "<id of the delete job>" }`: it restores what that job deleted and leaves
+everything else in the trash. This works for the person who started the delete, as long as its job is kept. A page that would be
+public again needs `query: { confirmed: "true" }`, otherwise it is reported with the reason `confirm`. One whose public address is
+taken is reported with `path` and stays in the trash, and the others go on. When a page came back and a translation did not, the
+reason is `translations-failed`, and `translations` names each with its cause; a retry runs those alone.
 
 **Files.** A move compares `updatedAt` as a change of an entry does; a delete takes entries without it. A move runs `updateMedia`
 per file, and a file whose name the folder already holds is reported with the reason `name-taken` while the others go on. A delete
@@ -2027,6 +2037,8 @@ since no request runs the entry; the job itself gets none. A right taken away wh
   `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps. A job
   stored before stops at the next start with the code `action-gone`, also when you wrote `routes` by hand; only a pipeline of
   your own that starts the action keeps it.
+
+Restoring a page and restoring its translations are one action here: when one of the two pipelines has no job, `restore` has none.
 
 Excluding a `startBulk…` pipeline turns one action off, and excluding the pipeline of the single action takes the job with it. A
 module of your own whose `describe` needs the set-up instance tells nothing about its steps before the start. If one of them reads

@@ -130,7 +130,7 @@ export const staticPipelineNames = [
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
   "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
   "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed", "inboxBulkFinished",
-  "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkMediaMove", "startBulkMediaDelete", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete",
+  "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkMediaMove", "startBulkMediaDelete", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete", "startBulkPageRestore",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];

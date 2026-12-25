@@ -734,7 +734,9 @@
   with `eventsQueue`, the lane `bulk`. With `inbox`, a job that ended with failed entries or was stopped sends
   `bulk.finished` to the person who started it. `GET /admin/schema` names the start routes per collection in `bulk`.
   Moving files into a folder and deleting them for good, with the media trash only those in it, run as jobs too
-  (`POST /admin/media/bulk/move` and `/delete`, `mediaBulk` in `GET /admin/schema`).
+  (`POST /admin/media/bulk/move` and `/delete`, `mediaBulk` in `GET /admin/schema`). With the `trash` feature so does
+  restoring entries with their translations, and taking a bulk delete back (`POST /admin/<collection>/bulk/restore`, the
+  right to write the collection).
   `presetBulkConfig()`, `bulkQueueConfig()` and `bulkActions()` (`#kestrel/pipelines`) serve a hand-written module list,
   and the preset reports `preset/bulk-lane`, `preset/bulk-attempts`, `preset/bulk-no-routes`,
   `preset/bulk-source-missing`, `preset/bulk-source-unrouted`, `preset/bulk-not-derivable` and

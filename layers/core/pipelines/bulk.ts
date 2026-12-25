@@ -5,9 +5,10 @@ import { isAtomicGroup, pipelineSteps, type PipelineDefinition } from "@michaelt
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
-import { collectionNames, DEFAULT_COLLECTIONS } from "./collections";
+import { collectionNames, DEFAULT_COLLECTIONS, hasLocalizedField, isGenericCollection } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
+import { trashPipelineNames } from "./features/trash";
 import { derivedPipelineName, type DerivedPipeline } from "./derived-names";
 import { MEDIA_TRASH_PIPELINES, mediaTrashEnabled } from "./media-trash";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
@@ -23,6 +24,8 @@ export const BULK_MODULE = "@michaelthielemann/kestrel-bulk-default";
 export const BULK_LANE = "bulk";
 /** The action that deletes the entries, into the trash where a collection has one. */
 export const BULK_DELETE_ACTION = "delete";
+/** The action that brings entries back from the trash of a collection, with the feature `trash`. */
+export const BULK_RESTORE_ACTION = "restore";
 export const BULK_ADVANCE_PIPELINE = "advanceBulkJobs";
 export const BULK_REMOVE_USER_PIPELINE = "removeUserBulkJobs";
 /** The routes of the `bulk` feature that serve the jobs: the signed-in user's own ones, behind sign-in and a role, never behind a permission. */
@@ -61,6 +64,8 @@ export interface BulkAction {
   start: string;
   /** The pipeline each entry runs and the one it is derived from. */
   route: BulkRoute;
+  /** For `restore` in a collection with localized fields: the pipeline each translation behind a restored entry runs. It has no start of its own. */
+  translations?: BulkRoute;
   /** The fields the server sets in the body of every entry, the state `publish` and `unpublish` stand for; a start that names another value is refused. */
   set?: Readonly<Record<string, string>>;
 }
@@ -75,7 +80,25 @@ function capitalize(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-function collectionActions(collection: string, model: CollectionModel, ui: WorkflowUi | undefined, transitions: Readonly<Record<string, { permission: string }>> | undefined): BulkAction[] {
+function restoreAction(collection: string, model: CollectionModel): BulkAction {
+  const sources = trashPipelineNames(collection);
+  const translations: BulkRoute = { pipeline: derivedPipelineName("bulk", sources.restoreTranslation), source: sources.restoreTranslation, kind: "restoreTranslation", collection };
+  const localized = hasLocalizedField(model);
+  return {
+    collection,
+    action: BULK_RESTORE_ACTION,
+    permission: `${collection}.write`,
+    start: `${START_PREFIX}${collectionNames(collection).singular}${capitalize(BULK_RESTORE_ACTION)}`,
+    route: { pipeline: derivedPipelineName("bulk", sources.restore), source: sources.restore, kind: "restore", collection, ...(localized ? { translations: translations.pipeline } : {}) },
+    ...(localized ? { translations } : {}),
+  };
+}
+
+function takenNames(trash: boolean): string[] {
+  return [BULK_DELETE_ACTION, ...(trash ? [BULK_RESTORE_ACTION] : [])];
+}
+
+function collectionActions(collection: string, model: CollectionModel, ui: WorkflowUi | undefined, transitions: Readonly<Record<string, { permission: string }>> | undefined, trash: boolean): BulkAction[] {
   if (model.kind !== "multi") return [];
   const verbs = collectionVerbs(collection, model, ui);
   const { singular } = collectionNames(collection);
@@ -85,7 +108,7 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
   const workflow = resolveWorkflow(collection, model, ui);
   if (transitions !== undefined) {
     for (const [action, { permission }] of Object.entries(transitions)) {
-      if (action !== BULK_DELETE_ACTION) actions.push(changed(action, permission, transitionPipelineNames(collection, action).run));
+      if (!takenNames(trash).includes(action)) actions.push(changed(action, permission, transitionPipelineNames(collection, action).run));
     }
   } else if (verbs.update !== undefined && workflow !== undefined) {
     const saved = (action: string, state: string): BulkAction => ({ ...changed(action, `${collection}.write`, verbs.update ?? ""), set: { [workflow.field]: state } });
@@ -94,6 +117,7 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
   if (verbs.delete !== undefined) {
     actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: start(BULK_DELETE_ACTION), route: { pipeline: derivedPipelineName("bulk", verbs.delete), source: verbs.delete, kind: "delete", collection } });
   }
+  if (trash && isGenericCollection(collection)) actions.push(restoreAction(collection, model));
   return actions;
 }
 
@@ -110,29 +134,36 @@ function definitionsOf({ features, collections, modules }: PresetBulkOptions): W
 
 /**
  * The actions the `bulk` feature offers per collection with several entries: every transition of its workflow, or, where
- * the status is a plain field, `publish` and `unpublish` through the pipeline that saves an entry, and `delete`. A
- * transition named `delete` has no action of its own. The {@link bulkMediaActions} follow, for the trash the media entry of
- * `modules` configures.
+ * the status is a plain field, `publish` and `unpublish` through the pipeline that saves an entry, `delete`, and with the
+ * `trash` feature `restore`. A transition named `delete`, or with that feature `restore`, has no action of its own. The
+ * {@link bulkMediaActions} follow, for the trash the media entry of `modules` configures.
  */
 export function bulkActions(options: PresetBulkOptions): BulkAction[] {
   const collections = options.collections ?? DEFAULT_COLLECTIONS;
-  return [...bulkActionsWith(definitionsOf(options), collections, options.collectionsUi), ...bulkMediaActions(mediaTrashEnabled(options.modules))];
+  return [...bulkActionsWith(definitionsOf(options), collections, options.collectionsUi, options.features.includes("trash")), ...bulkMediaActions(mediaTrashEnabled(options.modules))];
 }
 
-/** The {@link bulkActions} of `collections` with the workflow definitions already resolved. */
-export function bulkActionsWith(definitions: WorkflowDefinitions, collections: Readonly<Record<string, CollectionModel>>, collectionsUi?: Readonly<Record<string, WorkflowUi>>): BulkAction[] {
-  return Object.entries(collections).flatMap(([name, model]) => collectionActions(name, model, collectionsUi?.[name], definitions[name]?.transitions));
+/** The {@link bulkActions} of `collections` with the workflow definitions already resolved; `trash` says whether the feature is on. */
+export function bulkActionsWith(definitions: WorkflowDefinitions, collections: Readonly<Record<string, CollectionModel>>, collectionsUi: Readonly<Record<string, WorkflowUi>> | undefined, trash: boolean): BulkAction[] {
+  return Object.entries(collections).flatMap(([name, model]) => collectionActions(name, model, collectionsUi?.[name], definitions[name]?.transitions, trash));
+}
+
+/** The routes an action needs in the `bulk-default` entry: its own and, for a restore, the one of the translations. */
+export function bulkRoutesOf({ route, translations }: Pick<BulkAction, "route" | "translations">): BulkRoute[] {
+  return translations === undefined ? [route] : [route, translations];
 }
 
 /** The pipelines that run the {@link bulkActions} the `bulk-default` entry in `modules` has a route for, with the collection each belongs to. */
 export function bulkPipelines(options: PresetBulkOptions): DerivedPipeline[] {
   const configured = new Set(configuredBulkRoutes(options.modules ?? []).map((route) => route.pipeline));
-  return bulkActions(options).filter(({ route }) => configured.has(route.pipeline)).map(({ collection, route }) => ({ pipeline: route.pipeline, source: route.source, owner: collection === MEDIA_COLLECTION ? "the media library" : `collection "${collection}"` }));
+  return bulkActions(options).flatMap((action) =>
+    bulkRoutesOf(action).filter(({ pipeline }) => configured.has(pipeline)).map(({ pipeline, source }) => ({ pipeline, source, owner: action.collection === MEDIA_COLLECTION ? "the media library" : `collection "${action.collection}"` })),
+  );
 }
 
 /** The `routes` of the `bulk-default` entry `presetModuleConfig()` composes: one per pipeline the {@link bulkActions} run. A hand-written entry takes them from here. */
 export function presetBulkConfig(options: PresetBulkOptions): { routes: BulkRoute[] } {
-  return { routes: [...new Map(bulkActions(options).map(({ route }) => [route.pipeline, route])).values()] };
+  return { routes: [...new Map(bulkActions(options).flatMap(bulkRoutesOf).map((route) => [route.pipeline, route])).values()] };
 }
 
 /** What a hand-written `events-queue` entry needs for the `bulk` feature; see {@link bulkQueueConfig}. */
@@ -181,6 +212,22 @@ function writesRoutes(entry: Pick<Entry, "config">): boolean {
 
 function startedBy(steps: readonly PresetEntry[]): string[] {
   return pipelineSteps(steps).flatMap((spec) => (spec.startsWith(START_STEP) ? [spec.slice(START_STEP.length).split("?", 1)[0] ?? ""] : []));
+}
+
+function withTranslations(started: readonly string[], routes: readonly BulkRoute[]): Set<string> {
+  const names = new Set(started);
+  for (const { pipeline, translations } of routes) if (translations !== undefined && names.has(pipeline)) names.add(translations);
+  return names;
+}
+
+function withCompanions(gone: readonly string[], routes: readonly BulkRoute[]): Set<string> {
+  const names = new Set(gone);
+  for (const { pipeline, translations } of routes) {
+    if (translations === undefined || !(names.has(pipeline) || names.has(translations))) continue;
+    names.add(pipeline);
+    names.add(translations);
+  }
+  return names;
 }
 
 /** What {@link withBulkPipelines} reads and returns. */
@@ -239,7 +286,8 @@ function queueFor<E extends Entry>(queue: E, kept: ReadonlySet<string>, gone: Re
  * `left` reports, when no HTTP trigger runs its source or its source cannot run for an entry of a job. A written route is
  * kept as it is, so the module's boot check names it, but without an HTTP trigger for its source the preset's start
  * pipelines go, and with them the route, unless a pipeline of the project's own starts it: a job stored before then stops
- * instead of acting past the route the project uses now. The lanes of a written queue entry lose the pipelines left out,
+ * instead of acting past the route the project uses now. A restore and the route of its translations go together: a page
+ * would come back without them, or they without the page. The lanes of a written queue entry lose the pipelines left out,
  * which the queue would refuse at boot. A route the preset derived names in `madeUpFor` the steps behind the write that the event queue or a
  * schedule makes up for. `describe` answers what the project knows of a step before the boot; a step it does not know is
  * judged by what the preset knows of it. Without such an entry everything is returned as given.
@@ -249,23 +297,24 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   if (entry === undefined) return { ...wiring, left: [] };
   const written = writesRoutes(entry);
   const booted = new Set(wiring.pipelines.map((pipeline) => pipeline.name));
-  const started = new Set(wiring.pipelines.flatMap((pipeline) => startedBy(pipeline.steps)));
   const configured = configuredBulkRoutes(wiring.modules);
+  const started = withTranslations(wiring.pipelines.flatMap((pipeline) => startedBy(pipeline.steps)), configured);
   const routed = new Set(wiring.triggers.flatMap((trigger) => ("http" in trigger ? [trigger.pipeline] : [])));
   const offered = configured.filter((route) => booted.has(route.source) && started.has(route.pipeline));
-  const ownStarts = new Set(wiring.pipelines.flatMap(({ name, steps }) => (name.startsWith(START_PREFIX) ? [] : startedBy(steps))));
+  const ownStarts = withTranslations(wiring.pipelines.flatMap(({ name, steps }) => (name.startsWith(START_PREFIX) ? [] : startedBy(steps))), configured);
   const bypassing = configured.filter((route) => booted.has(route.source) && !routed.has(route.source));
   const past = bypassing.filter((route) => (written && !ownStarts.has(route.pipeline)) || started.has(route.pipeline));
   const wanted = written ? configured.filter((route) => !past.includes(route) || ownStarts.has(route.pipeline)) : offered.filter((route) => !past.includes(route));
   const derived = deriveBulkPipelines(wiring.pipelines, wanted, { describe: (spec) => describe(spec) ?? describeRequestBound(spec) });
   const refused = new Set(written ? [] : derived.refused.map((problem) => problem.pipeline));
-  const routes = wanted.filter((route) => !refused.has(route.pipeline)).map((route): BulkRoute => {
+  const without = withCompanions(configured.filter((route) => refused.has(route.pipeline) || !wanted.includes(route)).map((route) => route.pipeline), configured);
+  const routes = configured.filter((route) => !without.has(route.pipeline)).map((route): BulkRoute => {
     const covered = written ? [] : madeUpFor(derived.pipelines.find(({ name }) => name === route.pipeline), wiring);
     return covered.length === 0 ? route : { ...route, madeUpFor: covered };
   });
   const kept = new Set(routes.map((route) => route.pipeline));
   const gone = new Set(configured.map((route) => route.pipeline).filter((pipeline) => !kept.has(pipeline)));
-  const closed = new Set(past.map((route) => route.pipeline));
+  const closed = withCompanions(past.map((route) => route.pipeline), configured);
   const unstarted = new Set(wiring.pipelines.filter(({ name, steps }) => startedBy(steps).some((pipeline) => gone.has(pipeline) || (closed.has(pipeline) && name.startsWith(START_PREFIX)))).map((pipeline) => pipeline.name));
   const modules = wiring.modules.map((candidate): E => {
     if (candidate === entry && written) return gone.size === 0 || !isRecord(candidate.config) ? candidate : { ...candidate, config: { ...candidate.config, routes } };
@@ -274,8 +323,8 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   });
   return {
     modules,
-    triggers: [...wiring.triggers.filter((trigger) => !unstarted.has(trigger.pipeline)), ...derived.triggers],
-    pipelines: [...wiring.pipelines.filter((pipeline) => !unstarted.has(pipeline.name)), ...derived.pipelines],
+    triggers: [...wiring.triggers.filter((trigger) => !unstarted.has(trigger.pipeline)), ...derived.triggers.filter((trigger) => !gone.has(trigger.pipeline))],
+    pipelines: [...wiring.pipelines.filter((pipeline) => !unstarted.has(pipeline.name)), ...derived.pipelines.filter((pipeline) => !gone.has(pipeline.name))],
     left: [...past.map(unrouted), ...derived.refused.filter((problem) => refused.has(problem.pipeline)).map(notDerivable)],
   };
 }
@@ -327,10 +376,11 @@ export function checkBulk({ pipelines, ...options }: BulkCheck, sink: PresetSink
     return;
   }
   for (const [collection, definition] of Object.entries(definitionsOf(options))) {
-    if (!Object.hasOwn(definition.transitions, BULK_DELETE_ACTION)) continue;
-    sink.warn({ code: "preset/bulk-action-name", message: `preset: transition "${BULK_DELETE_ACTION}" of "${collection}" has the name of the action that deletes entries, so it runs from the browser and not as a job`, hint: "give the transition another name" });
+    for (const name of takenNames(features.includes("trash")).filter((action) => Object.hasOwn(definition.transitions, action))) {
+      sink.warn({ code: "preset/bulk-action-name", message: `preset: transition "${name}" of "${collection}" has the name of the action that ${name === BULK_DELETE_ACTION ? "deletes entries" : "brings entries back from the trash"}, so it runs from the browser and not as a job`, hint: "give the transition another name" });
+    }
   }
-  const started = new Set(Object.values(pipelines).flatMap((steps) => startedBy(steps)));
+  const started = withTranslations(Object.values(pipelines).flatMap((steps) => startedBy(steps)), routes);
   const wanted = routes.filter((route) => started.has(route.pipeline));
   const composed = wanted.filter((route) => Object.hasOwn(pipelines, route.source));
   for (const route of wanted) {

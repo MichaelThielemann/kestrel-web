@@ -463,7 +463,7 @@ describe("buildAdminSchema with the workflow feature", () => {
 
   it("names the start route of every transition for many entries", () => {
     const blog = build().collections.find((collection) => collection.name === "blog");
-    expect(Object.keys(blog?.bulk ?? {})).toEqual([...(blog?.transitions ?? []).map((transition) => transition.name), "delete"]);
+    expect(Object.keys(blog?.bulk ?? {})).toEqual([...(blog?.transitions ?? []).map((transition) => transition.name), "delete", "restore"]);
   });
 
   it("keeps the pipelines of a collection's workflow out of the global capabilities", () => {
@@ -486,13 +486,18 @@ describe("the admin schema and actions on many entries", () => {
       publish: { method: "POST", path: "/admin/pages/bulk/publish" },
       unpublish: { method: "POST", path: "/admin/pages/bulk/unpublish" },
       delete: { method: "POST", path: "/admin/pages/bulk/delete" },
+      restore: { method: "POST", path: "/admin/pages/bulk/restore" },
     });
     expect(bulkOf("settings")).toBeUndefined();
   });
 
   it("leaves out an action the caller may not start, and the whole map when none is left", () => {
-    expect(Object.keys(bulkOf("pages", { access: { startBulkPageDelete: "denied" } }) ?? {})).toEqual(["publish", "unpublish"]);
-    expect(bulkOf("pages", { access: { startBulkPagePublish: "denied", startBulkPageUnpublish: "denied", startBulkPageDelete: "denied" } })).toBeUndefined();
+    expect(Object.keys(bulkOf("pages", { access: { startBulkPageDelete: "denied" } }) ?? {})).toEqual(["publish", "unpublish", "restore"]);
+    expect(bulkOf("pages", { access: { startBulkPagePublish: "denied", startBulkPageUnpublish: "denied", startBulkPageDelete: "denied", startBulkPageRestore: "denied" } })).toBeUndefined();
+  });
+
+  it("names no restore for a collection without a trash, whatever routes a project adds", () => {
+    expect(Object.keys(bulkOf("pages", { features: sources.features.filter((feature) => feature !== "trash") }) ?? {})).toEqual(["publish", "unpublish", "delete"]);
   });
 
   it("has no such map without the feature", () => {

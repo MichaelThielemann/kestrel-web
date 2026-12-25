@@ -1,7 +1,7 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
-import { BULK_ADVANCE_PIPELINE, BULK_MODULE, BULK_REMOVE_USER_PIPELINE, bulkActions, bulkStartStep, configuredBulkRoutes } from "../bulk";
+import { BULK_ADVANCE_PIPELINE, BULK_MODULE, BULK_REMOVE_USER_PIPELINE, bulkActions, bulkRoutesOf, bulkStartStep, configuredBulkRoutes } from "../bulk";
 import type { FeatureModule } from "../index";
 
 export default function bulk(context: PresetContext): FeatureModule {
@@ -9,11 +9,11 @@ export default function bulk(context: PresetContext): FeatureModule {
   const modules = context.modules ?? [];
   const routes = new Set(configuredBulkRoutes(modules).map((route) => route.pipeline));
   const actions = bulkActions({
-    features: context.workflowEnabled === true ? ["workflow"] : [],
+    features: [...(context.workflowEnabled === true ? ["workflow" as const] : []), ...(context.trashEnabled === true ? ["trash" as const] : [])],
     modules,
     ...(context.collections === undefined ? {} : { collections: context.collections }),
     ...(context.collectionsUi === undefined ? {} : { collectionsUi: context.collectionsUi }),
-  }).filter(({ route }) => routes.has(route.pipeline));
+  }).filter((action) => bulkRoutesOf(action).every(({ pipeline }) => routes.has(pipeline)));
   return {
     modules: [BULK_MODULE],
     pipelines: {

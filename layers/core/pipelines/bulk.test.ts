@@ -15,6 +15,7 @@ const QUEUE = "@michaelthielemann/kestrel-events-queue";
 const INBOX = "@michaelthielemann/kestrel-inbox-default";
 const FEATURES: Feature[] = ["references", "redirects", "eventsQueue", "bulk"];
 const WITH_WORKFLOW: Feature[] = [...FEATURES, "workflow"];
+const WITH_TRASH: Feature[] = [...FEATURES, "trash"];
 
 interface ModulesExtra {
   eventsQueue?: { maxAttempts: number };
@@ -114,6 +115,24 @@ describe("bulkActions", () => {
     expect(startOf("startBulkPagePublish")).toBe("bulk.start:bulkUpdatePage?action=publish&set.status=published");
     expect(startOf("startBulkPageUnpublish")).toBe("bulk.start:bulkUpdatePage?action=unpublish&set.status=draft");
     expect(startOf("startBulkPageDelete")).toBe("bulk.start:bulkDeletePage?action=delete");
+  });
+
+  it("offers restoring from the trash where the collections have one, with the translations of a collection that has any", () => {
+    const collections: Record<string, CollectionModel> = { pages: contentTypes.pages, crew: { kind: "multi", fields: { name: {} } } };
+    const restores = (features: Feature[]) => bulkActions({ features, collections }).filter(({ action }) => action === "restore");
+    expect(restores(FEATURES)).toEqual([]);
+    expect(restores(WITH_TRASH)).toEqual([
+      {
+        collection: "pages",
+        action: "restore",
+        permission: "pages.write",
+        start: "startBulkPageRestore",
+        route: { pipeline: "bulkRestorePageFromTrash", source: "restorePageFromTrash", kind: "restore", collection: "pages", translations: "bulkRestorePageTranslationFromTrash" },
+        translations: { pipeline: "bulkRestorePageTranslationFromTrash", source: "restorePageTranslationFromTrash", kind: "restoreTranslation", collection: "pages" },
+      },
+      { collection: "crew", action: "restore", permission: "crew.write", start: "startBulkCrewRestore", route: { pipeline: "bulkRestoreCrewFromTrash", source: "restoreCrewFromTrash", kind: "restore", collection: "crew" } },
+    ]);
+    expect(presetBulkConfig({ features: WITH_TRASH, collections: { pages: contentTypes.pages } }).routes.map(({ pipeline }) => pipeline)).toEqual(["bulkUpdatePage", "bulkDeletePage", "bulkRestorePageFromTrash", "bulkRestorePageTranslationFromTrash", "bulkUpdateMedia", "bulkDeleteMedia"]);
   });
 
   it("has no action for a single collection", () => {
@@ -267,6 +286,16 @@ describe("checkPreset with the bulk feature", () => {
     expect(warnings.map((warning) => warning.code)).toContain("preset/bulk-action-name");
     expect(preset.pipelines.find((pipeline) => pipeline.name === "startBulkPageDelete")?.steps).toContain("bulk.start:bulkDeletePage?action=delete");
   });
+
+  it("warns about a transition with the name of the restore action where the collections have a trash, and starts it as a job where they have none", () => {
+    const pages: WorkflowEntry = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: "draft", to: "published", permission: "pages.publish" }, restore: { from: "published", to: "draft", permission: "pages.publish" } } };
+    const started = (features: Feature[]) => {
+      const { preset, warnings } = checkPreset(optionsFor(features, modulesFor(features, { workflow: { pages } })));
+      return { step: preset.pipelines.find((pipeline) => pipeline.name === "startBulkPageRestore")?.steps.at(-1), named: warnings.filter((warning) => warning.code === "preset/bulk-action-name").map(({ message }) => message) };
+    };
+    expect(started([...WITH_TRASH, "workflow"])).toEqual({ step: "bulk.start:bulkRestorePageFromTrash?action=restore", named: [expect.stringContaining('transition "restore" of "pages"')] });
+    expect(started(WITH_WORKFLOW)).toEqual({ step: "bulk.start:bulkTransitionPageRestore?action=restore", named: [] });
+  });
 });
 
 describe("withBulkPipelines", () => {
@@ -389,6 +418,47 @@ describe("withBulkPipelines", () => {
     expect(names(result.pipelines)).toEqual(expect.arrayContaining(["bulkDeletePage", "clearPages"]));
     expect(names(result.pipelines)).not.toContain("startBulkPageDelete");
     expect(result.left.map((entry) => entry.code)).toEqual(["preset/bulk-source-unrouted"]);
+  });
+
+  const restoring = (pipelines: readonly { name: string }[]): string[] => names(pipelines).filter((name) => /^(startBulkPageRestore|bulkRestorePage)/.test(name)).sort();
+
+  it("runs a restore as the single actions, its translations included, and lets the queue and the schedule make up for the same steps", () => {
+    const { modules, pipelines, preset } = wired(WITH_TRASH);
+    const stepsOf = (list: readonly { name: string; steps: readonly PresetEntry[] }[], name: string) => list.find((pipeline) => pipeline.name === name)?.steps ?? [];
+    for (const single of ["restorePageFromTrash", "restorePageTranslationFromTrash"]) {
+      const name = `bulk${single.charAt(0).toUpperCase()}${single.slice(1)}`;
+      const own = pipelineSteps(stepsOf(preset.pipelines, single)).map((step) => (step === "authn.requireUser" ? "authn.identifyActor" : step));
+      expect(pipelineSteps(stepsOf(pipelines, name)).filter((step) => step !== "bulk.recordRestore")).toEqual([`bulk.loadEntry:${name}`, ...own]);
+      expect(madeUpFor({ modules })).toMatchObject({ [name]: ["site.announcePaths", "events.relay"] });
+      expect(boundaryCast<{ lanes: Record<string, string[]> }>(configOf(modules, QUEUE), "host").lanes[BULK_LANE]).toContain(name);
+    }
+  });
+
+  it.each([
+    ["the project leaves the restore of a translation out", "restorePageTranslationFromTrash", false, []],
+    ["the project sends the restore of a translation elsewhere", "restorePageTranslationFromTrash", true, ["bulkRestorePageTranslationFromTrash"]],
+    ["the project sends the restore of a page elsewhere", "restorePageFromTrash", true, ["bulkRestorePageFromTrash"]],
+  ])("restores no page as a job without its translations, nor the other way round, when %s", (_label, single, booted, left) => {
+    for (const written of [false, true]) {
+      const composed = modulesFor(WITH_TRASH);
+      const modules = written ? composed.map((entry) => (entry.use === BULK ? { use: BULK, config: { routes: routesOf(composed) } } : entry)) : composed;
+      if (written && !booted) continue;
+      const preset = definePreset(optionsFor(WITH_TRASH, modules));
+      const result = withBulkPipelines({ modules, triggers: preset.triggers.filter((trigger) => trigger.pipeline !== single), pipelines: preset.pipelines.filter((pipeline) => booted || pipeline.name !== single) });
+      expect(restoring(result.pipelines)).toEqual([]);
+      expect(JSON.stringify([routesOf(result.modules), configOf(result.modules, QUEUE).lanes])).not.toContain("bulkRestorePage");
+      expect(result.triggers.map((trigger) => trigger.pipeline)).not.toContain("startBulkPageRestore");
+      expect(result.left.map(({ pipeline }) => pipeline)).toEqual(left);
+      expect(names(result.pipelines)).toContain("startBulkTeamRestore");
+    }
+  });
+
+  it("knows which step names the document of a translation, also when the project knows nothing of that step before the boot", () => {
+    const { preset } = wired(WITH_TRASH);
+    const pipelines = preset.pipelines.map((pipeline) => (pipeline.name === "restorePageTranslationFromTrash" ? definePipeline({ name: pipeline.name, steps: [...pipeline.steps, "project.note"] }) : pipeline));
+    const result = withBulkPipelines({ modules: modulesFor(WITH_TRASH), triggers: preset.triggers, pipelines }, (spec) => (spec === "project.note" ? { summary: "Note the page", reads: ["params.id"], writes: [] } : undefined));
+    expect(result.left).toEqual([]);
+    expect(restoring(result.pipelines)).toEqual(["bulkRestorePageFromTrash", "bulkRestorePageTranslationFromTrash", "startBulkPageRestore"]);
   });
 
   const writtenQueue = (entry: ModuleEntry): ModuleEntry => (entry.use === QUEUE ? { use: QUEUE, config: configOf([entry], QUEUE) } : entry);

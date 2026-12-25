@@ -19,8 +19,16 @@ export const REQUEST_BOUND_STEPS: ReadonlyMap<string, string> = new Map<string, 
   ["ratelimit.check", "ip?"],
 ]);
 
-/** The description a derivation reads of a step spec: what it reads of the request, `undefined` for a step that reads none of it. */
+/**
+ * Base step names of those modules that put a route parameter in place for the steps behind them, with the parameters each
+ * writes: a step behind one may read them although the route has none of that name. `boot.test.ts` keeps this list complete too.
+ */
+export const PARAM_WRITING_STEPS: ReadonlyMap<string, readonly string[]> = new Map([["content.loadTrash", ["params.entry", "params.id"]]]);
+
+/** The description a derivation reads of a step spec: what it reads of the request and which route parameters it writes, `undefined` for a step that does neither. */
 export function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
-  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
-  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
+  const name = spec.split(/[:?]/, 1)[0] ?? spec;
+  const read = REQUEST_BOUND_STEPS.get(name);
+  const writes = PARAM_WRITING_STEPS.get(name);
+  return read === undefined && writes === undefined ? undefined : { summary: "", reads: read === undefined ? [] : [read], writes: [...(writes ?? [])] };
 }

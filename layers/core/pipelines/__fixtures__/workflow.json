@@ -1992,6 +1992,12 @@
       "authz.require:blog.write",
       "bulk.start:bulkTransitionBlogReopen?action=reopen"
     ],
+    "startBulkBlogRestore": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "bulk.start:bulkRestoreBlogFromTrash?action=restore"
+    ],
     "startBulkBlogUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
@@ -2003,6 +2009,12 @@
       "authz.requireRole",
       "authz.require:departments.delete",
       "bulk.start:bulkDeleteDepartments?action=delete"
+    ],
+    "startBulkDepartmentsRestore": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.write",
+      "bulk.start:bulkRestoreDepartmentsFromTrash?action=restore"
     ],
     "startBulkMediaDelete": [
       "authn.requireUser",
@@ -2040,6 +2052,12 @@
       "authz.require:pages.write",
       "bulk.start:bulkTransitionPageReopen?action=reopen"
     ],
+    "startBulkPageRestore": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "bulk.start:bulkRestorePageFromTrash?action=restore"
+    ],
     "startBulkPageUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
@@ -2057,6 +2075,12 @@
       "authz.requireRole",
       "authz.require:team.write",
       "bulk.start:bulkUpdateTeam?action=publish&set.status=published"
+    ],
+    "startBulkTeamRestore": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "bulk.start:bulkRestoreTeamFromTrash?action=restore"
     ],
     "startBulkTeamUnpublish": [
       "authn.requireUser",
@@ -3777,6 +3801,10 @@
       "pipeline": "startBulkPageDelete"
     },
     {
+      "http": "POST /admin/pages/bulk/restore",
+      "pipeline": "startBulkPageRestore"
+    },
+    {
       "http": "POST /admin/blog/bulk/publish",
       "pipeline": "startBulkBlogPublish"
     },
@@ -3797,6 +3825,10 @@
       "pipeline": "startBulkBlogDelete"
     },
     {
+      "http": "POST /admin/blog/bulk/restore",
+      "pipeline": "startBulkBlogRestore"
+    },
+    {
       "http": "POST /admin/team/bulk/publish",
       "pipeline": "startBulkTeamPublish"
     },
@@ -3809,8 +3841,16 @@
       "pipeline": "startBulkTeamDelete"
     },
     {
+      "http": "POST /admin/team/bulk/restore",
+      "pipeline": "startBulkTeamRestore"
+    },
+    {
       "http": "POST /admin/departments/bulk/delete",
       "pipeline": "startBulkDepartmentsDelete"
+    },
+    {
+      "http": "POST /admin/departments/bulk/restore",
+      "pipeline": "startBulkDepartmentsRestore"
     },
     {
       "http": "POST /admin/media/bulk/move",

@@ -163,6 +163,9 @@ const REASONS = {
     'duplicate-entry': { cause: 'reason.bulk.duplicate-entry', fix: 'reason.bulk.duplicate-entry.fix' },
     'version-missing': { cause: 'reason.bulk.version-missing', fix: 'reason.bulk.version-missing.fix' },
     'folder-missing': { cause: 'reason.bulk.folder-missing', fix: 'reason.bulk.folder-missing.fix' },
+    'translation-not-taken': { cause: 'reason.bulk.translation-not-taken', fix: 'reason.bulk.translation-not-taken.fix' },
+    'job-gone': { cause: 'reason.bulk.job-gone', fix: 'reason.bulk.job-gone.fix' },
+    'job-not-reversible': { cause: 'reason.bulk.job-not-reversible', fix: 'reason.bulk.job-not-reversible.fix' },
     'body-fixed': { cause: 'reason.bulk.body-fixed', fix: 'reason.bulk.body-fixed.fix' },
     'request-key-used': { cause: 'reason.bulk.request-key-used', fix: 'reason.bulk.request-key-used.fix' },
     'too-many-jobs': { cause: 'reason.bulk.too-many-jobs', fix: 'reason.bulk.too-many-jobs.fix' },
@@ -176,6 +179,8 @@ const REASONS = {
     'run-lost': { cause: 'reason.bulkEntry.run-lost', fix: 'reason.bulkEntry.run-lost.fix', adminFix: 'reason.bulkEntry.run-lost.adminFix' },
     'written-before-lost-outcome': { cause: 'reason.bulkEntry.written-before-lost-outcome', fix: 'reason.bulkEntry.written-before-lost-outcome.fix', adminFix: 'reason.bulkEntry.written-before-lost-outcome.adminFix' },
     'version-missing': { cause: 'reason.bulkEntry.version-missing', fix: 'reason.bulkEntry.version-missing.fix' },
+    'document-gone': { cause: 'reason.bulkEntry.document-gone', fix: 'reason.bulkEntry.document-gone.fix' },
+    'translations-failed': { cause: 'reason.bulkEntry.translations-failed', fix: 'reason.bulkEntry.translations-failed.fix' },
   },
   bulkStop: {
     'account-blocked': { cause: 'reason.bulkStop.account-blocked', fix: 'reason.bulkStop.account-blocked.fix' },
