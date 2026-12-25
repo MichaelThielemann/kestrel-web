@@ -1959,9 +1959,9 @@
 - Admin: the titles of the delete, reset, load, import, maintenance and workflow dialogs and of the question about
   unsaved changes ask a question that names the object and, for several, their number.
 - Admin: in a question before something is lost the focus is on the button that loses nothing.
-- Admin: removing a job with entries left asks first; the text of `bulkJob.removeHelp` is the text of that question, no
-  longer behind an info button. Where the answer to removing a job is lost, the message says that the outcome is
-  unknown (`bulkJob.removeUnknown`).
+- Admin: removing a job with entries left asks first and names its action in the title; `bulkJob.removeHelp` is the text
+  of that question, no longer behind an info button, and takes no `{action}`. Where the answer to removing a job is
+  lost, the message says that the outcome is unknown (`bulkJob.removeUnknown`).
 - Admin: the question before files go to the trash says "Delete", says in its text that they go to the trash and, like
   the question before a final delete, names a single file in its title (`media.remove.title.named`,
   `media.remove.title.purgeNamed`). The button that deletes one file from the trash reads as the one of an entry

@@ -49,7 +49,7 @@ async function retry(entry: BulkJob): Promise<void> {
 
 const ask = useConfirmQuestion()
 async function discard(entry: BulkJob): Promise<void> {
-  if (!await ask(removeJobQuestion(t))) return
+  if (!await ask(removeJobQuestion(t, actionLabel(t, props.jobs.verb(entry))))) return
   await props.jobs.discard(entry)
   if (chosen.value !== entry.id || all.value.some((other) => other.id === entry.id)) return
   if (others.value) chosen.value = null

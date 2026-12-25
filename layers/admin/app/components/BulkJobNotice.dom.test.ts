@@ -282,7 +282,9 @@ describe('the result of a job', () => {
 
     button('Remove job')?.click()
     const stayed = await replyToQuestion(false)
-    expect(stayed).toEqual({ title: en['ask.removeJob.title'], text: en['bulkJob.removeHelp'].replace('{action}', 'Remove job'), confirm: 'Remove job', keep: en['ask.removeJob.keep'] })
+    expect(stayed).toEqual({ title: en['ask.removeJob.title'].replace('{action}', 'Publish'), text: en['bulkJob.removeHelp'], confirm: 'Remove job', keep: en['ask.removeJob.keep'] })
+    expect(stayed.title).toContain('“Publish”')
+    expect(stayed.text).not.toContain('Remove job')
     expect(sent()).toEqual(['readBulkJob/j1'])
     expect(dialog()).not.toBeNull()
 
