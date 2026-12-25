@@ -515,7 +515,8 @@ function validatePrivatePrefixes(modules: readonly { use: string; config?: unkno
   for (const source of unprotectedPrefixes(modules)) {
     sink.warn({
       code: "preset/private-prefix-readable",
-      message: `preset: ${source.use} keeps ${source.holds} under "${source.prefix}", which privatePrefixes of blobstore-filesystem does not name, so other users of the machine can read the new files (fix: add "${source.prefix}" to privatePrefixes of the blob store)`,
+      message: `preset: ${source.use} keeps ${source.holds} under "${source.prefix}", which privatePrefixes of blobstore-filesystem does not name, so other users of the machine can read the new files`,
+      hint: `add "${source.prefix}" to privatePrefixes of the blob store`,
     });
   }
 }
