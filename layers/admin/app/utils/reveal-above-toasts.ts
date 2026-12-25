@@ -68,8 +68,9 @@ async function settled(field: HTMLElement): Promise<void> {
 
 /**
  * Scrolls the field around `target`, with its message, into the middle of its scroll container, unless it is in view
- * already with nothing drawn over it, and, once the scroll has settled, far enough up that no toast covers it. When the field sits too close to the end of the container,
- * room is added below it until the last toast has left.
+ * already with nothing drawn over it, and, once the scroll has settled, far enough up that no toast covers it, at most
+ * to the top of the container. When the field sits too close to the end of it, room is added below the field until the
+ * last toast has left.
  */
 export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   releaseRoom?.()
@@ -81,10 +82,10 @@ export async function revealAboveToasts(target: HTMLElement): Promise<void> {
   const rect = field.getBoundingClientRect()
   const toastTop = toastTopOver(rect)
   if (toastTop === null) return
-  const covered = Math.ceil(rect.bottom + TOAST_GAP_PX - toastTop)
-  if (covered <= 0) return
   const scroller = scrollParent(target) ?? document.scrollingElement
   if (!(scroller instanceof HTMLElement)) return
+  const covered = Math.min(Math.ceil(rect.bottom + TOAST_GAP_PX - toastTop), Math.floor(rect.top - Math.max(0, scroller.getBoundingClientRect().top)))
+  if (covered <= 0) return
   const room = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
   if (room < covered) addRoomUntilToastsLeave(scroller, covered - room)
   scroller.scrollTop += covered

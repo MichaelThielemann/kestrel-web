@@ -58,6 +58,13 @@ describe('revealAboveToasts', () => {
     expect(scroller.scrollTop).toBe(100 + 760 + 60 + 8 - 780)
   })
 
+  it('never scrolls a field out at the top, where the toasts leave no room for it', async () => {
+    const { scroller, input } = setup(150, 20)
+    scroller.getBoundingClientRect = () => rect(50, 800)
+    await revealAboveToasts(input)
+    expect(scroller.scrollTop).toBe(150 - 50)
+  })
+
   it('adds room at the end of the container when the field sits too close to it', async () => {
     const { scroller, input } = setup(760, 780)
     scroller.scrollTop = 200

@@ -14,10 +14,18 @@ function compiledStyles(file: string): string {
 
 describe('KestrelUiToasts styles', () => {
   const css = compiledStyles('./Toasts.vue')
-  const stack = /\) \.ui-toasts \{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const region = /\) \.ui-toasts \{([^}]*)\}/.exec(css)?.[1] ?? ''
+  const stack = /\) \.ui-toasts__stack \{([^}]*)\}/.exec(css)?.[1] ?? ''
 
   it('keeps the stack beside the collapsed rail on a narrow screen, so it never covers the rail', () => {
-    expect(stack).toMatch(/inset-inline-end: var\(--k-space-16\)/)
+    expect(region).toMatch(/inset-inline-end: 0/)
+    expect(stack).toMatch(/box-sizing: content-box/)
+    expect(stack).toMatch(/padding: var\(--k-space-16\)/)
     expect(stack).toMatch(/width: min\(22rem, 100vw - var\(--k-w-rail-collapsed\) - var\(--k-space-16\) \* 2\)/)
+  })
+
+  it('grows no higher than the screen above the lift and scrolls from there', () => {
+    expect(region).toMatch(/max-block-size: calc\(100dvh - var\(--ui-toasts-lift, 0px\)\)/)
+    expect(region).toMatch(/overflow: hidden auto/)
   })
 })

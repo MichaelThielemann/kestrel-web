@@ -1584,9 +1584,12 @@ Kit inventory:
   bare number as the third argument is still the timeout. An action with `done` keeps the toast: `run` answers a
   promise, `null` puts `done` with a check mark on the button for two seconds and into the polite live region, a text
   takes the place of the message. A toast whose message has a `fix`, or a text of the server to unfold, stays until it is
-  closed, whatever timeout it is given, and takes the place of one that says the same. A toast's timeout pauses while the pointer
-  rests on it or focus is inside it, the timer is cleared on dismiss and when the host unmounts, and
-  over the limit of four the oldest toast without an action goes first. The live region speaks a toast
+  closed, whatever timeout it is given, as does one with the timeout 0; it takes the place of one that says the same and
+  does not count towards the limit of four. Over that limit the oldest of the others without an action goes first, never
+  the one that just came. A toast's timeout pauses while the pointer
+  rests on it or focus is inside it, and the timer is cleared on dismiss and when the host unmounts. A stack
+  higher than the screen scrolls inside: it shows the newest toast, or the one that holds the focus, and Tab brings each
+  toast into view. The live region speaks a toast
   with an action as "<message>. <label> available in the notifications.", so a screen reader learns that
   the action exists and where it is. When the action or the close button dismisses the toast that holds
   focus, focus goes back to the element it came from, or to the layout's `<main>` when that element is

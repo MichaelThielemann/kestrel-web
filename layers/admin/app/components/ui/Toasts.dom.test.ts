@@ -265,7 +265,7 @@ describe('Toasts', () => {
   describe('on a phone', () => {
     const reserve = () => document.documentElement.style.getPropertyValue('--ui-toasts-reserve')
 
-    function phone(): void {
+    function phone(room = 100): void {
       const media = vi.spyOn(window, 'matchMedia').mockImplementation((query: string): MediaQueryList => ({
         matches: query.includes('max-width: 40rem'),
         media: query,
@@ -279,7 +279,7 @@ describe('Toasts', () => {
       onTestFinished(() => media.mockRestore())
       const rect = HTMLElement.prototype.getBoundingClientRect
       HTMLElement.prototype.getBoundingClientRect = function toastRect() {
-        return this.classList.contains('ui-toasts') ? DOMRect.fromRect({ x: 40, y: window.innerHeight - 100, width: 300, height: 84 }) : rect.call(this)
+        return this.classList.contains('ui-toasts') ? DOMRect.fromRect({ x: 40, y: window.innerHeight - room, width: 300, height: room - 16 }) : rect.call(this)
       }
       onTestFinished(() => { HTMLElement.prototype.getBoundingClientRect = rect })
     }
@@ -298,6 +298,15 @@ describe('Toasts', () => {
       expect(reserve()).toBe('100px')
       document.dispatchEvent(new Event('pointerdown'))
       expect(reserve()).toBe('')
+      wrapper.unmount()
+    })
+
+    it('leaves the content the upper half of the screen, however high the stack is', async () => {
+      phone(window.innerHeight)
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+      useToast().error('Please correct the marked fields.')
+      await nextTick()
+      expect(reserve()).toBe(`${window.innerHeight / 2}px`)
       wrapper.unmount()
     })
 
@@ -338,6 +347,45 @@ describe('Toasts', () => {
       expect(reserve()).toBe('')
       expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('56px')
       wrapper.unmount()
+    })
+  })
+
+  describe('a stack that is higher than the screen', () => {
+    async function stacked(): Promise<{ region: HTMLElement, revealed: (string | undefined)[], done: () => void }> {
+      const revealed: (string | undefined)[] = []
+      const { scrollIntoView } = HTMLElement.prototype
+      HTMLElement.prototype.scrollIntoView = function reveal() { revealed.push(this.querySelector('.ui-toast__msg')?.textContent.trim()) }
+      onTestFinished(() => { HTMLElement.prototype.scrollIntoView = scrollIntoView })
+      const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+      useToast().error('First', 0)
+      useToast().error('Second', 0)
+      await nextTick()
+      const region = document.body.querySelector<HTMLElement>('.ui-toasts')
+      if (!region) throw new Error('expected the stack')
+      return { region, revealed, done: () => wrapper.unmount() }
+    }
+
+    it('goes to its newest toast', async () => {
+      const { region, done } = await stacked()
+      region.scrollTop = -300
+      useToast().error('Third', 0)
+      await nextTick()
+      expect(region.scrollTop).toBe(0)
+      done()
+    })
+
+    it('shows the whole toast a key moves the focus into, and keeps it in view when another comes', async () => {
+      const { region, revealed, done } = await stacked()
+      region.scrollTop = -300
+      const close = region.querySelector<HTMLButtonElement>('.ui-toast__close')
+      close?.focus()
+      expect(revealed).toEqual(['First'])
+
+      useToast().error('Third', 0)
+      await nextTick()
+      expect(revealed).toEqual(['First', 'First'])
+      expect(region.scrollTop).toBe(-300)
+      done()
     })
   })
 

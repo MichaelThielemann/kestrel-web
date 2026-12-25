@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast, type Toast } from '#kestrel-admin/composables/useToast'
+import { useToastScroll } from '#kestrel-admin/composables/useToastScroll'
 import { noticeIcon } from '../../utils/notice-icon'
 import { spokenText, type DisplayText } from '../../utils/display-text'
 
@@ -22,6 +23,7 @@ function onRegionFocusIn(e: FocusEvent) {
   const region = e.currentTarget
   const from = e.relatedTarget
   if (region instanceof HTMLElement && from instanceof HTMLElement && !region.contains(from)) returnTo = from
+  onFocusIn(e)
 }
 
 function leave(e: MouseEvent, dismiss: () => void) {
@@ -52,6 +54,7 @@ const RESERVE_VAR = '--ui-toasts-reserve'
 const lift = ref(0)
 const reserve = ref(0)
 const region = ref<HTMLElement | null>(null)
+const { scrolls, onFocusIn } = useToastScroll(region, () => toasts.items.at(-1)?.id)
 
 function setReserve(px: number): void {
   reserve.value = px
@@ -78,7 +81,9 @@ function measureLift(): void {
   const phone = window.matchMedia(PHONE).matches
   if (toasts.items.length > 0 && lift.value === 0 && phone && box !== undefined && box.height > 0) {
     disarmRelease()
-    setReserve(Math.ceil(bottom - box.top))
+    const stack = region.value?.firstElementChild
+    const inset = stack ? Number.parseFloat(getComputedStyle(stack).paddingTop) || 0 : 0
+    setReserve(Math.ceil(Math.min(bottom - box.top - inset, bottom / 2)))
   } else if (reserve.value > 0 && lift.value === 0 && phone && toasts.items.length === 0) {
     armRelease()
   } else {
@@ -169,8 +174,8 @@ onUnmounted(() => {
           <div v-if="toast.type === 'error' || toast.type === 'warning'">{{ spoken(toast) }}</div>
         </template>
       </div>
-      <div ref="region" class="ui-toasts" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
-        <TransitionGroup name="ui-toast">
+      <div ref="region" class="ui-toasts" :class="{ 'ui-toasts--scrolls': scrolls }" role="region" :aria-label="t('toast.region')" :style="lift ? { '--ui-toasts-lift': `${lift}px` } : undefined" @focusin="onRegionFocusIn">
+        <TransitionGroup name="ui-toast" tag="div" class="ui-toasts__stack">
           <div
             v-for="toast in toasts.items"
             :key="toast.id"
@@ -205,18 +210,32 @@ onUnmounted(() => {
 
   .ui-toasts {
     position: fixed;
-    inset-block-end: calc(var(--k-space-16) + var(--ui-toasts-lift, 0px));
-    inset-inline-end: var(--k-space-16);
+    inset-block-end: var(--ui-toasts-lift, 0px);
+    inset-inline-end: 0;
     z-index: var(--k-z-toast);
     display: flex;
+    flex-direction: column-reverse;
+    max-block-size: calc(100dvh - var(--ui-toasts-lift, 0px));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    pointer-events: none;
+
+    &--scrolls { pointer-events: auto; }
+  }
+
+  .ui-toasts__stack {
+    box-sizing: content-box;
+    display: flex;
+    flex: none;
     flex-direction: column;
     gap: var(--k-space-6);
     width: min(22rem, calc(100vw - var(--k-w-rail-collapsed) - var(--k-space-16) * 2));
-    pointer-events: none;
+    padding: var(--k-space-16);
   }
 
   .ui-toast {
     --_tone: var(--k-border-strong);
+    scroll-margin-block: var(--k-space-16);
     pointer-events: auto;
     display: flex;
     flex-wrap: wrap;
