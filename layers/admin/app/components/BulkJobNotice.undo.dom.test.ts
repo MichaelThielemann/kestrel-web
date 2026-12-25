@@ -70,7 +70,7 @@ async function page() {
 describe('undoing a job that moved entries to the trash', () => {
   it('stays in the notice with its undo, also on a page opened later, until the notice is closed', async () => {
     await page()
-    expect(notice()).toContain('24 moved to the trash.')
+    expect(notice()).toContain('24 entries from “Pages” moved to the trash.')
     expect(button(en['bulkJob.undo'])).toBeDefined()
     expect(useToast().items).toEqual([])
     document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
@@ -143,7 +143,14 @@ describe('undoing a job that moved entries to the trash', () => {
     button(en['bulkJob.undo'])?.click()
     await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
     expect(fixOf(useToast().items[0]?.message ?? '')).toBe(en['reason.bulk.too-many-jobs.fix'])
-    expect(notice()).toContain('24 moved to the trash.')
+    expect(notice()).toContain('24 entries from “Pages” moved to the trash.')
+  })
+
+  it('names the delete where the text beside it is about its end and not about what it did', async () => {
+    jobs = [deleted({ state: 'stopped', done: 20, open: 4 })]
+    await page()
+    expect(button(en['bulkJob.undoDelete'])).toBeDefined()
+    expect(button(en['bulkJob.undo'])).toBeUndefined()
   })
 
   it('is offered in the result and in the list of jobs, and closes the dialog once it runs', async () => {
@@ -152,11 +159,12 @@ describe('undoing a job that moved entries to the trash', () => {
     await page()
     button(en['bulkJob.showAll'])?.click()
     const row = () => document.querySelector('.bulk-jobs__row')
-    await vi.waitFor(() => expect(row()?.textContent).toContain(en['bulkJob.undo']))
+    await vi.waitFor(() => expect(row()?.textContent).toContain(en['bulkJob.undoDelete']))
+    expect(button(en['bulkJob.undo'])).toBeUndefined()
     button(en['bulkJob.showResult'])?.click()
     await vi.waitFor(() => expect(row()).toBeNull())
     await vi.waitFor(() => expect(button(en['bulkJob.runRest'])).toBeDefined())
-    const undo = button(en['bulkJob.undo'])
+    const undo = button(en['bulkJob.undoDelete'])
     expect(undo?.closest('[role="dialog"]')).not.toBeNull()
     start = () => ({ ...restoring, id: 'j3' })
     undo?.click()

@@ -8,6 +8,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, jobTitle, retryLabel } from '../utils/bulk-jobs'
 import { worksOnFiles } from '../utils/bulk-files'
 import { actionLabel, shortLabel } from '../utils/bulk-outcome'
+import { undoLabel } from '../utils/bulk-undo'
 import { removeJobQuestion } from '../utils/questions'
 import { collectionTypeLabel } from '../utils/referrer-label'
 
@@ -77,7 +78,7 @@ async function discard(entry: BulkJob): Promise<void> {
             <div class="bulk-jobs__actions">
               <KestrelUiButton v-if="hasOutcomeToShow(row.entry) || row.entry.failed > 0" size="sm" @click="chosen = row.entry.id">{{ t('bulkJob.showResult') }}</KestrelUiButton>
               <KestrelUiButton v-if="row.rerun" size="sm" :loading="jobs.requested(row.entry.id) === 'retry'" @click="retry(row.entry)">{{ row.rerun }}</KestrelUiButton>
-              <KestrelUiButton v-if="jobs.undo.offered(row.entry)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(row.entry.id)" @click="undo(row.entry)">{{ t('bulkJob.undo') }}</KestrelUiButton>
+              <KestrelUiButton v-if="jobs.undo.offered(row.entry)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(row.entry.id)" @click="undo(row.entry)">{{ undoLabel(t, row.entry) }}</KestrelUiButton>
               <KestrelUiButton v-if="row.running" size="sm" :loading="row.entry.state === 'cancelling' || jobs.requested(row.entry.id) === 'cancel'" @click="jobs.cancel(row.entry)">{{ t('common.cancel') }}</KestrelUiButton>
             </div>
           </template>
@@ -87,7 +88,7 @@ async function discard(entry: BulkJob): Promise<void> {
     <template #footer>
       <div v-if="job && (others || rerun || undoable)" class="bulk-jobs__aside" :class="{ 'bulk-jobs__aside--row': rerun && (others || undoable) }">
         <KestrelUiButton v-if="others" variant="ghost" @click="chosen = null">{{ t('bulkJob.showAll') }}</KestrelUiButton>
-        <KestrelUiButton v-if="undoable" variant="ghost" icon="rotate-ccw" :loading="jobs.undo.starting(job.id)" @click="undo(job)">{{ t('bulkJob.undo') }}</KestrelUiButton>
+        <KestrelUiButton v-if="undoable" variant="ghost" icon="rotate-ccw" :loading="jobs.undo.starting(job.id)" @click="undo(job)">{{ undoLabel(t, job) }}</KestrelUiButton>
         <KestrelUiButton v-if="rerun" variant="ghost" :loading="jobs.requested(job.id) === 'remove'" @click="discard(job)">{{ t('bulkJob.remove') }}</KestrelUiButton>
       </div>
       <KestrelUiDialogCancel :alone="!rerun" :label="t('common.close')" @cancel="open = false" />

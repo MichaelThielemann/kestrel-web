@@ -70,17 +70,17 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await button(page, `Löschen (${COUNT})`).click();
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText(`${COUNT} in den Papierkorb verschoben.`)).toBeVisible({ timeout: 60_000 });
+    await expect(notice.getByText(`${COUNT} Einträge aus „Seiten“ in den Papierkorb verschoben.`)).toBeVisible({ timeout: 60_000 });
     await notice.getByRole("button", { name: "Rückgängig" }).click();
     const question = page.getByRole("dialog", { name: `${COUNT} Einträge wiederherstellen?` });
-    await expect(question).toContainText("Davon waren veröffentlicht: 2.");
+    await expect(question).toContainText("Diese 2 Einträge waren veröffentlicht.");
     await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
     await question.getByRole("button", { name: "Abbrechen" }).click();
 
     await page.reload();
     await notice.getByRole("button", { name: "Rückgängig" }).click();
     await expect(question).toContainText("Was veröffentlicht war, ist danach sofort wieder öffentlich.");
-    await expect(question).not.toContainText("Davon waren veröffentlicht");
+    await expect(question).not.toContainText("Einträge waren veröffentlicht");
     expect(await violations(page)).toEqual([]);
     await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
     await expect(page.locator(".ui-toasts").getByText(`${COUNT} wiederhergestellt`)).toBeVisible({ timeout: 60_000 });

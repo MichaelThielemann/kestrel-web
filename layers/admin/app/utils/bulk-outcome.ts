@@ -3,10 +3,10 @@ import type { CatalogKey } from '../i18n/define'
 
 /**
  * What an action did to several entries, for the texts that report it: `trash` where a trash catches the deleted
- * entries, `step` for a workflow step under its own label. `move` into `folder` (empty for the top level) and `purge`
- * are about files.
+ * entries, with the collection they come `from` where the page around the text does not tell it, `step` for a workflow
+ * step under its own label. `move` into `folder` (empty for the top level) and `purge` are about files.
  */
-export type BulkVerb = { kind: 'publish' | 'unpublish' | 'trash' | 'delete' | 'restore' } | FilesVerb | { kind: 'step', label: string }
+export type BulkVerb = { kind: 'publish' | 'unpublish' | 'delete' | 'restore' } | { kind: 'trash', from?: string } | FilesVerb | { kind: 'step', label: string }
 
 type FilesVerb = { kind: 'purge' } | { kind: 'move', folder: string }
 
@@ -68,8 +68,11 @@ export function outcomeText(t: Translate, verb: BulkVerb, counts: { done: number
 }
 
 /** The success message of an action that went through on every one of `n` entries. */
-export const doneText = (t: Translate, verb: BulkVerb, n: number): string =>
-  verb.kind === 'move' || verb.kind === 'purge' ? filesText(t, verb, n) : t(DONE[verb.kind], { n, ...action(verb) })
+export function doneText(t: Translate, verb: BulkVerb, n: number): string {
+  if (verb.kind === 'move' || verb.kind === 'purge') return filesText(t, verb, n)
+  if (verb.kind === 'trash' && verb.from !== undefined) return t(`bulkJob.trashedFrom_${n === 1 ? 'one' : 'other'}`, { n, collection: verb.from })
+  return t(DONE[verb.kind], { n, ...action(verb) })
+}
 
 /** How far a run got that ended before it reached every entry; `open` are the entries it did not reach. */
 export const partlyDone = (t: Translate, counts: { done: number, failed: number, open: number }): string =>

@@ -13,6 +13,9 @@ export function isReversible(job: BulkJob, collection: AdminCollection | undefin
   return collection?.capabilities.trash !== undefined && collection.bulk?.restore !== undefined
 }
 
+/** The button that undoes a job; it names the delete where the text beside it says that the job did not run to its end. */
+export const undoLabel = (t: Translate, job: Pick<BulkJob, 'state'>): string => t(job.state === 'finished' ? 'bulkJob.undo' : 'bulkJob.undoDelete')
+
 const mayBePublic = ({ workflow, routed }: AdminCollection): boolean => workflow !== undefined || routed
 
 /** How many of `count` entries about to be deleted are public, by the check before it; `undefined` where that is not known. */

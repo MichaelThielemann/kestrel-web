@@ -154,6 +154,6 @@ test("a delete of every entry says beforehand what stays and why", async ({ page
   await expect(dialog.getByText("5 haben eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.")).toBeVisible();
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Löschen (478)" }).click();
-  await expect(page.locator(".ui-toasts").getByText("478 in den Papierkorb verschoben")).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator(".bulk-notice").getByText("478 Einträge aus „Seiten“ in den Papierkorb verschoben.")).toBeVisible({ timeout: 90_000 });
   expect([...(await states()).keys()].sort()).toEqual([ids[100] ?? "", ids[200] ?? "", child, linking].sort());
 });

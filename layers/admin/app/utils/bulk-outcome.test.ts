@@ -29,6 +29,11 @@ describe('the outcome of an action on several entries', () => {
     expect(doneText(t, { kind: 'purge' }, 1)).toBe('1 Datei endgültig gelöscht')
   })
 
+  it('names the collection of a delete where the text stands on another page', () => {
+    expect(doneText(t, { kind: 'trash', from: 'Seiten' }, 24)).toBe('24 Einträge aus „Seiten“ in den Papierkorb verschoben')
+    expect(doneText(t, { kind: 'trash', from: 'Seiten' }, 1)).toBe('1 Eintrag aus „Seiten“ in den Papierkorb verschoben')
+  })
+
   it('has a short name without the folder for a text that quotes it', () => {
     expect(shortLabel(t, { kind: 'move', folder: 'reisen' })).toBe('Dateien verschieben')
     expect(shortLabel(t, { kind: 'trash' })).toBe('Löschen')
