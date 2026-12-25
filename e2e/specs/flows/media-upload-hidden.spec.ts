@@ -94,7 +94,7 @@ test("publishing while a picture is still uploading says that the page went out 
     await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
 
     const toast = page.locator(".ui-toast").filter({ hasText: "Veröffentlicht ohne „spaeter.png“" });
-    await expect(toast).toContainText("Nach dem Upload erneut veröffentlichen.");
+    await expect(toast).toContainText("Nach dem Upload speichern");
     await expect(page.locator(".ui-toast")).toHaveCount(1);
     await held[0]!.continue();
   } finally {
@@ -138,5 +138,72 @@ test("a new page saved while the picture of a block that is not chosen uploads i
     expect(isRecord(hero) && isRecord(hero.props) ? typeof hero.props.image : "").toBe("string");
   } finally {
     if (id) await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("saving while a picture uploads says the record lacks it, and later where the picture is", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-speichern");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "danach.png", held);
+    await treeBlock(page, "Fließtext").click();
+    await expect(page.locator(".block-tree__upload-icon")).toBeVisible();
+    await page.locator(".ProseMirror").fill("Geändert");
+
+    await saveButton(page).click();
+    const toast = page.locator(".ui-toast");
+    await expect(toast).toContainText("Gespeichert ohne „danach.png“: Der Upload läuft noch.");
+
+    await held[0]!.continue();
+    await expect(toast.filter({ hasText: "Gespeichert ohne" })).toHaveCount(0);
+    await expect(toast).toContainText("„danach.png“ ist jetzt im Feld „Bild“. Noch nicht gespeichert.");
+    await expect(toast).toHaveCount(1);
+    await expect(page.locator(".block-tree__upload-icon")).toHaveCount(0);
+    await treeBlock(page, "Hero").click();
+    await expect(page.locator('[data-field-key="image"] .field-media__filename')).toHaveText("danach.png");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("an upload that fails after its page was saved replaces the message about the save", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-danach-fehler");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "doch-nicht.png", held);
+    await treeBlock(page, "Fließtext").click();
+    await page.locator(".ProseMirror").fill("Geändert");
+    await saveButton(page).click();
+    const toast = page.locator(".ui-toast");
+    await expect(toast).toContainText("Gespeichert ohne");
+
+    await held[0]!.abort("failed");
+
+    await expect(toast.filter({ hasText: "Gespeichert ohne" })).toHaveCount(0);
+    await expect(toast).toContainText("Upload in „Bild“ fehlgeschlagen: doch-nicht.png.");
+    await expect(toast).toHaveCount(1);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a file for a block that was removed meanwhile is said to be not inserted", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-entfernt");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "ohne-block.png", held);
+    await page.locator(".block-fields-toolbar__remove").click();
+
+    await held[0]!.continue();
+
+    await expect(page.locator(".ui-toast").filter({ hasText: "ohne-block.png" })).toContainText("Der Block „Hero“ wurde inzwischen entfernt.");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
