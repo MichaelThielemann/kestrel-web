@@ -19,8 +19,7 @@ const none = computed(() => props.state?.mode === 'problems' && props.state.rest
 const outcome = computed(() => props.state?.outcome ?? null)
 const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
-  if (!problems.every((problem) => problem.server === true)) return 'trash.problems.stay.fix'
-  return problems.some((problem) => problem.named) ? undefined : 'trash.problems.stayServer.fix'
+  return problems.every((problem) => problem.server === true && problem.named !== true) ? 'trash.problems.stayServer.fix' : undefined
 })
 const running = computed(() => props.busy && !props.state?.startFailure && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)

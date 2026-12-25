@@ -380,6 +380,7 @@
   `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`,
   `list.resultTitle`, `list.publishRetryCount`, `list.publishRefusedHeading`,
   `list.publishMore`, `list.publishDone`, `list.unpublishDone`, `list.publishOutcome`, `list.unpublishOutcome`,
+  `list.stepOutcomeSingle`, `list.publishOutcomeSingle`, `list.unpublishOutcomeSingle`,
   `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
   `list.statusFailedMany`, `list.statusFailedUnnamed`, `toast.published` and `toast.unpublished` are removed. Upgrade rule: none, by hand; code that runs `bulkSetStatus` itself passes
   `confirmed: true` once the person agreed to publish, and an override of a removed string moves to the new ones.

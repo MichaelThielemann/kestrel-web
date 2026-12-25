@@ -522,7 +522,6 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(dialog()?.textContent).toContain(en['trash.problems.stayServer.fix'])
-    expect(dialog()?.textContent).not.toContain(en['trash.problems.stay.fix'])
   })
 
   it('tells why an entry could not come back and keeps it in the list', async () => {
@@ -545,7 +544,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > .ui-failure-lines > *')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed'], `Fix: ${en['trash.problems.stay.fix']}`])
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > .ui-failure-lines > *')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed']])
     expect(dialog()?.querySelector('.ui-progress-row__status')).toBeNull()
   })
 

@@ -79,6 +79,12 @@ function namesOf(t: Translate, items: readonly EachItemResult<unknown>[], names:
   return items.length > NAMES_SHOWN ? t('list.outcomeMore', { names: quoted, n: items.length - NAMES_SHOWN }) : quoted
 }
 
+function singleOutcome(t: Translate, id: string, input: BulkStatusInput): string {
+  const name = input.names?.(id) ?? t('common.untitled')
+  if (input.action !== undefined) return t('list.stepOutcomeSingle', { name, action: input.action })
+  return t(input.live ? 'list.publishOutcomeSingle' : 'list.unpublishOutcomeSingle', { name })
+}
+
 function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: BulkStatusInput): DisplayText {
   const counts = { done: report.succeeded, failed: report.failed }
   const head = input.action === undefined ? t(input.live ? 'list.publishOutcome' : 'list.unpublishOutcome', counts) : t('list.stepOutcome', { ...counts, action: input.action })
@@ -97,9 +103,10 @@ function statusOutcomeText(t: Translate, report: EachReport<unknown>, input: Bul
     group.items.push(item)
     groups.set(key, group)
   }
+  const single = report.results.length === 1 ? report.results[0] : undefined
   const texts = [...groups.values()].map(({ cause, fix, items }, i) => {
-    const named = t('list.outcomeGroup', { names: namesOf(t, items, input.names), reason: cause })
-    const message = i === 0 ? t('list.statusOutcome', { head, reasons: named }) : named
+    const named = () => t('list.outcomeGroup', { names: namesOf(t, items, input.names), reason: cause })
+    const message = single ? `${singleOutcome(t, single.id, input)} ${cause}` : i === 0 ? t('list.statusOutcome', { head, reasons: named() }) : named()
     return fix === undefined ? message : { message, fix }
   })
   const together = joinTexts(reasonsSaid)

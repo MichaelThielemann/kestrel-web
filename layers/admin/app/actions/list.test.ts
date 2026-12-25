@@ -206,10 +206,20 @@ describe('bulkSetStatus', () => {
     expect(failing.toast.error).not.toHaveBeenCalled()
   })
 
+  it.each<[string, { live: boolean, action?: string, transition?: AdminTransition }, string]>([
+    ['publishing', { live: true }, '“Page a” was not published.'],
+    ['unpublishing', { live: false }, '“Page a” was not unpublished.'],
+    ['a step of a workflow', { live: true, action: 'Approve', transition: { name: 'approve', from: ['draft'], to: 'published', comment: 'none', run: { method: 'POST', path: '/pages/:id/transitions/approve' } } }, '“Page a”: “Approve” was not carried out.'],
+  ])('says in a sentence of its own what did not happen to the one entry of %s', async (_case, what, sentence) => {
+    const { deps, toast } = englishDeps([apiError(400, 'invalid', { fields: [{ field: 'slug', message: 'invalid' }] })])
+    await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, ...what, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
+    expect(toast.error.mock.calls[0]?.[0]).toMatchObject({ message: `${sentence} Cause unknown.` })
+  })
+
   it('reads an entry without a title as untitled', async () => {
     const { deps, toast } = englishDeps([apiError(400, 'invalid', { fields: [{ field: 'slug', message: 'invalid' }] })])
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 with errors – “Untitled”: Cause unknown.', fix: 'An administrator can check this.', unworded: 'all' })
+    expect(toast.error).toHaveBeenCalledWith({ message: '“Untitled” was not published. Cause unknown.', fix: 'An administrator can check this.', unworded: 'all' })
   })
 
   it('writes the field and values of a custom workflow', async () => {
