@@ -4,7 +4,7 @@ import type { RowMemory } from './row-memory'
 import { uploadPlace } from './upload-place'
 
 const block = (id: string, props: Record<string, unknown>, slots?: Record<string, unknown>): BlockRow => ({ id, type: 'hero', props, ...(slots ? { slots } : {}) })
-const memory = (path: string, rows: Record<string, unknown>[], keys: number[] = rows.map((_, i) => i)) => new Map<string, RowMemory>([[path, { rows, keys, open: [] }]])
+const memory = (path: string, rows: Record<string, unknown>[], keys: number[] = rows.map((_, i) => i)) => new Map<string, RowMemory>([[path, { rows, keys, next: Math.max(-1, ...keys) + 1, open: [] }]])
 const place = (values: Record<string, unknown>, address: string, known: Map<string, RowMemory> = new Map()) =>
   uploadPlace({ values, blocksField: 'body', address, memory: known, propsOf: (b) => b.props })
 
@@ -38,12 +38,11 @@ describe('the place of an upload', () => {
     expect(known.get('items/items')).toMatchObject({ rows: [{ note: 'two', pic: 'n' }, { note: 'one', pic: null }], keys: [4, 3] })
   })
 
-  it('is the row of a list in a block, and keeps a row that alone changed', () => {
+  it('is the row of a list in a block, and never a row at its place that differs from it', () => {
     const rows = [{ note: 'one' }, { note: 'two' }]
     const known = memory('blocks:b1/items', rows)
     const values = { body: [block('b1', { items: [{ note: 'one' }, { note: 'changed' }] })] }
-    const found = place(values, 'blocks:b1/items#1/pic', known)!
-    expect(found.replaced('n')).toEqual([block('b1', { items: [{ note: 'one' }, { note: 'changed', pic: 'n' }] })])
+    expect(place(values, 'blocks:b1/items#1/pic', known)).toBeNull()
   })
 
   it('is the one of two equal rows while the list is as it was', () => {

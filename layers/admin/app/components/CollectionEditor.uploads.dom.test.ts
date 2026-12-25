@@ -1,5 +1,5 @@
 import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, Suspense } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -39,11 +39,12 @@ const { schema, hero, uploads } = vi.hoisted(() => {
     blocks: { enabled: false },
     editor: 'fields',
     fields: {
+      title: text('Title'),
       show: { type: 'boolean', required: false, unique: false, localized: false, label: 'Show' },
       cover: { ...media('Cover'), condition: { field: 'show', op: { ne: false } } },
       gallery: media('Gallery', true),
     },
-    fieldLayout: [{ kind: 'row', fields: ['show'], tracks: [1] }, { kind: 'row', fields: ['cover'], tracks: [1] }, { kind: 'row', fields: ['gallery'], tracks: [1] }],
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['show'], tracks: [1] }, { kind: 'row', fields: ['cover'], tracks: [1] }, { kind: 'row', fields: ['gallery'], tracks: [1] }],
     editorOwned: [],
     capabilities: { get: { method: 'GET', path: '/upFlat' }, set: { method: 'PUT', path: '/upFlat' } },
   }
@@ -76,9 +77,21 @@ const { schema, hero, uploads } = vi.hoisted(() => {
     mode: 'multi',
     capabilities: { readAny: { method: 'GET', path: '/admin/upNew/:id' }, create: { method: 'POST', path: '/upNew' }, update: { method: 'PATCH', path: '/upNew/:id' } },
   }
+  const stepped: AdminSchema['collections'][number] = {
+    ...published,
+    name: 'upStep',
+    transitions: [{ name: 'publish', from: ['draft'], to: 'published', comment: 'none', run: { method: 'POST', path: '/upStep/publish' } }],
+    capabilities: { get: { method: 'GET', path: '/upStep' }, set: { method: 'PUT', path: '/upStep' } },
+  }
+  const live: AdminSchema['collections'][number] = {
+    ...flat,
+    name: 'upLive',
+    published: true,
+    capabilities: { get: { method: 'GET', path: '/upLive' }, set: { method: 'PUT', path: '/upLive' }, publishStatus: { method: 'GET', path: '/admin/upLive/:id/status' } },
+  }
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-    collections: [flat, paged, published, many],
+    collections: [flat, paged, published, many, stepped, live],
     features: [],
     capabilities: { listMedia: { method: 'GET', path: '/media' }, uploadMedia: { method: 'POST', path: '/media' } },
   }
@@ -129,8 +142,8 @@ const body = () => [
   { id: 'b2', type: 'hero', props: { image: null, items: [] } },
 ]
 
-async function mount(collection: 'upFlat' | 'upBlocks' | 'upPage') {
-  const doc = collection === 'upFlat' ? { show: true, cover: null, gallery: [] } : collection === 'upPage' ? { cover: null, status: 'draft' } : { body: body() }
+async function mount(collection: 'upFlat' | 'upBlocks' | 'upPage' | 'upStep' | 'upLive') {
+  const doc = collection === 'upFlat' || collection === 'upLive' ? { title: '', show: true, cover: null, gallery: [] } : collection === 'upBlocks' ? { body: body() } : { cover: null, status: 'draft' }
   const saved: Record<string, unknown>[] = []
   unregister.push(
     registerEndpoint(collection === 'upBlocks' ? '/api/admin/upBlocks' : `/api/${collection}`, { method: 'GET', handler: (): Document => ({ id: 'single', ...doc, createdAt: 0, updatedAt: 1 }) }),
@@ -144,7 +157,7 @@ async function mount(collection: 'upFlat' | 'upBlocks' | 'upPage') {
   )
   const host = defineComponent({ render: () => h(Suspense, null, { default: () => h(CollectionEditor, { collection, id: 'single' }) }) })
   const wrapper = await mountOnPage(host, {}, `/${collection}`)
-  await vi.waitFor(() => expect(wrapper.find(collection === 'upBlocks' ? '[data-block-id="b2"] .block-tree__node-label' : collection === 'upPage' ? '[data-field-key="cover"]' : '[data-field-key="gallery"]').exists()).toBe(true))
+  await vi.waitFor(() => expect(wrapper.find(collection === 'upBlocks' ? '[data-block-id="b2"] .block-tree__node-label' : collection === 'upPage' || collection === 'upStep' ? '[data-field-key="cover"]' : '[data-field-key="gallery"]').exists()).toBe(true))
   return { wrapper, saved }
 }
 
@@ -361,7 +374,7 @@ describe('an upload of a media field whose block is not on screen', () => {
     await finish(0, 'n1')
 
     await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
-    expect(messageOf(useToast().items[0]!.message)).toBe(interpolate(en['field.media.uploadGone_one'], { name: 'hero.png', field: 'Image' }))
+    expect(messageOf(useToast().items[0]!.message)).toBe(words('field.media.uploadBlockGone_one', { name: 'hero.png', block: 'Hero' }))
     const after = blocksOf(await save(wrapper, saved))
     expect(after.map((b) => b.id)).toEqual(['b2'])
   })
@@ -622,5 +635,215 @@ describe('a new record saved while an upload runs in a hidden field', () => {
 
     await vi.waitFor(() => expect(created).toHaveLength(1))
     await vi.waitFor(() => expect(shown()).toEqual([[en['toast.saved'], undefined, undefined]]))
+  })
+})
+
+const addRow = (wrapper: Editor) => wrapper.findAll('[data-history-panel="b1"] button').find((b) => b.text() === en['field.repeater.add'])!.trigger('click')
+const pics = (record: Record<string, unknown>) => blocksOf(record)[0]!.props.items!.map((item) => item.pic ?? null)
+const lastRow = '.ui-repeater__row-wrap:nth-of-type(2) [data-field-key="pic"]'
+
+describe('a repeater row that is gone when its upload ends', () => {
+  it('never lends its place to a row added later', async () => {
+    const { wrapper, saved } = await mount('upBlocks')
+    await select(wrapper, 'b1')
+    await start(wrapper, lastRow, [png('row.png')])
+    await press(wrapper, 'Row 2, two, delete')
+    await select(wrapper, 'b2')
+    await select(wrapper, 'b1')
+    await addRow(wrapper)
+
+    await finish(0, 'n1')
+
+    expect(pics(await save(wrapper, saved))).toEqual([null, null])
+  })
+
+  it('is not the row that stands at its place after stepping back', async () => {
+    const { wrapper, saved } = await mount('upBlocks')
+    await select(wrapper, 'b1')
+    await press(wrapper, 'Row 2, two, delete')
+    await addRow(wrapper)
+    await start(wrapper, lastRow, [png('row.png')])
+    await select(wrapper, 'b2')
+    editorOf(wrapper).undo()
+    await nextTick()
+    editorOf(wrapper).undo()
+    await nextTick()
+
+    await finish(0, 'n1')
+
+    await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
+    expect(messageOf(useToast().items[0]!.message)).toBe(words('field.media.uploadGone_one', { name: 'row.png', field: 'Pic' }))
+    await select(wrapper, 'b1')
+    await addRow(wrapper)
+    expect(pics(await save(wrapper, saved))).toEqual([null, null, null])
+  })
+})
+
+describe('a file that lands while the conflict dialog is open', () => {
+  it.each([['a field on screen', false], ['a field off screen', true]])('is saved with the chosen version, for %s', async (_title, hidden) => {
+    const { wrapper } = await mount('upFlat')
+    const theirs = { id: 'single', title: 'theirs', show: true, cover: null, gallery: [], createdAt: 0, updatedAt: 5 }
+    const sent: Record<string, unknown>[] = []
+    unregister.push(
+      registerEndpoint('/api/upFlat', { method: 'GET', handler: () => theirs }),
+      registerEndpoint('/api/upFlat', {
+        method: 'PUT',
+        handler: async (event) => {
+          sent.push(boundaryCast<Record<string, unknown>>(await readBody(event), 'json'))
+          if (sent.length > 1) return { ...theirs, ...sent.at(-1), updatedAt: 6 }
+          setResponseStatus(event, 409)
+          return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
+        },
+      }),
+    )
+    await start(wrapper, '[data-field-key="cover"]', [png('cover.png')])
+    if (hidden) await toggleShow(wrapper, en['field.boolean.no'])
+    await wrapper.get('[data-field-key="title"] input').setValue('mine')
+    await wrapper.get('form').trigger('submit')
+    const button = (name: string) => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find((el) => el.textContent?.trim() === name)
+    await vi.waitFor(() => expect(button(en['editor.conflictTakeMine'])).toBeTruthy())
+
+    await finish(0, 'n1')
+    button(en['editor.conflictTakeMine'])!.click()
+    await vi.waitFor(() => expect(button(en['editor.conflictApply'])!.disabled).toBe(false))
+    button(en['editor.conflictApply'])!.click()
+
+    await vi.waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent[1]!.cover).toBe('n1')
+  })
+})
+
+describe('the way to a failed upload', () => {
+  async function failOffScreen() {
+    const mounted = await mount('upBlocks')
+    await select(mounted.wrapper, 'b1')
+    await start(mounted.wrapper, image, [png('hero.png')])
+    await select(mounted.wrapper, 'b2')
+    await fail(0)
+    await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
+    return mounted
+  }
+
+  it('follows the block to where it was moved since', async () => {
+    const { wrapper } = await failOffScreen()
+    await press(wrapper, en['blocks.inspectorUp'])
+
+    useToast().runAction(useToast().items[0]!.id)
+
+    await vi.waitFor(() => expect(wrapper.find(`${image} .media-upload-row`).exists()).toBe(true))
+  })
+
+  it('puts the focus on the retry button of the file', async () => {
+    await failOffScreen()
+
+    useToast().runAction(useToast().items[0]!.id)
+
+    await vi.waitFor(() => expect(document.activeElement?.classList.contains('media-upload-row__retry')).toBe(true))
+  })
+})
+
+describe('the message that a record was stored without a file', () => {
+  async function savedWithout() {
+    const mounted = await mount('upFlat')
+    await start(mounted.wrapper, '[data-field-key="cover"]', [png('cover.png')])
+    await toggleShow(mounted.wrapper, en['field.boolean.no'])
+    await save(mounted.wrapper, mounted.saved)
+    await vi.waitFor(() => expect(shown()).toHaveLength(1))
+    return mounted
+  }
+  const messages = () => useToast().items.map((toast) => messageOf(toast.message))
+
+  it('gives way to where the file is, once it has arrived', async () => {
+    await savedWithout()
+
+    await finish(0, 'n1')
+
+    await vi.waitFor(() => expect(messages()).toEqual([words('toast.nowInField_one', { name: 'cover.png', field: 'Cover' })]))
+  })
+
+  it('gives way to the failure, when the upload fails', async () => {
+    await savedWithout()
+
+    await fail(0)
+
+    await vi.waitFor(() => expect(messages()).toHaveLength(1))
+    expect(messages()[0]!.startsWith(words('field.media.uploadFailedIn', { name: 'cover.png', field: 'Cover' }))).toBe(true)
+  })
+
+  it('goes when the upload is cancelled', async () => {
+    const { wrapper } = await savedWithout()
+    await toggleShow(wrapper, en['field.boolean.yes'])
+
+    await press(wrapper, interpolate(en['media.upload.cancelName'], { name: 'cover.png' }))
+
+    await vi.waitFor(() => expect(messages()).toEqual([]))
+  })
+
+  it('goes with the editor', async () => {
+    const { wrapper } = await savedWithout()
+
+    wrapper.unmount()
+
+    expect(messages()).toEqual([])
+  })
+
+  it('asks only to save where a save of the live record is public at once', async () => {
+    const { wrapper } = await mount('upPage')
+    await start(wrapper, '[data-field-key="cover"]', [png('cover.png')])
+
+    await editorOf(wrapper).setStatus('published')
+
+    await vi.waitFor(() => expect(shown()[0]?.[1]).toBe(en['toast.publishedWithout.fix']))
+  })
+
+  it('asks to publish too where the record has workflow steps', async () => {
+    const { wrapper } = await mount('upStep')
+    await start(wrapper, '[data-field-key="cover"]', [png('cover.png')])
+
+    await editorOf(wrapper).setStatus('published')
+
+    await vi.waitFor(() => expect(shown()[0]?.[1]).toBe(en['toast.publishedWithout.fixPublish']))
+  })
+
+  it('names only the files that the written record lacks', async () => {
+    let release: (() => void) | undefined
+    let hold = false
+    unregister.push(registerEndpoint('/api/admin/upLive/single/status', {
+      method: 'GET',
+      handler: async () => {
+        if (hold) await new Promise<void>((resolve) => { release = resolve })
+        return []
+      },
+    }))
+    const { wrapper, saved } = await mount('upLive')
+    await start(wrapper, '[data-field-key="cover"]', [png('cover.png')])
+    await toggleShow(wrapper, en['field.boolean.no'])
+    hold = true
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(release).toBeTruthy())
+    hold = false
+
+    await finish(0, 'n1')
+    release!()
+
+    await vi.waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]!.cover).toBe('n1')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(messages().filter((message) => message.includes('cover.png'))).toEqual([])
+  })
+})
+
+describe('the block tree while a media field uploads', () => {
+  it('marks the block until the file has arrived', async () => {
+    const { wrapper } = await mount('upBlocks')
+    const row = () => wrapper.get('[data-block-id="b1"] .block-tree__node-label').html()
+    await select(wrapper, 'b1')
+    await start(wrapper, image, [png('hero.png')])
+    await select(wrapper, 'b2')
+
+    expect(row()).toContain(en['blocks.uploading'])
+    await finish(0, 'n1')
+
+    await vi.waitFor(() => expect(row()).not.toContain(en['blocks.uploading']))
   })
 })
