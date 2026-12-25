@@ -10,7 +10,7 @@ vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => vi
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running', ...over })
 
 const holding = ref(false)
-const reload = vi.fn<(ended: boolean) => Promise<void>>(() => Promise.resolve())
+const reload = vi.fn<(ended: boolean) => Promise<boolean>>(() => Promise.resolve(true))
 let jobs: BulkJobs
 let unmount = () => {}
 
@@ -80,9 +80,20 @@ describe('useJobReload', () => {
     expect(reload.mock.calls).toEqual([[true]])
   })
 
+  it('stays due after a reload whose answer was not used', async () => {
+    reload.mockImplementationOnce(() => { holding.value = true; return Promise.resolve(false) })
+    await listed(job())
+    await listed(job({ done: 30, state: 'finished', expiresAt: 5 }))
+    await later(20_000)
+    expect(reload.mock.calls).toEqual([[true]])
+    holding.value = false
+    await later(0)
+    expect(reload.mock.calls).toEqual([[true], [true]])
+  })
+
   it('does not start a reload while one runs', async () => {
     let answer = () => {}
-    reload.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    reload.mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(true) }))
     await listed(job())
     await listed(job({ done: 5 }))
     await listed(job({ done: 30, state: 'finished', expiresAt: 5 }))

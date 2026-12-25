@@ -31,8 +31,11 @@ export function useListRows(opts: ListRowsOptions): {
   error: Ref<DisplayText | null>
   totalPages: ComputedRef<number>
   fetchRows: () => Promise<void>
-  /** Reads the page again in the background: keeps what is shown until the answer is there, and after a failure. */
-  reloadQuietly: () => Promise<void>
+  /**
+   * Reads the page again in the background: keeps what is shown until the answer is there, and after a failure. An
+   * answer that comes when `wanted` does not hold is not used; the promise then resolves with `false`.
+   */
+  reloadQuietly: (wanted?: () => boolean) => Promise<boolean>
   /** Whether the rows shown came from such a reload, for the requests that follow them. */
   quiet: Ref<boolean>
 } {
@@ -78,14 +81,15 @@ export function useListRows(opts: ListRowsOptions): {
     }
   }
 
-  async function load(background: boolean) {
+  async function load(background: boolean, wanted: () => boolean = () => true): Promise<boolean> {
     const mine = ++seq
     const locale = opts.locale()
     const offset = (opts.page.value - 1) * opts.perPage.value
     try {
       const verb = opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll'
       const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, verb), { query: query(locale, offset), background })
-      if (mine !== seq) return
+      if (mine !== seq) return true
+      if (!wanted()) return false
       quiet.value = background
       rows.value = res.items
       total.value = res.total
@@ -98,9 +102,10 @@ export function useListRows(opts: ListRowsOptions): {
       if (!background) opts.onLoaded?.()
       await loadFallbackTitles(res.items, locale, offset, mine, background)
     } catch (e) {
-      if (mine !== seq || background) return
+      if (mine !== seq || background) return true
       error.value = apiErrorDisplay(t, e, t('list.loadError'))
     }
+    return true
   }
 
   async function fetchRows() {
@@ -114,8 +119,8 @@ export function useListRows(opts: ListRowsOptions): {
     }
   }
 
-  async function reloadQuietly() {
-    if (asked === 0) await load(true)
+  async function reloadQuietly(wanted?: () => boolean): Promise<boolean> {
+    return asked > 0 || load(true, wanted)
   }
 
   if (opts.copiesOnly) {

@@ -26,13 +26,17 @@ const job: BulkJob = { id: 'j1', action: 'delete', collection: 'notes', total: 3
 describe('the list while a job works on its entries', () => {
   let titles: string[] = []
   let reads: (string | undefined)[] = []
+  let gate: Promise<void> | null = null
 
   beforeEach(() => {
     titles = ['One', 'Two', 'Three']
     reads = []
-    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: (event): ListPage<unknown> => {
+    gate = null
+    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: async (event): Promise<ListPage<unknown>> => {
       reads.push(getHeader(event, 'x-kestrel-background'))
-      return { items: titles.map((title) => ({ id: title, title, updatedAt: 1 })), total: titles.length }
+      const now = titles
+      await gate
+      return { items: now.map((title) => ({ id: title, title, updatedAt: 1 })), total: now.length }
     } }))
   })
   afterEach(clearBulkJobs)
@@ -70,4 +74,23 @@ describe('the list while a job works on its entries', () => {
     await wrapper.get('tbody input[type="checkbox"]').setValue(false)
     await expect.poll(names).toEqual(['One'])
   })
+
+  it('keeps a row that is chosen while a reload is under way, and catches up afterwards', async () => {
+    const { wrapper, names } = await mounted()
+    useBulkJobs().note(job)
+    await nextTick()
+    let answer = () => {}
+    gate = new Promise((resolve) => { answer = resolve })
+    titles = ['One', 'Three']
+    useBulkJobs().note({ ...job, state: 'finished', done: 30, open: 0, expiresAt: 5 })
+    await expect.poll(() => reads).toHaveLength(2)
+    const box = wrapper.get<HTMLInputElement>('tbody tr:nth-child(2) input[type="checkbox"]')
+    await box.setValue(true)
+    answer()
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(names()).toEqual(['One', 'Two', 'Three'])
+
+    await box.setValue(false)
+    await expect.poll(names, { timeout: 8000 }).toEqual(['One', 'Three'])
+  }, 15_000)
 })

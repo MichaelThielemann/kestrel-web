@@ -173,22 +173,15 @@ function stepRows(name: string) { focus.acted([...selected]); void askStep([...s
 function clearRows() { clearSelection(); focus.cleared() }
 useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, clearRows)
 
-function focusedRow(): string | undefined {
-  const active = document.activeElement
-  if (!(active instanceof HTMLElement) || !root.value?.contains(active)) return undefined
-  if (showTree.value) return treeRef.value?.rowIds().find((id) => treeRef.value?.rowElement(id)?.contains(active))
-  const box = active.closest('tr')?.querySelector('input[type="checkbox"]')
-  return rowIdsShown()[[...root.value.querySelectorAll('tbody input[type="checkbox"]')].findIndex((entry) => entry === box)]
-}
+const held = () => selected.size > 0 || asking.value || rowsBusy.value || deleteOpen.value || publishOpen.value
 useJobReload({
   collection: () => collection.value,
-  holding: () => selected.size > 0 || asking.value || rowsBusy.value || deleteOpen.value || publishOpen.value,
-  reload: async (ended) => {
-    const row = focusedRow()
-    if (row !== undefined) focus.acted([row])
-    await Promise.all([reloadQuietly(), treeRef.value?.load(true), trashCount.refresh(true), ended ? rereadSearch() : undefined])
-    if (row !== undefined) focus.settle()
-  },
+  holding: held,
+  reload: (ended) => focus.reloading(async () => {
+    const free = () => !held()
+    const used = await Promise.all([reloadQuietly(free), !ended || rereadSearch(free), treeRef.value?.load(true), trashCount.refresh(true)])
+    return used[0] && used[1]
+  }),
 })
 
 watch([sort, page, perPage], fetchRows)

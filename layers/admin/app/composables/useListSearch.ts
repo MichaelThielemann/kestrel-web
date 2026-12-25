@@ -34,7 +34,7 @@ interface ListSearchOptions {
  * batches of 100 with the list's sort and locale, and later input filters what has been read. Clearing the search text drops what was read and
  * stops a read in progress, so each new search reads the pages afresh; so do a change of collection, sort or locale and `invalidate()`. When a
  * batch fails, the search stays on the loaded page. `rereadQuietly()` reads the pages of a finished search again in the background and
- * swaps the entries once all are there.
+ * swaps the entries once all are there; where `wanted` does not hold then it leaves them and resolves with `false`.
  */
 export function useListSearch(opts: ListSearchOptions) {
   const api = useAdminApi()
@@ -80,20 +80,22 @@ export function useListSearch(opts: ListSearchOptions) {
     return done ? titles : null
   }
 
-  async function rereadQuietly(): Promise<void> {
-    if (status.value !== 'done') return
+  async function rereadQuietly(wanted: () => boolean = () => true): Promise<boolean> {
+    if (status.value !== 'done') return true
     const mine = ++run
     const locale = opts.locale()
     const items: Row[] = []
     try {
-      if (!await readAll(locale, mine, (batch) => { items.push(...batch) }, true)) return
+      if (!await readAll(locale, mine, (batch) => { items.push(...batch) }, true)) return true
       const titles = await readTitles(items, locale, mine, true)
-      if (titles === null) return
+      if (titles === null) return true
+      if (!wanted()) return false
       loaded.value = items
       loadedTitles.value = titles
     } catch {
-      return
+      return true
     }
+    return true
   }
 
   async function load(): Promise<void> {

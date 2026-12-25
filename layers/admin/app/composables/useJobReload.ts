@@ -8,12 +8,13 @@ interface Seen { settled: number, underWay: boolean }
 
 /**
  * Reloads a list while a job works on entries of its collection: at most every five seconds, and once when the job has
- * ended. A reload waits while `holding`, so that nothing moves under a selection or an open dialog.
+ * ended. A reload waits while `holding`, so that nothing moves under a selection or an open dialog. `reload` resolves with
+ * `false` where it did not use an answer that came while `holding`; it is then due again.
  */
 export function useJobReload(opts: {
   collection: () => string
   holding: () => boolean
-  reload: (ended: boolean) => Promise<void>
+  reload: (ended: boolean) => Promise<boolean>
 }): void {
   const { jobs } = useBulkJobs()
   let seen = snapshot()
@@ -40,11 +41,13 @@ export function useJobReload(opts: {
     const ended = due === 'end'
     due = null
     busy = true
+    let used = true
     try {
-      await opts.reload(ended)
+      used = await opts.reload(ended)
     } finally {
       busy = false
       last = Date.now()
+      if (!used) due = ended ? 'end' : due ?? 'progress'
       plan()
     }
   }

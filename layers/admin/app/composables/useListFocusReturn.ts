@@ -77,17 +77,39 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
     schedule()
   }
 
+  function acted(ids: readonly string[]) {
+    const first = ids[0]
+    if (first === undefined) return
+    const kept = last === EVERY ? ids.length > 1 : last !== null && ids.includes(last)
+    note(kept && last !== null ? last : first)
+    settle()
+  }
+
+  function focusedRow(): string | undefined {
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || !opts.root.value?.contains(active)) return undefined
+    const listed = opts.ids()
+    const named = listed.find((id) => opts.row?.(id)?.contains(active) === true)
+    if (named !== undefined) return named
+    const box = active.closest('tr')?.querySelector('input[type="checkbox"]')
+    return listed[[...opts.root.value.querySelectorAll('tbody input[type="checkbox"]')].findIndex((entry) => entry === box)]
+  }
+
+  async function reloading<T>(reload: () => Promise<T>): Promise<T> {
+    const row = focusedRow()
+    if (row !== undefined) acted([row])
+    const result = await reload()
+    if (row !== undefined) settle()
+    return result
+  }
+
   return {
+    /** Runs a reload of the list: focus stays on its row, or goes to the next one where that row is gone. */
+    reloading,
     /** Puts focus back if a change of the view took it, such as a reload of the list. */
     settle,
     /** Before an action on these entries runs. */
-    acted: (ids: readonly string[]) => {
-      const first = ids[0]
-      if (first === undefined) return
-      const kept = last === EVERY ? ids.length > 1 : last !== null && ids.includes(last)
-      note(kept && last !== null ? last : first)
-      settle()
-    },
+    acted,
     /** When the selection is cleared by its button or key. */
     cleared: settle,
   }
