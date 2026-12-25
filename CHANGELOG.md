@@ -709,6 +709,8 @@
 - The deployment guide has a section "Hardening" (§7.6): a systemd drop-in that limits the service, the user mask for each
   way nginx reaches the pages, TLS between a proxy and a server on two machines, a policy for the app's S3 key per prefix,
   and the outgoing connections a firewall has to let through.
+- Admin: the report of an import names the files whose stored texts it kept (`transfer.reason.text-kept`,
+  `transfer.note.textKept`).
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks

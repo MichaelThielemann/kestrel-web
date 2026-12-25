@@ -50,6 +50,7 @@ function incomplete(item: TransferReportItem): string | null {
 function hasReason(item: TransferReportItem): boolean {
   if (item.reason === 'incomplete' && incomplete(item) !== null) return false
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
+  if (item.reason === 'text-kept' && item.notes.length > 0) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item) || plannedOut(item, props.replacing ? undefined : props.choice) !== null) return true
   return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
 }
@@ -72,7 +73,11 @@ function shownNotes(item: TransferReportItem): readonly TransferNote[] {
   return incomplete(item) === null ? item.notes : item.notes.filter((note) => note.reason !== 'incomplete')
 }
 
+const MEDIA_TEXTS: Record<string, string> = { alt: 'mediaViewer.alt', title: 'mediaViewer.titleLabel', description: 'mediaViewer.descriptionLabel' }
+
 function noteText(item: TransferReportItem, note: TransferNote): string {
+  const mediaText = MEDIA_TEXTS[note.field ?? '']
+  if (note.reason === 'text-kept' && mediaText !== undefined) return t('transfer.note.textKept', { field: t(mediaText), value: note.value ?? '' })
   if (note.reason !== 'state-not-kept' && note.reason !== 'incomplete') return t('transfer.note.other')
   const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
   return t(note.reason === 'incomplete' ? 'transfer.note.incomplete' : 'transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
