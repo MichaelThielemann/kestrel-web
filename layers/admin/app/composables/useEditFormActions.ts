@@ -107,6 +107,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   } = opts
 
   let unanswered: Record<string, unknown> | null = null
+  watch([baseline, loadedUpdatedAt], () => { unanswered = null }, { flush: 'sync' })
   const conflict = shallowRef<SaveConflict | null>(null)
   const keptBlocks = shallowRef<ReadonlyMap<string, KeptReason>>(new Map())
 
