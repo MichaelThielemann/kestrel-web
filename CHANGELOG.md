@@ -725,9 +725,10 @@
   and a change of another text go through without a question and stay. For a file deleted meanwhile the input stays to
   be copied, and nothing that needs the file is offered. Whoever leaves the media library before the answer arrives
   reads which file was not saved and why, a conflict, a deleted file, an error of the server or no connection, in a
-  message that stays until it is closed and copies the typed texts. This applies to the detail column and to the file
-  dialog, accepted suggestions included. `KestrelMediaViewer` takes `errorTone` and `fileGone`, `ToastPort` the optional
-  `errorWithAction`.
+  message that stays until it is closed and copies everything typed, a new name and origin included. This applies to the
+  detail column and to the file dialog, accepted suggestions included. `KestrelMediaViewer` takes `errorTone` and
+  `fileGone`, `ToastPort` the optional `errorWithAction`. An action of a toast with `done` keeps the toast open and
+  confirms itself on its button.
 - Admin: the report of an import names the files whose stored texts it kept, each kept text next to the one of the file
   (`transfer.reason.text-kept`, `transfer.note.textKept`).
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of

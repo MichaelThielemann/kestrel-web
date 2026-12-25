@@ -47,6 +47,37 @@ describe('toast store', () => {
     expect(toasts.items).toEqual([])
   })
 
+  it('stays open for an action that confirms itself, and says so for two seconds', async () => {
+    const toasts = createToastStore()
+    const run = vi.fn(() => Promise.resolve(null))
+    const id = toasts.errorWithAction('Not saved', { label: 'Copy', done: 'Copied', run }, 0)
+
+    toasts.runAction(id)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(toasts.items).toMatchObject([{ message: 'Not saved', confirmed: true }])
+    toasts.runAction(id)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(toasts.items[0]?.confirmed).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(toasts.items).toMatchObject([{ message: 'Not saved', confirmed: false }])
+
+    toasts.runAction(id)
+    await vi.advanceTimersByTimeAsync(0)
+    toasts.dismiss(id)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(run).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows what such an action answers in place of the message', async () => {
+    const toasts = createToastStore()
+    const id = toasts.warningWithAction('Not saved', { label: 'Copy', done: 'Copied', run: () => Promise.resolve({ message: 'Not saved', lines: ['typed'] }) }, 0)
+
+    toasts.runAction(id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(toasts.items).toMatchObject([{ id, message: { message: 'Not saved', lines: ['typed'] } }])
+    expect(toasts.items[0]?.confirmed).not.toBe(true)
+  })
+
   it('pauses the timeout while held and resumes with the remaining time', () => {
     const toasts = createToastStore()
     const id = toasts.push('info', 'Moved', { timeout: 8000 })

@@ -9,8 +9,8 @@ import type { DisplayText } from '../utils/display-text'
 import { draftChanged, draftOf, draftSave, emptyDraft, followStored, type MediaDetailDraft } from '../utils/media-detail'
 import { metaOf, noMeta, type MediaMetaBase } from '../utils/media-meta'
 import type { MediaSelection } from './useMediaSelection'
-import type { MediaTextOutcome, MediaTextSaver } from './useMediaTextSave'
-import { runAction, type ActionResult } from '#kestrel-core/app/utils/actions'
+import type { MediaTextOutcome, MediaTextSaver, MediaWrite } from './useMediaTextSave'
+import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -128,11 +128,11 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     error.value = ''
     errorTone.value = null
     ops.setError?.(null)
-    const rename = filename === undefined ? undefined : async (expectedUpdatedAt?: number, reload = refresh): Promise<ActionResult<MediaItem>> => {
+    const rename: MediaWrite | undefined = filename === undefined ? undefined : { input: { filename }, send: async (expectedUpdatedAt, reload = refresh) => {
       const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, settlesGone: true, notify: 'inline', ops, refresh: reload })
       if (!opts.texts.isLeft()) toastUnexpected(deps, result)
       return result.ok ? { ok: true, ...(result.result?.item ? { result: result.result.item } : {}) } : result
-    }
+    } }
     const named = { name: target.filename, locale: primary.value }
     let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
     if (alt !== undefined) {
@@ -145,8 +145,8 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
         if (outcome.merged) deps.toast.success(deps.t('toast.savedMerged'))
       }
     } else if (rename) {
-      const result = await rename()
-      if (!result.ok) outcome = await opts.texts.settle(named, result)
+      const result = await rename.send()
+      if (!result.ok) outcome = await opts.texts.settle(named, rename, result)
     }
     running.value = false
     if (outcome.kind === 'gone') goneId.value = target.id

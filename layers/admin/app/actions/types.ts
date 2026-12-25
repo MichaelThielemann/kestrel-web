@@ -3,6 +3,7 @@ import type { GapGroup, PlaceLink, GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
+import type { ToastAction } from '../composables/useToast'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
 import type { BlockRow } from '../utils/block-tree'
 import type { DisplayText } from '../utils/display-text'
@@ -41,9 +42,9 @@ export interface ToastPort {
   /** A refusal the editor can resolve; a port without it shows such a refusal as an error. */
   warning?: (message: DisplayText, timeout?: number) => unknown
   /** `warning` with one button that runs `action`; a port without it shows the warning without the button. */
-  warningWithAction?: (message: DisplayText, action: { label: string, run: () => void }, timeout?: number) => unknown
+  warningWithAction?: (message: DisplayText, action: ToastAction, timeout?: number) => unknown
   /** `error` with one button that runs `action`; a port without it shows the error without the button. */
-  errorWithAction?: (message: DisplayText, action: { label: string, run: () => void }, timeout?: number) => unknown
+  errorWithAction?: (message: DisplayText, action: ToastAction, timeout?: number) => unknown
   /** Takes down a toast by what `info` answered; a port without it leaves the toast to its timeout. */
   dismiss?: (id: number) => void
 }

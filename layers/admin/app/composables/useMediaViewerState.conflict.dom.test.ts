@@ -1,21 +1,23 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { en } from '../i18n/en'
 import { messageOf, type DisplayText } from '../utils/display-text'
 import type { MediaMetaFields } from '../utils/media-meta'
 import { metaOf } from '../utils/media-meta'
+import { stubClipboard } from './__fixtures__/clipboard'
 import { mediaServer, onServer, type MediaServer } from './__fixtures__/media-server'
 import { useActionDeps } from './useActionDeps'
 import { useMediaOps } from './useMediaOps'
 import { useMediaTextSave } from './useMediaTextSave'
+import type { ToastAction } from './useToast'
 import { useMediaViewerState } from './useMediaViewerState'
 
 vi.mock('./useMediaSettle', () => ({ useMediaSettle: () => {} }))
 
 async function setup(server: MediaServer) {
   const success = vi.fn()
-  const error = vi.fn<(message: DisplayText, timeout?: number) => unknown>()
+  const error = vi.fn<(message: DisplayText, action: ToastAction, timeout?: number) => unknown>()
   const refresh = vi.fn(() => Promise.resolve())
   let state!: ReturnType<typeof useMediaViewerState>
   let texts!: ReturnType<typeof useMediaTextSave>
@@ -23,7 +25,7 @@ async function setup(server: MediaServer) {
     setup() {
       const ops = useMediaOps()
       const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success, error } }, server)
+      const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
       state = useMediaViewerState({ deps, ops: ops.port, refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed' })
       return () => h('div')
@@ -168,9 +170,14 @@ describe('saving the texts in the file dialog after somebody else saved the file
     const { state, error, wrapper } = await setup(server)
     server.breakDown()
     server.onNextWrite(() => { wrapper.unmount() })
-    await state.onSaveViewer({ provenance: { origin: 'ai' } })
+    await state.onSaveViewer({ provenance: { origin: 'ai', tool: 'Bildwerk' } })
     expect(error).toHaveBeenCalledTimes(1)
     expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
+    const writeText = vi.fn(() => Promise.resolve())
+    stubClipboard(writeText)
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    await error.mock.calls[0]?.[1].run()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.originLabel']}: ${en['media.provenance.ai']}\n${en['mediaViewer.tool']}: Bildwerk`)
   })
 
   it('shows a failure of the server as an error', async () => {

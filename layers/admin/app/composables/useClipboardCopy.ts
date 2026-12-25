@@ -5,8 +5,9 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 /**
  * A `copy(text)` that writes to the clipboard and reports the outcome as a toast with the catalogue
  * text `copiedKey` or `failedKey`; a missing clipboard counts as a failure. It resolves to whether the text was copied.
+ * With `null` for `copiedKey` the caller confirms a copied text itself.
  */
-export function useClipboardCopy(copiedKey: CatalogKey, failedKey: CatalogKey) {
+export function useClipboardCopy(copiedKey: CatalogKey | null, failedKey: CatalogKey) {
   const { t } = useT()
   const toast = useToast()
 
@@ -17,7 +18,7 @@ export function useClipboardCopy(copiedKey: CatalogKey, failedKey: CatalogKey) {
     }
     try {
       await navigator.clipboard.writeText(text)
-      toast.success(t(copiedKey))
+      if (copiedKey !== null) toast.success(t(copiedKey))
       return true
     }
     catch {

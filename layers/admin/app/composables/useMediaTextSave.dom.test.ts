@@ -3,16 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { defineComponent, h, ref } from 'vue'
 import { useRouter } from '#imports'
 import { en } from '#kestrel-admin/i18n/en'
-import { boundaryCast } from '#kestrel/cast'
 import type { RefreshPort } from '../actions/types'
 import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import { holdSystemManager } from '../utils/reason-text'
 import { metaOf } from '../utils/media-meta'
+import { stubClipboard } from './__fixtures__/clipboard'
 import { mediaServer, onServer, type MediaServer } from './__fixtures__/media-server'
 import { useActionDeps } from './useActionDeps'
 import { useMediaOps } from './useMediaOps'
-import type { ToastAction } from './useToast'
-import { useMediaTextSave } from './useMediaTextSave'
+import { useToast, type ToastAction } from './useToast'
+import { useMediaTextSave, type MediaWrite } from './useMediaTextSave'
 
 const { locales } = vi.hoisted(() => ({ locales: { value: ['de', 'en'] } }))
 mockNuxtImport('useContentLocales', () => () => ({ locales: ref(locales.value), primary: ref('de') }))
@@ -48,7 +48,7 @@ describe('saving texts of a file for the version they were read with', () => {
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const { texts, ops } = await setup(server)
     const first = vi.fn()
-    const save = () => texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: { ...metaOf(server.item()), updatedAt: null }, first })
+    const save = () => texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: { ...metaOf(server.item()), updatedAt: null }, first: { input: { filename: 'neu.jpg' }, send: first } })
     expect(await save()).toEqual({ kind: 'failed' })
     expect(first).not.toHaveBeenCalled()
     expect(server.calls).toEqual([])
@@ -159,12 +159,12 @@ describe('saving texts of a file while the library cannot be read again', () => 
   it('goes on after another write of the same save', async () => {
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const { texts } = await setup(server, offline())
-    const first = vi.fn(async (_version: number, reload: RefreshPort) => {
+    const first = vi.fn<MediaWrite['send']>(async (_version, reload) => {
       server.elsewhere({ filename: 'neu.jpg' })
-      await reload()
+      await reload?.()
       return { ok: true as const, result: server.item() }
     })
-    expect(await texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: metaOf(server.item()), first })).toMatchObject({ kind: 'saved' })
+    expect(await texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: metaOf(server.item()), first: { input: { filename: 'neu.jpg' }, send: first } })).toMatchObject({ kind: 'saved' })
     expect(server.item()).toMatchObject({ filename: 'neu.jpg', alt: 'Hafen bei Nacht' })
   })
 
@@ -283,7 +283,7 @@ describe('the message that outlasts the view', () => {
   beforeEach(() => {
     locales.value = ['de', 'en']
     writeText.mockReset().mockResolvedValue(undefined)
-    vi.stubGlobal('navigator', new Proxy(navigator, { get: (own, key) => (key === 'clipboard' ? { writeText } : boundaryCast<Record<PropertyKey, unknown>>(own, 'dom')[key]) }))
+    stubClipboard(writeText)
   })
   afterEach(() => { vi.unstubAllGlobals() })
 
@@ -297,38 +297,60 @@ describe('the message that outlasts the view', () => {
     return toast
   }
 
-  it('offers to copy one unsaved text as it was typed', async () => {
+  it('stays open and offers to copy the unsaved text, confirmed on the button alone', async () => {
     const toast = await left({ alt: 'Hafen bei Nacht' })
     const [, action, timeout] = toast.warningWithAction.mock.calls[0] ?? []
-    expect(action?.label).toBe(en['mediaConflict.copy'])
+    expect(action).toMatchObject({ label: en['mediaConflict.copy'], done: en['mediaConflict.copied'] })
     expect(timeout).toBe(0)
-    action?.run()
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('Hafen bei Nacht')
+    expect(await action?.run()).toBeNull()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.alt']} (DE): Hafen bei Nacht`)
+    expect(useToast().items).toEqual([])
   })
 
   it.each([
     [['de', 'en'], ` (DE)`],
     [['de'], ''],
-  ])('labels several unsaved texts by field, and by language where the project has several: %j', async (project, language) => {
+  ])('labels every unsaved text by field, and by language where the project has several: %j', async (project, language) => {
     locales.value = project
     const toast = await left({ alt: 'Hafen bei Nacht', title: 'Nachtaufnahme' })
-    toast.warningWithAction.mock.calls[0]?.[1].run()
+    await toast.warningWithAction.mock.calls[0]?.[1].run()
     expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.alt']}${language}: Hafen bei Nacht\n${en['mediaViewer.titleLabel']}${language}: Nachtaufnahme`)
   })
 
-  it('comes back with the texts to select when they could not be copied', async () => {
+  it('lists the texts to select when they could not be copied', async () => {
     const toast = await left({ alt: 'Hafen bei Nacht' })
+    onTestFinished(() => { useToast().clear() })
     writeText.mockRejectedValueOnce(new Error('denied'))
-    expect(linesOf(toast.warningWithAction.mock.calls[0]?.[0] ?? '')).toEqual([])
-    toast.warningWithAction.mock.calls[0]?.[1].run()
-    await vi.waitFor(() => expect(toast.warningWithAction).toHaveBeenCalledTimes(2))
-    const [again, action] = toast.warningWithAction.mock.calls[1] ?? []
-    expect(linesOf(again ?? '')).toEqual(['Hafen bei Nacht'])
-    expect(parts(again)?.message).toBe(en['mediaConflict.left'].replace('{name}', 'harbour.jpg'))
-    action?.run()
-    await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(2))
-    await Promise.resolve()
-    expect(toast.warningWithAction).toHaveBeenCalledTimes(2)
+    const [text, action] = toast.warningWithAction.mock.calls[0] ?? []
+    expect(linesOf(text ?? '')).toEqual([])
+    const instead = await action?.run() ?? ''
+    expect(linesOf(instead)).toEqual([`${en['mediaViewer.alt']} (DE): Hafen bei Nacht`])
+    expect(parts(instead)).toEqual(parts(text))
+    expect(useToast().items.map((item) => item.message)).toEqual([en['mediaConflict.copyFailed']])
+  })
+
+  it.each([
+    ['name', { filename: 'hafen-nachts.jpg' }, `${en['mediaDetail.name']}: hafen-nachts.jpg`],
+    ['origin', { provenance: { origin: 'ai' as const, tool: 'Bildwerk', model: 'b-2' } }, `${en['mediaViewer.originLabel']}: ${en['media.provenance.ai']}\n${en['mediaViewer.tool']}: Bildwerk\n${en['mediaViewer.model']}: b-2`],
+  ])('hands out the new %s of the same save too, as long as it is not stored', async (_what, input, lines) => {
+    const typed = { ...file, fields: { alt: 'Hafen bei Nacht' } }
+    const alt = `${en['mediaViewer.alt']} (DE): Hafen bei Nacht`
+    const refused = () => ({ ok: false as const, error: 'refused', meta: { lostVersion: 'stale' } })
+    const copied = async (send: (server: MediaServer) => ReturnType<MediaWrite['send']>, change: Record<string, string> = {}) => {
+      writeText.mockClear()
+      const server = mediaServer({ de: { alt: 'Hafen' } })
+      const { texts, toast, wrapper } = await setup(server)
+      const base = metaOf(server.item())
+      if (Object.keys(change).length > 0) server.elsewhere(change)
+      else server.breakDown()
+      wrapper.unmount()
+      await texts.save({ ...typed, base, first: { input, send: () => send(server) } })
+      const [text, action] = [...toast.warningWithAction.mock.calls, ...toast.errorWithAction.mock.calls][0] ?? []
+      await action?.run()
+      return { message: messageOf(text ?? ''), copied: writeText.mock.calls[0]?.[0] }
+    }
+    expect(await copied(() => Promise.resolve(refused()), { alt: 'Hafen im Winter' })).toEqual({ message: en['mediaConflict.leftInputChanged'].replace('{name}', 'harbour.jpg'), copied: lines.startsWith(en['mediaDetail.name']) ? `${lines}\n${alt}` : `${alt}\n${lines}` })
+    expect(await copied((server) => Promise.resolve({ ok: true, result: server.item() }))).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['mediaConflict.serverError']}`, copied: alt })
   })
 
   it('says that the server failed, with the error id, and hands out the text', async () => {
@@ -342,8 +364,8 @@ describe('the message that outlasts the view', () => {
     expect(parts(text)).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['mediaConflict.serverError']}`, fix: en['mediaConflict.leftFix'] })
     expect(technicalOf(text ?? '').map((part) => part.errorId)).toEqual(['req-1'])
     expect(timeout).toBe(0)
-    action?.run()
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('Hafen bei Nacht')
+    await action?.run()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.alt']} (DE): Hafen bei Nacht`)
   })
 
   it('says that the server was not reached', async () => {
@@ -389,9 +411,9 @@ describe('the message that outlasts the view', () => {
     expect([toast.error, toast.errorWithAction, toast.warningWithAction].map((show) => show.mock.calls.length)).toEqual([0, 0, 0])
   })
 
-  it('offers nothing to copy when a text was only removed', async () => {
-    const toast = await left({ alt: null })
-    expect(toast.warningWithAction).not.toHaveBeenCalled()
-    expect(toast.warning).toHaveBeenCalledTimes(1)
+  it('names a text that was removed as empty', async () => {
+    const toast = await left({ alt: null, title: 'Nachtaufnahme' })
+    await toast.warningWithAction.mock.calls[0]?.[1].run()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.alt']} (DE): ${en['editor.conflictValueEmpty']}\n${en['mediaViewer.titleLabel']} (DE): Nachtaufnahme`)
   })
 })

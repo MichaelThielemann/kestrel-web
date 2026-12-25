@@ -6,7 +6,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
 import type { DisplayText } from '../utils/display-text'
 import { useMediaSettle } from './useMediaSettle'
-import type { MediaTextOutcome, MediaTextSaver } from './useMediaTextSave'
+import type { MediaTextOutcome, MediaTextSaver, MediaWrite } from './useMediaTextSave'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 
@@ -73,16 +73,16 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     saving.value = true
     setViewerError('')
     ops.setError?.(null)
-    const storeOrigin = provenance && (async (expectedUpdatedAt?: number, reload = refresh) => {
+    const storeOrigin: MediaWrite | undefined = provenance && { input: { provenance }, send: async (expectedUpdatedAt, reload = refresh) => {
       const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh: reload })
       if (!opts.texts.isLeft()) toastUnexpected(deps, result)
       return result
-    })
+    } }
     let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
     if (meta) outcome = await opts.texts.save({ id: f.id, ...named, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
     else if (storeOrigin) {
-      const result = await storeOrigin()
-      if (!result.ok) outcome = await opts.texts.settle(named, result)
+      const result = await storeOrigin.send()
+      if (!result.ok) outcome = await opts.texts.settle(named, storeOrigin, result)
     }
     saving.value = false
     if (outcome.kind !== 'saved') {

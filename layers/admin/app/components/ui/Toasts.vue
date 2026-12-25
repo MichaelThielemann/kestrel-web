@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
-import { useToast } from '#kestrel-admin/composables/useToast'
+import { useToast, type Toast } from '#kestrel-admin/composables/useToast'
 import { noticeIcon } from '../../utils/notice-icon'
 import { spokenText, type DisplayText } from '../../utils/display-text'
 
@@ -32,6 +32,11 @@ function leave(e: MouseEvent, dismiss: () => void) {
   const target = returnTo?.isConnected ? returnTo : document.querySelector<HTMLElement>('main[tabindex]')
   returnTo = null
   target?.focus()
+}
+
+function act(e: MouseEvent, toast: Toast) {
+  if (toast.action?.done === undefined) leave(e, () => toasts.runAction(toast.id))
+  else toasts.runAction(toast.id)
 }
 
 function onFocusOut(id: number, e: FocusEvent) {
@@ -154,6 +159,7 @@ onUnmounted(() => {
       <div class="ui-toasts__live" aria-live="polite" role="status">
         <template v-for="toast in toasts.items" :key="`p-${toast.id}`">
           <div v-if="toast.type !== 'error' && toast.type !== 'warning'">{{ spoken(toast) }}</div>
+          <div v-if="toast.confirmed">{{ toast.action?.done }}</div>
         </template>
       </div>
       <div class="ui-toasts__live" aria-live="assertive" role="alert">
@@ -179,7 +185,7 @@ onUnmounted(() => {
               <KestrelUiIcon name="x" :size="14" />
             </button>
             <div v-if="toast.action" class="ui-toast__footer">
-              <KestrelUiButton variant="ghost" size="sm" class="ui-toast__action" @click="leave($event, () => toasts.runAction(toast.id))">{{ toast.action.label }}</KestrelUiButton>
+              <KestrelUiButton variant="ghost" size="sm" class="ui-toast__action" v-bind="toast.confirmed ? { icon: 'check' } : {}" @click="act($event, toast)">{{ toast.confirmed ? toast.action.done : toast.action.label }}</KestrelUiButton>
             </div>
           </div>
         </TransitionGroup>

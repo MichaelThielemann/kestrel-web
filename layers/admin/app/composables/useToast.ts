@@ -3,10 +3,24 @@ import { isSilent, technicalOf, type DisplayText } from '../utils/display-text'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
-/** A button inside the toast; running it dismisses the toast. */
-export interface ToastAction { label: string; run: () => void }
+/**
+ * A button inside the toast. Running it dismisses the toast, unless the action carries `done`: the toast then stays, and
+ * its button reads `done` for a moment once `run` has resolved to `null`; a text it resolves to replaces the message.
+ */
+export type ToastAction =
+  | { label: string; run: () => void; done?: undefined }
+  | { label: string; run: () => Promise<DisplayText | null>; done: string }
 
-export interface Toast { id: number; type: ToastType; message: DisplayText; action?: ToastAction }
+export interface Toast {
+  id: number
+  type: ToastType
+  message: DisplayText
+  action?: ToastAction
+  /** The button reads the `done` of its action. */
+  confirmed?: boolean
+}
+
+const CONFIRMED_MS = 2000
 
 /** Options for `push`; a bare number as the third argument is the timeout. */
 export interface ToastOptions {
@@ -29,6 +43,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
   const items = reactive<Toast[]>([])
   const timers = new Map<number, Timer>()
   const closing = new Map<number, () => void>()
+  const confirming = new Map<number, ReturnType<typeof setTimeout>>()
   let seq = 0
 
   function closed(id: number): void {
@@ -43,6 +58,11 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     timers.delete(id)
   }
 
+  function stopConfirming(id: number): void {
+    clearTimeout(confirming.get(id))
+    confirming.delete(id)
+  }
+
   function startTimer(id: number, timer: Timer): void {
     timer.startedAt = Date.now()
     timer.handle = setTimeout(() => dismiss(id), timer.remaining)
@@ -50,6 +70,7 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
 
   function dismiss(id: number): void {
     stopTimer(id)
+    stopConfirming(id)
     const i = items.findIndex((t) => t.id === id)
     if (i !== -1) items.splice(i, 1)
     closed(id)
@@ -95,15 +116,30 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     startTimer(id, timer)
   }
 
+  async function confirm(id: number, answer: Promise<DisplayText | null>): Promise<void> {
+    const instead = await answer
+    const toast = items.find((t) => t.id === id)
+    if (!toast) return
+    stopConfirming(id)
+    toast.confirmed = instead === null
+    if (instead === null) confirming.set(id, setTimeout(() => { confirming.delete(id); toast.confirmed = false }, CONFIRMED_MS))
+    else toast.message = instead
+  }
+
   function runAction(id: number): void {
     const action = items.find((t) => t.id === id)?.action
     if (!action) return
+    if (action.done !== undefined) {
+      void confirm(id, action.run())
+      return
+    }
     dismiss(id)
     action.run()
   }
 
   function clear(): void {
     for (const id of [...timers.keys()]) stopTimer(id)
+    for (const id of [...confirming.keys()]) stopConfirming(id)
     items.splice(0)
     for (const id of [...closing.keys()]) closed(id)
   }

@@ -248,9 +248,50 @@ for (const removed of [false, true]) {
       const copy = toast.getByRole("button", { name: "Eingabe kopieren" });
       await copy.focus();
       await page.keyboard.press("Enter");
-      await expect(page.locator(".ui-toast").filter({ hasText: "Eingabe kopiert" })).toBeVisible();
-      await expect(toast).toHaveCount(0);
+      const done = toast.getByRole("button", { name: "Kopiert", exact: true });
+      await expect(done).toBeFocused();
+      expect(await violations(page)).toEqual([]);
+      await expect(copy).toBeFocused();
+      await expect(page.locator(".ui-toast")).toHaveCount(1);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Alternativtext (DE): Hafen bei Nacht\nTitel (DE): Nachtaufnahme");
+    } finally {
+      await adminApi.raw("DELETE", `/media/${id}`);
+    }
+  });
+}
+
+for (const what of ["name", "origin"] as const) {
+  test(`a new ${what} that could not be saved after the media library was left can be copied`, async ({ page, context, adminApi }) => {
+    const name = what === "name" ? "umbenannt.png" : "herkunft.png";
+    const id = await upload(adminApi, name);
+    try {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const place = what === "name" ? await select(page, name) : await openViewer(page, name);
+      if (what === "name") await place.getByRole("textbox", { name: "Dateiname" }).fill("hafen-nachts.png");
+      else {
+        await place.getByRole("combobox", { name: "Herkunft" }).click();
+        await page.getByRole("option", { name: "KI-generiert", exact: true }).click();
+        await place.getByRole("textbox", { name: "Werkzeug" }).fill("Bildwerk");
+      }
+      let fail = (): void => {};
+      const held = new Promise<void>((resolve) => { fail = resolve; });
+      await page.route((url) => url.pathname.startsWith(`/api/media/${id}`), async (route) => {
+        if (route.request().method() === "GET") return route.continue();
+        await held;
+        return route.fulfill({ status: 500, json: { error: "failed", code: "INTERNAL", retryable: false } });
+      });
+      page.on("dialog", (dialog) => { void dialog.accept(); });
+      await place.getByRole("button", { name: "Speichern" }).click();
+      await page.evaluate(() => { document.querySelector<HTMLAnchorElement>('nav a[href="/admin/pages"]')?.click(); });
+      await page.waitForURL(/\/admin\/pages/);
+      fail();
+
+      const toast = page.locator(".ui-toast").filter({ hasText: `Ihre Eingaben für „${name}“ konnten nicht gespeichert werden.` });
+      await toast.getByRole("button", { name: "Eingabe kopieren" }).click();
+      await expect(toast.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(what === "name" ? "Dateiname: hafen-nachts.png" : "Herkunft: KI-generiert\nWerkzeug: Bildwerk");
+      await toast.getByRole("button", { name: "Schließen" }).click();
+      await expect(toast).toHaveCount(0);
     } finally {
       await adminApi.raw("DELETE", `/media/${id}`);
     }
@@ -284,8 +325,8 @@ for (const cause of ["server", "connection"] as const) {
       expect(await violations(page)).toEqual([]);
       await toast.getByRole("button", { name: "Eingabe kopieren" }).focus();
       await page.keyboard.press("Enter");
-      await expect(toast).toHaveCount(0);
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Hafen bei Nacht");
+      await expect(toast.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Alternativtext (DE): Hafen bei Nacht");
     } finally {
       await adminApi.raw("DELETE", `/media/${id}`);
     }

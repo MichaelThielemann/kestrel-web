@@ -3,7 +3,7 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { ref, computed, nextTick, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
-import { changedMetaFields, mediaTextLabels, metaOf, noMeta, type MediaViewerSave } from '../utils/media-meta'
+import { changedMetaFields, mediaInputLines, metaOf, noMeta, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
@@ -171,17 +171,12 @@ const saveState = computed(() => saveButtonState({ saving: props.busy === true &
 const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
 const confirmDiscard = () => confirm(t('editor.discardConfirm'))
 
-function unsavedText(): string {
-  const lines: string[] = []
-  const labels: Record<string, string> = mediaTextLabels(t)
-  for (const [name, value] of Object.entries(metaFields.value)) lines.push(`${labels[name] ?? name}: ${value ?? ''}`)
-  if (provenanceDirty.value) {
-    lines.push(`${t('mediaViewer.originLabel')}: ${t(`media.provenance.${origin.value}`)}`)
-    if (tool.value.trim()) lines.push(`${t('mediaViewer.tool')}: ${tool.value.trim()}`)
-    if (model.value.trim()) lines.push(`${t('mediaViewer.model')}: ${model.value.trim()}`)
-  }
-  return lines.join('\n')
-}
+const typedProvenance = (): Provenance => ({
+  origin: origin.value,
+  ...(tool.value.trim() ? { tool: tool.value.trim() } : {}),
+  ...(model.value.trim() ? { model: model.value.trim() } : {}),
+})
+const unsavedText = () => mediaInputLines(t, { texts: metaFields.value, ...(provenanceDirty.value ? { provenance: typedProvenance() } : {}) }).join('\n')
 const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dirty.value && props.file
   ? [{ kind: 'lost' as const, what: props.file.filename, text: unsavedText() }]
   : []))
@@ -201,12 +196,7 @@ function onOpenChange(value: boolean) {
 function save() {
   if (!dirty.value || props.busy || metaLoading.value || gone.value) return
   const payload: MediaViewerSave = {}
-  if (provenanceDirty.value) {
-    const p: Provenance = { origin: origin.value }
-    if (tool.value.trim()) p.tool = tool.value.trim()
-    if (model.value.trim()) p.model = model.value.trim()
-    payload.provenance = p
-  }
+  if (provenanceDirty.value) payload.provenance = typedProvenance()
   if (metaDirty.value) {
     payload.meta = { locale: metaLocale.value, fields: metaFields.value, base: { ...loaded.value } }
     if (schema.value?.mediaTextOrigin === true) {

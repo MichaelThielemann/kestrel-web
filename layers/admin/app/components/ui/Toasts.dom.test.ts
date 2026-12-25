@@ -97,6 +97,27 @@ describe('Toasts', () => {
     wrapper.unmount()
   })
 
+  it('keeps a toast whose action confirms itself, with the focus on the button, and announces it', async () => {
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+    useToast().warningWithAction('Not saved', { label: 'Copy input', done: 'Copied', run: () => Promise.resolve(null) }, 0)
+    await nextTick()
+    const button = document.body.querySelector<HTMLButtonElement>('.ui-toast__action')
+    const status = document.body.querySelector('.ui-toasts__live[role="status"]')
+    expect(button?.textContent.trim()).toBe('Copy input')
+    expect(status?.textContent.trim()).toBe('')
+    button?.focus()
+    button?.click()
+    await vi.waitFor(() => { expect(button?.textContent.trim()).toBe('Copied') })
+    expect(document.activeElement).toBe(button)
+    expect(button?.querySelector('[data-icon="check"]')).not.toBeNull()
+    expect(status?.textContent.trim()).toBe('Copied')
+    expect(document.body.querySelector('.ui-toast')?.textContent).toContain('Not saved')
+
+    document.body.querySelector<HTMLButtonElement>('.ui-toast__close')?.click()
+    expect(useToast().items).toEqual([])
+    wrapper.unmount()
+  })
+
   it('keeps a toast open while the pointer rests on it or focus is inside it', async () => {
     vi.useFakeTimers()
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })

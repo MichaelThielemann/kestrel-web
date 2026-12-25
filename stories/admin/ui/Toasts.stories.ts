@@ -34,6 +34,9 @@ export const Error = toastStory((t) => t.error("Die Weiterleitung konnte nicht g
 export const WithAction = toastStory((t) => {
   t.push("success", "Seite gelöscht.", { timeout: 0, action: { label: "Rückgängig", run: () => undefined } });
 });
+export const WithConfirmingAction = toastStory((t) => {
+  t.warningWithAction("Ihre Texte für „hafen.jpg“ wurden nicht gespeichert.", { label: "Eingabe kopieren", done: "Kopiert", run: () => Promise.resolve(null) }, 0);
+});
 export const LongText = toastStory((t) => {
   t.error("Die Pressemitteilung 2026 konnte nicht veröffentlicht werden, weil ein verlinkter Beitrag nicht mehr existiert. Bitte prüfen Sie die Verweise und versuchen Sie es erneut.", 0);
 });

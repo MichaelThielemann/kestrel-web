@@ -1,6 +1,7 @@
 import type { Provenance } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import type { FailureParts } from './display-text'
+import { provenanceOrigin } from './provenance'
 import { seesServerDetail } from './reason-text'
 import type { MediaTextOrigins } from './text-origin'
 
@@ -43,6 +44,25 @@ export const versionUnknownText = (t: Translate): FailureParts => ({
 })
 
 export type MediaMetaFields = Partial<{ alt: string | null, title: string | null, description: string | null }>
+
+/** What was typed for a file and is not stored: its new name, its texts and its origin. */
+export interface MediaInput { filename?: string, texts?: MediaMetaFields, provenance?: Provenance }
+
+/** One line for every field of `input`, led by its label, for a text with the language of `locale` where one is given; a removed text reads as empty. */
+export function mediaInputLines(t: Translate, input: MediaInput, locale?: string): string[] {
+  const { filename, texts = {}, provenance } = input
+  const labels = mediaTextLabels(t, locale)
+  const lines = filename === undefined ? [] : [`${t('mediaDetail.name')}: ${filename}`]
+  for (const field of MEDIA_TEXTS) {
+    if (texts[field] !== undefined) lines.push(`${labels[field]}: ${texts[field] || t('editor.conflictValueEmpty')}`)
+  }
+  if (provenance) {
+    lines.push(`${t('mediaViewer.originLabel')}: ${t(`media.provenance.${provenanceOrigin(provenance)}`)}`)
+    if (provenance.tool) lines.push(`${t('mediaViewer.tool')}: ${provenance.tool}`)
+    if (provenance.model) lines.push(`${t('mediaViewer.model')}: ${provenance.model}`)
+  }
+  return lines
+}
 
 export interface MediaMetaSave { locale: string; fields: MediaMetaFields; base: MediaMetaBase; origins?: MediaTextOrigins }
 export interface MediaViewerSave { provenance?: Provenance; meta?: MediaMetaSave }

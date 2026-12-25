@@ -1541,7 +1541,9 @@ Kit inventory:
 - `Toasts.vue` — the toast host with its polite/assertive live regions. `useToast().push(type, message,
   { timeout, action: { label, run } })` (`message` is a `DisplayText`: a string, or a failure's sentence with its
   technical segments; the live region speaks it in one line) (types `success`, `error`, `warning` and `info`; a warning is announced in the assertive region like an error) adds a button that runs the action and dismisses the toast; a
-  bare number as the third argument is still the timeout. A toast's timeout pauses while the pointer
+  bare number as the third argument is still the timeout. An action with `done` keeps the toast: `run` answers a
+  promise, `null` puts `done` with a check mark on the button for two seconds and into the polite live region, a text
+  takes the place of the message. A toast's timeout pauses while the pointer
   rests on it or focus is inside it, the timer is cleared on dismiss and when the host unmounts, and
   over the limit of four the oldest toast without an action goes first. The live region speaks a toast
   with an action as "<message>. <label> available in the notifications.", so a screen reader learns that
@@ -2115,8 +2117,8 @@ of the texts, it is stored and only the texts are in question. The column and th
 `useMediaTextSave()`, which asks one question after the other. A deleted file opens the same dialog; the input
 stays in fields that can only be read and copied, next to a message with cause and fix, and nothing that needs
 the file is offered. A save whose view was left asks nobody and shows no error inline: `useLeftInputToast()` names
-the file and the cause in a toast without a timeout and copies the typed texts, or lists them when the browser refuses
-the clipboard. A view counts as left from the navigation that leaves it, not only once it is unmounted, so an answer
+the file and the cause in a toast without a timeout and copies every unsaved field with its label, the name and the
+origin of the same save included, or lists them when the browser refuses the clipboard. A view counts as left from the navigation that leaves it, not only once it is unmounted, so an answer
 that arrives while the next page loads is not lost. A role whose field grant
 for media leaves out `updatedAt` finds the texts locked, with the reason at the fields (`MediaTextsLocked.vue`).
 

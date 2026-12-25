@@ -1,15 +1,17 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '../i18n/en'
 import { messageOf, type DisplayText } from '../utils/display-text'
 import type { LibraryItem } from '../utils/library'
+import { stubClipboard } from './__fixtures__/clipboard'
 import { mediaServer, onServer, type MediaServer } from './__fixtures__/media-server'
 import { useActionDeps } from './useActionDeps'
 import { useMediaDetail } from './useMediaDetail'
 import { useMediaOps } from './useMediaOps'
 import { useMediaTextSave } from './useMediaTextSave'
+import type { ToastAction } from './useToast'
 
 const { schema } = vi.hoisted(() => {
   const schema: AdminSchema = { locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {}, mediaTextOrigin: true }
@@ -22,7 +24,7 @@ async function setup(server: MediaServer) {
   const files = ref<MediaItem[]>([server.item()])
   const selectedItems = computed<LibraryItem[]>(() => files.value.map((file) => ({ type: 'file', file })))
   const success = vi.fn()
-  const error = vi.fn<(message: DisplayText, timeout?: number) => unknown>()
+  const error = vi.fn<(message: DisplayText, action: ToastAction, timeout?: number) => unknown>()
   let detail!: ReturnType<typeof useMediaDetail>
   let texts!: ReturnType<typeof useMediaTextSave>
   const listed = ref(true)
@@ -31,7 +33,7 @@ async function setup(server: MediaServer) {
     setup() {
       const ops = useMediaOps()
       const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success, error } }, server)
+      const deps = onServer({ ...base, toast: { ...base.toast, success, errorWithAction: error } }, server)
       const refresh = () => { reload(); return Promise.resolve() }
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
       detail = useMediaDetail({
@@ -249,6 +251,11 @@ describe('saving the alt text in the detail column after somebody else saved the
     await detail.save()
     expect(error).toHaveBeenCalledTimes(1)
     expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
+    const writeText = vi.fn(() => Promise.resolve())
+    stubClipboard(writeText)
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    await error.mock.calls[0]?.[1].run()
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaDetail.name']}: hafen.jpg`)
   })
 
   it('can be edited and saved again once the file is back in the library', async () => {
