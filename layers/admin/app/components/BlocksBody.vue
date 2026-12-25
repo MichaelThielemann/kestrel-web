@@ -436,6 +436,10 @@ function onTreeKeydown(e: KeyboardEvent): void {
       overflow-y: auto;
       scroll-padding-block: calc(var(--k-h-panel-head) + var(--k-focus-width) + var(--k-focus-offset)) calc(var(--k-focus-width) + var(--k-focus-offset));
 
+      &:has(.block-fields-toolbar) {
+        scroll-padding-block-start: calc(var(--k-h-panel-head) + var(--k-h-control-sm) + var(--k-space-6) + 2 * var(--k-line) + var(--k-focus-width) + var(--k-focus-offset));
+      }
+
       .editor3__tree,
       .editor3__fields {
         min-height: auto;
@@ -477,7 +481,11 @@ function onTreeKeydown(e: KeyboardEvent): void {
         padding: 0;
       }
       .editor3__preview-toggle {
-        margin: var(--k-space-8) var(--k-space-12) 0;
+        margin: var(--k-space-8) var(--editor-pane-inset) 0;
+
+        &:last-child {
+          margin-block-end: var(--k-space-8);
+        }
       }
       .block-tree__head {
         position: static;

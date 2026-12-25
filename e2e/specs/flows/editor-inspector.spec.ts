@@ -25,7 +25,7 @@ async function boxOf(target: Locator) {
 
 const rows = Array.from({ length: 14 }, (_, n) => ({ title: `Zeile ${String(n + 1)}` }));
 
-for (const size of [{ width: 1440, height: 600 }, { width: 1100, height: 600 }, { width: 390, height: 700 }]) {
+for (const size of [{ width: 1440, height: 600 }, { width: 1100, height: 600 }, { width: 800, height: 600 }, { width: 390, height: 700 }]) {
   test(`the head and the actions of the selected block stay while its fields scroll at ${String(size.width)} px`, async ({ page, adminApi }) => {
     await page.setViewportSize(size);
     await openPage(page, adminApi, [{ id: "l1", type: "lists", props: { first: rows, second: [] } }]);
@@ -123,4 +123,34 @@ test("an open source and the missing blocks stay in place while a translation sa
   await page.getByText(/^Fehlende Blöcke aus DE/).click();
   await expect(page.locator(".blocks-source__copy")).toBeVisible();
   await expectStillWhileSaving(page);
+});
+
+test("the preview band on a phone has the same room above and below its button and one left edge", async ({ page, adminApi }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, adminApi, []);
+  await page.locator(".editor3__switch").getByText("Struktur").click();
+  const pane = page.locator(".editor3__preview");
+  const toggle = pane.locator(".editor3__preview-toggle");
+  const closed = { pane: await boxOf(pane), toggle: await boxOf(toggle) };
+  expect(closed.toggle.y - closed.pane.y, "the line and the room above").toBe(closed.pane.bottom - closed.toggle.bottom + 1);
+  expect(closed.pane.bottom - closed.toggle.bottom).toBe(8);
+  expect(closed.toggle.x - closed.pane.x).toBe(12);
+  await toggle.click();
+  expect((await boxOf(pane.locator(".block-preview-bar .ui-btngroup"))).x, "the switcher starts at the same edge").toBe(closed.toggle.x);
+  expect((await boxOf(pane.locator(".block-preview-bar__size > :first-child"))).x, "the size starts at the same edge").toBe(closed.toggle.x);
+});
+
+test("the names of one row of large tiles in the block picker stand on one height", async ({ page, adminApi }) => {
+  await openPage(page, adminApi, []);
+  await page.getByRole("button", { name: "Block hinzufügen" }).first().click();
+  const picker = page.getByRole("dialog");
+  await picker.getByText("Groß", { exact: true }).click();
+  const rows = await picker.locator(".block-picker__grid--large").first().locator(".block-picker-item").evaluateAll((all) => all.map((item) => ({
+    row: Math.round(item.getBoundingClientRect().y),
+    name: Math.round(item.querySelector(".block-picker-item__label")?.getBoundingClientRect().y ?? 0),
+  })));
+  expect(rows.length).toBeGreaterThan(1);
+  for (const row of new Set(rows.map((item) => item.row))) {
+    expect(new Set(rows.filter((item) => item.row === row).map((item) => item.name)).size, `row at ${String(row)}`).toBe(1);
+  }
 });

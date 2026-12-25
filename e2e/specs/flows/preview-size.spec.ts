@@ -157,7 +157,7 @@ test("shows the width as far from the size buttons as their focus ring needs, an
       });
     }
     expect(found[1440]).toMatchObject({ beside: 8, before: 8 });
-    expect(found[390]).toMatchObject({ beside: -4, before: 8 });
+    expect(found[390]).toMatchObject({ beside: 0, before: 8 });
     expect(found[390]!.below).toBe(found[390]!.above);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

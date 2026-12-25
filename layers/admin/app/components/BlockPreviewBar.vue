@@ -108,7 +108,7 @@ function onMode(next: string | string[] | null | undefined): void {
     @include mixins.control-line;
     @include mixins.bar-height;
     flex: 0 0 auto;
-    padding-inline: var(--k-space-8) var(--k-space-6);
+    padding-inline: var(--editor-pane-inset, var(--k-space-8)) var(--k-space-6);
     background: var(--k-bg-surface);
     container-type: inline-size;
 
@@ -179,11 +179,6 @@ function onMode(next: string | string[] | null | undefined): void {
       font-variant-numeric: tabular-nums;
       color: var(--k-text-muted);
       white-space: nowrap;
-    }
-    &__size > .ui-button {
-      @container (max-width: 34.5rem) {
-        margin-inline-start: calc(-1 * var(--k-space-4));
-      }
     }
     &__dot {
       margin-inline-end: var(--k-space-12);
