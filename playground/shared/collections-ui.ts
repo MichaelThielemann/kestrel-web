@@ -1,4 +1,5 @@
 import { defineCollectionsUi, presetCollectionsUi } from "#kestrel/collections-ui";
+import { inputsUi, withInputs } from "./inputs";
 import { contentTypes, features, reviewWorkflow } from "./model";
 
 const BLOCKS_FIELD = "body";
@@ -110,4 +111,5 @@ export default defineCollectionsUi({
     fieldLayout: [{ kind: "row", fields: ["name", "floor"], tracks: [2, 1] }],
     fieldLabels: { name: "Name", floor: { en: "Floor", de: "Stockwerk" } },
   },
+  ...(withInputs ? { inputs: inputsUi } : {}),
 }, contentTypes);

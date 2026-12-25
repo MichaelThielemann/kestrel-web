@@ -13,7 +13,8 @@ import FieldMedia from '../../components/field/Media.vue'
 import FieldTime from '../../components/field/Time.vue'
 import FieldTimeZone from '../../components/field/TimeZone.vue'
 
-const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
+/** The editing component of each field type the admin has one for, besides those a website registers. */
+export const builtinFieldComponents: Partial<Record<FieldType, Component>> = {
   text: FieldText,
   slug: FieldSlug,
   number: FieldNumber,

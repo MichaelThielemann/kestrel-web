@@ -26,7 +26,7 @@ if (!existsSync(builtRobots) || !readFileSync(builtRobots).equals(readFileSync(j
 const log = openSync(SERVER_LOG, "w");
 const server = spawn(process.execPath, [join(REPO_ROOT, "playground", ".output", "server", "index.mjs")], {
   stdio: ["ignore", log, log],
-  env: { ...env, PORT: String(PORT), NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: DATA_DIR, KESTREL_PLAYGROUND_LOGIN_LIMIT: "100", KESTREL_MIGRATIONS: "apply", ...(process.env.KESTREL_E2E_EVENTS_QUEUE === "1" ? { KESTREL_PLAYGROUND_EVENTS_QUEUE: "1" } : {}), ...(process.env.KESTREL_E2E_VISUAL === "1" ? {} : { NUXT_PUBLIC_SITE_URL: SITE_URL }) },
+  env: { ...env, PORT: String(PORT), NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", KESTREL_DATA_DIR: DATA_DIR, KESTREL_PLAYGROUND_LOGIN_LIMIT: "100", KESTREL_MIGRATIONS: "apply", ...(process.env.KESTREL_E2E_EVENTS_QUEUE === "1" ? { KESTREL_PLAYGROUND_EVENTS_QUEUE: "1" } : {}), ...(process.env.KESTREL_E2E_INPUTS === "1" ? { KESTREL_PLAYGROUND_INPUTS: "1" } : {}), ...(process.env.KESTREL_E2E_VISUAL === "1" ? {} : { NUXT_PUBLIC_SITE_URL: SITE_URL }) },
 });
 
 closeSync(log);

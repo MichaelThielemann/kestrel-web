@@ -1,5 +1,6 @@
 import type { ContentModelType, Feature, UntranslatedPagesPolicy } from "#kestrel/pipelines";
 import type fieldTypes from "./field-types";
+import { inputsType, withInputs } from "./inputs";
 
 export const locales = ["de", "en"] as const;
 export const defaultLocale = "de";
@@ -15,7 +16,7 @@ export const reviewWorkflow = process.env.KESTREL_PLAYGROUND_WORKFLOW === "revie
 
 export type Locale = (typeof locales)[number];
 
-export const contentTypes = {
+const siteTypes = {
   settings: {
     kind: "single",
     fields: {
@@ -84,6 +85,8 @@ export const contentTypes = {
     },
   },
 } satisfies Record<string, ContentModelType<keyof typeof fieldTypes>>;
+
+export const contentTypes: typeof siteTypes = withInputs ? Object.assign({ inputs: inputsType }, siteTypes) : siteTypes;
 
 export type ContentTypeName = keyof typeof contentTypes;
 

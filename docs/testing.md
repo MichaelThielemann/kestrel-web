@@ -38,6 +38,14 @@ across pages of the page list and the media library in the browser; the CI `e2e`
 Specs that need a server of their own start it with `startExtraServer()` from `e2e/support/extra-server.ts`, on a port
 from `EXTRA_PORTS` in `e2e/support/env.ts` (`KESTREL_E2E_PORT` plus 1 to 4), and stop it with `await server.stop()`.
 
+## The input fields
+
+`e2e/inputs/kinds.ts` names every kind of field the admin edits. The block `inputs` (`e2e/fixtures/layer/app/blocks/Inputs.vue`),
+the rows of its list and the collection `inputs` (`playground/shared/inputs.ts`, served with `KESTREL_PLAYGROUND_INPUTS=1`)
+declare each of them, and `layers/admin/app/utils/input-kinds.dom.test.ts` fails when a field factory, a field type, an
+editing component or a value of an option such as `display` has no entry, or when one of the three places declares a
+field otherwise. `pnpm test:e2e:inputs` runs the specs in `e2e/specs/inputs/` against a server with that collection.
+
 ## Running against the events queue
 
 Delivery works the same with direct event delivery and with the queue, but the timing differs: with the queue an event
@@ -73,7 +81,8 @@ podman and network access for the first image build; Playwright's flags pass thr
 - `e2e/support/fixtures.ts` — `seed` (the seeded ids), `adminApi` and `editorApi` (API clients on the
   stored sessions) and `visitor` (a request context without any session, for what the public sees).
 - `e2e/fixtures/layer/` — a Nuxt layer with blocks only specs need (`Lists.vue`, two repeaters in one
-  panel; `Fields.vue`, one field of every type).
+  panel; `Fields.vue`, one field of every type; `Inputs.vue`, one field of every kind the admin edits, in the block and
+  in the rows of its list).
   `e2e/serve.ts` builds the playground with it, except for the screenshot run.
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it
   started, requires a 2xx and waits until the Save button is disabled again. `submitSave(page)` returns
