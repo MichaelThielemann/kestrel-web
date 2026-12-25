@@ -49,14 +49,14 @@ function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
-const altInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[0]
-const titleInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[1]
+const altInput = () => q<HTMLTextAreaElement>('#media-viewer-alt') ?? undefined
+const titleInput = () => q<HTMLInputElement>('#media-viewer-title') ?? undefined
 const toolInput = () => qa<HTMLInputElement>('.media-viewer__provenance input')[0]
 const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)
 const closeButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
 const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 
-async function type(input: HTMLInputElement | undefined, value: string) {
+async function type(input: HTMLInputElement | HTMLTextAreaElement | undefined, value: string) {
   if (!input) throw new Error('input not found')
   input.value = value
   input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -188,7 +188,7 @@ describe('MediaViewer unsaved texts', () => {
       expect(altInput()?.value).toBe('')
       expect(altInput()?.disabled).toBe(true)
       expect(titleInput()?.disabled).toBe(true)
-      expect(qa<HTMLTextAreaElement>('.media-viewer__meta textarea')[0]?.disabled).toBe(true)
+      expect(q<HTMLTextAreaElement>('#media-viewer-description')?.disabled).toBe(true)
       expect(saveButton()?.getAttribute('aria-disabled') === 'true' || saveButton()?.disabled).toBe(true)
 
       localeButton('EN')?.click()

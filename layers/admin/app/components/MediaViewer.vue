@@ -111,7 +111,9 @@ const suggest = useTextSuggestions({
   focus: focusSuggest,
 })
 const announcement = computed(() => (suggest.announcement ? t(`mediaSuggest.announce.${suggest.announcement}`) : ''))
-const placeholderFor = (value: string | null) => (value == null && !metaLocked.value ? t('mediaViewer.notTranslated') : '')
+const inBaseLanguage = computed(() => metaLocale.value === primary.value)
+const placeholderFor = (value: string | null) => (value == null && !metaLocked.value && !inBaseLanguage.value ? t('mediaViewer.notTranslated') : '')
+const altMissing = computed(() => isImage.value && inBaseLanguage.value && !metaLocked.value && alt.value.trim() === '')
 const altPlaceholder = computed(() => placeholderFor(loaded.value.alt))
 const titlePlaceholder = computed(() => placeholderFor(loaded.value.title))
 const descriptionPlaceholder = computed(() => placeholderFor(loaded.value.description))
@@ -256,12 +258,10 @@ function save() {
               @confirm="suggest.confirm"
               @cancel="suggest.cancel"
             />
-            <KestrelUiField id="media-viewer-alt" :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined">
-              <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('alt')" /></template>
-              <template #default="f">
-                <KestrelUiTextInput v-model="alt" :placeholder="altPlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('alt' in metaFields) }" @keydown.enter="save" />
-              </template>
-            </KestrelUiField>
+            <KestrelMediaAltField
+              id="media-viewer-alt" v-model="alt" :is-image="isImage" :missing="altMissing" :origin="suggest.originOf('alt')" :disabled="fieldsLocked" :placeholder="altPlaceholder"
+              v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @keydown.enter.exact.prevent="save"
+            />
             <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
             <KestrelUiField id="media-viewer-title" :label="t('mediaViewer.titleLabel')">
               <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('title')" /></template>
@@ -378,5 +378,5 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
 .media-viewer__provenance,
 .media-viewer__meta { display: flex; flex-direction: column; gap: var(--k-space-8); min-width: 0; }
 .media-viewer__meta-head { display: flex; align-items: center; justify-content: space-between; gap: var(--k-space-6); min-width: 0; }
-.media-viewer__meta-title { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-medium); color: var(--k-text-secondary); }
+.media-viewer__meta-title { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); font-weight: var(--k-weight-semibold); color: var(--k-text-secondary); }
 </style>

@@ -43,8 +43,8 @@ function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
-const altInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[0]
-const descriptionInput = () => q<HTMLTextAreaElement>('.media-viewer__meta textarea')
+const altInput = () => q<HTMLTextAreaElement>('#media-viewer-alt') ?? undefined
+const descriptionInput = () => q<HTMLTextAreaElement>('#media-viewer-description')
 const click = async (selector: string) => { q<HTMLButtonElement>(selector)?.click(); await nextTick() }
 const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
 const localeButton = (label: string) => qa<HTMLButtonElement>('.media-viewer__meta-head button').find((b) => b.textContent?.trim() === label)

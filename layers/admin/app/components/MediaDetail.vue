@@ -89,12 +89,10 @@ function submit() {
           </template>
         </KestrelUiField>
         <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
-        <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
-          <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
-          <template #default="f">
-            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!editable || versionUnknown" v-bind="{ ...f, ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" />
-          </template>
-        </KestrelUiField>
+        <KestrelMediaAltField
+          v-model="alt" :is-image="isImage" :missing="altMissing" :origin="altOrigin" :disabled="busy" :readonly="!editable || versionUnknown"
+          v-bind="{ ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }"
+        />
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <div v-if="canSave" class="media-detail__save">

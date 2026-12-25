@@ -69,6 +69,19 @@ describe('MediaViewer layout', () => {
     wrapper.unmount()
   })
 
+  it('says that the alternative text of an image is missing in the base language, where nothing is to translate', async () => {
+    const image = { ...file, filename: 'photo.jpg', contentType: 'image/jpeg', path: '/media/f1/photo.jpg' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: image, canSave: true, canDelete: true }, attachTo: document.body })
+
+    const alt = document.body.querySelector<HTMLTextAreaElement>('#media-viewer-alt')
+    expect(alt?.tagName).toBe('TEXTAREA')
+    expect(alt?.placeholder).toBe('')
+    expect(document.body.querySelector('.media-viewer__meta')?.textContent).toContain(en['media.altMissing'])
+    expect(document.body.querySelector<HTMLInputElement>('#media-viewer-title')?.placeholder).toBe('')
+
+    wrapper.unmount()
+  })
+
   it('hides delete and save without their capabilities', async () => {
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file, canSave: false, canDelete: false }, attachTo: document.body })
 

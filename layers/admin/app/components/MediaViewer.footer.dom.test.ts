@@ -45,7 +45,7 @@ function file(id: string, over: Partial<MediaItem> = {}): MediaItem {
 
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = <T extends Element = HTMLElement>(selector: string) => Array.from(document.body.querySelectorAll<T>(selector))
-const titleInput = () => qa<HTMLInputElement>('.media-viewer__meta input')[1]
+const titleInput = () => q<HTMLInputElement>('#media-viewer-title') ?? undefined
 const toolInput = () => qa<HTMLInputElement>('.media-viewer__provenance input')[0]
 const closeButton = () => qa<HTMLButtonElement>('.ui-dialog__footer button').find((b) => b.textContent?.trim() === en['common.close'])
 const saveButton = () => qa<HTMLButtonElement>('.ui-dialog__footer .ui-save-button__button')[0]
