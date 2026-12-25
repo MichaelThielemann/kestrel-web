@@ -168,9 +168,10 @@ visitors grants anonymous `s3:GetObject` on `site/*` alone, never on the bucket,
 }
 ```
 
-The preset refuses to boot when the replica prefix or a `backup-blobstore` key overlaps a public prefix
-(`site/`, or the `prefix`/`publicCopy.prefix` of `delivery-static`, `redirects-default`, `media-default`
-or `images-default`): `preset: … overlaps the public prefix …`.
+The preset refuses to boot when the replica prefix, a `backup-blobstore` key, the transfer prefix or a name in
+`privatePrefixes` overlaps a public prefix (`site/`, or the `prefix` of `delivery-static` and `redirects-default`, or
+the `publicCopy.prefix` of `media-default` and `images-default`) or the `prefix` of `media-default` or `images-default`:
+`preset: … overlaps the public prefix …` or `… the media prefix …`.
 
 Next to the database file the running process keeps its instance lock, the sidecar `<dataDir>/kestrel.db.instance-lock`
 with its holder record `<dataDir>/kestrel.db.instance-lock.info` (§10). The lock is held by the operating system, so it
@@ -178,14 +179,19 @@ needs a local disk. It is local to the machine and is never part of a replica, a
 `kestrel.db.instance*` file out of copies and backup jobs. With the process stopped it may be deleted; the next start
 creates it again.
 
+`.wal` and `.shm` belong to the database file. A file-level copy of `kestrel.db` alone, taken while
+the process runs, is not a consistent backup.
+
 ### Who can read the files
 
 The database holds the password hashes of the accounts, and so do its copies in the blobstore. Kestrel creates every
 new database file and copy for its owner only (`0600`). With a filesystem blobstore the preset names the prefixes of
 the replica and the transfer files in the `privatePrefixes` of that store (by default `replica/` and `transfer/`), whose
 new files and directories are for the owner only too (`0600`, `0700`). Pages, media and their variants follow the user
-mask as before. Prefixes you name in `privatePrefixes` of the blobstore entry are kept and the preset's added; an S3
-blobstore gets no such setting. A `backup-blobstore` entry you add yourself comes after the preset, so name its `key`
+mask as before. The preset adds its prefixes to the ones you name in `privatePrefixes` of the blobstore entry; an empty
+list removes none. A private prefix may not overlap the public tree, the media files or their variants:
+`definePreset()` refuses it with `preset/private-prefix-public` or `preset/private-prefix-media`. An S3 blobstore gets
+no such setting. A `backup-blobstore` entry you add yourself comes after the preset, so name its `key`
 there, or `definePreset()` warns with `preset/private-prefix-readable`:
 
 ```ts
@@ -197,9 +203,12 @@ Where a directory lets its group write, the group gets the new files in it too, 
 read them. `UMask=0007` of §5 creates such directories, so set the two data directories yourself, once, before or after
 the first start:
 
-- Nothing but Kestrel reads below the data directory: `chmod 700 <dataDir>`.
+Run as root, with the user and group of the service for `mysite` (the command creates a directory that is missing and
+sets owner and mode of one that exists):
+
+- Nothing but Kestrel reads below the data directory: `install -d -o mysite -g mysite -m 700 <dataDir>`.
 - nginx reads the published pages from `<dataDir>/blobs/site` (§7): add its user to the group of the service and run
-  `mkdir -p <dataDir>/blobs && chmod 750 <dataDir> <dataDir>/blobs`. Without group write on the two, the database and
+  `install -d -o mysite -g mysite -m 750 <dataDir> <dataDir>/blobs`. Without group write on the two, the database and
   the private prefixes stay with the service.
 
 Files that exist are never changed. Close them once, with the prefixes of your configuration:
@@ -209,13 +218,12 @@ chmod 600 <dataDir>/kestrel.db*
 chmod -R go-rwx <dataDir>/blobs/replica <dataDir>/blobs/transfer
 ```
 
-Leave out a directory you do not have. A second process or a backup program that runs as another user can no longer read
+Leave out a directory you do not have. Close a snapshot the same way (`chmod 600 <file>`) when its name does not start
+with `kestrel.db`, such as the `source` file of a `backup-blobstore` entry: a file that replaces another keeps its group
+rights, so an open one stays open. A second process or a backup program that runs as another user can no longer read
 the new files: run it as the user of the service, or see "Permissions of the database files" in the operations guide of
 Kestrel. A start warns with `database-readable-by-others` while other users of the machine reach a database file.
 Windows has no such permissions.
-
-`.wal` and `.shm` belong to the database file. A file-level copy of `kestrel.db` alone, taken while
-the process runs, is not a consistent backup.
 
 ## 4. A worked run
 
@@ -359,8 +367,8 @@ set to `restart` or `yes`, needs `ExecStartPre=/usr/bin/rm -f <socket>` for the 
 nginx needs write permission on the socket, or it answers 502 and logs `connect() … failed (13: Permission
 denied)`: put the user nginx runs as into the service's group (`usermod -aG mysite www-data`, then restart
 nginx) and keep `UMask=0007`, which gives the socket mode 0770. The mask applies to every file the process
-creates, the blobs and replica segments included, so they are group-writable and closed to everyone else;
-`UMask=0000` would open them to every local user.
+creates, so the blobs are group-writable and closed to everyone else; the database, its copies and the replica get
+only what "Who can read the files" (§3) says. `UMask=0000` would open the blobs to every local user.
 
 ### Rendering images in a process of its own
 

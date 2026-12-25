@@ -33,7 +33,7 @@ import { INDEX_EXPORT_DELAYS } from "./index-delays";
 import { dataConfigured } from "./collection-data";
 import { checkCollectionData } from "./collection-data-check";
 import { checkExportPaths } from "./export-paths-check";
-import { privatePrefixSources, publicPrefixOverlapping, unprotectedPrefixes } from "./private-prefixes";
+import { prefixOverlaps, unprotectedPrefixes } from "./private-prefixes";
 import type { CollectionData } from "../collection-data/index";
 import redirects, { REDIRECTS_REQUEUE_PIPELINE } from "./features/redirects";
 import images from "./features/images";
@@ -476,12 +476,12 @@ function notComposedNote(name: string): string {
 }
 
 function validatePrivatePrefixes(modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
-  for (const source of privatePrefixSources(modules)) {
-    const exposed = publicPrefixOverlapping(modules, source.prefix);
-    if (exposed === undefined) continue;
+  for (const { source, other } of prefixOverlaps(modules)) {
+    const kept = `preset: ${source.use} keeps ${source.holds} under "${source.prefix}" (its \`${source.key}\`), which overlaps the ${other.kind} prefix "${other.prefix}" (${other.setting})`;
+    const effect = other.kind === "public" ? "a bucket or static host may serve" : "of files other users may read";
     sink.report({
-      code: "preset/private-prefix-public",
-      message: `preset: ${source.use} keeps ${source.holds} under "${source.prefix}", which overlaps the public prefix "${exposed}" a bucket or static host may serve – choose a ${source.key} outside every public prefix`,
+      code: other.kind === "public" ? "preset/private-prefix-public" : "preset/private-prefix-media",
+      message: `${kept} ${effect} – choose a ${source.key} outside every ${other.kind} prefix`,
     });
   }
   for (const source of unprotectedPrefixes(modules)) {

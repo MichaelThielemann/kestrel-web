@@ -9,7 +9,9 @@
   too where the directory above lets it write), and the backend creates new database files the same way. Pages, media
   and variants are unchanged, existing files too. A program of another user that reads them has to run as the user of
   the service. `definePreset()` warns with `preset/private-prefix-readable` for a private prefix the store does not
-  name, such as the `key` of a `backup-blobstore` entry you add yourself. See `docs/deployment.md` § Who can read the
+  name, such as the `key` of a `backup-blobstore` entry you add yourself. A private prefix that overlaps the public
+  tree, the media files or their variants now refuses the start (`preset/private-prefix-public`,
+  `preset/private-prefix-media`). See `docs/deployment.md` § Who can read the
   files, also for the command that closes existing files. Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.

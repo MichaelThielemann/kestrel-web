@@ -7,12 +7,18 @@ const FILESYSTEM_BLOBSTORE = "@michaelthielemann/kestrel-blobstore-filesystem";
 const REPLICATION_MODULE = "@michaelthielemann/kestrel-replication-sqlite";
 const BACKUP_MODULE = "@michaelthielemann/kestrel-backup-blobstore";
 const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
+const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
+const IMAGES_MODULE = "@michaelthielemann/kestrel-images-default";
 const PUBLIC_SITE_PREFIX = "site/";
 const PUBLIC_PREFIX_SOURCES: readonly { use: string; path: readonly string[] }[] = [
-  { use: "@michaelthielemann/kestrel-delivery-static", path: ["prefix"] },
+  { use: DELIVERY_STATIC_MODULE, path: ["prefix"] },
   { use: "@michaelthielemann/kestrel-redirects-default", path: ["prefix"] },
   { use: MEDIA_MODULE, path: ["publicCopy", "prefix"] },
-  { use: "@michaelthielemann/kestrel-images-default", path: ["publicCopy", "prefix"] },
+  { use: IMAGES_MODULE, path: ["publicCopy", "prefix"] },
+];
+const MEDIA_PREFIX_SOURCES: readonly { use: string; fallback: string }[] = [
+  { use: MEDIA_MODULE, fallback: "media/" },
+  { use: IMAGES_MODULE, fallback: "media-variants/" },
 ];
 
 type Modules = readonly { use: string; config?: unknown }[];
@@ -56,23 +62,45 @@ export function privatePrefixSources(modules: Modules): PrivatePrefixSource[] {
   return sources.flatMap(({ prefix, ...source }) => (prefix === undefined ? [] : [{ ...source, prefix }]));
 }
 
-function publicPrefixes(modules: Modules): Set<string> {
-  const prefixes = new Set([PUBLIC_SITE_PREFIX]);
-  for (const source of PUBLIC_PREFIX_SOURCES) {
-    const prefix = stringAt(effectiveConfigOf(modules, source.use), source.path);
-    if (prefix !== undefined && prefix !== "") prefixes.add(prefix);
-  }
-  return prefixes;
+/** A prefix of files that other users or visitors read, so no private prefix may overlap it. */
+export interface SharedPrefix {
+  kind: "public" | "media";
+  prefix: string;
+  /** The config option that sets the prefix, as a message names it. */
+  setting: string;
 }
 
-/** The public prefix that `prefix` lies in or holds, if any. */
-export function publicPrefixOverlapping(modules: Modules, prefix: string): string | undefined {
-  return [...publicPrefixes(modules)].find((pub) => prefix.startsWith(pub) || pub.startsWith(prefix));
+function sharedPrefixes(modules: Modules): SharedPrefix[] {
+  const setting = (use: string, path: readonly string[]): string => `\`${path.join(".")}\` of ${use}`;
+  const site: SharedPrefix = { kind: "public", prefix: PUBLIC_SITE_PREFIX, setting: setting(DELIVERY_STATIC_MODULE, ["prefix"]) };
+  const configured = PUBLIC_PREFIX_SOURCES.flatMap(({ use, path }): SharedPrefix[] => {
+    const prefix = stringAt(effectiveConfigOf(modules, use), path);
+    return prefix === undefined || prefix === "" ? [] : [{ kind: "public", prefix, setting: setting(use, path) }];
+  });
+  const media = MEDIA_PREFIX_SOURCES.flatMap(({ use, fallback }): SharedPrefix[] => {
+    if (!modules.some((entry) => entry.use === use)) return [];
+    return [{ kind: "media", prefix: stringAt(effectiveConfigOf(modules, use), ["prefix"]) ?? fallback, setting: setting(use, ["prefix"]) }];
+  });
+  const publics = configured.some((source) => source.prefix === PUBLIC_SITE_PREFIX) ? configured : [site, ...configured];
+  return [...new Map([...publics, ...media].map((source) => [`${source.kind} ${source.prefix}`, source])).values()];
+}
+
+/** The public or media prefixes that `prefix` lies in or holds. */
+export function overlappedBy(shared: readonly SharedPrefix[], prefix: string): SharedPrefix[] {
+  return shared.filter((other) => prefix.startsWith(other.prefix) || other.prefix.startsWith(prefix));
+}
+
+/** Every private prefix of `modules` that overlaps a public or media prefix, once for each of those. */
+export function prefixOverlaps(modules: Modules): { source: PrivatePrefixSource; other: SharedPrefix }[] {
+  const named = modules.some((entry) => entry.use === FILESYSTEM_BLOBSTORE) ? namedPrefixes(effectiveConfigOf(modules, FILESYSTEM_BLOBSTORE)) : [];
+  const own = named.map((prefix) => ({ use: FILESYSTEM_BLOBSTORE, key: "privatePrefixes", prefix, holds: "files for the owner only" }));
+  const shared = sharedPrefixes(modules);
+  return [...privatePrefixSources(modules), ...own].flatMap((source) => overlappedBy(shared, source.prefix).map((other) => ({ source, other })));
 }
 
 function privateSources(modules: Modules): PrivatePrefixSource[] {
-  const media = stringAt(effectiveConfigOf(modules, MEDIA_MODULE), ["prefix"]);
-  return privatePrefixSources(modules).filter(({ prefix }) => publicPrefixOverlapping(modules, prefix) === undefined && media?.startsWith(prefix) !== true);
+  const shared = sharedPrefixes(modules);
+  return privatePrefixSources(modules).filter(({ prefix }) => overlappedBy(shared, prefix).length === 0);
 }
 
 function namedPrefixes(config: unknown): string[] {
@@ -82,16 +110,18 @@ function namedPrefixes(config: unknown): string[] {
 
 /**
  * `modules` with the private prefixes passed to the filesystem blob store, which then creates those files for their
- * owner only; the ones its entry names itself stay. Another blob store gets no such setting.
+ * owner only; the ones its entry names itself are added, so an empty list removes none. Another blob store gets no
+ * such setting.
  */
 export function withPrivatePrefixes(modules: ModuleEntry[], from: string): ModuleEntry[] {
   const derived = privateSources(modules).map((source) => source.prefix);
   if (derived.length === 0) return modules;
   return modules.map((entry) => {
     if (entry.use !== FILESYSTEM_BLOBSTORE) return entry;
-    const named = namedPrefixes(effectiveModuleConfig(entry));
-    if (named.length === 0) return { ...entry, defaults: { from, values: { privatePrefixes: derived } } };
-    return { ...entry, config: { ...(isRecord(entry.config) ? entry.config : {}), privatePrefixes: [...new Set([...named, ...derived])] } };
+    const effective: unknown = effectiveModuleConfig(entry);
+    if (!isRecord(effective) || effective.privatePrefixes === undefined) return { ...entry, defaults: { from, values: { privatePrefixes: derived } } };
+    if (!Array.isArray(effective.privatePrefixes)) return entry;
+    return { ...entry, config: { ...(isRecord(entry.config) ? entry.config : {}), privatePrefixes: [...new Set([...namedPrefixes(effective), ...derived])] } };
   });
 }
 
