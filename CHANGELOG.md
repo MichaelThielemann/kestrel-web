@@ -736,7 +736,7 @@
   again, and leads to the result with every failed entry, its cause and what to do. The limit is
   `runtimeConfig.public.kestrelBulkThreshold` (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`). Up to it, and without the feature, the
   browser sends one request per entry as before and ends in the same result. New text keys `bulkJob.*`; a line that was
-  closed stays closed in this browser (`localStorage`, key `kestrel-bulk-hidden`, the id and the counts of the job).
+  closed is back once the page is loaded again, until "Remove job" in the result takes the job off the server.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`

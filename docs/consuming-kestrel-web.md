@@ -2059,10 +2059,10 @@ with the version it was listed with. While jobs run, a line at the foot of every
 to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
 under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
 one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
-what can go through. Closing the line hides it in this browser until the job ends, runs again or its counts change;
-`localStorage` keeps the id and the counts for that. The job itself stays until `retentionDays` have passed. It goes at once
-where every failed entry was listed in the opened result and none can be tried again or was left. A run from the browser ends
-in the same result.
+what can go through. Closing the line hides it until the job ends or runs again or the page is loaded again. The job itself
+stays until `retentionDays` have passed. It goes at once where every failed entry was listed in the opened result and none can
+be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are. A run from
+the browser ends in the same result.
 
 #### Transitions, schedules and history (`workflow`)
 Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your

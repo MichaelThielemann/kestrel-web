@@ -1,11 +1,11 @@
 import { ref, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { apiErrorReached, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay, isAnsweredRefusal } from '../utils/api-failure'
-import { runsAsJob } from '../utils/bulk-jobs'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
+import { jobRequestFailure, runsAsJob } from '../utils/bulk-jobs'
 import { routeFrom } from '../utils/capabilities'
-import { partsOf, type DisplayText } from '../utils/display-text'
+import type { DisplayText } from '../utils/display-text'
 import { randomId } from '../utils/random-id'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBulkJobs, type JobOrigin } from '#kestrel-admin/composables/useBulkJobs'
@@ -74,10 +74,9 @@ export function useBulkStart(collection: () => AdminCollection | undefined): {
       jobs.note(job, origin)
       return true
     } catch (e) {
-      const status = apiErrorStatus(e)
-      if (status >= 400 && status < 500) unanswered = null
-      const text = partsOf(apiErrorDisplay(t, e, t('bulkJob.startFailed')))
-      failure.value = { text: !apiErrorReached(e) && text.fix === undefined ? { ...text, fix: t('bulkJob.startUnreached.fix') } : text, signedOut: status === 401, refused: isAnsweredRefusal({ status, reached: apiErrorReached(e) }) }
+      const error = toApiError(e)
+      if (error.status >= 400 && error.status < 500) unanswered = null
+      failure.value = { text: failureDisplay(t, jobRequestFailure(t, error, t('bulkJob.startFailed'), 'bulkJob.startUnreached.fix'), error), signedOut: error.status === 401, refused: isAnsweredRefusal(error) }
       return false
     } finally {
       starting.value = false

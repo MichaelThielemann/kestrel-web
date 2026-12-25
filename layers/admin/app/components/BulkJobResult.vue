@@ -14,34 +14,45 @@ import { findCollection } from '../utils/collections'
 import { referrerPath } from '../utils/referrer-label'
 
 const props = defineProps<{ job: BulkJob, verb: BulkVerb, origin?: JobOrigin }>()
-const emit = defineEmits<{ read: [job: BulkJob], gone: [id: string] }>()
+const emit = defineEmits<{ read: [job: BulkJob], gone: [id: string], loaded: [is: boolean] }>()
 
 const { t } = useT()
-const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(() => props.job, (job) => emit('read', job))
-const stopGone = watch(gone, (is) => { if (is) emit('gone', props.job.id) })
-onUnmounted(stopGone)
-
-const locale = computed(() => jobLocale(props.job) ?? props.origin?.locale)
-const spokenLocale = computed(() => (props.verb.kind === 'delete' || props.verb.kind === 'trash' ? undefined : locale.value))
-const refOf = (id: string) => ({ type: props.job.collection, id, fields: [], ...(locale.value === undefined ? {} : { locale: locale.value }) })
-const nameOf = (id: string) => props.origin?.names[id]
-const unnamed = computed(() => [...(result.value?.failures.map((failure) => failure.id) ?? []), ...(result.value?.left ?? [])].filter((id) => nameOf(id) === undefined).map(refOf))
-const { labelOf, canOpen } = useReferrerLabels(unnamed, () => true)
-function shown(id: string, failure?: EntryFailure) {
-  const name = nameOf(id)
-  const opens = name === undefined ? canOpen(refOf(id)) : failure?.gone !== true
-  const query = locale.value === undefined ? '' : `?locale=${encodeURIComponent(locale.value)}`
-  return { id, name: name ?? labelOf(refOf(id)), ...(opens ? { to: `${referrerPath(refOf(id))}${query}` } : {}) }
-}
-
 const { schema } = useSchema()
 const reasonOf = useEntryReason(() => findCollection(schema.value, props.job.collection))
-const rows = computed(() => (result.value?.failures ?? []).map((failure) => {
+const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(() => props.job, (job) => emit('read', job))
+const stopGone = watch(gone, (is) => { if (is) emit('gone', props.job.id) })
+const stopLoaded = watch(() => result.value !== null, (is) => emit('loaded', is), { immediate: true })
+onUnmounted(() => {
+  stopGone()
+  stopLoaded()
+})
+
+const locale = computed(() => jobLocale(props.job) ?? props.origin?.locale)
+const deletes = computed(() => props.verb.kind === 'delete' || props.verb.kind === 'trash')
+const spokenLocale = computed(() => (deletes.value ? undefined : locale.value))
+const refOf = (id: string) => ({ type: props.job.collection, id, fields: [], ...(locale.value === undefined ? {} : { locale: locale.value }) })
+const nameOf = (id: string) => props.origin?.names[id]
+const isDeleted = (failure: Pick<EntryFailure, 'gone' | 'written'>) => failure.gone === true || (deletes.value && failure.written === true)
+const listed = computed(() => (result.value?.failures ?? []).map((failure) => {
   const item = failedItem(failure)
-  const failed = entryFailure(item, reasonOf(item, locale.value))
-  return { ...failed, ...shown(failure.id, failed), triable: failure.retryable }
+  return { ...entryFailure(item, reasonOf(item, locale.value)), triable: failure.retryable }
 }))
-const left = computed(() => (result.value?.left ?? []).map((id) => shown(id)))
+const unnamed = computed(() => [...listed.value.filter((failure) => !isDeleted(failure)).map((failure) => failure.id), ...(result.value?.left ?? [])].filter((id) => nameOf(id) === undefined).map(refOf))
+const { labelOf, canOpen, isGone } = useReferrerLabels(unnamed, () => true)
+const isMissing = (id: string) => nameOf(id) === undefined && isGone(refOf(id))
+function shown(id: string, deleted: boolean) {
+  const name = nameOf(id)
+  if (deleted || isMissing(id)) return { id, name: name ?? t('bulkJob.deletedEntry') }
+  const query = locale.value === undefined ? '' : `?locale=${encodeURIComponent(locale.value)}`
+  return { id, name: name ?? labelOf(refOf(id)), ...(name !== undefined || canOpen(refOf(id)) ? { to: `${referrerPath(refOf(id))}${query}` } : {}) }
+}
+const rows = computed(() => listed.value.map((failure) => ({
+  ...failure,
+  ...(isMissing(failure.id) ? { reason: { message: t('list.entryGone'), fix: t('list.entryGone.fix') }, refs: [] } : {}),
+  ...shown(failure.id, isDeleted(failure)),
+})))
+const left = computed(() => (result.value?.left ?? []).map((id) => shown(id, false)))
+
 const line = computed(() => {
   const { tone, text } = jobStateText(t, props.job)
   return { tone, text: isUnderWay(props.job) && props.job.retryable > 0 ? { ...text, message: `${text.message} ${t('bulkJob.retryLater')}` } : text }

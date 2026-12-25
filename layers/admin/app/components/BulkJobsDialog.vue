@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { FollowedJobs } from '#kestrel-admin/composables/useBulkJobFollow'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -19,7 +19,8 @@ const { collections } = useCollections()
 const all = computed(() => props.jobs.jobs.value)
 const job = computed<BulkJob | undefined>((before) => (chosen.value === null ? undefined : all.value.find((entry) => entry.id === chosen.value) ?? (before?.id === chosen.value ? before : undefined)))
 const title = computed(() => (job.value === undefined ? t('bulkJob.title.list') : jobTitle(t, job.value, props.jobs.verb(job.value))))
-const rerun = computed(() => (job.value === undefined || !all.value.includes(job.value) ? undefined : retryLabel(t, job.value)))
+const loaded = ref(false)
+const rerun = computed(() => (job.value === undefined || !loaded.value || !all.value.includes(job.value) ? undefined : retryLabel(t, job.value)))
 const others = computed(() => all.value.some((entry) => entry.id !== chosen.value))
 
 const rows = computed(() => all.value.map((entry) => {
@@ -43,11 +44,19 @@ async function retry(entry: BulkJob): Promise<void> {
   await props.jobs.retry(entry)
   if (props.jobs.jobs.value.some((other) => other.id === entry.id && isUnderWay(other)) && chosen.value !== null) open.value = false
 }
+
+async function discard(entry: BulkJob): Promise<void> {
+  await props.jobs.discard(entry)
+  if (chosen.value !== entry.id || all.value.some((other) => other.id === entry.id)) return
+  if (others.value) chosen.value = null
+  else open.value = false
+}
 </script>
 
 <template>
   <KestrelUiDialog v-model:open="open" :title="title" @opener-gone="emit('openerGone', $event)">
-    <KestrelBulkJobResult v-if="job" :key="job.id" :job="job" :verb="jobs.verb(job)" :origin="jobs.origin(job.id)" @read="jobs.markSeen" @gone="jobs.lost" />
+    <template v-if="rerun" #help>{{ t('bulkJob.removeHelp', { action: t('bulkJob.remove') }) }}</template>
+    <KestrelBulkJobResult v-if="job" :key="job.id" :job="job" :verb="jobs.verb(job)" :origin="jobs.origin(job.id)" @read="jobs.markSeen" @gone="jobs.lost" @loaded="loaded = $event" />
     <KestrelUiRowList v-else>
       <li v-for="row in rows" :key="row.entry.id" class="bulk-jobs__row">
         <KestrelUiProgressRow :title="row.title" :meta="row.meta" :progress="row.progress" :tone="row.tone" :message="row.message">
@@ -62,7 +71,10 @@ async function retry(entry: BulkJob): Promise<void> {
       </li>
     </KestrelUiRowList>
     <template #footer>
-      <KestrelUiButton v-if="job && others" variant="ghost" @click="chosen = null">{{ t('bulkJob.showAll') }}</KestrelUiButton>
+      <div v-if="job && (others || rerun)" class="bulk-jobs__aside" :class="{ 'bulk-jobs__aside--row': others && rerun }">
+        <KestrelUiButton v-if="others" variant="ghost" @click="chosen = null">{{ t('bulkJob.showAll') }}</KestrelUiButton>
+        <KestrelUiButton v-if="rerun" variant="ghost" :loading="jobs.requested(job.id) === 'remove'" @click="discard(job)">{{ t('bulkJob.remove') }}</KestrelUiButton>
+      </div>
       <KestrelUiDialogCancel :alone="!rerun" :label="t('common.close')" @cancel="open = false" />
       <KestrelUiButton v-if="job && rerun" variant="primary" :icon="job.open > 0 ? undefined : 'rotate-cw'" :loading="jobs.requested(job.id) === 'retry'" @click="retry(job)">{{ rerun }}</KestrelUiButton>
     </template>
@@ -79,5 +91,18 @@ async function retry(entry: BulkJob): Promise<void> {
   flex-wrap: wrap;
   gap: var(--k-space-6);
   margin-block-start: var(--k-space-4);
+}
+
+.bulk-jobs__aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space-6);
+  margin-inline-end: auto;
+}
+
+.bulk-jobs__aside--row { flex: 0 0 100%; }
+
+@media (max-width: 40rem) {
+  .bulk-jobs__aside { display: contents; }
 }
 </style>

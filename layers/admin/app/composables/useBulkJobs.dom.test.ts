@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { sharedRecordList } from '../utils/record-lists'
 import { clearBulkJobs, useBulkJobs, type BulkJobs } from './useBulkJobs'
@@ -143,18 +144,53 @@ describe('closing the notice of a job', () => {
     expect(ids(jobs.shown.value)).toEqual(['j1'])
   })
 
-  it('keeps it hidden on a page loaded later, by its id and counts, until the server no longer lists it', async () => {
+  it('shows one again that ran again elsewhere and ended with the same counts', async () => {
+    jobs.apply([failed])
+    await jobs.close(failed)
+    jobs.apply([failed])
+    expect(ids(jobs.shown.value)).toEqual([])
+    jobs.apply([{ ...failed, expiresAt: 20 }])
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+  })
+
+  it('keeps nothing of it in the browser, so that a page loaded later shows it', async () => {
     jobs.apply([failed, job({ id: 'j2' })])
     await jobs.close(failed)
     await jobs.close(job({ id: 'j2' }))
-    expect(Object.values(localStorage)).toEqual(['{"j1":"22/3/0","j2":""}'])
-
-    clearBulkJobs()
-    jobs.apply([failed, job({ id: 'j2', done: 11, open: 14 })])
     expect(ids(jobs.shown.value)).toEqual([])
-    jobs.apply([job({ id: 'other' })])
     expect(localStorage).toHaveLength(0)
-    expect(ids(jobs.shown.value)).toEqual(['other'])
+  })
+})
+
+describe('taking a job off that has entries left', () => {
+  it('removes it on the server, as something the person did', async () => {
+    api.mockResolvedValue(failed)
+    jobs.apply([failed])
+    const taken = jobs.discard(failed)
+    expect(jobs.requested('j1')).toBe('remove')
+    await taken
+    expect(api.mock.calls.map(([route]) => route.path)).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(api.mock.calls.some(([, options]) => options?.background === true)).toBe(false)
+    expect(ids(jobs.jobs.value)).toEqual([])
+    jobs.apply([failed])
+    expect(ids(jobs.jobs.value)).toEqual([])
+    expect(useToast().items).toHaveLength(0)
+  })
+
+  it('keeps one that ran again elsewhere, as it is now', async () => {
+    api.mockResolvedValue({ ...failed, expiresAt: 20 })
+    jobs.apply([failed])
+    await jobs.discard(failed)
+    expect(api).toHaveBeenCalledOnce()
+    expect(jobs.jobs.value.map((entry) => entry.expiresAt)).toEqual([20])
+  })
+
+  it('keeps it and says why where the server does not remove it', async () => {
+    api.mockRejectedValue(new ApiError(500, 'boom', 'INTERNAL'))
+    jobs.apply([failed])
+    await jobs.discard(failed)
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+    expect(useToast().items.map((item) => item.message)).toEqual([expect.objectContaining({ message: 'The job was not removed. The server ran into an error.', fix: en['bulkJob.serverError.fix'] })])
   })
 })
 

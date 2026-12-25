@@ -2,9 +2,11 @@ import type { ApiErrorDetails, BulkJob, BulkJobFailure } from '#kestrel-admin/ty
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
+import type { CatalogKey } from '../i18n/define'
 import { actionLabel, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
-import type { FailureParts } from './display-text'
+import { answeredMessage, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer } from './api-failure'
+import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
 import { serverReasonKeys } from './server-reasons'
@@ -116,6 +118,20 @@ export function retryLabel(t: Translate, job: BulkJob): string | undefined {
   if (isUnderWay(job) || job.open + job.retryable === 0) return undefined
   if (job.open === 0) return t('list.publishRetryCount', { n: job.retryable })
   return t(job.state === 'stopped' ? 'bulkJob.continue' : 'bulkJob.runRest')
+}
+
+/**
+ * `lead` with why a request about a job failed and what to do about it, for `failureDisplay` or `toastFailure` of the
+ * same error. `unreachedFix` is what to do where no answer came.
+ */
+export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string, unreachedFix: CatalogKey = 'bulkJob.unreached.fix'): DisplayText {
+  const said = answeredMessage(t, err, lead)
+  if (fixOf(said) !== undefined || isUnworded(said)) return said
+  if (err.reached === false) return withFix(said, t(unreachedFix))
+  if (isScopeTimeout(err) || reasonText(t, err)?.fix !== undefined) return said
+  if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
+  const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')
+  return withFix(withMessage(said, (message) => withDetail(t, message, cause)), t(seesServerDetail() ? 'bulkJob.serverError.adminFix' : 'bulkJob.serverError.fix'))
 }
 
 const STATUS: ReadonlyMap<string, number> = new Map(Object.entries({

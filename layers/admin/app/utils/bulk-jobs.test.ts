@@ -4,13 +4,33 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import type { BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { interpolate } from '../i18n/translate'
-import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobStateText, jobTitle, runsAsJob, troubleText, verbOf } from './bulk-jobs'
+import { failureDisplay } from './api-failure'
+import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, jobStateText, jobTitle, runsAsJob, troubleText, verbOf } from './bulk-jobs'
 import { actionLabel } from './bulk-outcome'
+import { fixOf } from './display-text'
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
 const failure = (over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id: 'a', code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, ...over })
 const pages = boundaryCast<AdminCollection>({ name: 'pages', capabilities: {} }, 'host')
+
+describe('why a request about a job failed', () => {
+  const lead = de['bulkJob.resultFailed']
+  const refusal = (reason: string) => ({ status: 409, code: 'CONFLICT', message: 'raw', step: 'bulk.cancel', details: { reason } })
+  it.each<[string, Parameters<typeof jobRequestFailure>[1], string, string]>([
+    ['an error of the server', { status: 500, code: 'INTERNAL', message: 'boom', reached: true }, de['bulkJob.serverError'], de['bulkJob.serverError.fix']],
+    ['a busy server', { status: 503, code: 'TRANSIENT', message: 'busy', retryable: true, reached: true }, de['list.entryBusy'], de['bulkJob.serverError.fix']],
+    ['a refusal', refusal('ended'), de['reason.bulk.ended'], de['reason.bulk.ended.fix']],
+    ['a missing right', { status: 403, code: 'FORBIDDEN', message: 'raw' }, de['error.status.403'], de['list.forbidden.fix']],
+    ['a lost connection', { status: 0, code: 'INTERNAL', message: '', reached: false }, 'Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt (keine Antwort).', de['bulkJob.unreached.fix']],
+  ])('names cause and fix of %s', (_case, answer, cause, fix) => {
+    expect(failureDisplay(t, jobRequestFailure(t, answer, lead), answer, { id: false })).toEqual({ message: `${lead} ${cause}`, fix })
+  })
+
+  it('takes the fix of the caller where no answer came', () => {
+    expect(fixOf(jobRequestFailure(t, { status: 0, reached: false }, lead, 'bulkJob.startUnreached.fix'))).toBe(de['bulkJob.startUnreached.fix'])
+  })
+})
 
 describe('which way an action takes', () => {
   const routes = { bulk: { publish: { method: 'POST', path: '/admin/pages/bulk/publish' } } } as const

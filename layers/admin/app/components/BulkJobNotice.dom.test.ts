@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, BulkJob, BulkJobDetail, BulkJobFailure } from '#kestrel-admin/types/api'
@@ -208,9 +208,9 @@ describe('the result of a job', () => {
 
     unmount()
     clearBulkJobs()
-    localStorage.clear()
     await page()
     await openResult()
+    expect(button('Remove job')).toBeUndefined()
     button('Close')?.click()
     await later(0)
     closeNotice()
@@ -239,9 +239,69 @@ describe('the result of a job', () => {
     }))
     await page()
     await openResult()
-    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['bulkJob.resultFailed'])
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(`${en['bulkJob.resultFailed']} ${en['bulkJob.serverError']}`)
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['bulkJob.serverError.fix'])
     expect(textOf(dialog()?.querySelector('.ui-alert button'))).toBe('Reload the result')
-    expect(button('Retry 1')).toBeDefined()
+  })
+
+  it('offers to run the job again or to remove it only once its result is there to look at', async () => {
+    server.jobs = [ended]
+    server.failures = [failure('a'), failure('b', { retryable: true })]
+    let show = () => {}
+    const shown = new Promise<void>((resolve) => { show = resolve })
+    let failing = true
+    api.mockImplementation(async (route, options) => {
+      if (route.path.startsWith('readBulkJob')) {
+        if (failing) throw new ApiError(500, 'boom', 'INTERNAL')
+        await shown
+      }
+      return answer(route.path, options)
+    })
+    await page()
+    await openResult()
+    const offered = () => ['Retry 1', 'Remove job'].filter((name) => button(name) !== undefined)
+    await vi.waitFor(() => expect(button('Reload the result')).toBeDefined())
+    expect(offered()).toEqual([])
+    failing = false
+    button('Reload the result')?.click()
+    await later(0)
+    expect(offered()).toEqual([])
+    show()
+    await vi.waitFor(() => expect(offered()).toEqual(['Retry 1', 'Remove job']))
+  })
+
+  it('removes a job with entries left on request, says what stays, and leaves the focus on the page', async () => {
+    const main = document.createElement('main')
+    main.id = 'admin-main'
+    main.tabIndex = -1
+    document.body.append(main)
+    onTestFinished(() => main.remove())
+    await opened()
+    dialog()?.querySelector<HTMLButtonElement>('.ui-field-help')?.click()
+    await later(0)
+    expect(textOf(document.querySelector('.ui-field-help__text'))).toBe(en['bulkJob.removeHelp'].replace('{action}', 'Remove job'))
+    button('Remove job')?.click()
+    await later(0)
+    await later(0)
+    expect(sent()).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(dialog()).toBeNull()
+    expect(notice()).toBeNull()
+    await later(50)
+    expect(document.activeElement).toBe(main)
+  })
+
+  it('goes back to the other jobs after one was removed', async () => {
+    server.jobs = [ended, job({ id: 'j2' })]
+    server.failures = [failure('a')]
+    await page()
+    button('View jobs')?.click()
+    await later(0)
+    await openResult()
+    button('Remove job')?.click()
+    await later(0)
+    await later(0)
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Jobs')
+    expect(dialog()?.querySelectorAll('.ui-progress-row__title')).toHaveLength(1)
   })
 
   it('shows the entries of a job started here under the names they were chosen by, also where one is gone', async () => {
@@ -270,6 +330,33 @@ describe('the result of a job', () => {
     const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
     expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Page b', '/admin/pages/b?locale=de'], ['Page c', '/admin/pages/c?locale=de']])
     expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([, options]) => boundaryCast<{ query?: unknown }>(options, 'host').query)).toEqual([{ locale: 'de' }, { locale: 'de' }])
+  })
+
+  it.each([['named', { a: 'Anfahrt' }, 'Anfahrt'], ['unnamed', {}, 'Deleted entry']])('leads nowhere from a %s entry that was deleted although a later step failed', async (_case, names, label) => {
+    const deleting = { ...ended, action: 'delete', failed: 1, done: 24 }
+    useBulkJobs().note(deleting, { names })
+    server.jobs = [deleting]
+    server.failures = [failure('a', { code: 'INTERNAL', written: true, step: 'delivery.mark', details: undefined })]
+    await page()
+    await openResult()
+    const chip = dialog()?.querySelector('.bulk-result__row .ui-reference-list__chip')
+    expect([textOf(chip), chip?.getAttribute('href')]).toEqual([label, null])
+  })
+
+  it('names an entry that is gone and whose name this page does not know as deleted', async () => {
+    server.jobs = [{ ...ended, failed: 3, done: 22 }]
+    server.failures = [failure('a', { code: 'NOT_FOUND', details: undefined }), failure('b'), failure('c')]
+    const slow = new Promise<never>(() => {})
+    api.mockImplementation((route, options) => {
+      if (route.path === 'pages/readAny/a') return slow
+      if (route.path === 'pages/readAny/b') return Promise.reject(new ApiError(404, 'gone', 'NOT_FOUND'))
+      return Promise.resolve().then(() => answer(route.path, options))
+    })
+    await page()
+    await openResult()
+    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Deleted entry', null], ['Deleted entry', null], ['Page c', '/admin/pages/c']])
+    expect([...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map((row) => textOf(row).includes(en['list.entryGone.fix']))).toEqual([true, true, false])
   })
 
   it('names no language where every one is deleted, and opens one in the language of the list', async () => {
@@ -314,7 +401,6 @@ describe('the result of a job', () => {
     await later(0)
     expect(sent().filter((path) => path.startsWith('remove'))).toEqual([])
 
-    localStorage.clear()
     clearBulkJobs()
     unmount()
     await page()

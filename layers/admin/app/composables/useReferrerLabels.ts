@@ -8,7 +8,7 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
-interface Loaded { label: string, withCollection: boolean, doc: Record<string, unknown> | null, canOpen: boolean }
+interface Loaded { label: string, withCollection: boolean, doc: Record<string, unknown> | null, canOpen: boolean, gone: boolean }
 
 const refusedOrGone = (e: unknown): boolean => e instanceof ApiError && (e.status === 403 || e.status === 404)
 
@@ -21,7 +21,8 @@ const READ_LIMIT_MS = 8_000
  * the component, and one without an answer after eight seconds counts as failed. A read is a background request where
  * `inBackground` holds when its record is added. `isLoading` holds until the read of a record is over. `canOpen` is
  * `false` until then, for a record of a collection the account is not served or may not read, and for one the server
- * refused or does not have; after a read that failed otherwise it is `true`.
+ * refused or does not have; after a read that failed otherwise it is `true`. `isGone` holds for one the server does not
+ * have.
  */
 export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => boolean = () => false) {
   const api = useAdminApi()
@@ -40,10 +41,10 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
   const isSingle = (r: RecordRef) => collectionOf(r)?.mode === 'single'
   const isRead = (r: RecordRef) => !isSingle(r) && capabilities.hasVerb(r.type, 'readAny')
 
-  function settle(r: RecordRef, doc: Record<string, unknown> | null, canOpen: boolean): void {
+  function settle(r: RecordRef, doc: Record<string, unknown> | null, canOpen: boolean, notThere = false): void {
     const single = isSingle(r)
     const label = referrerLabel(r, doc, findCollection(schema.value, r.type)?.fields, { single, label: collectionName(r), untitled: t('common.untitled') })
-    loaded.value = { ...loaded.value, [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc, canOpen } }
+    loaded.value = { ...loaded.value, [referrerKey(r)]: { label, withCollection: !single && doc !== null, doc, canOpen, gone: notThere } }
   }
 
   function end(controller: AbortController): void {
@@ -65,7 +66,7 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
       if (gone) return
       const refused = refusedOrGone(e)
       if (!refused) console.error(`useReferrerLabels: could not load ${referrerKey(r)}`, e)
-      settle(r, null, !refused)
+      settle(r, null, !refused, e instanceof ApiError && e.status === 404)
     } finally {
       end(controller)
     }
@@ -102,5 +103,6 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
   const docOf = (r: RecordRef) => loaded.value[referrerKey(r)]?.doc ?? null
   const isLoading = (r: RecordRef) => isRead(r) && loaded.value[referrerKey(r)] === undefined
   const canOpen = (r: RecordRef) => loaded.value[referrerKey(r)]?.canOpen === true
-  return { labelOf, displayOf, docOf, isLoading, canOpen }
+  const isGone = (r: RecordRef) => loaded.value[referrerKey(r)]?.gone === true
+  return { labelOf, displayOf, docOf, isLoading, canOpen, isGone }
 }

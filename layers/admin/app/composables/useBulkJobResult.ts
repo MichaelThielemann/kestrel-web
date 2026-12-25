@@ -1,8 +1,8 @@
 import { onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
 import type { BulkJob, BulkJobDetail, BulkJobFailure } from '#kestrel-admin/types/api'
-import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay } from '../utils/api-failure'
-import { isUnderWay } from '../utils/bulk-jobs'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { failureDisplay } from '../utils/api-failure'
+import { isUnderWay, jobRequestFailure } from '../utils/bulk-jobs'
 import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -69,8 +69,9 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
       if (loaded.unloaded === 0 && !isUnderWay(loaded.job)) onRead(loaded.job)
     } catch (e) {
       if (mine !== latest) return
-      if (apiErrorStatus(e) === 404) gone.value = true
-      else error.value = apiErrorDisplay(t, e, t('bulkJob.resultFailed'))
+      const failed = toApiError(e)
+      if (failed.status === 404) gone.value = true
+      else error.value = failureDisplay(t, jobRequestFailure(t, failed, t('bulkJob.resultFailed')), failed)
     } finally {
       if (mine === latest) loading.value = false
     }

@@ -44,9 +44,11 @@ const running = (over: Json = {}): Json => ({ id: "j1", action: "publish", colle
 async function fakeJob(page: Page, first: Json): Promise<{ job: Json; sent: string[] }> {
   const state: { job: Json; sent: string[] } = { job: first, sent: [] };
   await page.route(/\/api\/admin\/bulk-jobs(\?|$)/, (route) => route.fulfill({ json: { items: [state.job], total: 1 } }));
+  await page.route(/\/api\/admin\/bulk-jobs\/j1(\?|$)/, (route) => route.fulfill({ json: { ...state.job, failures: { items: [], total: 0 }, left: { items: ["not-there"], total: 1 } } }));
   await page.route(/\/api\/admin\/bulk-jobs\/j1\/\w+$/, (route) => {
     const action = new URL(route.request().url()).pathname.split("/").pop() ?? "";
     state.sent.push(action);
+    if (action === "remove") return route.fulfill({ json: { id: "j1" } });
     state.job = action === "cancel" ? { ...state.job, state: "cancelled", expiresAt: 5 } : { ...state.job, state: "running" };
     return route.fulfill({ json: state.job });
   });
@@ -108,7 +110,7 @@ test("a job that failed on some entries says which and why until the notice is c
   }
 });
 
-test("a running job shows on every page until it is cancelled, and the rest can be run", async ({ page }) => {
+test("a running job shows on every page until it is cancelled, the rest can be run, and what is left can be taken off", async ({ page }) => {
   const server = await fakeJob(page, running());
   await openList(page);
   const notice = page.locator(".bulk-notice");
@@ -118,11 +120,27 @@ test("a running job shows on every page until it is cancelled, and the rest can 
   await expect(page).toHaveURL(/\/admin\/media/);
   await expect(notice.getByRole("progressbar", { name: "Veröffentlichen" })).toBeVisible();
 
+  await notice.getByRole("button", { name: "Hinweis ausblenden" }).click();
+  await expect(notice).toHaveCount(0);
+  await page.getByRole("link", { name: "Seiten" }).first().click();
+  await expect(page).toHaveURL(/\/admin\/pages/);
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+
   await notice.getByRole("button", { name: "Abbrechen" }).click();
   await expect(notice.getByText("Veröffentlichen abgebrochen: 10 erledigt, 30 nicht ausgeführt.")).toBeVisible();
   await notice.getByRole("button", { name: "Rest ausführen" }).click();
   await expect(notice.getByText("Veröffentlichen: 10 von 40. Sie können den Tab schließen.")).toBeVisible();
-  expect(server.sent).toEqual(["cancel", "retry"]);
+  await notice.getByRole("button", { name: "Abbrechen" }).click();
+  await notice.getByRole("button", { name: "Ergebnis ansehen" }).click();
+  const result = page.getByRole("dialog", { name: "Veröffentlichen abgebrochen" });
+  await expect(result.getByText("Gelöschter Eintrag")).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await result.getByRole("button", { name: "Auftrag entfernen" }).click();
+  await expect(result).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator("#admin-main")).toBeFocused();
+  expect(server.sent).toEqual(["cancel", "retry", "cancel", "remove"]);
 });
 
 test("without the start route of the action the browser sends one request per entry, with the same result", async ({ page, adminApi }) => {
