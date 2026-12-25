@@ -4,6 +4,7 @@ import type { BulkJob } from '#kestrel-admin/types/api'
 import { bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, retryLabel, severalText, troubleText } from '../utils/bulk-jobs'
 import { actionLabel } from '../utils/bulk-outcome'
 import { useBulkJobFollow } from '#kestrel-admin/composables/useBulkJobFollow'
+import { useBulkJobLink } from '#kestrel-admin/composables/useBulkJobLink'
 import { useIdleSessionEnded } from '#kestrel-admin/composables/useIdleSession'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -31,6 +32,7 @@ function open(id: string | null): void {
   opened.value = id
   dialog.value = true
 }
+useBulkJobLink(jobs, open)
 const notice = ref<{ focus: () => void } | null>(null)
 function focusLine(event: Event): void {
   event.preventDefault()

@@ -368,6 +368,24 @@ describe('the bell', () => {
     expect(wrapper.find('.admin-bell__count').exists()).toBe(false)
   })
 
+  it('names a job that did not get everything done, with its list, and leads to its result', async () => {
+    state.collections = [pages()]
+    backend.messages = [
+      msg('job', 'bulk.finished', { params: { action: 'publish', collection: 'pages', jobId: 'j1', state: 'finished', failed: 3 } }),
+      msg('files', 'bulk.finished', { params: { action: 'move', collection: 'media', jobId: 'j2', state: 'stopped', failed: 0 } }),
+    ]
+    const wrapper = await mountBell()
+    await openPanel(wrapper)
+    const said = rows().map((row) => row.textContent?.replace(/\s+/g, ' '))
+    expect(said[0]).toContain('The job “Publish” in “Pages” has ended, but not everything is done.')
+    expect(said[0]).toContain('Entries that failed: 3')
+    expect(said[1]).toContain('The job “Move files” in “Media library” was halted.')
+    expect(said.join()).not.toContain(en['inbox.type.unknown'])
+    rows()[0]?.querySelector<HTMLElement>('.bell-row__open')?.click()
+    await flushPromises()
+    expect(navigated).toEqual(['/admin/pages?job=j1'])
+  })
+
   it('shows a message as read as soon as the server answered its Mark as read', async () => {
     backend.messages = [msg('a', 'account.updated'), msg('b', 'account.passwordSet')]
     const wrapper = await mountBell()

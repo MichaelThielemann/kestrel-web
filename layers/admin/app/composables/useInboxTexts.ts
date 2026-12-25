@@ -1,4 +1,8 @@
 import { computed } from 'vue'
+import { worksOnFiles } from '../utils/bulk-files'
+import { verbOf } from '../utils/bulk-jobs'
+import { finishedJobOf, finishedJobText, jobResultLink, type FinishedJob } from '../utils/bulk-message'
+import { shortLabel } from '../utils/bulk-outcome'
 import { inboxLink, inboxText, missedStepOf, type InboxMessage, type InboxText, type MissedStep } from '../utils/inbox'
 import { recordTitle } from '../utils/record-title'
 import { collectionTypeLabel, referrerHref, referrerKey, type RecordRef } from '../utils/referrer-label'
@@ -74,7 +78,15 @@ export function useInboxTexts(messages: () => readonly InboxMessage[], inBackgro
     }
   }
 
+  function jobRow(job: FinishedJob): InboxRow {
+    const collection = collectionOf(job.collection)
+    const place = worksOnFiles(job) ? t('media.title') : collectionTypeLabel(collection, job.collection, lang.value)
+    return { ...finishedJobText(t, job, shortLabel(t, verbOf({ ...job, body: {} }, collection, t, lang.value)), place), to: jobResultLink(job), loading: false }
+  }
+
   function rowOf(message: InboxMessage): InboxRow {
+    const job = finishedJobOf(message)
+    if (job !== undefined) return jobRow(job)
     const step = missedStepOf(message)
     return step === undefined ? { ...inboxText(t, message), to: inboxLink(message), loading: false } : missedRow(step)
   }

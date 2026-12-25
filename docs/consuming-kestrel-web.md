@@ -1946,7 +1946,8 @@ never the person who made the change, and signing in or changing one's own passw
 person who started an import or an export gets `transfer.finished` (kind, job and the number of failed entries) and
 `transfer.failed` (kind, job). With `bulk`, the person who started a job gets `bulk.finished` (action, collection, job,
 state and the number of failed entries) when it ended with failed entries or was stopped, and nothing when every entry went
-through. A message stores the type and a few parameters, never the wording; the admin words each
+through. The message names the action, the collection and how many entries failed, no other person and no title, and
+opens the result of the job over the list it worked on. A message stores the type and a few parameters, never the wording; the admin words each
 type in the language of the reader. Persistent system notices stay in the system page's insights; the bell holds only
 what a person can dismiss.
 
@@ -2098,7 +2099,7 @@ While jobs run, a line at the foot of every admin page shows how far they are an
 to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
 under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
 one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
-what can go through. A file of which
+what can go through. `/admin/<c>?job=<id>` opens that result over the list (`/admin/media?job=<id>` for files). A file of which
 nobody knows whether it was moved or deleted stands under "Outcome unknown". A restored entry whose translations stayed in the trash
 lists each with its language, cause and fix.
 

@@ -1,0 +1,95 @@
+import type { Page } from "@playwright/test";
+import { idOf, type Api } from "../../support/api.ts";
+import { violations } from "../../support/axe.ts";
+import { dropJobs, purgeTrashed } from "../../support/bulk-jobs.ts";
+import { ADMIN_STATE } from "../../support/env.ts";
+import { expect, test } from "../../support/fixtures.ts";
+
+test.use({ storageState: ADMIN_STATE });
+
+const COUNT = 22;
+
+async function createPages(api: Api, name: string, slug: string, live: number): Promise<string[]> {
+  const ids: string[] = [];
+  for (let n = 0; n < COUNT; n += 1) ids.push(idOf(await api.call("POST", "/pages", { locale: "de", slug: `${slug}-${n}`, title: `${name} ${String(n).padStart(2, "0")}`, status: n < live ? "published" : "draft" })));
+  return ids;
+}
+
+async function removePages(api: Api, ids: readonly string[]): Promise<void> {
+  for (const id of [...ids].reverse()) await api.raw("DELETE", `/pages/${id}`);
+}
+
+const button = (page: Page, name: string) => page.getByRole("dialog").getByRole("button", { name, exact: true });
+
+test("restoring more than 20 entries asks before pages are public again, says which one stayed, and the bell leads back to the result", async ({ page, adminApi, visitor }) => {
+  test.setTimeout(180_000);
+  const ids = await createPages(adminApi, "Rückkehr", "rueckkehr", 3);
+  await removePages(adminApi, ids);
+  ids.push(idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "rueckkehr-5", title: "Neue Seite", status: "draft" })));
+  try {
+    await page.goto("/admin/pages?locale=de&trash=1");
+    for (let n = 0; n < COUNT; n += 1) await page.getByRole("checkbox", { name: `Rückkehr ${String(n).padStart(2, "0")} auswählen` }).check();
+    await page.getByRole("button", { name: "Wiederherstellen", exact: true }).first().click();
+    const question = page.getByRole("dialog", { name: `${COUNT} Einträge wiederherstellen?` });
+    await expect(question.getByText(/^Diese 3 Einträge waren veröffentlicht\./)).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+
+    const notice = page.locator(".bulk-notice");
+    await expect(notice.getByText(`${COUNT - 1} wiederhergestellt, 1 fehlgeschlagen.`)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("row", { name: /Rückkehr/ })).toHaveCount(1);
+    await expect.poll(async () => (await visitor.get("/rueckkehr-0")).status()).toBe(200);
+
+    await page.goto("/admin");
+    await page.getByRole("button", { name: /^Benachrichtigungen/ }).click();
+    await page.getByText("Auftrag „Wiederherstellen“ in „Seiten“ ist beendet, aber nicht alles ist erledigt.").first().click();
+    await expect(page).toHaveURL(/\/admin\/pages$/);
+    const result = page.getByRole("dialog", { name: `Wiederherstellen: 1 von ${COUNT} fehlgeschlagen` });
+    await expect(result.getByRole("link", { name: "Rückkehr 05" })).toHaveAttribute("href", "/admin/pages?trash=1");
+    await expect(result.getByText(/gehört jetzt einem anderen Eintrag\./)).toBeVisible();
+    await expect(result.getByText("Dem anderen Eintrag eine andere Adresse geben, dann diesen wiederherstellen.")).toBeVisible();
+    await expect(result.getByRole("link", { name: /Neue Seite/ })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  } finally {
+    await dropJobs(adminApi);
+    await removePages(adminApi, ids);
+    await purgeTrashed(adminApi, ids);
+  }
+});
+
+test("a delete of more than 20 entries can be undone, also after the page was loaded again", async ({ page, adminApi }) => {
+  test.setTimeout(180_000);
+  const ids = await createPages(adminApi, "Zurück", "zurueck", 2);
+  try {
+    await page.goto("/admin/pages?locale=de&perPage=100");
+    await page.getByRole("button", { name: "Liste", exact: true }).click();
+    await page.getByRole("searchbox").first().fill("Zurück");
+    await expect(page.locator("#admin-main tbody tr")).toHaveCount(COUNT);
+    await page.getByRole("checkbox", { name: "Alle Zeilen auf dieser Seite auswählen" }).check();
+    await page.getByRole("button", { name: "Löschen", exact: true }).first().click();
+    await button(page, `Löschen (${COUNT})`).click();
+
+    const notice = page.locator(".bulk-notice");
+    await expect(notice.getByText(`${COUNT} in den Papierkorb verschoben.`)).toBeVisible({ timeout: 60_000 });
+    await notice.getByRole("button", { name: "Rückgängig" }).click();
+    const question = page.getByRole("dialog", { name: `${COUNT} Einträge wiederherstellen?` });
+    await expect(question).toContainText("Davon waren veröffentlicht: 2.");
+    await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+    await question.getByRole("button", { name: "Abbrechen" }).click();
+
+    await page.reload();
+    await notice.getByRole("button", { name: "Rückgängig" }).click();
+    await expect(question).toContainText("Was veröffentlicht war, ist danach sofort wieder öffentlich.");
+    await expect(question).not.toContainText("Davon waren veröffentlicht");
+    expect(await violations(page)).toEqual([]);
+    await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    await expect(page.locator(".ui-toasts").getByText(`${COUNT} wiederhergestellt`)).toBeVisible({ timeout: 60_000 });
+    await expect(notice).toHaveCount(0);
+    for (const [n, id] of ids.entries()) expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ id, status: n < 2 ? "published" : "draft" });
+    expect(await adminApi.call("GET", "/admin/bulk-jobs")).toMatchObject({ total: 0 });
+  } finally {
+    await dropJobs(adminApi);
+    await removePages(adminApi, ids);
+    await purgeTrashed(adminApi, ids);
+  }
+});

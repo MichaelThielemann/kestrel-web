@@ -785,6 +785,8 @@
   file is unknown, and lists the translations of a restored entry that stayed in the trash with the cause of each.
 - Admin: a job that moved entries to the trash can be undone from its line and its result ("Undo"), also after the page was
   loaded again, until the line is closed.
+- Admin: the bell words `bulk.finished`, the message about a job that did not get everything done, and opens the result of the
+  job (`/admin/<collection>?job=<id>`, `/admin/media?job=<id>`). New text keys `inbox.job.*`.
 - Admin: what keeps an entry in the trash (a taken address, a value that must be unique, missing entries or files) is told
   as a cause, with the fix set apart. The texts `trash.refusal.path`, `.pathUnknown`, `.unique`, `.exists`, `.confirm`,
   `.stale`, `.gone` and `.references` each gain a `.fix`; `trash.refusal.left` is new. Upgrade rule: none, by hand; a project that overrides
