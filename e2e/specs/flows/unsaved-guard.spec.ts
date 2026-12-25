@@ -122,6 +122,35 @@ test("a title over several lines on a phone splits only very long words, with a 
   }
 });
 
+test("the crop editor asks when it is closed with a changed crop, however it is closed", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.upload("guard-crop.png", gradientPng(900, 700, [30, 90, 200], [240, 240, 240])));
+  try {
+    await page.goto("/admin/media");
+    await page.getByRole("button", { name: /^guard-crop\.png/ }).dblclick();
+    await page.getByRole("dialog", { name: "guard-crop.png" }).getByRole("button", { name: "Zuschneiden" }).click();
+    const editor = page.getByRole("dialog", { name: "Ausschnitt: guard-crop.png" });
+    await editor.getByRole("tab", { name: /^1:1/ }).click();
+    const crop = editor.locator('[data-test="crop-ratio"]');
+    await crop.getByRole("group", { name: "Ausschnitt für 1:1" }).focus();
+    await page.keyboard.press("+");
+    await expect(crop.locator('[data-test="crop-state"]')).toHaveText("Manuell");
+
+    const asked = page.getByRole("dialog", { name: "Änderungen am Ausschnitt verwerfen?" });
+    for (const close of [
+      () => page.keyboard.press("Escape"),
+      () => editor.locator(".ui-dialog__close").click(),
+      () => editor.getByRole("button", { name: "Abbrechen" }).click(),
+    ]) {
+      await close();
+      await asked.getByRole("button", { name: "Weiter zuschneiden" }).click();
+      await expect(asked).toBeHidden();
+      await expect(crop.locator('[data-test="crop-state"]')).toHaveText("Manuell");
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});
+
 test("the browser's back button asks once, however often it is pressed, and keeps input, focus, address and history", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zurueck", title: "Zurück-Probe", status: "draft" }));
   try {
