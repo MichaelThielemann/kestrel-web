@@ -1205,7 +1205,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     the dialog says that the files are counted. Should that fail, it says so and calls their number unknown. Once
     confirmed, the contents are read a second time, before a job starts or a request is sent: when a folder holds a file or a
     folder that was not counted, or a file that a page has come to use (`holdsMore()` in `utils/media-removal.ts`), or when its
-    contents had not been read before, nothing is deleted and the dialog asks again with the new numbers and without the tick; when they cannot be read, nothing is deleted
+    contents had not been read before, nothing is deleted and the dialog asks again with the new numbers and without the tick (it asks for the tick again only where
+    it had been set); when they cannot be read, nothing is deleted
     either and the dialog gives the cause and the fix. What arrives between that reading and the request goes with a
     recursive delete, since the server compares no contents.
     Under the first sentence a final delete offers to delete that content as well and says that a folder that is not empty stays without the tick. Title
@@ -1213,7 +1214,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     and where nothing else is chosen the button stays focusable but blocked, described by that sentence. The
     dialog of a move to the trash says that the content goes along. Real failures keep both and an error notice.
     A folder the server refuses because it is not empty (`isNotEmpty()` in `utils/bulk-files.ts`) is reported as kept, like
-    one that was not sent. A check of the use that did not finish blocks nothing, since the server stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
+    one that was not sent. A check of the use that did not finish blocks nothing, since the server stays the authority. The title counts what was deleted ("2 of 3 deleted", "Nothing deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
     that was already open, focus moves to its "Undo", or to "Close" without one, and a status region in the
@@ -2256,7 +2257,7 @@ These writes carry no token:
 | `eventsRetryOne` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts on success; on error toasts `events.retryNotFound` on 404, otherwise the raw message; always fails), `data.reload`; always `ops.busy:off` | `SystemEvents.vue` |
 | `referencesRebuild` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts on success), `data.reload`; always `ops.busy:off` | `SystemReferences.vue` |
 | `linksRebuild` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts on success), `data.reload`; always `ops.busy:off` | `SystemReferences.vue` |
-| `previewPrune` | `actions/system.ts` | `api.request` (`GET /admin/images/status`; on success sets the result to the orphaned sizes and variant count; toasts and fails on error), `guard.selection` (fails when nothing is orphaned) | `SystemImages.vue`, "Remove orphaned" button, to fill the confirm dialog |
+| `previewPrune` | `actions/system.ts` | `api.request` (`GET /admin/images/status`; on success sets the result to the orphaned sizes and variant count; toasts and fails on error), `guard.selection` (fails when nothing is orphaned) | `SystemImages.vue`, "Delete orphaned permanently" button, to fill the confirm dialog |
 | `prune` | `actions/system.ts` | `dialog.confirm` (requires `confirmed` and a non-empty size list), `ops.busy:on`, `api.request` (`POST /admin/images/prune`; toasts success; on error sets the inline dialog error, toasts and fails), `data.reload`; always `ops.busy:off` | `SystemImages.vue`, prune dialog confirm |
 | `imagesRetryFailed` | `actions/system.ts` | `dialog.confirm` (requires `confirmed` and at least one failed variant), `ops.busy:on`, `api.request` (`POST /admin/images/retry-failed`; toasts the retried variant and media counts; on error sets the inline dialog error, toasts with the run id and fails), `data.reload`; always `ops.busy:off` | `SystemImages.vue`, "Retry failed variants" dialog confirm |
 | `imagesRegisterAndSync` | `actions/system.ts` | `ops.busy:on`, `api.request:register` (`PUT /admin/images/sizes`; no-op on an empty size list; a 409 collision returns silently; any other error toasts and fails), `api.request:sync` (`POST /admin/images/sync`; toasts success; a 409 — a sync already running — returns silently, any other error toasts and fails), `data.reload`; always `ops.busy:off` | `SystemImages.vue`, "Synchronize" button |

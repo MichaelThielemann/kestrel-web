@@ -739,6 +739,20 @@
   name. Upgrade rule: none, by hand; delete the overrides.
 - The internal composable `useListBatchActions` takes the facts of the list as one object, `(collection, refetch, workflow, listed,
   { open, onStarted })`, in place of single functions. Upgrade rule: none, by hand.
+- More admin strings of 3.0 are gone, split by number or take other placeholders; an override of one of them in
+  `shared/admin-i18n.ts` has to follow. Split into `_one` and `_other`: `editor.unknownFieldSent` (now with
+  `{fields}`), `media.reconcile.blobsWithoutRow`, `media.reconcile.rowsWithoutBlob`, `media.reconcile.deleteConfirm`,
+  `media.reconcile.deleteDone`, `migrations.dryRunChange`, `insights.moduleCount`, `insights.pipelineCount`,
+  `insights.bootWarnings.title`, `insights.configCount`, `insights.modulesWithoutConfig`, `insights.graph.steps`,
+  `insights.graph.config` and `insights.graph.errors`. Gone: `account.label`, `editorStatus.delivery.queued`,
+  `field.media.itemAt`, `field.slug.reason.invalid`, `insights.graph.legendContract`, `insights.graph.legendOptional`,
+  `insights.graph.legendPipeline`, `insights.graph.legendTrigger`, `media.remove.inUse`, `media.remove.notRemoved`,
+  `media.remove.title.partial`, `media.rootFolder` and `media.upload.failedDetail`. Other placeholders:
+  `editorStatus.delivery.staleFailed` has no `{error}`; `field.repeater.moved` takes `{row}`, `{n}` and `{total}`,
+  `field.repeater.removed` only `{n}`, and `field.repeater.duplicated`, `field.repeater.move_down`,
+  `field.repeater.duplicate_label` and `field.repeater.remove_label` take `{row}` in place of `{n}`;
+  `users.resetSecondFactorTitle` and `users.issueEnrollmentCodeTitle` take `{name}`; `images.retryFailedConfirm` has
+  no `{variants}`. Upgrade rule: none, by hand.
 
 ### Added
 
@@ -2020,6 +2034,9 @@
 
 ### Changed
 
+- Admin: the dialogs that delete, refuse or confirm name what they act on in their title, also while they run, say
+  in their first text that a step cannot be undone, and label their button with the verb, with the number where there
+  are several.
 - A failure in the admin says what failed and why in two sentences, such as "Saving failed. The entry does not exist any
   more.", where a dash joined them. Changed default: `error.detail`.
 - Admin: the questions about unsaved changes (leaving a page, duplicating, taking over from another language,
@@ -2591,9 +2608,9 @@
   line below the message with its copy button, instead of in brackets after "Save failed". Toasts, dialogs, forms,
   upload rows and tiles, progress rows and the notices of the media library show the error id of a failed request the
   same way.
-- System, Images, "Remove orphaned" warns in its confirmation that published pages showing images in those sizes
-  lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a page can
-  show a broken image in their place. The dialog names every size it removes, stays open while
+- System, Images, "Delete orphaned permanently" warns in its confirmation that published pages showing images in
+  those sizes lose those image versions: Kestrel 7 deletes their public files together with the variants, and such a
+  page can show a broken image in their place. The dialog names every size it removes, stays open while
   the removal runs, and shows a failure in the dialog only, without a toast beside it.
 - The insights tables no longer make every step chip and every relative time a tab stop. A chip carries its module
   as visually hidden text, a "Show modules" switch above the pipeline tables prints the module under each chip, and
@@ -2939,7 +2956,7 @@
   list of links. When every selected file is in use, "Delete" is disabled and a notice says why; when only some are,
   the button reads "Delete n unused files" and sends only those. A refusal because a page uses the file shows as kept
   with its pages, in a warning tone and without the HTTP status and error id, which stay with real errors. The result
-  title counts what was deleted ("2 of 3 deleted", "No file deleted") in place of "Not everything was removed", and
+  title counts what was deleted ("2 of 3 deleted", "Nothing deleted") in place of "Not everything was removed", and
   its "Close" button is the default one. A folder is one row with its icon and file count, and it blocks the delete,
   with a notice, when any file inside is in use. A run that is stopped names the files it left undeleted, and a run
   under way shows "1 of 3". The pages are listed in the same order everywhere, sorted by title. A record the server
@@ -4144,8 +4161,8 @@
 - Rewrite a `regexp` field condition so it is valid with the `u` flag: for example `\-` outside a character class
   becomes `-`, and `\/` stays valid. The build or the boot names every field whose pattern needs it.
 - Admin strings: `images.pruneConfirm_one` / `images.pruneConfirm_other` take `{n}` and `{variants}` and no longer
-  `{sizes}`; `images.pruneSizes_one` / `images.pruneSizes_other` label the list of sizes, and `images.pruneBusy` labels
-  the button while it runs. An override of these keys in `shared/admin-i18n.ts` has to follow.
+  `{sizes}`; `images.pruneSizes_one` / `images.pruneSizes_other` label the list of sizes. An override of these keys in
+  `shared/admin-i18n.ts` has to follow.
 - Code that reads one of the admin API types listed under Breaking checks what the type no longer promises:
   `identity.claims.username` may be absent, `BrokenLink.ok` and the `checkedAt` of a broken reference or link may
   be `null`, `id`, `createdAt` and `updatedAt` of `SettingsDocument` and `RedirectsDocument` may be absent, and so may
@@ -4158,8 +4175,10 @@
 - Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses
   `replication.noteTitle_one` / `replication.noteTitle_other` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
   `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
-  `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`, and
-  `events.confirmRetryAll` became `events.confirmRetryAll_one` / `events.confirmRetryAll_other`.
+  `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`.
+  `events.confirmRetryAll` is gone: the question before all failed deliveries are retried is its title
+  (`events.retryAllTitle_one` / `events.retryAllTitle_other`) and its button (`events.retryAllAction_one` /
+  `events.retryAllAction_other`, `{count}`).
   `images.colVariants` became the four column labels `images.colReady`, `images.colPending`, `images.colRetrying` and
   `images.colFailed`, and `images.defaultUnused` is gone (an unused size reads `images.usedNo`).
   `blocks.pageFields` is gone; a block editor names the record's own fields by the collection's singular.
