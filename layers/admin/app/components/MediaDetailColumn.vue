@@ -55,7 +55,10 @@ async function onOpenViewer() {
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
-    <KestrelUiEmptyState v-else-if="!failed" icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
+    <template v-else-if="!failed">
+      <div class="media-detail-column__head" />
+      <KestrelUiEmptyState icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
+    </template>
   </aside>
   <KestrelUiDialog v-else :open="open && file !== null" size="md" more-below :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
@@ -66,6 +69,8 @@ async function onOpenViewer() {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .media-detail-column {
   flex: 0 0 18rem;
   width: 18rem;
@@ -74,7 +79,10 @@ async function onOpenViewer() {
   border-inline-start: var(--k-line) solid var(--k-border);
   background: var(--k-bg-surface);
 }
+.media-detail-column__head {
+  @include mixins.bar-height;
+}
 .media-detail-column__empty {
-  margin: var(--k-space-8) var(--k-space-12);
+  margin: var(--k-space-8);
 }
 </style>

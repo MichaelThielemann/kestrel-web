@@ -85,10 +85,11 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 }
 .media-trash-table__icon {
   flex: 0 0 auto;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--k-leading-md);
+  height: var(--k-leading-md);
+  border-radius: var(--k-radius-sm);
 }
-.media-trash-table__icon :deep(svg) { width: 1.25rem; height: 1.25rem; }
+.media-trash-table__icon :deep(svg) { width: var(--k-icon-sm); height: var(--k-icon-sm); }
 .media-trash-table__col-date { white-space: nowrap; }
 .media-trash-table__col-folder { min-inline-size: 7rem; }
 .media-trash-table tbody tr.is-selected { @include mixins.selected-row; }
@@ -97,7 +98,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
 .media-trash-table__line {
   display: block;
   margin-block-start: var(--k-space-4);
-  padding-inline-start: calc(1.5rem + var(--k-space-6));
+  padding-inline-start: calc(var(--k-leading-md) + var(--k-space-6));
   color: var(--k-text-muted);
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
