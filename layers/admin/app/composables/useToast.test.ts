@@ -127,6 +127,30 @@ describe('toast store', () => {
     expect(toasts.items.map((t) => t.message)).toEqual(['Two', 'Three'])
   })
 
+  it('never puts out a toast that stays, and does not count it towards the limit', () => {
+    const toasts = createToastStore({ limit: 2 })
+    const kept = { message: 'The restore did not start.', fix: 'Close another result and try again.' }
+    toasts.warning(kept)
+    toasts.errorWithAction('Not saved', { label: 'Copy', done: 'Copied', run: () => Promise.resolve(null) }, 0)
+    for (const message of ['One', 'Two', 'Three', 'Four']) toasts.success(message)
+
+    expect(toasts.items.map((t) => t.message)).toEqual([kept, 'Not saved', 'Three', 'Four'])
+  })
+
+  it('shows a new toast beside timed ones that each carry an action, and lets it go for the next', () => {
+    const toasts = createToastStore({ limit: 2 })
+    const action = { label: 'Undo', run: () => {} }
+    toasts.push('success', 'One', { action })
+    toasts.push('success', 'Two', { action })
+    toasts.info('Three')
+    expect(toasts.items.map((t) => t.message)).toEqual(['One', 'Two', 'Three'])
+
+    toasts.info('Four')
+    expect(toasts.items.map((t) => t.message)).toEqual(['One', 'Two', 'Four'])
+    toasts.push('success', 'Five', { action })
+    expect(toasts.items.map((t) => t.message)).toEqual(['Two', 'Five'])
+  })
+
   it('clears every toast and every timer', () => {
     const toasts = createToastStore()
     toasts.info('One')
@@ -145,8 +169,9 @@ describe('toast onClose', () => {
     const id = store.push('info', 'a', { timeout: 0, onClose: () => closed.push('a') })
     store.dismiss(id)
     store.dismiss(id)
-    store.push('info', 'b', { timeout: 0, onClose: () => closed.push('b') })
-    store.push('info', 'c', { timeout: 0, onClose: () => closed.push('c') })
+    store.push('info', 'b', { onClose: () => closed.push('b') })
+    store.push('info', 'c', { onClose: () => closed.push('c') })
+    expect(closed).toEqual(['a', 'b'])
     store.clear()
     expect(closed).toEqual(['a', 'b', 'c'])
   })
@@ -171,6 +196,11 @@ describe('toast onClose', () => {
 
     expect(toasts.items.map((toast) => toast.message)).toEqual([{ ...refused, message: 'The move did not start.' }, refused])
     expect(toasts.items.at(-1)?.id).toBe(last)
+
+    toasts.clear()
+    toasts.error('The result is not there any more.', 0)
+    toasts.error('The result is not there any more.', 0)
+    expect(toasts.items).toHaveLength(1)
   })
 
   it('keeps a toast that carries a folded text of the server until it is closed', () => {
