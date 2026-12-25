@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -594,7 +594,7 @@ export function formMapErrors<I extends WithDeps & { form: EditFormPort, status?
  */
 export function showApplyFailure(deps: ActionDeps, form: EditFormPort, failure: SaveFailure): void {
   form.clearErrors()
-  if (failure.reached === false || answerTimedOut(failure)) {
+  if (isOutcomeUnknown(failure)) {
     const id = errorIdPart(deps.t, failure)
     form.setFormError(compactText({ message: deps.t('workingCopy.applyUnknown'), fix: deps.t('workingCopy.applyUnknown.fix'), technical: id ? [id] : [] }), 'warning')
     return

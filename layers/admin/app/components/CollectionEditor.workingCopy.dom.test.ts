@@ -157,6 +157,15 @@ describe('CollectionEditor when a working copy could not be published', () => {
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
   })
 
+  it.each([403, 429])('does not call the result unknown when a proxy refused the publish with %i', async (status) => {
+    const { wrapper, editor } = await mountCopy({ apply: answering(status, { message: 'blocked' }) })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
+    expect(notice(wrapper)).not.toContain(en['workingCopy.applyUnknown'])
+  })
+
   it('calls the result unknown when the server gave no answer', async () => {
     const { wrapper, editor } = await mountCopy({ apply: answering(502, { message: 'bad gateway' }) })
 
@@ -463,6 +472,19 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     const { dialog } = await discard(500, 'INTERNAL')
 
     expect(dialog()).toContain(en['workingCopy.discardFailedRetry'])
+  })
+
+  it.each([403, 429])('does not call the result unknown when a proxy refused the discard with %i', async (status) => {
+    const { wrapper, editor } = await mountCopy({ discard: answering(status, { message: 'blocked' }, 'DELETE') })
+    editor.askDiscardWorkingCopy()
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="working-copy-discard-confirm"]')
+    await vi.waitFor(() => expect(confirm()).not.toBeNull())
+    confirm()!.click()
+    const dialog = () => document.body.querySelector('[role="dialog"]')?.textContent ?? ''
+
+    await vi.waitFor(() => expect(dialog()).toContain(en['workingCopy.discardFailed']))
+    expect(dialog()).not.toContain(en['workingCopy.discardUnknown'])
+    expect(wrapper.find('.editor__error').exists()).toBe(false)
   })
 
   it('calls the result unknown when the server gave no answer in time, and repeating safe', async () => {

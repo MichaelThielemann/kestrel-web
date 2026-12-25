@@ -4,7 +4,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
 import { compactText, fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown, answerTimedOut } from '../utils/api-failure'
+import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown } from '../utils/api-failure'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -279,7 +279,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
 
   function discardFailure(e: unknown): DisplayText {
     const failure = toApiError(e)
-    if (failure.reached === false || answerTimedOut(failure)) {
+    if (isOutcomeUnknown(failure)) {
       const id = errorIdPart(t, failure)
       return compactText({ message: t('workingCopy.discardUnknown'), fix: t('workingCopy.discardUnknown.fix'), technical: id ? [id] : [] })
     }
