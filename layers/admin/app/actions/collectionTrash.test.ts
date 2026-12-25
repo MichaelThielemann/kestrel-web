@@ -160,7 +160,7 @@ describe('restoreTrash', () => {
     }
 
     const whole = await restored({ ...stored(30), status: 'draft' })
-    expect(whole).toMatchObject({ offline: true, locales: ['en', 'de', 'fr'] })
+    expect(whole).toMatchObject({ offline: true, locales: ['en', 'de', 'fr'], draftCauses: ['translations'] })
     expect(whole?.gaps).toBeUndefined()
     expect((await restored(apiError(500, 'INTERNAL', 'boom')))?.gaps?.map((group) => group.locale)).toEqual(['fr'])
   })
@@ -225,6 +225,25 @@ describe('restoreTrash', () => {
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: 'confirm' })
+    expect(result.ok && result.result?.outcomes[0]?.draftCauses).toBeUndefined()
+  })
+
+  it('reads from the question which entry comes back as a draft and why', async () => {
+    const gap = (locale: string) => ({ locale, paths: ['/title'], total: 1 })
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const asked = async (details: Record<string, unknown>) => {
+      const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'live', { reason: 'confirm', ...details })])
+      const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, workflow, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+      return result.ok ? result.result?.outcomes[0] : undefined
+    }
+
+    const later = await asked({ written: 'draft', gaps: [gap('de')] })
+    expect(later?.draftCauses).toEqual(['translations'])
+    expect(later?.gaps).toBeUndefined()
+    const both = await asked({ written: 'draft', gaps: [gap('en'), gap('de')] })
+    expect(both?.draftCauses).toEqual(['fields', 'translations'])
+    expect(both?.gaps?.map((group) => group.locale)).toEqual(['en'])
+    expect((await asked({ gaps: [gap('en')] }))?.draftCauses).toBeUndefined()
   })
 
   it('marks an entry that was live and came back in another state, and one that came back live', async () => {
@@ -236,7 +255,7 @@ describe('restoreTrash', () => {
     const kept = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [live], refresh: vi.fn(() => undefined) })
     const draft = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, workflow, items: [row({ id: 'b', fields: { title: 'B', status: 'draft' } })], refresh: vi.fn(() => undefined) })
 
-    expect(demoted.ok && demoted.result?.outcomes[0]).toMatchObject({ offline: true })
+    expect(demoted.ok && demoted.result?.outcomes[0]).toMatchObject({ offline: true, draftCauses: ['permission'] })
     expect(kept.ok && kept.result?.outcomes[0]).toMatchObject({ live: true })
     expect(kept.ok && kept.result?.outcomes[0]?.offline).toBeUndefined()
     expect(draft.ok && draft.result?.outcomes[0]?.offline).toBeUndefined()
@@ -249,7 +268,16 @@ describe('restoreTrash', () => {
 
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ kind: 'translation', locale: 'de', fields: { title: 'A', status: 'published' } })], refresh: vi.fn(() => undefined) })
 
-    expect(result.ok && result.result?.outcomes[0]?.offline).toBe(true)
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ offline: true, draftCauses: ['permission'] })
+  })
+
+  it('says that the entry of a translation is offline where that is why it came back offline', async () => {
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const { deps } = fakeDeps([{ ...stored(40), status: 'draft' }, { id: 'd1', updatedAt: 50, status: 'draft' }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [row({ kind: 'translation', locale: 'de', fields: { title: 'A', status: 'published' } })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ offline: true, draftCauses: ['entry'] })
   })
 
   it('does not call an entry that was in review public when it comes back as a draft', async () => {

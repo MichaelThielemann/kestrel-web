@@ -237,6 +237,87 @@ describe('CollectionTrash', () => {
     expect(dialog()?.textContent).toContain(en['trash.restoreDialog.statusStepped'])
   })
 
+  describe('where the server says that a public entry comes back as a draft', () => {
+    const ask = (gaps: unknown[]) => ({ status: 409, data: { error: 'confirm', code: 'CONFLICT', retryable: false, details: { reason: 'confirm', written: 'draft', gaps, total: gaps.length } } })
+    const gap = (locale: string) => ({ locale, paths: ['/status'], total: 1 })
+    const asked = async (caller: Caller, ...names: string[]) => {
+      const wrapper = await mountTrash(caller)
+      for (const name of names) await select(wrapper, name)
+      await button(wrapper, en['trash.restore'])?.trigger('click')
+      await vi.waitFor(() => expect(dialog()).not.toBeNull())
+      return dialog()?.textContent ?? ''
+    }
+
+    beforeEach(() => {
+      items = [entry('e2', 'About', { fields: { title: 'About', status: 'published' } })]
+    })
+
+    it.each(['publisher', 'unknown'] as const)('promises nothing public, and gives the languages that share address and status as the reason, to a caller who is %s', async (caller) => {
+      refuse.e2 = ask([gap('de')])
+      const said = await asked(caller, 'About')
+
+      expect(said).toContain(en['trash.restoreDialog.warnOffline'])
+      expect(said).toContain(en['trash.restoreDialog.statusDraft'])
+      expect(said).toContain(en['trash.draft.translations'])
+      expect(said).toContain(en['trash.restoreDialog.publishFix'])
+      for (const key of ['trash.restoreDialog.warn', 'trash.restoreDialog.warnStepped', 'trash.restoreDialog.warnDraft', 'trash.restoreDialog.status'] as const) expect(said).not.toContain(en[key])
+      expect(dialogButton(en['trash.restoreAsDraft'])).toBeDefined()
+    })
+
+    it('names the required fields that are empty', async () => {
+      refuse.e2 = ask([gap('en')])
+      const said = await asked('publisher', 'About')
+
+      expect(said).toContain(text('gaps.empty', { places: 'Status' }))
+      expect(said).toContain(en['trash.restoreDialog.fillFix'])
+      expect(said).not.toContain(en['trash.draft.translations'])
+    })
+
+    it('gives a caller who may not publish that reason only', async () => {
+      refuse.e2 = ask([gap('de')])
+      const said = await asked('writer', 'About')
+
+      expect(said).toContain(en['trash.restoreDialog.warnDraft'])
+      expect(said).not.toContain(en['trash.draft.translations'])
+    })
+
+    it('counts what comes back live and what as a draft in a mixed selection, and marks each', async () => {
+      items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'published' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'published' } })]
+      refuse.e1 = ask([gap('de')])
+      const said = await asked('publisher', 'Home', 'About')
+
+      expect(said).toContain(text('trash.restoreDialog.warnMixed', { n: 2, live: 1, draft: 1 }))
+      expect([...document.body.querySelectorAll('.collection-trash-rows__row')].map((row) => [en['trash.restoreDialog.statusDraft'], en['trash.restoreDialog.status']].map((label) => row.textContent.includes(label)))).toEqual([[true, false], [false, true]])
+      expect(dialogButton(en['trash.restore'])).toBeDefined()
+    })
+  })
+
+  it('says why an entry is offline although every translation came back, and what to do', async () => {
+    restoredStatus = 'draft'
+    incomplete = { e1: { gaps: [{ locale: 'de', paths: ['/title'], total: 1 }], total: 1 } }
+    items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'published' } })]
+    const wrapper = await mountTrash('publisher')
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', `${en['trash.restoredOffline']} ${en['trash.draft.translationsBack']}`, en['trash.draft.publishFix'],
+    ]]))
+  })
+
+  it('says the reason inside the dialog when another entry was refused', async () => {
+    restoredStatus = 'draft'
+    incomplete = { e1: { gaps: [{ locale: 'de', paths: ['/title'], total: 1 }], total: 1 } }
+    refuse.e2 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/about' } } }
+    items = [entry('e1', 'Home', { fields: { title: 'Home', status: 'published' } }), entry('e2', 'About', { translations: [], fields: { title: 'About', status: 'draft' } })]
+    const wrapper = await mountTrash('publisher')
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(`${en['trash.problems.offline']} ${en['trash.draft.translationsBack']}`))
+    expect(dialog()?.textContent).toContain(en['trash.draft.publishFix'])
+  })
+
   it('warns that an entry which was public came back as a draft', async () => {
     restoredStatus = 'draft'
     const wrapper = await mountTrash('writer')
@@ -245,7 +326,9 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     dialogButton(en['trash.restoreAsDraft'])?.click()
 
-    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['trash.restoredOffline']]]))
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', `${en['trash.restoredOffline']} ${en['trash.draft.permission']}`, en['trash.draft.askFix'],
+    ]]))
   })
 
   it('names the empty required fields of a restored entry and that it is offline', async () => {

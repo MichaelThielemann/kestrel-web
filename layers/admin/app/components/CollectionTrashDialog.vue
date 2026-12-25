@@ -5,6 +5,7 @@ import type { TrashDialogState } from '../composables/useCollectionTrash'
 import { countMessage } from '../utils/count-message'
 import type { TrashListRow, TrashProblem } from '../utils/collection-trash'
 import { failedRowStatus } from '../utils/progress-row'
+import { RETURN_STATUS, returnWarning } from '../utils/trash-draft'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const PREVIEW = 8
@@ -21,7 +22,6 @@ const stayKey = computed(() => {
   if (!problems.every((problem) => problem.server === true)) return 'trash.problems.stay'
   return problems.some((problem) => problem.named) ? 'trash.problems.stayNamed' : 'trash.problems.stayServer'
 })
-const onlyTranslations = computed(() => (props.state?.rows ?? []).length > 0 && (props.state?.rows ?? []).every((row) => row.translation === true))
 const running = computed(() => props.busy && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
 const title = computed(() => {
@@ -31,18 +31,12 @@ const title = computed(() => {
   if (mode.value === 'restore') return props.state?.total === 1 ? t('trash.restoreDialog.titleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.restoreDialog.title', { n: props.state?.total ?? 0 })
   return rowCount.value === 1 ? t('trash.dialog.purgeTitleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.dialog.purgeTitle', { n: rowCount.value })
 })
-const comesBack = computed(() => props.state?.comesBack ?? 'live')
-const warnKey = computed(() => {
-  const translation = onlyTranslations.value
-  if (comesBack.value === 'draft') return translation ? 'trash.restoreDialog.warnDraftTranslation' : 'trash.restoreDialog.warnDraft'
-  if (comesBack.value === 'unknown') return translation ? 'trash.restoreDialog.warnSteppedTranslation' : 'trash.restoreDialog.warnStepped'
-  return translation ? 'trash.restoreDialog.warnTranslation' : 'trash.restoreDialog.warn'
-})
-const rowStatus = computed(() => ({ live: 'trash.restoreDialog.status', draft: 'trash.restoreDialog.statusDraft', unknown: 'trash.restoreDialog.statusStepped' } as const)[comesBack.value])
+const returning = computed(() => (props.state?.rows ?? []).map((row) => ({ ...row, comesBack: row.comesBack ?? 'live' as const })))
+const onlyDrafts = computed(() => returning.value.every((row) => row.comesBack === 'draft' || row.comesBack === 'offline'))
 const more = computed(() => Math.max(0, rowCount.value - PREVIEW))
 const rows = computed<TrashListRow[]>(() => {
-  const status = mode.value === 'restore' ? { text: t(rowStatus.value), icon: 'globe' as const, tone: 'warning' as const } : undefined
-  return (props.state?.rows ?? []).slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, status }))
+  const asking = mode.value === 'restore'
+  return returning.value.slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, message: row.message, status: asking ? { text: t(RETURN_STATUS[row.comesBack]), icon: 'globe' as const, tone: 'warning' as const } : undefined }))
 })
 function problemRow(problem: TrashProblem, restored: number): TrashListRow {
   const tone = isUnworded(problem.text) ? 'danger' as const : 'warning' as const
@@ -61,7 +55,7 @@ const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? [])
 const stopLabel = computed(() => (props.state?.stoppable ? t('media.remove.stop') : t('common.cancel')))
 const progress = computed(() => props.state?.progress ?? null)
 const progressText = computed(() => (mode.value === 'empty' || !progress.value ? t('trash.emptying') : t('trash.progress', { done: progress.value.done, total: progress.value.total })))
-const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.value === 'draft' ? 'trash.restoreAsDraft' : 'trash.restore') : mode.value === 'empty' ? t('trash.emptyAll') : t('trash.purge')))
+const confirmLabel = computed(() => (mode.value === 'restore' ? t(onlyDrafts.value ? 'trash.restoreAsDraft' : 'trash.restore') : mode.value === 'empty' ? t('trash.emptyAll') : t('trash.purge')))
 </script>
 
 <template>
@@ -70,13 +64,13 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(comesBack.valu
       <template v-if="state.mode === 'problems'">
         <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
         <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
-        <KestrelUiNoteLine v-else-if="state.offline > 0" tone="warning">{{ countMessage(t, 'trash.problems.offline', state.offline) }}</KestrelUiNoteLine>
+        <KestrelUiNoteLine v-else-if="state.offline" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.offline.message" :fix="state.offline.fix" /></KestrelUiNoteLine>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <p>{{ t(stayKey) }}</p>
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
-          <p>{{ countMessage(t, warnKey, rowCount) }}</p>
+          <p>{{ returnWarning(t, returning) }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>

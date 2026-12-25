@@ -1779,8 +1779,8 @@ the status, a page cannot be live before its translations are back, so it comes 
 translations, then publish it. The exception is a route with `requireTranslatedFields: false` in the config of
 `site-default` (default `true`): an empty field keeps none of its languages offline, so the preset leaves `address` out
 and the page comes back live. `definePreset()` reads the option from the `modules` you pass it. The admin sends the
-restore unconfirmed, lists the entries the server named in a confirmation
-and sends those again with `?confirmed=true`. The restore raises
+restore unconfirmed, lists the entries the server named in a confirmation, each with whether it comes back live or as a
+draft and why, and sends those again with `?confirmed=true`. The restore raises
 `<event>.restoredFromTrash`, its own event, which republishes a published page and marks the pages that show it;
 `<event>.restored` stays with restoring a revision. A refused path names the entry that holds it in
 `details.holderId`. The trash shows the stored status with the badge of the page list.

@@ -112,6 +112,8 @@ export interface ApiErrorDetails {
   /** What the block says about itself, such as the language whose required fields are empty. */
   details?: Record<string, unknown>
   path?: string
+  /** The state an entry of the trash comes back in instead of its live one, beside `reason: "confirm"`. */
+  written?: string
   /** The id of the document that holds the public path a restore from the trash found taken. */
   holderId?: string
   /** The pipeline whose atomic group ran out of time, beside `reason: "scope-timeout"`. */

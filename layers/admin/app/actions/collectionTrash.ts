@@ -28,6 +28,9 @@ export const TRASH_BLOCK_SIZE = 200
 /** Why an entry was not written back. `gone` is a translation whose entry no longer exists, or an entry that was removed meanwhile. */
 export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 'gone' | 'references' | 'other'
 
+/** Why an entry that was live is or comes back as a draft: its languages share address and status and the translations follow it, required fields are empty, the entry a translation belongs to is offline, or the caller may not publish. */
+export type TrashDraftCause = 'translations' | 'fields' | 'entry' | 'permission'
+
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
 export interface TrashRestoreOutcome {
   id: string
@@ -54,6 +57,8 @@ export interface TrashRestoreOutcome {
   message?: DisplayText
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
+  /** Why it came back offline, or, with the refusal `confirm`, why the server will bring it back as a draft; absent there when it comes back live. */
+  draftCauses?: TrashDraftCause[]
   /** Whether the entry was live and came back live. */
   live?: boolean
   /** The required fields the answers name as empty, one group per language with the answered document its pointers lead into. */
@@ -214,23 +219,37 @@ async function parentTitleOf(deps: ActionDeps, collection: string, item: Collect
   }
 }
 
+function draftAsked(item: CollectionTrashItem, details: Record<string, unknown>): Pick<TrashRestoreOutcome, 'draftCauses' | 'gaps'> {
+  if (typeof details.written !== 'string') return {}
+  const following = new Set(item.translations.map((entry) => entry.locale))
+  const groups = gapGroups(details.gaps)
+  const empty = groups.filter((group) => group.locale === undefined || !following.has(group.locale))
+  const document = (group: GapGroup) => (group.locale === undefined || group.locale === item.locale ? { document: item.fields } : {})
+  return {
+    draftCauses: [...(empty.length > 0 ? ['fields' as const] : []), ...(empty.length < groups.length ? ['translations' as const] : [])],
+    ...(empty.length > 0 ? { gaps: empty.map((group) => ({ ...group, ...document(group) })) } : {}),
+  }
+}
+
 async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
   let back: Document
+  let entryState: unknown
   try {
     if (item.kind === 'document') {
       back = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), confirmed ? { query: { confirmed: true } } : undefined)
     } else {
       const stored = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id: item.documentId }), { query: item.locale === null ? undefined : { locale: item.locale } })
+      entryState = workflow === undefined ? undefined : stored[workflow.field]
       back = await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)
     }
     updatedAt = back.updatedAt
   } catch (e) {
     const { holderId, ...said } = refusalOf(deps, e, { ...names, item, hasState: workflow !== undefined, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, names.fields)
-    return { ...outcome, ...said, ...(holder === undefined ? {} : { holder }) }
+    return { ...outcome, ...said, ...(said.refusal === 'confirm' ? draftAsked(item, { ...toApiError(e).details }) : {}), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
@@ -244,12 +263,13 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   const state = workflow === undefined ? undefined : back[workflow.field]
   if (workflow !== undefined && typeof state === 'string' && trashStatus(item, workflow) === workflow.live) outcome[state === workflow.live ? 'live' : 'offline'] = true
   if (item.locale !== null) outcome.locales.push(item.locale)
+  let followed = false
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
     try {
       const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
       updatedAt = answer.updatedAt
-      gaps.delete(sibling.locale)
+      followed = gaps.delete(sibling.locale) || followed
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
@@ -257,6 +277,10 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
+  if (outcome.offline) {
+    const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(followed ? ['translations' as const] : [])]
+    outcome.draftCauses = emptied.length > 0 ? emptied : [typeof entryState === 'string' && entryState !== workflow?.live ? 'entry' : 'permission']
+  }
   return outcome
 }
 

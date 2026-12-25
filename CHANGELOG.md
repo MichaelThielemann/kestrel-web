@@ -2872,6 +2872,11 @@
   restore pipelines of `pages` and of mounted collections pass `&address=slug` to `content.requireRestorable` and
   `content.complete`; add it to both in a restore pipeline of your own. A route with `requireTranslatedFields: false`
   goes without it, and its pages come back live.
+- The question before a restore says for each entry whether it comes back live or as a draft, as the server answers it,
+  and why: the languages share address and status, or required fields are empty. The message after the restore names the
+  reason an entry is offline and what to do, and stays until it is closed. New admin strings: `trash.draft.*`,
+  `trash.restoreDialog.warnOffline*`, `trash.restoreDialog.warnMixed*`, `trash.restoreDialog.publishFix`,
+  `trash.restoreDialog.fillFix` and `trash.restoredOfflineAll`. Changed defaults: `trash.restoredOffline*`.
 - A translation that is not ready to go online with an entry that is published says so when it is restored from the trash,
   with what to do: take the entry offline, then restore the translation.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error

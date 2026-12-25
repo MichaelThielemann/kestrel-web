@@ -1,15 +1,17 @@
-import type { DisplayText } from '../utils/display-text'
+import type { DisplayText, FailureParts } from '../utils/display-text'
 import { computed, onMounted, ref, type Ref } from 'vue'
 import type { CollectionTrashPage } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type TrashPurgeReport, type TrashRestoreOutcome } from '../actions/collectionTrash'
+import { countMessage } from '../utils/count-message'
 import { inBlocks } from '../utils/in-blocks'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { gapPlaces } from '../utils/gap-places'
 import { liveCount, offlineCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
+import { offlineReason, trashReturn, type TrashReturn } from '../utils/trash-draft'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -50,15 +52,14 @@ const cut = (name: string): string => (name.length > NAME_LENGTH ? `${name.slice
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, or how far a delete for good got before it stopped or failed. */
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome'
-  rows: { id: string, name: string, locales: string[], translation?: boolean }[]
-  /** What a live entry comes back as for this caller. */
-  comesBack: TrashComesBack
+  /** For `restore`, each row also says what its entry comes back as and, where the entry itself is the reason, why and what to do. */
+  rows: { id: string, name: string, locales: string[], translation?: boolean, comesBack?: TrashReturn, message?: FailureParts }[]
   total: number
   /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
   attempted: number
   restored: number
-  /** For `problems`: how many of the restored rows were live and came back in another state. */
-  offline: number
+  /** For `problems`: what to say about the restored rows that were live and came back in another state, unless `gaps` does. */
+  offline: GapNotice | null
   progress: { done: number, total: number } | null
   stoppable: boolean
   /** For `outcome`: how many entries were deleted and how many stayed, whether the run was stopped, and the text of the failure that ended it. */
@@ -69,11 +70,11 @@ export interface TrashDialogState {
   finished: boolean
 }
 
-/** A warning about empty required fields: what happened and what is empty, and what to do. */
+/** A warning about restored entries: what happened and why, and what to do. */
 export interface GapNotice { message: string, fix: string }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], comesBack: 'live', total: 0, attempted: 0, restored: 0, offline: 0, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
@@ -164,10 +165,18 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (unconfirmed.length) {
       pending = unconfirmed.map((outcome) => outcome.id)
       carry = settled
-      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => ({ id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(chosen.find((item) => item.id === outcome.id) ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation' })), total: unconfirmed.length, restored: restoredCount(settled), comesBack: opts.comesBack?.value ?? 'live' })
+      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => askedRow(outcome, chosen.find((item) => item.id === outcome.id))), total: unconfirmed.length, restored: restoredCount(settled) })
       return
     }
     finishRestore(settled)
+  }
+
+  const mayPublish = () => opts.comesBack?.value !== 'draft'
+  const schemaOf = () => ({ fields: opts.fields?.value ?? {}, blocks: blocks.value })
+
+  function askedRow(outcome: TrashRestoreOutcome, item: CollectionTrashPage['items'][number] | undefined): TrashDialogState['rows'][number] {
+    const places = gapPlaces(outcome.gaps ?? [], null, schemaOf(), lang.value, t, item?.locale ?? site.value?.locales.primary)
+    return { id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(item ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation', ...trashReturn(t, outcome, opts.comesBack?.value ?? 'live', places) }
   }
 
   function finishRestore(outcomes: TrashRestoreOutcome[]) {
@@ -175,17 +184,16 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const problems = trashProblems(t, outcomes, nameOf, (id) => `/admin/${collection.value}/${id}`)
     if (problems.length) {
       toasts.clear()
-      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineCount(outcomes), gaps: gapNotice(outcomes, true), finished: true })
+      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineNotice(outcomes, true), gaps: gapNotice(outcomes, true), finished: true })
       return
     }
-    const notice = gapNotice(outcomes, false)
+    const notice = gapNotice(outcomes, false) ?? offlineNotice(outcomes, false)
     if (notice) {
       toasts.warning(notice, 0)
       opts.onSettled?.()
       return
     }
-    if (offlineCount(outcomes) > 0) toasts.warning(offlineText(outcomes))
-    else if (liveCount(outcomes) > 0) toasts.success(liveText(outcomes))
+    if (liveCount(outcomes) > 0) toasts.success(liveText(outcomes))
     else if (back > 0) toasts.success(restoredText(outcomes))
     opts.onSettled?.()
   }
@@ -196,16 +204,23 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (!first?.gaps) return null
     const offline = offlineCount(outcomes)
     const back = restoredCount(outcomes)
-    const fix = t(offline > 0 && opts.comesBack?.value !== 'draft' ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix')
+    const fix = t(offline > 0 && mayPublish() ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix')
     if (back === 1) {
-      const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
-      const places = gapPlaces(first.gaps, null, schema, lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
+      const places = gapPlaces(first.gaps, null, schemaOf(), lang.value, t, first.kind === 'translation' ? first.locales[0] : site.value?.locales.primary)
       return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].one[offline ? 1 : 0], { name: cut(nameOf(first.id)), places }), fix }
     }
     const names = found.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
     const places = found.length > NAMED ? t('gaps.more', { places: names, n: found.length - NAMED }) : names
     const state = offline === 0 ? 0 : offline === back ? 1 : 2
-    return { message: t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].many[state], { n: back, offline, places }), fix }
+    const others = offlineReason(t, outcomes, mayPublish())
+    return { message: `${t(GAP_KEYS[inDialog ? 'dialog' : 'toast'].many[state], { n: back, offline, places })}${others ? ` ${others.cause}` : ''}`, fix }
+  }
+
+  function offlineNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): GapNotice | null {
+    const reason = offlineReason(t, outcomes, mayPublish())
+    if (reason === null) return null
+    const lead = inDialog ? countMessage(t, 'trash.problems.offline', offlineCount(outcomes)) : offlineText(outcomes)
+    return { message: `${lead} ${reason.cause}`, fix: reason.fix }
   }
 
   function restoredText(outcomes: TrashRestoreOutcome[]): string {
@@ -217,7 +232,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   function offlineText(outcomes: TrashRestoreOutcome[]): string {
     const offline = offlineCount(outcomes)
     const back = restoredCount(outcomes)
-    if (back > 1) return t('trash.restoredOfflinePlural', { n: back, offline })
+    if (back > 1) return t(offline === back ? 'trash.restoredOfflineAll' : 'trash.restoredOfflinePlural', { n: back, offline })
     return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredOfflineTranslation') : t('trash.restoredOffline')
   }
 
