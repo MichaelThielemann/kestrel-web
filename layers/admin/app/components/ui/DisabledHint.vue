@@ -16,6 +16,10 @@ defineProps<{ reason?: string }>()
   .ui-disabled-hint {
     display: inline-flex;
 
+    > * {
+      flex-grow: 1;
+    }
+
     > :disabled {
       pointer-events: none;
     }

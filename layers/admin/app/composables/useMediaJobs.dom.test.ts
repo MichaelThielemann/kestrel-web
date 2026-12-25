@@ -124,9 +124,9 @@ describe('dropping a selection on a folder', () => {
     const drag = await setUp(() => useMediaLibraryDrag({
       deps: boundaryCast<ActionDeps>({ api: (route: unknown, options?: unknown) => world.api(route, options), t: catalogTranslate('en'), toast: toasts, capabilities: { route: (name: string, params?: { id?: string, path?: string }) => ({ method: 'PATCH', path: `${name}/${params?.id ?? params?.path ?? ''}` }) } }, 'host'),
       ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value }, refresh: () => Promise.resolve(),
-      selection: selection ?? boundaryCast<MediaSelection>({ mode: 'library', isSelected: () => true, selectedItems: ref(dragged), clear: cleared }, 'host'),
+      selection: selection ?? boundaryCast<MediaSelection>({ mode: 'library', isSelected: () => true, selectedItems: ref(dragged), filesElsewhere: ref([]), clear: cleared, forget: () => {} }, 'host'),
       files: () => dragged.flatMap((item) => (item.type === 'file' ? [item.file] : [])),
-      currentFolder: () => '', canMoveTargets: () => true, onDrop: () => {},
+      folders: () => [], currentFolder: () => '', canMoveTargets: () => true, onDrop: () => {},
     }))
     const transfer = { setData: () => {}, effectAllowed: '', types: ['application/x-kestrel-media'] }
     const target = document.createElement('div')

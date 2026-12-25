@@ -129,6 +129,15 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     return latestFiles
   }
 
+  function hitsQuery(withTexts: boolean): Record<string, unknown> {
+    const q = search.value.trim()
+    return {
+      ...(q ? { q, ...(withTexts ? { texts: true } : {}) } : { folder: folder.value }),
+      locale: displayLocale.value,
+      ...(typeFilter.value === 'all' ? {} : { type: typeFilter.value }),
+    }
+  }
+
   async function loadFiles(my: number): Promise<void> {
     loading.value = true
     error.value = null
@@ -137,15 +146,7 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
       const q = search.value.trim()
 
       const listPage = (withTexts: boolean) => api<ListPage<MediaItem>>(capabilities.route('listMedia'), {
-        query: {
-          ...(q ? {} : { folder: folder.value }),
-          limit: perPage.value,
-          offset: (page.value - 1) * perPage.value,
-          sort: sort.value,
-          locale: displayLocale.value,
-          ...(q ? { q, ...(withTexts ? { texts: true } : {}) } : {}),
-          ...(typeFilter.value === 'all' ? {} : { type: typeFilter.value }),
-        },
+        query: { ...hitsQuery(withTexts), limit: perPage.value, offset: (page.value - 1) * perPage.value, sort: sort.value },
       })
       let namesOnly = false
       const page1 = await listPage(q !== '').catch((e: unknown) => {
@@ -258,6 +259,8 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
     loadFailed,
     page, perPage, maxLimit, total, totalPages, typeFilter, accept, acceptPatterns,
     items, parentPath, allFolderPaths, counts, rootTotal, foldersAvailable,
+    /** What the listed files are read with, without a page and an order. */
+    hitsQuery: () => hitsQuery(!searchNamesOnly.value),
     fetchLibrary, navigate, setSearch, setView, setSort, chooseSort, setPage, setPerPage, setTypeFilter,
   }
 }

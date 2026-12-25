@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { Translate } from '../actions/types'
 import { removalState, type RemovalDialogState, type RemovalEntry } from './media-removal'
-import { PREVIEW_ROWS, removalView } from './media-removal-view'
+import { PREVIEW_ROWS, removalFacts, removalView } from './media-removal-view'
 
 const t: Translate = (key, params = {}) => {
   const template = (en as Record<string, string>)[key] ?? key
@@ -73,6 +73,28 @@ describe('removalView before a final delete', () => {
     expect(unchecked.confirmLabel).toBe('Delete 1 file')
     expect(failed.blocked).toBe(false)
     expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
+  })
+
+  it('says what it knows of the files it checked although others could not be checked', () => {
+    const view = removalView(t, deleteState([entry('a', [page('p1')]), entry('b'), entry('c')], { unverified: true, unchecked: 1, checkFailure: 'No answer' }))
+    expect(view.alerts.map(({ text }) => text)).toEqual(['One of 3 files is still in use and will not be deleted.', 'No answer'])
+    expect(view.confirmLabel).toBe('Delete up to 2 files')
+  })
+
+  it('names how many files go to the trash on the button', () => {
+    const label = (init: Partial<RemovalDialogState>) => removalView(t, removalState('trash', init)).confirmLabel
+    expect(label({ files: 1, entries: [entry('a')] })).toBe('Delete')
+    expect(label({ files: 480, elsewhere: 455 })).toBe('Delete 480 files')
+    expect(label({ files: 2, folders: 1 })).toBe('Delete 2 files and 1 folder')
+  })
+
+  it('states how many files the page does not show and how many are in use', () => {
+    const facts = (init: Partial<RemovalDialogState>) => removalFacts(t, 'en', removalState('trash', init))
+    expect(facts({ files: 480, elsewhere: 455, entries: [entry('a', [page('p1')]), entry('b')] })).toEqual(['455 of the 480 files are not on the page shown.', '1 of the 480 files is still in use.'])
+    expect(facts({ files: 2, entries: [entry('a', [page('p1')]), entry('b', [page('p1')])] })).toEqual(['All 2 files are still in use.'])
+    expect(facts({ files: 1, elsewhere: 1 })).toEqual(['The file is not on the page shown.'])
+    expect(facts({ files: 480, elsewhere: 455, finished: true })).toEqual([])
+    expect(removalFacts(t, 'en', deleteState([entry('a', [page('p1')]), entry('b')], { inTab: true }))).toEqual([en['list.runsInTab']])
   })
 
   it('asks with one word and names a single file, whether it goes to the trash or for good', () => {

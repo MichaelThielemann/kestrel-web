@@ -457,7 +457,7 @@ describe('MediaLibrary with the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
-    dialogButton(en['media.remove.confirm.trash'])?.click()
+    dialogButton('Delete 1 file and 1 folder')?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['media.trash.undo'])))

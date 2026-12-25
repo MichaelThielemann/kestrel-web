@@ -1,9 +1,12 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
+import { formatCount } from './count-format'
 import type { DisplayText } from './display-text'
 import type { IconName } from './icons'
 import { failedRowStatus, type ProgressRowStatus, type ProgressRowTone } from './progress-row'
+import { filesElsewhere } from './media-facts'
 import { itemCountLabel, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalProblem } from './media-removal'
+import { pluralRule } from './validation-text'
 
 /** Files listed in the dialog before the rest collapses into a count. */
 export const PREVIEW_ROWS = 4
@@ -65,8 +68,9 @@ const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.in
 
 function confirmLabel(t: Translate, state: RemovalDialogState, mixed: boolean): string {
   if (state.mode === 'purge' && state.files === 1 && state.folders === 0) return t('trash.purge')
-  if (state.mode === 'delete' && state.undecided && state.deletable !== null) return t('media.remove.confirm.deleteUpTo', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
-  if (!mixed || state.deletable === null) return t(`media.remove.confirm.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
+  if (state.mode === 'trash' && state.files + state.folders === 1) return t('media.remove.confirm.trash')
+  if (state.mode === 'delete' && (state.undecided || state.unchecked > 0) && state.deletable !== null) return t('media.remove.confirm.deleteUpTo', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
+  if (!mixed || state.deletable === null) return t(`media.remove.confirm.${state.mode === 'trash' ? 'delete' : state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
   if (state.folders === 0 && !sendsUsed(state)) return plural(t, 'media.remove.confirm.deleteUnused', state.deletable)
   return t('media.remove.confirm.delete', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
 }
@@ -132,10 +136,21 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   return alerts
 }
 
+/** What else is known about the chosen files before they are removed, one line each. */
+export function removalFacts(t: Translate, lang: string, state: RemovalDialogState): string[] {
+  if (state.finished) return []
+  const used = state.mode === 'trash' && state.files > 1 ? state.entries.filter((entry) => !entry.inFolder && entry.refs.length > 0).length : 0
+  return [
+    ...filesElsewhere(t, lang, state.elsewhere, state.files),
+    ...(used === 0 ? [] : [used === state.files ? t('media.facts.usedAll', { total: formatCount(used, lang) }) : t(`media.facts.used_${pluralRule(lang, used)}`, { n: formatCount(used, lang), total: formatCount(state.files, lang) })]),
+    ...(state.inTab ? [t('list.runsInTab')] : []),
+  ]
+}
+
 /** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete that finds pages using some of the files offers to delete the rest, and one that finds every file in use is titled as not deleted and offers nothing but closing. */
 export function removalView(t: Translate, state: RemovalDialogState): RemovalView {
   const final = state.mode === 'delete' && !state.finished
-  const known = final && !state.unverified && state.deletable !== null && state.deletableFolders !== null
+  const known = final && (!state.unverified || state.unchecked > 0) && state.deletable !== null && state.deletableFolders !== null
   const items = state.files + state.folders
   const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   const partlyUsed = known && deletable < items

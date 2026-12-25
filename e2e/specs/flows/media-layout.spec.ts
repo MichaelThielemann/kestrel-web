@@ -119,15 +119,15 @@ test("the preview of the file viewer keeps replace and crop apart on a phone", a
   });
 });
 
-test("the narrow selection bar cuts no label and names select all in short", async ({ page, adminApi }) => {
+test("the narrow selection bar cuts no label and names choosing the page in short", async ({ page, adminApi }) => {
   await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/admin/media");
     for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
     const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
-    const all = bar.getByRole("button", { name: /^Alle auswählen/ });
+    const all = bar.getByRole("button", { name: /^Seite auswählen/ });
     await expect(all).toBeVisible();
-    await expect(all).toContainText("Alle auswählen");
+    await expect(all).toContainText("Seite auswählen");
     for (const button of await bar.locator(".ui-button:visible").filter({ has: page.locator(".ui-button__label") }).all()) {
       expect(await cutBy(button.locator(".ui-button__label")), await button.innerText()).toBeLessThanOrEqual(0.01);
     }
@@ -150,8 +150,16 @@ test("select all from the selection bar by keyboard never passes focus to the tr
     const clear = bar.getByRole("button", { name: "Auswahl aufheben" });
     await bar.getByRole("button", { name: /auswählen/ }).focus();
     await holdEnter(page);
-    await expect(clear).toBeFocused();
-    await expect(bar).toBeVisible();
+    const move = bar.getByRole("button", { name: "Verschieben", exact: true });
+    const question = page.getByRole("dialog", { name: /verschieben$/ });
+    await expect(move).toBeFocused();
+    await expect(question).toBeHidden();
+    await page.keyboard.press("Enter");
+    await expect(question.getByRole("button", { name: /verschieben$/ })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(question).toBeHidden();
+    await expect(move).toBeFocused();
+    await clear.focus();
     await page.keyboard.press("Enter");
     await expect(bar).toBeHidden();
     await stored();
@@ -164,7 +172,7 @@ test("select all from the selection bar by keyboard never passes focus to the tr
     await page.getByRole("menuitem", { name: /auswählen/ }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menu")).toBeHidden();
-    await expect(bar.getByRole("button", { name: /^(Details|Auswahl aufheben)$/ })).toBeFocused();
+    await expect(bar.getByRole("button", { name: /^(Verschieben|Mehr Aktionen)$/ })).toBeFocused();
     await stored();
   });
 });
@@ -199,7 +207,7 @@ test("the tooltip of a two-line bar stands below it and parts label from key", a
       const [label, key] = [await box(tip.locator(":scope > span")), await box(tip.locator("kbd"))];
       return key.x - (label.x + label.width) >= 6 || key.y >= label.y + label.height;
     };
-    await bar.getByRole("button", { name: /^Alle auswählen/ }).hover();
+    await bar.getByRole("button", { name: /^Seite auswählen/ }).hover();
     await expect(tip).toBeVisible();
     expect((await box(tip)).y).toBeGreaterThan((await box(bar.locator(".ui-bulkbar__count"))).y + (await box(bar.locator(".ui-bulkbar__count"))).height);
     expect(await parted()).toBe(true);

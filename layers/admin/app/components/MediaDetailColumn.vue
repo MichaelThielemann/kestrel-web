@@ -3,7 +3,6 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaDetailDraft } from '../utils/media-detail'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-import { countMessage } from '../utils/count-message'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { fileQuestion } from '../utils/questions'
 
@@ -13,16 +12,17 @@ const props = defineProps<{
   open: boolean
   dirty: boolean
   canSave: boolean
+  canMove?: boolean
   canDelete: boolean
   busy?: boolean
   error?: DisplayText | null
   errorTone?: 'warning' | null
   diverged?: boolean
   gone?: boolean
-  selectionCount?: number
+  chosen?: string
   draft: MediaDetailDraft
 }>()
-const emit = defineEmits<{ save: []; discard: []; delete: []; 'open-viewer': []; 'update:open': [boolean]; 'update:draft': [MediaDetailDraft] }>()
+const emit = defineEmits<{ save: []; discard: []; move: []; delete: []; 'open-viewer': []; 'update:open': [boolean]; 'update:draft': [MediaDetailDraft] }>()
 const { t } = useT()
 
 const ask = useConfirmQuestion()
@@ -51,15 +51,15 @@ async function onOpenViewer() {
 <template>
   <aside v-if="wide" class="media-detail-column" :aria-label="t('mediaDetail.label')">
     <KestrelMediaDetail
-      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
-      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @delete="emit('delete')" @open-viewer="onOpenViewer"
+      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
+      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
-    <KestrelUiEmptyState v-else icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="selectionCount && selectionCount > 1 ? countMessage(t, 'selection.count', selectionCount) : t('mediaDetail.empty')" />
+    <KestrelUiEmptyState v-else icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
   </aside>
   <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
-      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone" hide-name
-      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @delete="emit('delete')" @open-viewer="onOpenViewer"
+      v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone" hide-name
+      @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
   </KestrelUiDialog>
 </template>

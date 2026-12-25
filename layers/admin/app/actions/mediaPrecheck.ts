@@ -1,9 +1,10 @@
-import type { DisplayText } from '../utils/display-text'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import type { DeleteRefusal, ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { routeFrom } from '../utils/capabilities'
+import { countMessage } from '../utils/count-message'
 import { inBlocks } from '../utils/in-blocks'
 import { defineUiStep } from './define'
 import type { ActionDeps, WithDeps } from './types'
@@ -35,6 +36,8 @@ export interface DeletePrecheck {
   folderFiles: MediaItem[]
   /** Every file was looked up. */
   checked: boolean
+  /** How many files were not looked up because a request failed after others had answered; 0 where none or all of them were. */
+  unchecked: number
   /** The site tracks references; `false` means nothing needed checking. */
   tracked: boolean
   /** Why a lookup request failed, worded by `apiErrorDisplay`; null when none failed. */
@@ -52,7 +55,7 @@ async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> 
   }
 }
 
-async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused, undecided }: DeletePrecheck): Promise<void> {
+async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused, undecided }: DeletePrecheck, onChecked: (count: number) => void): Promise<void> {
   const keep = (id: string, refs: ReferenceTo[] | undefined, refusals: DeleteRefusal[] | undefined) => {
     if (refs?.length) references.set(id, refs)
     if (refusals === undefined) undecided.add(id)
@@ -63,6 +66,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
     for (const block of inBlocks(ids)) {
       const answer = await deps.api<ReferrersManyAnswer>(routeFrom(many), { query: { ids: block.join(',') } })
       for (const id of block) keep(id, answer.referrers[id], answer.refusals?.[id])
+      onChecked(block.length)
     }
     return
   }
@@ -70,24 +74,27 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
   for (const id of ids) {
     const answer = await deps.api<ReferrersAnswer>(routeFrom(one, { id }))
     keep(id, answer.referrers, answer.refusals)
+    onChecked(1)
   }
 }
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], checked: false, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], checked: false, unchecked: 0, tracked, failure: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
+  let ids: readonly string[] = []
+  let answered = 0
   try {
     for (const path of ctx.input.folderPaths ?? []) report.folderFiles.push(...await filesBelow(deps, path))
     if (!tracked || (!ctx.input.many && !ctx.input.one)) return
-    await lookup(ctx.input, [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])], report)
+    ids = [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])]
+    await lookup(ctx.input, ids, report, (count) => { answered += count })
     report.checked = true
   } catch (e) {
-    report.failure = apiErrorDisplay(deps.t, e, deps.t('media.remove.unverified'))
-    report.references.clear()
-    report.refused.clear()
-    report.undecided.clear()
+    report.unchecked = answered === 0 ? 0 : ids.length - answered
+    const failure = apiErrorDisplay(deps.t, e, answered === 0 ? deps.t('media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
+    report.failure = withFix(failure, fixOf(failure) ?? deps.t('list.deleteRefsUnverified.fix'))
   }
 })
 

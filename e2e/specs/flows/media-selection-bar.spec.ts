@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -57,6 +57,14 @@ async function expectLabelShown(bar: Locator, name: string, where: string): Prom
   expect(box?.width ?? 0, `${where}, label ${name}`).toBeGreaterThan(20);
 }
 
+async function expectInMenu(page: Page, bar: Locator, names: readonly string[], where: string): Promise<void> {
+  await bar.getByRole("button", { name: "Mehr Aktionen" }).click();
+  await expect(page.getByRole("menuitem"), where).toHaveText([...names]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu"), where).toBeHidden();
+  await expect(bar, where).toBeVisible();
+}
+
 test("ticking files moves nothing in the library, its trash and the picker, and the bar floats above the pager", async ({ page, adminApi }) => {
   test.setTimeout(300_000);
   page.setDefaultTimeout(30_000);
@@ -80,9 +88,10 @@ test("ticking files moves nothing in the library, its trash and the picker, and 
         await page.goto("/admin/media");
         await page.locator(".media-toolbar__actions").getByRole("radio", { name: view }).or(page.locator(".media-toolbar__actions").getByRole("button", { name: view })).first().click();
         const bar = await tickTwo(main, [".admin-bar", ".media-toolbar", ".media-library__items", `${FLOW}${ITEMS}`, ".list__pager"], boxes, where);
-        await expectLabelShown(bar, "Löschen", where);
+        if (width > 320) await expectLabelShown(bar, "Löschen", where);
+        else await expectInMenu(page, bar, ["Verschieben", "Löschen"], where);
         expect(await covered(page.locator(ITEMS).last(), bar), where).toBeLessThanOrEqual(1);
-        await bar.getByRole("button", { name: /auf dieser Seite auswählen|^Alle/ }).first().hover();
+        await bar.getByRole("button", { name: /auf dieser Seite auswählen|^Seite auswählen/ }).first().hover();
         const tip = page.locator(".ui-tooltip");
         await expect(tip, where).toBeVisible();
         const tipBox = await tip.boundingBox();

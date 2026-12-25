@@ -5,10 +5,14 @@ import { resolveTargetItem, effectiveTargets, toOpItem, buildMenuItems, type Men
 export function useMediaContextMenu(opts: {
   items: () => LibraryItem[]
   isSelected: (i: LibraryItem) => boolean
+  /** Everything an action on a selected item takes along. */
+  selected: () => LibraryItem[]
   select: (i: LibraryItem) => void
   onDelete: (items: OpItem[]) => void
   onRename: (item: LibraryItem) => void
+  onMove: (items: LibraryItem[]) => void
   canRename: (item: LibraryItem) => boolean
+  canMove: (items: LibraryItem[]) => boolean
   canDelete: (items: LibraryItem[]) => boolean
 }) {
   const targets = ref<LibraryItem[]>([])
@@ -16,6 +20,7 @@ export function useMediaContextMenu(opts: {
   const menuItems = computed<MenuItemSpec[]>(() => buildMenuItems({
     targetCount: targets.value.length,
     canRename: targets.value.length === 1 && targets.value[0] !== undefined && opts.canRename(targets.value[0]),
+    canMove: opts.canMove(targets.value),
     canDelete: opts.canDelete(targets.value),
   }))
 
@@ -28,13 +33,17 @@ export function useMediaContextMenu(opts: {
       e.stopPropagation?.()
       return
     }
-    targets.value = effectiveTargets(target, opts.isSelected, all.filter((i) => opts.isSelected(i)))
+    targets.value = effectiveTargets(target, opts.isSelected, opts.selected())
     if (!opts.isSelected(target)) opts.select(target)
   }
 
   function onSelect(value: string) {
     if (value === 'delete') {
       opts.onDelete(targets.value.map(toOpItem))
+      return
+    }
+    if (value === 'move') {
+      opts.onMove(targets.value)
       return
     }
     const [only, ...rest] = targets.value

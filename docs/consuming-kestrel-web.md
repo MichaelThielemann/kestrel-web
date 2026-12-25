@@ -2089,13 +2089,13 @@ there is none. `mediaBulk` beside `collections` holds the same for files (`move`
 `maxEntries` of `bulk-default`.
 
 **In the admin.** From 21 entries on, publishing, withdrawing, a workflow step, deleting a selection and restoring one from
-the trash start a job, and so do dropping more than 20 files on a folder and deleting more than 20 files of the media trash for good; up to 20
-the browser does it itself. It goes on after a refused entry or file, ends where a job would stop, and lists what failed in the
-same result. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
+the trash start a job, and so do moving more than 20 files to a folder and deleting more than 20 files for good, in the
+media trash or, where the site has none, in the library; up to 20 the browser does it itself. It goes on after a refused
+entry or file, ends where a job would stop, and lists what failed in the same result. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
 (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`), the highest number the browser handles itself; anything but a whole number above 0
 counts as 20. Every entry is sent with the version it was listed with. A selection with an entry whose version the list does not
 know runs from the browser, which reports that entry as failed; of a selection larger than the largest page such entries are left
-out of the job, and the dialog names them. Folders in a mixed drop move from the browser once the job of the files has started.
+out of the job, and the dialog names them. Folders moved or deleted together with files go from the browser once the job of the files has started.
 While jobs run, a line at the foot of every admin page shows how far they are and offers
 to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
 under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
@@ -2122,8 +2122,15 @@ the bar names the limit and the ways around it. Where more entries are chosen pa
 start a job are off, and the bar says how many to take out. What is chosen is a fixed set of entries, not a filter: entries added
 later stay out, and one that was saved meanwhile is left as it is and reported.
 
+The media library offers the same, "Select all 480 files", for the files of the current folder, search and type filter;
+another folder, a search or a filter clears the choice. With the filter "Used" or "Not used" the admin looks up every file it
+read and chooses those that fit, so the button names no number. The offer needs the start route of `move` or `delete` in
+`mediaBulk`. A move takes every file with the version it was read with; a delete does not compare versions. The media trash
+has no such offer: "Empty trash" is its way.
+
 An action without a start route runs in the open tab and takes at most as many entries as the largest page (200, or less where
-the list route allows less); above that its button is off and the bar says why.
+the list route allows less); above that its button is off and the bar says why. Moving files to the media trash is exempt: it
+sends one request per 200 files.
 
 Before a job starts, the dialog counts what is about to happen: the entries that change, those the page does not show, those that
 stay as they are, those that go off the public site with their languages, those that cannot be deleted, and those with a working

@@ -1,28 +1,12 @@
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
-import type { MediaItem, ReferenceTo, ReferrersManyAnswer } from '#kestrel-admin/types/api'
-import { inBlocks } from '../utils/in-blocks'
+import type { MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
 import type { LibraryItem } from '../utils/library'
-import { uniquePages } from '../utils/media-removal'
+import { keepsForUsage, readUse, type MediaUsageFilter } from '../utils/media-use'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from './useAdminApi'
 import { useCapabilities } from './useCapabilities'
 import { useT } from './useT'
-
-/** Which files the library shows by their use: every file, only those something uses, or only those nothing uses. */
-export type MediaUsageFilter = 'all' | 'used' | 'unused'
-
-/** Reads `value` as a usage filter; anything else is `all`. */
-export function parseMediaUsageFilter(value: unknown): MediaUsageFilter {
-  return value === 'used' || value === 'unused' ? value : 'all'
-}
-
-/** Whether `item` stays listed under `filter` when `count` is the number of places using it, or null while unknown. Folders always stay; a file of unknown use stays only without a filter. */
-export function keepsForUsage(item: LibraryItem, filter: MediaUsageFilter, count: number | null): boolean {
-  if (filter === 'all' || item.type !== 'file') return true
-  if (count === null) return false
-  return filter === 'used' ? count > 0 : count === 0
-}
 
 /** Where the bulk lookup of the listed page stands. */
 export type MediaUsageState = 'idle' | 'loading' | 'ready' | 'failed'
@@ -50,12 +34,9 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
       return
     }
     state.value = 'loading'
-    const found = new Map<string, ReferenceTo[]>()
+    let found: ReadonlyMap<string, ReferenceTo[]>
     try {
-      for (const block of inBlocks(ids)) {
-        const answer = (await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })).referrers
-        for (const id of block) found.set(id, uniquePages(answer[id] ?? []))
-      }
+      found = await readUse(api, capabilities.route('mediaReferrersMany'), ids)
     } catch (e) {
       if (mine !== request) return
       failure.value = apiErrorDisplay(t, e, t('media.usage.listFailed'))

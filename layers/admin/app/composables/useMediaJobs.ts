@@ -18,10 +18,12 @@ export interface JobFile {
 export function useMediaJobs(): {
   move: (files: readonly JobFile[], folder: string) => Promise<boolean> | null
   purge: (files: readonly JobFile[]) => Promise<boolean> | null
+  /** Whether an action on `count` files runs in the browser although it takes a while. */
+  staysInTab: (action: 'move' | 'delete', count: number) => boolean
   failure: Ref<StartFailure | null>
 } {
   const { schema } = useSchema()
-  const { asJob, start, failure } = useBulkStart()
+  const { asJob, start, failure, staysInTab } = useBulkStart()
   const originFor = (files: readonly JobFile[]) => {
     const names = new Map(files.map((file) => [file.id, file.filename]))
     return originOf([...names.keys()], (id) => names.get(id))
@@ -44,5 +46,5 @@ export function useMediaJobs(): {
     return asJob(job) ? startPurge(job, ids) : null
   }
 
-  return { move, purge, failure }
+  return { move, purge, failure, staysInTab: (action, count) => staysInTab(schema.value?.mediaBulk?.[action], count) }
 }

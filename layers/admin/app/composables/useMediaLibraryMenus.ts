@@ -9,10 +9,11 @@ import { useT } from '#kestrel-admin/composables/useT'
 export interface UseMediaLibraryMenusOptions {
   mode: MediaSelectionMode
   items: () => LibraryItem[]
-  selection: Pick<MediaSelection, 'isSelected' | 'select'>
-  caps: ReturnType<typeof useMediaCapabilities>
+  selection: Pick<MediaSelection, 'isSelected' | 'select' | 'selectedItems'>
+  caps: Pick<ReturnType<typeof useMediaCapabilities>, 'canRenameTarget' | 'canMoveTargets' | 'canDeleteTargets' | 'canDeleteFile'>
   onDelete: (targets: OpItem[]) => void
   onRename: (item: LibraryItem) => void
+  onMove: (items: LibraryItem[]) => void
 }
 
 /** The menus of the media library: the context menu, in words, and the "…" menu of each tile in a single pick, whose only entry deletes that file. */
@@ -21,9 +22,12 @@ export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
   const { menuItems, onContextMenu, onSelect } = useMediaContextMenu({
     items: opts.items,
     isSelected: opts.selection.isSelected,
+    selected: () => opts.selection.selectedItems.value,
     select: (item) => { if (opts.mode === 'library') opts.selection.select(item) },
     onDelete: opts.onDelete,
     onRename: opts.onRename,
+    onMove: opts.onMove,
+    canMove: (targets) => opts.mode === 'library' && opts.caps.canMoveTargets(targets),
     canRename: (item) => opts.caps.canRenameTarget(item),
     canDelete: (targets) => opts.caps.canDeleteTargets(targets),
   })

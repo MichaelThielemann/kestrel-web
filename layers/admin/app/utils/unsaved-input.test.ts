@@ -28,6 +28,7 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/MediaDetail.vue': 'the record\'s form holds it and registers',
   'components/MediaFilterControls.vue': 'a search, filter, selection or view switch',
   'components/MediaItemCheck.vue': 'a search, filter, selection or view switch',
+  'components/MediaMoveToDialog.vue': 'it only confirms an action',
   'components/MediaPathBar.vue': 'a search, filter, selection or view switch',
   'components/MediaTable.vue': 'a search, filter, selection or view switch',
   'components/MediaToolbar.vue': 'a search, filter, selection or view switch',

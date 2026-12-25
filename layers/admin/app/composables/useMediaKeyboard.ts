@@ -15,6 +15,8 @@ export interface UseMediaKeyboardOptions {
   /** Every cell of the grid in display order: a roving key, or `null` for a cell that takes no focus, such as an upload; the keys when left out. */
   cells?: () => readonly (string | null)[]
   onDelete: (targets: OpItem[]) => void
+  /** Takes Escape before the selection does; answers whether it did. */
+  onEscape?: () => boolean
 }
 
 /** Reads the column count of a CSS grid from its resolved `grid-template-columns`. */
@@ -121,7 +123,9 @@ export function useMediaKeyboard(opts: UseMediaKeyboardOptions) {
   function onSelectionKey(e: KeyboardEvent, onBar: boolean): boolean {
     const mod = e.ctrlKey || e.metaKey
     if (mod && !e.altKey && e.key.toLowerCase() === 'a') selection.selectAll()
-    else if (e.key === 'Escape' && selection.count.value > 0) selection.clearListed()
+    else if (e.key === 'Escape' && selection.count.value > 0) {
+      if (opts.onEscape?.() !== true) selection.clearListed()
+    }
     else if (onBar && !mod && (e.key === 'Delete' || e.key === 'Backspace') && selection.count.value > 0) opts.onDelete(selection.selectedTargets())
     else return false
     e.preventDefault()
@@ -157,7 +161,7 @@ export function useMediaKeyboard(opts: UseMediaKeyboardOptions) {
 
   function onBarKeydown(e: KeyboardEvent) {
     if (e.isComposing || isEditable(e.target)) return
-    if (onSelectionKey(e, true) && e.key === 'Escape') void nextTick(() => { focusActive() })
+    if (onSelectionKey(e, true) && e.key === 'Escape' && selection.count.value === 0) void nextTick(() => { focusActive() })
   }
 
   function onFocusin(e: FocusEvent) {

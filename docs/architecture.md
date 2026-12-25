@@ -1088,7 +1088,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   nothing covers the picture there, which opens the crop editor.
 - Detail column. `MediaDetailColumn.vue` sits beside the listing of the library page (not in the picker) from 64 rem
   on and shows `MediaDetail.vue` for the one selected file: preview, facts, the file name and the alt text of the
-  default language as inputs, the usage section, download, delete, and "All details" for the viewer. Below 64 rem the
+  default language as inputs, the usage section, download, move, delete, and "All details" for the viewer. Below 64 rem the
   same content opens in a dialog from "Details" in the selection bar. Without a file, or with more than one selected, the
   column shows an `EmptyState` with the hint or the number. `useMediaDetail()` holds the shown file and the
   save (rename first, then the alt text, both for the version the input began on). While the column holds unsaved input it stays on that file when the
@@ -1097,12 +1097,13 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   click on a file selects only that file, so the column follows it; Ctrl or Cmd, Shift and the checkboxes extend.
 - Selection in `MediaLibrary.vue`, the same in the media library and in the media picker.
   - Model. `useMediaSelection()` is the one selection of the listing, the multi-pick and the context menu.
-    In the library it holds files and folders; after every load it keeps only the listed items, so a
-    refresh, a page change or a new folder drops what is no longer shown and keeps the rest. A multi-pick
+    In the library it holds files and folders. A chosen file stays chosen, in the state it was last listed,
+    while the listing changes its page, page size or order; another folder, a search, the type filter and
+    the usage filter clear the selection (`useMediaLibrarySelection`). A folder that is no longer listed leaves it. A multi-pick
     holds files only and keeps picks from other folders, including the ids the field already holds; a
     deleted pick is dropped, and the confirm check refuses a pick it no longer finds, names it and drops
-    it, so a later confirm sends the rest. Actions (the bar, the context menu, Delete) act on the listed
-    part of the selection. A single pick holds one file and shows no checkboxes.
+    it, so a later confirm sends the rest. Actions (the bar, the context menu, Delete) act on the whole
+    selection in the library and on the listed part of it in a picker. A single pick holds one file and shows no checkboxes.
   - Checkboxes. Every grid tile has a checkbox beside its button, never inside it, labelled "Select
     <name>", with a 24 × 24 px target; the table has a checkbox column and a header checkbox that is
     indeterminate while part of the page is selected. The table stays a native table whose rows take the
@@ -1112,8 +1113,10 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     time. Upload tiles are never selectable. `MediaItemCheck.vue` is the checkbox of a tile or row in both
     views. A focused tile shows a double ring inside its border, so focus stays visible on a selected tile.
   - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) sits at the bottom of the library above the pager while
-    anything is selected: the count, "Details" where the file details are not in view, "Select all n on this page",
-    "Delete" when the role may delete everything selected (not rendered otherwise), worded as in the lists of
+    anything is selected, except from 64 rem on for a single file, whose actions are in the detail column. It holds
+    the count with the number of files the page does not show, "Select all n files" beside it,
+    "Details" where the file details are not in view, "Select all n on this page", "Move" in the library when the role
+    may move everything selected, "Delete" when the role may delete everything selected (not rendered otherwise), worded as in the lists of
     entries, with the trash or without it, and "Clear selection". The toolbar stays where it is, so nothing
     moves when the first item is selected. A multi-pick counts the listed picks as "selected here" (the footer
     counts all picks), and "Clear selection" drops only the listed picks. "Use" stays in the footer. A
@@ -1141,6 +1144,14 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - View switch (`useMediaViewSwitch()`). When the library unmounts with focus inside it, as when "Trash
     (n)" is pressed, the trash view puts focus on its heading; the way back puts it on the library. A view
     mounted without that hand-over leaves focus alone.
+  - Every file (`useMediaSelectAll()`). It reads the files of the current folder, search and type filter with `readPages`
+    (`utils/list-reader.ts`) and offers them as the lists of entries do, see "Choosing entries of a list". The usage filter
+    works in the browser, so with it the files that were read are looked up with `readUse` (`utils/media-use.ts`) and
+    only those that fit are chosen; the button then names no number. Selected folders stay selected beside the files.
+  - Move (`useMediaMoveTo()`). "Move" in the bar, the context menu and the file details asks for the target in
+    `MediaMoveToDialog.vue`. A drop names it and moves at once, unless files the page does not show go along, which opens
+    the dialog with the target set. Both send the same way. The dialog lists the folders something would move to
+    (`utils/media-move-targets.ts`) and counts the files that are there already. A move changes no public address.
   - Removal (`useMediaBulkActions()`, one flow for the bar, the context menu, Delete/Backspace, the
     viewer and the picker). Whether a delete moves to the trash is a property of the site, not of the role:
     the admin schema carries `mediaTrash: true` when the trash pipelines are composed, whatever the caller
@@ -1200,7 +1211,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - Single pick. Without checkboxes, every file tile and row has a "…" menu (the kit `ActionMenu`) whose
     only entry deletes that file; the context menu stays.
   - Many files. `useMediaJobs()` starts a job for a move or a final delete above the limit of `bulk`, where the schema
-    offers it in `mediaBulk`; `useMediaLibraryDrag` and `useMediaTrash` run their action themselves where it answers `null`.
+    offers it in `mediaBulk`; `useMediaMoveTo`, `useMediaBulkActions` and `useMediaTrash` run their action themselves where
+    it answers `null`. Folders have no job: the browser moves or deletes them once the job of the files has started.
     A move from the browser (`useMediaMove`) goes on after a refused file and ends where a job would stop, or without an
     answer; `KestrelMediaMoveDialog` lists what failed and what was left as the result of a job does,
     one drop after the other, and sends again what can go through, what ended the run and what was left. What a later
@@ -1241,10 +1253,11 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
 `useListSelection` holds the ids a person chose and, per id, what the list last said about the entry (`ListedEntry` in
 `utils/listed-entry.ts`: name, version, state, working copy). An entry that shows again takes over what the list says now.
 `CollectionList.vue` keeps the choice across pages, page sizes and orders and clears it with the search, the language, the
-collection and the filter for working copies. The two trash views and the media library clear it when they change the page.
+collection and the filter for working copies. The two trash views clear it when they change the page.
 
 `useListSelectAll` offers every entry of the list and reads them with `readEntries` (`utils/list-reader.ts`), the one place that
-reads a whole list: sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
+reads a whole list. `useSelectAll` holds what the media library shares with it: reading, aborting, the limit and what is said
+about them; `useSelectionBar` holds what the bars of both say. Entries are read sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
 Its button stands beside the count (`beside` of a `BulkAction`), not among the actions. The bar keeps the room of the two until
 the pointer leaves it, so that no action comes to lie under the pointer when the button goes.
 Escape and "Clear selection" abort the requests; until the last answer the earlier choice stands. It goes by `bulkMaxEntries` of

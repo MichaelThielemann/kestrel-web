@@ -84,11 +84,19 @@ describe('previewDeleteItems', () => {
 
   it('says what failed in a lookup that did not finish, with its HTTP status and error id', async () => {
     const refused = await precheck([Object.assign(apiError(500, 'INTERNAL'), { options: { headers: new Headers({ 'x-request-id': '1a2b3c4d5e6f' }) }, response: { headers: new Headers() } })], { fileIds: ['a'], many: MANY })
-    expect(refused.report.failure).toEqual({ message: 'media.remove.unverified', technical: [{ text: 'error.idSegment:{"id":"1a2b3c4d5e6f"}', errorId: '1a2b3c4d5e6f' }] })
+    expect(refused.report.failure).toEqual({ message: 'media.remove.unverified', fix: 'list.deleteRefsUnverified.fix', technical: [{ text: 'error.idSegment:{"id":"1a2b3c4d5e6f"}', errorId: '1a2b3c4d5e6f' }] })
 
     const unanswered = await precheck([unansweredFetchError('0a0b0c0d0e0f')], { fileIds: ['a'], many: MANY })
     expect(unanswered.report.failure).toMatchObject({ technical: [{ errorId: '0a0b0c0d0e0f' }] })
     expect(plainText(unanswered.report.failure!)).toContain('error.unreached')
+  })
+
+  it('keeps what was answered before a request failed, and counts the files it did not get to', async () => {
+    const fileIds = Array.from({ length: 250 }, (_, i) => `f${i}`)
+    const { report } = await precheck([{ referrers: { f3: [hero] }, refusals: { f3: [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1' }] } }, apiError(500, 'INTERNAL')], { fileIds, many: MANY })
+    expect([[...report.references.keys()], [...report.refused], report.checked, report.unchecked]).toEqual([['f3'], ['f3'], false, 50])
+    expect(plainText(report.failure!)).toContain('media.remove.unverifiedCountPlural')
+    expect((await precheck([apiError(500, 'INTERNAL')], { fileIds: ['a', 'b'], many: MANY })).report.unchecked).toBe(0)
   })
 
   it('reports no failure when the lookup finished or did not need a request', async () => {

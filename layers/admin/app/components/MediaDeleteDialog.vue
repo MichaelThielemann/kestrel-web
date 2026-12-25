@@ -4,15 +4,16 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
-import { removalView } from '../utils/media-removal-view'
+import { removalFacts, removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
 const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()
 
-const { t } = useT()
+const { t, lang } = useT()
 const view = computed(() => (props.state ? removalView(t, props.state) : null))
+const facts = computed(() => (props.state && view.value?.blocked === false ? removalFacts(t, lang.value, props.state) : []))
 const progress = computed(() => props.state?.progress ?? null)
 const stoppable = computed(() => props.busy === true && props.state?.stoppable === true)
 const closing = computed(() => props.state?.finished === true || view.value?.blocked === true)
@@ -39,6 +40,7 @@ watch(() => props.state, (next, prev) => {
     <template v-if="state && view">
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
+      <KestrelUiFactsBox v-if="facts.length" :lines="facts" class="media-remove__alert" />
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
       <p v-if="view.hint" class="media-remove__muted">{{ view.hint }}</p>

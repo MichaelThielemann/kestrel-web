@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { MediaTypeFilter } from '../utils/library'
-import type { MediaUsageFilter } from '../composables/useMediaUsage'
+import type { MediaUsageFilter } from '../utils/media-use'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ usageFilter?: MediaUsageFilter; usageUnknown?: boolean; typeFilter: MediaTypeFilter; query: string; resettable: boolean }>()

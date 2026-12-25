@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { IconName } from '#kestrel-admin/utils/icons'
 import type { MediaTypeFilter } from '../utils/library'
-import type { MediaUsageFilter } from '../composables/useMediaUsage'
+import type { MediaUsageFilter } from '../utils/media-use'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'

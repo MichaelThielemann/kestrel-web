@@ -14,6 +14,7 @@ const props = defineProps<{
   file: MediaItem
   dirty: boolean
   canSave: boolean
+  canMove?: boolean
   canDelete: boolean
   busy?: boolean
   error?: DisplayText | null
@@ -23,7 +24,7 @@ const props = defineProps<{
   hideName?: boolean
 }>()
 const draft = defineModel<MediaDetailDraft>('draft', { required: true })
-const emit = defineEmits<{ save: []; discard: []; delete: []; 'open-viewer': [] }>()
+const emit = defineEmits<{ save: []; discard: []; move: []; delete: []; 'open-viewer': [] }>()
 
 const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -60,6 +61,10 @@ function submit() {
       <KestrelUiTooltip v-if="!gone">
         <KestrelUiButton variant="icon" size="sm" :to="file.path" external :download="file.filename" :aria-label="t('mediaDetail.download', { name: file.filename })" data-test="media-detail-download"><KestrelUiIcon name="download" :size="16" /></KestrelUiButton>
         <template #content>{{ t('mediaDetail.download', { name: file.filename }) }}</template>
+      </KestrelUiTooltip>
+      <KestrelUiTooltip v-if="canMove && !gone && !diverged">
+        <KestrelUiButton variant="icon" size="sm" :disabled="busy" :aria-label="t('media.selection.move')" data-test="media-detail-move" @click="emit('move')"><KestrelUiIcon name="folder-input" :size="16" /></KestrelUiButton>
+        <template #content>{{ t('media.selection.move') }}</template>
       </KestrelUiTooltip>
       <KestrelUiButton v-if="!gone" size="sm" variant="ghost" data-test="media-detail-all" @click="emit('open-viewer')">{{ t('mediaDetail.allDetails') }}</KestrelUiButton>
       <KestrelUiTooltip v-if="showDelete">

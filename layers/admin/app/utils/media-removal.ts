@@ -35,6 +35,12 @@ export interface RemovalDialogState {
   undecided: boolean
   /** The site tracks references, but whether these files are in use could not be checked. */
   unverified: boolean
+  /** How many files the check did not get to, where it failed halfway. */
+  unchecked: number
+  /** How many of the chosen files the page the person sees does not show. */
+  elsewhere: number
+  /** A final delete runs in the browser although it takes a while. */
+  inTab: boolean
   /** Why the check failed, worded by `failureText`; null when no request failed. */
   checkFailure: DisplayText | null
   nonEmptyFolders: boolean
@@ -62,7 +68,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */

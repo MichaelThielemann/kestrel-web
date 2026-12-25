@@ -45,6 +45,23 @@ describe('MediaDetail text origin mark', () => {
   })
 })
 
+describe('MediaDetail actions', () => {
+  it('offers moving the file while it is the one selected and still there', async () => {
+    const wrapper = await mountDetail(file())
+    const move = () => wrapper.find('[data-test="media-detail-move"]')
+    expect(move().exists()).toBe(false)
+    await wrapper.setProps({ canMove: true })
+    expect(move().attributes('aria-label')).toBe(en['media.selection.move'])
+    await move().trigger('click')
+    expect(wrapper.emitted('move')).toHaveLength(1)
+    await wrapper.setProps({ diverged: true })
+    expect(move().exists()).toBe(false)
+    await wrapper.setProps({ diverged: false, gone: true })
+    expect(move().exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('MediaDetail facts', () => {
   it('draws the facts of the file with the fact list of the kit, values at the end', async () => {
     const wrapper = await mountDetail(file())

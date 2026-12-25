@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
 import type { RefreshPort } from '#kestrel-admin/actions/types'
+import type { MediaTarget } from '../utils/media-capabilities'
 import { itemKey, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
 import { acceptLabel, acceptTypeFilter } from '../utils/media-accept'
@@ -8,7 +9,6 @@ import { matchesMediaAccept, type MediaAccept } from '#kestrel-core/app/utils/me
 import { focusLost, gridCells, gridColumns } from '../composables/useMediaKeyboard'
 import { onMediaChanged } from '../composables/useMediaChanges'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
-import { countMessage } from '../utils/count-message'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useMediaDetail } from '#kestrel-admin/composables/useMediaDetail'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
@@ -24,6 +24,7 @@ import { useMediaKeyboard } from '#kestrel-admin/composables/useMediaKeyboard'
 import { useMediaLibrary } from '#kestrel-admin/composables/useMediaLibrary'
 import { useMediaLibraryDrag } from '#kestrel-admin/composables/useMediaLibraryDrag'
 import { useMediaLibraryMenus } from '#kestrel-admin/composables/useMediaLibraryMenus'
+import { useMediaLibrarySelection } from '#kestrel-admin/composables/useMediaLibrarySelection'
 import { useMediaLibraryUploads } from '#kestrel-admin/composables/useMediaLibraryUploads'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { currentQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
@@ -32,12 +33,10 @@ import { leavesContent } from '../utils/route-update'
 import { useMediaOps } from '#kestrel-admin/composables/useMediaOps'
 import { useMediaPick } from '#kestrel-admin/composables/useMediaPick'
 import { useMediaRename } from '#kestrel-admin/composables/useMediaRename'
-import { useMediaSelection } from '#kestrel-admin/composables/useMediaSelection'
 import { useMediaTextSave } from '#kestrel-admin/composables/useMediaTextSave'
 import { useMediaTrashCount } from '#kestrel-admin/composables/useMediaTrash'
 import { useMediaUsage } from '#kestrel-admin/composables/useMediaUsage'
 import { useMediaViewerState } from '#kestrel-admin/composables/useMediaViewerState'
-import { useSelectionAnnouncement } from '#kestrel-admin/composables/useSelectionAnnouncement'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ pick?: boolean; multiple?: boolean; accept?: MediaAccept; initialFolder?: string; initialSelected?: string[]; title?: string }>()
@@ -80,16 +79,17 @@ const acceptPatterns = mode === 'library' ? null : lib.acceptPatterns
 const acceptText = computed(() => (acceptPatterns ? acceptLabel(t, acceptPatterns) : ''))
 const typeRefusedLabel = computed(() => (acceptPatterns ? t('media.pick.typeRefused', { types: acceptText.value }) : ''))
 const storedIds: ReadonlySet<string> = new Set(props.initialSelected ?? [])
-const selection = useMediaSelection({
-  mode, items, initial: props.initialSelected,
+const chosen = useMediaLibrarySelection({
+  mode, items, initial: props.initialSelected, lib, usage, trash: () => mediaCaps.trash.value,
   isBlocked: (item) => mode !== 'library' && item.type === 'file'
     && (!matchesMediaAccept(item.file.contentType, acceptPatterns) || isPickGated(item.file.id, variantResults.value.get(item.file.id) ?? item.file, storedIds)),
 })
+const { selection, label: chosenLabel, notice: selectNotice } = chosen
+const canDelete = (targets: readonly MediaTarget[]) => mediaCaps.canDeleteTargets(targets) && chosen.fits('delete', targets)
+const canMove = (targets: readonly MediaTarget[]) => mediaCaps.canMoveTargets(targets) && chosen.fits('move', targets)
 const canHoldSelection = (item: LibraryItem) => mode === 'library' || item.type === 'file'
 const columnShowsSelection = computed(() => mode === 'library' && detailWide.value && selection.count.value === 1 && detail.selected.value !== null)
 const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0 && !columnShowsSelection.value)
-const selectionLabel = (n: number) => countMessage(t, mode === 'pick-multi' ? 'selection.countHere' : 'selection.count', n)
-const selectionStatus = useSelectionAnnouncement(() => selection.count.value, selectionLabel, () => t('media.selection.cleared'))
 
 const pickState = useMediaPick({
   pick: props.pick === true, initialSelected: props.initialSelected ?? [],
@@ -120,7 +120,8 @@ if (!props.pick) useMediaFileLink(openViewer)
 
 const removal = useMediaBulkActions({
   deps: () => deps, ops: opsPort, refresh: mediaRefresh, files, folderCounts, inlineUndo: mode !== 'library',
-  canDeleteTargets: (targets) => mediaCaps.canDeleteTargets(targets),
+  canDeleteTargets: canDelete, elsewhere: () => selection.filesElsewhere.value,
+  onStarted: (ids) => { if (mode === 'library') selection.clear(); else pickState.forget(ids) },
   onRemoved: (ids) => { pickState.forget(ids); detail.forget(ids) },
   onSettled: () => focusReturn.settle(),
   onRestored: (ids) => { focusReturn.restored(ids, true); detail.restored(ids) },
@@ -135,7 +136,7 @@ const removalHoldsUnsaved = computed(() => {
   return detail.dirty.value && id !== undefined && (removal.state.value?.entries.some((entry) => entry.id === id) ?? false)
 })
 const detail = useMediaDetail({
-  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
+  enabled: mode === 'library', selection: { selectedItems: computed(() => (selection.elsewhere.value === 0 ? selection.selectedItems.value : [])) }, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
 })
 useFocusAfterQuestion(() => textQuestionShown.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
 function goneFileField() {
@@ -158,7 +159,7 @@ const keyboard = useMediaKeyboard({
   root: itemsRef, keys: rovingKeys, selection, itemFor: (key) => itemByKey.value.get(key),
   columns: () => (view.value === 'grid' ? gridColumns(itemsRef.value?.querySelector('.media-grid')) : 1),
   cells: () => (view.value === 'grid' ? gridCells(itemsRef.value?.querySelector('.media-grid')) : rovingKeys.value),
-  onDelete: (targets) => { void askRemove(targets) },
+  onDelete: (targets) => { void askRemove(targets) }, onEscape: chosen.onEscape,
 })
 const focusReturn = useMediaFocusReturn({ root: mediaLibraryRef, keys: rovingKeys, keyboard })
 onMediaChanged(async ({ restored }) => {
@@ -171,10 +172,13 @@ function onBarClear() {
   selection.clearListed()
   void nextTick(() => { if (focusLost()) focusReturn.refocus() })
 }
+function onRetrySelecting() { void chosen.selectAll(); focusReturn.settle() }
 const barProps = computed(() => ({
-  label: selectionLabel(selection.count.value), pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value, busy: opsBusy.value,
+  label: chosenLabel.value, pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value, busy: opsBusy.value,
+  files: selection.chosenFiles.value.size, scope: chosen.scope.value, usageFilter: usage.filter.value, trash: mediaCaps.trash.value,
+  canMove: mode === 'library' && mediaCaps.canMoveTargets(selection.selectedItems.value), onMove: () => { moveTo.ask(selection.selectedItems.value) },
   canDelete: mediaCaps.canDeleteTargets(selection.selectedTargets()), canDetails: !detailWide.value && detail.selected.value !== null,
-  onDetails: () => { detailOpen.value = true }, onSelectAll: selection.selectAll, onClear: onBarClear, onKeydown: keyboard.onBarKeydown, onDelete: () => { void askRemove(selection.selectedTargets()) },
+  onDetails: () => { detailOpen.value = true }, onSelectAll: chosen.selectAll, onSelectPage: selection.selectAll, onClear: onBarClear, onKeydown: keyboard.onBarKeydown, onDelete: () => { void askRemove(selection.selectedTargets()) },
 }))
 
 const intake = useMediaIntake({
@@ -188,9 +192,9 @@ watch([folder, lib.typeFilter], () => { intake.dismissRefusal(); intake.dismissF
 function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
 function onDismissFolderFailure() { intake.dismissFolderFailure(); focusLibrary() }
 
-const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd, moving } = useMediaLibraryDrag({
-  deps, ops: opsPort, refresh: mediaRefresh, selection, files: () => files.value, currentFolder: () => folder.value,
-  canMoveTargets: (targets) => mediaCaps.canMoveTargets(targets), onDrop: (result) => { void intake.onDropResult(result) },
+const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd, moving, moveTo } = useMediaLibraryDrag({
+  deps, ops: opsPort, refresh: mediaRefresh, selection, files: () => files.value, folders: () => allFolderPaths.value, currentFolder: () => folder.value,
+  canMoveTargets: canMove, onDrop: (result) => { void intake.onDropResult(result) },
 })
 
 function onViewerDelete() { if (viewerFile.value) void askRemove([{ type: 'file', id: viewerFile.value.id }], 'viewer') }
@@ -199,11 +203,11 @@ const { renameOpen, renameTarget, renameName, openRename, closeRename, onConfirm
   deps, ops: opsPort, refresh: mediaRefresh, canRename: (item) => mediaCaps.canRenameTarget(item),
 })
 
-const holding = () => selection.count.value > 0 || [loading, opsBusy, viewerOpen, renameOpen, removal.open, detail.dirty].some((held) => held.value)
+const holding = () => selection.count.value > 0 || moveTo.question.value !== null || [loading, opsBusy, viewerOpen, renameOpen, removal.open, detail.dirty].some((held) => held.value)
 useJobReload({ collection: () => 'media', holding, reload: async () => { await mediaRefresh(); return true } })
 
 const { contextMenu, onContextMenu, onMenuSelect, tileMenu, onTileMenu } = useMediaLibraryMenus({
-  mode, items: () => items.value, selection, caps: mediaCaps,
+  mode, items: () => items.value, selection, caps: { ...mediaCaps, canMoveTargets: canMove, canDeleteTargets: canDelete }, onMove: (targets) => { moveTo.ask(targets) },
   onDelete: (targets) => { void askRemove(targets) }, onRename: openRename,
 })
 
@@ -248,7 +252,8 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
         </template>
       </KestrelMediaToolbar>
     </div>
-    <KestrelUiLiveStatus :message="selectionStatus" />
+    <KestrelUiLiveStatus :message="chosen.status.value" />
+    <KestrelSelectionNotice v-if="selectNotice" :notice="selectNotice" data-test="media-select-notice" @retry="onRetrySelecting" />
     <KestrelMediaUploadRefused v-if="uploadRefusal" :key="uploadRefusal.id" :refusal="uploadRefusal" :types="acceptText" @dismiss="onDismissRefusal" />
     <KestrelUiAlert v-if="folderFailure && !uploadOpen" :variant="folderFailure.tone ?? 'error'" data-test="media-folder-failure">
       <div class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></div>
@@ -306,8 +311,12 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     />
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog
-      :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
+      :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :start-failure="removal.startFailure.value" :undo="removal.heldUndo.value"
       @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
+    />
+    <KestrelMediaMoveToDialog
+      v-model:target="moveTo.target.value" :question="moveTo.question.value" :busy="opsBusy" :start-failure="moveTo.startFailure.value"
+      @confirm="moveTo.confirm" @close="moveTo.close" @opener-gone="(e) => { e.preventDefault(); focusReturn.settle() }"
     />
     <KestrelMediaMoveDialog :outcome="moving.outcome.value" :busy="opsBusy" @retry="moving.retry" @close="moving.close" @opener-gone="(e) => { e.preventDefault(); focusReturn.settle() }" />
     <KestrelMediaRenameDialog
@@ -317,9 +326,9 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     </div>
     <KestrelMediaDetailColumn
       v-if="mode === 'library'"
-      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
-      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :selection-count="selection.count.value" :draft="detail.draft.value"
-      @save="detail.save" @discard="detail.discard" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
+      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-move="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
+      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :chosen="selection.count.value > 1 || selection.elsewhere.value > 0 ? chosenLabel : undefined" :draft="detail.draft.value"
+      @save="detail.save" @discard="detail.discard" @move="detail.file.value && moveTo.ask([{ type: 'file', file: detail.file.value }])" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
       @update:draft="detail.draft.value = $event"
     />
     </div>

@@ -13,6 +13,13 @@ function file(id: string): LibraryItem {
   return { type: 'file', file: f }
 }
 
+function filed(id: string, updatedAt: number): MediaItem {
+  const item = file(id)
+  if (item.type !== 'file') throw new Error('not a file')
+  return { ...item.file, updatedAt }
+}
+const at = (id: string, updatedAt: number): LibraryItem => ({ type: 'file', file: filed(id, updatedAt) })
+
 function folder(path: string): LibraryItem {
   return { type: 'folder', folder: { path, name: path, count: 0 } }
 }
@@ -83,19 +90,44 @@ describe('media selection in the library', () => {
     expect(ids(selection.selectedItems.value)).toEqual(['a', 'b', 'c', 'd'])
   })
 
-  it('prunes the selection to the visible items after every load instead of clearing it', () => {
-    const [a, b, c] = [file('a'), file('b'), file('c')]
-    const { items, selection } = setup('library', [a, b, c])
+  it('keeps the chosen files when another page shows, and lets go of folders that are gone', () => {
+    const [a, b, c, reisen] = [file('a'), file('b'), file('c'), folder('reisen')]
+    const { items, selection } = setup('library', [reisen, a, b])
     selection.selectAll()
 
     items.value = [b, c]
 
-    expect(ids(selection.selectedItems.value)).toEqual(['b', 'c'])
-    expect(selection.count.value).toBe(2)
-    expect(selection.isSelected(a)).toBe(false)
+    expect(ids(selection.selectedItems.value)).toEqual(['b', 'a'])
+    expect([selection.count.value, selection.elsewhere.value]).toEqual([2, 1])
+    expect([selection.allSelected.value, selection.someSelected.value]).toEqual([false, true])
+    expect(selection.isSelected(a)).toBe(true)
+    expect(selection.selectedTargets()).toEqual([{ type: 'file', id: 'b' }, { type: 'file', id: 'a' }])
 
-    items.value = [a, b]
-    expect(ids(selection.selectedItems.value)).toEqual(['b'])
+    selection.deselectAll()
+    expect(ids(selection.selectedItems.value)).toEqual(['a'])
+  })
+
+  it('names a chosen file as the list showed it last', () => {
+    const { items, selection } = setup('library', [file('a')])
+    selection.selectAll()
+    items.value = [at('a', 7)]
+    items.value = [file('b')]
+
+    expect(selection.filesElsewhere.value.map(({ id, updatedAt }) => [id, updatedAt])).toEqual([['a', 7]])
+  })
+
+  it('replaces the chosen files as a whole, each as it was read, and leaves chosen folders alone', () => {
+    const reisen = folder('reisen')
+    const { items, selection } = setup('library', [reisen, file('a'), file('b')])
+    selection.selectAll()
+
+    selection.chooseFiles([filed('a', 3), filed('z', 9)])
+
+    expect(ids(selection.selectedItems.value)).toEqual(['reisen', 'a', 'z'])
+    expect([...selection.chosenFiles.value]).toEqual(['a', 'z'])
+    expect(selection.elsewhere.value).toBe(1)
+    items.value = [reisen]
+    expect(selection.filesElsewhere.value.map(({ id, updatedAt }) => [id, updatedAt])).toEqual([['a', 1], ['z', 9]])
   })
 
   it('reports whether the whole page or part of it is selected', () => {

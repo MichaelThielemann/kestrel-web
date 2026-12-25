@@ -47,7 +47,7 @@ import { kestrelIcons, type KestrelIconName } from './kestrel-icons'
 type LucideIconName =
   | 'grip' | 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right' | 'arrow-left' | 'arrow-up-down'
   | 'copy' | 'clipboard' | 'clipboard-paste' | 'more-horizontal' | 'info' | 'trash' | 'x' | 'plus' | 'pencil' | 'check'
-  | 'home' | 'file-text' | 'folder' | 'folder-plus' | 'folder-up' | 'panel-left-close' | 'panel-left-open' | 'log-out'
+  | 'home' | 'file-text' | 'folder' | 'folder-plus' | 'folder-up' | 'folder-input' | 'panel-left-close' | 'panel-left-open' | 'log-out'
   | 'sun' | 'moon' | 'calendar' | 'upload' | 'layout-grid' | 'table'
   | 'settings' | 'image' | 'newspaper' | 'columns' | 'filter' | 'search' | 'sliders'
   | 'bold' | 'italic' | 'underline' | 'strikethrough' | 'code' | 'square-code' | 'highlighter'
@@ -77,6 +77,7 @@ const lucideIcons: Record<LucideIconName, string> = {
   'circle-x': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
   'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  'folder-input': '<path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="M2 13h10"/><path d="m9 16 3-3-3-3"/>',
   'folder-up': '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="m9 13 3-3 3 3"/>',
   'crop': '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
   'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',

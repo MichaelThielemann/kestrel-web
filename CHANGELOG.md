@@ -778,6 +778,13 @@
 - Admin: with the feature `bulk`, the selection bar of a list offers to choose every entry of it, "Select all 480", up to `maxEntries` of
   `bulk-default`. `GET /admin/schema` names that limit as `bulkMaxEntries`; for a longer list the bar says what to do instead.
   Single entries can be taken out again on any page. See "Choosing every entry of a list" in `docs/consuming-kestrel-web.md`.
+- Admin: the media library offers the same for the files of a folder, a search or a type filter, "Select all 480 files", and
+  with the usage filter for the files that are or are not in use. A chosen file stays chosen on every page of the listing.
+- Admin: files and folders of the media library can be moved without dragging: "Move" in the selection bar, the context menu
+  and the file details asks for the target folder. A drop that takes along files the page does not show asks too. New text
+  keys `media.moveTo.*`.
+- Admin: without the media trash, deleting more than 20 files from the library starts a job as well. The dialog counts the
+  files the page does not show, those in use, and those whose use could not be checked.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
   An entry that could not be checked is counted as possibly affected. A single entry that the page does not show no longer changes
