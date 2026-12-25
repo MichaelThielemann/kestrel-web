@@ -15,8 +15,8 @@ export interface SystemAnswers {
   migrations: MigrationsListResult
 }
 
-/** The last request of an area sent and applied, when it was sent, and whether it failed. */
-export interface AreaOrder { latest: number, applied: number, askedAt: number | null, failed: boolean }
+/** The last request of an area sent and applied, when it was sent, and how many failed in a row. */
+export interface AreaOrder { latest: number, applied: number, askedAt: number | null, failures: number }
 
 type Answers = { [A in SystemArea]?: SystemAnswers[A] }
 type Orders = Partial<Record<SystemArea, AreaOrder>>
@@ -48,7 +48,7 @@ export function clearSystemAttention(): void {
   for (const order of Object.values(orders.value)) {
     order.applied = ++order.latest
     order.askedAt = null
-    order.failed = false
+    order.failures = 0
   }
   running.delete(useNuxtApp())
 }

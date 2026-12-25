@@ -61,7 +61,7 @@ export interface AreaRequest<A extends SystemArea> {
   answer: (value: SystemAnswers[A]) => void
   /** The endpoint does not exist: the area is forgotten. */
   unavailable: () => void
-  /** The request failed: a missing endpoint forgets the area, any other failure keeps the last value and asks again at the next turn. */
+  /** The request failed: a missing endpoint forgets the area, any other failure keeps the last value and asks again soon, less often while it keeps failing. */
   failed: (error?: unknown) => void
 }
 
@@ -75,7 +75,8 @@ export interface SystemAttentionOptions {
  * whose right the account has, whose tab it can open and whose last answer asks for action: dead events of the
  * persistent queue, failed static re-renders, failed image variants, a replication note that needs action, pending
  * content migrations. `errors` names those of them whose answer reports an error. The state is shared by every caller; an answer is applied only when its request started after
- * the request of the answer applied last, and a failed request keeps the last value and raises nothing.
+ * the request of the answer applied last, and a failed request keeps the last value and raises nothing, and is asked again after 30 seconds, twice as long
+ * after each further failure, at most every five minutes.
  *
  * With `poll`, each area with a right and a tab is asked on mount, events every 30 seconds and the others at most
  * every five minutes while the document is visible, all as background requests, so they do not keep an idle session
@@ -92,7 +93,7 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
   const askable = (area: SystemArea) => granted(area) && visibleTabs.value.includes(area)
 
   function orderOf(area: SystemArea): AreaOrder {
-    orders.value[area] ??= { latest: 0, applied: 0, askedAt: null, failed: false }
+    orders.value[area] ??= { latest: 0, applied: 0, askedAt: null, failures: 0 }
     return orders.value[area]
   }
 
@@ -107,7 +108,7 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
     const current = () => {
       if (seq < order.applied) return false
       order.applied = seq
-      order.failed = false
+      order.failures = 0
       return true
     }
     return {
@@ -119,7 +120,7 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
       },
       failed: (error) => {
         if (seq < order.applied) return
-        if (apiErrorCode(error) !== 'NOT_FOUND') order.failed = true
+        if (apiErrorCode(error) !== 'NOT_FOUND') order.failures++
         else if (current()) forget(area)
       },
     }
@@ -164,7 +165,7 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
   }
 
   async function read(area: SystemArea): Promise<AreaOutcome> {
-    if (!inFlight().has(area) && answers.value[area] !== undefined && !orders.value[area]?.failed && askedWithin(area, FRESH_MS)) return { ok: true }
+    if (!inFlight().has(area) && answers.value[area] !== undefined && !orders.value[area]?.failures && askedWithin(area, FRESH_MS)) return { ok: true }
     return join(area)
   }
 
@@ -194,7 +195,12 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
     timer = null
   }
 
-  const due = (area: SystemArea) => askable(area) && (orders.value[area]?.failed === true || !askedWithin(area, RULES[area].every))
+  function wait(area: SystemArea): number {
+    const failures = orders.value[area]?.failures ?? 0
+    return failures > 0 ? Math.min(TICK_MS * 2 ** (failures - 1), SLOW_MS) : RULES[area].every
+  }
+
+  const due = (area: SystemArea) => askable(area) && !askedWithin(area, wait(area))
 
   function tick(): void {
     clearTimer()

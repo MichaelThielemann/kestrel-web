@@ -32,7 +32,7 @@ export class ApiError extends Error {
   readonly reached: boolean;
 }
 
-interface FetchErrorLike { status?: number; statusCode?: number; data?: Partial<ApiErrorBody> | string; message?: string; options?: unknown; response?: unknown }
+interface FetchErrorLike { status?: number; statusCode?: number; data?: Partial<ApiErrorBody> | string; message?: string; options?: unknown; response?: unknown; name?: string; cause?: unknown }
 
 export const UNREACHED_MESSAGE = "Request failed";
 
@@ -91,6 +91,12 @@ export function refuseAnswerFromFront(context: AnswerContext): void {
   throw new ApiError(response.status, UNREACHED_MESSAGE, "HTTP", false, undefined, undefined, undefined, { requestId, reached: false });
 }
 
+function timedOut(err: FetchErrorLike): boolean {
+  if (err.response !== undefined) return false;
+  const cause = typeof err.cause === "object" && err.cause !== null && "name" in err.cause ? err.cause.name : undefined;
+  return err.name === "TimeoutError" || cause === "TimeoutError";
+}
+
 /** The `ApiError` for anything a request threw; `trace` overrides the id and the reach the error itself shows. */
 export function toApiError(e: unknown, trace: ApiErrorTrace = {}): ApiError {
   if (e instanceof ApiError) return e;
@@ -99,7 +105,7 @@ export function toApiError(e: unknown, trace: ApiErrorTrace = {}): ApiError {
   const body = typeof err.data === "object" && err.data ? err.data : undefined;
   const reached = trace.reached ?? reachedServer(err, body);
   const message = reached ? answerMessage(err, body) : UNREACHED_MESSAGE;
-  const code = typeof body?.code === "string" ? body.code : "INTERNAL";
+  const code = typeof body?.code === "string" ? body.code : timedOut(err) ? "TIMEOUT" : "INTERNAL";
   const retryable = typeof body?.retryable === "boolean" ? body.retryable : false;
   const requestId = trace.requestId ?? requestIdOfFetchError(e);
   return new ApiError(status, message, code, retryable, body?.runId, body?.step, body?.details, { requestId, reached });

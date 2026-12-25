@@ -201,4 +201,13 @@ describe('KestrelUiTabList with marked tabs in the menu', () => {
     expect(count()).toBeFalsy()
     wrapper.unmount()
   })
+
+  it('keeps the count of the others outside the part the underline of the selected tab spans', async () => {
+    const wrapper = await mountRow(350, { tabs: marked('gamma', 'epsilon'), modelValue: 'gamma' })
+    const name = trigger()?.querySelector('.ui-tabs__more-name')
+    expect(name?.textContent).toContain('gamma')
+    expect(own() && name?.contains(own()!)).toBe(true)
+    expect(count() && !name?.contains(count()!)).toBe(true)
+    wrapper.unmount()
+  })
 })

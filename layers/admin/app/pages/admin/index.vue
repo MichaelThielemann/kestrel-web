@@ -120,7 +120,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
         <KestrelUiAlert v-if="brokenError" variant="error" band><KestrelUiMessageLines :text="brokenError" /></KestrelUiAlert>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-          <span>{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}</span>
+          <span class="dash__title">{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}</span>
         </NuxtLink>
         <KestrelDashDeliveryAlert v-if="capabilities.has('eventsDeliveryStatus')" />
         <KestrelDashDeliveryStaleAlert v-if="capabilities.has('pagesStaleStatus')" />
@@ -193,6 +193,14 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       padding: var(--k-space-12);
     }
 
+    &__title {
+      align-self: flex-start;
+      color: inherit;
+      font-weight: var(--k-weight-semibold);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     &__alert {
       display: flex;
       align-items: flex-start;
@@ -213,8 +221,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
       }
 
       &:is(a) {
-        text-decoration: underline;
-        text-underline-offset: 2px;
+        text-decoration: none;
 
         @include mixins.hover {
           border-block-end-color: var(--k-border-strong);

@@ -3,7 +3,7 @@ import { overflowName } from '../../utils/tab-list'
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { TabListItem } from '../../utils/tab-list'
-import { hiddenFromRow } from '../../utils/row-fit'
+import { useTabStripLayout } from '../../composables/useTabStripLayout'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -53,11 +53,15 @@ function revealFocused(event: FocusEvent) {
   if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-type CueMark = { tone: 'warning' | 'danger', text: string }
 const frame = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
-const hidden = ref<readonly string[]>([])
-const moreOffset = ref(0)
+const { hidden, moreOffset, fadeStart, fadeEnd, cueMarks, updateFade, fit } = useTabStripLayout({
+  frame,
+  list,
+  tabs: () => props.tabs,
+  menu: () => menuMode.value,
+  row: () => props.orientation !== 'vertical',
+})
 const hiddenSet = computed(() => new Set(menuMode.value ? hidden.value : []))
 const bare = computed(() => menuMode.value && props.tabs.length > 0 && hiddenSet.value.size === props.tabs.length)
 const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.has(tab.id)))
@@ -67,94 +71,11 @@ const selectedInMenu = computed(() => overflowTabs.value.find((tab) => tab.id ==
 const markedInMenu = computed(() => overflowTabs.value.filter((tab) => tab.mark !== undefined && tab.id !== props.modelValue))
 const markedTone = computed(() => (markedInMenu.value.some((tab) => tab.markTone === 'danger') ? 'danger' : 'warning'))
 const anyMarked = computed(() => props.tabs.some((tab) => tab.mark !== undefined))
-const cueMarks = ref<{ start?: CueMark, end?: CueMark }>({})
 const tabbableId = computed(() => {
   if (!selectedHidden.value) return props.modelValue
   return props.tabs.find((tab) => !hiddenSet.value.has(tab.id))?.id ?? props.modelValue
 })
-const fadeStart = ref(false)
-const fadeEnd = ref(false)
 let resizeObserver: ResizeObserver | null = null
-
-function updateFade() {
-  const el = list.value
-  if (!el || props.orientation === 'vertical' || menuMode.value) {
-    fadeStart.value = false
-    fadeEnd.value = false
-    cueMarks.value = {}
-    return
-  }
-  const offset = Math.abs(el.scrollLeft)
-  fadeStart.value = offset > 1
-  fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
-  cueMarks.value = marksOutOfView(el)
-}
-
-function marksOutOfView(el: HTMLElement): { start?: CueMark, end?: CueMark } {
-  const found: { start?: CueMark, end?: CueMark } = {}
-  const items = el.querySelectorAll<HTMLElement>('.ui-tabs__mark')
-  if (items.length === 0) return found
-  const style = getComputedStyle(el)
-  const rtl = style.direction === 'rtl'
-  const frame = el.getBoundingClientRect()
-  const cue = (Number.parseFloat(style.scrollPaddingLeft) || 0) / 2
-  for (const item of items) {
-    const box = item.getBoundingClientRect()
-    const before = rtl ? box.right > frame.right - cue : box.left < frame.left + cue
-    const after = rtl ? box.left < frame.left + cue : box.right > frame.right - cue
-    const side = fadeStart.value && before ? 'start' : fadeEnd.value && after ? 'end' : undefined
-    if (side === undefined || found[side]?.tone === 'danger') continue
-    const id = item.closest<HTMLElement>('[data-tab]')?.dataset.tab
-    const tab = props.tabs.find((entry) => entry.id === id)
-    if (tab?.mark !== undefined) found[side] = { tone: tab.markTone ?? 'warning', text: tab.mark }
-  }
-  return found
-}
-
-function fit() {
-  const row = frame.value
-  const el = list.value
-  if (!menuMode.value || !row || !el) {
-    if (hidden.value.length > 0) hidden.value = []
-    return
-  }
-  const rtl = getComputedStyle(el).direction === 'rtl'
-  const listBox = el.getBoundingClientRect()
-  const extent = (item: HTMLElement) => {
-    const box = item.getBoundingClientRect()
-    return rtl ? listBox.right - box.left : box.right - listBox.left
-  }
-  const boxes = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => ({ id: item.dataset.tab ?? '', right: extent(item) }))
-  const next = hiddenForMenu(row, el, boxes)
-  if (next.join('\n') !== hidden.value.join('\n')) hidden.value = next
-  const shown = boxes.filter((box) => !next.includes(box.id))
-  moreOffset.value = shown.length > 0 ? shown[shown.length - 1]!.right : 0
-}
-
-function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, right: number }[]): string[] {
-  const trigger = row.querySelector<HTMLElement>('.ui-tabs__more')
-  const face = trigger?.querySelector<HTMLElement>('.ui-tabs__more-face')
-  const reserve = trigger?.querySelector<HTMLElement>('.ui-tabs__more-reserve')
-  if (!trigger || !face || !reserve) return hiddenFromRow(boxes, row.clientWidth, 0)
-  const margin = Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0
-  const chrome = margin + trigger.offsetWidth - face.offsetWidth
-  const icon = Number.parseFloat(getComputedStyle(reserve).paddingInlineEnd) || 0
-  const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', (item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0) + markWidth(item)]))
-  let content = Math.max(reserve.offsetWidth, reserve.scrollWidth)
-  let next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
-  for (;;) {
-    const widest = Math.max(content, ...next.map((id) => (nameWidths.get(id) ?? 0) + icon))
-    if (widest <= content) return next
-    content = widest
-    next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
-  }
-}
-
-function markWidth(item: HTMLElement): number {
-  const mark = item.querySelector<HTMLElement>('.ui-tabs__mark')
-  if (!mark) return 0
-  return mark.offsetWidth + (Number.parseFloat(getComputedStyle(item).columnGap) || 0)
-}
 
 function prefersReducedMotion(): boolean {
   return import.meta.client && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
@@ -196,7 +117,6 @@ onMounted(() => {
   revealSelected()
   updateFade()
   fit()
-  list.value?.addEventListener('scroll', updateFade, { passive: true })
   observe()
   if (import.meta.client) {
     void document.fonts?.ready.then(() => {
@@ -207,7 +127,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  list.value?.removeEventListener('scroll', updateFade)
   resizeObserver?.disconnect()
   resizeObserver = null
 })
@@ -311,9 +230,11 @@ export type { TabListItem } from '../../utils/tab-list'
         >
           <span class="ui-tabs__more-face">
             <span class="ui-tabs__more-fit">
-              <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
-              <KestrelUiBadge v-if="selectedInMenu?.mark" :variant="selectedInMenu.markTone ?? 'warning'" wordless class="ui-tabs__mark ui-tabs__more-own" aria-hidden="true">{{ selectedInMenu.mark }}</KestrelUiBadge>
-              <KestrelUiIcon name="chevron-down" :size="16" />
+              <span class="ui-tabs__more-name">
+                <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
+                <KestrelUiBadge v-if="selectedInMenu?.mark" :variant="selectedInMenu.markTone ?? 'warning'" wordless class="ui-tabs__mark ui-tabs__more-own" aria-hidden="true">{{ selectedInMenu.mark }}</KestrelUiBadge>
+                <KestrelUiIcon name="chevron-down" :size="16" />
+              </span>
               <KestrelUiBadge v-if="markedInMenu.length > 0" :variant="markedTone" class="ui-tabs__more-count" aria-hidden="true">{{ markedInMenu.length }}</KestrelUiBadge>
             </span>
           </span>
@@ -422,6 +343,7 @@ export type { TabListItem } from '../../utils/tab-list'
       gap: var(--k-space-4);
       inline-size: auto;
       padding-inline: var(--k-space-4);
+      padding-block-end: var(--k-line-strong);
     }
 
     &::after {
@@ -508,10 +430,10 @@ export type { TabListItem } from '../../utils/tab-list'
     &[data-current] {
       font-weight: var(--k-weight-semibold);
 
-      .ui-tabs__more-fit::after {
+      .ui-tabs__more-name::after {
         content: '';
         position: absolute;
-        inset-inline: calc(-1 * var(--_pad));
+        inset-inline: calc(-1 * var(--_pad)) 0;
         inset-block-end: calc(-1 * var(--k-line-strong));
         block-size: var(--k-line-strong);
         background: var(--k-accent);
@@ -541,8 +463,20 @@ export type { TabListItem } from '../../utils/tab-list'
     min-inline-size: 0;
   }
 
-  .ui-tabs__more-fit {
+  .ui-tabs__more-name {
     position: relative;
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    gap: var(--k-space-4);
+    min-inline-size: 0;
+  }
+
+  .ui-tabs__more[data-current] .ui-tabs__more-name:last-child::after {
+    inset-inline-end: calc(-1 * var(--_pad));
+  }
+
+  .ui-tabs__more-fit {
     display: flex;
     align-items: center;
     gap: var(--k-space-4);

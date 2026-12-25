@@ -31,8 +31,9 @@ const cause = computed(() => {
   const partial = counted > 0 && counted < (failed.value?.variants ?? 0)
   const code = mostFrequent.value
   const { message, fix } = imageFailureParts(t, code, capabilities.has('eventsDeliveryStatus'))
-  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }), fix }
-  return { line: t(partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: message }), fix }
+  const newest = partial && counted === 1
+  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(newest ? 'images.dashCauseNewestUnknown' : partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }), fix }
+  return { line: t(newest ? 'images.dashCauseNewest' : partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: message }), fix }
 })
 
 const outcome = await attention.read('images')
@@ -44,7 +45,7 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <div v-else-if="failed?.variants" class="dash__alert dash-images">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
     <div class="dash-images__text">
-      <NuxtLink to="/admin/system?tab=images" class="dash-images__link" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=images" class="dash__title" :aria-describedby="causeId">{{ t(`images.dashFailed_${pluralRule(lang, failed.variants)}`, { n: failed.variants }) }}</NuxtLink>
       <div :id="causeId" class="dash-images__detail">
         <p class="dash-images__cause"><KestrelInlineCodeText :text="cause.line" /></p>
         <KestrelUiFixLine v-if="cause.fix" :fix="cause.fix" />
@@ -63,14 +64,6 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
       flex-direction: column;
       gap: var(--k-space-6);
       min-width: 0;
-    }
-
-    &__link {
-      align-self: flex-start;
-      color: inherit;
-      font-weight: var(--k-weight-semibold);
-      text-decoration: underline;
-      text-underline-offset: 2px;
     }
 
     &__detail {

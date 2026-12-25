@@ -37,7 +37,7 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <div v-else-if="notes.length" class="dash__alert dash-replication" :class="{ 'dash__alert--error': tone === 'error' }">
     <KestrelUiIcon :name="noticeIcon[tone]" :size="16" />
     <div class="dash-replication__text">
-      <NuxtLink to="/admin/system?tab=replication" class="dash-replication__link" :aria-describedby="describedBy">{{ title }}</NuxtLink>
+      <NuxtLink to="/admin/system?tab=replication" class="dash__title" :aria-describedby="describedBy">{{ t('replication.dashTitle', { title }) }}</NuxtLink>
       <div>
         <KestrelReplicationNote
           v-for="(n, i) in ordered"
@@ -63,18 +63,6 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
       flex-direction: column;
       gap: var(--k-space-6);
       min-width: 0;
-    }
-
-    &__link {
-      align-self: flex-start;
-      color: var(--k-accent);
-      font-weight: var(--k-weight-semibold);
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-        text-underline-offset: var(--k-space-2);
-      }
     }
   }
 }

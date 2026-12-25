@@ -183,3 +183,15 @@ describe("refuseAnswerFromFront", () => {
     expect(refusal({ options: { ...sent, responseType: "blob" }, response: answer({ type: "image/png", redirected: true, data: "binary" }) })).toBeNull();
   });
 });
+
+describe("toApiError after a time limit", () => {
+  it("reads a request the time limit of $fetch ended as TIMEOUT, not as one that was refused on the way", () => {
+    const fetchError = Object.assign(new Error("[GET] \"/x\": <no response> [TimeoutError]: The operation was aborted due to timeout"), {
+      name: "FetchError",
+      options: {},
+      cause: Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" }),
+    });
+    const err = toApiError(fetchError);
+    expect([err.code, err.status, err.reached]).toEqual(["TIMEOUT", 0, false]);
+  });
+});

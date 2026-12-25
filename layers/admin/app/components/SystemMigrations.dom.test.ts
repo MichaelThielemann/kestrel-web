@@ -161,7 +161,7 @@ describe('SystemMigrations', () => {
     const wrapper = await mountSuspended(SystemMigrations)
     await vi.waitFor(() => expect(wrapper.find('.ui-alert').exists()).toBe(true))
     expect(useSystemAttention().areas.value).toEqual([...left])
-    if (status === 500) expect(useState<{ migrations?: { failed: boolean } }>('kestrel-admin-system-order').value.migrations?.failed).toBe(true)
+    if (status === 500) expect(useState<{ migrations?: { failures: number } }>('kestrel-admin-system-order').value.migrations?.failures).toBe(1)
     wrapper.unmount()
     clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })

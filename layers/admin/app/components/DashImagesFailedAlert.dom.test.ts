@@ -29,8 +29,8 @@ const plain = (text: string) => text.replaceAll('`', '')
 
 describe('DashImagesFailedAlert', () => {
   it('names the variants in the words of the list it links to', () => {
-    expect(en['images.dashFailed_other']).toBe('{n} failed variants')
-    expect(de['images.dashFailed_other']).toBe('{n} fehlgeschlagene Varianten')
+    expect(en['images.dashFailed_other']).toBe('{n} failed variants — review')
+    expect(de['images.dashFailed_other']).toBe('{n} fehlgeschlagene Varianten — prüfen')
   })
 
   const unregisterAll: (() => void)[] = []
@@ -74,6 +74,8 @@ describe('DashImagesFailedAlert', () => {
   it.each([
     ['all of them among the newest', 2, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCause'].replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
     ['more failed than were sent', 30, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCauseRecent'].replace('{n}', '2').replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
+    ['one recent entry of several', 30, ['render-crashed'] as const, () => en['images.dashCauseNewest'].replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
+    ['one unknown entry of several', 30, ['unknown'] as const, () => en['images.dashCauseNewestUnknown']],
     ['an unknown cause', 2, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknown']],
     ['an unknown cause among more than were sent', 30, ['unknown', 'unknown'] as const, () => en['images.dashCauseUnknownRecent'].replace('{n}', '2')],
   ])('says what the most frequent cause was counted over: %s', async (_name, variants, codes, sentence) => {

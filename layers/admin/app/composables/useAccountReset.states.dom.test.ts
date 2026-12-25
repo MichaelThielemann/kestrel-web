@@ -51,7 +51,7 @@ const states: Record<string, State> = {
   'kestrel-admin-inbox-account': counter('kestrel-admin-inbox-account'),
   'kestrel-admin-inbox-in-background': stored('kestrel-admin-inbox-in-background', true),
   'kestrel-admin-system-answers': stored('kestrel-admin-system-answers', { images: { failed: { variants: 3, recent: [] } } }),
-  'kestrel-admin-system-order': stored('kestrel-admin-system-order', { images: { latest: 1, applied: 1, askedAt: 5, failed: false } }, (value) => boundaryCast<{ images?: { askedAt: number | null } } | undefined>(value, 'host')?.images?.askedAt),
+  'kestrel-admin-system-order': stored('kestrel-admin-system-order', { images: { latest: 1, applied: 1, askedAt: 5, failures: 0 } }, (value) => boundaryCast<{ images?: { askedAt: number | null } } | undefined>(value, 'host')?.images?.askedAt),
   'composables/systemAttentionState.ts:running': {
     fill: () => { runningSystemRequests(useNuxtApp()).set('images', Promise.resolve({ ok: true })) },
     read: () => runningSystemRequests(useNuxtApp()).size,

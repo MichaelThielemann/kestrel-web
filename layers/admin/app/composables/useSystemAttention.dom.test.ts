@@ -211,6 +211,27 @@ describe('useSystemAttention', () => {
     wrapper.unmount()
   })
 
+  it('asks less and less often for an area that keeps failing, at most every five minutes, and at the usual pace again once it answers', async () => {
+    liveSchema.capabilities = EVENTS_ONLY
+    apiHandler.fn = () => Promise.reject(new Error('boom'))
+    const { wrapper, api } = await mountProbe({ poll: true })
+    const asked: number[] = []
+    for (let second = 0; second <= 1_080; second += 30) {
+      const before = apiCalls.length
+      await vi.advanceTimersByTimeAsync(second === 0 ? 0 : 30_000)
+      if (second === 0 || apiCalls.length > before) asked.push(second)
+    }
+    expect(asked).toEqual([0, 30, 90, 210, 450, 750, 1_050])
+    setHidden(true)
+    setHidden(false)
+    expect(apiCalls).toHaveLength(asked.length)
+
+    api.begin('events').answer(delivery())
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(apiCalls.length).toBeGreaterThan(asked.length)
+    wrapper.unmount()
+  })
+
   it('leaves a failure count that covers this process only out', async () => {
     serving({ [PATHS.events]: delivery({ dead: 2, scope: 'process', since: 1 }) })
     const { wrapper, api } = await mountProbe({ poll: true })

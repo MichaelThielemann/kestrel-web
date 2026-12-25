@@ -21,6 +21,6 @@ if (!outcome.ok && outcome.error !== null && apiErrorCode(outcome.error) !== 'NO
   <KestrelUiAlert v-if="loadError" variant="error" band><KestrelUiMessageLines :text="loadError" /></KestrelUiAlert>
   <NuxtLink v-else-if="status && status.failed > 0" to="/admin/system?tab=delivery" class="dash__alert">
     <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
-    <span>{{ staleCountText(t, 'dashboardFailed', status.failed) }}</span>
+    <span class="dash__title">{{ staleCountText(t, 'dashboardFailed', status.failed) }}</span>
   </NuxtLink>
 </template>
