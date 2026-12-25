@@ -1877,8 +1877,8 @@ health condition, and both `/api/health` and `/api/ready` keep answering normall
   process is not a consistent backup (above).
 - **`kestrel backup` and `kestrel restore`.** For an app that keeps its database in a `replication-sqlite`
   replica and its media in an S3-compatible bucket, with exactly one instance, `@michaelthielemann/kestrel-ops`
-  writes verified backups of the database, every original the media rows reference and the public output into
-  a backup location, and restores them (below).
+  writes verified backups of the database, every original the media rows reference, the public output and every other
+  stored file into a backup location, and restores them (below).
 - **Restoring** replaces the database file and the blobstore together. They reference each other:
   media rows point at blobs, and **System → Images**' reconcile reports the rows and blobs that no
   longer match after a partial restore (`blobsWithoutRow` / `rowsWithoutBlob`).
@@ -1924,9 +1924,9 @@ An update moves an environment to a new release in three steps:
 The update is the deployment's stop, swap, start of §10 with a verified backup before it and a check after it,
 so the app is down between its stop and its first ready answer.
 
-`kestrel update bundle`, `prepare`, `deploy`, `verify` and `resume` ask this layer's upgrade plugin for the
-facts of the project through kestrel's `ops` hook; the other `update` commands load no plugin. The hook
-answers:
+`kestrel status`, `backup create`, `backup prune`, `restore` and `kestrel update bundle`, `prepare`, `deploy`, `verify`
+and `resume` ask this layer's upgrade plugin for the facts of the project through kestrel's `ops` hook; the other
+commands load no plugin. The hook answers:
 
 - the environment of a local start of the release, with `NODE_ENV=production`, loopback as host, the
   filesystem blob store, `KESTREL_STORAGE_MIGRATIONS=check`, `KESTREL_MIGRATIONS=apply`, `KESTREL_ROBOTS_POLICY=disallow`
@@ -1945,12 +1945,21 @@ answers:
 - `instanceStateTables`, the tables that hold only instance state: those of every module the layer ships and those
   the project names (`docs/consuming-kestrel-web.md`). The automatic rollback discards them without a question; it
   goes back only when the new release saved no stored content, and the first update to a release that adds and fills
-  a table at its first start is held when its verification fails, also when the table is named.
+  a table at its first start is held when its verification fails, also when the table is named;
+- `blobAreas`, the parts of the blob store the project's modules write to, each with what its files are to a backup:
+  the replica, the originals, the public site, files the app writes again such as image variants, and the files of
+  running transfers, which a backup leaves out. The hook reads `kestrel.config.ts` on the machine that runs the command
+  and asks every module it lists; the project adds the areas of its own modules (`docs/consuming-kestrel-web.md`). When
+  the configuration does not load there, for example because it needs a variable only the server has, the hook answers
+  the reason instead, and the prefixes of `kestrel.environments.json` apply.
 
 It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
 read.
 
-The blob store, the prefixes and the target come from `kestrel.environments.json`, not from the hook.
+The bucket and the target come from `kestrel.environments.json`, not from the hook. A prefix there is only needed when
+the hook cannot name it; one that contradicts the modules ends every command that writes with exit 2 and names the line
+to remove. Files that neither names are backed up as well, and `kestrel status` lists them. When another application
+writes into the same bucket, name its prefixes in `app.foreignPrefixes`, or its files end up in every backup.
 `node .kestrel-ops/run.mjs deploy` and `node .kestrel-ops/run.mjs update prepare` load no plugin: they use the
 facts that `bundle.json` stored when the bundle was written.
 
@@ -2235,7 +2244,7 @@ applications:
 - **Client address.** `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` holds the addresses your platform operator names for
   the router. The three variables are the ones described above.
 
-`kestrel.environments.json` for the same app, with the prefixes the preset writes. The [target's
+`kestrel.environments.json` for the same app. Where the app keeps its files comes from its modules. The [target's
 README](https://github.com/MichaelThielemann/kestrel/blob/main/packages/target-cloudfoundry/README.md) and the
 [operations guide](https://github.com/MichaelThielemann/kestrel/blob/main/docs/operations.md) document every key.
 
@@ -2267,10 +2276,6 @@ README](https://github.com/MichaelThielemann/kestrel/blob/main/packages/target-c
         }
       },
       "app": {
-        "replicaPrefix": "replica/",
-        "mediaPrefix": "media/",
-        "deliveryPrefix": "site/",
-        "derivedPrefixes": ["media-variants/"],
         "credentials": {
           "accessKeyId": { "env": "APP_S3_ACCESS_KEY_ID" },
           "secretAccessKey": { "env": "APP_S3_SECRET_ACCESS_KEY" }

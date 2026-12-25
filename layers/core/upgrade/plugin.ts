@@ -1,6 +1,7 @@
 import type { BootCheck } from "@michaelthielemann/kestrel";
 import type { HostProblem, LoadedProject, UpgradePlugin } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerHostProblems } from "../server/utils/host-checks";
+import { projectBlobAreas } from "./blobAreas";
 import { blockBodyFindings } from "./blockBodyData";
 import { fieldBoundFindings } from "./fieldBoundData";
 import { linkDataFindings } from "./linkData";
@@ -51,8 +52,8 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * automatic rollback of an update discards; it goes back only when the new release saved no stored content, and the
  * first update to a release that adds and fills a table at its first start is held when its verification fails), the
  * variables that hold secrets, those
- * the stored data depends on, the ids of the content migrations, and the blob store and database file a deployed
- * environment's variables select.
+ * the stored data depends on, the ids of the content migrations, the blob store and database file a deployed
+ * environment's variables select, and the parts of the blob store the project's modules write to ({@link projectBlobAreas}).
  */
 export function createLayerPlugin(): UpgradePlugin {
   return {
@@ -82,6 +83,6 @@ export function createLayerPlugin(): UpgradePlugin {
     idempotentPipelines: layerIdempotentPipelines,
     mediaWiring: layerMediaWiring,
     hostChecks: layerHostChecks,
-    ops: async (root) => withLayerMigrationIds(layerOpsFacts(root), root),
+    ops: async (root) => ({ ...(await withLayerMigrationIds(layerOpsFacts(root), root)), ...(await projectBlobAreas(root)) }),
   };
 }

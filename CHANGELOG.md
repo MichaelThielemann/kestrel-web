@@ -711,6 +711,12 @@
   `docs/consuming-kestrel-web.md`.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
+- `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`
+  hook answers `blobAreas`, collected from the modules `kestrel.config.ts` lists with their settings, and from
+  `export const blobAreas` in `kestrel.config.ts` or `shared/model.ts` for modules of the project.
+  `app.replicaPrefix`, `app.mediaPrefix`, `app.deliveryPrefix` and `app.derivedPrefixes` in `kestrel.environments.json` are
+  not needed any more. When the configuration does not load on the machine that runs the command, the hook answers the
+  reason in `blobAreasProblem`, and those prefixes apply.
 - The boot warnings under Insights label the module and the check of a warning, and their help text names the
   configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).
 - `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,
@@ -3872,6 +3878,10 @@
 
 ### Upgrading
 
+- Run `kestrel status --env <name>` once before the first backup or deploy. When it reports a prefix of
+  `kestrel.environments.json` that contradicts the modules, remove the line it names; until then every command that writes
+  ends with exit 2. When it names files in no area that another application writes into the same bucket, list their
+  prefixes in `app.foreignPrefixes`, or every backup copies them.
 - `kestrel check --fail-on warning` can fail where it passed: it reports the boot warnings of the preset and of the
   config helpers, among them a `robots.policy` or `NUXT_PUBLIC_SITE_URL` that is not set and a fallback key outside
   production. Set what the `hint` names in the environment the check runs in. For a secret such as

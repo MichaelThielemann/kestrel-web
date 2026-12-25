@@ -732,7 +732,8 @@ else from the environment then. The layer's upgrade plugin answers kestrel's `op
 deployed environment's variables it derives that environment's blob store and database file, with relative
 paths resolved against the project root. `kestrel update` reads from the hook the environment of a local start of
 the release, the names of the secret variables and the release's content migrations; `kestrel status`, `backup` and
-`restore` take an environment's storage, prefixes and target from `kestrel.environments.json`. The hook also
+`restore` take an environment's storage and target from `kestrel.environments.json`, and where the files are from the
+`blobAreas` the hook answers. The hook also
 answers a readiness route, an export check and the migration switches; `kestrel update` reads none of them.
 `instanceStateTables` names the tables that hold only instance state, which the automatic rollback of an update
 discards without a question: those of every module the layer ships, whether the module list comes from
@@ -746,6 +747,21 @@ media library, the accounts, the second factors, the audit log and the content t
 other table is checked. The rollback goes back on its own only when the new release saved no stored content, and the
 first update to a release that adds and fills a table at its first start is held when its verification fails, also
 when the table is named.
+`blobAreas` names the parts of the blob store the project writes to. The hook loads `kestrel.config.ts` and calls the
+`blobAreas` export of every module it lists with the settings of its entry, so a changed prefix needs no second entry
+anywhere. For a module of your own that stores files, export the function from the module's file when the entry names that
+file, or name the areas in `kestrel.config.ts` or `shared/model.ts`:
+
+```ts
+export const blobAreas = [
+  { prefix: "invoices/", role: "stored" },
+  { prefix: "price-lists/", role: "derived" },
+];
+```
+
+`derived` is for files the module writes again on its own, which a backup only lists; `delivery` for files of the public
+site, which a restore sets back exactly; `transient` for files of running work, which a backup leaves out. Files under
+any other role, and files in no area at all, are backed up, put back when they are missing and never deleted.
 The release's content migrations are the ids of the migration files, `migrations/*.ts` or the directory
 `kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` in `shared/model.ts` or `kestrel.config.ts`
 include `migrations` or cannot be read statically: a value that is no array literal, or an element that is neither

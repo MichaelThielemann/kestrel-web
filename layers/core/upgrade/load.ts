@@ -35,7 +35,8 @@ import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } fr
 
 const execFileAsync = promisify(execFile);
 
-const CAPTURE_WRAPPER = fileURLToPath(new URL("./pipelinesCapture.ts", import.meta.url));
+/** The stand-in for `#kestrel/pipelines` that composes a preset in collecting mode instead of throwing. */
+export const CAPTURE_WRAPPER = fileURLToPath(new URL("./pipelinesCapture.ts", import.meta.url));
 
 const SVG_NOT_SANITIZED_MESSAGE = 'the "sanitizeSvg" feature is not enabled';
 
@@ -148,7 +149,8 @@ export function detectLayerProject(root: string): Promise<boolean> {
   }
 }
 
-function resolveModuleFile(root: string, use: string): string | undefined {
+/** The file of the module `use` names for the project at `root`: one of its own by relative path, or the main entry of a package; `undefined` for a package that is not installed. */
+export function resolveModuleFile(root: string, use: string): string | undefined {
   if (use.startsWith("./") || use.startsWith("../")) return resolve(root, use);
   try {
     return createRequire(pathToFileURL(resolve(root, "package.json")).href).resolve(use);

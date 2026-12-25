@@ -109,6 +109,9 @@ tables of its modules that hold no content. A table of a module of your own that
 `kestrel.config.ts` or `shared/model.ts`, as `export const instanceStateTables = ["shop_cache"];`.
 Name no table in which even one row is there because a person entered or decided something.
 
+`kestrel backup` holds every file in the bucket. Files that a module of your own writes again by itself need no backup:
+name them in the same place, as `export const blobAreas = [{ prefix: "price-lists/", role: "derived" }];`.
+
 ## Before you commit
 
 Run both checks:
