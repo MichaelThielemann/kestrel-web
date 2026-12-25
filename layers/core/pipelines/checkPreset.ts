@@ -912,7 +912,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
   }
-  for (const key of Object.keys(fieldBoundSchemas(collections, options.collectionsUi))) {
+  for (const key of Object.keys(fieldBoundSchemas(collections, options.collectionsUi, options.fieldTypes))) {
     const [name = "", field = ""] = key.split(".");
     customFields[name] = { [field]: "bounds", ...customFields[name] };
   }
@@ -1404,7 +1404,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     });
   }
 
-  const bounds = fieldBoundSchemaMismatches(options.modules, collections, options.collectionsUi);
+  const bounds = fieldBoundSchemaMismatches(options.modules, collections, options.collectionsUi, options.fieldTypes);
   for (const key of bounds.missing) {
     sink.report({
       code: "preset/field-bounds-schema",

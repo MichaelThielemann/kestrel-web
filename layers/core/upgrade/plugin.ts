@@ -6,6 +6,7 @@ import { blockBodyFindings } from "./blockBodyData";
 import { fieldBoundFindings } from "./fieldBoundData";
 import { linkDataFindings } from "./linkData";
 import { mediaTypeFindings } from "./mediaTypeData";
+import { missingReferenceFindings } from "./missingReferenceData";
 import { requiredGapFindings } from "./requiredData";
 import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedCollectionsUi, loadSharedContentModel, prepareLayerProject } from "./load";
 import { layerLocateModelFields, layerLocateSteps } from "./locators";
@@ -47,7 +48,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * table, so it is declared known-safe here: its `setup()` only registers the `renderer@2` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
- * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds, empty required fields of live content and files of a type their field does not accept.
+ * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds, empty required fields of live content, files of a type their field does not accept and files or entries a repeater row holds that do not exist.
  * `ops` (plugin API 6) answers {@link layerOpsFacts}: how a local copy starts, `instanceStateTables` (which the
  * automatic rollback of an update discards; it goes back only when the new release saved no stored content, and the
  * first update to a release that adds and fills a table at its first start is held when its verification fails), the
@@ -76,6 +77,7 @@ export function createLayerPlugin(): UpgradePlugin {
         ...(await blockBodyFindings(db, root, model)),
         ...(await fieldBoundFindings(db, root, model, collectionsUi)),
         ...(await mediaTypeFindings(db, root, model, collectionsUi)),
+        ...(await missingReferenceFindings(db, model, collectionsUi)),
         ...(await requiredGapFindings(db, root, model, collectionsUi)),
       ];
     },

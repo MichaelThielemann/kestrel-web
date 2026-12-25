@@ -53,7 +53,7 @@ async function schemasFor(root: string, declared: unknown, types: Record<string,
     else if (existsSync(own)) schemas[`${name}.body`] = own;
   }
   Object.assign(schemas, fieldTypeSchemas(types, fieldTypes, collectionsUi));
-  for (const [target, schema] of Object.entries(fieldBoundSchemas(types, collectionsUi))) schemas[target] ??= schema;
+  for (const [target, schema] of Object.entries(fieldBoundSchemas(types, collectionsUi, fieldTypes))) schemas[target] ??= schema;
   return schemas;
 }
 

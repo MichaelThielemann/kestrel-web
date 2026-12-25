@@ -151,7 +151,7 @@ export function presetSchemas({
     for (const field of fields) schemas[`${name}.${field}`] ??= { anyOf: [linkValueSchema(), { type: "null" }] };
   }
   for (const [target, schema] of Object.entries(fieldTypeSchemas(resolved, fieldTypes ?? {}, collectionsUi))) schemas[target] = schema;
-  for (const [target, schema] of Object.entries(fieldBoundSchemas(resolved, collectionsUi))) schemas[target] ??= schema;
+  for (const [target, schema] of Object.entries(fieldBoundSchemas(resolved, collectionsUi, fieldTypes))) schemas[target] ??= schema;
   return schemas;
 }
 

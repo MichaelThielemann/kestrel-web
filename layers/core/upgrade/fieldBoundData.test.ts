@@ -149,6 +149,29 @@ describe("stored file references checked against the accept of their field", () 
     }
   });
 
+  it("reports a file of another type in the rows of a collection's repeater, at any depth and in every language", async () => {
+    const root = project();
+    const rows = { icon: { type: "media", options: { accept: "image" } }, any: { type: "media" }, steps: { type: "repeater", options: { fields: { clips: { type: "media", options: { multiple: true, accept: ["video/*"] } } } } } };
+    const shown = { pages: { fieldOverrides: { cover: { options: { accept: "any" } }, tags: { type: "repeater", options: { fields: rows } }, title: { type: "repeater", options: { fields: rows } } } } };
+    const typed = { ...model, types: { pages: { ...model.types.pages, fields: { ...model.types.pages.fields, title: { type: "json", localized: true } } } } };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    await db.ensureCollection("pages", { title__de: "json", title__en: "json", tags: "json", body__de: "json", body__en: "json", cover: "string", clip: "string" });
+    await db.ensureCollection("media_items", { contentType: "string", key: "string" });
+    for (const [id, contentType] of [["img", "image/png"], ["pdf", "application/pdf"], ["vid", "video/mp4"]] as const) await db.createOne("media_items", { id, contentType, key: id });
+    await db.createOne("pages", { id: "p1", tags: [{ icon: "img", any: "pdf" }, { icon: "pdf", steps: [{ clips: ["vid"] }, { clips: ["vid", "img"] }] }] });
+    await db.createOne("pages", { id: "p2", tags: [{ icon: "gone" }], title__en: [{ icon: "vid" }] });
+    try {
+      const findings = await mediaTypeFindings(db, root, typed, shown);
+      expect(findings.map((f) => [f.id, f.where.path, f.message])).toEqual([
+        ["data/media-type:pages.title (icon)", "pages.title", '1 stored file reference(s) in "pages.title (icon)" point at a file of a type the field does not accept (accepts image/*): p2 (en)'],
+        ["data/media-type:pages.tags (icon)", "pages.tags", '1 stored file reference(s) in "pages.tags (icon)" point at a file of a type the field does not accept (accepts image/*): p1'],
+        ["data/media-type:pages.tags (steps.clips)", "pages.tags", '1 stored file reference(s) in "pages.tags (steps.clips)" point at a file of a type the field does not accept (accepts video/*): p1'],
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("names the reason in a not-checked warning when the blocks cannot be read, and still reports the fields", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });

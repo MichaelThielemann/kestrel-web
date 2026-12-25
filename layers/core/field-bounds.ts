@@ -1,7 +1,9 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
-import { rowGapSchema } from "./row-gaps";
-import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypesModel, type StorageFieldType } from "./field-types";
+import { mediaAcceptPatterns } from "./app/utils/media-accept";
+import type { SerializedField } from "./app/types/kestrel";
+import { fieldsSchema, isMediaAccept, serializedFields, type StatedKeywords } from "./block-schema";
+import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
+import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
 type Schema = Record<string, unknown>;
 
@@ -9,40 +11,6 @@ const MEDIA_TARGET = "media";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** A bound a field declares as a count: a positive whole number, anything else is no bound. */
-export function itemBound(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
-}
-
-/** A bound a field declares as a length: a non-negative whole number, anything else is no bound. */
-export function lengthBound(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
-
-/** A bound a field declares as a value of a number: any finite number, anything else is no bound. */
-export function valueBound(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
-/** The JSON Schema keywords the options of a text field state for the server: its longest length. */
-export function textBounds(options: unknown): Schema {
-  const maxLength = lengthBound(isObject(options) ? options.maxLength : undefined);
-  return maxLength === undefined ? {} : { maxLength };
-}
-
-/** The JSON Schema keywords the options of a number field state for the server: its smallest and largest value. */
-export function numberBounds(options: unknown): Schema {
-  const min = valueBound(isObject(options) ? options.min : undefined);
-  const max = valueBound(isObject(options) ? options.max : undefined);
-  return { ...(min === undefined ? {} : { minimum: min }), ...(max === undefined ? {} : { maximum: max }) };
-}
-
-/** The JSON Schema keyword a list field states for the server: the most entries its `max` allows. */
-export function itemsBounds(options: unknown): Schema {
-  const maxItems = itemBound(isObject(options) ? options.max : undefined);
-  return maxItems === undefined ? {} : { maxItems };
 }
 
 function fieldTypeName(field: unknown): string | undefined {
@@ -70,21 +38,23 @@ function shownAs(raw: unknown, override: Record<string, unknown> | undefined): {
 
 const SHIPPED_SCHEMAS = new Set(["settings.navigation", "redirects.rules"]);
 
-function repeaterSchema(options: unknown, where: string): Schema | undefined {
+const ROW_KEYWORDS: StatedKeywords = { values: false, bounds: false };
+
+function repeaterSchema(options: unknown, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const bounds = itemsBounds(options);
-  const rows = SHIPPED_SCHEMAS.has(where) ? undefined : rowGapSchema(isObject(options) ? options.fields : undefined, where);
-  if (rows === undefined) return withNull("array", bounds);
+  const rows = SHIPPED_SCHEMAS.has(where) ? {} : fieldsSchema(serializedFields(isObject(options) ? options.fields : undefined), fieldTypes, where, ROW_KEYWORDS);
+  if (Object.keys(rows).length === 0) return withNull("array", bounds);
   return { ...(Object.keys(bounds).length === 0 ? {} : { type: ["array", "null"], ...bounds }), items: rows };
 }
 
-function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }, where: string): Schema | undefined {
+function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
   const multiple = isObject(options) && options.multiple === true;
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return withNull("number", numberBounds(options));
   if (stored !== "json") return undefined;
   if (type === "media" && multiple) return mediaListSchema(options);
-  if (type === "repeater") return repeaterSchema(options, where);
+  if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
   if (type === "choice" && multiple) return withNull("array", itemsBounds(options));
   return undefined;
 }
@@ -100,21 +70,37 @@ function withNull(type: string, bounds: Schema): Schema | undefined {
   return Object.keys(bounds).length === 0 ? undefined : { type: [type, "null"], ...bounds };
 }
 
+/** The row fields of every `json` field shown as a repeater, keyed `<collection>.<field>`; a field whose schema the layer ships has no entry. */
+export function repeaterRowFields(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Record<string, SerializedField>> {
+  const rows: Record<string, Record<string, SerializedField>> = {};
+  for (const [collection, model] of Object.entries(types)) {
+    for (const [field, raw] of Object.entries(model.fields)) {
+      const key = `${collection}.${field}`;
+      const shown = shownAs(raw, overrideOf(collectionsUi, collection, field));
+      if (shown?.stored !== "json" || shown.type !== "repeater" || SHIPPED_SCHEMAS.has(key)) continue;
+      rows[key] = serializedFields(isObject(shown.options) ? shown.options.fields : undefined);
+    }
+  }
+  return rows;
+}
+
 /**
  * One schema per collection field, keyed `<collection>.<field>`, that states the bounds the field declares in
  * `collectionsUi.<collection>.fieldOverrides.<field>.options` for the server: `maxLength` of a text field, `min` and
  * `max` of a number field, and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with
  * `multiple`); a media field with `multiple` also states the id of each file as a reference to the media target with its
- * `accept`, and a repeater with required row fields names them with `x-kestrel-filled`, so live content has no empty
- * row. The fewest entries and the shortest length stay with the admin. A field of a declared field type, and a field
- * with no bound and no required row field, has no entry.
+ * `accept`. The rows of a repeater state, at any depth, the files and entries they refer to, with the `accept` of a
+ * media field, and name their required fields with `x-kestrel-filled`; they state no bound and no shape of a value. A
+ * row field of a type in `fieldTypes` states the references its schema marks. The fewest entries and the shortest
+ * length stay with the admin. A field of a declared field type, and a field with nothing to state, has no entry.
+ * Throws for a required row field whose condition the schema cannot state.
  */
-export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Schema> {
+export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};
   for (const [collection, model] of Object.entries(types)) {
     for (const [field, raw] of Object.entries(model.fields)) {
       const shown = shownAs(raw, overrideOf(collectionsUi, collection, field));
-      const schema = shown === undefined ? undefined : boundsOf(shown, `${collection}.${field}`);
+      const schema = shown === undefined ? undefined : boundsOf(shown, fieldTypes, `${collection}.${field}`);
       if (schema !== undefined) schemas[`${collection}.${field}`] = schema;
     }
   }
@@ -138,10 +124,6 @@ export function referenceAccept(types: Record<string, FieldTypesModel>, collecti
     }
   }
   return accept;
-}
-
-function isMediaAccept(value: unknown): value is MediaAccept {
-  return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
 }
 
 /**

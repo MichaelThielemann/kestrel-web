@@ -5,11 +5,12 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { matchesMediaAccept, mediaAcceptPatterns, type MediaAccept } from "../app/utils/media-accept";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
-import { mediaListAccept, referenceAccept } from "../field-bounds";
+import { mediaListAccept, referenceAccept, repeaterRowFields } from "../field-bounds";
 import { blockBodyColumns } from "./blockBodies";
 import { projectBlocks } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
 import { eachStored, fieldColumns, groupedFindings, isRecord, listed, located, modelTypes, type FieldColumn } from "./storedColumns";
+import { eachReference, storedIds } from "./storedReferences";
 
 const RULE = "data/media-type";
 const MEDIA_COLLECTION = "media_items";
@@ -31,28 +32,13 @@ function patternsOf(field: SerializedField): readonly string[] | null {
   return mediaAcceptPatterns(boundaryCast<MediaAccept | undefined>(field.options?.accept, "json"));
 }
 
-function repeaterFields(field: SerializedField): Record<string, SerializedField> {
-  return boundaryCast<Record<string, SerializedField> | undefined>(field.options?.fields, "json") ?? {};
-}
+type Report = (path: string, ids: readonly string[], patterns: readonly string[]) => void;
 
-function idsOf(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
-}
-
-type Report = (prop: string, ids: readonly string[], patterns: readonly string[]) => void;
-
-function walkProps(fields: Record<string, SerializedField>, props: unknown, prefix: string, report: Report): void {
-  if (!isRecord(props)) return;
-  for (const [name, field] of Object.entries(fields)) {
-    const value = props[name];
-    if (field.type === "media") {
-      const patterns = patternsOf(field);
-      if (patterns !== null) report(`${prefix}${name}`, idsOf(value), patterns);
-    } else if (field.type === "repeater" && Array.isArray(value)) {
-      for (const row of value) walkProps(repeaterFields(field), row, `${prefix}${name}.`, report);
-    }
-  }
+function eachLimitedFile(fields: Record<string, SerializedField>, values: unknown, report: Report): void {
+  eachReference(fields, values, (path, field, ids) => {
+    const patterns = field.type === "media" ? patternsOf(field) : null;
+    if (patterns !== null) report(path, ids, patterns);
+  });
 }
 
 function walkNodes(blocks: ReadonlyMap<string, SerializedBlock>, nodes: unknown, report: (block: string, prop: string, ids: readonly string[], patterns: readonly string[]) => void): void {
@@ -61,7 +47,7 @@ function walkNodes(blocks: ReadonlyMap<string, SerializedBlock>, nodes: unknown,
     if (!isRecord(node) || typeof node.type !== "string") continue;
     const type = node.type;
     const block = blocks.get(type);
-    if (block !== undefined) walkProps(block.fields, node.props, "", (prop, ids, patterns) => report(type, prop, ids, patterns));
+    if (block !== undefined) eachLimitedFile(block.fields, node.props, (prop, ids, patterns) => report(type, prop, ids, patterns));
     if (isRecord(node.slots)) for (const slot of Object.values(node.slots)) walkNodes(blocks, slot, report);
   }
 }
@@ -71,9 +57,10 @@ function acceptText(patterns: readonly string[]): string {
 }
 
 /**
- * The `data/media-type` warnings for a project's stored content: a `ref` field to the media target, and a `media` prop of a block in
- * a page body, that holds a file whose type the field's `accept` does not allow (`accept: "image"` is `image/*`, `"any"` allows
- * every file). One warning per field or block prop, naming the documents and locales.
+ * The `data/media-type` warnings for a project's stored content: a `ref` field to the media target, a media field in the
+ * rows of a collection's repeater, and a `media` prop of a block in a page body, that holds a file whose type the
+ * field's `accept` does not allow (`accept: "image"` is `image/*`, `"any"` allows every file). One warning per field,
+ * row field or block prop, naming the documents and locales.
  */
 export async function mediaTypeFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
   const contentTypes = await mediaTypes(db);
@@ -103,7 +90,20 @@ export async function mediaTypeFindings(db: Persistence, root: string, model: un
     const [collection = "", field = ""] = key.split(".");
     for (const column of fieldColumns(model, collection, field)) {
       await eachStored(db, column, "json", (id, value) => {
-        if (idsOf(value).some((file) => refused(file, patterns))) record(key, id, column.locale, patterns);
+        if (storedIds(value).some((file) => refused(file, patterns))) record(key, id, column.locale, patterns);
+      });
+    }
+  }
+
+  for (const [key, fields] of Object.entries(repeaterRowFields(modelTypes(model), collectionsUi))) {
+    const [collection = "", field = ""] = key.split(".");
+    for (const column of fieldColumns(model, collection, field)) {
+      await eachStored(db, column, "json", (id, rows) => {
+        for (const row of Array.isArray(rows) ? rows : []) {
+          eachLimitedFile(fields, row, (path, ids, patterns) => {
+            if (ids.some((file) => refused(file, patterns))) record(`${key} (${path})`, id, column.locale, patterns);
+          });
+        }
       });
     }
   }

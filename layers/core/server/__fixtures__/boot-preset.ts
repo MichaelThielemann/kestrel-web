@@ -7,6 +7,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import type { FieldTypes } from "../../field-types";
 import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry, type WorkflowEntry } from "#kestrel/pipelines";
+import type { CollectionUi } from "../../collections-ui";
 import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";
@@ -39,6 +40,8 @@ export interface BootOptions {
   fieldTypes?: FieldTypes;
   /** Collections next to the playground's own. */
   collections?: Readonly<Record<string, ContentModelType<string>>>;
+  /** The admin settings of the collections in `collections`. */
+  collectionsUi?: Readonly<Record<string, CollectionUi>>;
   /** The workflow states of `pages` other than the ones its options give. */
   pagesWorkflow?: { live: string; draft: string };
   /** The `workflow` option of `presetModuleConfig()`. */
@@ -90,6 +93,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const { default: playgroundUi } = await import("../../../../playground/shared/collections-ui");
   const collectionsUi = {
     ...playgroundUi,
+    ...options.collectionsUi,
     pages: {
       ...playgroundUi.pages,
       ...(options.pageOverrides === undefined ? {} : { fieldOverrides: { ...playgroundUi.pages?.fieldOverrides, ...options.pageOverrides } }),

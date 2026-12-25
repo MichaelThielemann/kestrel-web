@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { fieldBoundSchemas, referenceAccept } from "../field-bounds";
-import type { FieldTypesModel } from "../field-types";
+import type { FieldTypes, FieldTypesModel } from "../field-types";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
@@ -19,8 +19,9 @@ export function fieldBoundSchemaMismatches(
   modules: readonly { use: string; config?: unknown }[],
   collections: Record<string, FieldTypesModel>,
   collectionsUi: Record<string, unknown> | undefined,
+  fieldTypes?: FieldTypes,
 ): FieldBoundSchemaMismatches {
-  const expected = fieldBoundSchemas(collections, collectionsUi);
+  const expected = fieldBoundSchemas(collections, collectionsUi, fieldTypes);
   const configured = modules.filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE).map((entry) => schemasOf(effectiveModuleConfig(entry)) ?? {});
   const missing: string[] = [];
   const different: string[] = [];

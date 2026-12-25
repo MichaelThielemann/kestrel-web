@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fieldBoundSchemas, itemBound, lengthBound, mediaListAccept, referenceAccept, valueBound } from "./field-bounds";
+import { itemBound, lengthBound, valueBound } from "./bound-keywords";
+import { fieldBoundSchemas, mediaListAccept, referenceAccept } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { checkPreset, presetSchemas, referenceAccept as presetReferenceAccept, type PresetOptions } from "./pipelines";
 
@@ -82,6 +83,69 @@ describe("fieldBoundSchemas", () => {
 
   it("takes the bound of a number or text field whose override keeps the type", () => {
     expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { title: { type: "text", options: { maxLength: 5 } } } } })).toEqual({ "pages.title": { type: ["string", "null"], maxLength: 5 } });
+  });
+
+  it("states the references, the accepted media types and the required fields of a repeater's rows at any depth, and no bound or value shape", () => {
+    const fields = {
+      heading: { type: "text", required: true, options: { maxLength: 5 } },
+      size: { type: "number", options: { min: 1, max: 3 } },
+      picture: { type: "media", options: { accept: "image" } },
+      files: { type: "media", options: { multiple: true, max: 2, accept: ["application/pdf"] } },
+      topic: { type: "relation", relation: { collection: "topics" } },
+      topics: { type: "relation", relation: { collection: "topics", many: true } },
+      open: { type: "relation" },
+      steps: { type: "repeater", options: { max: 1, fields: { icon: { type: "media", required: true, condition: { field: "kind", is: "photo" } }, kind: { type: "text" } } } },
+    };
+    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { max: 4, fields } } } } })).toEqual({
+      "pages.tags": {
+        type: ["array", "null"],
+        maxItems: 4,
+        items: {
+          "x-kestrel-filled": ["heading"],
+          properties: {
+            picture: { "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] },
+            files: { items: { "x-kestrel-ref": "media", "x-kestrel-accept": ["application/pdf"] } },
+            topic: { "x-kestrel-ref": "topics" },
+            topics: { items: { "x-kestrel-ref": "topics" } },
+            steps: {
+              items: {
+                properties: { icon: { "x-kestrel-ref": "media" } },
+                allOf: [{ if: { required: ["kind"], properties: { kind: { const: "photo" } } }, then: { "x-kestrel-filled": ["icon"] } }],
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+
+  it("states the references a declared field type marks in a row, and refuses no value of it", () => {
+    const card = { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" } }, additionalProperties: false };
+    const declared = { card: { storage: "json" as const, schema: card, empty: {} }, color: { storage: "text" as const, schema: { type: "string", pattern: "^#" }, empty: "" } };
+    const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { card: { type: "card" }, tone: { type: "color" } } } } } } };
+    expect(fieldBoundSchemas(types, shown, declared)).toEqual({ "pages.tags": { items: { properties: { card: { anyOf: [card, {}] } } } } });
+    expect(fieldBoundSchemas(types, shown)).toEqual({});
+  });
+
+  it("leaves an entry of a row's fields that is no field, and an accept that is no media type list, out", () => {
+    const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { broken: null, text: "text", picture: { type: "media", options: { accept: [3] } } } } } } } };
+    expect(fieldBoundSchemas(types, shown)).toEqual({ "pages.tags": { items: { properties: { picture: { "x-kestrel-ref": "media" } } } } });
+  });
+
+  it("refuses a required row field whose condition the schema cannot state, naming the field and the row", () => {
+    const row = { rows: { type: "repeater", options: { fields: { price: { type: "text", required: true, condition: { field: "kind", op: { gt: "m" } } } } } } };
+    expect(() => fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: row } } } } })).toThrow(
+      'pages.tags, field "rows": the required field "price" cannot be checked by the server, because its condition compares "kind" with gt to a string, which JSON Schema cannot order. Use a condition the schema can state, or make the field optional.',
+    );
+  });
+
+  it("keeps the shipped schema of the navigation and the redirects", () => {
+    const shipped = { settings: { kind: "single" as const, fields: { navigation: { type: "json" } } }, redirects: { kind: "single" as const, fields: { rules: { type: "json" } } } };
+    const rows = { type: "repeater", options: { max: 3, fields: { page: { type: "relation", required: true, relation: { collection: "pages" } } } } };
+    expect(fieldBoundSchemas(shipped, { settings: { fieldOverrides: { navigation: rows } }, redirects: { fieldOverrides: { rules: rows } } })).toEqual({
+      "settings.navigation": { type: ["array", "null"], maxItems: 3 },
+      "redirects.rules": { type: ["array", "null"], maxItems: 3 },
+    });
   });
 
   it("is part of the schemas the preset serves, next to the ones it derives otherwise", () => {

@@ -6,7 +6,7 @@ import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
-import { itemsBounds, numberBounds, textBounds } from "./field-bounds";
+import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { defaultFillsRequired } from "./prop-default";
 
 type Schema = Record<string, unknown>;
@@ -33,52 +33,88 @@ export function linkValueSchema(): Schema {
   };
 }
 
+/** What the schema of a set of fields states beside the references of the fields, the file types they accept and the required ones. */
+export interface StatedKeywords {
+  /** Each field takes only values of its type, and the object holds no member but the fields. */
+  values: boolean;
+  /** The upper bounds of each field: `maxLength`, `minimum`, `maximum` and `maxItems`. */
+  bounds: boolean;
+}
+
+const BLOCK_KEYWORDS: StatedKeywords = { values: true, bounds: true };
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Whether `schema` marks a position as holding a reference (`x-kestrel-ref`), at any depth. */
+export function marksReferences(schema: unknown): boolean {
+  if (Array.isArray(schema)) return schema.some(marksReferences);
+  return isObject(schema) && Object.entries(schema).some(([key, value]) => key === REF_KEYWORD || marksReferences(value));
+}
+
+/** Whether `value` has the form of a media field's `accept`: one string or a list of strings. */
+export function isMediaAccept(value: unknown): value is MediaAccept {
+  return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
+}
+
 function acceptKeyword(field: SerializedField): Schema {
-  const patterns = mediaAcceptPatterns(boundaryCast<MediaAccept | undefined>(field.options?.accept, "json"));
+  const declared: unknown = field.options?.accept;
+  const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined);
   return patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns };
 }
 
-function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string): Schema {
-  const nullable = (schema: Schema): Schema => ({ anyOf: [schema, { type: "null" }] });
+function referenceKeywords(field: SerializedField): Schema {
+  const target = field.type === "media" ? "media" : field.relation?.collection;
+  return target === undefined ? {} : { [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
+}
+
+const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
+const itemsOf = (items: Schema): Schema => (isStated(items) ? { items } : {});
+
+function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, stated: StatedKeywords): Schema {
+  const shaped = (shape: Schema, keywords: Schema = {}): Schema => (stated.values ? { anyOf: [{ ...shape, ...keywords }, { type: "null" }] } : keywords);
+  const bounds = (keywords: Schema): Schema => (stated.bounds ? keywords : {});
   switch (field.type) {
     case "richtext":
-      return nullable({ type: "string", format: "html" });
+      return shaped({ type: "string", format: "html" });
     case "text":
-      return nullable({ type: "string", ...textBounds(field.options) });
+      return shaped({ type: "string" }, bounds(textBounds(field.options)));
     case "media":
     case "relation": {
       const multiple = field.type === "media" ? field.options?.multiple : field.relation?.many;
-      const target = field.type === "media" ? "media" : field.relation?.collection;
-      const id: Schema = target === undefined ? { type: "string" } : { type: "string", [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
-      return multiple ? nullable({ type: "array", items: id, ...(field.type === "media" ? itemsBounds(field.options) : {}) }) : nullable(id);
+      const id: Schema = { ...(stated.values ? { type: "string" } : {}), ...referenceKeywords(field) };
+      return multiple ? shaped({ type: "array" }, { ...itemsOf(id), ...(field.type === "media" ? bounds(itemsBounds(field.options)) : {}) }) : shaped({}, id);
     }
     case "slug":
-      return nullable({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
+      return shaped({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
     case "number":
-      return nullable({ type: "number", ...numberBounds(field.options) });
+      return shaped({ type: "number" }, bounds(numberBounds(field.options)));
     case "datetime":
-      if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
-      return nullable({ type: "number" });
+      if (stated.values && field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
+      return shaped({ type: "number" });
     case "time":
-      return nullable({ type: "string", pattern: TIME_OF_DAY_PATTERN });
+      return shaped({ type: "string", pattern: TIME_OF_DAY_PATTERN });
     case "timeZone":
-      return nullable({ type: "string", format: TIME_ZONE_FORMAT });
+      return shaped({ type: "string", format: TIME_ZONE_FORMAT });
     case "dateRange":
-      return nullable(dateRangeSchema(field.required, dateRangeMode(field.options)));
+      return shaped(dateRangeSchema(false, dateRangeMode(field.options)), field.required ? { [FILLED]: ["from", "to"] } : {});
     case "boolean":
-      return nullable({ type: "boolean" });
+      return shaped({ type: "boolean" });
     case "choice": {
       const choices = boundaryCast<{ value: string }[] | undefined>(field.options?.choices, "json") ?? [];
       const values = { type: "string", enum: choices.map((c) => c.value) };
-      return field.options?.multiple ? nullable({ type: "array", items: values, ...itemsBounds(field.options) }) : nullable(values);
+      return field.options?.multiple ? shaped({ type: "array", items: values }, bounds(itemsBounds(field.options))) : shaped(values);
     }
     case "link":
-      return nullable(linkValueSchema());
+      return shaped(linkValueSchema());
     case "repeater":
-      return nullable({ type: "array", items: propsSchema(repeaterFields(field) ?? {}, fieldTypes, where), ...itemsBounds(field.options) });
+      return shaped({ type: "array" }, { ...itemsOf(fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, stated)), ...bounds(itemsBounds(field.options)) });
     default: {
-      const custom = fieldTypes[field.type];
-      return custom === undefined ? {} : nullable({ ...custom.schema });
+      const custom = fieldTypes[field.type]?.schema;
+      if (custom === undefined) return {};
+      if (stated.values) return shaped({ ...custom });
+      return marksReferences(custom) ? { anyOf: [{ ...custom }, {}] } : {};
     }
   }
 }
@@ -97,13 +133,19 @@ function conditionProblem(name: string, field: SerializedField, where: string): 
     conditionSchema(field.condition);
   } catch (error) {
     if (!(error instanceof ConditionSchemaError)) throw error;
-    return `${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the block schema can state, or make the field optional.`;
+    return `${where}: the required field "${name}" cannot be checked by the server, because ${error.message}. Use a condition the schema can state, or make the field optional.`;
   }
   return undefined;
 }
 
+/** The entries of the `fields` a repeater declares that are fields, by name. */
+export function serializedFields(fields: unknown): Record<string, SerializedField> {
+  if (!isObject(fields)) return {};
+  return boundaryCast<Record<string, SerializedField>>(Object.fromEntries(Object.entries(fields).filter(([, field]) => isObject(field))), "json");
+}
+
 function repeaterFields(field: SerializedField): Record<string, SerializedField> | undefined {
-  return field.type === "repeater" ? (boundaryCast<Record<string, SerializedField> | undefined>(field.options?.fields, "json") ?? {}) : undefined;
+  return field.type === "repeater" ? serializedFields(field.options?.fields) : undefined;
 }
 
 /** A prop condition of a block that `blockSchema()` refuses: the block, the prop (a repeater's prop as `rows.url`) and the message the build fails with. */
@@ -153,18 +195,26 @@ function propDefaults(fields: Record<string, SerializedField>): Record<string, u
   return Object.fromEntries(Object.entries(fields).flatMap(([name, field]) => (field.default === undefined ? [] : [[name, field.default]])));
 }
 
-function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, defaults: Record<string, unknown> = {}): Schema {
-  const zone = zoneFieldProblems(fields, where, "")[0];
+/**
+ * The JSON Schema of an object that holds `fields`, a block's props or one row of a repeater, at any depth: the
+ * references of the fields, the file types they accept, the required fields, and what `stated` adds. `defaults` are the
+ * values the site puts in place of a missing one. Without anything to state and without `stated.values` it is empty.
+ * Throws, naming `where`, for a required field whose condition the schema cannot state, and with `stated.values` also
+ * for any other condition the admin cannot evaluate and for a `zoneField` that names no usable field.
+ */
+export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, stated: StatedKeywords, defaults: Record<string, unknown> = {}): Schema {
+  const zone = stated.values ? zoneFieldProblems(fields, where, "")[0] : undefined;
   if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
   const filled: string[] = [];
   const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
-    const problem = conditionProblem(name, field, where);
+    const problem = stated.values || field.required ? conditionProblem(name, field, where) : undefined;
     if (problem !== undefined) throw new Error(problem);
     const hasDefault = name in defaults && defaultFillsRequired(field);
     const conditionalField = field.required && field.condition !== undefined;
-    properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`);
+    const schema = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, stated);
+    if (stated.values || isStated(schema)) properties[name] = schema;
     if (!field.required) continue;
     const when: Schema[] = [...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]), ...(hasDefault ? [{ required: [name] }] : [])];
     const [first, ...others] = when;
@@ -175,13 +225,19 @@ function propsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldT
     const range = conditionalField && field.type === "dateRange" ? { properties: { [name]: { [FILLED]: ["from", "to"] } } } : {};
     conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } });
   }
-  return { type: "object", properties, ...(filled.length ? { [FILLED]: filled } : {}), ...(conditional.length ? { allOf: conditional } : {}), additionalProperties: false };
+  return {
+    ...(stated.values ? { type: "object" } : {}),
+    ...(stated.values || isStated(properties) ? { properties } : {}),
+    ...(filled.length ? { [FILLED]: filled } : {}),
+    ...(conditional.length ? { allOf: conditional } : {}),
+    ...(stated.values ? { additionalProperties: false } : {}),
+  };
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
   const slots: Record<string, Schema> = {};
   for (const slot of block.slots ?? []) slots[slot] = { type: "array", items: NODE_REF };
-  const props = propsSchema(block.fields, fieldTypes, `Block "${block.name}"`, propDefaults(block.fields));
+  const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, BLOCK_KEYWORDS, propDefaults(block.fields));
   return {
     type: "object",
     properties: {

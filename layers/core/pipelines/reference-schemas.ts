@@ -1,4 +1,5 @@
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
+import { marksReferences } from "../block-schema";
 import { resolveStorageTypes, STORAGE_FIELD_TYPES } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { MOUNTS_FIELD } from "../mount-path";
@@ -73,12 +74,6 @@ function withUnknownTypesAsJson(collections: Record<string, CollectionModel>, fi
     }
   }
   return result;
-}
-
-function marksReferences(schema: unknown): boolean {
-  if (Array.isArray(schema)) return schema.some(marksReferences);
-  if (typeof schema !== "object" || schema === null) return false;
-  return Object.entries(schema).some(([key, value]) => key === REF_KEYWORD || marksReferences(value));
 }
 
 /**

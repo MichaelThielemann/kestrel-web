@@ -1005,6 +1005,13 @@ describe("the accept option of a collection's media field override", () => {
     }
   });
 
+  it("names a media field in the rows of a repeater with its path", () => {
+    const rows = { type: "repeater", options: { fields: { picture: { type: "media", options: { accept: ["mp4"] } }, steps: { type: "repeater", options: { fields: { clip: { type: "media", options: { accept: "video" } } } } } } } };
+    const { problems, warnings } = checkPreset(options({ modules: baseModules, features: [], unlimitedLogin: true, collections: { talks: { kind: "multi", fields: { title: { type: "text" }, items: { type: "json" } } } }, collectionsUi: { talks: { fieldOverrides: { items: rows } } } }));
+    expect(problems.filter((problem) => problem.code === "preset/media-accept-invalid").map((problem) => problem.message)).toEqual(['preset: collectionsUi "talks" field "items.picture" accept entry "mp4" is not a media type such as "video/mp4" or a wildcard such as "video/*"']);
+    expect(warnings.filter((warning) => warning.code === "preset/media-accept-legacy").map((warning) => warning.message)).toEqual(['preset: collectionsUi "talks" field "items.steps.clip": accept "video" is taken as "any", so the field takes every file']);
+  });
+
   it("leaves the options of a field that is not a media field alone", () => {
     const { problems } = checkPreset(options({ modules: baseModules, features: [], unlimitedLogin: true, collections: talks, collectionsUi: { talks: { fieldOverrides: { title: { options: { accept: [] } } } } } }));
     expect(problems).toEqual([]);
