@@ -8,6 +8,7 @@ import type { Extensions } from '@tiptap/vue-3'
 import type { RichtextFormat } from '#kestrel-core/app/types/kestrel'
 import { RICHTEXT_LINK_SCHEME } from '#kestrel-core/app/utils/richtext-links'
 import { isAllowedLinkHref } from './richtext/link-url'
+import { WriteAfterLastBlock } from './richtext/after-last-block'
 import { RichtextSpanClass, RichtextBlockClass } from './richtext-preserve-class'
 import type { RichtextConfig } from './richtext-options'
 
@@ -24,6 +25,7 @@ export function buildRichtextExtensions(config: RichtextConfig): Extensions {
   const on = (format: RichtextFormat) => config.formats.has(format)
   return [
     StarterKit.configure({
+      trailingNode: false,
       heading: config.headings.length ? { levels: [...config.headings] } : false,
       bold: on('bold') ? {} : false,
       italic: on('italic') ? {} : false,
@@ -45,5 +47,6 @@ export function buildRichtextExtensions(config: RichtextConfig): Extensions {
     StoredOnlyTextAlign.configure({ types: ['heading', 'paragraph'] }),
     RichtextSpanClass, RichtextBlockClass,
     HistoryKeysStayInField,
+    WriteAfterLastBlock,
   ]
 }
