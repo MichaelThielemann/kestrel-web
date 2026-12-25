@@ -113,7 +113,9 @@ describe('ui/Richtext after the last block', () => {
     const editor = editorOf(wrapper)
     press(editor)
     editor.commands.setTextSelection(2)
-    editor.view.dispatch(editor.state.tr.setBlockType(2, 2, editor.schema.nodes.heading, { level: 3 }))
+    const { heading } = editor.schema.nodes
+    if (!heading) throw new Error('no heading in the schema')
+    editor.view.dispatch(editor.state.tr.setBlockType(2, 2, heading, { level: 3 }))
     await nextTick()
     expect(lastValue(wrapper)).toEqual(['<h3>Head</h3><ul><li><p>Point</p></li></ul>'])
     wrapper.unmount()
