@@ -104,6 +104,7 @@ const overflowEntries = computed((): MenuItem[] => overflowItems.value.map((item
 const moreActive = computed(() => overflowItems.value.some((item) => item.active || item.expanded === true))
 const chosenBlock = computed(() => BLOCK_OPTIONS.value.find((option) => option.value === blockValue.value))
 const blockLabel = computed(() => chosenBlock.value?.label ?? '')
+const blockSpoken = computed(() => (chosenBlock.value && 'short' in chosenBlock.value && chosenBlock.value.short !== undefined ? `${chosenBlock.value.short}, ${blockLabel.value}` : blockLabel.value))
 const blockCut = ref(false)
 const blockNamed = computed(() => blockCut.value || (chosenBlock.value !== undefined && 'short' in chosenBlock.value && chosenBlock.value.short !== undefined))
 let observer: ResizeObserver | null = null
@@ -163,7 +164,7 @@ function onMenuClosed(event: Event) {
         <UiSelect
           :model-value="blockValue"
           :options="BLOCK_OPTIONS"
-          :aria-label="blockNamed ? `${t('richtext.blockType')}: ${blockLabel}` : t('richtext.blockType')"
+          :aria-label="blockNamed ? `${t('richtext.blockType')}: ${blockSpoken}` : t('richtext.blockType')"
           :disabled="disabled"
           @update:model-value="onBlock"
         />
@@ -287,6 +288,11 @@ function onMenuClosed(event: Event) {
 
         &:hover:not(:disabled) {
           background: var(--k-bg-subtle);
+        }
+
+        &:focus-visible,
+        &[data-state='open'] {
+          outline-offset: calc(-1 * var(--k-focus-width));
         }
       }
 

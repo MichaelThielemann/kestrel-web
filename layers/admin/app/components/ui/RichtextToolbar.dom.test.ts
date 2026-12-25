@@ -181,7 +181,7 @@ describe('ui/Richtext toolbar block type select', () => {
     Object.defineProperty(value, 'scrollWidth', { configurable: true, value: 200 })
     Object.defineProperty(value, 'clientWidth', { configurable: true, value: 50 })
     editor.commands.toggleHeading({ level: 2 })
-    await vi.waitFor(() => expect(select().attributes('aria-label')).toBe('Block type: Heading 2'))
+    await vi.waitFor(() => expect(select().attributes('aria-label')).toBe('Block type: H2, Heading 2'))
     expect(select().text()).toBe('H2')
   })
 })
