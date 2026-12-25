@@ -60,6 +60,10 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     line-height: var(--k-leading-sm);
   }
 
+  .server-message + .ui-message-lines__technical {
+    margin-block-start: var(--k-space-4);
+  }
+
   .ui-message-lines__part {
     display: inline-block;
     max-width: 100%;

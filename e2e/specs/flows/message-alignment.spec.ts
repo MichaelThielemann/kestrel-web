@@ -41,6 +41,10 @@ test("the error id and a short server message share the centre line of their cop
   const part = dialog.locator(".ui-message-lines__part--id");
   expect(Math.abs(await lineCentre(part) - await centre(part.getByRole("button")))).toBeLessThanOrEqual(0.5);
 
+  const summary = dialog.locator(".server-message summary");
+  const [above, below] = [(await summary.boundingBox())!, (await part.getByRole("button").boundingBox())!];
+  expect(below.y - (above.y + above.height)).toBeGreaterThanOrEqual(0);
+
   await dialog.getByText("Meldung des Servers").click();
   const box = dialog.locator(".ui-copy-box");
   await expect(box).toBeVisible();
