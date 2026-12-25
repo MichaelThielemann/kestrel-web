@@ -7,9 +7,9 @@ import { isUnderWay } from './bulk-jobs'
 import type { BatchDeleteReport } from './collection-ops'
 import { trashComesBack } from './collection-trash'
 
-/** Whether what a job deleted can be restored as a whole: it moved entries of `collection` to the trash, and the caller may restore there. */
-export function isUndoable(job: BulkJob, collection: AdminCollection | undefined): boolean {
-  if (job.action !== 'delete' || worksOnFiles(job) || isUnderWay(job) || job.done === 0) return false
+/** Whether what a job deleted can be restored as a whole: it ended, moves entries of `collection` to the trash, and the caller may restore there. */
+export function isReversible(job: BulkJob, collection: AdminCollection | undefined): boolean {
+  if (job.action !== 'delete' || worksOnFiles(job) || isUnderWay(job)) return false
   return collection?.capabilities.trash !== undefined && collection.bulk?.restore !== undefined
 }
 
@@ -22,15 +22,17 @@ export function publicBefore(collection: AdminCollection | undefined, report: Pi
   return report === null || (report.unknownState ?? 0) > 0 ? undefined : report.offline ?? 0
 }
 
-/** The question before the undo of a delete; `null` where nothing it restores would be public again. `live` is how many of the entries were public, where that is known. */
-export function undoQuestion(t: Translate, job: BulkJob, collection: AdminCollection, live: number | undefined): Question | null {
-  if (live === 0 || !mayBePublic(collection)) return null
+/** Whether the undo of a delete can make entries public again. `live` is how many of them were public, where that is known. */
+export const makesPublic = (collection: AdminCollection, live: number | undefined): boolean => live !== 0 && mayBePublic(collection)
+
+/** The question before the undo of a delete that `makesPublic`; `n` is how many entries come back. */
+export function undoQuestion(t: Translate, job: Pick<BulkJob, 'total'>, n: number, collection: AdminCollection, live: number | undefined): Question {
   const comesBack = trashComesBack(collection.transitions, collection.workflow)
-  const counted = live !== undefined && job.done === job.total
+  const counted = live !== undefined && n === job.total
   const text = [
     ...(counted ? [t('bulkJob.undo.wasPublic', { n: live })] : []),
     t(`bulkJob.undo.${comesBack}`),
     ...(collection.workflow !== undefined && comesBack !== 'draft' ? [t('trash.restoreDialog.emptyNote')] : []),
   ].join(' ')
-  return { title: t('trash.restoreDialog.title', { n: job.done }), text, confirm: t('trash.restore'), harmless: true }
+  return { title: t('trash.restoreDialog.title', { n }), text, confirm: t('trash.restore'), harmless: true }
 }

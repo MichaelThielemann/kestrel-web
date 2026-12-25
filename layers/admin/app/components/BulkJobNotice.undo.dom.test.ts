@@ -1,8 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
-import type { AdminSchema, BulkJob } from '#kestrel-admin/types/api'
+import type { AdminSchema, BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
 import { currentQuestion } from '../composables/useConfirmQuestion'
@@ -12,24 +13,28 @@ import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { fixOf } from '../utils/display-text'
 import BulkJobNotice from './BulkJobNotice.vue'
 
-const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { method: string, path: string }, options?: { body?: Record<string, unknown> }) => Promise<unknown>>() }))
+const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { method: string, path: string }, options?: { body?: Record<string, unknown>, query?: { limit?: number, offset?: number } }) => Promise<unknown>>() }))
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
 
 const deleted = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'delete', collection: 'pages', body: {}, query: {}, total: 24, done: 24, failed: 0, open: 0, retryable: 0, state: 'finished', expiresAt: 5, ...over })
 const restoring: BulkJob = { ...deleted({ id: 'j2', action: 'restore', state: 'running', done: 0, open: 24 }), expiresAt: undefined }
 let jobs: BulkJob[] = []
 let start: () => BulkJob = () => restoring
+let failures: BulkJobFailure[] = []
+const failedOn = (from: number, count: number, written: boolean): BulkJobFailure[] =>
+  Array.from({ length: count }, (_, index) => ({ id: `row${from + index}`, code: 'INTERNAL', message: 'raw', retryable: false, ...(written ? { written } : {}) }))
 
 const get = (path: string) => ({ method: 'GET', path })
 const post = (path: string) => ({ method: 'POST', path })
 beforeEach(() => {
   jobs = [deleted()]
   start = () => restoring
+  failures = []
   const pages = { name: 'pages', mode: 'multi', routed: true, fields: { title: { type: 'text' } }, workflow: { field: 'status', live: 'published', draft: 'draft' }, label: { plural: { en: 'Pages' } }, capabilities: { trash: get('/admin/pages/trash') }, bulk: { restore: post('/admin/pages/bulk/restore') } }
   const capabilities = { listBulkJobs: get('/admin/bulk-jobs'), readBulkJob: get('/admin/bulk-jobs/:id'), removeBulkJob: { method: 'DELETE', path: '/admin/bulk-jobs/:id' }, retryBulkJob: post('/admin/bulk-jobs/:id/retry') }
   useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [pages], features: ['bulk', 'trash'], capabilities }, 'json'), error: null, generation: 0 }
   api.mockReset()
-  api.mockImplementation(({ method, path }) => Promise.resolve().then(() => {
+  api.mockImplementation(({ method, path }, options) => Promise.resolve().then(() => {
     if (path === '/admin/bulk-jobs') return { items: jobs, total: jobs.length }
     const id = path.split('/').pop()
     if (method === 'DELETE') {
@@ -41,7 +46,8 @@ beforeEach(() => {
       jobs = [job, ...jobs]
       return job
     }
-    return { ...jobs.find((job) => job.id === id), failures: { items: [], total: 0 }, left: { items: [], total: 0 } }
+    const { limit = 50, offset = 0 } = options?.query ?? {}
+    return { ...jobs.find((job) => job.id === id), failures: { items: failures.slice(offset, offset + limit), total: failures.length }, left: { items: [], total: 0 } }
   }))
 })
 let unmount = () => {}
@@ -83,6 +89,41 @@ describe('undoing a job that moved entries to the trash', () => {
     expect(boundaryCast<{ selection: object }>(sent()[0]?.body, 'host').selection).toEqual({ kind: 'job', job: 'j1' })
     await vi.waitFor(() => expect(sent()[1]).toMatchObject({ method: 'DELETE', path: '/admin/bulk-jobs/j1' }))
     expect(button(en['bulkJob.undo'])).toBeUndefined()
+  })
+
+  it('counts the entries that are in the trash although a step behind the delete failed', async () => {
+    failures = [...failedOn(0, 60, false), ...failedOn(60, 60, true)]
+    jobs = [deleted({ total: 140, done: 20, failed: 120 })]
+    await page()
+    button(en['bulkJob.undo'])?.click()
+    expect((await replyToQuestion(false)).title).toBe('Restore 80 entries?')
+    expect(sent()).toEqual([])
+  })
+
+  it('is offered where such a step failed for every entry, and not where nothing was deleted', async () => {
+    failures = failedOn(0, 24, true)
+    jobs = [deleted({ done: 0, failed: 24 })]
+    await page()
+    await vi.waitFor(() => expect(button(en['bulkJob.undo'])).toBeDefined())
+    unmount()
+    clearBulkJobs()
+    failures = failedOn(0, 24, false)
+    await page()
+    await vi.waitFor(() => expect(api.mock.calls.filter(([{ path }]) => path === '/admin/bulk-jobs/j1')).toHaveLength(2))
+    await flushPromises()
+    expect(button(en['bulkJob.undo'])).toBeUndefined()
+  })
+
+  it('says why it cannot start where the number is not to be had', async () => {
+    jobs = [deleted({ done: 20, failed: 4 })]
+    const answer = api.getMockImplementation()
+    api.mockImplementation((route, options) => (route.path === '/admin/bulk-jobs/j1' ? Promise.reject(new ApiError(0, 'raw', 'NETWORK', true)) : answer?.(route, options) ?? Promise.resolve()))
+    await page()
+    button(en['bulkJob.undo'])?.click()
+    await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
+    expect(currentQuestion()).toBeNull()
+    expect(sent()).toEqual([])
+    await vi.waitFor(() => expect(button(en['bulkJob.undo'])?.getAttribute('aria-busy')).not.toBe('true'))
   })
 
   it('starts at once where the list showed that nothing was published, and keeps the names of the entries', async () => {
