@@ -1,5 +1,5 @@
 import { Extension, getHTMLFromFragment } from '@tiptap/vue-3'
-import { Plugin, TextSelection, type EditorState } from '@tiptap/pm/state'
+import { Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 
@@ -13,6 +13,16 @@ function openedEmpty(state: EditorState): { from: number, to: number } | null {
   return { from: state.doc.content.size - last.nodeSize, to: state.doc.content.size }
 }
 
+function keepWritten(state: EditorState): Transaction | null {
+  const tr = state.tr
+  state.doc.descendants((node, pos, parent) => {
+    if (node.attrs.opened !== true) return
+    if (parent === state.doc && isOpenedEmpty(node) && pos + node.nodeSize === state.doc.content.size) return
+    tr.setNodeAttribute(pos, 'opened', false)
+  })
+  return tr.docChanged ? tr.setMeta('preventUpdate', true) : null
+}
+
 /** The HTML of the value: the document without the block a press opened, as long as that holds nothing. */
 export function valueHtml(editor: { state: EditorState, isEmpty: boolean, getHTML: () => string }): string {
   const opened = openedEmpty(editor.state)
@@ -21,8 +31,8 @@ export function valueHtml(editor: { state: EditorState, isEmpty: boolean, getHTM
 }
 
 /**
- * A press below a last block that is no paragraph opens a paragraph there to write in. It never reaches the value
- * while it holds nothing, and goes away when the cursor or the focus leaves it like that.
+ * A press below a last block that is no paragraph opens a paragraph there to write in. As long as nothing was typed
+ * into or after it, it never reaches the value and goes away when the cursor or the focus leaves it.
  */
 export const WriteAfterLastBlock = Extension.create({
   name: 'writeAfterLastBlock',
@@ -56,7 +66,11 @@ export const WriteAfterLastBlock = Extension.create({
       return false
     }
     return [new Plugin({
-      appendTransaction(_transactions, _before, state) {
+      appendTransaction(transactions, _before, state) {
+        if (transactions.some((tr) => tr.docChanged)) {
+          const used = keepWritten(state)
+          if (used) return used
+        }
         const opened = openedEmpty(state)
         const { from, to } = state.selection
         if (!opened || (from > opened.from && to < opened.to)) return null

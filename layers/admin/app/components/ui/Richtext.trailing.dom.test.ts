@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
+import { Selection } from '@tiptap/pm/state'
 import { boundaryCast } from '#kestrel/cast'
 import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
@@ -96,15 +97,15 @@ describe('ui/Richtext after the last block', () => {
     wrapper.unmount()
   })
 
-  it('gives the value without the paragraph while it is emptied and still holds the cursor', async () => {
+  it('keeps a line that was typed into and emptied again, as the editor left it', async () => {
     const wrapper = await mountWith(LIST)
     const editor = editorOf(wrapper)
     press(editor)
     editor.commands.insertContent('a')
     editor.commands.deleteRange({ from: editor.state.selection.from - 1, to: editor.state.selection.from })
+    editor.commands.setTextSelection(2)
     await nextTick()
-    expect(editor.view.dom.lastElementChild?.tagName).toBe('P')
-    expect(lastValue(wrapper)).toEqual([LIST])
+    expect(lastValue(wrapper)).toEqual([`${LIST}<p></p>`])
     wrapper.unmount()
   })
 
@@ -175,6 +176,37 @@ describe('ui/Richtext after the last block', () => {
     editor.view.dispatch(editor.state.tr.replaceSelectionWith(horizontalRule.create()))
     await nextTick()
     expect(lastValue(wrapper)?.[0]).toContain('<hr>')
+    wrapper.unmount()
+  })
+
+  const enter = (editor: Editor) => editor.commands.keyboardShortcut('Enter')
+  const end = (editor: Editor) => editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+  const typed: [string, string, (editor: Editor) => void, string][] = [
+    ['one empty line at the end', '<p>Text</p>', (e) => { end(e); enter(e) }, '<p>Text</p><p></p>'],
+    ['two empty lines at the end', '<p>Text</p>', (e) => { end(e); enter(e); enter(e) }, '<p>Text</p><p></p><p></p>'],
+    ['an empty line between two paragraphs', '<p>A</p><p>B</p>', (e) => { e.commands.setTextSelection(2); enter(e) }, '<p>A</p><p></p><p>B</p>'],
+    ['a list left with Enter twice', '<ul><li><p>Point</p></li></ul>', (e) => { e.commands.setTextSelection(e.state.doc.content.size - 3); enter(e); enter(e) }, '<ul><li><p>Point</p></li></ul><p></p>'],
+    ['a press below the last block followed by Enter', LIST, (e) => { press(e); enter(e) }, `${LIST}<p></p><p></p>`],
+  ]
+
+  it.each(typed)('keeps %s through leaving, undo, redo and save', async (_name, start, type, stored) => {
+    const wrapper = await mountWith(start)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    type(editor)
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual([stored])
+    editor.commands.setTextSelection(1)
+    editor.view.dom.dispatchEvent(new FocusEvent('blur'))
+    expect(editor.getHTML()).toBe(stored)
+    while (editor.can().undo()) editor.commands.undo()
+    while (editor.can().redo()) editor.commands.redo()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual([stored])
+    await wrapper.setProps({ rebaseKey: 1 })
+    editor.view.dispatch(editor.state.tr.insertText('x', Selection.atStart(editor.state.doc).from))
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual([stored.replace(/<(p|h2)>/, '<$1>x')])
     wrapper.unmount()
   })
 })
