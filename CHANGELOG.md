@@ -2034,6 +2034,12 @@
 
 ### Changed
 
+- Admin: the alternative text in the file view of the media library behaves as in the detail column, and Enter saves it
+  in both.
+- Admin: every scrolling window fades out at its lower edge while there is more below, and a field reached with the
+  keyboard is scrolled clear of the fade.
+- Admin: the media library, the overview and the notifications have a new layout of rows, edges and spacing, also on a
+  phone.
 - Admin: the dialogs that delete, refuse or confirm name what they act on in their title, also while they run, say
   in their first text that a step cannot be undone, and label their button with the verb, with the number where there
   are several.
