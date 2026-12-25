@@ -346,6 +346,22 @@ describe('an upload of a media field whose block is not on screen', () => {
     expect(after.map((b) => b.id)).toEqual(['b2'])
   })
 
+  it('saves without the file while it is sending and keeps the field as a change once it is stored', async () => {
+    const { wrapper, saved } = await mount('upBlocks')
+    await select(wrapper, 'b1')
+    await start(wrapper, image, [png('hero.png')])
+    await press(wrapper, en['blocks.inspectorDown'])
+    await select(wrapper, 'b2')
+
+    expect(blocksOf(await save(wrapper, saved))[1]!.props.image ?? null).toBeNull()
+    await finish(0, 'n1')
+    await vi.waitFor(() => expect(boundaryCast<{ dirty: boolean }>(editorOf(wrapper), 'dom').dirty).toBe(true))
+
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(saved).toHaveLength(2))
+    expect(blocksOf(saved[1]!)[1]!.props.image).toBe('n1')
+  })
+
   it('keeps two uploads of two blocks apart', async () => {
     const { wrapper, saved } = await mount('upBlocks')
     await select(wrapper, 'b1')
