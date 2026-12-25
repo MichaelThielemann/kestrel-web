@@ -7789,6 +7789,10 @@ export interface operations {
                                 retryable: boolean;
                                 /** @description The run to look for in the log, for a failure with status 500 or above */
                                 runId?: string;
+                                /** @description The step that refused the entry, as the error answer of a single request names it, without its argument ?optional for the version check of a delete; absent when no step did, such as for a lost run */
+                                step?: string;
+                                /** @description true when the change is stored although the entry failed, since a later step failed or its run was lost behind the change; absent when nothing was written, and for a medium also when that is not known: a step between the action and its event failed, or every run was lost */
+                                written?: boolean;
                             }[];
                             total: number;
                         };
