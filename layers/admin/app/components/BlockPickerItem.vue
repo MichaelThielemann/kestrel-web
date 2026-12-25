@@ -195,6 +195,12 @@ const detailsOpen = ref(false)
     width: 100%;
     aspect-ratio: 16 / 10;
   }
+  .block-picker__grid--large .block-picker-item__pick {
+    justify-content: flex-end;
+  }
+  .block-picker__grid--large .block-picker-item__media {
+    flex-grow: 1;
+  }
   .block-picker-item__icon {
     flex-shrink: 0;
     color: var(--k-text-secondary);
