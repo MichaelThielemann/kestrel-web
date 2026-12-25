@@ -4,6 +4,7 @@ import { computed, defineComponent, h, watch } from 'vue'
 import type { AdminSchema, StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { useStaleStatus } from './useStaleStatus'
+import { useSystemAttention } from './useSystemAttention'
 import { holdSystemManager } from '../utils/reason-text'
 
 const { schema, apiCalls, backgroundFlags, apiHandler } = vi.hoisted(() => {
@@ -511,5 +512,16 @@ describe('useStaleStatus', () => {
       expect(api.loadError.value).toBeNull()
       wrapper.unmount()
     })
+  })
+
+  it('hands the answer to the shared state even when the view is left while it is under way', async () => {
+    let release!: (value: StaleStatus) => void
+    apiHandler.fn = () => new Promise<StaleStatus>((resolve) => { release = resolve })
+    const { wrapper } = await mountProbe()
+    const attention = useSystemAttention()
+    wrapper.unmount()
+    release(staleStatus({ failed: 2 }))
+    await vi.waitFor(() => expect(attention.answer('delivery')?.failed).toBe(2))
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
   })
 })

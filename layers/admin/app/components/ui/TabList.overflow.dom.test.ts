@@ -12,6 +12,7 @@ const originals = {
   clientWidth: Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth'),
   offsetWidth: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth'),
   getBoundingClientRect: Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect'),
+  scrollWidth: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth'),
 }
 
 function rect(left: number, right: number): DOMRect {
@@ -66,7 +67,7 @@ const moved = () => Array.from(document.querySelectorAll<HTMLElement>('[role="ta
 const trigger = () => document.querySelector<HTMLElement>('.ui-tabs__more')
 
 afterEach(() => {
-  for (const [target, name, key] of [[Element.prototype, 'clientWidth', 'clientWidth'], [HTMLElement.prototype, 'offsetWidth', 'offsetWidth'], [Element.prototype, 'getBoundingClientRect', 'getBoundingClientRect']] as const) {
+  for (const [target, name, key] of [[Element.prototype, 'clientWidth', 'clientWidth'], [HTMLElement.prototype, 'offsetWidth', 'offsetWidth'], [Element.prototype, 'getBoundingClientRect', 'getBoundingClientRect'], [Element.prototype, 'scrollWidth', 'scrollWidth']] as const) {
     const original = originals[key]
     if (original) Object.defineProperty(target, name, original)
     else Reflect.deleteProperty(target, name)
@@ -154,7 +155,6 @@ describe('KestrelUiTabList with overflow="menu"', () => {
 
     expect(moved()).toEqual(['gamma', 'delta', 'epsilon'])
     wrapper.unmount()
-    Reflect.deleteProperty(Element.prototype, 'scrollWidth')
   })
 
   it('scrolls instead of using a menu by default', async () => {
@@ -162,6 +162,43 @@ describe('KestrelUiTabList with overflow="menu"', () => {
 
     expect(moved()).toEqual([])
     expect(trigger()).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('KestrelUiTabList with marked tabs in the menu', () => {
+  const marked = (...ids: string[]) => TABS.map((tab) => ({ ...tab, mark: ids.includes(tab.id) ? 'Action needed' : undefined }))
+  const name = () => trigger()?.getAttribute('aria-label')
+  const own = () => trigger()?.querySelector('.ui-tabs__more-own')
+  const count = () => trigger()?.querySelector('.ui-tabs__more-count')
+
+  it('names the hidden marked tabs apart from the selected one', async () => {
+    const wrapper = await mountRow(350, { tabs: marked('delta', 'epsilon'), modelValue: 'gamma' })
+    expect(name()).toBe('Other sections: gamma. Other sections, Action needed: delta, epsilon')
+    expect(own()).toBeFalsy()
+    expect(count()?.textContent).toContain('2')
+    wrapper.unmount()
+  })
+
+  it('shows the mark of the selected tab beside its name and counts the other marked ones', async () => {
+    const wrapper = await mountRow(350, { tabs: marked('gamma', 'epsilon'), modelValue: 'gamma' })
+    expect(name()).toBe('Other sections: gamma, Action needed. Other sections, Action needed: epsilon')
+    expect(own()).toBeTruthy()
+    expect(count()?.textContent).toContain('1')
+    wrapper.unmount()
+  })
+
+  it('names the marked tabs in the menu while a tab of the row is selected', async () => {
+    const wrapper = await mountRow(350, { tabs: marked('delta', 'epsilon') })
+    expect(name()).toBe('Other sections, Action needed: delta, epsilon')
+    wrapper.unmount()
+  })
+
+  it('keeps the room of the marks while every marked tab is in the row', async () => {
+    const wrapper = await mountRow(350, { tabs: marked('alpha') })
+    expect(trigger()?.hasAttribute('data-mark')).toBe(true)
+    expect(name()).toBe('Other sections')
+    expect(count()).toBeFalsy()
     wrapper.unmount()
   })
 })

@@ -144,4 +144,25 @@ describe('SystemMigrations', () => {
     await vi.waitFor(() => expect(useSystemAttention().areas.value).toEqual([]))
     wrapper.unmount()
   })
+
+  it.each([[404, []], [500, ['migrations']]] as const)('reports a load that answers %i to the areas the rail counts', async (status, left) => {
+    const { useSystemAttention } = await import('../composables/useSystemAttention')
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', {
+      method: 'GET',
+      handler: (event) => {
+        event.node.res.statusCode = status
+        return { error: 'boom', code: status === 404 ? 'NOT_FOUND' : 'INTERNAL', retryable: false }
+      },
+    }))
+    await useSchema().load()
+    useSystemAttention().begin('migrations').answer({ applied: [], pending: [{ id: 'a', collection: 'pages' }] })
+
+    const wrapper = await mountSuspended(SystemMigrations)
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert').exists()).toBe(true))
+    expect(useSystemAttention().areas.value).toEqual([...left])
+    if (status === 500) expect(useState<{ migrations?: { failed: boolean } }>('kestrel-admin-system-order').value.migrations?.failed).toBe(true)
+    wrapper.unmount()
+    clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
+  })
 })

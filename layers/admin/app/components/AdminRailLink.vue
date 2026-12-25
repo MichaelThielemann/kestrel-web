@@ -15,7 +15,7 @@ const truncated = useTruncated(labelRef, () => props.label)
 </script>
 
 <template>
-  <AdminRailTip :label="tip ?? label" :force="truncated">
+  <AdminRailTip :label="tip ?? label" :force="truncated || tip !== undefined">
     <NuxtLink
       v-bind="$attrs"
       :to="to"

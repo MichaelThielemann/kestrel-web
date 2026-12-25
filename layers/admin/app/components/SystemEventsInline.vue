@@ -36,6 +36,7 @@ async function load(background = false) {
     notFound.value = false
     loadError.value = null
   } catch (e) {
+    sent.failed(e)
     if (apiErrorCode(e) === 'NOT_FOUND') {
       notFound.value = true
       loadError.value = null

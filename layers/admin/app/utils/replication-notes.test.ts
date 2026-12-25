@@ -11,10 +11,12 @@ const codes = Object.keys(REPLICATION_NOTE_TONES)
 const base = { generation: '3', lineage: 1, shippedFrames: 0, lastSyncAt: null, lastSnapshotAt: null, lastCheckpointAt: null, walBytes: 0, pendingRestore: null, segmentsSinceSnapshot: 0 }
 
 describe('replication notes', () => {
-  it('asks for action on a lost or unused replica and a failed write back, and on a superseded generation only while it is kept', () => {
-    const needing = codes.filter((code) => replicationNoteNeedsAction(replicationNoteView(code, '')))
-    expect(needing.sort()).toEqual(['lock-lost', 'replica-unused', 'superseded-generation', 'wal-lost', 'write-back-failed'])
+  it('asks for action on every note that still endangers stored content or leaves a restore open', () => {
+    const facts = { failing: true, superseded: { generation: 'a', keptUntil: 5 } }
+    const quiet = codes.filter((code) => !replicationNoteNeedsAction(replicationNoteView(code, '', facts)))
+    expect(quiet.sort()).toEqual(['database-size', 'empty-start', 'files-check-failed', 'lock-check-failed', 'restore-applied'])
     expect(replicationNoteNeedsAction(replicationNoteView('superseded-generation', '', { superseded: { generation: 'a', keptUntil: null } }))).toBe(false)
+    expect(replicationNoteNeedsAction(replicationNoteView('write-back-failed', '', { failing: false }))).toBe(false)
     expect(replicationNoteNeedsAction(replicationNoteView('disk-on-fire', ''))).toBe(false)
   })
 

@@ -10,7 +10,7 @@ export type BadgeProps = {
   wrap?: boolean
   wordless?: boolean
 } & (
-  | { variant: 'counter'; tone?: 'accent' | 'danger'; size?: 'sm'; tinted?: never; dashed?: never }
+  | { variant: 'counter'; tone?: 'accent' | 'danger' | 'warning'; size?: 'sm'; tinted?: never; dashed?: never }
   | { variant: 'outline'; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'strong'; size?: never; tinted?: boolean; dashed?: boolean }
   | { variant?: 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'chip'; tone?: never; size?: never; tinted?: never; dashed?: never }
 )
@@ -203,6 +203,11 @@ const clipped = computed(() => overflowing.value && !props.wordless)
       &[data-tone='accent'] {
         background: var(--k-accent-tint);
         color: var(--k-info-text);
+      }
+
+      &[data-tone='warning'] {
+        background: var(--k-warning-tint);
+        color: var(--k-warning-text);
       }
 
       &[data-size='sm'] {

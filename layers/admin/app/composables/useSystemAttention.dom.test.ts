@@ -1,14 +1,14 @@
 import { computed, defineComponent, h, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AdminSchema, EventDeliveryStatus } from '#kestrel-admin/types/api'
+import type { AdminSchema, EventDeliveryStatus, ReplicationStatusWithNote } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
-import type { SystemArea } from './systemAttentionState'
+import { clearSystemAttention, type SystemArea } from './systemAttentionState'
 import { useSystemAttention } from './useSystemAttention'
 import { useAccountReset } from './useAccountReset'
 import { useToast } from './useToast'
 
-const { schema, apiCalls, backgroundFlags, apiHandler, ALL, PATHS } = vi.hoisted(() => {
+const { schema, apiCalls, timeouts, backgroundFlags, apiHandler, ALL, PATHS } = vi.hoisted(() => {
   const PATHS = {
     events: '/admin/events/delivery',
     delivery: '/admin/publish-status/pages',
@@ -26,9 +26,10 @@ const { schema, apiCalls, backgroundFlags, apiHandler, ALL, PATHS } = vi.hoisted
   }
   const schema: { capabilities: Record<string, { method: 'GET', path: string }> } = { capabilities: {} }
   const apiCalls: string[] = []
+  const timeouts: (number | undefined)[] = []
   const backgroundFlags: boolean[] = []
   const apiHandler = { fn: (_path: string): Promise<unknown> => Promise.resolve({}) }
-  return { schema, apiCalls, backgroundFlags, apiHandler, ALL, PATHS }
+  return { schema, apiCalls, timeouts, backgroundFlags, apiHandler, ALL, PATHS }
 })
 
 const liveSchema = reactive(schema)
@@ -40,8 +41,9 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { path: string, method: string }, options?: { background?: boolean, timeout?: number }) => {
   apiCalls.push(route.path)
+  timeouts.push(options?.timeout)
   backgroundFlags.push(options?.background === true)
   return apiHandler.fn(route.path)
 })
@@ -108,8 +110,10 @@ describe('useSystemAttention', () => {
 
   afterEach(() => {
     apiCalls.splice(0)
+    timeouts.splice(0)
     backgroundFlags.splice(0)
     useToast().clear()
+    clearSystemAttention()
     clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
     setHidden(false)
     vi.useRealTimers()
@@ -141,7 +145,7 @@ describe('useSystemAttention', () => {
     serving({ [PATHS.migrations]: { applied: [], pending: [{}] }, [PATHS.images]: { failed: { variants: 1, recent: [] } } })
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
-    expect(api.areas.value).toEqual(['images', 'migrations'])
+    expect(api.areas.value).toEqual(['migrations', 'images'])
     wrapper.unmount()
   })
 
@@ -154,6 +158,56 @@ describe('useSystemAttention', () => {
     const { wrapper, api } = await mountProbe({ poll: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(api.areas.value).toEqual(expected)
+    wrapper.unmount()
+  })
+
+  it.each<[string, unknown, SystemArea[]]>([
+    ['a replica that is behind', notes('sync-behind'), ['replication']],
+    ['another writer', notes('other-writer'), ['replication']],
+    ['a restore written elsewhere', notes('restore-elsewhere'), ['replication']],
+    ['an ordered restore that is still open', notes('restore-prepared'), ['replication']],
+    ['a start on local data', notes('local-start'), ['replication']],
+    ['a restore that has been applied', notes('restore-applied'), []],
+    ['a write back that fails', { notes: [{ code: 'write-back-failed', text: 'x', failing: true, reason: 'storage-full' }] }, ['replication']],
+    ['a write back that works again', { notes: [{ code: 'write-back-failed', text: 'x', failing: false }] }, []],
+  ])('reads %s', async (_name, answer, expected) => {
+    serving({ [PATHS.replication]: answer })
+    const { wrapper, api } = await mountProbe({ poll: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.areas.value).toEqual(expected)
+    wrapper.unmount()
+  })
+
+  it('names a lost lock as a real error and a replica that is behind as none', async () => {
+    serving({ [PATHS.replication]: notes('lock-lost'), [PATHS.images]: { failed: { variants: 1, recent: [] } } })
+    const { wrapper, api } = await mountProbe({ poll: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.errors.value).toEqual(['replication'])
+    api.begin('replication').answer(boundaryCast<ReplicationStatusWithNote>(notes('sync-behind'), 'json'))
+    expect(api.errors.value).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('keeps polling the events while another area hangs, and ends every request after a while', async () => {
+    serving()
+    const base = apiHandler.fn
+    apiHandler.fn = (path) => (path === PATHS.images ? new Promise(() => {}) : base(path))
+    const { wrapper } = await mountProbe({ poll: true })
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(calls('events')).toBe(4)
+    expect(calls('images')).toBe(1)
+    expect(timeouts.every((timeout) => timeout !== undefined && timeout > 0 && timeout < 30_000)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('asks again at the next turn for an area a page could not load, and keeps what it held', async () => {
+    serving({ [PATHS.images]: { failed: { variants: 1, recent: [] } } })
+    const { wrapper, api } = await mountProbe({ poll: true })
+    await vi.advanceTimersByTimeAsync(0)
+    api.begin('images').failed()
+    expect(api.areas.value).toEqual(['images'])
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(calls('images')).toBe(2)
     wrapper.unmount()
   })
 
@@ -257,6 +311,7 @@ describe('useSystemAttention for events', () => {
     apiCalls.splice(0)
     backgroundFlags.splice(0)
     useToast().clear()
+    clearSystemAttention()
     clearNuxtState(['kestrel-admin-system-answers', 'kestrel-admin-system-order'])
     setHidden(false)
     vi.useRealTimers()

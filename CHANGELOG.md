@@ -10,7 +10,7 @@
   `nav.systemDead_one` and `nav.systemDead_other` are removed; `nav.systemAttention` (`{areas}`),
   `system.tabAttention`, `migrations.dashPending_one` and `migrations.dashPending_other` are new. The overview also
   names pending content migrations. `useDeadLetterCount` and `clearDeadLetterCount` are replaced by
-  `useSystemAttention` and `clearSystemAttention`; a tab of `KestrelUiTabList` takes an optional `mark`. Upgrade rule:
+  `useSystemAttention` and `clearSystemAttention`; a tab of `KestrelUiTabList` takes an optional `mark` and `markTone`, a counter `KestrelUiBadge` the tone `warning`. `poll` of `useSystemAttention` defaults to `false`, unlike that of `useDeadLetterCount`. Upgrade rule:
   none, by hand.
 - With a filesystem blobstore the preset names the prefixes of the replica and the transfer files in the
   `privatePrefixes` of the store, so their new files and directories are for the owner only (`0600`, `0700`; the group

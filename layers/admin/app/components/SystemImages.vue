@@ -38,6 +38,7 @@ async function load(background = false) {
     loadError.value = null
   }
   catch (e) {
+    sent.failed(e)
     if (mine === latest) loadError.value = apiErrorDisplay(t, e, t('images.loadError'))
   }
 }

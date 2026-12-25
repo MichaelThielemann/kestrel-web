@@ -66,6 +66,7 @@ async function load() {
     loadError.value = null
     notFound.value = false
   } catch (e) {
+    sent.failed(e)
     if (apiErrorCode(e) === 'NOT_FOUND') notFound.value = true
     else loadError.value = apiErrorDisplay(t, e, t('replication.loadError'))
   }

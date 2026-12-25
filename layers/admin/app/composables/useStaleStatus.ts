@@ -84,8 +84,8 @@ export function useStaleStatus() {
     const sent = attention.begin('delivery')
     try {
       const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
-      if (disposed) return
       sent.answer(next)
+      if (disposed) return
       const listed = await listTypes(next)
       if (disposed) return
       const previous = status.value
@@ -104,6 +104,7 @@ export function useStaleStatus() {
       types.value = listed
       total.value = next.stale === 0 ? 0 : Math.max(total.value, next.stale)
     } catch (e) {
+      sent.failed(e)
       if (!disposed) loadError.value = apiErrorDisplay(t, e, t('delivery.staleLoadError'))
     }
   }

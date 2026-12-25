@@ -107,3 +107,11 @@ export const OverflowMenu: Story = {
   args: { overflow: "menu" },
   decorators: [() => ({ template: `<div style="max-inline-size: 320px"><story /></div>` })],
 };
+
+const MARKED = TABS.map((tab) => ({ ...tab, mark: tab.id === "seo" || tab.id === "history" ? "Handlungsbedarf" : undefined, markTone: tab.id === "history" ? ("danger" as const) : undefined }));
+
+export const Marks: Story = { args: { tabs: MARKED } };
+export const MarksInOverflowMenu: Story = {
+  args: { tabs: MARKED, overflow: "menu" },
+  decorators: [() => ({ template: `<div style="max-inline-size: 240px"><story /></div>` })],
+};

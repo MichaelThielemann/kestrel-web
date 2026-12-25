@@ -53,7 +53,13 @@ let pendingTab: string | null = null
 const attention = useSystemAttention()
 const tabItems = computed(() => {
   const marked = new Set<string>(attention.areas.value)
-  return visibleTabs.value.map((id) => ({ id, label: tabTitle(id), mark: marked.has(id) ? t('system.tabAttention') : undefined }))
+  const failing = new Set<string>(attention.errors.value)
+  return visibleTabs.value.map((id) => ({
+    id,
+    label: tabTitle(id),
+    mark: marked.has(id) ? t('system.tabAttention') : undefined,
+    markTone: failing.has(id) ? 'danger' as const : undefined,
+  }))
 })
 useAdminTitle(() => (activeTab.value === '' ? t('system.title') : `${tabTitle(activeTab.value)} · ${t('system.title')}`))
 

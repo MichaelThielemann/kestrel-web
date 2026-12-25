@@ -924,16 +924,19 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   gets no status light, no publish button and no bulk status actions rather than writing a value its model
   does not know.
 - Rail: `layouts/admin.vue` draws the rail. A page that sets `route.meta.foldRail` (typed in `types/page-meta.d.ts`; the record editor does) gets the rail folded in below 1280 px without storing the choice: the toggle widens it for the visit only and a route change folds it again. Above 1280 px the rail shows as the user set it. From 1100 px up the record editor's header is one row: `useHeaderFold` measures the room beside the title and folds, one step at a time and only as far as needed, duplicate, delete, history, the "Open page" link, cancel, a secondary step or unpublish, and undo and redo into one "More" menu, then tightens the back link and the menu button, drops the delivery word (its mark keeps a shape and a tooltip), then leaves apply as an icon and, only if that is not enough, Save. The badge of the state ("Published", "Draft") never folds. Through the first five of these the room left for the title is the width it has when the header opens, up to 16rem; from the secondary step on it is the title's minimum. That width is kept while the title is typed and after it is saved, and is measured again when the bar changes its width; another record or language opens a new header. The note that names the source of a translation gives way before the title does. Below 1100 px the first five are always in the menu and nothing else folds: the row wraps. Cancel stays inline where it would be the menu's only entry. Nothing is measured while a menu of the header is open. On a live entry with working copies the apply button shows disabled before the first save creates a copy, and the header keeps the room of the menu. Saving moves no control: `UiSaveButton` reserves its words, and the room of the "Changes not live" badge counts in the fold calculation while the badge is not shown, without taking it from the title, so only the title gives way when it appears. Its System link is `AdminSystemLink.vue`, which shows a `counter`
-  `Badge` with the number of dead-letter events from `useDeadLetterCount()`. The composable reads
-  `GET /admin/events/delivery` (`eventsDeliveryStatus`) and reports `dead` only for `scope: "store"`, the count the
-  persistent queue holds across processes and a retry can lower; with the default inline delivery (`scope:
-  "process"`) the rail shows no badge. It sends no request without the capability, loads on mount, every 30 seconds
-  while the document is visible and once when the tab shows again, keeps the last value when a load fails and
-  raises no toast. The value is shared state, so `SystemEvents.vue` calls the composable without polling
-  (`useDeadLetterCount({ poll: false })`) and refreshes it right after a retry, instead of leaving the badge to
-  the next poll. The badge is hidden from assistive technology; the link's accessible name is "System", then the
-  count in words (`nav.systemDead`), and nothing announces on its own (no live region). With the rail collapsed
-  the badge sits on the corner of the icon.
+  `Badge` with the number of areas of the system page that have something to do, from `useSystemAttention()`: static
+  delivery (failed re-renders), replication (notes that count in the table of `utils/replication-note-body.ts`),
+  content migrations (pending ones), events (dead ones of the persistent queue, `scope: "store"`) and images (failed
+  variants), named in the order of their tabs. An area counts only with its capability and a tab to open. The number
+  is in the warning tone, and in the danger tone while a counted answer reports an error. With `poll` (off by default,
+  on for the rail) each area is asked on mount, events every 30 seconds and the others at most every five minutes,
+  while the document is visible, as background requests with a timeout; no area waits for another. A failed request
+  keeps the last value, is asked again at the next turn and raises no toast; a missing endpoint forgets the area. The
+  answers are shared state, dropped on a change of account: the system pages report their own loads
+  (`begin(area)`), and the overview reads them through `read(area)`. The system page marks the tabs of the areas. The
+  badge is hidden from assistive technology; the link's accessible name is "System", then the areas
+  (`nav.systemAttention`), and nothing announces on its own. The tooltip names them in the wide and the collapsed
+  rail. With the rail collapsed the badge sits on the icon.
 - `layers/core/app/composables/useApi.ts` — the HTTP client for JSON requests, shared by the admin and the public layer; errors become
   `ApiError { status, code, retryable, message, runId, step?, details? }`. `retryable` is `true` for a `503`
   (with a `Retry-After` header) or `429`; the UI offers a retry and names the `Retry-After` seconds when

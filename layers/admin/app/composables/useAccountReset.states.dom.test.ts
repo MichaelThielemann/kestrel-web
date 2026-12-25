@@ -6,6 +6,7 @@ import type { TransferJob } from '../types/api'
 import { RESET } from '../utils/__fixtures__/account-state-list'
 import { heldAccount, heldAccountName, holdAccount, isAccountChanged, isAccountSuspected, markAccountChanged, suspectAccount } from '../utils/account-state'
 import { sharedRecordList } from '../utils/record-lists'
+import { runningSystemRequests } from './systemAttentionState'
 import { useAccountReset } from './useAccountReset'
 import { useReauth } from './useReauth'
 import { useSchema } from './useSchema'
@@ -51,6 +52,10 @@ const states: Record<string, State> = {
   'kestrel-admin-inbox-in-background': stored('kestrel-admin-inbox-in-background', true),
   'kestrel-admin-system-answers': stored('kestrel-admin-system-answers', { images: { failed: { variants: 3, recent: [] } } }),
   'kestrel-admin-system-order': stored('kestrel-admin-system-order', { images: { latest: 1, applied: 1, askedAt: 5, failed: false } }, (value) => boundaryCast<{ images?: { askedAt: number | null } } | undefined>(value, 'host')?.images?.askedAt),
+  'composables/systemAttentionState.ts:running': {
+    fill: () => { runningSystemRequests(useNuxtApp()).set('images', Promise.resolve({ ok: true })) },
+    read: () => runningSystemRequests(useNuxtApp()).size,
+  },
   'kestrel-admin-search-open': stored('kestrel-admin-search-open', true),
   'kestrel-account-change': stored('kestrel-account-change', { name: 'b', previous: 'a', items: [], open: true }),
   'composables/useToast.ts:store': { fill: () => { useToast().success('saved', 0) }, read: () => useToast().items.length },

@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends TabListItem">
+import { overflowName } from '../../utils/tab-list'
 import { DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from 'reka-ui'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { TabListItem } from '../../utils/tab-list'
@@ -52,6 +53,7 @@ function revealFocused(event: FocusEvent) {
   if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
+type CueMark = { tone: 'warning' | 'danger', text: string }
 const frame = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 const hidden = ref<readonly string[]>([])
@@ -61,7 +63,11 @@ const bare = computed(() => menuMode.value && props.tabs.length > 0 && hiddenSet
 const overflowTabs = computed(() => props.tabs.filter((tab) => hiddenSet.value.has(tab.id)))
 const selectedHidden = computed(() => hiddenSet.value.has(props.modelValue))
 const selectedLabel = computed(() => props.tabs.find((tab) => tab.id === props.modelValue)?.label ?? '')
-const hiddenMark = computed(() => overflowTabs.value.find((tab) => tab.mark !== undefined)?.mark)
+const selectedInMenu = computed(() => overflowTabs.value.find((tab) => tab.id === props.modelValue))
+const markedInMenu = computed(() => overflowTabs.value.filter((tab) => tab.mark !== undefined && tab.id !== props.modelValue))
+const markedTone = computed(() => (markedInMenu.value.some((tab) => tab.markTone === 'danger') ? 'danger' : 'warning'))
+const anyMarked = computed(() => props.tabs.some((tab) => tab.mark !== undefined))
+const cueMarks = ref<{ start?: CueMark, end?: CueMark }>({})
 const tabbableId = computed(() => {
   if (!selectedHidden.value) return props.modelValue
   return props.tabs.find((tab) => !hiddenSet.value.has(tab.id))?.id ?? props.modelValue
@@ -75,11 +81,34 @@ function updateFade() {
   if (!el || props.orientation === 'vertical' || menuMode.value) {
     fadeStart.value = false
     fadeEnd.value = false
+    cueMarks.value = {}
     return
   }
   const offset = Math.abs(el.scrollLeft)
   fadeStart.value = offset > 1
   fadeEnd.value = offset + el.clientWidth < el.scrollWidth - 1
+  cueMarks.value = marksOutOfView(el)
+}
+
+function marksOutOfView(el: HTMLElement): { start?: CueMark, end?: CueMark } {
+  const found: { start?: CueMark, end?: CueMark } = {}
+  const items = el.querySelectorAll<HTMLElement>('.ui-tabs__mark')
+  if (items.length === 0) return found
+  const style = getComputedStyle(el)
+  const rtl = style.direction === 'rtl'
+  const frame = el.getBoundingClientRect()
+  const cue = (Number.parseFloat(style.scrollPaddingLeft) || 0) / 2
+  for (const item of items) {
+    const box = item.getBoundingClientRect()
+    const before = rtl ? box.right > frame.right - cue : box.left < frame.left + cue
+    const after = rtl ? box.left < frame.left + cue : box.right > frame.right - cue
+    const side = fadeStart.value && before ? 'start' : fadeEnd.value && after ? 'end' : undefined
+    if (side === undefined || found[side]?.tone === 'danger') continue
+    const id = item.closest<HTMLElement>('[data-tab]')?.dataset.tab
+    const tab = props.tabs.find((entry) => entry.id === id)
+    if (tab?.mark !== undefined) found[side] = { tone: tab.markTone ?? 'warning', text: tab.mark }
+  }
+  return found
 }
 
 function fit() {
@@ -110,7 +139,7 @@ function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, r
   const margin = Number.parseFloat(getComputedStyle(trigger).marginInlineStart) || 0
   const chrome = margin + trigger.offsetWidth - face.offsetWidth
   const icon = Number.parseFloat(getComputedStyle(reserve).paddingInlineEnd) || 0
-  const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0]))
+  const nameWidths = new Map(Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'), (item) => [item.dataset.tab ?? '', (item.querySelector<HTMLElement>('.ui-tabs__label')?.offsetWidth ?? 0) + markWidth(item)]))
   let content = Math.max(reserve.offsetWidth, reserve.scrollWidth)
   let next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
   for (;;) {
@@ -119,6 +148,12 @@ function hiddenForMenu(row: HTMLElement, el: HTMLElement, boxes: { id: string, r
     content = widest
     next = hiddenFromRow(boxes, row.clientWidth, chrome + content)
   }
+}
+
+function markWidth(item: HTMLElement): number {
+  const mark = item.querySelector<HTMLElement>('.ui-tabs__mark')
+  if (!mark) return 0
+  return mark.offsetWidth + (Number.parseFloat(getComputedStyle(item).columnGap) || 0)
 }
 
 function prefersReducedMotion(): boolean {
@@ -258,7 +293,7 @@ export type { TabListItem } from '../../utils/tab-list'
       >
         <span v-if="menuMode" class="ui-tabs__label" :data-label="tab.label"><slot name="tab" :tab="tab" :selected="tab.id === modelValue">{{ tab.label }}</slot></span>
         <slot v-else name="tab" :tab="tab" :selected="tab.id === modelValue"><span class="ui-tabs__text">{{ tab.label }}</span></slot>
-        <KestrelUiBadge v-if="tab.mark" variant="warning" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
+        <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
       </KestrelUiButton>
     </div>
     <DropdownMenuRoot v-if="menuMode">
@@ -268,8 +303,8 @@ export type { TabListItem } from '../../utils/tab-list'
           class="ui-tabs__more"
           :data-idle="overflowTabs.length === 0 || undefined"
           :data-current="selectedHidden || undefined"
-          :data-mark="hiddenMark !== undefined || undefined"
-          :aria-label="[selectedHidden ? `${t('tabs.more')}: ${selectedLabel}` : t('tabs.more'), hiddenMark].filter(Boolean).join(', ')"
+          :data-mark="anyMarked || undefined"
+          :aria-label="overflowName(t('tabs.more'), selectedInMenu, markedInMenu)"
           :inert="overflowTabs.length === 0 || undefined"
           :aria-hidden="overflowTabs.length === 0 || undefined"
           :style="{ insetInlineStart: `${moreOffset}px` }"
@@ -277,8 +312,9 @@ export type { TabListItem } from '../../utils/tab-list'
           <span class="ui-tabs__more-face">
             <span class="ui-tabs__more-fit">
               <span class="ui-tabs__more-label">{{ selectedHidden ? selectedLabel : t('tabs.more') }}</span>
-              <KestrelUiBadge v-if="hiddenMark !== undefined" variant="warning" wordless class="ui-tabs__mark" aria-hidden="true">{{ hiddenMark }}</KestrelUiBadge>
+              <KestrelUiBadge v-if="selectedInMenu?.mark" :variant="selectedInMenu.markTone ?? 'warning'" wordless class="ui-tabs__mark ui-tabs__more-own" aria-hidden="true">{{ selectedInMenu.mark }}</KestrelUiBadge>
               <KestrelUiIcon name="chevron-down" :size="16" />
+              <KestrelUiBadge v-if="markedInMenu.length > 0" :variant="markedTone" class="ui-tabs__more-count" aria-hidden="true">{{ markedInMenu.length }}</KestrelUiBadge>
             </span>
           </span>
           <span class="ui-tabs__more-reserve" aria-hidden="true">{{ t('tabs.more') }}</span>
@@ -289,17 +325,19 @@ export type { TabListItem } from '../../utils/tab-list'
           <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
             <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
               <span>{{ tab.label }}</span>
-              <KestrelUiBadge v-if="tab.mark" variant="warning" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
+              <KestrelUiBadge v-if="tab.mark" :variant="tab.markTone ?? 'warning'" wordless class="ui-tabs__mark">{{ tab.mark }}</KestrelUiBadge>
               <span class="ui-menu__tick" aria-hidden="true"><KestrelUiIcon v-if="tab.id === modelValue" name="check" :size="16" /></span>
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenuRoot>
-    <button v-if="fadeStart" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--start" tabindex="-1" aria-hidden="true" @click="page(-1)">
+    <button v-if="fadeStart" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--start" tabindex="-1" :data-mark="cueMarks.start !== undefined || undefined" aria-hidden="true" @click="page(-1)">
       <KestrelUiIcon name="chevron-left" :size="16" />
+      <KestrelUiBadge v-if="cueMarks.start" :variant="cueMarks.start.tone" wordless>{{ cueMarks.start.text }}</KestrelUiBadge>
     </button>
-    <button v-if="fadeEnd" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--end" tabindex="-1" aria-hidden="true" @click="page(1)">
+    <button v-if="fadeEnd" type="button" class="ui-tabs-frame__cue ui-tabs-frame__cue--end" tabindex="-1" :data-mark="cueMarks.end !== undefined || undefined" aria-hidden="true" @click="page(1)">
+      <KestrelUiBadge v-if="cueMarks.end" :variant="cueMarks.end.tone" wordless>{{ cueMarks.end.text }}</KestrelUiBadge>
       <KestrelUiIcon name="chevron-right" :size="16" />
     </button>
   </div>
@@ -378,6 +416,12 @@ export type { TabListItem } from '../../utils/tab-list'
 
     @include mixins.hover {
       color: var(--k-text);
+    }
+
+    &[data-mark] {
+      gap: var(--k-space-4);
+      inline-size: auto;
+      padding-inline: var(--k-space-4);
     }
 
     &::after {
@@ -513,10 +557,6 @@ export type { TabListItem } from '../../utils/tab-list'
     white-space: nowrap;
   }
 
-  .ui-tabs__more[data-mark] .ui-tabs__more-reserve {
-    padding-inline-end: calc(var(--k-icon-md) + var(--k-icon-sm) + var(--k-space-20) + var(--k-space-8));
-  }
-
   .ui-tabs__more-reserve {
     justify-self: start;
     font-weight: var(--k-weight-medium);
@@ -525,6 +565,18 @@ export type { TabListItem } from '../../utils/tab-list'
     padding-inline-end: calc(var(--k-icon-md) + var(--k-space-4));
     opacity: 0;
     white-space: nowrap;
+  }
+
+  .ui-tabs__more[data-mark] .ui-tabs__more-reserve {
+    padding-inline-end: calc(var(--k-icon-md) + var(--k-space-40) + var(--k-space-12));
+  }
+}
+
+#{$root} .ui-menu__item .ui-tabs__mark {
+  margin-inline-start: auto;
+
+  + .ui-menu__tick {
+    margin-inline-start: 0;
   }
 }
 

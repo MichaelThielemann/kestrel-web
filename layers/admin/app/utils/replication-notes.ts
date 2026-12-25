@@ -24,6 +24,8 @@ export interface ReplicationNoteView {
   superseded?: { generation: string; keptUntil: number | null }
   /** The database a restore of the backup replaced, where its note names the file it is kept as. */
   previous?: string
+  /** Set while the write back of a failed write back note still fails. */
+  failing?: boolean
   /** The catalog key of a fix that follows from the facts of the note rather than from its code. */
   fixKey?: string
   tone: ReplicationNoteTone
@@ -114,7 +116,7 @@ export function replicationNoteView(code: string | null, text: string, facts: Re
     const reason = facts.reason ?? ''
     const unknownCause = facts.failing !== true || Object.hasOwn(WRITE_BACK_SUMMARIES, reason) ? undefined : 'replication.fix.support'
     const fixKey = facts.failing === false ? undefined : WRITE_BACK_FIXES[reason] ?? unknownCause
-    return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), tone, text }
+    return { code, summaryKey: writeBackSummary(facts), ...(fixKey === undefined ? {} : { fixKey }), ...(facts.failing === true ? { failing: true } : {}), tone, text }
   }
   if (code === 'superseded-generation') return { code, summaryKey: `replication.notes.${code}`, superseded: facts.superseded, tone, text }
   if (code === 'restore-applied') return { code, summaryKey: `replication.notes.${code}`, previous: KEPT_AS.exec(text)?.[1], tone, text }

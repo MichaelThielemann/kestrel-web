@@ -53,33 +53,34 @@ const steps = (...texts: string[]): ReplicationNoteStep[] => texts.map((text) =>
 
 const SENTENCE_END = /(?<=\.) (?=[A-ZÄÖÜ])/
 
-/** What the note of a code has beside its message: what it says about stored content, a fix, whether a short place may leave out the rest of the message and the fix, and whether someone has to act on it. */
+/** What the note of a code has beside its message: what it says about stored content, a fix, whether a short place may leave out the rest of the message and the fix, and whether it counts as something to act on: what still endangers stored content or leaves an ordered restore open, and is not visible elsewhere, counts; a standing state without a failure does not. */
 export const NOTE_PARTS: Readonly<Record<ReplicationStatusNote['code'], { effect?: true, fix?: true, cut?: true, acts?: true }>> = {
-  'restore-prepared': { effect: true },
-  'restore-rejected': { effect: true, fix: true, cut: true },
+  'restore-prepared': { effect: true, acts: true },
+  'restore-rejected': { effect: true, fix: true, cut: true, acts: true },
   'replica-unused': { cut: true, acts: true },
   'restore-applied': { cut: true },
-  'restore-superseded': { cut: true },
+  'restore-superseded': { cut: true, acts: true },
   'wal-lost': { effect: true, fix: true, acts: true },
-  'earlier-loss': { effect: true, fix: true },
+  'earlier-loss': { effect: true, fix: true, acts: true },
   'files-check-failed': { fix: true, cut: true },
   'empty-start': { fix: true },
-  'sync-behind': { effect: true },
-  'other-writer': { effect: true, fix: true },
+  'sync-behind': { effect: true, acts: true },
+  'other-writer': { effect: true, fix: true, acts: true },
   'database-size': {},
   'lock-check-failed': { fix: true, cut: true },
   'lock-lost': { fix: true, acts: true },
   'write-back-failed': { acts: true },
-  'local-start': { effect: true, fix: true },
+  'local-start': { effect: true, fix: true, acts: true },
   'superseded-generation': { effect: true, acts: true },
-  'restore-elsewhere': { effect: true, fix: true },
+  'restore-elsewhere': { effect: true, fix: true, acts: true },
 }
 
 const partsOf = (code: string | null) => (code === null ? undefined : new Map(Object.entries(NOTE_PARTS)).get(code))
 
-/** Whether someone has to act on a note; a superseded generation only as long as the replica keeps it. */
+/** Whether a note counts as something to act on; a superseded generation only as long as the replica keeps it, a failed write back only while it fails. */
 export function replicationNoteNeedsAction(view: ReplicationNoteView): boolean {
   if (partsOf(view.code)?.acts !== true) return false
+  if (view.code === 'write-back-failed') return view.failing === true
   return view.superseded === undefined || view.superseded.keptUntil !== null
 }
 

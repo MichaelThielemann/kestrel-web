@@ -32,6 +32,7 @@ async function load() {
     sent.answer(list.value)
     loadError.value = null
   } catch (e) {
+    sent.failed(e)
     loadError.value = apiErrorDisplay(t, e, t('migrations.loadError'))
   }
 }

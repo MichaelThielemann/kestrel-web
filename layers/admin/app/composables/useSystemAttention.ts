@@ -10,12 +10,14 @@ import { replicationNotes } from '../utils/replication-notes'
 const TICK_MS = 30_000
 const FRESH_MS = 10_000
 const SLOW_MS = 300_000
+const REQUEST_TIMEOUT_MS = 20_000
 
 interface AreaRule<A extends SystemArea> {
   granted: (capabilities: CapabilitiesApi) => boolean
   route: (capabilities: CapabilitiesApi) => ReturnType<CapabilitiesApi['route']>
   every: number
   needsAction: (answer: SystemAnswers[A]) => boolean
+  isError?: (answer: SystemAnswers[A]) => boolean
 }
 
 type AreaRules = { [A in SystemArea]: AreaRule<A> }
@@ -44,6 +46,7 @@ const RULES: AreaRules = {
     route: (c) => c.route('replicationStatus'),
     every: SLOW_MS,
     needsAction: (s) => replicationNotes(s).some(replicationNoteNeedsAction),
+    isError: (s) => replicationNotes(s).some((note) => note.tone === 'error' && replicationNoteNeedsAction(note)),
   },
   migrations: {
     granted: (c) => c.has('listMigrations'),
@@ -53,11 +56,13 @@ const RULES: AreaRules = {
   },
 }
 
-/** The two ways a request a page has sent ends; an answer older than the one held is dropped. */
+/** The ways a request a page has sent ends; an answer older than the one held is dropped. */
 export interface AreaRequest<A extends SystemArea> {
   answer: (value: SystemAnswers[A]) => void
   /** The endpoint does not exist: the area is forgotten. */
   unavailable: () => void
+  /** The request failed: a missing endpoint forgets the area, any other failure keeps the last value and asks again at the next turn. */
+  failed: (error?: unknown) => void
 }
 
 export interface SystemAttentionOptions {
@@ -69,7 +74,7 @@ export interface SystemAttentionOptions {
  * What the system page has something to do about, for the admin rail, the tabs and the overview. `areas` names the areas
  * whose right the account has, whose tab it can open and whose last answer asks for action: dead events of the
  * persistent queue, failed static re-renders, failed image variants, a replication note that needs action, pending
- * content migrations. The state is shared by every caller; an answer is applied only when its request started after
+ * content migrations. `errors` names those of them whose answer reports an error. The state is shared by every caller; an answer is applied only when its request started after
  * the request of the answer applied last, and a failed request keeps the last value and raises nothing.
  *
  * With `poll`, each area with a right and a tab is asked on mount, events every 30 seconds and the others at most
@@ -112,6 +117,11 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
       unavailable: () => {
         if (current()) forget(area)
       },
+      failed: (error) => {
+        if (seq < order.applied) return
+        if (apiErrorCode(error) !== 'NOT_FOUND') order.failed = true
+        else if (current()) forget(area)
+      },
     }
   }
 
@@ -122,11 +132,10 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
       return { ok: false, error: null }
     }
     try {
-      sent.answer(await api<SystemAnswers[A]>(RULES[area].route(capabilities), { background: true }))
+      sent.answer(await api<SystemAnswers[A]>(RULES[area].route(capabilities), { background: true, timeout: REQUEST_TIMEOUT_MS }))
       return { ok: true }
     } catch (error) {
-      if (apiErrorCode(error) === 'NOT_FOUND') sent.unavailable()
-      else orderOf(area).failed = true
+      sent.failed(error)
       return { ok: false, error }
     }
   }
@@ -168,11 +177,16 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
     return value !== null && RULES[area].needsAction(value)
   }
 
+  function hasError<A extends SystemArea>(area: A): boolean {
+    const value = answer(area)
+    return value !== null && RULES[area].isError?.(value) === true
+  }
+
   const areas = computed<SystemArea[]>(() => SYSTEM_AREAS.filter((area) => askable(area) && needsAction(area)))
+  const errors = computed<SystemArea[]>(() => areas.value.filter(hasError))
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let onVisibility: (() => void) | null = null
-  let disposed = false
 
   function clearTimer(): void {
     if (timer === null) return
@@ -180,30 +194,30 @@ export function useSystemAttention(options: SystemAttentionOptions = {}) {
     timer = null
   }
 
-  async function tick(): Promise<void> {
+  const due = (area: SystemArea) => askable(area) && (orders.value[area]?.failed === true || !askedWithin(area, RULES[area].every))
+
+  function tick(): void {
     clearTimer()
-    await Promise.all(SYSTEM_AREAS.filter((area) => askable(area) && !askedWithin(area, RULES[area].every)).map(join))
-    clearTimer()
-    if (disposed || document.hidden) return
-    timer = setTimeout(() => { void tick() }, TICK_MS)
+    for (const area of SYSTEM_AREAS.filter(due)) void join(area)
+    if (document.hidden) return
+    timer = setTimeout(tick, TICK_MS)
   }
 
   if (options.poll) {
     onMounted(() => {
       onVisibility = () => {
         if (document.hidden) clearTimer()
-        else void tick()
+        else tick()
       }
       document.addEventListener('visibilitychange', onVisibility, { passive: true })
-      void tick()
+      tick()
     })
     onUnmounted(() => {
-      disposed = true
       clearTimer()
       if (onVisibility) document.removeEventListener('visibilitychange', onVisibility)
       onVisibility = null
     })
   }
 
-  return { areas, answer, begin, read, refresh }
+  return { areas, errors, answer, begin, read, refresh }
 }

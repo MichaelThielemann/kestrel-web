@@ -1,7 +1,7 @@
 import type { EventDeliveryStatus, ImagesStatus, MigrationsListResult, ReplicationStatusWithNote, StaleStatus } from '#kestrel-admin/types/api'
 
-/** The areas of the system page that can have something to do, in the order they are named; each id is also its tab. */
-export const SYSTEM_AREAS = ['events', 'delivery', 'images', 'replication', 'migrations'] as const
+/** The areas of the system page that can have something to do, in the order of their tabs, which is the order they are named in; each id is also its tab. */
+export const SYSTEM_AREAS = ['delivery', 'replication', 'migrations', 'events', 'images'] as const
 
 /** One of `SYSTEM_AREAS`. */
 export type SystemArea = typeof SYSTEM_AREAS[number]

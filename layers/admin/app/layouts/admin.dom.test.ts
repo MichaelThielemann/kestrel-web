@@ -204,6 +204,19 @@ describe('the admin rail system mark', () => {
     wrapper.unmount()
   })
 
+  it('names the areas in the tooltip of the wide rail too', async () => {
+    const wrapper = await mountRail()
+    await wrapper.get('a[href="/admin/system"]').trigger('focus')
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
+    wrapper.unmount()
+  })
+
+  it('shows the number in the warning tone', async () => {
+    const wrapper = await mountRail()
+    expect(wrapper.get('a[href="/admin/system"]').get('.ui-badge').attributes('data-tone')).toBe('warning')
+    wrapper.unmount()
+  })
+
   it('keeps the name of the link and names the areas in the tooltip when the rail is collapsed', async () => {
     document.cookie = 'kestrel-rail-collapsed=1; path=/'
     try {

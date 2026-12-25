@@ -13,8 +13,8 @@ $bp-phone: 640px;
   }
   .rail__badge {
     position: absolute;
-    inset-block-start: calc(-1 * var(--k-space-8));
-    inset-inline-end: 0;
+    inset-block-start: var(--k-space-4);
+    inset-inline-start: 50%;
   }
 }
 

@@ -3,15 +3,15 @@ import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttentio
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
-const { areas } = useSystemAttention({ poll: true })
+const { areas, errors } = useSystemAttention({ poll: true })
 const todo = computed(() => t('nav.systemAttention', { areas: areas.value.map((area) => t(`system.tabs.${area}`)).join(', ') }))
-const tip = computed(() => (areas.value.length > 0 ? `${t('nav.system')} · ${todo.value}` : t('nav.system')))
+const tip = computed(() => (areas.value.length > 0 ? `${t('nav.system')} · ${todo.value}` : undefined))
 </script>
 
 <template>
   <KestrelAdminRailLink to="/admin/system" class="rail__item--system" icon="settings" :label="t('nav.system')" :tip="tip">
     <template v-if="areas.length > 0">
-      <KestrelUiBadge variant="counter" size="sm" class="rail__badge" aria-hidden="true">{{ areas.length }}</KestrelUiBadge>
+      <KestrelUiBadge variant="counter" :tone="errors.length > 0 ? 'danger' : 'warning'" size="sm" class="rail__badge" aria-hidden="true">{{ areas.length }}</KestrelUiBadge>
       <span class="rail__sr">{{ todo }}</span>
     </template>
   </KestrelAdminRailLink>

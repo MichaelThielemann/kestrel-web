@@ -302,3 +302,35 @@ describe('KestrelUiTabList with a marked tab', () => {
     wrapper.unmount()
   })
 })
+
+describe('KestrelUiTabList with a marked tab out of view', () => {
+  it('shows the mark on the arrow of the side the tab is on', async () => {
+    const wrapper = await mountTabs({ variant: 'segmented', tabs: [{ id: 'focus', label: 'Focus' }, { id: 'wide', label: 'Wide', mark: 'Action needed', markTone: 'danger' }] })
+    const list = document.querySelector<HTMLElement>('.ui-tabs')!
+    const geometry = { clientWidth: 100, scrollWidth: 300, scrollLeft: 0 }
+    for (const key of ['clientWidth', 'scrollWidth', 'scrollLeft'] as const) {
+      Object.defineProperty(list, key, { configurable: true, get: () => geometry[key] })
+    }
+    const box = (left: number, right: number): DOMRect => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40, x: left, y: 0, toJSON: () => ({}) })
+    let at = 200
+    list.getBoundingClientRect = () => box(0, 100)
+    list.querySelector<HTMLElement>('.ui-tabs__mark')!.getBoundingClientRect = () => box(at, at + 20)
+    const cue = (side: 'start' | 'end') => document.querySelector(`.ui-tabs-frame__cue--${side}`)
+
+    list.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(cue('end')?.querySelector('.ui-badge')?.getAttribute('data-variant')).toBe('danger')
+
+    geometry.scrollLeft = 200
+    at = 40
+    list.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(cue('start')?.querySelector('.ui-badge')).toBeNull()
+
+    at = -60
+    list.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(cue('start')?.querySelector('.ui-badge')).toBeTruthy()
+    wrapper.unmount()
+  })
+})
