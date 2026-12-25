@@ -58,6 +58,15 @@ describe('WorkflowDialog', () => {
     expect(document.body.textContent).toContain(en['workflow.commentMissing'])
   })
 
+  it('takes the focus to the comment that is missing', async () => {
+    await open({ kind: 'run', action: 'Reject', comment: 'required' })
+
+    button('Reject')?.focus()
+    button('Reject')?.click()
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(document.querySelector('.ui-dialog__content textarea')))
+  })
+
   it('says the unsaved changes are saved first', async () => {
     await open({ kind: 'run', action: 'Approve', comment: 'optional' }, { dirty: true })
     expect(document.body.textContent).toContain(en['workflow.saveFirst'])

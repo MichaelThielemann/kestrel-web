@@ -16,7 +16,12 @@ defineExpose({ focus: () => button.value?.focus() })
 </template>
 
 <style lang="scss" scoped>
+.ui-dialog-cancel:not(:last-child) { margin-block-end: var(--k-space-2); }
+
 @media (min-width: 40rem) {
-  .ui-dialog-cancel:not(:last-child) { margin-inline-end: var(--k-space-2); }
+  .ui-dialog-cancel:not(:last-child) {
+    margin-block-end: 0;
+    margin-inline-end: var(--k-space-2);
+  }
 }
 </style>

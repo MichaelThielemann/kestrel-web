@@ -74,9 +74,15 @@ watch(() => props.request, (next, previous) => {
   attempted.value = false
 })
 
+function commentMissing(): boolean {
+  if (props.request?.comment !== 'required' || comment.value.trim() !== '') return false
+  body.value?.querySelector('textarea')?.focus()
+  return true
+}
+
 function confirmWithoutInput(): void {
   attempted.value = true
-  if (props.request?.comment === 'required' && comment.value.trim() === '') return
+  if (commentMissing()) return
   emit('withoutInput', comment.value.trim())
 }
 
@@ -87,7 +93,7 @@ function confirm(): void {
     emit('schedule', at.value)
     return
   }
-  if (props.request?.comment === 'required' && comment.value.trim() === '') return
+  if (commentMissing()) return
   emit('run', comment.value.trim())
 }
 
