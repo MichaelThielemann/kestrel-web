@@ -17,5 +17,5 @@ export default defineNuxtConfig({
       },
     },
   },
-  runtimeConfig: { kestrel: { adminCsp: "enforce", adminCspDirectives: "" }, public: { siteUrl: "", kestrelSessionActivity: "interaction" } },
+  runtimeConfig: { kestrel: { adminCsp: "enforce", adminCspDirectives: "" }, public: { siteUrl: "", kestrelSessionActivity: "interaction", kestrelBulkThreshold: 20 } },
 });

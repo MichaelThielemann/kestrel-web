@@ -31,6 +31,10 @@ export function useListRows(opts: ListRowsOptions): {
   error: Ref<DisplayText | null>
   totalPages: ComputedRef<number>
   fetchRows: () => Promise<void>
+  /** Reads the page again in the background: keeps what is shown until the answer is there, and after a failure. */
+  reloadQuietly: () => Promise<void>
+  /** Whether the rows shown came from such a reload, for the requests that follow them. */
+  quiet: Ref<boolean>
 } {
   const { t } = useT()
   const api = useAdminApi()
@@ -44,20 +48,23 @@ export function useListRows(opts: ListRowsOptions): {
   const error = ref<DisplayText | null>(null)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / opts.perPage.value)))
 
+  const quiet = ref(false)
   let seq = 0
+  let clamping = false
+  let asked = 0
 
   function query(locale: string | undefined, offset: number) {
     return { limit: opts.perPage.value, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }
   }
 
-  async function loadFallbackTitles(items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number) {
-    fallbackTitles.value = {}
+  async function loadFallbackTitles(items: Record<string, unknown>[], locale: string | undefined, offset: number, mine: number, background: boolean) {
+    if (!background) fallbackTitles.value = {}
     if (!locale || locale === primary.value) return
     const key = opts.titleKey?.() ?? 'title'
     if (!items.some((r) => r[key] == null)) return
     try {
       const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, 'listAll'), {
-        query: query(primary.value, offset),
+        query: query(primary.value, offset), background,
       })
       if (mine !== seq) return
       const map: Record<string, string> = {}
@@ -71,27 +78,44 @@ export function useListRows(opts: ListRowsOptions): {
     }
   }
 
-  async function fetchRows() {
+  async function load(background: boolean) {
     const mine = ++seq
     const locale = opts.locale()
     const offset = (opts.page.value - 1) * opts.perPage.value
     try {
       const verb = opts.copiesOnly?.value === true && capabilities.hasVerb(opts.collection.value, 'listWorkingCopies') ? 'listWorkingCopies' : 'listAll'
-      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, verb), { query: query(locale, offset) })
+      const res = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(opts.collection.value, verb), { query: query(locale, offset), background })
       if (mine !== seq) return
+      quiet.value = background
       rows.value = res.items
       total.value = res.total
       error.value = null
 
       if (res.items.length === 0 && res.total > 0 && opts.page.value > 1) {
+        clamping = background
         opts.clampPage(Math.max(1, Math.ceil(res.total / opts.perPage.value)))
       }
-      opts.onLoaded?.()
-      await loadFallbackTitles(res.items, locale, offset, mine)
+      if (!background) opts.onLoaded?.()
+      await loadFallbackTitles(res.items, locale, offset, mine, background)
     } catch (e) {
-      if (mine !== seq) return
+      if (mine !== seq || background) return
       error.value = apiErrorDisplay(t, e, t('list.loadError'))
     }
+  }
+
+  async function fetchRows() {
+    const background = clamping
+    clamping = false
+    asked += 1
+    try {
+      await load(background)
+    } finally {
+      asked -= 1
+    }
+  }
+
+  async function reloadQuietly() {
+    if (asked === 0) await load(true)
   }
 
   if (opts.copiesOnly) {
@@ -101,5 +125,5 @@ export function useListRows(opts: ListRowsOptions): {
     })
   }
 
-  return { rows, total, fallbackTitles, error, totalPages, fetchRows }
+  return { rows, total, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet }
 }

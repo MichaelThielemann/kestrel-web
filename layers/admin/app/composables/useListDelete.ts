@@ -1,0 +1,128 @@
+import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue'
+import type { ReferenceTo } from '#kestrel-admin/types/api'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import { bulkDelete, previewBulkDelete } from '../actions/list'
+import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import type { BusyPort, RefreshPort } from '../actions/types'
+import { entryFailure, type EntryFailure } from '../utils/bulk-result'
+import { doneText, type BulkVerb } from '../utils/bulk-outcome'
+import type { BatchDeleteReport } from '../utils/collection-ops'
+import { liveProbe } from '../utils/live-probe'
+import { readVersions, type RecordVersions } from '../utils/record-versions'
+import { runAction } from '#kestrel-core/app/utils/actions'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import type { useBulkStart } from '#kestrel-admin/composables/useBulkStart'
+import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+
+/** A record the server refused to delete, with the records that refer to it. */
+export interface DeleteConflict { id: string; refs: ReferenceTo[] }
+
+interface ListDeleteOptions {
+  collection: ComputedRef<AdminCollection | undefined>
+  name: ComputedRef<string>
+  ops: BusyPort
+  refresh: RefreshPort
+  names?: ItemNames | undefined
+  updatedAtOf: (id: string) => number | null
+  stateOf: (id: string) => string | undefined
+  bulk: ReturnType<typeof useBulkStart>
+  onStarted: () => void
+}
+
+/** Deleting entries of a list: the check beforehand, the dialog that asks, and how each entry went where several were deleted. */
+export function useListDelete(opts: ListDeleteOptions) {
+  const deps = useActionDeps()
+  const { schema } = useSchema()
+  const reasonOf = useEntryReason(() => opts.collection.value)
+
+  const deleteOpen = ref(false)
+  const deleteReport = ref<BatchDeleteReport | null>(null)
+  const deleteIds = ref<string[]>([])
+  const deleteConflicts = ref<DeleteConflict[]>([])
+  const deleteFailures = shallowRef<EntryFailure[]>([])
+  const deleteDone = ref(0)
+  const checking = ref(false)
+  const names = shallowRef<ReadonlyMap<string, string | undefined>>(new Map())
+  const versions = shallowRef<RecordVersions>(new Map())
+
+  const nameOf = (id: string): string | undefined => names.value.get(id)
+  const deleteName = computed(() => (deleteIds.value.length === 1 && deleteIds.value[0] !== undefined ? nameOf(deleteIds.value[0]) : undefined))
+  const deleteVerb = computed((): BulkVerb => ({ kind: opts.collection.value?.capabilities.trash === undefined ? 'delete' : 'trash' }))
+
+  watch(deleteOpen, (open) => {
+    if (open || deleteDone.value === 0) return
+    deps.toast.success(doneText(deps.t, deleteVerb.value, deleteDone.value))
+    deleteDone.value = 0
+  })
+
+  async function askDelete(ids: string[], locale?: string) {
+    if (!ids.length || opts.ops.busy()) return
+    deleteIds.value = ids
+    names.value = new Map(ids.map((id) => [id, opts.names?.(id)]))
+    deleteConflicts.value = []
+    deleteFailures.value = []
+    deleteDone.value = 0
+    opts.bulk.failure.value = null
+    const def = opts.collection.value
+    const live = liveProbe(schema.value, opts.name.value)
+    opts.ops.setBusy(true)
+    checking.value = true
+    try {
+      const [r, read] = await Promise.all([
+        runAction(previewBulkDelete, {
+          deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
+          live, locales: schema.value?.locales.all, shown: locale,
+          knownPublic: (id) => live !== undefined && opts.stateOf(id) === live.state,
+        }),
+        readVersions(deps, opts.name.value, ids, opts.updatedAtOf),
+      ])
+      toastUnexpected(deps, r)
+      versions.value = read
+      deleteReport.value = r.ok ? (r.result ?? null) : null
+      deleteOpen.value = true
+    } finally {
+      opts.ops.setBusy(false)
+      checking.value = false
+    }
+  }
+
+  function remaining(): string[] {
+    if (deleteFailures.value.length > 0) return deleteFailures.value.filter((failure) => failure.triable).map((failure) => failure.id)
+    const staying = new Set(deleteReport.value?.blocked.map((entry) => entry.id))
+    return deleteReport.value?.order.filter((id) => !staying.has(id)) ?? deleteIds.value
+  }
+
+  async function startJob(ids: readonly string[]): Promise<boolean> {
+    const job = { action: 'delete', entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })) }
+    if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
+    if (await opts.bulk.start(job)) {
+      deleteOpen.value = false
+      opts.onStarted()
+    }
+    return true
+  }
+
+  async function confirmDelete() {
+    deleteConflicts.value = []
+    const ids = remaining()
+    if (ids.length === 0 || await startJob(ids)) return
+    const several = deleteIds.value.length > 1
+    const r = await runAction(bulkDelete, {
+      deps, collection: opts.name.value, ids, confirmed: true, names: nameOf, updatedAtOf: (id) => versions.value.get(id), inline: several, ops: opts.ops, refresh: opts.refresh,
+      onConflict: (id, refs) => { if (!several) deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
+    })
+    toastUnexpected(deps, r)
+    if (!several) {
+      if (r.ok && !deleteConflicts.value.length) deleteOpen.value = false
+      return
+    }
+    if (!r.ok || r.result === undefined) return
+    deleteDone.value += r.result.succeeded
+    const kept = deleteFailures.value.filter((failure) => !failure.triable)
+    deleteFailures.value = [...kept, ...r.result.results.filter((item) => !item.ok).map((item) => entryFailure(item, reasonOf(item)))]
+    if (deleteFailures.value.length === 0) deleteOpen.value = false
+  }
+
+  return { deleteOpen, deleteReport, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, confirmDelete }
+}

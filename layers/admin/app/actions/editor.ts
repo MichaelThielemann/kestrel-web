@@ -53,6 +53,10 @@ export interface DeleteRecordInput extends WithDeps {
   online?: boolean
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
+  /** The `updatedAt` of the record as the editor holds it; the delete is refused when the record was stored since. */
+  expectedUpdatedAt: number | null
+  /** Called when the delete was refused because the record was stored elsewhere since the editor read it. */
+  onStale?: RefreshPort
   /** Called with the id of a record the server refused to delete, and the records that refer to it, in place of an error. */
   onReferenced?: (id: string, refs: ReferenceTo[]) => void
   ops: BusyPort
@@ -236,9 +240,14 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
     opsBusy<DeleteRecordInput, DeleteReport>(true),
     apiEach<DeleteRecordInput, DeleteReport, DeleteResponse>('api.each', {
       items: (ctx) => ctx.input.ids,
-      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id }) }),
+      call: (ctx, id) => {
+        const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
+        return query === undefined ? { route } : { route, query }
+      },
       policy: 'continue',
       onItemError: (ctx, item) => {
+        if (isStaleConflict(item)) void ctx.input.onStale?.()
         if (item.code === 'CONFLICT') {
           const refs = referrersOf(item.details)
           if (refs.length > 0) ctx.input.onReferenced?.(item.id, refs)

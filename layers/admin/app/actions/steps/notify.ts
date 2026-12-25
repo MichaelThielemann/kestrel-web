@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
+import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
 import { compactText, fixOf, messageOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
@@ -63,18 +63,21 @@ export function itemLead(t: Translate, lead: ItemLead, id: string): string {
 
 /**
  * The last failure of `report` as `lead`, followed by the message of its answer and the error id of its request, see
- * `answeredMessage` and `failureDisplay`; null when it has none.
+ * `answeredMessage` and `failureDisplay`, or by why its version was refused; null when it has none.
  */
 export function lastFailureText(t: Translate, report: EachReport<unknown>, lead: ItemLead, names?: AnswerNames): DisplayText | null {
   const last = [...report.results].reverse().find((item) => !item.ok)
   if (!last) return null
-  return failureDisplay(t, answeredMessage(t, last, itemLead(t, lead, last.id), names), last)
+  const led = itemLead(t, lead, last.id)
+  if (isStaleConflict(last)) return { message: withDetail(t, led, t('list.statusStale')), fix: t('editor.deleteStale.fix') }
+  if (isVersionUnknown(last)) return { message: withDetail(t, led, t('list.statusVersionUnknown')), fix: t('list.statusVersionUnknown.fix') }
+  return failureDisplay(t, answeredMessage(t, last, led, names), last)
 }
 
 /** Whether the inline error of a failed run is an expected refusal the editor cannot retry, so it shows as a warning. */
 export function lastFailureRefused(report: EachReport<unknown>): boolean {
   const last = [...report.results].reverse().find((item) => !item.ok)
-  return last !== undefined && isAnsweredRefusal(last)
+  return last !== undefined && (isAnsweredRefusal(last) || isVersionUnknown(last))
 }
 
 /**
@@ -104,8 +107,8 @@ export function hasReportedFailure(report: EachReport<unknown> | undefined, skip
 export function itemReason(t: Translate, item: EachItemResult<unknown>): DisplayText {
   const partial = accountPartialText(t, item.code)
   if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
-  if (isStaleConflict(item)) return t('list.statusStale')
-  if (isVersionUnknown(item)) return t('list.statusVersionUnknown')
+  if (isStaleConflict(item)) return { message: t('list.statusStale'), fix: t('list.statusStale.fix') }
+  if (isVersionUnknown(item)) return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })
 }

@@ -27,16 +27,16 @@ export function useCollectionTrashCount(collection: Ref<string>) {
   const capabilities = useCapabilities()
   const count = ref<number | null>(null)
 
-  async function refresh() {
+  async function refresh(background = false) {
     if (!capabilities.hasVerb(collection.value, 'trash')) return
     try {
-      count.value = (await api<CollectionTrashPage>(capabilities.verbRoute(collection.value, 'trash'), { query: { limit: 1 } })).total
+      count.value = (await api<CollectionTrashPage>(capabilities.verbRoute(collection.value, 'trash'), { query: { limit: 1 }, background })).total
     } catch {
       count.value = null
     }
   }
 
-  onMounted(refresh)
+  onMounted(() => { void refresh() })
   return { count, refresh }
 }
 

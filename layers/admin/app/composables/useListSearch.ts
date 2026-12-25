@@ -33,7 +33,8 @@ interface ListSearchOptions {
  * Searches a collection list by title, primary-locale title and slug. When the list has more entries than one page, every page is read once in
  * batches of 100 with the list's sort and locale, and later input filters what has been read. Clearing the search text drops what was read and
  * stops a read in progress, so each new search reads the pages afresh; so do a change of collection, sort or locale and `invalidate()`. When a
- * batch fails, the search stays on the loaded page.
+ * batch fails, the search stays on the loaded page. `rereadQuietly()` reads the pages of a finished search again in the background and
+ * swaps the entries once all are there.
  */
 export function useListSearch(opts: ListSearchOptions) {
   const api = useAdminApi()
@@ -52,10 +53,10 @@ export function useListSearch(opts: ListSearchOptions) {
   const titleKey = () => opts.titleKey?.() ?? 'title'
   const needsAll = computed(() => query.value !== '' && opts.enabled() && opts.total.value > opts.perPage.value)
 
-  async function readAll(locale: string | undefined, mine: number, onBatch: (items: Row[]) => void): Promise<boolean> {
+  async function readAll(locale: string | undefined, mine: number, onBatch: (items: Row[]) => void, background = false): Promise<boolean> {
     const route = capabilities.verbRoute(opts.collection.value, 'listAll')
     for (let offset = 0; ;) {
-      const page = await api<ListPage<Row>>(route, { query: { limit: BATCH, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) } })
+      const page = await api<ListPage<Row>>(route, { query: { limit: BATCH, offset, sort: opts.sort.value, ...(locale ? { locale } : {}) }, background })
       if (mine !== run) return false
       if (!needsAll.value) {
         invalidate()
@@ -64,6 +65,34 @@ export function useListSearch(opts: ListSearchOptions) {
       onBatch(page.items)
       offset += page.items.length
       if (page.items.length === 0 || offset >= page.total) return true
+    }
+  }
+
+  async function readTitles(items: readonly Row[], locale: string | undefined, mine: number, background = false): Promise<Record<string, string> | null> {
+    const titles: Record<string, string> = {}
+    if (!locale || locale === primary.value || !items.some((row) => row[titleKey()] == null)) return titles
+    const done = await readAll(primary.value, mine, (batch) => {
+      for (const row of batch) {
+        const name = row[titleKey()]
+        if (typeof name === 'string' && name) titles[String(row.id)] = name
+      }
+    }, background)
+    return done ? titles : null
+  }
+
+  async function rereadQuietly(): Promise<void> {
+    if (status.value !== 'done') return
+    const mine = ++run
+    const locale = opts.locale()
+    const items: Row[] = []
+    try {
+      if (!await readAll(locale, mine, (batch) => { items.push(...batch) }, true)) return
+      const titles = await readTitles(items, locale, mine, true)
+      if (titles === null) return
+      loaded.value = items
+      loadedTitles.value = titles
+    } catch {
+      return
     }
   }
 
@@ -80,17 +109,9 @@ export function useListSearch(opts: ListSearchOptions) {
         loaded.value = [...items]
       })
       if (!complete) return
-      if (locale && locale !== primary.value && items.some((row) => row[titleKey()] == null)) {
-        const titles: Record<string, string> = {}
-        const done = await readAll(primary.value, mine, (batch) => {
-          for (const row of batch) {
-            const name = row[titleKey()]
-            if (typeof name === 'string' && name) titles[String(row.id)] = name
-          }
-        })
-        if (!done) return
-        loadedTitles.value = titles
-      }
+      const titles = await readTitles(items, locale, mine)
+      if (titles === null) return
+      loadedTitles.value = titles
       status.value = 'done'
     } catch (e) {
       if (mine !== run) return
@@ -169,5 +190,5 @@ export function useListSearch(opts: ListSearchOptions) {
 
   const progress = computed(() => ({ done: Math.min(loaded.value.length, opts.total.value), total: opts.total.value }))
 
-  return { results, scope, progress, titles, failure, retry, invalidate }
+  return { results, scope, progress, titles, failure, retry, invalidate, rereadQuietly }
 }

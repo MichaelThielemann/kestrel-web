@@ -7,8 +7,8 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 
 const CHUNK = 200
 
-/** The ids among `ids` whose translation into `locale` is older than the primary language. */
-export function useStaleTranslations(collection: () => string, locale: () => string | undefined, ids: Ref<string[]>) {
+/** The ids among `ids` whose translation into `locale` is older than the primary language, asked for in the background where `quiet` holds. */
+export function useStaleTranslations(collection: () => string, locale: () => string | undefined, ids: Ref<string[]>, quiet: () => boolean = () => false) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
   const { primary } = useContentLocales()
@@ -25,9 +25,10 @@ export function useStaleTranslations(collection: () => string, locale: () => str
     }
     const route = capabilities.verbRoute(name, 'translationStates')
     const found = new Set<string>()
+    const background = quiet()
     try {
       for (let at = 0; at < ids.value.length; at += CHUNK) {
-        const states = await api<TranslationState[]>(route, { query: { ids: ids.value.slice(at, at + CHUNK).join(',') } })
+        const states = await api<TranslationState[]>(route, { query: { ids: ids.value.slice(at, at + CHUNK).join(',') }, background })
         if (mine !== seq) return
         for (const state of states) if (state.locales[target]?.stale === true) found.add(state.id)
       }

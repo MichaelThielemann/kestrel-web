@@ -1,33 +1,20 @@
-import { computed, ref, watch, type ComputedRef } from 'vue'
-import type { ReferenceTo } from '#kestrel-admin/types/api'
+import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
-import { bulkDelete, bulkSetStatus, previewBulkDelete } from '../actions/list'
-import { itemReasonDisplay, toastUnexpected, type ItemNames } from '../actions/steps/notify'
-import { boundaryCast } from '#kestrel/cast'
-import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { answeredPlaces } from '../utils/gap-notice'
-import { gapGroups } from '../utils/gap-places'
-import { withMessage } from '../utils/display-text'
-import type { EachItemResult, EachReport } from '../actions/types'
-import { isAnsweredRefusal } from '../utils/api-failure'
-import { liveProbe } from '../utils/live-probe'
-import { isVersionUnknown } from '../utils/save-conflict'
+import { bulkSetStatus } from '../actions/list'
+import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import type { EachReport } from '../actions/types'
+import { doneText, type BulkVerb } from '../utils/bulk-outcome'
+import { entryFailure, type EntryFailure } from '../utils/bulk-result'
 import { bulkSteps, stateLabel, type BulkStep } from '../utils/workflow-transitions'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
-import type { BatchDeleteReport } from '../utils/collection-ops'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useBulkStart } from '#kestrel-admin/composables/useBulkStart'
+import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
+import { useListDelete } from '#kestrel-admin/composables/useListDelete'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
-
-/** A record the server refused to delete, with the records that refer to it. */
-export interface DeleteConflict { id: string; refs: ReferenceTo[] }
-
-/** An entry the publish dialog could not publish: why, and whether that is an expected refusal such as a missing permission. */
-export interface PublishFailure { id: string; reason: DisplayText; refused: boolean; gone?: boolean }
-
-const isRefused = (item: EachItemResult<unknown>): boolean => isAnsweredRefusal(item) || isVersionUnknown(item)
 
 export function useListBatchActions(
   collection: ComputedRef<string>,
@@ -37,6 +24,7 @@ export function useListBatchActions(
   updatedAtOf: (id: string) => number | null = () => null,
   open?: (id: string) => void,
   stateOf: (id: string) => string | undefined = () => undefined,
+  onStarted: () => void = () => {},
 ) {
   const deps = useActionDeps()
   const { t, lang } = useT()
@@ -45,6 +33,7 @@ export function useListBatchActions(
   const def = computed(() => schema.value?.collections.find((c) => c.name === collection.value))
   const steps = computed(() => (def.value?.transitions === undefined ? undefined : bulkSteps(def.value, t, lang.value)))
   const step = ref<BulkStep | null>(null)
+  const reasonOf = useEntryReason(() => def.value)
   const kept = ref<readonly string[]>([])
 
   const busy = ref(false)
@@ -56,57 +45,13 @@ export function useListBatchActions(
     setError: (message: DisplayText | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
   }
 
-  const deleteOpen = ref(false)
-  const deleteReport = ref<BatchDeleteReport | null>(null)
-  const deleteIds = ref<string[]>([])
-  const deleteConflicts = ref<DeleteConflict[]>([])
-  const deleteOutcome = ref<{ done: number; total: number } | null>(null)
-
-  const deleteName = computed(() => (deleteIds.value.length === 1 && deleteIds.value[0] !== undefined ? names?.(deleteIds.value[0]) : undefined))
-
-  const checking = ref(false)
-
-  async function askDelete(ids: string[], locale?: string) {
-    if (!ids.length || busy.value) return
-    deleteIds.value = ids
-    deleteConflicts.value = []
-    deleteOutcome.value = null
-    const capabilities = schema.value?.collections.find((c) => c.name === collection.value)?.capabilities
-    const live = liveProbe(schema.value, collection.value)
-    ops.setBusy(true)
-    checking.value = true
-    try {
-      const r = await runAction(previewBulkDelete, {
-        deps, collection: collection.value, ids, capability: capabilities?.referrers, many: capabilities?.referrersMany,
-        live, locales: schema.value?.locales.all, shown: locale,
-        knownPublic: (id) => live !== undefined && stateOf(id) === live.state,
-      })
-      toastUnexpected(deps, r)
-      deleteReport.value = r.ok ? (r.result ?? null) : null
-      deleteOpen.value = true
-    } finally {
-      ops.setBusy(false)
-      checking.value = false
-    }
-  }
-
-  async function confirmDelete() {
-    deleteConflicts.value = []
-    const report = deleteReport.value
-    const staying = new Set(report?.blocked.map((entry) => entry.id))
-    const r = await runAction(bulkDelete, {
-      deps, collection: collection.value, ids: report?.order.filter((id) => !staying.has(id)) ?? deleteIds.value, confirmed: true, names, ops, refresh: refetch,
-      onConflict: (id, refs) => { deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
-    })
-    toastUnexpected(deps, r)
-    deleteOutcome.value = { done: r.ok ? (r.result?.succeeded ?? 0) : 0, total: deleteIds.value.length }
-    if (r.ok && !deleteConflicts.value.length) deleteOpen.value = false
-  }
+  const bulk = useBulkStart(() => def.value)
+  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, names, updatedAtOf, stateOf, bulk, onStarted })
 
   const publishOpen = ref(false)
   const publishIds = ref<string[]>([])
   const publishLocale = ref<string | undefined>(undefined)
-  const publishFailures = ref<PublishFailure[]>([])
+  const publishFailures = shallowRef<EntryFailure[]>([])
   const publishDone = ref(0)
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
@@ -115,12 +60,11 @@ export function useListBatchActions(
     const n = publishDone.value
     if (isOpen || n === 0) return
     publishDone.value = 0
-    const chosen = step.value
-    deps.toast.success(chosen === null ? t(publishLive.value ? 'list.publishDone' : 'list.unpublishDone', { n }) : t('list.stepDone', { action: chosen.label, n }))
+    deps.toast.success(doneText(t, publishVerb.value, n))
   })
 
-
   const publishLive = ref(true)
+  const publishVerb = computed((): BulkVerb => (step.value === null ? { kind: publishLive.value ? 'publish' : 'unpublish' } : { kind: 'step', label: step.value.label }))
 
   const publishNames = ref<Record<string, string | undefined>>({})
   const publishName = (id: string): string | undefined => publishNames.value[id]
@@ -176,6 +120,7 @@ export function useListBatchActions(
     publishLocale.value = locale
     publishFailures.value = []
     publishDone.value = 0
+    bulk.failure.value = null
     publishOpen.value = true
   }
 
@@ -217,28 +162,30 @@ export function useListBatchActions(
     openDialog(changeable, locale)
   }
 
-  function publishReason(item: EachItemResult<unknown>): DisplayText {
-    const reason = itemReasonDisplay(deps.t, item)
-    const { gaps } = item.details?.reason === 'incomplete' ? boundaryCast<{ gaps?: unknown }>(item.details, 'json') : { gaps: undefined }
-    const fields = def.value?.fields ?? {}
-    const places = answeredPlaces(gaps, Object.keys(fields), null, { fields, blocks: useBlocks().blocks.value }, lang.value, deps.t, publishLocale.value)
-    if (!places) return reason
-    const count = gapGroups(gaps).reduce((sum, group) => sum + group.total, 0)
-    return withMessage(reason, () => deps.t(count === 1 ? 'gaps.empty_one' : 'gaps.empty', { places }))
+  async function startJob(ids: readonly string[], comment: string): Promise<boolean> {
+    const locale = publishLocale.value
+    const spoken = locale === undefined ? {} : { locale }
+    const job = {
+      action: step.value?.transition.name ?? (publishLive.value ? 'publish' : 'unpublish'),
+      entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
+      ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),
+    }
+    if (publishFailures.value.length > 0 || !bulk.asJob(job)) return false
+    if (await bulk.start(job)) {
+      publishOpen.value = false
+      onStarted()
+    }
+    return true
   }
 
   async function confirmPublish(comment = '') {
-    const refused = publishFailures.value.filter((failure) => failure.refused)
-    const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => !failure.refused).map((failure) => failure.id) : publishIds.value
-    if (!ids.length) return
+    const refused = publishFailures.value.filter((failure) => !failure.triable)
+    const ids = publishFailures.value.length ? publishFailures.value.filter((failure) => failure.triable).map((failure) => failure.id) : publishIds.value
+    if (!ids.length || await startJob(ids, comment)) return
     const report = await runSetStatus(ids, publishLive.value, publishLocale.value, true, comment)
     if (report === null) return
     publishDone.value += report.succeeded
-    const failed = report.results
-      .filter((item) => !item.ok)
-      .map((item) => (item.code === 'NOT_FOUND'
-        ? { id: item.id, reason: t('list.entryGone'), refused: true, gone: true }
-        : { id: item.id, reason: publishReason(item), refused: isRefused(item) }))
+    const failed = report.results.filter((item) => !item.ok).map((item) => entryFailure(item, reasonOf(item, publishLocale.value)))
     if (!failed.length && !refused.length) {
       publishOpen.value = false
       return
@@ -247,7 +194,7 @@ export function useListBatchActions(
   }
 
   return {
-    busy, error, errorTone, deleteOpen, deleteReport, deleteName, checking, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
-    steps, step, notes, offline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
+    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, startError: bulk.failure, deleteOpen, ...deletion,
+    steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
   }
 }

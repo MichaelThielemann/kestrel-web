@@ -95,7 +95,8 @@ export function matchesWithAncestors(nodes: readonly PageTreeNode[], filter: (no
 /**
  * The pages of a collection with a parent field as a tree, siblings sorted by `label`, and which of its branches stay open while the browser tab lives.
  * While `filter` returns a function, the rows hold only the pages it accepts and their ancestors, with every branch open; opening and closing a branch
- * then lasts until the filter changes and leaves the remembered branches untouched.
+ * then lasts until the filter changes and leaves the remembered branches untouched. A `load` in the background keeps the
+ * rows after a failure; `quiet` says whether the rows shown came from one.
  */
 export function usePageTree(
   deps: Pick<ActionDeps, 'api' | 'capabilities' | 't'>,
@@ -105,20 +106,23 @@ export function usePageTree(
 ) {
   const nodes = ref<PageTreeNode[]>([])
   const loading = ref(false)
+  const quiet = ref(false)
   const error = ref<DisplayText>('')
   const expanded = ref<Set<string>>(readExpanded(collection))
   const available = computed(() => deps.capabilities.hasVerb(collection, 'tree'))
 
-  async function load(): Promise<void> {
+  async function load(background = false): Promise<void> {
     if (!available.value) return
-    loading.value = true
+    if (!background) loading.value = true
     try {
-      nodes.value = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute(collection, 'tree'))
+      const answer = await deps.api<PageTreeNode[]>(deps.capabilities.verbRoute(collection, 'tree'), { background })
+      quiet.value = background
+      nodes.value = answer
       error.value = ''
     } catch (e) {
-      error.value = apiErrorDisplay(deps.t, e, deps.t('tree.loadError'))
+      if (!background) error.value = apiErrorDisplay(deps.t, e, deps.t('tree.loadError'))
     } finally {
-      loading.value = false
+      if (!background) loading.value = false
     }
   }
 
@@ -178,5 +182,5 @@ export function usePageTree(
     return node?.parent ?? null
   }
 
-  return { nodes, rows, loading, error, available, expanded, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf }
+  return { nodes, rows, loading, quiet, error, available, expanded, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf }
 }

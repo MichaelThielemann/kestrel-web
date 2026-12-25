@@ -33,7 +33,7 @@ const filter = () => {
   const q = query.value
   return q ? (node: PageTreeNode) => searchMatches(q, [nodeLabel(node), slugOf(node)]) : null
 }
-const { rows, loading, error, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
+const { rows, loading, quiet, error, openIds, filtering, matchCount, matchIds, load, setExpanded, parentOf } = usePageTree(deps, props.collection, nodeLabel, filter)
 const matchLabel = computed(() => (filtering.value ? t(matchCount.value === 1 ? 'tree.searchResult' : 'tree.searchResults', { total: matchCount.value }) : ''))
 const matchStatus = useSettledText(() => matchLabel.value)
 const isContext = (row: PageTreeRow) => filtering.value && !matchIds.value.has(row.node.id)
@@ -94,7 +94,7 @@ const editTo = (row: PageTreeRow) => `/admin/${props.collection}/${row.node.id}$
 const labelOf = (row: PageTreeRow) => nodeLabel(row.node)
 const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node.label === row.node.id || !row.node.label)
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
-const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds)
+const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds, () => quiet.value)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
 const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
 
@@ -142,7 +142,7 @@ const { reloading, recovered, reload } = useLoadRetry(
 onMounted(() => { void load() })
 onUnmounted(() => { items.clear() })
 defineExpose({
-  load: () => Promise.all([load(), loadTitles()]).then(() => undefined),
+  load: (background = false) => Promise.all([load(background), loadTitles(background)]).then(() => undefined),
   rowIds: () => nodeIds.value,
   rowElement: (id: string) => items.get(id),
 })

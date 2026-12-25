@@ -105,7 +105,7 @@ describe('bulkSetStatus', () => {
     await runAction(bulkSetStatus, { updatedAtOf: (id) => listed[id] ?? null, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     expect(calls.map((c) => c.query)).toEqual([{ expectedUpdatedAt: 11 }, { expectedUpdatedAt: 22 }])
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`)
   })
 
   it('offers to open the one entry saved elsewhere meanwhile on the toast that names it', async () => {
@@ -121,7 +121,7 @@ describe('bulkSetStatus', () => {
     expect(warning).not.toHaveBeenCalled()
     expect(withAction).toHaveBeenCalledOnce()
     const [message, action, timeout] = withAction.mock.calls[0] ?? []
-    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']}`, en['list.openEntry'], 10_000])
+    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`, en['list.openEntry'], 10_000])
     action?.run()
     expect(open).toHaveBeenCalledExactlyOnceWith('b')
   })
@@ -136,7 +136,7 @@ describe('bulkSetStatus', () => {
 
     expect(calls.map((c) => [c.route.path, c.query])).toEqual([['/pages/a', { expectedUpdatedAt: 11 }]])
     expect(result.ok && result.result?.results[1]).toMatchObject({ id: 'b', ok: false, code: 'VERSION_UNKNOWN', reached: false })
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusVersionUnknown']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 not unpublished – “Page b”: ${en['list.statusVersionUnknown']} ${en['list.statusVersionUnknown.fix']}`)
     expect(toast.error).not.toHaveBeenCalled()
   })
 

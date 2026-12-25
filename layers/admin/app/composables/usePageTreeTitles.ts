@@ -8,7 +8,7 @@ const PAGE = 100
  * What the page tree reads from the collection's `listAll` in one scan: each page's own `title` in a locale other than
  * the primary one, and each page's workflow status under `statusField`, so the tree names a state with the list's word.
  * `loaded` is true once titles were read for a non-primary locale. Without `listAll`, or when the read failed, both maps
- * stay empty and `loaded` stays false.
+ * stay empty and `loaded` stays false. A `load` in the background keeps what is there until its answer.
  */
 export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collection: string, locale: () => string, primary: () => string, statusField: () => string | undefined = () => undefined) {
   const titles = ref<Record<string, string>>({})
@@ -16,11 +16,13 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
   const loaded = ref(false)
   let request = 0
 
-  async function load(current: string): Promise<void> {
+  async function load(current: string, background = false): Promise<void> {
     const mine = ++request
-    titles.value = {}
-    statuses.value = {}
-    loaded.value = false
+    if (!background) {
+      titles.value = {}
+      statuses.value = {}
+      loaded.value = false
+    }
     const wantTitles = current !== primary()
     const field = statusField()
     if ((!wantTitles && field === undefined) || !deps.capabilities.hasVerb(collection, 'listAll')) return
@@ -28,7 +30,7 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     const nextStatuses: Record<string, string> = {}
     try {
       for (let offset = 0; ; offset += PAGE) {
-        const page = await deps.api<ListPage<Record<string, unknown>>>(deps.capabilities.verbRoute(collection, 'listAll'), { query: { locale: current, limit: PAGE, offset } })
+        const page = await deps.api<ListPage<Record<string, unknown>>>(deps.capabilities.verbRoute(collection, 'listAll'), { query: { locale: current, limit: PAGE, offset }, background })
         if (mine !== request) return
         for (const item of page.items) {
           const id = String(item.id)
@@ -52,5 +54,5 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     request++
   })
 
-  return { titles, statuses, loaded, load: () => load(locale()) }
+  return { titles, statuses, loaded, load: (background = false) => load(locale(), background) }
 }

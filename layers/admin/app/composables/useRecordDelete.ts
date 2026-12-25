@@ -10,7 +10,7 @@ import type { NavigatePort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import type { DeleteConflict } from '#kestrel-admin/composables/useListBatchActions'
+import type { DeleteConflict } from '#kestrel-admin/composables/useListDelete'
 
 export interface RecordDeleteInput {
   collection: string
@@ -76,6 +76,8 @@ export function useRecordDelete(input: RecordDeleteInput) {
       hasDelivery: input.editor()?.hasDelivery ?? false,
       online: input.editor()?.delivery?.some(isOnline) ?? false,
       names: () => input.recordName() || undefined,
+      expectedUpdatedAt: input.editor()?.pageUpdatedAt ?? null,
+      onStale: () => input.editor()?.checkFreshness(),
       onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
       ops,
       navigate: input.navigate,

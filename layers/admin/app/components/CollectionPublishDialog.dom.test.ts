@@ -60,7 +60,7 @@ describe('CollectionPublishDialog', () => {
 
   it.each([
     ['a close button that stands alone with a border, with nothing to do', { entries: [], step }, 'common.close', 'ui-button--secondary'],
-    ['a close button that stands alone with a border, with everything refused', { failures: [{ id: 'a', reason: 'No', refused: true }, { id: 'b', reason: 'No', refused: true }] }, 'common.close', 'ui-button--secondary'],
+    ['a close button that stands alone with a border, with everything refused', { failures: [{ id: 'a', reason: 'No', triable: false }, { id: 'b', reason: 'No', triable: false }] }, 'common.close', 'ui-button--secondary'],
     ['the cancel button beside the action without', {}, 'common.cancel', 'ui-button--ghost'],
   ] as const)('draws %s', async (_case, props, key, variant) => {
     await open(props)
@@ -68,27 +68,27 @@ describe('CollectionPublishDialog', () => {
   })
 
   it('shows a refusal without words as an error, in its row and on the dialog', async () => {
-    await open({ failures: [{ id: 'a', reason: { message: 'Unknown cause.', unworded: 'all' }, refused: true }, { id: 'b', reason: 'No', refused: true }] })
+    await open({ failures: [{ id: 'a', reason: { message: 'Unknown cause.', unworded: 'all' }, triable: false }, { id: 'b', reason: 'No', triable: false }] })
     expect(document.querySelectorAll('.ui-note-line--error')).toHaveLength(1)
     expect(document.querySelectorAll('.ui-note-line--warning')).toHaveLength(1)
   })
 
   it('says the outcome once on screen, in the title, and announces the count without showing it', async () => {
-    await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }], done: 1 })
+    await open({ failures: [{ id: 'a', reason: 'Not allowed', triable: false }], done: 1 })
     const status = document.querySelector('.ui-dialog__content [role="status"]')
 
     expect(document.querySelector('.ui-dialog__content .ui-alert')).toBeNull()
     expect(status?.classList).toContain('ui-live-status')
-    expect(status?.textContent).toBe(en['list.publishFailedSummary'].replace('{done}', '1').replace('{n}', '1'))
+    expect(status?.textContent).toBe(`${en['list.publishOutcome'].replace('{done}', '1').replace('{failed}', '1')}.`)
   })
 
   it('lists refused and retried entries as rows', async () => {
-    await open({ failures: [{ id: 'a', reason: 'Not allowed', refused: true }, { id: 'b', reason: 'Busy', refused: false }] })
+    await open({ failures: [{ id: 'a', reason: 'Not allowed', triable: false }, { id: 'b', reason: 'Busy', triable: true }] })
     expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)
   })
 
   it('shows an entry deleted meanwhile without a link', async () => {
-    await open({ entries: [{ id: 'a', name: 'Hafen', updatedAt: 0 }], failures: [{ id: 'a', reason: 'Gone', refused: true }] })
+    await open({ entries: [{ id: 'a', name: 'Hafen', updatedAt: 0 }], failures: [{ id: 'a', reason: 'Gone', triable: false }] })
     expect(document.querySelector('.ui-reference-list a')).toBeNull()
     expect(document.querySelector('.ui-reference-list')?.textContent).toContain('Hafen')
   })

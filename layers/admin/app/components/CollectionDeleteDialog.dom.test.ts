@@ -349,27 +349,46 @@ describe('CollectionDeleteDialog', () => {
     expect(deleteButton?.disabled).toBe(false)
   })
 
-  it('turns into a result that names each refused record with its pages, without a delete button', async () => {
+  it('says of one refused record which pages use it, without a delete button', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: {
-        open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', collection: 'pages', outcome: { done: 0, total: 2 },
-        conflicts: [{ id: 'a', refs: [link('p1')] }, { id: 'b', refs: [link('p2'), link('p3')] }],
-      },
+      props: { open: true, report: reportOf({}), error: 'Delete failed (HTTP 409)', collection: 'pages', conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }] },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
 
     const body = document.body
     expect(body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteRefusedTitle'])
-    expect(body.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefusedPlural'].replace('{n}', '2'))
-    const rows = Array.from(body.querySelectorAll('.collection-refused__row'))
-    expect(rows).toHaveLength(2)
-    expect(rows[0]?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(rows[1]?.querySelectorAll('a')).toHaveLength(2)
+    expect(body.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefused'])
+    expect(body.querySelectorAll('.collection-refused__row a')).toHaveLength(2)
     const buttons = Array.from(body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())
     expect(buttons).toEqual([en['list.close']])
     expect(body.textContent).not.toContain('HTTP 409')
     expect(body.textContent).not.toContain(en['common.delete'] + '?')
+  })
+
+  it('turns into the result of a run over several, each record with its reason and pages, and retries those that can go through', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: {
+        open: true, report: reportOf({ count: 5 }), collection: 'pages', done: 3,
+        failures: [
+          { id: 'a', name: 'Harbour', to: '/admin/pages/a', reason: { message: 'Other entries refer to it.' }, triable: false, refs: [link('p1')] },
+          { id: 'b', name: 'Quay', to: '/admin/pages/b', reason: { message: 'The server was busy.' }, triable: true },
+        ],
+      },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const body = document.body
+    expect(body.querySelector('.ui-dialog__title')?.textContent).toBe('2 of 5 not deleted')
+    expect(body.querySelector('.ui-dialog__content .ui-live-status')?.textContent).toBe('3 deleted, 2 not deleted.')
+    const rows = Array.from(body.querySelectorAll('.bulk-result__row'))
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/admin/pages/b', '/admin/pages/a'])
+    expect(Array.from(rows[1]?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'))).toEqual(['/admin/pages/a', '/admin/pages/p1'])
+    const buttons = Array.from(body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button'))
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([en['list.close'], en['list.publishRetryCount'].replace('{n}', '1')])
+    buttons[1]?.click()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 
   it('titles the dialog as blocked and offers only the close button when a mount blocks the page', async () => {
@@ -476,13 +495,12 @@ describe('CollectionDeleteDialog', () => {
   it('words the refusal of one page with a mount and another referrer in the singular', async () => {
     const mount = { type: 'settings', id: 'singleton', fields: ['mounts.blog'] }
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 0, total: 1 }, conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
+      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
     const text = document.body.querySelector('.ui-alert--warning')?.textContent ?? ''
     expect(text).toContain(en['list.deleteRefusedMountedAlso'])
-    expect(text).not.toContain(en['list.deleteRefusedMountedSome'])
   })
 
   it('names the blocked entry in the title, as it does a deletable one', async () => {
@@ -533,7 +551,7 @@ describe('CollectionDeleteDialog', () => {
   it('replaces the generic refusal sentence when only mounts refused, and appends to it when other referrers refused too', async () => {
     const mount = { type: 'settings', id: 'singleton', fields: ['mounts.blog'] }
     const only = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 0, total: 1 }, conflicts: [{ id: 'a', refs: [mount] }] },
+      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'a', refs: [mount] }] },
       attachTo: document.body,
     })
     onTestFinished(() => only.unmount())
@@ -543,23 +561,13 @@ describe('CollectionDeleteDialog', () => {
     only.unmount()
 
     const mixed = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 1, total: 3 }, conflicts: [{ id: 'a', refs: [mount] }, { id: 'b', refs: [link('p1')] }] },
+      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'a', refs: [mount, link('p1')] }] },
       attachTo: document.body,
     })
     onTestFinished(() => mixed.unmount())
     const text = document.body.querySelector('.ui-alert--warning')?.textContent ?? ''
-    expect(text).toContain(en['list.deleteRefusedPlural'].replace('{n}', '2'))
-    expect(text).toContain(en['list.deleteRefusedMountedSome'])
-  })
-
-  it('counts what was deleted in the title when only some records were refused', async () => {
-    const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({}), collection: 'pages', outcome: { done: 2, total: 3 }, conflicts: [{ id: 'a', refs: [link('p1')] }] },
-      attachTo: document.body,
-    })
-    onTestFinished(() => wrapper.unmount())
-
-    expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe('2 of 3 deleted')
+    expect(text).toContain(en['list.deleteRefused'])
+    expect(text).toContain(en['list.deleteRefusedMountedAlso'])
   })
 
   it('shows a refusal as a warning and offers only to close, but keeps delete for any other failure', async () => {

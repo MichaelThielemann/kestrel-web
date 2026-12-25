@@ -43,7 +43,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined))
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), undefined, () => 1)
         return () => h('div')
       },
     }))
@@ -61,7 +61,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow))
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1)
         return () => h('div')
       },
     }))
@@ -190,7 +190,7 @@ describe('useListBatchActions', () => {
     await actions!.confirmPublish()
 
     expect(actions!.publishName('a')).toBe('Hafen')
-    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: en['list.entryGone'], refused: true, gone: true }])
+    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: { message: en['list.entryGone'] }, triable: false, gone: true }])
   })
 
   it('is busy while it reads what a delete takes offline, and reads it once for two clicks', async () => {
@@ -199,7 +199,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow))
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1)
         return () => h('div')
       },
     }))

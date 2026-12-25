@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EntryFailure } from '../utils/bulk-result'
 import { countMessage } from '../utils/count-message'
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
@@ -11,6 +12,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollectionTrashCount } from '#kestrel-admin/composables/useCollectionTrash'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useDuplicateRecord } from '#kestrel-admin/composables/useDuplicateRecord'
+import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useListBatchActions } from '#kestrel-admin/composables/useListBatchActions'
 import { useListFocusReturn } from '#kestrel-admin/composables/useListFocusReturn'
 import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscape'
@@ -52,7 +54,7 @@ const statusChoices = computed(() => choicesOf(props.schema, t))
 const { sort, page, perPage, maxLimit, setSort, setPage, clampPage, setPerPage } = useListUrlState(props.schema)
 
 const copiesOnly = ref(false)
-const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRows({
+const { rows, total, fallbackTitles, error, totalPages, fetchRows, reloadQuietly, quiet } = useListRows({
   collection,
   copiesOnly,
   sort,
@@ -65,11 +67,11 @@ const { rows, total, fallbackTitles, error, totalPages, fetchRows } = useListRow
 })
 
 const rowIds = computed(() => rows.value.map((row) => String(row.id)))
-const { staleIds } = useStaleTranslations(() => collection.value, () => props.locale, rowIds)
+const { staleIds } = useStaleTranslations(() => collection.value, () => props.locale, rowIds, () => quiet.value)
 
 const search = ref('')
 const showTree = computed(() => hasTree.value && view.value === 'tree' && selected.size === 0)
-const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, failure: searchFailure, retry: retrySearch, invalidate: invalidateSearch } = useListSearch({
+const { results: filteredRows, scope: searchScope, progress: searchProgress, titles: searchTitles, failure: searchFailure, retry: retrySearch, invalidate: invalidateSearch, rereadQuietly: rereadSearch } = useListSearch({
   collection,
   sort,
   perPage,
@@ -87,7 +89,7 @@ const searchFailed = computed(() => searchScope.value === 'page' && !error.value
 const { selected, allSelected, headerIndeterminate, toggleRow, toggleAll, clear: clearSelection } =
   useListSelection(filteredRows)
 
-const treeRef = ref<{ load: () => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
+const treeRef = ref<{ load: (background?: boolean) => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
 async function refresh() {
   invalidateSearch()
   await fetchRows()
@@ -115,15 +117,14 @@ function rowUpdatedAt(id: string): number | null {
   return typeof updatedAt === 'number' ? updatedAt : null
 }
 const {
-  busy: opsBusy, error: opsError, errorTone: opsErrorTone, deleteOpen, deleteReport, deleteName, checking, deleteConflicts, deleteOutcome, askDelete, confirmDelete,
+  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
   steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState)
+} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState, () => clearSelection())
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
-const publishEntries = computed(() => publishIds.value.map((id) => {
-  const gone = publishFailures.value.some((failure) => failure.id === id && failure.gone)
-  return { id, name: publishName(id) ?? rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), ...(gone ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` }) }
-}))
+const linkTo = (id: string, failures: readonly EntryFailure[]) => (failures.some((failure) => failure.id === id && failure.gone) ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` })
+const publishEntries = computed(() => publishIds.value.map((id) => ({ id, name: publishName(id) ?? rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), ...linkTo(id, publishFailures.value) })))
+const deleteResult = computed(() => deleteFailures.value.map((failure) => ({ ...failure, name: deleteNameOf(failure.id) ?? t('common.untitled'), ...linkTo(failure.id, deleteFailures.value) })))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
   deleteRow(ids)
@@ -148,9 +149,12 @@ const srStatus = computed(() => {
 const root = ref<HTMLElement | null>(null)
 const asking = ref(false)
 const checkingId = ref<string>()
+function rowIdsShown(): readonly string[] {
+  return showTree.value ? treeRef.value?.rowIds() ?? [] : filteredRows.value.map((row) => String(row.id))
+}
 const focus = useListFocusReturn({
   root,
-  ids: () => (showTree.value ? treeRef.value?.rowIds() ?? [] : filteredRows.value.map((row) => String(row.id))),
+  ids: rowIdsShown,
   row: (id) => (showTree.value ? treeRef.value?.rowElement(id) : undefined),
   selected,
   holding: () => asking.value || opsBusy.value || deleteOpen.value || publishOpen.value,
@@ -168,6 +172,24 @@ function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStat
 function stepRows(name: string) { focus.acted([...selected]); void askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
 useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, clearRows)
+
+function focusedRow(): string | undefined {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || !root.value?.contains(active)) return undefined
+  if (showTree.value) return treeRef.value?.rowIds().find((id) => treeRef.value?.rowElement(id)?.contains(active))
+  const box = active.closest('tr')?.querySelector('input[type="checkbox"]')
+  return rowIdsShown()[[...root.value.querySelectorAll('tbody input[type="checkbox"]')].findIndex((entry) => entry === box)]
+}
+useJobReload({
+  collection: () => collection.value,
+  holding: () => selected.size > 0 || asking.value || rowsBusy.value || deleteOpen.value || publishOpen.value,
+  reload: async (ended) => {
+    const row = focusedRow()
+    if (row !== undefined) focus.acted([row])
+    await Promise.all([reloadQuietly(), treeRef.value?.load(true), trashCount.refresh(true), ended ? rereadSearch() : undefined])
+    if (row !== undefined) focus.settle()
+  },
+})
 
 watch([sort, page, perPage], fetchRows)
 
@@ -299,7 +321,9 @@ await fetchRows()
         :error-tone="opsErrorTone"
         :collection="collection"
         :conflicts="deleteConflicts"
-        :outcome="deleteOutcome"
+        :failures="deleteResult"
+        :done="deleteDone"
+        :start-failure="startError"
         @update:open="deleteOpen = $event"
         @confirm="confirmDelete"
       />
@@ -314,6 +338,7 @@ await fetchRows()
         :live="publishLive"
         :notes="bulkNotes"
         :offline="bulkOffline"
+        :start-failure="startError"
         @update:open="publishOpen = $event"
         @confirm="confirmPublish"
       />

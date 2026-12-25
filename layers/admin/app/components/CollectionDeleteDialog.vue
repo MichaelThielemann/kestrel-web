@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { computed, onMounted, onUnmounted } from 'vue'
-import type { DeleteConflict } from '../composables/useListBatchActions'
+import type { StartFailure } from '../composables/useBulkStart'
+import type { DeleteConflict } from '../composables/useListDelete'
+import { outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
+import type { ResultRow } from '../utils/bulk-result'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { namesReason } from '../utils/translation-refusals'
@@ -29,17 +32,23 @@ const props = withDefaults(defineProps<{
   sessionExpired?: boolean
   collection?: string
   conflicts?: DeleteConflict[]
-  outcome?: { done: number; total: number } | null
+  failures?: readonly ResultRow[]
+  done?: number
+  startFailure?: StartFailure | null
   present?: readonly string[]
   workflow?: boolean
   translationLive?: boolean
-}>(), { canDeleteAll: true, present: () => [] })
+}>(), { canDeleteAll: true, present: () => [], failures: () => [], done: 0, startFailure: null })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t } = useT()
 const { locales: siteLocales } = useContentLocales()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
+const verb = computed((): BulkVerb => ({ kind: trash.value ? 'trash' : 'delete' }))
+const counts = computed(() => ({ done: props.done, failed: props.failures.length, total: props.done + props.failures.length }))
+const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, counts.value)}.` : ''))
+const triable = computed(() => props.failures.filter((failure) => failure.triable).length)
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
 const blockedCount = computed(() => props.report?.blocked.length ?? 0)
@@ -52,19 +61,17 @@ const reasonUnnamed = computed(() => translationRefused.value && !namesReason(pr
 const nothingLeft = computed(() => translationRefused.value && !props.canDeleteAll)
 const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value)
 const title = computed(() => {
+  if (props.failures.length) return outcomeTitle(t, verb.value, counts.value)
   if ((blocked.value || nothingLeft.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
-  return props.outcome && props.outcome.done > 0 ? t(trash.value ? 'list.trashSomeTitle' : 'list.deleteSomeTitle', props.outcome) : t('list.deleteRefusedTitle')
+  return t('list.deleteRefusedTitle')
 })
 
-const mountOnlyRefusals = computed(() => (props.conflicts ?? []).filter((conflict) => conflict.refs.every(isMountOnlyReferrer)).length)
-const someMountRefusal = computed(() => (props.conflicts ?? []).some((conflict) => conflict.refs.some(isMountReferrer)))
 const refusedText = computed(() => {
-  const n = props.conflicts?.length ?? 0
-  if (mountOnlyRefusals.value === n) return n === 1 ? t('list.deleteRefusedMounted') : t('list.deleteRefusedMountedPlural', { n })
-  const generic = n === 1 ? t('list.deleteRefused') : t('list.deleteRefusedPlural', { n })
-  return someMountRefusal.value ? `${generic} ${t(n === 1 ? 'list.deleteRefusedMountedAlso' : 'list.deleteRefusedMountedSome')}` : generic
+  const refs = props.conflicts?.flatMap((conflict) => conflict.refs) ?? []
+  if (refs.every(isMountOnlyReferrer)) return t('list.deleteRefusedMounted')
+  return refs.some(isMountReferrer) ? `${t('list.deleteRefused')} ${t('list.deleteRefusedMountedAlso')}` : t('list.deleteRefused')
 })
 
 const uncertain = computed(() => props.report !== null && props.report.verifiable && (!props.report.checked || props.report.undecided))
@@ -132,7 +139,8 @@ onUnmounted(() => {
 
 <template>
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
-    <div v-if="refused && collection && conflicts" class="ui-dialog__stack">
+    <KestrelBulkResult v-if="failures.length" :rows="failures" />
+    <div v-else-if="refused && collection && conflicts" class="ui-dialog__stack">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
         {{ refusedText }}
       </KestrelUiAlert>
@@ -174,11 +182,14 @@ onUnmounted(() => {
           {{ caution }}
         </KestrelUiAlert>
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+        <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
       </template>
     </div>
+    <KestrelUiLiveStatus :message="outcome" />
     <template #footer>
-      <KestrelUiDialogCancel :alone="closeOnly" :disabled="busy" :label="closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
-      <template v-if="closeOnly" />
+      <KestrelUiDialogCancel :alone="failures.length ? triable === 0 : closeOnly" :disabled="busy" :label="failures.length || closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
+      <KestrelUiButton v-if="triable" variant="primary" icon="rotate-cw" :loading="busy" @click="emit('confirm')">{{ t('list.publishRetryCount', { n: triable }) }}</KestrelUiButton>
+      <template v-else-if="failures.length || closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
         <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}

@@ -3,11 +3,12 @@ import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { computed, ref, watch } from 'vue'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
-import type { PublishFailure } from '#kestrel-admin/composables/useListBatchActions'
+import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useT } from '#kestrel-admin/composables/useT'
 import { stepIcon } from '../utils/workflow-transitions'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
-import { isUnworded } from '../utils/display-text'
+import { outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
+import type { EntryFailure, ResultRow } from '../utils/bulk-result'
 
 export interface PublishEntry {
   id: string
@@ -21,13 +22,14 @@ const props = withDefaults(defineProps<{
   entries: readonly PublishEntry[]
   locale?: string
   busy?: boolean
-  failures?: readonly PublishFailure[]
+  failures?: readonly EntryFailure[]
   done?: number
   step?: { action: string, toLive: boolean, offLive?: boolean, verb?: string, comment: 'none' | 'optional' | 'required' }
   live?: boolean
   notes?: readonly string[]
   offline?: number
-}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0 })
+  startFailure?: StartFailure | null
+}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0, startFailure: null })
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
@@ -52,52 +54,39 @@ const QUESTIONS: Readonly<Record<string, readonly [string, string]>> = {
 }
 const { formatDateTime } = useAdminFormat()
 
-const shown = computed(() => (props.failures.length ? props.entries.filter((entry) => props.failures.some((failure) => failure.id === entry.id)) : props.entries))
-const first = computed(() => shown.value[0])
+const verb = computed((): BulkVerb => (props.step === undefined ? { kind: props.live ? 'publish' : 'unpublish' } : { kind: 'step', label: props.step.action }))
+const first = computed(() => props.entries[0])
 const title = computed(() => {
   const step = props.step
-  if (props.failures.length) {
-    if (step !== undefined) return t('list.stepResultTitle', { action: step.action, n: props.failures.length, total: props.entries.length })
-    return t(props.live ? 'list.publishResultTitle' : 'list.unpublishResultTitle', { n: props.failures.length, total: props.entries.length })
-  }
-  if (shown.value.length === 0) return t(`list.nothing.${step === undefined ? (props.live ? 'publish' : 'unpublish') : (step.verb ?? 'other')}`, { action: action.value })
+  if (props.failures.length) return outcomeTitle(t, verb.value, { failed: props.failures.length, total: props.entries.length })
+  if (props.entries.length === 0) return t(`list.nothing.${step === undefined ? (props.live ? 'publish' : 'unpublish') : (step.verb ?? 'other')}`, { action: action.value })
   const question = step === undefined ? QUESTIONS[props.live ? 'publish' : 'unpublish'] : QUESTIONS[step.verb ?? '']
-  const single = shown.value.length === 1 && first.value !== undefined
-  const params = { name: first.value?.name ?? '', n: shown.value.length, action: action.value }
+  const single = props.entries.length === 1 && first.value !== undefined
+  const params = { name: first.value?.name ?? '', n: props.entries.length, action: action.value }
   if (question !== undefined) return t(question[single ? 0 : 1], params)
   return t(single ? 'list.stepTitleOne' : 'list.stepTitle', params)
 })
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
 const icon = computed(() => stepIcon(props.step ?? { toLive: props.live, offLive: !props.live }))
-const confirmLabel = computed(() => (props.step !== undefined && shown.value.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: shown.value.length })))
-const failedSummary = computed(() => {
-  const params = { done: props.done, n: props.failures.length }
-  if (props.step !== undefined) return t('list.stepFailedSummary', params)
-  return t(props.live ? 'list.publishFailedSummary' : 'list.unpublishFailedSummary', params)
-})
-const items = computed(() => shown.value.map((entry) => ({
+const confirmLabel = computed(() => (props.step !== undefined && props.entries.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: props.entries.length })))
+const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, { done: props.done, failed: props.failures.length })}.` : ''))
+const items = computed(() => props.entries.map((entry) => ({
   key: entry.id,
   label: entry.name,
   to: entry.to,
   detail: entry.updatedAt === null ? t('list.publishChangedUnknown') : formatDateTime(entry.updatedAt),
   detailLabel: t('list.publishChangedLabel'),
 })))
-const isWorded = (failure: PublishFailure) => failure.refused && !isUnworded(failure.reason)
-const allRefused = computed(() => props.failures.length > 0 && props.failures.every((failure) => failure.refused))
-const rows = computed(() => items.value.map((item) => {
-  const failure = props.failures.find((f) => f.id === item.key)
-  return { item, reason: failure?.reason, refused: failure?.refused === true, tone: failure !== undefined && isWorded(failure) ? 'warning' as const : 'error' as const }
+const rows = computed(() => props.failures.map((failure): ResultRow => {
+  const entry = props.entries.find((candidate) => candidate.id === failure.id)
+  return { ...failure, name: entry?.name ?? t('common.untitled'), ...(entry?.to === undefined ? {} : { to: entry.to }) }
 }))
-const retryRows = computed(() => rows.value.filter((row) => !row.refused))
-const refusedRows = computed(() => rows.value.filter((row) => row.refused))
-const groups = computed(() => [
-  { key: 'retry', heading: undefined, rows: retryRows.value },
-  { key: 'refused', heading: t('list.publishRefusedHeading'), rows: refusedRows.value },
-].filter((group) => group.rows.length))
+const triable = computed(() => props.failures.filter((failure) => failure.triable).length)
+const closeOnly = computed(() => props.entries.length === 0 || (props.failures.length > 0 && triable.value === 0))
 
 const listEl = ref<HTMLElement | null>(null)
-const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [shown.value, props.failures])
+const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
 
 const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '')
 function close(): void {
@@ -115,34 +104,23 @@ function close(): void {
         <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>
       </KestrelUiAlert>
       <p v-if="step && entries.length === 0">{{ t('list.stepNone') }}</p>
-      <div v-if="entries.length">
-        <p v-if="!failures.length" class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
+      <KestrelBulkResult v-if="failures.length" :rows="rows" />
+      <div v-else-if="entries.length">
+        <p class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
-          <template v-if="failures.length">
-            <template v-for="(group, i) in groups" :key="group.key">
-              <h3 v-if="group.heading" class="collection-publish__heading" :class="{ 'collection-publish__heading--after': i > 0 }">{{ group.heading }}</h3>
-              <KestrelUiRowList>
-                <li v-for="row in group.rows" :key="row.item.key" class="collection-publish__row">
-                  <KestrelUiReferenceList :items="[row.item]" />
-                  <KestrelUiNoteLine v-if="row.reason" :tone="row.tone" size="sm" as="div" class="collection-publish__reason">
-                    <KestrelUiMessageLines :text="row.reason" :subject="row.item.label" />
-                  </KestrelUiNoteLine>
-                </li>
-              </KestrelUiRowList>
-            </template>
-          </template>
-          <KestrelUiReferenceList v-else :items="items" />
+          <KestrelUiReferenceList :items="items" />
         </div>
         <p v-if="below > 0" class="collection-publish__more">{{ t('list.publishMore', { n: below }) }}</p>
       </div>
       <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
         <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
       </KestrelUiField>
-      <KestrelUiLiveStatus :message="failures.length ? failedSummary : ''" />
+      <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
+      <KestrelUiLiveStatus :message="outcome" />
     </div>
     <template #footer>
-      <KestrelUiDialogCancel :alone="allRefused || entries.length === 0" :disabled="busy" :label="allRefused || entries.length === 0 ? t('common.close') : undefined" @cancel="close" />
-      <KestrelUiButton v-if="failures.length && !allRefused" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: retryRows.length }) }}</KestrelUiButton>
+      <KestrelUiDialogCancel :alone="closeOnly" :disabled="busy" :label="closeOnly || failures.length ? t('common.close') : undefined" @cancel="close" />
+      <KestrelUiButton v-if="triable" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: triable }) }}</KestrelUiButton>
       <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="icon" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
@@ -165,24 +143,6 @@ function close(): void {
   max-block-size: min(40vh, 20rem);
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.collection-publish__row {
-  padding-block: var(--k-space-6);
-}
-
-.collection-publish__heading {
-  margin: 0 0 var(--k-space-6);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  font-weight: var(--k-weight-medium);
-  color: var(--k-text-secondary);
-
-  &--after { margin-block-start: var(--k-space-12); }
-}
-
-.collection-publish__reason {
-  margin: var(--k-space-4) 0 0;
 }
 
 .collection-publish__more {

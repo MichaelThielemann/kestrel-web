@@ -746,7 +746,7 @@ describe('deleteRecord', () => {
     const ops = { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy, setError: vi.fn() }
     const navigate = vi.fn(() => Promise.resolve(undefined))
     const bypassGuard = vi.fn()
-    return { input: { deps, collection: 'pages', ids, confirmed, ops, navigate, bypassGuard, to: '/admin/pages' }, ops, navigate, bypassGuard }
+    return { input: { deps, collection: 'pages', ids, expectedUpdatedAt: 7, confirmed, ops, navigate, bypassGuard, to: '/admin/pages' }, ops, navigate, bypassGuard }
   }
 
   it('does nothing when the dialog was not confirmed', async () => {
@@ -779,7 +779,7 @@ describe('deleteRecord', () => {
     const result = await runAction(deleteRecord, input)
 
     expect(result.ok).toBe(true)
-    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1' }, body: undefined, query: undefined }])
+    expect(calls).toEqual([{ route: { method: 'DELETE', path: '/pages/p1' }, body: undefined, query: { expectedUpdatedAt: 7 } }])
     expect(bypassGuard).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages' })
     expect(toast.success).toHaveBeenCalledWith('toast.movedToTrash')

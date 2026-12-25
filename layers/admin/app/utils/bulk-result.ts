@@ -6,15 +6,12 @@ import { partsOf, technicalOf, type DisplayText, type FailureParts } from './dis
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
 import { isMountOnlyReferrer } from './referrer-label'
-import { isStaleConflict, isVersionUnknown } from './save-conflict'
+import { isVersionUnknown } from './save-conflict'
 import { serverReasonKeys } from './server-reasons'
 
-/** An entry a run over several failed on, as its row in the result shows it. */
-export interface ResultRow {
+/** An entry a run over several failed on. */
+export interface EntryFailure {
   id: string
-  name: string
-  /** Where the entry opens; absent for one that no longer exists. */
-  to?: string
   reason: DisplayText
   /** Whether running it again can go through. */
   triable: boolean
@@ -22,21 +19,26 @@ export interface ResultRow {
   written?: boolean
   /** The records whose references keep the entry. */
   refs?: readonly ReferenceTo[]
+  /** The entry no longer exists. */
+  gone?: boolean
+}
+
+/** A failed entry as its row in the result shows it. */
+export interface ResultRow extends EntryFailure {
+  name: string
+  /** Where the entry opens. */
+  to?: string
 }
 
 /** Whether running a failed entry again can go through: not after a refusal, and not where the change is stored already. */
-export const isTriable = (item: EachItemResult<unknown>): boolean => item.written !== true && !isVersionUnknown(item) && (item.retryable === true || !isAnsweredRefusal(item))
+export const isTriable = (item: EachItemResult<unknown>): boolean => item.written !== true && item.code !== 'NOT_FOUND' && !isVersionUnknown(item) && (item.retryable === true || !isAnsweredRefusal(item))
 
 const ofJob = (item: EachItemResult<unknown>): boolean => {
   const reason = item.details?.reason
   return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
 }
 
-function unexpected(t: Translate, item: EachItemResult<unknown>): FailureParts {
-  const said = unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
-  const id = seesServerDetail() ? errorIdPart(t, item) : undefined
-  return id === undefined ? said : { ...said, technical: [...(said.technical ?? []), id] }
-}
+const unexpected = (t: Translate, item: EachItemResult<unknown>): FailureParts => unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
 
 function withoutIds(text: DisplayText): FailureParts {
   const { technical: _, ...parts } = partsOf(text)
@@ -44,16 +46,21 @@ function withoutIds(text: DisplayText): FailureParts {
   return shown.length ? { ...parts, technical: shown } : parts
 }
 
+function withId(t: Translate, item: EachItemResult<unknown>, said: FailureParts): FailureParts {
+  const id = !seesServerDetail() || (isAnsweredRefusal(item) && !said.unworded) ? undefined : errorIdPart(t, item)
+  return id === undefined || said.technical?.some((part) => part.errorId !== undefined) ? said : { ...said, technical: [...(said.technical ?? []), id] }
+}
+
 /**
  * Why an entry of a run failed and what to do about it, the same for one the browser sent and for one of a job. The
  * server's own text and the id of the run are for accounts that may manage the system.
  */
-export function resultReason(t: Translate, item: EachItemResult<unknown>): FailureParts {
+export const resultReason = (t: Translate, item: EachItemResult<unknown>): FailureParts => withId(t, item, causeOf(t, item))
+
+function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (ofJob(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
   if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone') }
-  if (isStaleConflict(item)) return { message: t('list.statusStale'), fix: t('list.statusStale.fix') }
-  if (isVersionUnknown(item)) return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
   const refs = referrersOf(item.details)
   if (refs.length > 0 && refs.every(isMountOnlyReferrer)) return { message: t('reason.site.mount'), fix: t('reason.site.mount.fix') }
   const said = withoutIds(itemReason(t, item))
@@ -64,4 +71,13 @@ export function resultReason(t: Translate, item: EachItemResult<unknown>): Failu
   if (isAnsweredRefusal(item) && item.retryable !== true) return said
   if (item.retryable === true) return { ...said, message: t('list.entryBusy'), fix: t('list.entryBusy.fix') }
   return unexpected(t, item)
+}
+
+/** The failure of an entry, with `reason` as the result words it. */
+export function entryFailure(item: EachItemResult<unknown>, reason: DisplayText): EntryFailure {
+  const refs = referrersOf(item.details)
+  return {
+    id: item.id, reason, triable: isTriable(item),
+    ...(item.written === true ? { written: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}),
+  }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { DeleteConflict } from '../composables/useListBatchActions'
+import type { DeleteConflict } from '../composables/useListDelete'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 

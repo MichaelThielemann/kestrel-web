@@ -1,4 +1,4 @@
-import { defineAction, type ActionContext } from '#kestrel-core/app/utils/actions'
+import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import { routeFrom } from '../utils/capabilities'
@@ -59,6 +59,13 @@ export interface BulkDeleteInput extends WithDeps {
   confirmed: boolean
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
+  /**
+   * The `updatedAt` each entry was shown with, sent as `expectedUpdatedAt` so an entry saved elsewhere since stays;
+   * one that is null is not sent and fails as `versionUnknown`, one that is undefined is sent without.
+   */
+  updatedAtOf?: (id: string) => number | null | undefined
+  /** The confirming dialog reports how each entry went, and the caller tells a run that went through. */
+  inline?: boolean
   ops: BusyPort
   refresh: RefreshPort
   /** Called with the id of a record the server refused to delete, and the records that refer to it, instead of an error toast. */
@@ -161,6 +168,11 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
   always: [opsBusy<BulkStatusInput, EachReport<unknown>>(false)],
 })
 
+const unlessInline = (step: ActionStep<BulkDeleteInput, EachReport<unknown>>): ActionStep<BulkDeleteInput, EachReport<unknown>> => ({
+  ...step,
+  run: (ctx) => (ctx.input.inline === true ? undefined : step.run(ctx)),
+})
+
 export const previewBulkDelete = previewDeleteAction('previewBulkDelete')
 
 export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
@@ -170,7 +182,12 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
     opsBusy<BulkDeleteInput, EachReport<unknown>>(true),
     apiEach<BulkDeleteInput, EachReport<unknown>>('api.each', {
       items: (ctx) => ctx.input.ids,
-      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id }) }),
+      refuse: (ctx, id) => (ctx.input.updatedAtOf?.(id) === null ? versionUnknown : null),
+      call: (ctx, id) => {
+        const query = withExpectedUpdatedAt(undefined, ctx.input.updatedAtOf?.(id) ?? null)
+        const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
+        return query === undefined ? { route } : { route, query }
+      },
       policy: 'continue',
       defer: (ctx, item, pending) => {
         if (item.code !== 'CONFLICT') return false
@@ -187,10 +204,10 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
         ctx.result = report
       },
     }),
-    guardAnySucceeded<BulkDeleteInput>(deleteLead),
-    toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced),
+    unlessInline(guardAnySucceeded<BulkDeleteInput>(deleteLead)),
+    unlessInline(toastPartialFailure<BulkDeleteInput>(deleteLead, isReferenced)),
     listRefresh<BulkDeleteInput, EachReport<unknown>>(),
-    toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' })),
+    unlessInline(toastSuccess<BulkDeleteInput, EachReport<unknown>>((ctx) => (ctx.result !== undefined && ctx.result.failed > 0 ? null : { key: ctx.input.deps.capabilities.hasVerb(ctx.input.collection, 'trash') ? 'toast.movedToTrash' : 'toast.deleted' }))),
   ],
   always: [opsBusy<BulkDeleteInput, EachReport<unknown>>(false)],
 })
