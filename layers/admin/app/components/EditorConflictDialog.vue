@@ -136,11 +136,12 @@ function onOpen(open: boolean): void {
 </script>
 
 <template>
-  <KestrelUiDialog :open="true" :title="title" size="lg" persistent @update:open="onOpen">
+  <KestrelUiDialog :open="true" :title="title" :size="conflict.kind === 'gone' ? 'md' : 'lg'" persistent @update:open="onOpen">
     <div class="conflict">
       <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">
         <p>{{ file !== undefined ? t('mediaConflict.goneBody', { name: file }) : t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
+        <KestrelUiFixLine v-if="file !== undefined" :fix="t('mediaConflict.goneFix')" />
       </template>
       <template v-else-if="blocks && confirmingMine">
         <p>{{ t('editor.conflictSaveMineConfirm', { fields: affected }) }}</p>

@@ -133,7 +133,8 @@ const detail = useMediaDetail({
 useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
 function goneFileField() {
   const view = viewerGone.value ? '.media-viewer' : detail.gone.value ? '.media-detail' : null
-  return view === null ? null : document.querySelector<HTMLElement>(`${view} [readonly]`)
+  const root = view === null ? null : document.querySelector(view)
+  return root?.querySelector<HTMLElement>('[data-unsaved]') ?? root?.querySelector<HTMLElement>('[readonly]') ?? null
 }
 const detailWide = useMediaQuery('(min-width: 64rem)')
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)

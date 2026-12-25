@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import type { MediaDetailDraft } from '../utils/media-detail'
+import { draftChanged, draftOf, type MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
 import { metaOf } from '../utils/media-meta'
@@ -39,6 +39,10 @@ const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.fil
 const editable = computed(() => props.canSave && !props.gone)
 const versionUnknown = computed(() => editable.value && metaOf(props.file).updatedAt === null)
 const lockId = useId()
+function unsaved(name: keyof MediaDetailDraft): Record<string, string> {
+  const stored = draftOf(props.file)
+  return props.gone && draftChanged(stored, { ...stored, [name]: draft.value[name] }) ? { 'data-unsaved': '' } : {}
+}
 const canSubmit = computed(() => editable.value && props.dirty && !nameEmpty.value && !props.busy)
 const showDelete = computed(() => props.canDelete && (props.gone || !props.diverged))
 
@@ -76,14 +80,14 @@ function submit() {
       <form class="media-detail__form" novalidate @submit.prevent="submit">
         <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
           <template #default="f">
-            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="f" />
+            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="{ ...f, ...unsaved('filename') }" />
           </template>
         </KestrelUiField>
         <KestrelMediaTextsLocked v-if="versionUnknown" :id="lockId" />
         <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
           <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
           <template #default="f">
-            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!editable || versionUnknown" v-bind="{ ...f, ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" />
+            <KestrelUiTextarea v-model="alt" :rows="3" :disabled="busy" :readonly="!editable || versionUnknown" v-bind="{ ...f, ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" />
           </template>
         </KestrelUiField>
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>

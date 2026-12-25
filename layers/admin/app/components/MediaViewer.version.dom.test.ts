@@ -84,6 +84,7 @@ describe('the file dialog of a file that is gone', () => {
 
     expect([...NAMES.map(field), ...originFields()].map(access)).toEqual(Array(5).fill('readonly'))
     expect([field('alt')?.value, tool.value]).toEqual(['Hafen bei Nacht', 'Testwerkzeug'])
+    expect([...document.body.querySelectorAll<HTMLInputElement>('[data-unsaved]')].map((input) => input.value)).toEqual(['Hafen bei Nacht', 'Testwerkzeug'])
     expect(document.body.querySelector('[data-test="viewer-replace"], [data-test="viewer-crop"]')).toBeNull()
     expect([...document.body.querySelectorAll<HTMLButtonElement>('.media-viewer__meta-head button')].map((button) => button.disabled)).toEqual([true, true])
     expect(footer(en['common.save'])).toBeUndefined()

@@ -10,6 +10,15 @@ export interface MediaMetaLoaded {
   description: string | null
 }
 
+/** The texts of a file, in the order they are shown. */
+export const MEDIA_TEXTS = ['alt', 'title', 'description'] as const
+
+/** What the texts of a file are called, each with the language of `locale` where one is given. */
+export function mediaTextLabels(t: Translate, locale?: string): Record<typeof MEDIA_TEXTS[number], string> {
+  const named = (label: string) => (locale === undefined ? label : `${label} (${locale.toUpperCase()})`)
+  return { alt: named(t('mediaViewer.alt')), title: named(t('mediaViewer.titleLabel')), description: named(t('mediaViewer.descriptionLabel')) }
+}
+
 export interface MediaMetaCurrent {
   alt: string
   title: string
@@ -40,7 +49,7 @@ export interface MediaViewerSave { provenance?: Provenance; meta?: MediaMetaSave
 
 export function changedMetaFields(loaded: MediaMetaLoaded, current: MediaMetaCurrent): MediaMetaFields {
   const fields: MediaMetaFields = {}
-  for (const key of ['alt', 'title', 'description'] as const) {
+  for (const key of MEDIA_TEXTS) {
     const before = (loaded[key] ?? '').trim()
     const after = current[key].trim()
     if (after === before) continue

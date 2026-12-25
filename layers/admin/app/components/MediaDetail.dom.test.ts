@@ -71,7 +71,7 @@ describe('MediaDetail of a file that is gone', () => {
   it('keeps the input readable and copyable, offers nothing that needs the file, and leaves the way out', async () => {
     const item = file()
     const error = { message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] }
-    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: 'boat.png', alt: 'A boat at night' }, dirty: true, diverged: true, gone: true, error, errorTone: 'warning', canSave: true, canDelete: true } })
+    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat at night' }, dirty: true, diverged: true, gone: true, error, errorTone: 'warning', canSave: true, canDelete: true } })
     const fields = [wrapper.get('input'), wrapper.get('textarea')]
     expect(fields.map((field) => [field.attributes('readonly') !== undefined, field.attributes('disabled') !== undefined])).toEqual([[true, false], [true, false]])
     expect(wrapper.get('textarea').element.value).toBe('A boat at night')
@@ -83,6 +83,9 @@ describe('MediaDetail of a file that is gone', () => {
     const alert = wrapper.get('.media-detail__form .ui-alert')
     expect(alert.classes()).toContain('ui-alert--warning')
     expect(alert.text()).toContain(en['mediaConflict.gone'])
+    expect(wrapper.findAll('[data-unsaved]').map((field) => field.element.tagName)).toEqual(['TEXTAREA'])
+    await wrapper.setProps({ draft: { filename: 'boat-at-night.png', alt: item.alt ?? '' } })
+    expect(wrapper.findAll('[data-unsaved]').map((field) => field.element.tagName)).toEqual(['INPUT'])
 
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('save')).toBeUndefined()

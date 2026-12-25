@@ -61,6 +61,7 @@ describe('MediaTextConflict', () => {
     const { answer, wrapper } = await ask({ kind: 'gone' })
     expect(dialog()?.textContent).toContain(en['mediaConflict.goneTitle'])
     expect(dialog()?.textContent).toContain(en['mediaConflict.goneBody'].replace('{name}', 'harbour.jpg'))
+    expect(dialog()?.querySelector('.fix-line')?.textContent).toContain(en['mediaConflict.goneFix'])
     expect(button(en['editor.conflictKeepEditing'])).toBeUndefined()
     button(en['common.close'])?.click()
     expect(answer).toHaveBeenCalledWith(null)

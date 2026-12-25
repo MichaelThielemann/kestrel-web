@@ -14,6 +14,11 @@ describe('german admin wording', () => {
     expect(informal).toEqual([])
   })
 
+  it('words what to do about a failure as a short infinitive, not as an order', () => {
+    const orders = entries(de).filter(([key, text]) => /(\.fix|[a-z]Fix\w*)$/.test(key) && /\b[A-Za-zäöü]+n Sie\b/.test(text)).map(([key]) => key)
+    expect(orders).toEqual([])
+  })
+
   it('names the content groups Sammlung, not Collection, and has no Singleton', () => {
     const developerTerms = entries(de).filter(([, text]) => DEVELOPER_TERMS.test(text)).map(([key]) => key)
     expect(developerTerms).toEqual([])

@@ -275,6 +275,14 @@ describe('EditorConflictDialog', () => {
     expect(wrapper.emitted('close')).toBeUndefined()
   })
 
+  it('is only as wide as its short text needs for a record that is gone, and wide for two versions side by side', async () => {
+    const gone = await mount({ kind: 'gone' })
+    expect(dialog().classList).toContain('ui-dialog__content--md')
+    gone.unmount()
+    await mount({ kind: 'overlap', stored: STORED, keep: {}, fields: ['title'], blocks: false })
+    expect(dialog().classList).toContain('ui-dialog__content--lg')
+  })
+
   it('draws the way out with a border where it is the only button', async () => {
     await mount({ kind: 'gone' }, { canRecreate: false })
     expect(button(en['editor.conflictKeepEditing']).classList).toContain('ui-button--secondary')
