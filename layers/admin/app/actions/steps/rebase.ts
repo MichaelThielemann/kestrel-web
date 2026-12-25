@@ -50,7 +50,7 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishi
           return
         }
         form.rebaseOnto(stored, plan.keep)
-        out.merged = true
+        if (plan.own !== true) out.merged = true
         if (form.mode === 'multi' && form.dirtyKeys().length === 0) {
           out.record = stored.row
           out.events = null

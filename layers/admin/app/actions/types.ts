@@ -195,6 +195,8 @@ export interface EditFormPort {
   expectedUpdatedAt: () => number | null
   /** Reads the record as stored now; `null` when it no longer exists or was never stored. */
   readStored: () => Promise<StoredRecord | null>
+  /** Remembers what the form holds as sent by a write that got no answer. */
+  noteUnanswered?: () => void
   /** How the form's own edits meet `stored`; `publishing` marks a write that puts the record live. */
   rebasePlan: (stored: StoredRecord, options?: { publishing?: boolean }) => RebasePlan
   /** Takes `stored` as the record the form was read from and puts the values of `keep` back into the form. */

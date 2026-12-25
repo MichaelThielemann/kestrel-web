@@ -24,7 +24,7 @@ export type BlockChoices = Extract<BlockMergePlan, { kind: 'choose' }>
  * that merge once a version is chosen for each block changed on both sides.
  */
 export type RebasePlan =
-  | { kind: 'merge', keep: Record<string, unknown> }
+  | { kind: 'merge', keep: Record<string, unknown>, own?: true }
   | { kind: 'overlap', keep: Record<string, unknown>, fields: string[], blocks: boolean, blockChoices?: BlockChoices, status?: StatusConflict }
 
 /**
@@ -62,6 +62,8 @@ export interface RebaseInput {
    * the overlap does not list already.
    */
   status?: { field: string, publishing: boolean }
+  /** The values of the last write of this form that got no answer. */
+  sent?: Record<string, unknown> | null
 }
 
 function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
@@ -92,12 +94,24 @@ function planBlocks(input: RebaseInput): BlockMergePlan {
   return mergeBlockTrees(version(baseline), version(values), version(stored), blockFields)
 }
 
+function overOwnWrite(input: RebaseInput, sent: Record<string, unknown>): RebasePlan {
+  const { baseline, values, stored, locale } = input
+  const keep: Record<string, unknown> = {}
+  for (const key of input.fieldKeys) {
+    const putBack = key === input.status?.field && sameFieldValue(key, values[key], baseline[key], locale)
+    if (!putBack && !sameFieldValue(key, values[key], sent[key], locale)) keep[key] = ownValue(key, stored, values, locale)
+  }
+  return { kind: 'merge', keep, own: true }
+}
+
 /**
  * Compares the form's own edits with what another write stored meanwhile, field by field; the alias maps only for the
  * locale being edited. The blocks and their aliases count as one unit: when both sides changed either, the block trees
  * are merged block by block.
  */
 export function planRebase(input: RebaseInput): RebasePlan {
+  const { sent } = input
+  if (sent && input.fieldKeys.every((key) => sameFieldValue(key, input.stored[key], sent[key], input.locale))) return overOwnWrite(input, sent)
   const { baseline, values, stored, blocksField, locale } = input
   const keep: Record<string, unknown> = {}
   const fields: string[] = []

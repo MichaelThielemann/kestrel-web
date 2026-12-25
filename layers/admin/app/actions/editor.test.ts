@@ -1408,6 +1408,26 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(fresh.calls[0]?.query).toEqual({ expectedUpdatedAt: 0 })
   })
 
+  it('says plainly saved when what is stored is what the form itself sent without getting an answer', async () => {
+    const { deps, toast } = fakeDeps([stale(9), doc({ updatedAt: 10 })])
+    const { form } = conflictForm({ kind: 'merge', keep: {}, own: true })
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(toast.success).toHaveBeenCalledWith('toast.saved')
+    expect(toast.success).not.toHaveBeenCalledWith('toast.savedMerged')
+  })
+
+  it('has the form remember what it sent when a write gets no answer', async () => {
+    const { deps } = fakeDeps([new ApiError(0, 'no answer', 'INTERNAL', false, undefined, undefined, undefined, { reached: false, write: true })])
+    const noteUnanswered = vi.fn()
+    const { form } = fakeForm({ noteUnanswered })
+
+    await runAction(saveRecord, { deps, form })
+
+    expect(noteUnanswered).toHaveBeenCalledOnce()
+  })
+
   it('carries the own edits over onto the stored record and saves again with its updatedAt when no field overlaps', async () => {
     const { deps, calls, toast } = fakeDeps([stale(9), doc({ updatedAt: 10 })])
     const { form, state, shown, rebased } = conflictForm({ kind: 'merge', keep: { title: 'A' } })

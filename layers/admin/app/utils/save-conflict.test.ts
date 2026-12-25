@@ -29,6 +29,24 @@ describe('planRebase', () => {
     expect(plan).toEqual({ kind: 'merge', keep: { title: 'Same' } })
   })
 
+  it('asks nothing and calls it the form\'s own write when the stored values are the ones it sent', () => {
+    const sent = { title: 'Sent', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
+    const plan = planRebase(input({ sent, values: { ...sent, title: 'Typed since' }, stored: { ...sent } }))
+    expect(plan).toEqual({ kind: 'merge', keep: { title: 'Typed since' }, own: true })
+  })
+
+  it('leaves the status the form put back after its own unanswered publish as stored', () => {
+    const sent = { title: 'Old', teaser: 'Short', status: 'published', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
+    const plan = planRebase(input({ sent, values: { ...sent, status: 'draft' }, stored: { ...sent }, status: { field: 'status', publishing: false } }))
+    expect(plan).toEqual({ kind: 'merge', keep: {}, own: true })
+  })
+
+  it('takes another writer\'s change on top of the sent values for what it is', () => {
+    const sent = { title: 'Sent', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
+    const plan = planRebase(input({ sent, values: sent, stored: { ...sent, teaser: 'Theirs' } }))
+    expect(plan).not.toHaveProperty('own')
+  })
+
   it('lists a field both sides changed to different values as an overlap and still keeps the other own edits', () => {
     const plan = planRebase(input({
       values: { title: 'Mine', teaser: 'Mine too', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } },

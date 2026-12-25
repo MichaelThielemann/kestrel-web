@@ -8,6 +8,7 @@ import { defineUiStep } from '../define'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
 import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
+import { isOutcomeUnknown } from '../../utils/api-failure'
 import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
@@ -57,6 +58,7 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   } catch (e) {
     out.failure = toApiFailure(e)
     out.failed = true
+    if (isOutcomeUnknown(out.failure)) form.noteUnanswered?.()
   }
 }
 

@@ -290,6 +290,7 @@ test("saving again after an answer that was lost goes through without a conflict
     await expect(saveButton(page)).toHaveText("Gespeichert");
     await expect(saveButton(page)).toBeDisabled();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("anderswo");
     expect(await storedBody(adminApi, id)).toContain("Erster Absatz. Von A.");
 
     const lost = await loseAnswersOfSaving(page, id);

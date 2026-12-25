@@ -106,6 +106,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
+  let unanswered: Record<string, unknown> | null = null
   const conflict = shallowRef<SaveConflict | null>(null)
   const keptBlocks = shallowRef<ReadonlyMap<string, KeptReason>>(new Map())
 
@@ -242,7 +243,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       revealError,
       expectedUpdatedAt: () => loadedUpdatedAt.value,
       readStored,
+      noteUnanswered: () => { unanswered = snapshotValues(values) },
       rebasePlan: (stored, options) => planRebase({
+        sent: unanswered,
         fieldKeys: fieldKeys(),
         baseline: baseline.value,
         values: snapshotValues(values),
