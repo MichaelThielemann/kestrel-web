@@ -50,7 +50,7 @@ watch(() => props.state, (next, prev) => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="state !== null" nested :title="running ? t('media.remove.title.running') : (view?.title ?? '')" :title-file="running ? undefined : view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :title-file="view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
     <div v-if="state && view" class="ui-dialog__stack">
       <p v-if="view.hint" class="media-remove__hint">{{ view.hint }}</p>
       <div v-if="view.contents?.offer" class="media-remove__contents">

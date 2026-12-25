@@ -85,7 +85,6 @@ function refusedTitle(): string {
 }
 const running = computed(() => props.busy === true && !closeOnly.value && !props.failures.length && !props.startFailure)
 const title = computed(() => {
-  if (running.value) return t('list.deleteRunningTitle')
   if (props.failures.length) return outcomeTitle(t, verb.value, counts.value)
   if ((blocked.value || nothingLeft.value || nothingKnown.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (!declined.value && !refused.value) return deleteQuestion()

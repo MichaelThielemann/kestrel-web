@@ -77,6 +77,17 @@ describe('SystemMigrations', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['names how many migrations it applies', [{ id: 'a', collection: 'pages' }, { id: 'b', collection: 'blog' }], 'Apply 2 migrations'],
+    ['says only the verb for one migration', [{ id: 'a', collection: 'pages' }], 'Apply'],
+  ])('%s on the confirming button', async (_case, pending, label) => {
+    const wrapper = await mountPending(pending)
+    await wrapper.get('.ui-panel__head button.ui-button--primary').trigger('click')
+
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content .ui-button--danger-primary')?.textContent?.trim()).toBe(label))
+    wrapper.unmount()
+  })
+
   it('shows an empty state instead of an empty table when nothing is pending', async () => {
     const wrapper = await mountPending([])
     expect(wrapper.find('.ui-empty').text()).toContain(en['migrations.noPending'])

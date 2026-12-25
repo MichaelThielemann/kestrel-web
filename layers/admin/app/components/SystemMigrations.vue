@@ -159,7 +159,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       <p>{{ t(`migrations.confirmApply_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="applyBusy" @cancel="confirmApply = false" />
-        <KestrelUiButton variant="danger-primary" :loading="applyBusy" @click="apply">{{ t('migrations.apply') }}</KestrelUiButton>
+        <KestrelUiButton variant="danger-primary" :loading="applyBusy" @click="apply">{{ t(`migrations.applyAction_${pluralRule(lang, pendingCount)}`, { count: pendingCount }) }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

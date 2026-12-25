@@ -10,7 +10,7 @@ const { t } = useT()
 
 const count = computed(() => props.target?.sizes.length ?? 0)
 const question = computed(() => props.target
-  ? t(count.value === 1 ? 'images.pruneConfirm_one' : 'images.pruneConfirm_other', { n: count.value, variants: props.target.variants })
+  ? t(count.value === 1 ? 'images.pruneConfirm_one' : 'images.pruneConfirm_other', { n: count.value, variants: props.target.variants }) + ` ${t('common.irreversible')}`
   : '')
 
 function onOpenChange(open: boolean) {
@@ -26,12 +26,11 @@ function onOpenChange(open: boolean) {
         <template v-for="(size, i) in target.sizes" :key="size"><span class="prune-dialog__size">{{ size }}{{ i < target.sizes.length - 1 ? ',' : '' }}</span>{{ ' ' }}</template>
       </p>
       <KestrelUiAlert variant="warning" live="off">{{ t('images.prunePublishedLoss') }}</KestrelUiAlert>
-      <p class="prune-dialog__sizes">{{ t('common.irreversible') }}</p>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="emit('close')" />
-      <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('confirm')">{{ busy ? t('images.pruneBusy') : count === 1 ? t('trash.purge') : t('images.pruneConfirmAction', { n: count }) }}</KestrelUiButton>
+      <KestrelUiButton variant="danger-primary" :loading="busy" @click="emit('confirm')">{{ busy ? t('list.deleteRunning') : count === 1 ? t('trash.purge') : t('images.pruneConfirmAction', { n: count }) }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

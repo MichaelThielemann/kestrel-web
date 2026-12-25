@@ -20,7 +20,7 @@ describe('what a question before leaving asks', () => {
   it('says that a running export goes on, and that leaving the page is what is asked', () => {
     const question = questions.exportQuestion(t, { running: true, leaving: true })
 
-    expect(question.text).toBe('The export is still running and is not stopped. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.')
+    expect(question.text).toBe('The export keeps running after you leave. Its file can no longer be reached here afterwards, and a new export can only start once this one is done.')
     expect(question.confirm).toBe('Leave the page')
   })
 

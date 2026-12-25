@@ -276,7 +276,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
       <p>{{ t('images.retryFailedConfirm') }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="retryBusy" @cancel="closeRetry" />
-        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t('images.retryFailedAction') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t(pluralRule(lang, failedVariants) === 'one' ? 'images.retryFailedAction_one' : 'images.retryFailedAction_other', { n: failedVariants }) }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
 

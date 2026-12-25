@@ -86,7 +86,7 @@ describe('SystemEvents', () => {
 
     await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
     const confirm = await vi.waitFor(() => {
-      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAll'])
+      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'])
       if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
       return button
     })
@@ -207,7 +207,7 @@ describe('SystemEvents', () => {
     const retryAll = wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])
     await retryAll?.trigger('click')
     const confirm = await vi.waitFor(() => {
-      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAll'])
+      const button = [...document.querySelectorAll('.ui-dialog__content button')].find((candidate) => candidate.textContent?.trim() === en['events.retryAllAction_one'])
       if (!(button instanceof HTMLButtonElement)) throw new Error('the confirmation button is not open yet')
       return button
     })
@@ -242,6 +242,23 @@ describe('SystemEvents', () => {
 
     await vi.waitFor(() => expect(reads.foreground).toBeGreaterThan(before), { timeout: 2000 })
     await vi.waitFor(() => expect(wrapper.text()).not.toContain('user.deleted'))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['names how many deliveries it retries', 2, 'Retry 2 deliveries'],
+    ['says only the verb for one delivery', 1, 'Retry'],
+  ])('%s on the confirming button, under a title that is not said twice', async (_case, count, label) => {
+    const items = Array.from({ length: count }, (_, i) => ({ ...dead[0]!, id: `evt-${i}` }))
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemEvents, { attachTo: document.body })
+    await wrapper.findAll('button').find((button) => button.text() === en['events.retryAll'])?.trigger('click')
+
+    await vi.waitFor(() => expect([...document.querySelectorAll('.ui-dialog__footer button')].at(-1)?.textContent?.trim()).toBe(label))
+    expect(document.querySelector('.ui-dialog__content p')).toBeNull()
     wrapper.unmount()
   })
 

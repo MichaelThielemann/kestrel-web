@@ -222,12 +222,11 @@ async function retryOne(event: DeadEvent) {
 
     <KestrelUiDialog :open="confirmRetryAll" :title="t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllTitle_one' : 'events.retryAllTitle_other', { count: dead.length })" @update:open="(v) => { if (!v) confirmRetryAll = false }">
       <div class="ui-dialog__stack">
-        <p>{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.confirmRetryAll_one' : 'events.confirmRetryAll_other', { count: dead.length }) }}</p>
         <KestrelUiAlert v-if="retryAllError" :variant="retryAllTone ?? 'error'"><KestrelUiMessageLines :text="retryAllError" /></KestrelUiAlert>
       </div>
       <template #footer>
         <KestrelUiDialogCancel :disabled="retryAllBusy" @cancel="confirmRetryAll = false" />
-        <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{ t('events.retryAll') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryAllBusy" @click="retryAll">{{ t(pluralRule(lang, dead.length) === 'one' ? 'events.retryAllAction_one' : 'events.retryAllAction_other', { count: dead.length }) }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
   </section>

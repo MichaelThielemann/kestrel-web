@@ -67,6 +67,7 @@ describe('SystemImages retry of failed variants', () => {
     const text = document.querySelector('.ui-dialog__content')?.textContent ?? ''
     expect(text).toContain(en['images.retryFailedConfirm'].replace('{variants}', '28'))
     expect(text).not.toContain('Put 28 failed variant(s) back to pending')
+    expect(document.querySelector('.ui-dialog__footer button:last-child')?.textContent?.trim()).toBe('Generate 28 variants again')
     wrapper.unmount()
   })
 
@@ -287,7 +288,7 @@ describe('SystemImages retry of failed variants', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     const dialog = document.querySelector('.ui-dialog__content')
     const describedBy = dialog?.getAttribute('aria-describedby') ?? ''
-    expect(document.getElementById(describedBy)?.textContent).toBe(en['images.pruneConfirm_one'].replace('{variants}', '4'))
+    expect(document.getElementById(describedBy)?.textContent).toBe(`${en['images.pruneConfirm_one'].replace('{variants}', '4')} ${en['common.irreversible']}`)
     expect(dialog?.querySelector('.prune-dialog__sizes')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Size: banner-old')
     expect(dialog?.querySelector('[role="note"]')?.textContent).toContain(en['images.prunePublishedLoss'])
     wrapper.unmount()

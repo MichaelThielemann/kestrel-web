@@ -25,7 +25,6 @@ const stayKey = computed(() => {
 const running = computed(() => props.busy && !props.state?.startFailure && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
 const title = computed(() => {
-  if (running.value) return t('list.deleteRunningTitle')
   if (mode.value === 'outcome') return outcome.value?.failure ? t('trash.outcome.failedTitle') : t('trash.outcome.stoppedTitle')
   if (mode.value === 'problems') return none.value ? t('trash.problems.titleNone') : t('trash.problems.title')
   if (mode.value === 'empty') return t('trash.dialog.emptyTitle')
