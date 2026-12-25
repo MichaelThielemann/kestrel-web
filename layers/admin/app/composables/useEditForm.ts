@@ -872,7 +872,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const copyEqual = computed(() => {
     const copy = workingCopy.copy.value
-    if (copy === null || workingCopy.live.value) return false
+    if (copy === null || workingCopy.live.value || copy === workingCopy.superseded.value) return false
     const theirs = formValuesOf(copy.snapshot)
     return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameFieldValue(key, theirs[key], baseline.value[key], locale.value))
   })

@@ -3250,6 +3250,8 @@
   blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
   relation field say so too, and the mark on a file in a list names its cause. A save refused for such a field words a file
   as a file, not as an entry, and names what to do in the field and in the notice.
+- After a save that kept a working copy, the editor no longer says the copy has the same content as long as it has not
+  read the stored copy again, also when that read fails.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.

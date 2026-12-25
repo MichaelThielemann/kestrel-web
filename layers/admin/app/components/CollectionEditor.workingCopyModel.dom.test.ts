@@ -463,6 +463,20 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
     expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 
+  it('does not call a copy the same when it could not be read again after a save that kept one', async () => {
+    const server = left({ title: 'Copy title' })
+    const { editor, wrapper } = await open()
+    await load(wrapper)
+    server.copy = copy({ title: 'Theirs' }, 40)
+    server.failReads = true
+
+    await save(editor)
+
+    expect(server.page.title).toBe('Copy title')
+    expect(notices(wrapper)).not.toContain(en['workingCopy.notice.leftoverEqual'])
+    expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
+  })
+
   it('learns from the answer of a save about a copy it never saw', async () => {
     const server = serve({ page: record({ status: 'draft' }) })
     const { editor, type, wrapper } = await open()

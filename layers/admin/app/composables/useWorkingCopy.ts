@@ -53,6 +53,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   const { deps, collection, id, locale, workflow } = opts
   const { api, capabilities, t } = deps
   const copy = shallowRef<WorkingCopyView | null>(null)
+  const superseded = shallowRef<WorkingCopyView | null>(null)
   const applying = ref(false)
   const discarding = ref(false)
   const discardOpen = ref(false)
@@ -113,7 +114,10 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
 
   async function written(answer: Document): Promise<void> {
     if (!enabled.value || reads.has(answer)) return
-    if (Reflect.get(answer, '_workingCopy') === true) return refreshCopy()
+    if (Reflect.get(answer, '_workingCopy') === true) {
+      superseded.value = copy.value
+      return refreshCopy()
+    }
     generation += 1
     copy.value = null
   }
@@ -302,5 +306,5 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discardError: discardError.value,
   }))
 
-  return { enabled, copy, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
+  return { enabled, copy, superseded, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
 }
