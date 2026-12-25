@@ -192,10 +192,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     })
   }
 
-  const discardAndReload = () => reload(() => {
-    kept.clear()
-    return {}
-  })
+  const discardAndReload = () => reload(() => kept.clear())
 
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
@@ -240,14 +237,50 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
   })
 
-  const reload = (keep?: () => Record<string, unknown>) => replacing(() => readAgain(keep))
+  let pendingReads = 0
+  let beforeReads: Record<string, unknown> = {}
+
+  async function readBack(keepUnsaved: boolean, beforeApply?: () => void): Promise<void> {
+    const generation = baselineGeneration.value
+    if (pendingReads++ === 0) beforeReads = snapshotValues(values)
+    const before = beforeReads
+    try {
+      await readAgain((row) => {
+        beforeApply?.()
+        const typedSinceTheCall = !keepUnsaved && generation === baselineGeneration.value
+        takeRead(row, typedSinceTheCall ? before : baseline.value)
+      })
+    } finally {
+      pendingReads -= 1
+    }
+  }
+
+  function takeRead(row: Document | null, from: Record<string, unknown>): void {
+    if (row === null || typeof row.updatedAt !== 'number') {
+      const typed = Object.entries(snapshotValues(values)).filter(([key, value]) => !sameFieldValue(key, value, from[key], locale.value))
+      setTranslations(row)
+      takeRow(row, Object.fromEntries(typed))
+      return
+    }
+    const record: StoredRecord = { row, values: formValuesOf(row), updatedAt: row.updatedAt }
+    const plan = planAgainst(record, from)
+    if (plan.kind === 'merge') {
+      setTranslations(row)
+      takeRow(row, plan.keep)
+      return
+    }
+    baseline.value = from
+    conflict.value = { ...plan, kind: 'overlap', stored: record }
+  }
+
+  const reload = (beforeApply?: () => void) => replacing(() => readBack(false, beforeApply))
 
   const copyLoad = useCopyLoad({
     replacing,
@@ -473,11 +506,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     }),
   })
 
+  let inFlight: Record<string, unknown> | null = null
+
   function applySaved(saved: Document) {
     const adopted = workingCopy.adopt(saved)
     const record = adopted ?? saved
     setTranslations(record)
-    rebaseline(record)
+    rebaseline(record, inFlight)
     if (adopted === null) void workingCopy.written(saved).catch(() => {})
     void refreshState()
     draft.afterSave()
@@ -550,7 +585,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     wasOnline,
     savedStatus: () => savedStatus.value,
     holdGaps: (write, others, here) => gapRefusal.hold(write, !(id === 'new' && !savesLive()), others, here),
-    setInFlightSnapshot,
+    setInFlightSnapshot: (snapshot) => {
+      inFlight = snapshot
+    },
     onTranslationCopied: markCopied,
     recheckSession,
     editorOpen,
@@ -644,7 +681,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   async function sync(): Promise<void> {
-    await reload(() => unsavedValues())
+    await replacing(() => readBack(true))
   }
 
   const keepValuesOnLivePage = (): Promise<void> => replacing(keepOnLivePage)

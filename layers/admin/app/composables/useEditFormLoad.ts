@@ -65,12 +65,6 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const loadedUpdatedAt = ref<number | null>(null)
   const baselineGeneration = ref(0)
 
-  let inFlightSnapshot: Record<string, unknown> | null = null
-
-  function setInFlightSnapshot(snap: Record<string, unknown> | null) {
-    inFlightSnapshot = snap
-  }
-
   function formValuesOf(source: Record<string, unknown> | null): Record<string, unknown> {
     const next = storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
     if (blocksField.value) next[blocksField.value] ??= []
@@ -79,13 +73,13 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     return next
   }
 
-  function rebaseline(source: Record<string, unknown> | null) {
+  function rebaseline(source: Record<string, unknown> | null, sent: Record<string, unknown> | null = null) {
     stored.value = source !== null
     if (source) taken?.(boundaryCast<Document>(source, 'json'))
     loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
     const next = formValuesOf(source)
 
-    const merged = inFlightSnapshot ? mergeInFlightEdits(next, inFlightSnapshot, snapshotValues(values)) : next
+    const merged = sent ? mergeInFlightEdits(next, sent, snapshotValues(values)) : next
     for (const k of Object.keys(merged)) {
       values[k] = merged[k]
       versions.bump(k)
@@ -155,15 +149,8 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     takeRow(record.row, keep)
   }
 
-  async function reload(keep: () => Record<string, unknown> = () => ({})) {
-    setInFlightSnapshot(null)
-    const before = snapshotValues(values)
-    const row = await loadRow()
-    const kept = keep()
-    setTranslations(row)
-    setInFlightSnapshot(before)
-    takeRow(row, kept)
-    setInFlightSnapshot(null)
+  async function reload(apply: (row: Document | null) => void) {
+    apply(await loadRow())
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
@@ -185,5 +172,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
+  return { fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
 }

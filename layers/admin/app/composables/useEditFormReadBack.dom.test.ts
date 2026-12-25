@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { useEditForm } from './useEditForm'
@@ -12,8 +12,8 @@ mockNuxtImport('useSchema', () => () => ({
       locales: { all: ['en'], primary: 'en', prefixPrimary: false },
       collections: [{
         name: 'events', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false,
-        status: false, layoutField: false, blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail',
-        fields: { title: text, note: text, status },
+        status: false, layoutField: false, blocks: { enabled: true }, editor: 'blocks', nav: true, placement: 'rail',
+        fields: { title: text, note: text, status, body: { type: 'blocks', required: false, unique: false, localized: false } },
         workflow: { field: 'status', live: 'published', draft: 'draft' },
         capabilities: { readAny: { method: 'GET', path: '/admin/events/:id' }, update: { method: 'PATCH', path: '/events/:id' } },
       }],
@@ -31,22 +31,30 @@ type Form = ReturnType<typeof useEditForm>
 const unregisterAll: (() => void)[] = []
 afterEach(() => unregisterAll.splice(0).forEach((unregister) => unregister()))
 
-function backend(status: string) {
-  let current: Record<string, unknown> = { id: 'e1', title: 'Fair', note: 'News', status, createdAt: 0, updatedAt: 1 }
-  let held: Promise<void> | null = null
-  let release = () => {}
+const tree = (a: string, b: string) => [{ id: 'a', type: 'prose', props: { text: a } }, { id: 'b', type: 'prose', props: { text: b } }]
+
+function backend(status: string, body: unknown[] = tree('one', 'two')) {
+  let current: Record<string, unknown> = { id: 'e1', title: 'Fair', note: 'News', status, body, createdAt: 0, updatedAt: 1 }
+  let holding = false
+  const waiting: (() => void)[] = []
   const asked: string[] = []
   const answer = async (method: string) => {
     asked.push(method)
-    await held
-    return current
+    const snapshot = current
+    if (holding) await new Promise<void>((resolve) => { waiting.push(resolve) })
+    return snapshot
   }
   unregisterAll.push(registerEndpoint('/api/admin/events/e1', { method: 'GET', handler: () => answer('GET') }))
   unregisterAll.push(registerEndpoint('/api/events/e1', {
     method: 'PATCH',
     handler: async (event) => {
       const body = await readBody<Record<string, unknown>>(event)
-      current = { ...current, ...body, updatedAt: Number(current.updatedAt) + 1 }
+      if (Number(getQuery(event).expectedUpdatedAt) !== current.updatedAt) {
+        setResponseStatus(event, 409)
+        return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: current.updatedAt } }
+      }
+      const { locale: _locale, ...fields } = body
+      current = { ...current, ...fields, updatedAt: Number(current.updatedAt) + 1 }
       return answer('PATCH')
     },
   }))
@@ -54,9 +62,16 @@ function backend(status: string) {
     asked,
     hold: () => {
       asked.length = 0
-      held = new Promise<void>((resolve) => { release = resolve })
+      holding = true
     },
-    release: () => release(),
+    pass: () => { holding = false },
+    stored: () => current,
+    release: (at?: number) => {
+      if (at === undefined) {
+        holding = false
+        waiting.splice(0).forEach((resolve) => resolve())
+      } else waiting.splice(at, 1)[0]?.()
+    },
     store: (fields: Record<string, unknown>) => { current = { ...current, ...fields, updatedAt: Number(current.updatedAt) + 10 } },
   }
 }
@@ -95,10 +110,9 @@ const routes: Route[] = [
 
 describe('input typed while the entry is read back', () => {
   it.each(routes)('stays as unsaved through $name', async ({ from = 'draft', before, read }) => {
-    const server = backend(from)
+    const server = backend(from, [])
     const form = await open()
     before?.(form)
-    server.store({})
     server.hold()
     const done = read(form)
     await vi.waitFor(() => expect(server.asked).toHaveLength(1))
@@ -119,5 +133,99 @@ describe('input typed while the entry is read back', () => {
 
     expect(form.values).toMatchObject({ title: 'typed before', status: 'published' })
     expect(form.dirty.value).toBe(true)
+  })
+})
+
+const discarding: Route[] = [
+  { name: 'loading the stored version', read: (form) => form.reload() },
+  { name: 'the read back after a restore', read: (form) => form.followReload() },
+]
+
+async function during(server: ReturnType<typeof backend>, form: Form, read: (form: Form) => Promise<unknown>, type: () => void) {
+  server.hold()
+  const done = read(form)
+  await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+  type()
+  server.release()
+  await done
+}
+
+describe('blocks typed into while the entry is read back', () => {
+  it.each([...discarding, routes[0]!])('keeps the other person\'s block through $name', async ({ read }) => {
+    const server = backend('draft')
+    const form = await open()
+    server.store({ body: tree('one', 'theirs') })
+    await during(server, form, read, () => form.setField('body', tree('mine', 'two')))
+
+    expect(form.values.body).toEqual(tree('mine', 'theirs'))
+    expect(form.conflict.value).toBeNull()
+  })
+
+  it.each([...discarding, routes[0]!])('asks about a block both changed through $name', async ({ read }) => {
+    const server = backend('draft')
+    const form = await open()
+    server.store({ body: tree('theirs', 'two') })
+    await during(server, form, read, () => form.setField('body', tree('mine', 'two')))
+
+    expect(form.conflict.value?.kind).toBe('overlap')
+    expect(form.values.body).toEqual(tree('mine', 'two'))
+  })
+
+  it.each(discarding)('does not bring a discarded block edit back through $name', async ({ read }) => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('body', tree('one', 'discarded'))
+    server.store({})
+    await during(server, form, read, () => form.setField('body', tree('mine', 'discarded')))
+
+    expect(form.values.body).toEqual(tree('mine', 'two'))
+  })
+
+  it.each(discarding)('does not save a discarded block edit after the question of $name was closed', async ({ read }) => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('body', tree('one', 'discarded'))
+    server.store({ body: tree('theirs', 'two') })
+    await during(server, form, read, () => form.setField('body', tree('mine', 'discarded')))
+    form.dismissConflict()
+    form.setField('body', tree('theirs', 'discarded'))
+    await form.submit()
+
+    expect(server.stored().body).toEqual(tree('theirs', 'two'))
+  })
+})
+
+describe('reads that overlap a save or each other', () => {
+  it('keeps what an upload wrote during a save although the entry was read back meanwhile', async () => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('title', 'saved')
+    server.hold()
+    const saved = form.submit()
+    await vi.waitFor(() => expect(server.asked).toEqual(['PATCH']))
+    server.pass()
+    await form.sync()
+    form.setField('note', 'uploaded')
+    server.release()
+    await saved
+
+    expect(form.values.note).toBe('uploaded')
+  })
+
+  it.each([['the first answers first', 0], ['the second answers first', 1]])('keeps what was typed during the first of two reads when %s', async (_name, first) => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const one = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    form.setField('title', 'typed meanwhile')
+    const two = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(2))
+    server.release(first)
+    await (first === 0 ? one : two)
+    server.release(0)
+    await Promise.all([one, two])
+
+    expect(form.values.title).toBe('typed meanwhile')
   })
 })

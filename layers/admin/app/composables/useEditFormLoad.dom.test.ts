@@ -55,13 +55,13 @@ function loader(verbs: CollectionVerb[]) {
 describe('useEditFormLoad for a single collection', () => {
   it('reads a single with a workflow through its admin read, so a draft reaches the form', async () => {
     const { load, requested } = loader(['get', 'getAny', 'set'])
-    await load.reload()
+    await load.reload(() => {})
     expect(requested).toEqual(['/admin/notice'])
   })
 
   it('reads a single without an admin read through its public read', async () => {
     const { load, requested } = loader(['get', 'set'])
-    await load.reload()
+    await load.reload(() => {})
     expect(requested).toEqual(['/notice'])
   })
 })
