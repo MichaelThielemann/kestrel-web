@@ -401,7 +401,7 @@ describe('removalView on what the chosen folders hold', () => {
   })
 
   it('says that nothing was deleted, why and what to do when it asks again, and only why nothing was deleted when they could not be read', () => {
-    const alerts = (init: Partial<RemovalDialogState>) => removalView(t, removalState('delete', { folders: 1, folderRows: [folder('a', 3)], deletable: 0, deletableFolders: 1, ...init })).alerts
+    const alerts = (init: Partial<RemovalDialogState>) => removalView(t, removalState('delete', { folders: 1, folderRows: [folder('a', 3)], deletable: 0, deletableFolders: 1, ticked: true, ...init })).alerts
     const fix = 'Check the numbers, tick again and delete.'
     expect(alerts({ changed: 1 })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder have changed in the meantime.', fix } }])
     expect(alerts({ changed: 1, lateRead: true })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder could only be read now.', fix } }])
@@ -536,8 +536,17 @@ describe('how a removal names what it takes', () => {
   })
 
   it('asks to tick again where a changed folder took the tick away', () => {
-    const state = removalState('delete', { folders: 1, folderRows: [{ ...folder('archive'), files: 2 }], deletable: 0, deletableFolders: 1, changed: 1 })
+    const state = removalState('delete', { folders: 1, folderRows: [{ ...folder('archive'), files: 2 }], deletable: 0, deletableFolders: 1, changed: 1, ticked: true })
 
     expect(removalView(t, state).alerts[0]?.text).toMatchObject({ fix: 'Check the numbers, tick again and delete.' })
+  })
+
+  it.each([
+    ['files', { files: 2 }],
+    ['folders', { files: 0, holdsFolders: true }],
+  ])('suggests no tick where the changed folder held %s and was never ticked', (_, held) => {
+    const state = removalState('delete', { folders: 1, folderRows: [{ ...folder('archive'), ...held }], deletable: 0, deletableFolders: 1, changed: 1 })
+
+    expect(removalView(t, state).alerts[0]?.text).toMatchObject({ fix: 'Check the numbers and delete again.' })
   })
 })

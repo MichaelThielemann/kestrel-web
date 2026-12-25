@@ -2027,7 +2027,7 @@ export const de: Record<CatalogKey, string> = {
   'media.remove.readingPlural': 'Der Inhalt der Ordner wird gelesen\u00a0…',
   'media.remove.changed': 'Der Inhalt des Ordners hat sich inzwischen geändert.',
   'media.remove.changedPlural': 'Der Inhalt der Ordner hat sich inzwischen geändert.',
-  'media.remove.changed.fix': 'Zahlen prüfen und erneut bestätigen.',
+  'media.remove.changed.fix': 'Zahlen prüfen und erneut löschen.',
   'media.remove.changed.fixTicked': 'Zahlen prüfen, Häkchen erneut setzen und löschen.',
   'media.remove.readLate': 'Der Inhalt des Ordners ließ sich erst jetzt lesen.',
   'media.remove.readLatePlural': 'Der Inhalt der Ordner ließ sich erst jetzt lesen.',

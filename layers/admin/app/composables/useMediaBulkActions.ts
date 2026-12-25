@@ -145,7 +145,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     }
   }
 
-  async function holdsWhatWasNamed(named: RemovalDialogState): Promise<boolean> {
+  async function holdsWhatWasNamed(named: RemovalDialogState, ticked: boolean): Promise<boolean> {
     const my = request
     state.value = { ...named, rechecking: true, recheckFailure: null }
     const report = await precheck(true)
@@ -157,7 +157,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const own = entries.filter((e) => !e.inFolder)
     entries = withReferences(report)
     if (holdsMore(named.folderRows, foldersOf(report))) {
-      state.value = { ...named, ...deleteFacts(report), recheckFailure: null, changed: named.changed + 1, lateRead: named.folderRows.some((folder) => folder.contents === undefined) }
+      state.value = { ...named, ...deleteFacts(report), recheckFailure: null, changed: named.changed + 1, ticked, lateRead: named.folderRows.some((folder) => folder.contents === undefined) }
       return false
     }
     entries = [...own, ...entries.filter((e) => e.inFolder)]
@@ -284,7 +284,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const current = state.value
     if (!current || current.finished || current.checking || current.rechecking || opts.ops.busy()) return
     if (current.mode === 'trash') await moveToTrash()
-    else if (current.mode === 'delete' && (current.folders === 0 || await holdsWhatWasNamed(current))) await deleteForGood(recursive)
+    else if (current.mode === 'delete' && (current.folders === 0 || await holdsWhatWasNamed(current, recursive))) await deleteForGood(recursive)
   }
 
   function cancel() {

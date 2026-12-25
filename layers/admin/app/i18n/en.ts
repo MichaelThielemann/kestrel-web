@@ -2025,7 +2025,7 @@ export const en = {
   'media.remove.readingPlural': 'Reading the contents of the folders…',
   'media.remove.changed': 'The contents of the folder have changed in the meantime.',
   'media.remove.changedPlural': 'The contents of the folders have changed in the meantime.',
-  'media.remove.changed.fix': 'Check the numbers and confirm again.',
+  'media.remove.changed.fix': 'Check the numbers and delete again.',
   'media.remove.changed.fixTicked': 'Check the numbers, tick again and delete.',
   'media.remove.readLate': 'The contents of the folder could only be read now.',
   'media.remove.readLatePlural': 'The contents of the folders could only be read now.',

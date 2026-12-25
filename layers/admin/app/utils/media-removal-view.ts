@@ -179,7 +179,7 @@ const failedText = (t: Translate, state: RemovalDialogState): string =>
 
 function asksAgain(t: Translate, state: RemovalDialogState, blocked: boolean): DisplayText {
   const why = withDetail(t, t('media.remove.title.none'), plural(t, state.lateRead ? 'media.remove.readLate' : 'media.remove.changed', state.folders))
-  return blocked ? why : withFix(why, t(contentsOf(t, state)?.offer === undefined ? 'media.remove.changed.fix' : 'media.remove.changed.fixTicked'))
+  return blocked ? why : withFix(why, t(state.ticked && contentsOf(t, state)?.offer !== undefined ? 'media.remove.changed.fixTicked' : 'media.remove.changed.fix'))
 }
 
 function allInUse(t: Translate, state: RemovalDialogState): DisplayText {

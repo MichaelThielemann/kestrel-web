@@ -764,6 +764,19 @@ describe('MediaLibrary final delete without the trash', () => {
       expect(sent).toEqual(['docs recursive', 'empty recursive'])
     })
 
+    it('suggests no tick when it asks again about contents that were to be kept', async () => {
+      await asked(['docs', 'empty'], false)
+      files = [...files, media('f4', 'd.jpg', 'empty')]
+      confirmButton()?.click()
+
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Nothing deleted. The contents of the folders have changed in the meantime.'))
+      const fix = dialog()?.querySelector('.ui-alert .fix-line')?.textContent
+      expect(fix).toContain('Check the numbers and delete again.')
+      expect(fix).not.toContain('tick')
+      expect(box()?.checked).toBe(false)
+      expect(sent).toEqual([])
+    })
+
     it('waits for the files in the folders where the site looks up no use, and shows no number before', async () => {
       const wrapper = await mountLibrary()
       await vi.waitFor(() => expect(wrapper.find('[data-test="folder-docs"]').exists()).toBe(true))

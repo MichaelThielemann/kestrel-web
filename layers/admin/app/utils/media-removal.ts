@@ -52,6 +52,8 @@ export interface RemovalDialogState {
   changed: number
   /** The contents could not be read at first, only when the dialog asked again. */
   lateRead: boolean
+  /** Whether the tick for the contents was set when the dialog last asked again. */
+  ticked: boolean
   /** Why that second reading failed, so that nothing was deleted. */
   recheckFailure: DisplayText | null
   /** The answer of the check leaves open whether the server deletes some of the files. */
@@ -90,7 +92,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, lateRead: false, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, lateRead: false, ticked: false, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */
