@@ -5101,7 +5101,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
-                    starts?: number | null;
+                    starts?: (number | string) | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                     zone?: string | null;
@@ -7465,7 +7465,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
-                    starts?: number | null;
+                    starts?: (number | string) | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                     zone?: string | null;
@@ -7623,7 +7623,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
-                    starts?: number | null;
+                    starts?: (number | string) | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                     zone?: string | null;
@@ -22864,7 +22864,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug: string;
-                    starts?: number | null;
+                    starts?: (number | string) | null;
                     /** @enum {string} */
                     status: "draft" | "finished" | "published";
                     title: string;
@@ -23196,7 +23196,7 @@ export interface operations {
                     period?: unknown | null;
                     seo?: unknown | null;
                     slug?: string | null;
-                    starts?: number | null;
+                    starts?: (number | string) | null;
                     status?: ("draft" | "finished" | "published") | null;
                     title?: string | null;
                     zone?: string | null;
