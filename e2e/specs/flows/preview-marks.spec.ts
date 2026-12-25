@@ -101,8 +101,8 @@ test.describe("on a sharp screen", () => {
         const box = await block.boundingBox();
         if (!box) throw new Error("no block");
         const png = await page.screenshot({ clip: { x: box.x + 8, y: Math.floor(box.y) - 2, width: 1, height: 10 } });
-        const column = await readProbes(page, { png }, Array.from({ length: 10 }, (_, row) => ({ x: 0.5, y: (row + 0.5) / 10 })));
-        const ground = luminance(column[9] ?? [0, 0, 0]);
+        const column = await readProbes(page, { png }, Array.from({ length: 20 }, (_, row) => ({ x: 0.5, y: (row + 0.5) / 20 })));
+        const ground = luminance(column[19] ?? [0, 0, 0]);
         const best = Math.max(...column.map((pixel) => (Math.max(luminance(pixel), ground) + 0.05) / (Math.min(luminance(pixel), ground) + 0.05)));
         expect(best).toBeGreaterThanOrEqual(3);
       } finally {
