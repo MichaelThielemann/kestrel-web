@@ -1,10 +1,10 @@
-import { getCurrentScope, onScopeDispose, shallowRef } from 'vue'
+import { getCurrentScope, onScopeDispose } from 'vue'
 import type { Document, MediaItem } from '#kestrel-admin/types/api'
 import { useRouter } from '#imports'
 import { boundaryCast } from '#kestrel/cast'
-import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { runAction, type ActionResult } from '#kestrel-core/app/utils/actions'
 import { useLeftInputToast } from '#kestrel-admin/composables/useLeftInputToast'
+import { readStoredMedia, useMediaQuestions, type MediaQuestion } from './useMediaQuestions'
 import { failedRequest, lostVersion, setMediaMeta } from '../actions/media'
 import { MAX_REBASES } from '../actions/steps/rebase'
 import { toastUnexpected, unexpectedText } from '../actions/steps/notify'
@@ -18,8 +18,7 @@ type TextField = typeof MEDIA_TEXTS[number]
 type Texts = Partial<Record<TextField, string | null>>
 
 /** Texts of a file that somebody else changed too, or a file that is gone, put to the person editing. */
-export interface MediaTextQuestion {
-  id: number
+export type MediaTextQuestion = MediaQuestion<{
   /** The name of the file. */
   name: string
   /** The language of the texts. */
@@ -27,9 +26,7 @@ export interface MediaTextQuestion {
   conflict: SaveConflict
   /** The texts as typed. */
   values: Record<string, unknown>
-  /** Takes the names of the texts to store as typed, the others stay as stored; `null` goes on editing without storing anything. */
-  answer: (mine: readonly string[] | null) => void
-}
+}>
 
 /** A write of the name or the origin of a file, with the input it stores. `send` takes the version the file has to have and raises the toast of an unexpected failure itself. */
 export interface MediaWrite {
@@ -70,26 +67,10 @@ const onlyTexts = (input: MediaInput): boolean => input.filename === undefined &
  * to the person editing through `question`, one question after the other.
  */
 export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
-  const question = shallowRef<MediaTextQuestion | null>(null)
-  const waiting: MediaTextQuestion[] = []
-  let asked = 0
   let left = false
   const leftInput = useLeftInputToast(opts.deps)
-
-  function ask(file: FileOfTexts, conflict: SaveConflict, values: Texts): Promise<readonly string[] | null> {
-    if (left) return Promise.resolve(null)
-    return new Promise((resolve) => {
-      const next: MediaTextQuestion = {
-        id: ++asked, name: file.name, locale: file.locale, conflict, values,
-        answer: (mine) => {
-          if (question.value === next) question.value = waiting.shift() ?? null
-          resolve(mine)
-        },
-      }
-      if (question.value === null) question.value = next
-      else waiting.push(next)
-    })
-  }
+  const { question, ask: put, dismissAll } = useMediaQuestions<Omit<MediaTextQuestion, 'id' | 'answer'>>(() => left)
+  const ask = (file: FileOfTexts, conflict: SaveConflict, values: Texts) => put({ name: file.name, locale: file.locale, conflict, values })
   const router = useRouter()
   const view = router.currentRoute.value.matched.at(-1)
   const removeHooks = [
@@ -100,7 +81,7 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
   if (getCurrentScope()) onScopeDispose(() => {
     left = true
     for (const remove of removeHooks) remove()
-    while (question.value) question.value.answer(null)
+    dismissAll()
   })
 
   async function reload(): Promise<void> {
@@ -109,17 +90,6 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
       await opts.refresh()
     } catch (e) {
       toast.error(apiErrorDisplay(t, e, t('media.loadError')))
-    }
-  }
-
-  async function readStored(id: string, locale: string): Promise<MediaItem | null> {
-    const { api, capabilities } = opts.deps
-    try {
-      return await api<MediaItem>(capabilities.route('getMedia', { id }), { query: { locale } })
-    } catch (e) {
-      const err = toApiError(e)
-      if (err.code === 'NOT_FOUND' && err.reached) return null
-      throw e
     }
   }
 
@@ -200,7 +170,7 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
 
       let stored: MediaItem | null
       try {
-        stored = lost === 'gone' ? null : await readStored(id, locale)
+        stored = lost === 'gone' ? null : await readStoredMedia(deps, id, { locale })
       } catch (e) {
         if (left) return refuse('open', input, unsaved())
         ops.setError?.(apiErrorDisplay(t, e, t('media.metaSaveFailed')))

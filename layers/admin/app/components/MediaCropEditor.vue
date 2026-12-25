@@ -3,7 +3,7 @@ import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
 import { useCropRendering, type CropRenderingOutcome } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
-import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
+import { FOCUS_TILE, cropSource, pictureChanged, initialTile, tileId } from '../utils/media-crop'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -18,7 +18,7 @@ const capabilities = useCapabilities()
 const idPrefix = `media-crop-${useId()}`
 const root = ref<HTMLElement | null>(null)
 const editor = useMediaCropEditor(toRef(props, 'item'), toRef(props, 'open'))
-const { question, current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
+const { question, current, draft, dirty, busy, error, errorTone, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
 
 const selected = ref(FOCUS_TILE)
 const status = ref('')
@@ -27,7 +27,10 @@ const hasCover = computed(() => ratios.value.length > 0)
 const measured = computed(() => width.value > 0 && height.value > 0)
 const measuringStatus = ref<HTMLElement | null>(null)
 const ratio = computed(() => ratios.value.find((candidate) => candidate.key === selected.value) ?? null)
-const src = computed(() => (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? '')
+const src = computed(() => {
+  const shown = (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? ''
+  return shown && current.value && props.item && pictureChanged(props.item, current.value) ? `${shown}?v=${current.value.updatedAt}` : shown
+})
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
 const asking = computed(() => question.value !== null)
@@ -197,11 +200,12 @@ async function onSave(): Promise<void> {
           :width="width"
           :height="height"
           :error="error"
+          :error-tone="errorTone"
           :disabled="locked"
           @crop="onCrop"
           @pending="pending = $event"
         />
-        <KestrelMediaCropFocus v-else :src="src" :alt="alt" :draft="draft" :misses="misses" :cover="hasCover" :error="error" :disabled="locked" @focus="editor.setFocus" />
+        <KestrelMediaCropFocus v-else :src="src" :alt="alt" :draft="draft" :misses="misses" :cover="hasCover" :error="error" :error-tone="errorTone" :disabled="locked" @focus="editor.setFocus" />
       </div>
       <KestrelUiLiveStatus :message="status" />
     </div>

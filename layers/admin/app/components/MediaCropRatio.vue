@@ -19,8 +19,9 @@ const props = withDefaults(defineProps<{
   width: number
   height: number
   error?: DisplayText
+  errorTone?: 'warning' | null
   disabled?: boolean
-}>(), { uses: () => [], miss: null, error: '', disabled: false })
+}>(), { uses: () => [], miss: null, error: '', errorTone: null, disabled: false })
 const emit = defineEmits<{ crop: [key: string, rect: MediaRect | null], pending: [boolean] }>()
 const { t } = useT()
 const snap = useCropSnapPreference()
@@ -85,7 +86,7 @@ defineExpose({ focus: () => frame.value?.focus() })
     </template>
     <template #aside-end>
       <KestrelUiSwitch v-model="snap" :label="t('mediaCrop.snap')" data-test="crop-snap" />
-      <KestrelMediaCropStatus :lines="lines" :error="error">
+      <KestrelMediaCropStatus :lines="lines" :error="error" :error-tone="errorTone">
         <template #state>
           <p class="media-crop-ratio__state" :data-state="manual ? 'manual' : 'auto'" data-test="crop-state">{{ manual ? t('mediaCrop.manual') : t('mediaCrop.auto') }}</p>
         </template>

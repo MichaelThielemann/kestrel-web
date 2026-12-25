@@ -14,8 +14,9 @@ const props = withDefaults(defineProps<{
   misses?: Readonly<Record<string, FocusMiss | null>>
   cover?: boolean
   error?: DisplayText
+  errorTone?: 'warning' | null
   disabled?: boolean
-}>(), { misses: () => ({}), cover: true, error: '', disabled: false })
+}>(), { misses: () => ({}), cover: true, error: '', errorTone: null, disabled: false })
 const emit = defineEmits<{ focus: [MediaRect | null] }>()
 const { t } = useT()
 const help = useCropHelpPreference()
@@ -51,7 +52,7 @@ defineExpose({ focus: () => select.value?.focus() })
       <p class="media-crop-focus__intro">{{ t('mediaCrop.focusIntro') }}</p>
     </template>
     <template #aside-end>
-      <KestrelMediaCropStatus :lines="lines" :error="error">
+      <KestrelMediaCropStatus :lines="lines" :error="error" :error-tone="errorTone">
         <template #state>
           <p class="media-crop-focus__state" data-test="crop-focus-state">{{ focus ? t('mediaCrop.focusSet') : t('mediaCrop.noFocus') }}</p>
           <p v-if="!cover" class="media-crop-focus__state" data-test="crop-no-cover">{{ t('mediaCrop.noCover') }}</p>

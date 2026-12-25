@@ -1,4 +1,5 @@
 import { centredCrop, cropForRatio, type PixelCrop } from '@michaelthielemann/kestrel-images-default/framing'
+import { refitFraming, type FramingRefit } from '@michaelthielemann/kestrel-images-default/refit'
 import type { ComputedRef, InjectionKey } from 'vue'
 import type { MediaItem, MediaRect, ReferenceTo } from '../types/api'
 import type { Localized } from '../types/kestrel'
@@ -165,6 +166,19 @@ export function planFraming(base: FramingDraft, draft: FramingDraft, stored: Fra
     return !sameRect(mine, before) && !sameRect(mine, theirs) && (pictureChanged || !sameRect(theirs, before))
   })
   return { conflicts, merged: rebaseDraft(draft, base, stored) }
+}
+
+/** Whether `b` shows another original than `a`: other oriented dimensions or another file size. */
+export function pictureChanged(a: MediaItem, b: MediaItem): boolean {
+  return a.framing.width !== b.framing.width || a.framing.height !== b.framing.height || a.size !== b.size
+}
+
+/** The crops `draft` changed against `base` fitted to a picture of `width` x `height`; the others stay as they are. */
+export function fitOwnCrops(draft: FramingDraft, base: FramingDraft, width: number, height: number): { draft: FramingDraft, refit: FramingRefit } {
+  const own = Object.entries(draft.crops).filter(([key, rect]) => !sameRect(rect, base.crops[key]))
+  const { framing, refit } = refitFraming({ focus: null, crops: Object.fromEntries(own) }, width, height)
+  const kept = Object.entries(draft.crops).filter(([key, rect]) => sameRect(rect, base.crops[key]))
+  return { draft: { focus: draft.focus, crops: { ...Object.fromEntries(kept), ...framing.crops } }, refit }
 }
 
 /** `merged` with the stored version of each of `units` put back. */

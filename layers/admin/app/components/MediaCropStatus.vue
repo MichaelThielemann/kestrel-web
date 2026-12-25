@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { StatusLine } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
 
-const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText }>(), { lines: () => [], error: '' })
+const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText, errorTone?: 'warning' | null }>(), { lines: () => [], error: '', errorTone: null })
 
 const ANNOUNCE_DELAY = 700
 const CLEAR_DELAY = 3000
@@ -52,7 +52,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="media-crop-status" data-test="crop-status">
-    <KestrelUiAlert v-if="error" variant="error" live="off" data-test="crop-error">
+    <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'" live="off" data-test="crop-error">
       <KestrelUiMessageLines :text="error" />
     </KestrelUiAlert>
     <slot name="state" />

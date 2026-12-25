@@ -20,10 +20,14 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const draft = ref<FramingDraft>(draftOf(null))
   const busy = ref(false)
   const error = ref<DisplayText>('')
+  const errorTone = ref<'warning' | null>(null)
   const ops: BusyPort = {
     setBusy: (on) => { busy.value = on },
     busy: () => busy.value,
-    setError: (message) => { error.value = message ?? '' },
+    setError: (message, kind) => {
+      error.value = message ?? ''
+      errorTone.value = message && kind === 'warning' ? 'warning' : null
+    },
   }
   const framing = useMediaFramingSave({ deps, ops })
   const usage = ref<number | null>(null)
@@ -161,5 +165,5 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     return outcome
   }
 
-  return { question: framing.question, current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes, misses, setFocus, setCrop, save }
+  return { question: framing.question, current, draft, dirty, busy, error, errorTone, usage, width, height, measureFailed, ratios, usages, sizes, misses, setFocus, setCrop, save }
 }

@@ -86,7 +86,7 @@ test("the same place changed elsewhere is compared and chosen by keyboard at the
   await page.keyboard.press("Escape");
   await expect(conflict).toBeHidden();
   await expect(editor).toBeVisible();
-  await expect(editor.getByText("Erneut speichern und für jede Stelle eine Fassung wählen.").first()).toBeVisible();
+  await expect(editor.getByText("Erneut speichern und jeweils eine Fassung wählen.").first()).toBeVisible();
   await expect(editor.getByRole("button", { name: "Speichern" })).toBeFocused();
 
   await page.keyboard.press("Enter");
@@ -99,4 +99,30 @@ test("the same place changed elsewhere is compared and chosen by keyboard at the
 
   const stored = await framingOf(adminApi, id);
   expect(stored.focus).toEqual({ x: 0.35, y: 0.25, w: 0.5, h: 0.5 });
+});
+
+test("a picture replaced by one of another ratio while its crop is edited is compared and saved fitted", async ({ page, adminApi }) => {
+  const id = await uploadFramed(adminApi, "conflict-replaced.png", [40, 140, 80]);
+  await adminApi.call("PUT", `/media/${id}/framing?expectedUpdatedAt=0`, { crops: { "1:1": { x: 0, y: 0, w: 700 / 1200, h: 1 } } });
+  const editor = await openFromLibrary(page, "conflict-replaced.png");
+  await editor.getByRole("tab", { name: /^1:1/ }).click();
+  await editor.getByRole("group", { name: "Ausschnitt für 1:1" }).focus();
+  await page.keyboard.press("+");
+
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array(gradientPng(700, 1200, [40, 40, 40], [240, 240, 240]))], { type: "image/png" }), "conflict-replaced.png");
+  await adminApi.call("PUT", `/media/${id}/file`, undefined, form);
+
+  await editor.getByRole("button", { name: "Speichern" }).press("Enter");
+  const conflict = page.getByRole("dialog", { name: "Inzwischen geändert" });
+  await expect(conflict).toContainText("wurde inzwischen durch ein anderes Bild ersetzt.");
+  expect(await violations(page)).toEqual([]);
+  await conflict.getByRole("button", { name: "Ihre Fassung" }).press("Enter");
+  await conflict.getByRole("button", { name: "Übernehmen und speichern" }).press("Enter");
+  await expect(editor).toBeHidden();
+
+  const item = await adminApi.call("GET", `/media/${id}`);
+  const framing = isRecord(item.framing) ? item.framing : {};
+  const crop = isRecord(framing.crops) && isRecord(framing.crops["1:1"]) ? framing.crops["1:1"] : {};
+  expect((Number(crop.w) * 700) / (Number(crop.h) * 1200)).toBeCloseTo(1, 2);
 });

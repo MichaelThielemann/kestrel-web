@@ -5,6 +5,10 @@ import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { en } from '#kestrel-admin/i18n/en'
+import { parseFraming } from '@michaelthielemann/kestrel-images-default/framing'
+import { refitFraming } from '@michaelthielemann/kestrel-images-default/refit'
+import { plainText } from '../utils/display-text'
+import { useToast } from '#kestrel-admin/composables/useToast'
 import MediaCropEditor from './MediaCropEditor.vue'
 
 function stubMatchMedia(matches: boolean) {
@@ -81,6 +85,7 @@ async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
 const q = <T extends Element = HTMLElement>(selector: string) => document.body.querySelector<T>(selector)
 const qa = (selector: string) => Array.from(document.body.querySelectorAll<HTMLElement>(selector))
 const key = (el: Element | null, name: string, init: KeyboardEventInit = {}) => el?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }))
+const tabs = () => qa('[role="tab"]')
 const button = (label: string) => qa('button').find((b) => b.textContent?.trim() === label)
 
 
@@ -97,11 +102,22 @@ function server(start: MediaItem) {
     if (call.method === 'GET' && call.path === '/media/m1') return state.gone ? Promise.reject(new ApiError(404, 'no item', 'NOT_FOUND')) : Promise.resolve(state.item)
     if (call.method !== 'PUT') return Promise.resolve([])
     if (state.gone) return Promise.reject(new ApiError(404, 'no item', 'NOT_FOUND'))
+    const sent = parseFraming(call.body)
+    if (!sent.ok) return Promise.reject(new ApiError(400, sent.error, 'VALIDATION'))
     if (versionOf(call.query) !== (state.item.framing.updatedAt ?? 0)) return Promise.reject(stale())
+    const { width, height } = state.item.framing
+    const fitting = parseFraming(call.body, width && height ? { width, height } : undefined)
+    if (!fitting.ok) return Promise.reject(new ApiError(400, fitting.error, 'VALIDATION'))
     store(boundaryCast<Partial<MediaItem['framing']>>(call.body, 'json'))
     return Promise.resolve(state.item)
   }
-  return { state, store }
+  const replace = (width: number, height: number, size = 2) => {
+    const fitted = refitFraming(state.item.framing, width, height).framing
+    const kept = state.item.framing.focus !== null || Object.keys(state.item.framing.crops).length > 0
+    state.item = { ...state.item, size, updatedAt: state.item.updatedAt + 1, width, height, framing: { ...state.item.framing, width, height } }
+    if (kept) store(fitted)
+  }
+  return { state, store, replace }
 }
 
 const puts = () => api.calls.filter((call) => call.method === 'PUT')
@@ -235,6 +251,119 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     button(en['common.save'])?.click()
     await vi.waitFor(() => expect(q('[role="dialog"]')?.textContent).toContain(en['mediaCrop.versionUnknown']))
     expect(puts()).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  const square = { x: 0, y: 0, w: 2 / 3, h: 1 }
+  const own = (over: Partial<MediaItem['framing']> = {}) => photo({ updatedAt: 3, crops: { '1:1': square }, ...over })
+  const toasts = () => useToast().items.map((item) => plainText(item.message)).join(' ')
+
+  async function zoom() {
+    const loaded = () => api.calls.some((call) => call.method === 'GET' && call.path === '/media/m1')
+    await vi.waitFor(() => expect(loaded()).toBe(true))
+    await nextTick()
+    tabs()[2]?.click()
+    await nextTick()
+    q('[data-key="1:1"]')?.click()
+    await nextTick()
+    key(q('.ui-crop-frame__frame'), '+')
+    await nextTick()
+  }
+
+  async function takeMine() {
+    for (const el of [...(conflictDialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].filter((b) => b.textContent?.trim() === en['editor.conflictTakeMine'])) el.click()
+    await nextTick()
+    conflictButton(en['editor.conflictApply'])?.click()
+  }
+
+  it('asks and saves a fitted crop when the picture was replaced by one with another ratio', async () => {
+    const { state, replace } = server(own())
+    const wrapper = await mountEditor(own())
+    await zoom()
+    replace(800, 1200)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.replacedBody'].replace('{name}', 'harbour.jpg'))
+    await takeMine()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    const crop = state.item.framing.crops['1:1']!
+    expect((crop.w * 800) / (crop.h * 1200)).toBeCloseTo(1, 2)
+    expect(toasts()).toContain(en['mediaReplace.refitLimited_one'].replace('{keys}', '1:1'))
+    wrapper.unmount()
+  })
+
+  it('saves a change of the focus alone after such a replacement', async () => {
+    const { state, replace } = server(own())
+    const wrapper = await mountEditor(own())
+    await setFocus()
+    replace(800, 1200)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    await takeMine()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    expect(state.item.framing.focus).not.toBeNull()
+    wrapper.unmount()
+  })
+
+  it('reads the picture again after a refusal where nothing was stored', async () => {
+    const { state, replace } = server(photo({ updatedAt: null }))
+    const wrapper = await mountEditor(photo({ updatedAt: null }))
+    await zoom()
+    replace(800, 1200)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    await takeMine()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    expect(Object.keys(state.item.framing.crops)).toEqual(['1:1'])
+    wrapper.unmount()
+  })
+
+  it('asks when the picture was replaced by another of the same dimensions', async () => {
+    const { replace } = server(own())
+    const wrapper = await mountEditor(own())
+    await setFocus()
+    replace(1200, 800)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('shows a refusal that stored nothing as a warning', async () => {
+    const { store } = server(photo({ updatedAt: 3 }))
+    const wrapper = await mountEditor(photo({ updatedAt: 3 }))
+    await setFocus()
+    store({ focus: { x: 0, y: 0, w: 0.2, h: 0.2 } })
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    conflictButton(en['editor.conflictKeepEditing'])?.click()
+    await vi.waitFor(() => expect(q('[data-test="crop-error"]')).not.toBeNull())
+    expect(q('[data-test="crop-error"]')?.className).toContain('warning')
+    wrapper.unmount()
+  })
+
+  it('tells two own crops of one place apart by their size in words', async () => {
+    const { store } = server(own())
+    const wrapper = await mountEditor(own())
+    await zoom()
+    store({ crops: { '1:1': { x: 0.25, y: 0.375, w: 1 / 6, h: 0.25 } } })
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
+    const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map((el) => el.textContent ?? '')
+    expect(spoken[0]).not.toBe(spoken[1])
+    expect(spoken.join(' ')).not.toMatch(/\d/)
+    const captions = [...(conflictDialog()?.querySelectorAll('.framing-version__caption') ?? [])].map((el) => el.textContent?.trim())
+    expect(captions).toEqual([en['mediaCrop.manual'], en['mediaCrop.manual']])
+    wrapper.unmount()
+  })
+
+  it('names the grant of the framing where its version cannot be read', async () => {
+    server(photo())
+    const wrapper = await mountEditor(photo())
+    await setFocus()
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(q('[data-test="crop-error"]')).not.toBeNull())
+    expect(q('[data-test="crop-error"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix'])
     wrapper.unmount()
   })
 })

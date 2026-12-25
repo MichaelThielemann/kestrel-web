@@ -42,7 +42,7 @@ Every layer has one named entry; relative paths never cross a layer.
 or an absolute `~~/layers/...` import that does the same;
 `kestrel/no-admin-from-public-or-core` refuses `#kestrel-admin/*` outside `layers/admin`;
 `kestrel/no-backend-in-ui-layers` refuses `@michaelthielemann/kestrel*`, including as `import type`, in
-`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and ten
+`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and eleven
 dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url`, `data-format`, whose paths and
 version `useCollectionData()` reads the data files by, and `search-format`, whose functions give an entry in the site
 search the texts and the address the export gives it, contracts'
@@ -50,7 +50,8 @@ search the texts and the address the export gives it, contracts'
 HTML sanitizer, contracts' `helpers/mediaType`, whose matching the media picker shares with the
 backend's media type check, contracts' `helpers/session-headers`, the request headers and their reason that
 `useAdminApi()` shares with the backend's authentication, and images-default's `framing`, whose crop functions the
-admin's crop preview runs so that it shows exactly the cut the server renders, contracts' `helpers/blocks`, and media-default's
+admin's crop preview runs so that it shows exactly the cut the server renders, images-default's `refit`, with which
+the crop editor fits a crop to a replaced picture as the server does, contracts' `helpers/blocks`, and media-default's
 `transliterate`, so that slugs and folder names match the server's file names; and
 `kestrel/backend-types-only-in-core-app-types` applies inside that `types/**` directory and allows
 `@michaelthielemann/kestrel*` there only as `import type`, and bans a package's `*/impl` subpath outright,

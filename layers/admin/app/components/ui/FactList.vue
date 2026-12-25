@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ values?: 'end'; labels?: 'secondary' }>()
+defineProps<{ values?: 'end'; labels?: 'secondary'; layout?: 'columns' }>()
 </script>
 
 <template>
-  <dl class="ui-fact-list" :data-values="values" :data-labels="labels">
+  <dl class="ui-fact-list" :data-values="values" :data-labels="labels" :data-layout="layout">
     <slot />
   </dl>
 </template>
@@ -41,6 +41,18 @@ defineProps<{ values?: 'end'; labels?: 'secondary' }>()
     margin: 0;
     font-weight: var(--k-weight-medium);
     overflow-wrap: anywhere;
+  }
+
+  &[data-layout='columns'] {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--k-space-12);
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-2);
+      min-inline-size: 0;
+    }
   }
 
   &[data-values='end'] dd {

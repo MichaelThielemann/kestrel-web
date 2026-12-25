@@ -3726,7 +3726,9 @@ use it. The media field's crop button is described in [`field-types.md`](field-t
 The editor saves for the `framing.updatedAt` it loaded. When the framing was stored elsewhere meanwhile, the focus and
 each ratio count on their own: changes of different places are saved together, and where both changed the same place
 the editor shows both versions as pictures and asks which one is saved. After the original was replaced, every change
-made on the old picture is asked about that way, if the new picture has other dimensions.
+made on the old picture is asked about that way, if the new picture has other dimensions or another file size. A crop
+chosen there is fitted to the new picture as the server fits a stored one, and the admin names the crops it limited or
+removed.
 
 See `docs/architecture.md#image-variants` for the validation rules, the discovery/registration split and
 the `<KestrelImage>` prop and fallback rules in full.

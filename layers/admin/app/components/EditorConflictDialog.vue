@@ -145,7 +145,7 @@ function onOpen(open: boolean): void {
     <div class="conflict">
       <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">
-        <p>{{ file !== undefined ? t('mediaConflict.goneBody', { name: file }) : t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
+        <p>{{ file !== undefined ? bodyText ?? t('mediaConflict.goneBody', { name: file }) : t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
         <KestrelUiFixLine v-if="file !== undefined" :fix="goneFixText ?? t('mediaConflict.goneFix')" />
       </template>
       <template v-else-if="blocks && confirmingMine">
@@ -167,12 +167,16 @@ function onOpen(open: boolean): void {
         <ul v-if="rows.length" class="conflict__fields">
           <li v-for="row in rows" :key="row.name" class="conflict__field">
             <p class="conflict__label">{{ row.label }}</p>
-            <KestrelUiFactList class="conflict__values" labels="secondary">
+            <KestrelUiFactList class="conflict__values" labels="secondary" :layout="$slots.value ? 'columns' : undefined">
               <template v-if="!row.items.length">
-                <dt>{{ sides.stored }}</dt>
-                <dd><slot name="value" :unit="row.name" side="stored">{{ row.stored }}</slot></dd>
-                <dt>{{ sides.mine }}</dt>
-                <dd><slot name="value" :unit="row.name" side="mine">{{ row.mine }}</slot></dd>
+                <div>
+                  <dt>{{ sides.stored }}</dt>
+                  <dd><slot name="value" :unit="row.name" side="stored">{{ row.stored }}</slot></dd>
+                </div>
+                <div>
+                  <dt>{{ sides.mine }}</dt>
+                  <dd><slot name="value" :unit="row.name" side="mine">{{ row.mine }}</slot></dd>
+                </div>
               </template>
               <template v-if="row.difference">
                 <dt>{{ t('editor.conflictDiffersLabel') }}</dt>

@@ -1,8 +1,8 @@
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { beforeAccountLeave } from '../utils/account-state'
-import type { MediaItem, ReplacedMediaItem } from '#kestrel-admin/types/api'
+import type { MediaItem } from '#kestrel-admin/types/api'
 import { replaceMedia } from '#kestrel-admin/actions/mediaReplace'
-import type { ActionDeps, BusyPort } from '#kestrel-admin/actions/types'
+import type { BusyPort } from '#kestrel-admin/actions/types'
 import { FAILURE_TOAST_MS, toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -11,16 +11,7 @@ import { useUploadTransport } from './useUploadTransport'
 import type { BusyRetry } from '../utils/busy-retry'
 import { withFix, type DisplayText } from '../utils/display-text'
 import { certainlyOtherType } from '../utils/media-replace-type'
-
-function refitLines(t: ActionDeps['t'], item: ReplacedMediaItem): string[] {
-  const refit = item.framingRefit
-  return (['limited', 'removed'] as const).flatMap((kind) => {
-    const keys = refit?.[kind] ?? []
-    if (keys.length === 0) return []
-    const word = kind === 'limited' ? 'refitLimited' : 'refitRemoved'
-    return [t(`mediaReplace.${word}_${keys.length === 1 ? 'one' : 'other'}`, { keys: keys.join(', ') })]
-  })
-}
+import { refitLines } from '../utils/media-refit'
 
 /**
  * State of the replace dialog for one file: the chosen replacement, the upload with its progress, and the refusal or
@@ -143,7 +134,7 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     }
     if (!result.ok || !result.result) return
     const done = deps.t(result.result.contentType.startsWith('image/') ? 'mediaReplace.doneImage' : 'mediaReplace.done')
-    const refit = refitLines(deps.t, result.result)
+    const refit = refitLines(deps.t, result.result.framingRefit)
     if (refit.length) deps.toast.warning?.(withFix({ message: done, lines: refit }, deps.t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
     else deps.toast.success(done)
     onReplaced(result.result)
