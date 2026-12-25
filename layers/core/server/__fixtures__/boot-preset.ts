@@ -32,6 +32,8 @@ export interface BootOptions {
   migrateOnRestore?: boolean;
   /** Fields of the playground's `pages` to add or replace. */
   pageFields?: ContentModelType<string>["fields"];
+  /** Collections next to the playground's own. */
+  collections?: Readonly<Record<string, ContentModelType<string>>>;
   /** The workflow states of `pages` other than the ones its options give. */
   pagesWorkflow?: { live: string; draft: string };
   /** The `workflow` option of `presetModuleConfig()`. */
@@ -73,7 +75,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const playground = await import("../../../../playground/shared/model");
   const { features: playgroundFeatures } = playground;
   const pageFields = options.pageFields;
-  const contentTypes: Record<string, ContentModelType<string>> = pageFields === undefined ? playground.contentTypes : { ...playground.contentTypes, pages: { ...playground.contentTypes.pages, fields: { ...playground.contentTypes.pages.fields, ...pageFields } } };
+  const contentTypes: Record<string, ContentModelType<string>> = { ...playground.contentTypes, ...(pageFields === undefined ? {} : { pages: { ...playground.contentTypes.pages, fields: { ...playground.contentTypes.pages.fields, ...pageFields } } }), ...options.collections };
   const contentModel = { ...playground.contentModel, types: contentTypes };
   const features: Feature[] = [...playgroundFeatures.filter((feature) => options.without?.includes(feature) !== true), ...(options.features ?? []), ...(options.migrations === undefined ? [] : ["migrations" as const])];
   const { default: playgroundUi } = await import("../../../../playground/shared/collections-ui");

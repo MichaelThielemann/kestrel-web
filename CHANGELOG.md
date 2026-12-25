@@ -2959,6 +2959,10 @@
 
 ### Fixed
 
+- A project with the feature `transfer` and a collection whose name has an underscore, such as `case_studies`, no longer fails at the start.
+  The import and export pipelines of such a collection are named without it (`importCreateCaseStudies`,
+  `exportCaseStudies`), as the transfer module demands. Two collections whose names are then the same (`top_10` and
+  `top10`), or a collection `media_items`, are refused with `preset/derived-name-taken`; rename one of the two.
 - Admin: in tabular figures comma, point, colon and semicolon have their own width instead of that of a digit, so a
   value such as "1.6 s" no longer looks spaced out. The digits stay equally wide. The two Latin font files of the layer
   changed for this.

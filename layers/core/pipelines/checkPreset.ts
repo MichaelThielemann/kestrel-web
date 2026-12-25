@@ -51,9 +51,10 @@ import mfa from "./features/mfa";
 import presence, { PRESENCE_MODULE, presencePeekAllowed, presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
-import { checkTransfer, withSettingsExport } from "./transfer";
+import { checkTransfer, transferPipelines, withSettingsExport } from "./transfer";
 import bulk from "./features/bulk";
-import { bulkActions, checkBulk } from "./bulk";
+import { bulkActions, bulkPipelines, checkBulk } from "./bulk";
+import { checkDerivedNames } from "./derived-names";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { unjudgedWrites, withLiveWritesJudged } from "./live-writes";
@@ -1650,8 +1651,10 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   if (enabledFeatures.has("delivery")) checkExportPaths(options.modules, sink);
 
+  const bulkOptions = { features: options.features, collections, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
+  checkDerivedNames([...(enabledFeatures.has("transfer") ? transferPipelines(options.modules) : []), ...(enabledFeatures.has("bulk") ? bulkPipelines(bulkOptions) : [])], sink);
   checkTransfer(enabledFeatures, options.modules, pipelines, sink, overrideNames);
-  checkBulk({ features: options.features, collections, modules: options.modules, pipelines, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }, sink);
+  checkBulk({ ...bulkOptions, pipelines }, sink);
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

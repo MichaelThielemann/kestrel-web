@@ -8,6 +8,7 @@ import { collectionVerbs } from "./capabilities";
 import { collectionNames, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
+import { derivedPipelineName, type DerivedPipeline } from "./derived-names";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
 import { describeRequestBound } from "./request-bound";
 import { resolveWorkflowDefinitions, transitionPipelineNames } from "./workflow";
@@ -60,16 +61,12 @@ function capitalize(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-function derivedName(source: string): string {
-  return `bulk${source.split("_").map(capitalize).join("")}`;
-}
-
 function collectionActions(collection: string, model: CollectionModel, ui: WorkflowUi | undefined, transitions: Readonly<Record<string, { permission: string }>> | undefined): BulkAction[] {
   if (model.kind !== "multi") return [];
   const verbs = collectionVerbs(collection, model, ui);
   const { singular } = collectionNames(collection);
   const start = (action: string): string => `${START_PREFIX}${singular}${capitalize(action)}`;
-  const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: start(action), route: { pipeline: derivedName(source), source, kind: "change", collection } });
+  const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: start(action), route: { pipeline: derivedPipelineName("bulk", source), source, kind: "change", collection } });
   const actions: BulkAction[] = [];
   if (transitions !== undefined) {
     for (const [action, { permission }] of Object.entries(transitions)) {
@@ -79,7 +76,7 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
     for (const action of ["publish", "unpublish"]) actions.push(changed(action, `${collection}.write`, verbs.update));
   }
   if (verbs.delete !== undefined) {
-    actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: start(BULK_DELETE_ACTION), route: { pipeline: derivedName(verbs.delete), source: verbs.delete, kind: "delete", collection } });
+    actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: start(BULK_DELETE_ACTION), route: { pipeline: derivedPipelineName("bulk", verbs.delete), source: verbs.delete, kind: "delete", collection } });
   }
   return actions;
 }
@@ -102,6 +99,12 @@ export function bulkActions(options: PresetBulkOptions): BulkAction[] {
 /** The {@link bulkActions} of `collections` with the workflow definitions already resolved. */
 export function bulkActionsWith(definitions: WorkflowDefinitions, collections: Readonly<Record<string, CollectionModel>>, collectionsUi?: Readonly<Record<string, WorkflowUi>>): BulkAction[] {
   return Object.entries(collections).flatMap(([name, model]) => collectionActions(name, model, collectionsUi?.[name], definitions[name]?.transitions));
+}
+
+/** The pipelines that run the {@link bulkActions} the `bulk-default` entry in `modules` has a route for, with the collection each belongs to. */
+export function bulkPipelines(options: PresetBulkOptions): DerivedPipeline[] {
+  const configured = new Set(configuredBulkRoutes(options.modules ?? []).map((route) => route.pipeline));
+  return bulkActions(options).filter(({ route }) => configured.has(route.pipeline)).map(({ collection, route }) => ({ pipeline: route.pipeline, source: route.source, owner: `collection "${collection}"` }));
 }
 
 /** The `routes` of the `bulk-default` entry `presetModuleConfig()` composes: one per pipeline the {@link bulkActions} run. A hand-written entry takes them from here. */

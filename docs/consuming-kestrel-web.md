@@ -1495,7 +1495,9 @@ applies to for that choice; an empty object means the export would refuse it. An
 `importUpdate<Name>`, `importSet<Name>`, `importMedia`, `importMediaDetails`, `importMediaFraming` with `images`,
 `importUser`, `importUpdateUser`, `importActivateUser`, `importDeactivateUser`) and an export route per admin read
 (`export<Name>`, `exportMediaItems`, `exportUsers`); `presetTransferConfig()` returns the same lists for a
-hand-written entry. The server derives each import, check and export pipeline from the save or read pipeline it
+hand-written entry. These names leave out the underscores of a collection's name (`importCreateCaseStudies` for `case_studies`), so
+the preset refuses two collections whose names then are the same, such as `top_10` and `top10` (`preset/derived-name-taken`), also
+for `bulk`. The server derives each import, check and export pipeline from the save or read pipeline it
 boots, so a pipeline of your own that replaces one in `pipelines/index.ts` is carried into the import; a derived
 route whose pipeline you excluded is left out. Every derived pipeline runs in the queue's `transfer` lane, and the
 queue makes at least one attempt more than the module: `presetModuleConfig()` raises the queue's `maxAttempts` when

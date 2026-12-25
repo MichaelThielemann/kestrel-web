@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { isBinaryResult } from "@michaelthielemann/kestrel";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset } from "./__fixtures__/boot-preset";
@@ -88,6 +88,63 @@ describe("the transfer feature", () => {
     const checked = await until(booted, async () => job((await call("readTransferJob", "GET /admin/transfer/jobs/:id", { headers, params: { id: jobId } })).result), ["checked", "failed"]);
     expect(checked.phase).toBe("checked");
     expect(JSON.stringify(checked.summary)).toContain("unchanged");
+  }, 60_000);
+
+  it("exports, imports and deletes many entries of a collection with an underscore in its name", async () => {
+    preset = await bootPlaygroundPreset(appRoot, undefined, {
+      features: ["eventsQueue", "transfer"],
+      collections: { case_studies: { kind: "multi", fields: { title: { type: "text", required: true } } }, site_facts: { kind: "single", fields: { motto: { type: "text" } } } },
+    });
+    const booted = preset;
+    const { call } = booted;
+    const headers = await booted.login("admin", ADMIN_PASSWORD);
+    const entry = async (id: string) => boundaryCast<{ id: string; title: string; updatedAt: number } | undefined>((await call("readAnyCase_studies", "GET /admin/case_studies/:id", { headers, params: { id } })).result, "host");
+    const create = async (title: string) => {
+      const created = await call("createCase_studies", "POST /case_studies", { headers, body: { title } });
+      expect(created.status, created.error).toBe(200);
+      return boundaryCast<{ id: string }>(created.result, "host").id;
+    };
+    const changed = await create("As exported");
+    const removed = await create("Deleted since");
+    const setMotto = async (motto: string, version: number) => {
+      const saved = await call("setSite_facts", "PUT /site_facts", { headers, query: { expectedUpdatedAt: String(version) }, body: { motto } });
+      expect(saved.status, saved.error).toBe(200);
+      return boundaryCast<{ updatedAt: number }>(saved.result, "host").updatedAt;
+    };
+    const version = await setMotto("As exported", 0);
+
+    const started = await call("startTransferExport", "POST /admin/transfer/exports", { headers, body: { content: ["case_studies", "site_facts"] } });
+    expect(started.status, started.error).toBe(200);
+    const exportId = job(started.result).id;
+    expect(await until(booted, async () => job((await call("readTransferExport", "GET /admin/transfer/exports/:id", { headers, params: { id: exportId } })).result), ["finished", "failed"])).toMatchObject({ phase: "finished", parts: 1 });
+    const part = await call("downloadTransferExport", "GET /admin/transfer/exports/:id/parts", { headers, params: { id: exportId }, payload: { part: 0 }, query: { part: "0" } });
+    if (!isBinaryResult(part.result)) throw new Error("expected the export part as a binary answer");
+    const file = part.result.data;
+
+    const update = await call("updateCase_studies", "PATCH /case_studies/:id", { headers, params: { id: changed }, query: { expectedUpdatedAt: String((await entry(changed))?.updatedAt) }, body: { title: "Changed since" } });
+    expect(update.status, update.error).toBe(200);
+    expect((await call("deleteCase_studies", "DELETE /case_studies/:id", { headers, params: { id: removed } })).status).toBe(200);
+    await setMotto("Changed since", version);
+
+    const { id: jobId } = job((await call("createTransferUpload", "POST /admin/transfer/uploads", { headers, body: { size: file.length, sha256: createHash("sha256").update(file).digest("hex") } })).result);
+    const sent = await call("uploadTransferPart", "POST /admin/transfer/uploads/:id/parts", { headers, params: { id: jobId }, payload: { part: "0" }, body: { part: "0" }, files: [{ field: "file", filename: "site.zip", contentType: "application/zip", data: file }] });
+    expect(sent.status, sent.error).toBe(200);
+    const read = async () => job((await call("readTransferJob", "GET /admin/transfer/jobs/:id", { headers, params: { id: jobId } })).result);
+    expect((await call("stageTransfer", "POST /admin/transfer/jobs/:id/stage", { headers, params: { id: jobId } })).status).toBe(200);
+    expect((await call("checkTransferJob", "POST /admin/transfer/jobs/:id/check", { headers, params: { id: jobId }, body: { mode: "migration" } })).status).toBe(200);
+    expect((await until(booted, read, ["checked", "failed"])).phase).toBe("checked");
+    const confirmed = await call("confirmTransferJob", "POST /admin/transfer/jobs/:id/confirm", { headers, params: { id: jobId }, body: { conflictMode: "overwrite" } });
+    expect(confirmed.status, confirmed.error).toBe(200);
+    expect((await until(booted, read, ["finished", "failed"])).phase).toBe("finished");
+    expect(await entry(changed)).toMatchObject({ title: "As exported" });
+    expect(await entry(removed)).toMatchObject({ title: "Deleted since" });
+    expect((await call("getSite_facts", "GET /site_facts", { headers })).result).toMatchObject({ motto: "As exported" });
+
+    const entries = (await Promise.all([changed, removed].map(entry))).flatMap((found) => (found === undefined ? [] : [{ id: found.id, updatedAt: found.updatedAt }]));
+    const bulk = await call("startBulkCase_studiesDelete", "POST /admin/case_studies/bulk/delete", { headers, body: { requestKey: "clear", selection: { kind: "entries", entries } } });
+    expect(bulk.status, bulk.error).toBe(200);
+    const { id } = job(bulk.result);
+    await vi.waitFor(async () => expect((await call("readBulkJob", "GET /admin/bulk-jobs/:id", { headers, params: { id } })).result).toMatchObject({ state: "finished", done: 2 }), { timeout: 20_000 });
   }, 60_000);
 
   it("lets an export leave the hidden blocks out of a block collection and refuses the choice for a collection without blocks", async () => {

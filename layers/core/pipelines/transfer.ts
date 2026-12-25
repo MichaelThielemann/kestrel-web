@@ -8,6 +8,7 @@ import { collectionVerbs } from "./capabilities";
 import { collectionNames, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
+import { derivedPipelineName, type DerivedPipeline } from "./derived-names";
 import { anonymousHolds } from "./field-grants";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
 import { describeRequestBound } from "./request-bound";
@@ -79,12 +80,8 @@ export interface PresetTransferConfig {
   exports: ExportRoute[];
 }
 
-function importName(save: string): string {
-  return `import${save.charAt(0).toUpperCase()}${save.slice(1)}`;
-}
-
 function contentRoute(collection: string, kind: "create" | "update" | "set", save: string | undefined): TransferRoute[] {
-  return save === undefined ? [] : [{ pipeline: importName(save), save, kind, collection }];
+  return save === undefined ? [] : [{ pipeline: derivedPipelineName("import", save), save, kind, collection }];
 }
 
 function contentRead(name: string, model: CollectionModel, ui: WorkflowUi | undefined): string | undefined {
@@ -113,7 +110,7 @@ export function presetTransferConfig(options: PresetTransferOptions): PresetTran
     else routes.push(...contentRoute(name, "set", verbs.set));
     const read = contentRead(name, model, ui);
     const blockFields = options.blockFields?.[name] ?? [];
-    if (read !== undefined) exports.push({ pipeline: `export${collectionNames(name).plural}`, read, area: "content", collection: name, ...(blockFields.length === 0 ? {} : { blockFields: [...blockFields] }) });
+    if (read !== undefined) exports.push({ pipeline: derivedPipelineName("export", collectionNames(name).plural), read, area: "content", collection: name, ...(blockFields.length === 0 ? {} : { blockFields: [...blockFields] }) });
   }
   routes.push(...MEDIA_ROUTES, ...(options.features.includes("images") ? [FRAMING_ROUTE] : []), ...USER_ROUTES);
   exports.push(...AREA_EXPORTS);
@@ -200,6 +197,25 @@ function listOf<T>(value: unknown, guard: (item: unknown) => item is T): T[] {
 
 function writes(entry: Entry, key: string): boolean {
   return isRecord(entry.config) && key in entry.config;
+}
+
+const MEDIA_OWNER = "the media library";
+const ACCOUNTS_OWNER = "the user accounts";
+const MEDIA_KINDS: readonly string[] = ["upload", "details", "framing"];
+
+function ownerOf(collection: string | undefined, ofMedia: boolean): string {
+  return collection === undefined ? (ofMedia ? MEDIA_OWNER : ACCOUNTS_OWNER) : `collection "${collection}"`;
+}
+
+/** The import and export pipelines the `transfer-default` entry in `modules` names, with what each belongs to. */
+export function transferPipelines(modules: readonly { use: string; config?: unknown }[]): DerivedPipeline[] {
+  const entry = modules.find((candidate) => candidate.use === TRANSFER_MODULE);
+  const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
+  if (!isRecord(config)) return [];
+  return [
+    ...listOf(config.routes, isRoute).map(({ pipeline, save, kind, collection }) => ({ pipeline, source: save, owner: ownerOf(collection, MEDIA_KINDS.includes(kind)) })),
+    ...listOf(config.exports, isExportRoute).map(({ pipeline, read, area, collection }) => ({ pipeline, source: read, owner: ownerOf(collection, area === "media") })),
+  ];
 }
 
 function moduleOfStep(modules: readonly Pick<ModuleDefinition, "name">[]): (step: string) => string | undefined {
