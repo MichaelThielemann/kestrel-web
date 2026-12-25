@@ -2898,7 +2898,7 @@ export const en = {
   'users.inactive': 'Inactive',
   'users.roleAdmin': 'Admin',
   'users.roleEditor': 'Editor',
-  'users.usernameRequired': 'Username is required.',
+  'users.usernameRequired': 'Username is missing.',
   'users.passwordTooShort': 'Password must be at least {n} characters.',
   'users.passwordHint': 'At least {n} characters.',
   'users.newPassword': 'New password',

@@ -2900,7 +2900,7 @@ export const de: Record<CatalogKey, string> = {
   'users.inactive': 'Inaktiv',
   'users.roleAdmin': 'Admin',
   'users.roleEditor': 'Redakteur',
-  'users.usernameRequired': 'Benutzername ist erforderlich.',
+  'users.usernameRequired': 'Benutzername fehlt.',
   'users.passwordTooShort': 'Das Passwort muss mindestens {n} Zeichen lang sein.',
   'users.passwordHint': 'Mindestens {n} Zeichen.',
   'users.newPassword': 'Neues Passwort',

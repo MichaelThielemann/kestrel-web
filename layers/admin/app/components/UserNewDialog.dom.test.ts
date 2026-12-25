@@ -93,6 +93,16 @@ describe('UserNewDialog', () => {
     expect(document.body.textContent).not.toContain('Request failed')
   })
 
+  it('names a missing user name itself instead of leaving the empty form to the browser', async () => {
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+
+    document.body.querySelector<HTMLButtonElement>('button[type="submit"]')!.click()
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.usernameRequired']))
+  })
+
   it('offers exactly the roles the server lists, with no role name of its own, and creates the user with the ticked ones', async () => {
     let received: Record<string, unknown> | null = null
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }) }))

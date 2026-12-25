@@ -79,19 +79,19 @@ async function close(): Promise<void> {
 
 <template>
   <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (v ? (open = v) : close())">
-    <form :id="formId" class="user-new" @submit.prevent="submit">
+    <form :id="formId" class="user-new" novalidate @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
+      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError" required>
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('login.password')" hint-visible :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
+      <KestrelUiField :label="t('login.password')" required hint-visible :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">
         <template #default="f">
           <KestrelUiTextInput v-model="password" type="password" autocomplete="new-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUiField :label="t('password.confirm')" :error="confirmError">
+      <KestrelUiField :label="t('password.confirm')" :error="confirmError" required>
         <template #default="f">
           <KestrelUiTextInput v-model="passwordConfirm" type="password" autocomplete="new-password" v-bind="f" />
         </template>
