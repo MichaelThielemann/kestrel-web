@@ -1350,6 +1350,7 @@
       "authz.require:media.write",
       "sanitize.svg",
       "media.replace",
+      "images.reframe",
       "events.emit:media.replaced",
       "events.relay"
     ],
@@ -1887,6 +1888,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "images.expectFraming",
       "images.setFraming",
       "images.generate",
       "media.get",

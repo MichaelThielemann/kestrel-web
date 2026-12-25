@@ -2660,7 +2660,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → The file itself → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["downloadMedia"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → After the original of the item params.id was replaced: fit its stored framing to the new picture, narrowing or removing each crop that does not fit, raise its version and add framingRefit to the result when a crop changed. It does this once per original and reads it only where a framing is stored; a failure is logged and the run goes on without framingRefit. Place it behind media.replace; images.refresh does the same → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["replaceMedia"];
         post?: never;
         delete?: never;
@@ -2677,7 +2677,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped). A run an event started leaves out an unknown id given alone too, with result.items empty → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Refuse a request without expectedUpdatedAt, the framing.updatedAt of the item as read (0 where nothing is stored), which a following images.setFraming compares. Place it before images.setFraming in a pipeline served over HTTP → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. With expectedUpdatedAt, a framing changed since it was read answers 409 and stays as it is, unless the request is what is stored already. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped). A run an event started leaves out an unknown id given alone too, with result.items empty → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         put: operations["setMediaFraming"];
         post?: never;
         delete?: never;
@@ -3269,6 +3269,8 @@ export interface components {
                     manual: boolean;
                     sizes: string[];
                 }[];
+                /** @description version of the stored framing, sent back as expectedUpdatedAt (0 for null); images.attach gives it to a signed-in reader only */
+                updatedAt?: number | null;
                 /** @description width of the original after its EXIF orientation, which the rectangles and pixel crops refer to */
                 width: number | null;
             };
@@ -3601,6 +3603,8 @@ export interface components {
                         manual: boolean;
                         sizes: string[];
                     }[];
+                    /** @description version of the stored framing, sent back as expectedUpdatedAt (0 for null); images.attach gives it to a signed-in reader only */
+                    updatedAt?: number | null;
                     /** @description width of the original after its EXIF orientation, which the rectangles and pixel crops refer to */
                     width: number | null;
                 };
@@ -4131,6 +4135,8 @@ export interface components {
                     manual: boolean;
                     sizes: string[];
                 }[];
+                /** @description version of the stored framing, sent back as expectedUpdatedAt (0 for null); images.attach gives it to a signed-in reader only */
+                updatedAt?: number | null;
                 /** @description width of the original after its EXIF orientation, which the rectangles and pixel crops refer to */
                 width: number | null;
             };
@@ -24725,6 +24731,11 @@ export interface operations {
                         description: string | null;
                         filename: string;
                         folder: string;
+                        /** @description the ratio keys of the stored crops the new original made narrower or remove; absent when none changed */
+                        framingRefit?: {
+                            limited: string[];
+                            removed: string[];
+                        };
                         height: number | null;
                         id: string;
                         /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
@@ -24827,7 +24838,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description invalid svg; not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`) */
+            /** @description invalid svg; not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24915,6 +24926,7 @@ export interface operations {
     setMediaFraming: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -24954,7 +24966,7 @@ export interface operations {
                     "application/json": components["schemas"]["setMediaFraming"] | components["schemas"]["setMediaFraming.anonymous"];
                 };
             };
-            /** @description missing id, or an invalid focus or crop; missing media id; unknown locale */
+            /** @description a request without expectedUpdatedAt; missing id or expectedUpdatedAt that is no non-negative integer, or an invalid focus or crop; missing media id; unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24990,7 +25002,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (`details.reason` `stale`, `details.updatedAt`, `0` where nothing is stored) */
             409: {
                 headers: {
                     [name: string]: unknown;

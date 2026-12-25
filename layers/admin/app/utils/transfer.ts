@@ -55,7 +55,7 @@ const KNOWN_REASONS = new Set([
   'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'no-route', 'not-checked', 'stopped',
   'own-account', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'links-no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
   'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
-  'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept', 'text-kept',
+  'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept', 'text-kept', 'framing-kept',
 ])
 const FAILURE_CODES = new Set(['VALIDATION', 'FORBIDDEN', 'CONFLICT', 'NOT_FOUND', 'TRANSIENT', 'UNAUTHENTICATED'])
 

@@ -222,8 +222,9 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * (`?expectedUpdatedAt=required`), and a request without it is refused with `400 VALIDATION`. A hand-written
    * override that writes a collection not listed here without requiring it is reported as
    * `preset/write-without-precondition`; `requirePrecondition()` writes the step for it. `media` stands for the alt
-   * text, title and description of a file: unless it is listed, `media.expectTexts` before `media.update` refuses a
-   * change of them without the parameter. Renaming and moving a file never needs it.
+   * text, title and description of a file and the focus and crops of an image: unless it is listed,
+   * `media.expectTexts` before `media.update` and `images.expectFraming` before `images.setFraming` refuse a change of
+   * them without the parameter. Renaming and moving a file never needs it.
    */
   lastWriteWins?: readonly (Extract<keyof C, string> | "settings" | "redirects" | "media")[];
   exclude?: readonly PresetPipelineName<C>[];

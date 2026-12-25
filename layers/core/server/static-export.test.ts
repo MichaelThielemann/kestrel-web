@@ -174,7 +174,7 @@ describe("static export: a media file's public copy serves from plain disk, no b
       const firstPath = heroOf(item);
       expect(firstPath).not.toContain("?");
 
-      const framed = await kestrel.run("setMediaFraming", { trigger: { kind: "http", name: "PUT /media/:id/framing" }, headers, params: { id }, payload: { focus: { x: 0, y: 0, w: 0.1, h: 0.1 } } });
+      const framed = await kestrel.run("setMediaFraming", { trigger: { kind: "http", name: "PUT /media/:id/framing" }, headers, params: { id }, query: { expectedUpdatedAt: "0" }, payload: { focus: { x: 0, y: 0, w: 0.1, h: 0.1 } } });
       expect(framed.status).toBe(200);
       heroPath = heroOf(resultOf(framed));
       expect(heroPath).toMatch(/\?v=[^&]+$/);

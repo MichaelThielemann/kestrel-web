@@ -378,9 +378,31 @@ describe("the playground preset: what a caller without a session receives", () =
     expect(boundaryCast<Json[]>(anonymousItem.variants, "json").every((variant) => !("state" in variant) && !("bytes" in variant))).toBe(true);
   });
 
+  const framingStamp = async (): Promise<number> => {
+    const item = boundaryCast<Json>((await request(base, "GET", `/media/${seeded.mediaId}`, { token: seeded.editor })).json, "json");
+    const stamp = boundaryCast<Json>(item.framing, "json").updatedAt;
+    return typeof stamp === "number" ? stamp : 0;
+  };
+  const framingPath = async (): Promise<string> => `/media/${seeded.mediaId}/framing?expectedUpdatedAt=${await framingStamp()}`;
+
+  it("refuses a focus sent without the version of the framing or for another one, and tells only a signed-in caller that version", async () => {
+    const payload = { token: seeded.editor, json: { focus: { x: 0.5, y: 0.5, w: 0.2, h: 0.2 } } };
+    const missing = await request(base, "PUT", `/media/${seeded.mediaId}/framing`, payload);
+    expect(missing.status, missing.text.slice(0, 300)).toBe(400);
+    const path = await framingPath();
+    const saved = await request(base, "PUT", path, payload);
+    expect(saved.status, saved.text.slice(0, 300)).toBe(200);
+    const stale = await request(base, "PUT", path, { token: seeded.editor, json: { focus: { x: 0, y: 0, w: 0.2, h: 0.2 } } });
+    expect(stale.status).toBe(409);
+    expect(await framingStamp()).toBeGreaterThan(0);
+    const anonymousItem = boundaryCast<Json>((await request(base, "GET", `/media/${seeded.mediaId}`)).json, "json");
+    expect(anonymousItem.framing).not.toHaveProperty("updatedAt");
+    expect((await request(base, "PUT", await framingPath(), { token: seeded.editor, json: {} })).status).toBe(200);
+  });
+
   it("gives a caller without a session the item's focus and of the editor's framing only the oriented dimensions", async () => {
     const focus = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
-    const framed = await request(base, "PUT", `/media/${seeded.mediaId}/framing`, { token: seeded.editor, json: { focus } });
+    const framed = await request(base, "PUT", await framingPath(), { token: seeded.editor, json: { focus } });
     expect(framed.status).toBe(200);
     expect(boundaryCast<Json>(framed.json, "json").framing).toMatchObject({ focus, crops: {} });
     const anonymousItem = boundaryCast<Json>((await request(base, "GET", `/media/${seeded.mediaId}`)).json, "json");
@@ -388,7 +410,7 @@ describe("the playground preset: what a caller without a session receives", () =
     const dimensions = boundaryCast<Json>(anonymousItem.framing, "json");
     expect(Object.keys(dimensions).sort()).toEqual(["height", "width"]);
     expect([typeof dimensions.width, typeof dimensions.height]).toEqual(["number", "number"]);
-    const reset = await request(base, "PUT", `/media/${seeded.mediaId}/framing`, { token: seeded.editor, json: {} });
+    const reset = await request(base, "PUT", await framingPath(), { token: seeded.editor, json: {} });
     expect(reset.status).toBe(200);
     expect(boundaryCast<Json>((await request(base, "GET", `/media/${seeded.mediaId}`)).json, "json").focus).toBeNull();
   });
@@ -399,7 +421,7 @@ describe("the playground preset: what a caller without a session receives", () =
     for (const variant of before) expect(variant, String(variant.size)).toHaveProperty("crop", null);
     const registered = await request(base, "PUT", "/admin/images/sizes", { token: seeded.admin, json: { sizes: [{ name: "avatar", width: 96, height: 96, fit: "cover" }] } });
     expect(registered.status, registered.text.slice(0, 300)).toBe(200);
-    const framed = await request(base, "PUT", `/media/${seeded.mediaId}/framing`, { token: seeded.editor, json: { crops: { "1:1": { x: 0, y: 0, w: 0.5, h: 0.857 } } } });
+    const framed = await request(base, "PUT", await framingPath(), { token: seeded.editor, json: { crops: { "1:1": { x: 0, y: 0, w: 0.5, h: 0.857 } } } });
     expect(framed.status).toBe(200);
     let avatar: Json | undefined;
     for (let attempt = 0; attempt < 60 && !isRecord(avatar?.crop); attempt += 1) {
@@ -408,7 +430,7 @@ describe("the playground preset: what a caller without a session receives", () =
       avatar = variants.find((variant) => variant.size === "avatar");
     }
     expect(avatar?.crop).toEqual({ left: 0, top: 0, width: 600, height: 600 });
-    const reset = await request(base, "PUT", `/media/${seeded.mediaId}/framing`, { token: seeded.editor, json: {} });
+    const reset = await request(base, "PUT", await framingPath(), { token: seeded.editor, json: {} });
     expect(reset.status).toBe(200);
   }, 30_000);
 });

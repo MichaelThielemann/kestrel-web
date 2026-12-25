@@ -52,6 +52,11 @@ describe("media replace pipeline", () => {
     expect(() => definePreset({ modules: modulesFor({}, sanitize), features })).not.toThrow();
   });
 
+  it("fits a stored framing to the new original inside the replacement, before the event goes out", () => {
+    const preset = definePreset({ modules: modulesFor({ replaceOriginals: true }, ["@michaelthielemann/kestrel-images-default"]), features: ["images"] });
+    expect(steps(preset, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.replace", "images.reframe", "events.emit:media.replaced", "events.relay"]);
+  });
+
   it("renders images again when media.replaced is emitted", () => {
     const images = ["@michaelthielemann/kestrel-images-default"];
     const preset = definePreset({ modules: modulesFor({ replaceOriginals: true }, images), features: ["images"] });

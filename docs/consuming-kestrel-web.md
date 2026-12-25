@@ -1600,7 +1600,10 @@ public URL directly: base pipeline `serveMediaFile` (`/media/:id/:name`) alongsi
 (`images.generate`) and answers the item like `getMedia`, cut to the caller's field grant by the same
 `authz.fields:media?shape=item`, with or without `eventsQueue`. It raises no
 `images.planned`, which `planImageVariants` alone emits; an override must keep `images.generate` after
-`images.setFraming`, or the re-cut variants wait for the `resumeImages` cron.
+`images.setFraming`, or the re-cut variants wait for the `resumeImages` cron. `images.expectFraming` runs before
+`images.setFraming`: the request carries `?expectedUpdatedAt=`, the `framing.updatedAt` of the item as read and `0`
+where nothing is stored (`null`), is refused with `400 VALIDATION` without it and with `409 CONFLICT` (`reason:
+"stale"`, `updatedAt`) where the framing changed meanwhile. Only a signed-in reader receives `framing.updatedAt`.
 
 **`delivery` details:** the three delivery steps are not steps of a page write pipeline any more.
 `createPage`, `updatePage`, `deletePage`, `deletePageTranslation` and `restorePageRevision` only emit
@@ -2370,7 +2373,8 @@ pages that reference them render without them.
 |---|---|---|---|
 | `replaceMedia` | `PUT /media/:id/file` (multipart `file`) | `media.write` | puts the uploaded bytes under the item's id and URL, emits `media.replaced` |
 
-The id, public URL, name, folder, texts and framing stay; size, checksum, dimensions and `updatedAt` follow the new
+The id, public URL, name, folder, texts and framing stay; with `images`, `images.reframe` fits a stored focus and
+crops to the new picture within the request and names each crop it narrowed or removed in `framingRefit`. Size, checksum, dimensions and `updatedAt` follow the new
 file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as
 the same type as the stored one (an image stays an image of that format; `415` with `details.reason:
 "type-mismatch"` otherwise), and the same bytes again change nothing. With `sanitizeSvg`, an SVG is sanitized
@@ -2533,8 +2537,9 @@ use it, and that the new file must be of the same type; only then does it ask fo
   hand writes `requirePrecondition("content.update:news")` (from `#kestrel/pipelines`) for the same step; a name no
   pipeline writes is reported as `preset/last-write-wins-unknown`. For files the preset puts `media.expectTexts`
   before `media.update`: a request that carries `alt`, `title` or `description` needs `?expectedUpdatedAt=` as well,
-  while a new name, folder or origin of the file goes without. An override of `updateMedia` written by hand runs the
-  same step; with `media` in `lastWriteWins` the preset leaves it out.
+  while a new name, folder or origin of the file goes without. It puts `images.expectFraming` before
+  `images.setFraming`: every change of a focus or crop needs the parameter. An override of `updateMedia` or
+  `setMediaFraming` written by hand runs the same step; with `media` in `lastWriteWins` the preset leaves both out.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
@@ -2590,7 +2595,8 @@ stay checked alongside your addition.
 - A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:`,
   `content.removeTranslation:` or `content.markTranslationCurrent:` without `?expectedUpdatedAt=required` for a collection not in `lastWriteWins` →
   throws `preset/write-without-precondition`, naming the pipeline and the step. The same goes for `media.update`
-  without `media.expectTexts` before it, unless `lastWriteWins` lists `media`. A `lastWriteWins` entry that names
+  without `media.expectTexts` before it, and for `images.setFraming` without `images.expectFraming`, unless
+  `lastWriteWins` lists `media`. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
@@ -5145,7 +5151,8 @@ without its filter, and `preset/replica-site-id-unset` for a `replication` featu
 module list without `kestrel-ratelimit-memory` (`preset/missing-ratelimit`), which every preset needs since the rate
 limits are part of the base (§4, "Features"). It also reports an override whose content write does not require the
 stored version (`preset/write-without-precondition`): every content write of the preset refuses a request without
-`?expectedUpdatedAt=` since 4.0, as does a write of the texts of a file, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
+`?expectedUpdatedAt=` since 4.0, as does a write of the texts of a file or of the focus and crops of an image, and `preset/write-precondition` names
+the pipelines. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 New database files and their copies are readable by their owner only since 4.0, and so are the replica and the transfer
@@ -5583,6 +5590,13 @@ writes these texts sends the `updatedAt` of the file as it read it; a request th
 stores its origin, stays as it is. Where the last write may win, list `media` in `lastWriteWins`. A pipeline of your own
 that runs `media.update` behind an HTTP trigger puts `media.expectTexts` before it, or the rule warns. An import
 keeps a text that somebody typed for an uploaded file before the import wrote its own, and names it in the report.
+
+It names `setMediaFraming` too: a `PUT /media/:id/framing` is answered `400 VALIDATION` without `?expectedUpdatedAt=`
+and `409 CONFLICT` with a stale one. A script or service of your own that sets a focus or crop sends the
+`framing.updatedAt` of the file as it read it, `0` where nothing is stored. Where the last write may win, list `media`
+in `lastWriteWins`. A pipeline of your own that runs `images.setFraming` behind an HTTP trigger puts
+`images.expectFraming` before it, or the rule warns. An import keeps a focus or crop that is already stored and names
+it in the report.
 
 ## Keeping your styles out of the admin
 

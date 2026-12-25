@@ -40,10 +40,10 @@ export function servedPipelines(triggers: readonly TriggerConfig[]): Set<string>
   return new Set(triggers.flatMap((trigger) => ("http" in trigger && !runByHost.has(trigger.pipeline) ? [trigger.pipeline] : [])));
 }
 
-/** The collections the guarded content writes of `pipelines` write, and `media` where one writes a media item. */
+/** The collections the guarded content writes of `pipelines` write, and `media` where one writes a media item or its framing. */
 export function guardedWriteTargets(pipelines: Partial<Record<string, readonly PresetEntry[]>>): Set<string> {
   return new Set(Object.values(pipelines).flatMap((entries) => (entries ?? []).flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]))).flatMap((step) => {
-    const target = step === MEDIA_WRITE ? MEDIA_TARGET : guardedWriteTarget(step);
+    const target = precedingExpect(step)?.target === MEDIA_TARGET ? MEDIA_TARGET : guardedWriteTarget(step);
     return target === undefined ? [] : [target];
   }));
 }
@@ -67,15 +67,22 @@ const MEDIA_TARGET = "media";
 /** The step that makes a change of the texts of a media item refuse a request without `expectedUpdatedAt`. */
 export const EXPECT_TEXTS = "media.expectTexts";
 
+/** The step that stores the focus and crops of an image; `media` in `lastWriteWins` stands for it too. */
+export const FRAMING_WRITE = "images.setFraming";
+
+/** The step that makes a change of the focus and crops of an image refuse a request without `expectedUpdatedAt`. */
+export const EXPECT_FRAMING = "images.expectFraming";
+
 /** The step a write relies on to be refused without `expectedUpdatedAt`, and the name in `lastWriteWins` that leaves it out. */
 export interface PrecedingExpect {
   target: string;
   step: string;
 }
 
-/** What has to stand before `step`, a workflow transition or a write of a media item; `undefined` for any other step. */
+/** What has to stand before `step`, a workflow transition or a write of a media item or of its framing; `undefined` for any other step. */
 export function precedingExpect(step: string): PrecedingExpect | undefined {
   if (step === MEDIA_WRITE) return { target: MEDIA_TARGET, step: EXPECT_TEXTS };
+  if (step === FRAMING_WRITE) return { target: MEDIA_TARGET, step: EXPECT_FRAMING };
   const target = transitionTarget(step);
   return target === undefined ? undefined : { target, step: expectStep(target) };
 }
@@ -90,7 +97,7 @@ function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
 /**
  * `pipelines` with every guarded content write of a collection not in `lastWriteWins`, in a pipeline of `served`,
  * requiring `expectedUpdatedAt`, and the step that requires it before a workflow transition and before the write of a
- * media item. A pipeline run by an event or a schedule never carries the parameter, so its writes
+ * media item or of its framing. A pipeline run by an event or a schedule never carries the parameter, so its writes
  * stay as they are.
  */
 export function withPreconditions(pipelines: Record<string, PresetEntry[]>, lastWriteWins: ReadonlySet<string>, served: ReadonlySet<string>): Record<string, PresetEntry[]> {

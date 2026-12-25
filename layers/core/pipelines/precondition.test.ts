@@ -99,6 +99,30 @@ describe("texts of a media item require the stored version", () => {
   });
 });
 
+describe("framing of an image requires the stored version", () => {
+  const imageBase = { ...base, modules: [...modules, { use: "@michaelthielemann/kestrel-images-default" }], features: [...features, "images" as const] };
+  const stepsOf = (preset: ReturnType<typeof definePreset>, name: string) => pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []);
+  const BARE: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:media.write", "images.setFraming", "images.generate", "media.get", "images.attach"];
+  const unguarded = (options: Parameters<typeof checkPreset>[0]) => checkPreset(options).problems.filter((problem) => problem.code === "preset/write-without-precondition");
+
+  it("puts images.expectFraming directly before images.setFraming, and leaves it out with media in lastWriteWins", () => {
+    const steps = stepsOf(definePreset(imageBase), "setMediaFraming");
+    expect(steps.indexOf("images.setFraming")).toBe(steps.indexOf("images.expectFraming") + 1);
+    const { problems, preset } = checkPreset({ ...imageBase, lastWriteWins: ["media"] });
+    expect(problems).toEqual([]);
+    expect(stepsOf(preset, "setMediaFraming")).not.toContain("images.expectFraming");
+  });
+
+  it("reports an override that stores a framing without images.expectFraming, naming both ways out, and accepts one with it", () => {
+    const reported = unguarded({ ...imageBase, overrides: { setMediaFraming: BARE } });
+    expect(reported.map((problem) => problem.pipeline)).toEqual(["setMediaFraming"]);
+    expect(reported[0]?.message).toContain('put "images.expectFraming" before it, or list "media" in lastWriteWins');
+    const guarded = BARE.flatMap((step): PresetEntry<PresetStep>[] => (step === "images.setFraming" ? ["images.expectFraming", step] : [step]));
+    expect(unguarded({ ...imageBase, overrides: { setMediaFraming: guarded } })).toEqual([]);
+    expect(unguarded({ ...imageBase, overrides: { setMediaFraming: BARE }, lastWriteWins: ["media"] })).toEqual([]);
+  });
+});
+
 describe("requirePrecondition", () => {
   it("adds the parameter once", () => {
     expect(requirePrecondition("content.update:pages")).toBe("content.update:pages?expectedUpdatedAt=required");

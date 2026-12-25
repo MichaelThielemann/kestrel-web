@@ -21,6 +21,7 @@ interface ExpectedMediaItem {
       manual: boolean
       sizes: string[]
     }[]
+    updatedAt?: number | null
     width: number | null
   }
   height: number | null

@@ -113,6 +113,25 @@ describe('TransferEntryList for the texts of a file', () => {
   })
 })
 
+describe('TransferEntryList for the framing of an image', () => {
+  const note = { reason: 'framing-kept', document: 'm1', field: 'framing' }
+  const lines = async (changes: Partial<TransferReportItem>) => {
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ area: 'framing', collection: null, label: 'garden.jpg', check: 'new', ...changes })], total: 1, areaOf } })
+    const found = [...wrapper.findAll('.transfer-entries__reason'), ...wrapper.findAll('.fix-line')].map((line) => line.text())
+    wrapper.unmount()
+    return found
+  }
+
+  it('says once that the focus and crops of the file were not taken over, and what to do', async () => {
+    expect(await lines({ outcome: 'skipped', reason: 'framing-kept', notes: [note] }))
+      .toEqual([en['transfer.reason.framing-kept'], `${en['fix.label']}: ${en['transfer.note.framingKept.fix']}`])
+  })
+
+  it('words the reason alone when the report holds no note', async () => {
+    expect(await lines({ outcome: 'skipped', reason: 'framing-kept' })).toEqual([en['transfer.reason.framing-kept']])
+  })
+})
+
 describe('TransferEntryList for imported entries', () => {
   it('says that an entry was imported with links that point at nothing', async () => {
     const imported = item({ outcome: 'created', check: 'new', problems: { broken: [{ field: 'body', id: 'gone', target: 'pages', via: 'body' }] } })

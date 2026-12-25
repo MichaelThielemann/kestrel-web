@@ -285,6 +285,12 @@ describe("withTransferPipelines", () => {
     expect(result.pipelines.find((pipeline) => pipeline.name === "importMediaDetails")?.steps).toEqual(["transfer.loadEntry:importMediaDetails", "authn.identifyActor", "authz.require:media.write", "media.importTexts", "events.emit:media.updated"]);
   });
 
+  it("imports the framing of an image with the step that keeps one somebody set", () => {
+    const framed = [definePipeline({ name: "setMediaFraming", steps: ["authn.requireUser", "authz.require:media.write", "images.expectFraming", "images.setFraming", "images.generate"] })];
+    const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: [{ pipeline: "importMediaFraming", save: "setMediaFraming", kind: "framing" }], exports: [] } }], triggers: [], pipelines: framed }, definitions);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "importMediaFraming")?.steps).toEqual(["transfer.loadEntry:importMediaFraming", "authn.identifyActor", "authz.require:media.write", "images.importFraming", "images.generate"]);
+  });
+
   it("returns everything as given without a transfer module", () => {
     const wiring = { modules: [{ use: QUEUE, config: {} }], triggers: [], pipelines: save };
     expect(withTransferPipelines(wiring, definitions)).toBe(wiring);

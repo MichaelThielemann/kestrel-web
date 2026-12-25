@@ -222,7 +222,7 @@ test("a 3:2 image's srcset on a public page offers the uncut 3:2 cover variant w
   expect(before).toEqual(expect.arrayContaining(["thumb", "teaser", "small", "medium"]));
   expect(before).not.toContain("avatar");
 
-  await adminApi.call("PUT", `/media/${id}/framing`, { crops: { "3:2": { x: 0, y: 0, w: 0.5, h: 0.5 } } });
+  await adminApi.call("PUT", `/media/${id}/framing?expectedUpdatedAt=0`, { crops: { "3:2": { x: 0, y: 0, w: 0.5, h: 0.5 } } });
   await until("the teaser variant to show the manual crop", async () => {
     const item = await adminApi.call("GET", `/media/${id}`);
     const teaser = (Array.isArray(item.variants) ? item.variants.filter(isRecord) : []).find((variant) => variant.size === "teaser");

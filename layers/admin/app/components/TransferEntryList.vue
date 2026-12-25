@@ -50,7 +50,7 @@ function incomplete(item: TransferReportItem): string | null {
 function hasReason(item: TransferReportItem): boolean {
   if (item.reason === 'incomplete' && incomplete(item) !== null) return false
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
-  if (item.reason === 'text-kept' && item.notes.length > 0) return false
+  if ((item.reason === 'text-kept' || item.reason === 'framing-kept') && item.notes.length > 0) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item) || plannedOut(item, props.replacing ? undefined : props.choice) !== null) return true
   return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
 }
@@ -78,6 +78,7 @@ const MEDIA_TEXTS: Record<string, string> = { alt: 'mediaViewer.alt', title: 'me
 function noteText(item: TransferReportItem, note: TransferNote): string {
   const mediaText = MEDIA_TEXTS[note.field ?? '']
   if (note.reason === 'text-kept' && mediaText !== undefined) return t('transfer.note.textKept', { field: t(mediaText), value: note.value ?? '', written: note.written ?? '' })
+  if (note.reason === 'framing-kept') return t('transfer.reason.framing-kept')
   if (note.reason !== 'state-not-kept' && note.reason !== 'incomplete') return t('transfer.note.other')
   const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
   return t(note.reason === 'incomplete' ? 'transfer.note.incomplete' : 'transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
@@ -98,6 +99,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <span v-if="incomplete(item)" class="transfer-entries__reason">{{ incomplete(item) }}</span>
       <span v-for="(note, i) in shownNotes(item)" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
       <KestrelUiFixLine v-if="item.notes.some((note) => note.reason === 'text-kept')" :fix="t('transfer.note.textKept.fix')" as="span" />
+      <KestrelUiFixLine v-if="item.notes.some((note) => note.reason === 'framing-kept')" :fix="t('transfer.note.framingKept.fix')" as="span" />
     </li>
   </KestrelUiRowList>
   <p v-if="total > shown.length" class="transfer-entries__more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</p>

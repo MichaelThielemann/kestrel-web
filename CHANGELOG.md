@@ -230,6 +230,14 @@
   `useMediaViewerState()` the required option `texts`, the latter `opErrorTone` too, and the `save` event of
   `KestrelMediaViewer` the required member `meta.base`. An import keeps a text that somebody typed for an uploaded file
   before the import wrote its own. Upgrade rule: `preset/write-precondition`.
+- A change of the focus or a crop of an image requires the stored version, as a change of the texts of a file does. The
+  preset runs `images.expectFraming` before `images.setFraming` in `setMediaFraming`: `PUT /media/:id/framing` is
+  answered `400 VALIDATION` without `?expectedUpdatedAt=` and `409 CONFLICT` with a stale value. A script or service of
+  your own sends the `framing.updatedAt` of the file as it read it, `0` where nothing is stored; where the last write
+  may win, list `media` in `lastWriteWins`. An override of `setMediaFraming` without the step throws
+  `preset/write-without-precondition`. With `media.replaceOriginals`, `replaceMedia` also runs `images.reframe`, so the
+  answer of a replacement carries `framingRefit` where a stored crop no longer fits the new picture. An import keeps a
+  focus or crop that is already stored. Upgrade rule: `preset/write-precondition`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or

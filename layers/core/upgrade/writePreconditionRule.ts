@@ -1,6 +1,6 @@
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { Finding, Rule } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { EXPECT_TEXTS, guardedWriteTarget, MEDIA_WRITE, requiresPrecondition, servedPipelines, unguardedWrites } from "../pipelines/precondition";
+import { EXPECT_FRAMING, EXPECT_TEXTS, FRAMING_WRITE, guardedWriteTarget, MEDIA_WRITE, requiresPrecondition, servedPipelines, unguardedWrites } from "../pipelines/precondition";
 import { docsAnchor, presetOptionsCast } from "./ruleHelpers";
 
 const RULE = "preset/write-precondition";
@@ -11,7 +11,8 @@ const RULE = "preset/write-precondition";
  * served over HTTP that writes content without requiring it, which the preset reports for its overrides but cannot
  * know for the project's own pipelines, is one warning: there the last write silently wins. A collection in
  * `lastWriteWins` is left out. The pipelines that change the texts of a media item are two findings of their own, by
- * whether `media.expectTexts` stands before `media.update`. Never changed
+ * whether `media.expectTexts` stands before `media.update`, and so are those that store the focus and crops of an
+ * image, by `images.expectFraming` before `images.setFraming`. Never changed
  * automatically, which collections may go without it is the project's choice (`lastWriteWins`).
  */
 export const writePreconditionRule: Rule = {
@@ -81,6 +82,37 @@ export const writePreconditionRule: Rule = {
         where: { file: ctx.project.configFile },
         message: `${mediaOpen.join(", ")} ${mediaOpen.length === 1 ? "writes" : "write"} the alt text, title or description of a file over HTTP without requiring expectedUpdatedAt, so a save silently replaces what another editor saved meanwhile`,
         suggestion: `put "${EXPECT_TEXTS}" before "${MEDIA_WRITE}", unless the last write may win there`,
+        fix: { kind: "none" },
+        docs: docsAnchor("preset-write-precondition"),
+      });
+    }
+    const framingGuarded = pipelines.filter((pipeline) => pipelineSteps(pipeline.steps).includes(EXPECT_FRAMING)).map((pipeline) => pipeline.name).sort();
+    const framingOpen = pipelines
+      .filter((pipeline) => served.has(pipeline.name) && unguardedWrites(pipeline.steps, lastWriteWins).includes(FRAMING_WRITE))
+      .map((pipeline) => pipeline.name)
+      .sort();
+    if (framingGuarded.length > 0) {
+      findings.push({
+        id: `${RULE}:framing`,
+        rule: RULE,
+        severity: "info",
+        tier: "source",
+        where: { file: ctx.project.configFile },
+        message: `${framingGuarded.join(", ")} ${framingGuarded.length === 1 ? "refuses" : "refuse"} a focus or crop without expectedUpdatedAt (400 VALIDATION); the admin sends it`,
+        suggestion: "a script or service of your own that sets a focus or crop sends the framing.updatedAt of the file as it read it, 0 where nothing is stored; list \"media\" in lastWriteWins of definePreset() only where the last write may silently win",
+        fix: { kind: "none" },
+        docs: docsAnchor("preset-write-precondition"),
+      });
+    }
+    if (framingOpen.length > 0) {
+      findings.push({
+        id: `${RULE}:framing-open`,
+        rule: RULE,
+        severity: "warning",
+        tier: "source",
+        where: { file: ctx.project.configFile },
+        message: `${framingOpen.join(", ")} ${framingOpen.length === 1 ? "stores" : "store"} the focus and crops of an image over HTTP without requiring expectedUpdatedAt, so a save silently replaces what another editor saved meanwhile`,
+        suggestion: `put "${EXPECT_FRAMING}" before "${FRAMING_WRITE}", unless the last write may win there`,
         fix: { kind: "none" },
         docs: docsAnchor("preset-write-precondition"),
       });

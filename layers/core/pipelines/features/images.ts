@@ -46,6 +46,7 @@ export default function images({ exportDir, eventsQueued, mediaTrash, mediaRepla
       { pipeline: "deleteMediaFolder", steps: ["images.removeMany"], at: "after", anchor: "media.removeFolder" },
       { pipeline: "exportMedia", steps: [`images.export:${exportDir}`], at: "end" },
       ...(mediaTrash === true ? trashPatches() : []),
+      ...(mediaReplace === true ? [{ pipeline: "replaceMedia", steps: ["images.reframe"], at: "after", anchor: "media.replace" } as const] : []),
     ],
     triggers,
   };

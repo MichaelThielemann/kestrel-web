@@ -54,6 +54,26 @@ describe("preset/write-precondition", () => {
     expect(findings[0]?.suggestion).toContain("media.expectTexts");
   });
 
+  it("names a pipeline that refuses a framing without the version, with what a client has to send", async () => {
+    const findings = await writePreconditionRule.check(contextFor([{ name: "setMediaFraming", steps: ["authn.requireUser", "images.expectFraming", "images.setFraming"] }], ["setMediaFraming"]));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ id: "preset/write-precondition:framing", severity: "info", fix: { kind: "none" }, where: { file: FILE } });
+    expect(findings[0]?.message).toMatch(/^setMediaFraming refuses a focus or crop without expectedUpdatedAt/);
+    expect(findings[0]?.suggestion).toContain("framing.updatedAt");
+    expect(findings[0]?.suggestion).toContain('"media" in lastWriteWins');
+  });
+
+  it("warns about a pipeline served over HTTP that stores a framing without images.expectFraming, unless media is in lastWriteWins", async () => {
+    const findings = await writePreconditionRule.check(contextFor([
+      { name: "saveCrop", steps: ["authn.requireUser", "images.setFraming"] },
+      { name: "importCrops", steps: ["images.setFraming"] },
+    ], ["saveCrop"]));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ id: "preset/write-precondition:framing-open", severity: "warning" });
+    expect(findings[0]?.message).toMatch(/^saveCrop stores/);
+    expect(findings[0]?.suggestion).toContain("images.expectFraming");
+  });
+
   it("says nothing when no write requires it and none is served over HTTP", async () => {
     expect(await writePreconditionRule.check(contextFor([{ name: "importRedirects", steps: ["content.set:redirects"] }]))).toEqual([]);
   });
