@@ -18,28 +18,30 @@ watch(() => props.error, (error) => {
 
 <template>
   <div class="block-alias-row">
-    <span v-if="!viewOnly" class="block-alias-row__sizer" aria-hidden="true"><KestrelUiIcon name="chevron-right" :size="14" />{{ t('blocks.aliasLabel') }}</span>
-    <KestrelUiFieldHelp v-if="!viewOnly" :name="t('blocks.aliasLabel')" class="block-alias-row__help">{{ t('blocks.aliasHint') }}</KestrelUiFieldHelp>
-  <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
-    <template #summary>
-      <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
-      <span v-if="!viewOnly" class="block-alias__help-room" aria-hidden="true" />
-      <span v-if="alias && !open" class="block-alias__value">{{ alias }}</span>
-    </template>
-    <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" hint-elsewhere :error="error">
-      <template #default="f">
-        <KestrelUiTextInput
-          :model-value="alias ?? ''"
-          :disabled="disabled && !viewOnly"
-          :readonly="viewOnly"
-          maxlength="200"
-          v-bind="f"
-          :aria-labelledby="labelId"
-          @update:model-value="(v) => emit('update', v ?? '')"
-        />
+    <span v-if="!viewOnly" class="block-alias-row__sizer" :data-label="t('blocks.aliasLabel')" aria-hidden="true"><KestrelUiIcon name="chevron-right" :size="14" /></span>
+    <span v-if="!viewOnly" class="block-alias-row__help">
+      <KestrelUiFieldHelp :name="t('blocks.aliasLabel')">{{ t('blocks.aliasHint') }}</KestrelUiFieldHelp>
+    </span>
+    <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
+      <template #summary>
+        <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
+        <span v-if="!viewOnly" class="block-alias__help-room" aria-hidden="true" />
+        <span v-if="alias && !open" class="block-alias__value">{{ alias }}</span>
       </template>
-    </KestrelUiField>
-  </KestrelUiDisclosure>
+      <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" hint-elsewhere :error="error">
+        <template #default="f">
+          <KestrelUiTextInput
+            :model-value="alias ?? ''"
+            :disabled="disabled && !viewOnly"
+            :readonly="viewOnly"
+            maxlength="200"
+            v-bind="f"
+            :aria-labelledby="labelId"
+            @update:model-value="(v) => emit('update', v ?? '')"
+          />
+        </template>
+      </KestrelUiField>
+    </KestrelUiDisclosure>
   </div>
 </template>
 
@@ -69,13 +71,21 @@ watch(() => props.error, (error) => {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
       font-weight: var(--k-weight-semibold);
+
+      &::after {
+        content: attr(data-label);
+      }
     }
 
     &__help {
       grid-area: 1 / 2;
       z-index: 1;
+      display: inline-flex;
       align-self: start;
-      margin-block: 0;
+
+      .ui-field-help {
+        margin-block: 0;
+      }
     }
   }
 
