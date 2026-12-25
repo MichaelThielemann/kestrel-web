@@ -163,6 +163,41 @@ describe('what a move from the browser did not get done', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
+  it('lets a file go from the list of an earlier drop once a later one has moved it', async () => {
+    const { calls, again } = await drop([unansweredFetchError('0a0b0c0d0e0f'), {}, {}, {}], photos.slice(0, 3))
+    await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
+
+    await again([photos[0] ?? file('f1', ''), photos[2] ?? file('f3', '')], 'trips/2027')
+    await vi.waitFor(() => expect(text()).not.toContain('harbour.jpg'))
+    expect(text()).not.toContain('station.jpg')
+    expect(text()).toContain('market.jpg')
+
+    calls.length = 0
+    buttons().at(-1)?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(calls).toMatchObject([{ route: { path: '/media/f2' }, body: { folder: 'trips/2026' } }])
+  })
+
+  it('closes the list of an earlier drop once later ones have moved all of it', async () => {
+    const { calls, toast, again, retry } = await drop([unansweredFetchError('0a0b0c0d0e0f'), {}], photos.slice(0, 1))
+    await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
+
+    await again(photos.slice(0, 1), 'trips/2027')
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    await expect(retry()).resolves.toEqual([])
+    expect(calls).toHaveLength(2)
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('keeps a file in the list of the later drop when the second try of the earlier one moves it', async () => {
+    const { again, retry } = await drop([unansweredFetchError('0a0b0c0d0e0f'), unansweredFetchError('1a1b1c1d1e1f'), {}], photos.slice(0, 1))
+    await again(photos.slice(0, 1), 'trips/2027')
+
+    await expect(retry()).resolves.toEqual(['file:f1'])
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2027”: 1 of 1 with errors'))
+    expect(text()).toContain('harbour.jpg')
+  })
+
   it('leaves a move another account refused outright to the dialog that says so', async () => {
     const { calls } = await drop([new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')], photos)
 

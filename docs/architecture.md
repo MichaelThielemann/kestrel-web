@@ -1203,7 +1203,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     offers it in `mediaBulk`; `useMediaLibraryDrag` and `useMediaTrash` run their action themselves where it answers `null`.
     A move from the browser (`useMediaMove`) goes on after a refused file and ends where a job would stop, or without an
     answer; `KestrelMediaMoveDialog` lists what failed and what was left as the result of a job does,
-    one drop after the other, and sends again what can go through, what ended the run and what was left.
+    one drop after the other, and sends again what can go through, what ended the run and what was left. What a later
+    drop moved leaves the lists of the earlier ones.
     `useJobReload` reads the library and the trash again while the job runs, not under a selection, a dialog or an open viewer.
   - One file. `/admin/media?file=<id>` opens that file's viewer over the library (`useMediaFileLink`) and
     drops the parameter; an id the library no longer holds ends in a "File not found" toast, and a failed lookup in an error toast with the error id.

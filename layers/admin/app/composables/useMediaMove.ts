@@ -41,6 +41,14 @@ interface Run {
   left: readonly string[]
 }
 
+function without(run: Run, keys: readonly string[]): Run[] {
+  const failed = run.failed.filter((item) => !keys.includes(item.id))
+  const left = run.left.filter((key) => !keys.includes(key))
+  if (failed.length === run.failed.length && left.length === run.left.length) return [run]
+  if (failed.length === 0 && left.length === 0) return []
+  return [{ ...run, failed, left }]
+}
+
 export interface UseMediaMoveOptions {
   deps: ActionDeps
   ops: BusyPort
@@ -49,7 +57,7 @@ export interface UseMediaMoveOptions {
   links: boolean
 }
 
-/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done; those of several runs follow one another. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
+/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done; those of several runs follow one another, and what a later run moved leaves the earlier ones. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
 export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions): {
   move: (moved: readonly MovedItem[], dest: string) => Promise<string[]>
   retry: () => Promise<string[]>
@@ -59,9 +67,10 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
   const { t } = deps
   const unfinished = shallowRef<readonly Run[]>([])
 
-  function settle(before: Run, after?: Run): void {
-    const next = after === undefined ? [] : [after]
-    unfinished.value = unfinished.value.includes(before) ? unfinished.value.flatMap((run) => (run === before ? next : [run])) : [...unfinished.value, ...next]
+  function settle(before: Run, after?: Run, moved: readonly string[] = []): void {
+    const open = unfinished.value
+    const at = open.includes(before) ? open.indexOf(before) : open.length
+    unfinished.value = [...open.slice(0, at).flatMap((run) => without(run, moved)), ...(after === undefined ? [] : [after]), ...open.slice(at + 1)]
   }
 
   const verbOf = ({ moved, dest }: Run): BulkVerb =>
@@ -83,8 +92,9 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     const failed = [...before.failed.filter((item) => !keys.includes(item.id)), ...report.results.filter((item) => !item.ok)]
     const after = { ...before, done: before.done + report.succeeded, failed, left: report.left ?? [] }
     if (failed.length === 0 && unfinished.value.includes(before)) deps.toast.success(doneText(t, verbOf(after), after.done))
-    settle(before, failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after)
-    return report.results.filter((item) => item.ok).map((item) => item.id)
+    const moved = report.results.filter((item) => item.ok).map((item) => item.id)
+    settle(before, failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after, moved)
+    return moved
   }
 
   const outcome = computed((): MoveOutcome | null => {
