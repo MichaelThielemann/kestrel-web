@@ -190,7 +190,7 @@ function uploadProcessing(upload: UploadItem): boolean {
 @media (hover: hover) {
   .media-grid__tile:hover :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line) var(--k-border-strong); }
 }
-.media-grid__tile[aria-pressed='true'] :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line-strong) var(--k-bg-surface), 0 0 0 calc(2 * var(--k-line-strong)) var(--k-accent); }
+.media-grid__tile[aria-pressed='true'] :deep(.media-grid__thumb-wrap) { box-shadow: 0 0 0 var(--k-line) var(--k-bg-surface), 0 0 0 calc(var(--k-line) + var(--k-line-strong)) var(--k-accent); }
 .media-grid__tile[aria-pressed='true']:focus-visible { outline-offset: var(--k-space-6); }
 .media-grid__tile.is-drop-target :deep(.media-grid__thumb-wrap) { outline: var(--k-line-strong) dashed var(--k-accent); outline-offset: calc(-1 * var(--k-line-strong)); background: var(--k-accent-tint); }
 .media-grid__tile[aria-disabled='true'] { cursor: not-allowed; }
