@@ -174,6 +174,10 @@ export function useUnsavedGuard(isDirty: () => boolean, question: () => Question
     dirtyChecks.delete(isDirty)
   })
   onBeforeRouteUpdate((to, from) => {
-    if (to.fullPath !== from.fullPath && updateDrops(to, from) && !allowed(to)) return false
+    if (to.fullPath === from.fullPath) {
+      dirtyChecks.set(isDirty, guarded)
+      return
+    }
+    if (updateDrops(to, from) && !allowed(to)) return false
   })
 }

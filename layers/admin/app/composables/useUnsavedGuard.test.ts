@@ -184,6 +184,19 @@ describe('useUnsavedGuard', () => {
     expect(hasUnsavedChanges()).toBe(true)
   })
 
+  it('counts the input again as soon as a return cancels a confirmed leave', async () => {
+    const { answer, hasUnsavedChanges, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, question)
+    leave('/list')
+    await answer(true)
+    expect(leave('/list')).toBeUndefined()
+    expect(hasUnsavedChanges()).toBe(false)
+
+    expect(update('/now')).toBeUndefined()
+
+    expect(hasUnsavedChanges()).toBe(true)
+  })
+
   it('goes back in the history as far as the browser did, instead of adding an entry', async () => {
     const { answer, useUnsavedGuard } = await load()
     useUnsavedGuard(() => true, question)
