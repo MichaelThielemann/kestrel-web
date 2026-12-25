@@ -30,6 +30,11 @@ export function runsAsJob(route: Capability | undefined, count: number, setting:
   return route !== undefined && count > thresholdOf(setting)
 }
 
+/** Whether an action on chosen entries of a list can run as a job. `restore` starts from the trash and does not count. */
+export function startsFromList({ bulk, transitions = [] }: Pick<AdminCollection, 'bulk' | 'transitions'>): boolean {
+  return [bulk?.publish, bulk?.unpublish, bulk?.delete, ...transitions.map((transition) => transition.bulk)].some((route) => route !== undefined)
+}
+
 /** Whether the server still works on the job; a state this admin does not know counts as ended once the job has a date of removal. */
 export function isUnderWay(job: BulkJob): boolean {
   if (['running', 'cancelling'].includes(job.state)) return true

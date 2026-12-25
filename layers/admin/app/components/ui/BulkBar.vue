@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { countMessage } from '../../utils/count-message'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { BULK_MORE, useBulkBarFit, type BulkMenu } from '#kestrel-admin/composables/useBulkBarFit'
 import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -22,6 +22,7 @@ const text = computed(() => props.label ?? countMessage(t, 'selection.count', pr
 const clearText = computed(() => props.clearLabel ?? t('list.clearSelection'))
 
 const bar = ref<HTMLElement | null>(null)
+const noteId = useId()
 let resizes: ResizeObserver | null = null
 
 const { form, folded, inMenu, menuAt, menu, menuUsed, cut, fit, onMenuCloseFocus, runListed } = useBulkBarFit(bar, () => props.actions ?? [])
@@ -32,7 +33,7 @@ function chooseFromMenu(key: string) {
   if (action) runListed(action)
 }
 
-const shortened = (action: BulkAction) => (form.value.short ? action.short : undefined)
+const shortened = (action: BulkAction) => (form.value.short && action.progress === undefined ? action.short : undefined)
 
 function dropRepeatedEnter(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !event.repeat) return
@@ -48,7 +49,7 @@ function isBulkMenu(value: unknown): value is BulkMenu {
   return typeof value === 'object' && value !== null && 'isOpen' in value && 'close' in value
 }
 
-watch(() => [text.value, ...(props.actions ?? []).map((action) => action.label)].join('\n'), () => void fit(), { flush: 'post' })
+watch(() => [text.value, ...(props.actions ?? []).map((action) => action.progress ?? action.label)].join('\n'), () => void fit(), { flush: 'post' })
 
 function scrollerOf(node: HTMLElement): HTMLElement | null {
   for (let parent = node.parentElement; parent; parent = parent.parentElement) {
@@ -95,6 +96,7 @@ onUnmounted(() => {
     class="ui-bulkbar"
     role="toolbar"
     :aria-label="text"
+    :aria-describedby="$slots.note ? noteId : undefined"
     :aria-busy="busy || undefined"
     :data-stacked="form.stacked || undefined"
     :data-fold="actions?.length ? '' : undefined"
@@ -118,7 +120,7 @@ onUnmounted(() => {
             size="sm"
             :variant="action.danger ? 'danger' : 'secondary'"
             :icon="action.icon"
-            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__over': action.loading && (!action.icon || form.bare) }"
+            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__over': action.loading && action.progress === undefined && (!action.icon || form.bare) }"
             :data-bulk-key="action.key"
             :disabled="(busy && !action.loading) || action.disabled"
             :loading="action.loading"
@@ -126,7 +128,7 @@ onUnmounted(() => {
             :aria-label="shortened(action)?.name"
             :data-test="action.test"
             @click="runListed(action)"
-          >{{ shortened(action)?.label ?? action.label }}</KestrelUiButton>
+          >{{ action.progress ?? shortened(action)?.label ?? action.label }}</KestrelUiButton>
           <template #content><span class="ui-bulkbar__tip"><span v-if="cut.has(action.key) || shortened(action)">{{ action.label }}</span> <KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></span></template>
         </KestrelUiTooltip>
       </template>
@@ -137,6 +139,7 @@ onUnmounted(() => {
       <template #content><span class="ui-bulkbar__tip"><span>{{ clearText }}</span> <KestrelUiKbd>{{ clearShortcut.label }}</KestrelUiKbd></span></template>
     </KestrelUiTooltip>
     <KestrelUiButton v-else type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" @click="emit('clear')" />
+    <div v-if="$slots.note" :id="noteId" class="ui-bulkbar__note"><slot name="note" /></div>
   </div>
 </template>
 
@@ -239,6 +242,12 @@ onUnmounted(() => {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--k-space-6);
+  }
+
+  &__note {
+    grid-column: 1 / -1;
+    inline-size: 0;
+    min-inline-size: 100%;
   }
 
   &__count {

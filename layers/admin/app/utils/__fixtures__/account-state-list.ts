@@ -99,6 +99,7 @@ export const INDEPENDENT: Record<string, string> = {
   'utils/account-state.ts:localStorage(storageKey(site))': 'tells the tabs who is signed in',
   'utils/account-state.ts:reports': 'mounted editors, removed with them',
   'utils/account-state.ts:resets': 'registered code',
+  'utils/count-format.ts:formats': 'number formats',
   'utils/draft-store.ts:browserStore': 'drafts are keyed by account',
   'utils/editor-registry.ts:editorComponents': 'registered code',
   'utils/field-empty.ts:fieldEmpties': 'registered code',

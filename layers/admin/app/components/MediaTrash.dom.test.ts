@@ -308,6 +308,22 @@ describe('MediaTrash', () => {
     expect(status.text()).toBe(en['media.selection.cleared'])
   })
 
+  it('drops the selection when another page shows', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => trashedItem(`t${i}`, `t${i}.png`))
+    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'GET', handler: (event) => { const offset = Number(getQuery(event).offset ?? 0); return { items: many.slice(offset, offset + 25), total: many.length } } }))
+    const wrapper = await mountSuspended(MediaTrash, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(25))
+    await wrapper.get('thead input[type="checkbox"]').setValue(true)
+    expect(wrapper.findAll('tbody input:checked')).toHaveLength(25)
+    await button(wrapper, en['list.next'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(5))
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
+    await button(wrapper, en['list.prev'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(25))
+    expect(wrapper.findAll('tbody input:checked')).toHaveLength(0)
+  })
+
   it('shows the page asked for last when an earlier page answers later', async () => {
     const many = Array.from({ length: 60 }, (_, i) => trashedItem(`t${i}`, `t${i}.png`))
     let releaseSecond = () => {}

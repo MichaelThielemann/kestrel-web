@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import type { EntryFailure } from '../utils/bulk-result'
-import { titleText } from '#kestrel-core/app/utils/title-text'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
-import { stringOrEmpty } from '../utils/list-cell'
-import { titleKeyOf, titleOf } from '../utils/record-title'
+import { listedEntry } from '../utils/listed-entry'
+import { titleKeyOf } from '../utils/record-title'
 import { normalizeSearch } from '../utils/list-search'
 import { listColumns } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
@@ -19,6 +18,7 @@ import { useSelectionEscape } from '#kestrel-admin/composables/useSelectionEscap
 import { useListSchedules } from '#kestrel-admin/composables/useListSchedules'
 import { useListRows } from '#kestrel-admin/composables/useListRows'
 import { useListSearch } from '#kestrel-admin/composables/useListSearch'
+import { useListSelectAll } from '#kestrel-admin/composables/useListSelectAll'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useListStatus } from '#kestrel-admin/composables/useListStatus'
 import { useListUrlState } from '#kestrel-admin/composables/useListUrlState'
@@ -63,7 +63,6 @@ const { rows, total, entries, verb, perPage, fallbackTitles, error, totalPages, 
   locale: () => props.locale,
   titleKey,
   clampPage: (p: number) => { void clampPage(p) },
-  onLoaded: () => clearSelection(),
 })
 const maxLimit = computed(() => (verb() === 'listAll' ? chosenMaxLimit.value : capabilities.verbMaxLimit(collection.value, verb())))
 
@@ -88,13 +87,19 @@ const { results: filteredRows, scope: searchScope, progress: searchProgress, tit
 const searchAcross = computed(() => searchScope.value === 'loading' || (searchScope.value === 'all' && total.value > perPage.value))
 const searchFailed = computed(() => searchScope.value === 'page' && !error.value)
 
-const { selected, allSelected, headerIndeterminate, toggleRow, toggleAll, clear: clearSelection } =
-  useListSelection(filteredRows)
+const describe = (row: Record<string, unknown>, otherName: unknown = searchTitles.value[String(row.id)]) => listedEntry(row, { titleKey: titleKey(), stateField: workflow.value?.field, otherName })
+const selection = useListSelection(filteredRows, describe)
+const { selected, allSelected, headerIndeterminate, toggleRow, toggleAll, entryOf, clear: clearSelection } = selection
+const { scope: selectionScope, notice: selectNotice, said: selectSaid, reading: selectReading, run: selectAll, stop: stopSelecting } = useListSelectAll({
+  collection: () => collection.value, locale: () => props.locale, verb, titleKey, describe, selection,
+  total: () => total.value, shown: () => rows.value.length, paged: () => !showTree.value && searchScope.value === 'none', maxLimit: () => maxLimit.value,
+})
 
 const treeRef = ref<{ load: (background?: boolean) => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
 async function refresh() {
   invalidateSearch()
   await fetchRows()
+  if (!error.value) clearSelection()
   await treeRef.value?.load()
   await trashCount.refresh()
 }
@@ -104,24 +109,11 @@ const liveLabel = computed(() => {
   return choice ? (resolveLocalized(choice.label, lang.value) ?? String(live)) : t('tree.live')
 })
 
-const rowOf = (id: string) => [...filteredRows.value, ...rows.value].find((r) => String(r.id) === id)
-function rowName(id: string): string | undefined {
-  const row = rowOf(id)
-  return titleOf(titleKey(), row ?? {}) || titleText(fallbackTitles.value[id]) || (row ? stringOrEmpty(row.slug) : '') || treeNames.value[id] || undefined
-}
-function rowState(id: string): string | undefined {
-  const field = workflow.value?.field
-  const value = field === undefined ? undefined : rowOf(id)?.[field]
-  return typeof value === 'string' ? value : undefined
-}
-function rowUpdatedAt(id: string): number | null {
-  const updatedAt = rowOf(id)?.updatedAt
-  return typeof updatedAt === 'number' ? updatedAt : null
-}
+const rowName = (id: string) => entryOf(id)?.name ?? (treeNames.value[id] || undefined)
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
   steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName, rowUpdatedAt, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), rowState, () => clearSelection(), () => entries.value)
+} = useListBatchActions(collection, refresh, workflow, rowName, (id) => entryOf(id)?.updatedAt ?? null, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), (id) => entryOf(id)?.state, () => clearSelection(), () => entries.value)
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
 const linkTo = (id: string, failures: readonly EntryFailure[]) => (failures.some((failure) => failure.id === id && failure.gone) ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` })
@@ -146,7 +138,7 @@ const srStatus = useListStatus({
   clear: clearSelection,
   shows: [() => normalizeSearch(search.value), copiesOnly, () => props.locale, collection],
   listed: () => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value),
-  busy: () => (duplicating.value ? t('duplicate.running') : checking.value ? t('list.checkingDelete') : undefined),
+  busy: () => (duplicating.value ? t('duplicate.running') : checking.value ? t('list.checkingDelete') : selectSaid.value),
 })
 
 const root = ref<HTMLElement | null>(null)
@@ -174,7 +166,8 @@ function deleteRow(ids: string[]) {
 function setRowsStatus(live: boolean) { focus.acted([...selected]); void setStatus([...selected], live, props.locale) }
 function stepRows(name: string) { focus.acted([...selected]); void askStep([...selected], name, props.locale) }
 function clearRows() { clearSelection(); focus.cleared() }
-useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, clearRows)
+function retrySelecting() { void selectAll(); focus.settle() }
+useSelectionEscape(root, () => selected.size > 0 && !deleteOpen.value && !publishOpen.value, () => (selectReading.value ? stopSelecting() : clearRows()))
 
 const held = () => selected.size > 0 || asking.value || rowsBusy.value || deleteOpen.value || publishOpen.value
 useJobReload({
@@ -231,6 +224,11 @@ await fetchRows()
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
 
+      <KestrelUiAlert v-if="selectNotice" :variant="selectNotice.tone" band class="list__error">
+        <KestrelUiMessageLines :text="selectNotice.text" />
+        <template v-if="selectNotice.retry" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySelecting">{{ t('common.retry') }}</KestrelUiButton></template>
+      </KestrelUiAlert>
+
       <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">
         <KestrelCollectionListTable
           v-if="filteredRows.length > 0"
@@ -284,6 +282,7 @@ await fetchRows()
       <KestrelCollectionListBulkBar
         v-if="selected.size"
         :count="selected.size"
+        :scope="selectionScope"
         :has-workflow="!!workflow"
         :can-update="canBulkUpdate"
         :can-delete="canBulkDelete"
@@ -294,6 +293,7 @@ await fetchRows()
         @step="stepRows"
         @delete="deleteRows([...selected])"
         @clear="clearRows"
+        @select-all="selectAll"
       />
       <p class="list__sr-status" role="status" aria-live="polite">{{ srStatus }}</p>
       <KestrelCollectionListPager

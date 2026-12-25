@@ -15,7 +15,7 @@ interface Form { stacked: boolean; folded: number; short?: boolean; bare?: boole
 
 interface Before { key: string | undefined; open: boolean; shape: string; hidden: string[]; order: string[] }
 
-/** Picks the widest form of a selection bar in which its content fits two lines: the actions after the first fold into a menu, the destructive ones last, and the spacing stays the same in every form. Keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one that is not destructive, or to the clear button. */
+/** Picks the widest form of a selection bar in which its content fits two lines: the actions after the first fold into a menu, the destructive ones last and one that shows its progress never, and the spacing stays the same in every form. Keeps focus on the action it was on, or on the menu button that took that action in. An action that leaves the bar once it has run passes focus to the next one that is not destructive, or to the clear button. */
 export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => readonly BulkAction[]) {
   const form = ref<Form>({ stacked: false, folded: 0 })
   const settled = ref(0)
@@ -23,7 +23,7 @@ export function useBulkBarFit(bar: Ref<HTMLElement | null>, actions: () => reado
   const cut = ref(new Set<string>())
   const menu = ref<BulkMenu | null>(null)
 
-  const foldable = computed(() => actions().filter((action, index) => index > 0 && !action.danger))
+  const foldable = computed(() => actions().filter((action, index) => index > 0 && !action.danger && action.progress === undefined))
   const dangers = computed(() => actions().filter((action, index) => index > 0 && action.danger))
   const menuAt = computed(() => (foldable.value.at(-1) ?? dangers.value[0])?.key)
   const foldedActions = (count: number) => count > 0 ? [...foldable.value.slice(-count), ...(count > foldable.value.length ? dangers.value : [])] : []

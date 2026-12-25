@@ -32,6 +32,16 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
+  it('describes itself by its note, and has none without one', async () => {
+    const wrapper = await mountSuspended(BulkBar, { props: { count: 2 }, slots: { note: () => 'At most 1,000 at once.' } })
+    const bar = wrapper.get('[role="toolbar"]')
+    expect(wrapper.get(`[id="${bar.attributes('aria-describedby')}"]`).text()).toBe('At most 1,000 at once.')
+    wrapper.unmount()
+    const plain = await mountSuspended(BulkBar, { props: { count: 2 } })
+    expect(plain.get('[role="toolbar"]').attributes('aria-describedby')).toBeUndefined()
+    plain.unmount()
+  })
+
   it('marks the toolbar busy while an action runs', async () => {
     const wrapper = await mountSuspended(BulkBar, { props: { label: '1 selected', clearLabel: 'Clear', busy: true } })
 
@@ -212,6 +222,19 @@ describe('BulkBar', () => {
       const all = { key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }
       const { shown } = await squeezed(340, [{ key: 'details', label: 'Details', run: () => {} }, all, { ...purge(), label: 'Delete' }])
       expect(shown()).toEqual(['Details', 'Select all', 'Delete'])
+    })
+
+    it('takes an action out of the menu while it shows its progress, spelled out beside the spinner', async () => {
+      const all = { key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, icon: 'check' as const, run: () => {} }
+      const others = (last: BulkAction): BulkAction[] => [{ key: 'publish', label: 'Publish', run: () => {} }, last, { ...purge(), label: 'Delete' }]
+      const { wrapper, shown } = await squeezed(200, others(all))
+      expect(shown()).toEqual(['Publish', en['editor.moreActions'], 'Delete'])
+      await wrapper.setProps({ actions: others({ ...all, loading: true, progress: '200 of 480' }) })
+      await flushPromises()
+      expect(shown()).toContain('200 of 480')
+      const running = wrapper.get('[data-bulk-key="all"]')
+      expect(running.find('.ui-button__spinner').exists()).toBe(true)
+      expect(running.classes()).not.toContain('ui-bulkbar__over')
     })
   })
 

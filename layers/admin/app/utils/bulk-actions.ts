@@ -9,6 +9,8 @@ export interface BulkAction {
   danger?: boolean
   disabled?: boolean
   loading?: boolean
+  /** Shown next to the spinner instead of the label, at every width, while the action runs. */
+  progress?: string
   shortcut?: { keys: string; label: string }
   test?: string
   run: () => void

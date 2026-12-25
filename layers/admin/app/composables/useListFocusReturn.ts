@@ -64,7 +64,8 @@ export function useListFocusReturn(opts: UseListFocusReturnOptions) {
   }
 
   watch(() => [...opts.selected], (now, earlier) => {
-    const ticked = now.filter((id) => !earlier.includes(id))
+    const before = new Set(earlier)
+    const ticked = now.filter((id) => !before.has(id))
     const [first] = ticked
     if (first === undefined) return
     pending = false

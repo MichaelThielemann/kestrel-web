@@ -153,6 +153,22 @@ describe('CollectionTrash', () => {
     expect(first?.find('time').text()).toBe(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(29, 'day'))
   })
 
+  it('drops the selection when another page shows', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => entry(`m${i}`, `Note ${i}`))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: (event) => { const offset = Number(getQuery(event).offset ?? 0); return { items: many.slice(offset, offset + 25), total: many.length, recordsActor } } }))
+    const wrapper = await mountSuspended(CollectionTrash, { props: { collection: 'pages', plural: 'Pages', schema: schemaFor('plain') }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(25))
+    await wrapper.get('thead input[type="checkbox"]').setValue(true)
+    expect(wrapper.findAll('tbody input:checked')).toHaveLength(25)
+    await button(wrapper, en['list.next'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(5))
+    expect(wrapper.find('[role="toolbar"]').exists()).toBe(false)
+    await button(wrapper, en['list.prev'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(25))
+    expect(wrapper.findAll('tbody input:checked')).toHaveLength(0)
+  })
+
   it('shows a translation on its own as such', async () => {
     items = [entry('t1', 'Home', { kind: 'translation', locale: 'de', translations: [] })]
     const wrapper = await mountTrash()

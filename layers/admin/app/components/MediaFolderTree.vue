@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { formatCount } from '../utils/count-format'
 import { folderAncestors, folderTreeRows, type FolderTreeRow } from '../utils/library'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -26,15 +27,6 @@ const items = new Map<string, HTMLElement>()
 watch(() => props.folder, (folder) => {
   open.value = new Set([...open.value, ...folderAncestors(folder), ...(folder === '' ? [] : [folder])])
 }, { immediate: true })
-
-const numbers = computed(() => {
-  try {
-    return new Intl.NumberFormat(lang.value)
-  } catch {
-    return new Intl.NumberFormat('en')
-  }
-})
-const formatCount = (n: number) => numbers.value.format(n)
 
 const rows = computed<TreeRow[]>(() => [
   { path: '', name: t('media.topLevel'), depth: 0, total: props.rootTotal ?? 0, hasChildren: false, expanded: false, position: 1, siblings: 1, root: true },
@@ -157,8 +149,8 @@ onUnmounted(() => { items.clear() })
             <KestrelUiIcon :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="14" />
           </span>
           <template v-if="countOf(row) !== null">
-            <span class="media-folders__count" aria-hidden="true">{{ formatCount(countOf(row) ?? 0) }}</span>
-            <span class="media-folders__vh">{{ t(countOf(row) === 1 ? 'media.folders.fileCount' : 'media.folders.fileCountPlural', { n: formatCount(countOf(row) ?? 0) }) }}</span>
+            <span class="media-folders__count" aria-hidden="true">{{ formatCount(countOf(row) ?? 0, lang) }}</span>
+            <span class="media-folders__vh">{{ t(countOf(row) === 1 ? 'media.folders.fileCount' : 'media.folders.fileCountPlural', { n: formatCount(countOf(row) ?? 0, lang) }) }}</span>
           </template>
         </div>
       </div>

@@ -20,8 +20,6 @@ interface ListRowsOptions {
   clampPage: (page: number) => void
 
   copiesOnly?: Ref<boolean>
-
-  onLoaded?: () => void
 }
 
 export function useListRows(opts: ListRowsOptions): {
@@ -111,7 +109,6 @@ export function useListRows(opts: ListRowsOptions): {
         clamping = background
         opts.clampPage(Math.max(1, Math.ceil(res.total / perPage.value)))
       }
-      if (!background) opts.onLoaded?.()
       await loadFallbackTitles(read, res.items, locale, offset, mine, background)
     } catch (e) {
       if (mine !== seq || background) return true

@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { configSchema as bulkDefaultConfig } from "@michaelthielemann/kestrel-bulk-default";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions } from "#kestrel/pipelines";
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
+import { buildAdminSchema, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -300,6 +301,16 @@ describe("maxCascadeOf", () => {
   it("names the written maxCascade of a config that does not parse and none otherwise", () => {
     expect(maxCascadeOf(site({ routes: { pages: {} }, maxCascade: 250, unknown: true }))).toBe(250);
     expect(maxCascadeOf(site({ routes: { pages: {} }, unknown: true }))).toBeUndefined();
+  });
+});
+
+describe("bulkMaxEntriesOf", () => {
+  const bulk = (config: unknown) => [{ use: "@michaelthielemann/kestrel-bulk-default", config }];
+
+  it("reports bulk-default's maxEntries, the default of its own schema where none is set, and nothing without the module", () => {
+    expect(bulkMaxEntriesOf(bulk({ routes: [], maxEntries: 250 }))).toBe(250);
+    expect(bulkMaxEntriesOf(bulk({ routes: [] }))).toBe(bulkDefaultConfig.parse({ routes: [] }).maxEntries);
+    expect(bulkMaxEntriesOf([])).toBeUndefined();
   });
 });
 

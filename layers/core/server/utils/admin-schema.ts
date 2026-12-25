@@ -1,5 +1,5 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { bulkActionsWith, bulkMediaActions, type BulkAction } from "../../pipelines/bulk";
+import { BULK_MODULE, bulkActionsWith, bulkMediaActions, type BulkAction } from "../../pipelines/bulk";
 import { presencePipelineNames } from "../../pipelines/features/presence";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
@@ -39,6 +39,8 @@ export interface AdminSchemaSources {
   collections?: Readonly<Record<string, { kind: string; mount?: boolean }>>;
   /** `site-default`'s `maxCascade`, reported to the admin for the mount picker. */
   maxCascade?: number | undefined;
+  /** `bulk-default`'s `maxEntries`, reported to the admin for selections over several pages. */
+  bulkMaxEntries?: number | undefined;
   /** Whether delivery-static writes llms-full.txt (`llmsFullOf`), so System → Delivery lists its export. */
   llmsFull?: boolean;
   /** Whether delivery-static writes the search index files (`searchOf`), so System → Delivery lists their export. */
@@ -144,7 +146,7 @@ function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipelin
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -183,6 +185,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     features: [...features],
     capabilities: capabilities.global,
     ...(maxCascade === undefined ? {} : { maxCascade }),
+    ...(bulkMaxEntries === undefined ? {} : { bulkMaxEntries }),
     ...(mediaTrash ? { mediaTrash: true } : {}),
     ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
@@ -243,6 +246,13 @@ export function maxCascadeOf(modules: readonly { use: string; config?: unknown }
   if (!isRecord(routes) || Object.keys(routes).length === 0) return undefined;
   const maxCascade = valueOf(config, "maxCascade");
   return typeof maxCascade === "number" ? maxCascade : undefined;
+}
+
+/** `bulk-default`'s `maxEntries` in a module list, its schema's default when the config names none; `undefined` without the module. */
+export function bulkMaxEntriesOf(modules: readonly { use: string; config?: unknown }[]): number | undefined {
+  const config = parsedConfigOf(modules, BULK_MODULE);
+  const maxEntries = config === undefined ? undefined : valueOf(config, "maxEntries");
+  return typeof maxEntries === "number" ? maxEntries : undefined;
 }
 
 const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";
