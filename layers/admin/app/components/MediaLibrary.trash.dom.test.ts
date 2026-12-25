@@ -249,7 +249,7 @@ describe('MediaLibrary with the trash', () => {
     expect(posted).toEqual([])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
 
-    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(text('media.remove.title.trash', { what: en['media.remove.files'] }))
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe(text('media.remove.title.named', { name: 'a.jpg' }))
     expect(dialog()?.querySelector('[data-test="remove-confirm"]')?.textContent?.trim()).toBe(en['media.selection.delete'])
     dialogButton(en['media.remove.confirm.trash'])?.click()
     await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1'] } }]))

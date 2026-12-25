@@ -75,7 +75,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^teaser\.png/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Löschen", exact: true }).click();
-  const warning = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
+  const warning = page.getByRole("dialog", { name: "„teaser.png“ löschen?" });
   await expect(warning.getByText("Verwendet in")).toBeVisible();
   await expect(warning.getByRole("link", { name: "Aktuelles" })).toBeVisible();
   await expect(warning.getByRole("button", { name: "Abbrechen" })).toBeFocused();
@@ -90,7 +90,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await expect(page).toHaveURL(/trash=1/);
   await page.getByRole("checkbox", { name: "teaser.png auswählen" }).check();
   await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
-  const purge = page.getByRole("dialog", { name: "1 Datei endgültig löschen?" });
+  const purge = page.getByRole("dialog", { name: "„teaser.png“ endgültig löschen?" });
   await purge.getByRole("button", { name: "1 Datei endgültig löschen" }).click();
   const report = page.getByRole("dialog", { name: "Keine Datei gelöscht" });
   await expect(report.getByText("Wird noch verwendet")).toBeVisible();
@@ -119,7 +119,7 @@ test("a file used only by an image block inside a column warns before the trash 
   await page.goto("/admin/media");
   await page.getByRole("button", { name: /^column\.png/ }).click({ button: "right" });
   await page.getByRole("menuitem", { name: "Löschen", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "1 Datei in den Papierkorb verschieben?" });
+  const dialog = page.getByRole("dialog", { name: "„column.png“ löschen?" });
   await expect(dialog.getByText("Verwendet in")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Spalten mit Bild" })).toBeVisible();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();

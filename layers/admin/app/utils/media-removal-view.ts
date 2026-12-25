@@ -31,6 +31,8 @@ export interface RemovalAlert { variant: 'info' | 'warning' | 'error'; text: Dis
 
 export interface RemovalView {
   title: string
+  /** The one file the title names. */
+  file?: string
   confirmLabel: string
   /** A final delete would only be refused: every selected file is in use. */
   blocked: boolean
@@ -43,7 +45,14 @@ export interface RemovalView {
 
 const plural = (t: Translate, key: string, n: number) => (n === 1 ? t(key) : t(`${key}Plural`, { n }))
 
+function namedFile(state: RemovalDialogState): string | undefined {
+  if (state.finished || state.mode === 'empty' || state.files !== 1 || state.folders !== 0) return undefined
+  return state.entries.find((entry) => !entry.inFolder)?.name
+}
+
 function title(t: Translate, state: RemovalDialogState): string {
+  const name = namedFile(state)
+  if (name !== undefined) return t(state.mode === 'purge' ? 'media.remove.title.purgeNamed' : 'media.remove.title.named', { name })
   if (!state.finished) return t(`media.remove.title.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
   const { outcome } = state
   if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
@@ -137,6 +146,7 @@ export function removalView(t: Translate, state: RemovalDialogState): RemovalVie
   const showHint = !state.finished && !blocked
   return {
     title: blocked ? t('media.remove.title.blocked') : title(t, state),
+    ...(!blocked && namedFile(state) !== undefined ? { file: namedFile(state) } : {}),
     confirmLabel: confirmLabel(t, state, mixed),
     blocked,
     rows,

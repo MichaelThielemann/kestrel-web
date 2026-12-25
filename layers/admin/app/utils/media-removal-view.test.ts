@@ -75,6 +75,17 @@ describe('removalView before a final delete', () => {
     expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
   })
 
+  it('asks with one word and names a single file, whether it goes to the trash or for good', () => {
+    const view = (mode: 'delete' | 'trash' | 'purge', entries: RemovalEntry[]) => removalView(t, removalState(mode, { files: entries.length, entries, deletable: null, deletableFolders: null }))
+    for (const mode of ['delete', 'trash'] as const) {
+      expect(view(mode, [entry('a')])).toMatchObject({ title: `Delete “${entry('a').name}”?`, file: entry('a').name })
+      expect(view(mode, [entry('a'), entry('b')]).title).toBe('Delete 2 files?')
+    }
+    expect(view('purge', [entry('a')]).title).toBe(`Delete “${entry('a').name}” permanently?`)
+    expect(view('trash', [entry('a')]).hint).toContain('trash')
+    expect(view('delete', [entry('a'), entry('b')]).file).toBeUndefined()
+  })
+
   it('words the trash hint for one file in the singular and for several in the plural', () => {
     const trash = (entries: RemovalEntry[]) => removalState('trash', { files: entries.length, entries, deletable: null, deletableFolders: null })
     expect(removalView(t, trash([entry('a')])).hint).toBe(en['media.remove.trashHint'])
