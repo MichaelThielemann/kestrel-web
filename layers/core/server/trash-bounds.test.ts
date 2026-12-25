@@ -8,6 +8,7 @@ import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { blockSchema } from "../block-schema";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import type { FieldTypes } from "../field-types";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
@@ -30,10 +31,28 @@ const blocks = (limited: boolean): SerializedBlock[] => [
       rows: field("repeater", { options: { ...(limited ? { max: 1 } : {}), fields: { label: field("text", limited ? { options: { maxLength: 3 } } : {}) } } }),
     },
   },
+  { name: "contact", fields: { mail: field("text"), code: field("text", limited ? { options: { maxLength: 6 } } : {}), intro: field("richtext") } },
   ...(limited ? [] : [{ name: "retired", fields: {} }]),
 ];
 
-const pageFields: BootOptions["pageFields"] = { score: { type: "number" }, tags: { type: "json" }, teaser: { type: "text", localized: true } };
+const BLOCK_RULES: Readonly<Record<string, unknown[]>> = { mail: ["email"], code: [{ pattern: "^[A-Z]{2}[0-9]{4}$" }], intro: ["noEmptyContent"] };
+
+function withRules(schema: object): string {
+  const rules = (key: string, value: unknown): unknown => {
+    if (BLOCK_RULES[key] === undefined || !isJson(value) || !Array.isArray(value.anyOf)) return value;
+    return { ...value, anyOf: value.anyOf.map((part: unknown) => (isJson(part) && part.type === "string" ? { ...part, "x-kestrel-rules": BLOCK_RULES[key] } : part)) };
+  };
+  return JSON.stringify(schema, rules);
+}
+
+const ruled = (limited: boolean, rules: unknown[]): FieldTypes[string] => ({ storage: "text", schema: { type: "string", maxLength: 40, ...(limited ? { "x-kestrel-rules": rules } : {}) } });
+const fieldTypes = (limited: boolean): FieldTypes => ({
+  mail: ruled(limited, ["email"]),
+  note: ruled(limited, ["noEmptyContent"]),
+  code: ruled(limited, [{ pattern: "^[A-Z]{2}[0-9]{4}$" }]),
+});
+
+const pageFields: BootOptions["pageFields"] = { score: { type: "number" }, tags: { type: "json" }, teaser: { type: "text", localized: true }, mail: { type: "mail" }, note: { type: "note", localized: true }, code: { type: "code" } };
 const LIMITED: BootOptions["pageOverrides"] = { title: { options: { maxLength: 8 } }, teaser: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } } };
 const OPEN: BootOptions["pageOverrides"] = { tags: { type: "repeater", options: { fields: {} } } };
 
@@ -43,11 +62,12 @@ function isJson(value: unknown): value is Json {
 
 async function bootSite(appRoot: string, limited: boolean, options: BootOptions = {}): Promise<BootedPreset> {
   const schemaFile = join(appRoot, "pages.body.json");
-  writeFileSync(schemaFile, JSON.stringify(blockSchema(blocks(limited))));
+  const schema = blockSchema(blocks(limited));
+  writeFileSync(schemaFile, limited ? withRules(schema) : JSON.stringify(schema));
   vi.stubEnv("KESTREL_APP_ROOT", appRoot);
   vi.stubEnv("KESTREL_BLOCK_SCHEMA", schemaFile);
   try {
-    return await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields, pageOverrides: limited ? LIMITED : OPEN, logger: silentLogger, ...options });
+    return await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields, pageOverrides: limited ? LIMITED : OPEN, fieldTypes: fieldTypes(limited), logger: silentLogger, ...options });
   } finally {
     vi.unstubAllEnvs();
   }
@@ -75,7 +95,7 @@ async function stop(running: Running | undefined): Promise<void> {
   await running.preset.kestrel.stop();
 }
 
-describe("a restore from the trash brings an entry back as it was stored, over the bounds its fields have since", () => {
+describe("a restore from the trash brings an entry back as it was stored, against the bounds and rules its fields have since", () => {
   let appRoot = "";
   let running: Running | undefined;
   let slugs = 0;
@@ -151,10 +171,12 @@ describe("a restore from the trash brings an entry back as it was stored, over t
   const over = (image: string): Record<string, Json> => ({
     list: { tags: [{}, {}, {}], score: 99 },
     text: { title: "A title past the limit", teaser: "A teaser past the limit" },
+    rule: { mail: "nobody", note: " \n ", code: "ab12" },
+    "rule in a block": { body: [{ type: "contact", props: { mail: "nobody", code: "ab12", intro: "<p>&nbsp;</p>" } }] },
     block: { body: [{ type: "gallery", props: { images: [image, image, image], caption: "far too long", rows: [{ label: "too long" }, { label: "ok" }] } }] },
   });
   const WAYS = ["single", "selection", "undo"];
-  const KINDS = ["list", "text", "block"];
+  const KINDS = ["list", "text", "block", "rule", "rule in a block"];
 
   beforeAll(async () => {
     appRoot = tempDir("kestrel-web-trash-bounds-");
@@ -164,7 +186,7 @@ describe("a restore from the trash brings an entry back as it was stored, over t
     const lost = await upload("lost.png", "image/png", PNG);
     const keep = async (name: string, extra: Json, locales: readonly string[] = ["de"]): Promise<string> => {
       const id = await page(extra);
-      if (locales.includes("en")) await translated(id, extra.title === undefined ? {} : { title: "An English title past the limit", teaser: "Too long as well" });
+      if (locales.includes("en")) await translated(id, extra.title === undefined ? {} : { title: "An English title past the limit", teaser: "Too long as well", note: "\t" });
       kept.set(name, { id, before: await stored(id, locales) });
       return id;
     };
@@ -198,7 +220,7 @@ describe("a restore from the trash brings an entry back as it was stored, over t
     rmSync(appRoot, { recursive: true, force: true });
   });
 
-  it("refuses the same content in a new entry, so each value is over a bound now", async () => {
+  it("refuses the same content in a new entry, so each value breaks its schema now", async () => {
     const image = await upload("now.png", "image/png", PNG);
     for (const [kind, extra] of Object.entries(over(image))) {
       const refused = await call("POST", "/pages", { locale: "de", slug: `neu-${kind}`, title: "Neu", status: "draft", body: [], ...extra });
@@ -206,7 +228,7 @@ describe("a restore from the trash brings an entry back as it was stored, over t
     }
   });
 
-  it.each(KINDS)("restores one entry with a %s over its bound, in every language", async (kind) => {
+  it.each(KINDS)("restores one entry as it was stored, in every language: %s", async (kind) => {
     const { id, before } = keptOf(`single ${kind}`);
     const entry = await entryOf(id);
     const { items } = await answered(call("GET", "/admin/pages/trash?limit=100"));
@@ -240,10 +262,24 @@ describe("a restore from the trash brings an entry back as it was stored, over t
     expect(await stored(id, ["en"])).toEqual(before);
   });
 
+  it("refuses the next save that carries a field against its rule, naming field and rule, and takes one of another field", async () => {
+    const save = async (kind: string, body: Json): Promise<Answer> => {
+      const { id } = keptOf(`single ${kind}`);
+      return call("PATCH", `/pages/${id}?expectedUpdatedAt=${String((await read(id)).updatedAt)}`, { locale: "de", ...body });
+    };
+    const values = over("")["rule"] ?? {};
+    for (const [name, rule] of [["mail", "(rule email)"], ["note", "(rule noEmptyContent)"], ["code", "(rule pattern, place 1 in the list)"]] as const) {
+      const refused = await save("rule", { [name]: values[name] });
+      expect(refused, name).toMatchObject({ status: 400, json: { code: "VALIDATION", step: `validate.check:pages.${name}`, details: { fields: [{ field: name }] } } });
+      expect(String(refused.json.error), name).toContain(rule);
+    }
+    expect((await save("rule", { title: "Neu" })).status).toBe(200);
+    const inBlock = await save("rule in a block", over("")["rule in a block"] ?? {});
+    expect(inBlock).toMatchObject({ status: 400, json: { code: "VALIDATION", step: "validate.check:pages.body" } });
+    for (const said of ["/0/props/mail must be exactly one e-mail address", "/0/props/code must have the form its pattern allows", "/0/props/intro must hold a character"]) expect(String(inBlock.json.error)).toContain(said);
+  });
+
   it("treats a restored entry as stored content: a write that carries the field is refused, one of another field is not", async () => {
-    const id = await page({});
-    await remove(id);
-    expect((await restore(id)).status).toBe(200);
     const { id: over } = keptOf("published");
     const patch = async (body: Json): Promise<Answer> => call("PATCH", `/pages/${over}?expectedUpdatedAt=${String((await read(over)).updatedAt)}`, { locale: "de", ...body });
     expect(await patch({ title: "A public title past the limit" })).toMatchObject({ status: 400, json: { code: "VALIDATION" } });

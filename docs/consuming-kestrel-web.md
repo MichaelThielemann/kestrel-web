@@ -1804,7 +1804,8 @@ collection (`POST /admin/<c>/trash/:entry/restore-translation`, `<c>.write`; the
 catches it or not. A restore writes the document back under its old id through `content.createWithId` and the
 checks an import runs (`content.planImport`, `site.planImport` for a routed collection, `references.check`);
 a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The checks of the schemas
-pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own:
+pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own,
+and one that breaks a rule of `x-kestrel-rules` in such a schema (`noEmptyContent`, `email`, `url`, a pattern rule):
 they run as `validate.check:<c>.<field>?origin=trash`, also when a job restores a selection or undoes a bulk delete.
 Structure, allowed values, sanitizing, references and accepted file types are judged as in a save. The restores take the
 checks the preset composes into `create<Name>` and `update<Name>`; a check you add to these with `patches` or `overrides`
@@ -3401,7 +3402,8 @@ Block fields carry their bounds in the generated page-body schema (`maxLength`, 
 `x-kestrel-accept` next to `x-kestrel-ref` on a media id). A collection field carries them in the schema
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
 preset's write pipelines and the restore of a version check with `validate.check:<collection>.<field>`; an import runs
-the same check. A restore from the trash runs it as `validate.check:<collection>.<field>?origin=trash`, without the bounds.
+the same check. A restore from the trash runs it as `validate.check:<collection>.<field>?origin=trash`, without
+the bounds and the rules of `x-kestrel-rules`.
 `referenceAccept({ collections, collectionsUi })` (from `#kestrel/pipelines`) gives the `accept` map of
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets

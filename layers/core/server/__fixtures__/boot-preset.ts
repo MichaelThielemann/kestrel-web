@@ -5,6 +5,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import insights from "@michaelthielemann/kestrel-insights";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
+import type { FieldTypes } from "../../field-types";
 import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry, type WorkflowEntry } from "#kestrel/pipelines";
 import { layerBootInput } from "../utils/boot-input";
 
@@ -34,6 +35,8 @@ export interface BootOptions {
   pageFields?: ContentModelType<string>["fields"];
   /** Entries of `fieldOverrides` of `pages` in the collection UI, next to the playground's own. */
   pageOverrides?: Readonly<Record<string, SerializedFieldOverride>>;
+  /** Field types next to the playground's own. */
+  fieldTypes?: FieldTypes;
   /** Collections next to the playground's own. */
   collections?: Readonly<Record<string, ContentModelType<string>>>;
   /** The workflow states of `pages` other than the ones its options give. */
@@ -94,7 +97,8 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
       ...(options.transitionLabels === undefined ? {} : { workflowLabels: { transitions: options.transitionLabels } }),
     },
   };
-  const { default: fieldTypes } = await import("../../../../playground/shared/field-types");
+  const { default: playgroundTypes } = await import("../../../../playground/shared/field-types");
+  const fieldTypes = { ...playgroundTypes, ...options.fieldTypes };
   const derivedConfig = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },

@@ -1256,7 +1256,7 @@
   `restore<Name>TranslationFromTrash`, `purge<Names>Trash`, `empty<Names>Trash`, and `purgeExpiredTrash` (cron)
   with the capability verbs `trash`, `restoreFromTrash`, `restoreTranslationFromTrash`, `purgeTrash` and `emptyTrash`.
   A restore, single, of a selection or as the undo of a bulk delete, brings an entry back as it was stored, also outside
-  a bound its fields have since (`validate.check:<c>.<field>?origin=trash`). It writes through the import checks and keeps
+  a bound or against a rule of `x-kestrel-rules` its fields have since (`validate.check:<c>.<field>?origin=trash`). It writes through the import checks and keeps
   the stored status; an entry that comes back live asks for a
   confirmation first, and the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`): a
   document with the published status, every entry of a served collection without a workflow, and a translation that
