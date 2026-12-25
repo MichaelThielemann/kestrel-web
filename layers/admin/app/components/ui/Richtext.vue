@@ -9,6 +9,7 @@ import UiAlert from './Alert.vue'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
 import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
+import { valueHtml } from '../../utils/richtext/after-last-block'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
 import { useRichtextFullscreen, type PanelHandle } from '#kestrel-admin/composables/useRichtextFullscreen'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -42,8 +43,6 @@ const lossId = useId()
 const root = ref<HTMLElement | null>(null)
 const toolbar = ref<PanelHandle | null>(null)
 
-const htmlOf = (e: { isEmpty: boolean; getHTML: () => string }): string => (e.isEmpty ? '' : e.getHTML())
-
 function refreshLoss(e: { schema: Schema }, html: string | null | undefined): void {
   loss.value = detectRichtextLoss(e.schema, html)
   edited.value = false
@@ -73,7 +72,7 @@ const editor = useEditor({
     if (!transaction.docChanged) return
     edited.value = true
     syncWords(editor)
-    model.value = htmlOf(editor)
+    model.value = valueHtml(editor)
   },
 })
 
@@ -82,7 +81,7 @@ watch(model, (value) => {
   if (!e) return
   const next = value ?? ''
 
-  if (next !== htmlOf(e)) {
+  if (next !== valueHtml(e)) {
     refreshLoss(e, next)
     e.commands.setContent(next, { emitUpdate: false })
     forgetHistory(e)

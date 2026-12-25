@@ -70,4 +70,73 @@ describe('ui/Richtext after the last block', () => {
     expect(editor.view.dom.children).toHaveLength(1)
     wrapper.unmount()
   })
+
+  const press = (editor: Editor) => editor.view.dom.dispatchEvent(below(editor))
+  const lastValue = (wrapper: Awaited<ReturnType<typeof mountWith>>) => wrapper.emitted('update:modelValue')?.at(-1)
+
+  it('leaves no paragraph behind an edit made elsewhere after the press', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    editor.chain().setTextSelection(2).insertContent('x').run()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual(['<h2>Hxead</h2><ul><li><p>Point</p></li></ul>'])
+    expect(editor.view.dom.lastElementChild?.tagName).toBe('UL')
+    wrapper.unmount()
+  })
+
+  it('gives the value as it was once typed text is undone', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    editor.commands.insertContent('a')
+    editor.commands.undo()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual([LIST])
+    wrapper.unmount()
+  })
+
+  it('gives the value without the paragraph while it is emptied and still holds the cursor', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    editor.commands.insertContent('a')
+    editor.commands.deleteRange({ from: editor.state.selection.from - 1, to: editor.state.selection.from })
+    await nextTick()
+    expect(editor.view.dom.lastElementChild?.tagName).toBe('P')
+    expect(lastValue(wrapper)).toEqual([LIST])
+    wrapper.unmount()
+  })
+
+  it('takes the paragraph back when a heading above is formatted', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    editor.commands.setTextSelection(2)
+    editor.view.dispatch(editor.state.tr.setBlockType(2, 2, editor.schema.nodes.heading, { level: 3 }))
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual(['<h3>Head</h3><ul><li><p>Point</p></li></ul>'])
+    wrapper.unmount()
+  })
+
+  it('opens one paragraph for two presses and takes it back', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    press(editor)
+    expect(editor.view.dom.querySelectorAll(':scope > p')).toHaveLength(1)
+    editor.commands.setTextSelection(2)
+    expect(editor.view.dom.lastElementChild?.tagName).toBe('UL')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('keeps an empty paragraph that was stored', async () => {
+    const wrapper = await mountWith(`${LIST}<p></p>`)
+    const editor = editorOf(wrapper)
+    editor.chain().setTextSelection(2).insertContent('x').run()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual(['<h2>Hxead</h2><ul><li><p>Point</p></li></ul><p></p>'])
+    wrapper.unmount()
+  })
 })
