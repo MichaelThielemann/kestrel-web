@@ -64,7 +64,8 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
       position: relative;
       align-items: stretch;
       justify-content: flex-start;
-      min-block-size: min(28rem, 55vh);
+      box-sizing: border-box;
+      min-block-size: max(100%, min(28rem, 55vh));
       padding: var(--k-space-24) var(--k-space-20);
       overflow: hidden;
       border: 0;
@@ -99,7 +100,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
         position: relative;
         flex: none;
         block-size: 11rem;
-        margin-block-start: var(--k-space-12);
+        margin-block-start: auto;
         margin-inline: calc(-1 * var(--k-space-20));
         margin-block-end: calc(-1 * var(--k-space-24));
         overflow: hidden;

@@ -12,7 +12,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
 </script>
 
 <template>
-  <KestrelUiEmptyState illustration data-test="media-empty" :title="t('media.empty.title')" :description="t(canUpload ? 'media.empty.desc' : 'media.empty.descReadonly')">
+  <KestrelUiEmptyState illustration class="media-empty" data-test="media-empty" :title="t('media.empty.title')" :description="t(canUpload ? 'media.empty.desc' : 'media.empty.descReadonly')">
     <template v-if="canUpload || canCreateFolder" #action>
       <template v-if="canUpload">
         <KestrelUiFileInput ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
@@ -22,3 +22,12 @@ const fileInput = ref<{ open: () => void } | null>(null)
     </template>
   </KestrelUiEmptyState>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} .media-empty.ui-empty--page {
+  margin: calc(-1 * var(--media-library-pad, 0px));
+  min-block-size: max(calc(100% + 2 * var(--media-library-pad, 0px)), min(28rem, 55vh));
+}
+</style>
