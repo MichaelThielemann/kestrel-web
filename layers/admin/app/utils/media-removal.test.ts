@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { messageOf, plainText } from './display-text'
+import { fixOf, messageOf, plainText } from './display-text'
 import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import { noAnswerFailure, askFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { countMessage } from './count-message'
 import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, deleteProblems, holdsMore, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages, type RemovalFolder } from './media-removal'
@@ -114,7 +115,7 @@ describe('copy failures of a trash or restore run', () => {
   it('says a moved item is done and offers to run the move again for its public copy', () => {
     const messages = copyFailedMessages(t, report({ done: ['a', 'b'], copyFailed: [{ id: 'b', message: 'x' }] }), nameOf, 'trash')
 
-    expect(messages).toEqual([{ type: 'warning', message: 'media.trash.copyFailedTrash:{"names":"b.jpg"}', retry: { kind: 'trash', ids: ['b'] } }])
+    expect(messages).toMatchObject([{ type: 'warning', message: { message: 'media.trash.copyFailedTrash:{"names":"b.jpg"}', fix: 'media.trash.copyRetry.fix' }, retry: { kind: 'trash', ids: ['b'] } }])
   })
 
   it('names at most three files and counts the rest', () => {
@@ -122,8 +123,8 @@ describe('copy failures of a trash or restore run', () => {
 
     const [message] = copyFailedMessages(t, report({ copyFailed }), nameOf, 'restore')
 
-    expect(message?.message).toContain('media.trash.namesMore')
-    expect(message?.message).toContain('n\\":2')
+    expect(messageOf(message?.message ?? '')).toContain('media.trash.namesMore')
+    expect(messageOf(message?.message ?? '')).toContain('n\\":2')
     expect(message?.retry?.ids).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
@@ -142,8 +143,8 @@ describe('copy failures of a trash or restore run', () => {
     expect(copyRetryMessages(t, report({ done: ['a'], unchanged: ['a'] }), nameOf, 'trash')).toEqual([{ type: 'success', message: 'media.trash.copyDone' }])
     const again = copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')
     expect(again[0]?.retry).toEqual({ kind: 'trash', ids: ['a'], again: true })
-    expect(again[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
-    expect(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'restore')[0]?.message).toMatch(/^media\.trash\.copyRetryAgain/)
+    expect(plainText(again[0]?.message ?? '')).toMatch(/^media\.trash\.copyRetryAgain.* media\.trash\.copyRetry\.fix$/)
+    expect(plainText(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'restore')[0]?.message ?? '')).toMatch(/^media\.trash\.copyRetryAgain/)
   })
 })
 
@@ -170,6 +171,22 @@ describe('a repeated copy run that got no answer', () => {
 
     expect(said).toContain(en['media.trash.copyRetryAgain'])
     for (const word of words) expect(said).toContain(en[word])
+  })
+
+  it('leaves the fix of a known cause alone and offers to retry only where the cause has none', () => {
+    const english = catalogTranslate('en')
+    const repeat = (answer: Partial<BulkFailure>) => fixOf(copyMessage(english, { kind: 'trash', ids: ['a'], again: true, failure: { ...lost, reached: true, ...answer } }, () => 'a.jpg'))
+
+    expect(repeat({ status: 403, code: 'FORBIDDEN' })).toBe(en['list.forbidden.fix'])
+    expect(repeat({ status: 409, code: 'CONFLICT' })).toBe(en['media.trash.copyRetry.fix'])
+  })
+
+  it.each([['en', en], ['de', de]] as const)('leaves the advice to retry out of the statement in %s', (language, catalog) => {
+    const t = catalogTranslate(language)
+
+    for (const after of [false, true]) {
+      for (const kind of ['trash', 'restore'] as const) expect(messageOf(copyMessage(t, { kind, ids: ['a'] }, () => 'a.jpg', { after }))).not.toContain(catalog['media.trash.copyRetry'])
+    }
   })
 
   it('still says it was without success when the run was answered', () => {
@@ -370,7 +387,7 @@ describe('copyFailedMessages names', () => {
 
   it('call a file the library does not know by a generic word, never by its id', () => {
     const [message] = copyFailedMessages(t, report({ copyFailed: [{ id: 'f-1', message: '' }] }), (id) => id, 'trash')
-    expect(message?.message).toBe('media.trash.copyFailedTrash:{"names":"media.trash.unnamedFile:{}"}')
+    expect(messageOf(message?.message ?? '')).toBe('media.trash.copyFailedTrash:{"names":"media.trash.unnamedFile:{}"}')
   })
 })
 
@@ -402,9 +419,9 @@ describe('copyMessage after the sentence of the move', () => {
   const t = (key: string) => key
 
   it('does not say a second time that the file is in the trash', () => {
-    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg', { after: true })).toBe('media.trash.copyStillOnline')
-    expect(copyMessage(t, { kind: 'restore', ids: ['a'] }, () => 'a.jpg', { after: true })).toBe('media.trash.copyStillUnwritten')
-    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg')).toBe('media.trash.copyFailedTrash')
+    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg', { after: true })).toMatchObject({ message: 'media.trash.copyStillOnline', fix: 'media.trash.copyRetry.fix' })
+    expect(copyMessage(t, { kind: 'restore', ids: ['a'] }, () => 'a.jpg', { after: true })).toMatchObject({ message: 'media.trash.copyStillUnwritten', fix: 'media.trash.copyRetry.fix' })
+    expect(copyMessage(t, { kind: 'trash', ids: ['a'] }, () => 'a.jpg')).toMatchObject({ message: 'media.trash.copyFailedTrash', fix: 'media.trash.copyRetry.fix' })
   })
 })
 
