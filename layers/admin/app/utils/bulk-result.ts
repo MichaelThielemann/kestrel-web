@@ -17,6 +17,8 @@ export interface EntryFailure {
   triable: boolean
   /** The change is stored and what failed came after it. */
   written?: boolean
+  /** Nobody knows whether the change is stored. */
+  unknown?: boolean
   /** The records whose references keep the entry. */
   refs?: readonly ReferenceTo[]
   /** The entry no longer exists. */
@@ -28,12 +30,20 @@ export interface ResultRow extends EntryFailure {
   name: string
   /** Where the entry opens. */
   to?: string
+  /** What `refs` are to the entry; without it they are what it is used on. */
+  refsLabel?: string
+  /** What failed for parts of the entry, each with its own reason. */
+  parts?: readonly ResultPart[]
 }
+
+/** A part of an entry that failed on its own, such as a translation. */
+export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>
 
 /** Whether running a failed entry again can go through: not after a refusal, and not where the change is stored already. */
 export const isTriable = (item: EachItemResult<unknown>): boolean => item.written !== true && item.code !== 'NOT_FOUND' && !isVersionUnknown(item) && (item.retryable === true || !isAnsweredRefusal(item))
 
-const ofJob = (item: EachItemResult<unknown>): boolean => {
+/** Whether the job itself gives the reason, and not a step of the action on the entry. */
+export const isJobReason = (item: EachItemResult<unknown>): boolean => {
   const reason = item.details?.reason
   return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
 }
@@ -53,9 +63,10 @@ function withId(t: Translate, item: EachItemResult<unknown>, said: FailureParts)
 
 /**
  * Why an entry of a run failed and what to do about it, the same for one the browser sent and for one of a job. The
- * server's own text and the id of the run are for accounts that may manage the system.
+ * server's own text and the id of the run are for accounts that may manage the system. `own` is the cause where the
+ * caller has words of its own for it.
  */
-export const resultReason = (t: Translate, item: EachItemResult<unknown>): FailureParts => withId(t, item, causeOf(t, item))
+export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => withId(t, item, own ?? causeOf(t, item))
 
 function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailureParts {
   const linking = new Set(refs.filter((ref) => !isMountOnlyReferrer(ref)).map(referrerKey)).size
@@ -72,7 +83,7 @@ function isUnanswered(item: EachItemResult<unknown>): boolean {
 }
 
 function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
-  if (ofJob(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
+  if (isJobReason(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
   if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
   const refs = referrersOf(item.details)
@@ -92,6 +103,6 @@ export function entryFailure(item: EachItemResult<unknown>, reason: DisplayText)
   const refs = referrersOf(item.details)
   return {
     id: item.id, reason, triable: isTriable(item),
-    ...(item.written === true ? { written: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}),
+    ...(item.written === true ? { written: true } : {}), ...(item.unknown === true ? { unknown: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}),
   }
 }

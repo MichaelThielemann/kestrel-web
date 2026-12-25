@@ -15,7 +15,9 @@ import { useT } from '#kestrel-admin/composables/useT'
 export interface BulkStart {
   /** The route the schema names for the action; without one it runs entry by entry. */
   route: Capability | undefined
-  entries: readonly { id: string, updatedAt: number | null | undefined }[]
+  entries: readonly { id: string, updatedAt?: number | null }[]
+  /** What the job is sent in place of `entries` with their versions, for an action that takes them another way. */
+  selection?: Readonly<Record<string, unknown>>
   body?: Readonly<Record<string, unknown>>
   query?: Readonly<Record<string, unknown>>
   /** What the result shows of the entries later, when they may be gone. */
@@ -68,13 +70,14 @@ export function useBulkStart(): {
     return ids.filter((id) => !staying.has(id))
   }
 
-  const asJob = ({ route, entries }: BulkStart): boolean => startable(route, entries.length) && entries.every((entry) => typeof entry.updatedAt === 'number')
+  const asJob = ({ route, entries, selection }: BulkStart): boolean =>
+    startable(route, entries.length) && (selection !== undefined || entries.every((entry) => typeof entry.updatedAt === 'number'))
 
   const staysInTab = (route: Capability | undefined, count: number): boolean => isMany(count, threshold) && !startable(route, count)
 
-  async function start({ route, entries, body, query, origin }: BulkStart): Promise<boolean> {
+  async function start({ route, entries, selection: other, body, query, origin }: BulkStart): Promise<boolean> {
     if (route === undefined || starting.value) return false
-    const selection = { kind: 'entries', entries: entries.map(({ id, updatedAt }) => ({ id, updatedAt })) }
+    const selection = other ?? { kind: 'entries', entries: entries.map(({ id, updatedAt }) => ({ id, updatedAt })) }
     const request = JSON.stringify([route.path, selection, body, query])
     const key = unanswered?.request === request ? unanswered.key : randomId()
     unanswered = { key, request }

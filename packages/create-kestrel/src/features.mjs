@@ -41,7 +41,7 @@ export const FEATURE_SUMMARY = {
   presence: "every editor names the other people editing the same record (held in memory, per process)",
   inbox: "a bell in the admin bar with messages to the signed-in user: changes others make to their account, finished and failed imports and exports, and bulk jobs that did not go through",
   transfer: "import and export the whole site as a file from System → Import/Export (adds eventsQueue)",
-  bulk: "publish, take back or delete many entries as a job the server runs on its own, after the browser tab is closed too",
+  bulk: "publish, take back, delete or restore many entries, and move or delete many files, as a job the server runs on its own, after the browser tab is closed too",
 };
 
 export const INSIGHTS_FEATURE = "insights";

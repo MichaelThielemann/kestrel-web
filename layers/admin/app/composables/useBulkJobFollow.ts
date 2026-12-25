@@ -6,6 +6,7 @@ import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { findCollection } from '../utils/collections'
 import { plainText } from '../utils/display-text'
 import { useBulkJobs, type BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
+import { useBulkUndo, type BulkUndo } from '#kestrel-admin/composables/useBulkUndo'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -16,16 +17,18 @@ export interface FollowedJobs extends BulkJobs {
   announcement: Readonly<Ref<string>>
   /** What a job does, in the words of its collection. */
   verb: (job: BulkJob) => BulkVerb
+  undo: BulkUndo
 }
 
 /**
  * Follows the jobs of the account while the component is there: asks for them on mount, on every change of the page and
- * while one is under way. A job that ended with every entry done is told in a toast and removed. `announcement` says
+ * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone. `announcement` says
  * the start, the first failure, every other change of state and a server that is away, but nothing about what the first
  * answer already holds.
  */
 export function useBulkJobFollow(): FollowedJobs {
   const jobs = useBulkJobs()
+  const undo = useBulkUndo(jobs)
   const { schema } = useSchema()
   const { t, lang } = useT()
   const toast = useToast()
@@ -50,7 +53,7 @@ export function useBulkJobFollow(): FollowedJobs {
   function apply(listed: readonly BulkJob[]): void {
     jobs.apply(listed)
     for (const job of jobs.jobs.value) {
-      if (isUnderWay(job) || hasOutcomeToShow(job)) continue
+      if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job)) continue
       toast.success(doneText(t, verb(job), job.done))
       void jobs.remove(job)
     }
@@ -85,5 +88,5 @@ export function useBulkJobFollow(): FollowedJobs {
     poll.stop()
   })
 
-  return { ...jobs, announcement: readonly(announcement), verb }
+  return { ...jobs, announcement: readonly(announcement), verb, undo }
 }

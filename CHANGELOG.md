@@ -779,6 +779,16 @@
   without the dialog. A delete without a trash warns of the working copies that are lost with the entries.
 - Admin: `KestrelUiBulkBar` has the slot `note` for a line under its actions. An action takes `progress`, a text shown in place
   of the label while it loads, and `beside`, which draws it beside the count.
+- Admin: with the feature `bulk`, moving more than 20 files to a folder, deleting more than 20 files of the media trash for
+  good and restoring more than 20 entries from the trash of a collection start a job too. Restoring asks once, with the
+  number, where entries would be public again. The result leads to the files in the library, says where the outcome for a
+  file is unknown, and lists the translations of a restored entry that stayed in the trash with the cause of each.
+- Admin: a job that moved entries to the trash can be undone from its line and its result ("Undo"), also after the page was
+  loaded again, until the line is closed.
+- Admin: what keeps an entry in the trash (a taken address, a value that must be unique, missing entries or files) is told
+  as a cause, with the fix set apart. The texts `trash.refusal.path`, `.pathUnknown`, `.unique`, `.exists`, `.confirm`,
+  `.stale`, `.gone` and `.references` each gain a `.fix`; `trash.refusal.left` is new. Upgrade rule: none, by hand; a project that overrides
+  one of these texts moves the advice in it to the `.fix` key.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`

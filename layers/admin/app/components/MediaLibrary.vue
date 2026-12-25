@@ -14,6 +14,7 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useMediaDetail } from '#kestrel-admin/composables/useMediaDetail'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
 import { useFocusAfterQuestion } from '#kestrel-admin/composables/useFocusAfterQuestion'
+import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useMediaBulkActions } from '#kestrel-admin/composables/useMediaBulkActions'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
 import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
@@ -207,7 +208,7 @@ function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
 function onDismissFolderFailure() { intake.dismissFolderFailure(); focusLibrary() }
 
 const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
-  deps, ops: opsPort, refresh: mediaRefresh, selection, currentFolder: () => folder.value,
+  deps, ops: opsPort, refresh: mediaRefresh, selection, files: () => files.value, currentFolder: () => folder.value,
   canMoveTargets: (targets) => mediaCaps.canMoveTargets(targets), onDrop: (result) => { void intake.onDropResult(result) },
 })
 
@@ -216,6 +217,9 @@ function onViewerDelete() { if (viewerFile.value) void askRemove([{ type: 'file'
 const { renameOpen, renameTarget, renameName, openRename, closeRename, onConfirmRename } = useMediaRename({
   deps, ops: opsPort, refresh: mediaRefresh, canRename: (item) => mediaCaps.canRenameTarget(item),
 })
+
+const holding = () => selection.count.value > 0 || [loading, opsBusy, viewerOpen, renameOpen, removal.open, detail.dirty].some((held) => held.value)
+useJobReload({ collection: () => 'media', holding, reload: async () => { await mediaRefresh(); return true } })
 
 const { contextMenu, onContextMenu, onMenuSelect, tileMenu, onTileMenu } = useMediaLibraryMenus({
   mode, items: () => items.value, selection, caps: mediaCaps,

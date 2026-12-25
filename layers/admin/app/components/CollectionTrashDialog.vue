@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { compactText, fixOf, isUnworded, partsOf } from '../utils/display-text'
+import { isUnworded } from '../utils/display-text'
 import { computed } from 'vue'
 import type { TrashDialogState } from '../composables/useCollectionTrash'
 import { countMessage } from '../utils/count-message'
-import type { TrashListRow, TrashProblem } from '../utils/collection-trash'
+import { problemText, type TrashListRow, type TrashProblem } from '../utils/collection-trash'
 import { failedRowStatus } from '../utils/progress-row'
 import { RETURN_STATUS, returnWarning } from '../utils/trash-draft'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -40,12 +40,11 @@ const rows = computed<TrashListRow[]>(() => {
 })
 function problemRow(problem: TrashProblem, restored: number): TrashListRow {
   const tone = isUnworded(problem.text) ? 'danger' as const : 'warning' as const
-  const fix = [fixOf(problem.text), problem.fix].filter(Boolean).join(' ')
   const status = failedRowStatus(restored, { text: problem.partial ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: tone === 'danger' ? 'circle-x' : 'triangle-alert', tone })
   return {
     id: problem.id,
     name: problem.name,
-    message: compactText({ ...partsOf(problem.text), ...(problem.lines.length ? { lines: problem.lines } : {}), ...(fix ? { fix } : {}) }),
+    message: problemText(problem),
     tone,
     ...(status ? { status } : {}),
     ...(problem.holder === undefined ? {} : { holder: problem.holder }),
@@ -71,10 +70,12 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(onlyDrafts.val
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
           <p>{{ returnWarning(t, returning) }}</p>
+          <p v-if="state.emptyNote">{{ t('trash.restoreDialog.emptyNote') }}</p>
         </KestrelUiAlert>
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
         <KestrelUiNoteLine v-if="state.restored > 0" tone="success">{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</KestrelUiNoteLine>
+        <KestrelBulkStartFailure v-if="state.startFailure" :failure="state.startFailure" />
       </template>
       <template v-else-if="state.mode === 'outcome' && outcome">
         <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>

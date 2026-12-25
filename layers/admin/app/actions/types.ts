@@ -241,6 +241,8 @@ export interface EachItemResult<T> {
   reached?: boolean
   /** The change is stored and what failed came after it; only a job of the server knows that. */
   written?: boolean
+  /** Nobody knows whether the change is stored; only a job of the server that works on files says so. */
+  unknown?: boolean
 }
 
 export interface EachReport<T> {

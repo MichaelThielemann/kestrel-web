@@ -5,7 +5,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { ResultRow } from '../utils/bulk-result'
 import { isUnworded } from '../utils/display-text'
 
-const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[], unloaded?: number }>(), { left: () => [], unloaded: 0 })
+const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[], unloaded?: number, restores?: boolean }>(), { left: () => [], unloaded: 0, restores: false })
 
 const { t } = useT()
 const USED_ON_LIMIT = 3
@@ -13,13 +13,14 @@ const USED_ON_LIMIT = 3
 const failed = computed(() => props.rows.map((row) => ({
   ...row,
   item: { key: row.id, label: row.name, ...(row.to === undefined ? {} : { to: row.to }) },
-  tone: row.triable || row.written === true || isUnworded(row.reason) ? 'error' as const : 'warning' as const,
+  tone: row.triable || row.written === true || row.unknown === true || isUnworded(row.reason) ? 'error' as const : 'warning' as const,
 })))
 const groups = computed(() => {
   const found = [
     { key: 'retry', heading: t('bulkJob.heading.retry'), rows: failed.value.filter((row) => row.triable) },
-    { key: 'refused', heading: t('list.publishRefusedHeading'), rows: failed.value.filter((row) => !row.triable && row.written !== true) },
-    { key: 'written', heading: t('bulkJob.heading.written'), rows: failed.value.filter((row) => !row.triable && row.written === true) },
+    { key: 'refused', heading: t('list.publishRefusedHeading'), rows: failed.value.filter((row) => !row.triable && row.written !== true && row.unknown !== true) },
+    { key: 'unknown', heading: t('bulkJob.heading.unknown'), rows: failed.value.filter((row) => !row.triable && row.unknown === true) },
+    { key: 'written', heading: t(props.restores ? 'bulkJob.heading.restored' : 'bulkJob.heading.written'), rows: failed.value.filter((row) => !row.triable && row.written === true) },
   ].filter((group) => group.rows.length > 0)
   return found.map((group) => ({ ...group, heading: group.key !== 'retry' || found.length > 1 || props.left.length > 0 ? group.heading : undefined }))
 })
@@ -43,7 +44,13 @@ const unseen = computed(() => below.value + props.unloaded)
             <KestrelUiNoteLine :tone="row.tone" size="sm" as="div" class="bulk-result__reason">
               <KestrelUiMessageLines :text="row.reason" :subject="row.name" />
             </KestrelUiNoteLine>
-            <KestrelReferrerList v-if="row.refs?.length" class="bulk-result__reason" :refs="[...row.refs]" :limit="USED_ON_LIMIT" :label="t('media.remove.usedOn')" />
+            <KestrelReferrerList v-if="row.refs?.length" class="bulk-result__reason" :refs="[...row.refs]" :limit="USED_ON_LIMIT" :label="row.refsLabel ?? t('media.remove.usedOn')" />
+            <ul v-if="row.parts?.length" class="bulk-result__parts">
+              <li v-for="part in row.parts" :key="part.id">
+                <KestrelUiNoteLine :tone="isUnworded(part.reason) ? 'error' : 'warning'" size="sm" as="div" class="bulk-result__reason"><KestrelUiMessageLines :text="part.reason" :subject="row.name" /></KestrelUiNoteLine>
+                <KestrelReferrerList v-if="part.refs?.length" class="bulk-result__reason" :refs="[...part.refs]" :limit="USED_ON_LIMIT" :label="part.refsLabel ?? t('media.remove.usedOn')" />
+              </li>
+            </ul>
           </li>
         </KestrelUiRowList>
       </section>
@@ -85,6 +92,12 @@ const unseen = computed(() => below.value + props.unloaded)
 
 .bulk-result__reason {
   margin: var(--k-space-4) 0 0;
+}
+
+.bulk-result__parts {
+  margin: 0;
+  padding: 0 0 0 var(--k-space-16);
+  list-style: none;
 }
 
 .bulk-result__more {

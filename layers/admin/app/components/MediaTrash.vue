@@ -82,7 +82,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelUiLiveStatus :message="recovered" />
-    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" @confirm="trash.confirm" @cancel="trash.cancel" />
+    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" :start-failure="trash.startFailure.value" @confirm="trash.confirm" @cancel="trash.cancel" />
   </section>
 </template>
 

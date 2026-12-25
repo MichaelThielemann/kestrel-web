@@ -20,6 +20,10 @@ export interface JobOrigin {
   names: Readonly<Record<string, string>>
   /** The content language of the list, for a delete, which holds for every language and sends none. */
   locale?: string
+  /** For a delete: how many of the entries were public, where that was known. */
+  live?: number
+  /** For a restore: the documents the rows of the trash stand for, by the id the job was sent. */
+  documents?: Readonly<Record<string, string>>
 }
 
 interface Held {
@@ -87,7 +91,7 @@ export interface BulkJobs {
   /** The person had every failed entry of the result to look at. */
   markSeen: (job: BulkJob) => void
   /**
-   * Hides the notice of a job until this page is loaded again. One whose result was seen is removed on the server too,
+   * Hides the notice of a job until this page is loaded again. One that failed on nothing, or whose result was seen, is removed on the server too,
    * unless entries are left or can be tried again, or the job has run again elsewhere since.
    */
   close: (job: BulkJob) => Promise<void>
@@ -150,7 +154,7 @@ export function useBulkJobs(): BulkJobs {
     await api(capabilities.route('removeBulkJob', { id: job.id }), { background: true })
   })
 
-  const settled = (job: BulkJob): boolean => hasOutcomeToShow(job) && job.open === 0 && job.retryable === 0 && held.seen[job.id] === runOf(job)
+  const settled = (job: BulkJob): boolean => !isUnderWay(job) && job.open === 0 && job.retryable === 0 && (!hasOutcomeToShow(job) || held.seen[job.id] === runOf(job))
 
   const removeUnchanged = (job: BulkJob, background: boolean) => {
     let removing = false

@@ -4,7 +4,8 @@ import { transitionBulkAction } from '#kestrel-core/app/utils/bulk-action'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
-import { actionLabel, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+import { filesVerb, worksOnFiles } from './bulk-files'
+import { actionLabel, doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
 import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer, type FailureTrace } from './api-failure'
 import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
@@ -51,12 +52,14 @@ export function jobLocale({ body, query }: Pick<BulkJob, 'body' | 'query'>): str
 }
 
 /** What the job does to its entries, in the words of the list; an action this admin does not know has a general name. */
-export function verbOf(job: Pick<BulkJob, 'action'>, collection: AdminCollection | undefined, t: AdminWord, lang: string): BulkVerb {
+export function verbOf(job: Pick<BulkJob, 'action' | 'collection' | 'body'>, collection: AdminCollection | undefined, t: AdminWord, lang: string): BulkVerb {
   const { action } = job
+  const onFiles = worksOnFiles(job) ? filesVerb(job) : undefined
+  if (onFiles !== undefined) return onFiles
   if (collection !== undefined) {
     const transition = collection.transitions?.find(({ name }) => transitionBulkAction(name) === action)
     if (transition !== undefined) return { kind: 'step', label: transitionLabel(collection, transition.name, t, lang) }
-    if (action === 'publish' || action === 'unpublish') return { kind: action }
+    if (action === 'publish' || action === 'unpublish' || action === 'restore') return { kind: action }
     if (action === 'delete') return { kind: collection.capabilities.trash === undefined ? 'delete' : 'trash' }
   }
   return { kind: 'step', label: t('bulkJob.action') }
@@ -79,7 +82,7 @@ function phaseOf(job: BulkJob): 'rests' | 'cancelling' | 'running' | 'cancelled'
 
 /** The heading over the result of a job. */
 export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb): string {
-  return job.state === 'finished' ? outcomeTitle(t, verb, job) : t(`bulkJob.title.${phaseOf(job)}`, { action: actionLabel(t, verb) })
+  return job.state === 'finished' && job.failed > 0 ? outcomeTitle(t, verb, job) : t(`bulkJob.title.${phaseOf(job)}`, { action: actionLabel(t, verb) })
 }
 
 /** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, why, and what to do. */
@@ -95,7 +98,7 @@ export function jobStateText(t: Translate, job: BulkJob): { tone: NoticeTone, te
 
 /** The line a job shows on every page of the admin: how far it is, or how it ended and what to do. */
 export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb): { tone: NoticeTone, text: FailureParts } {
-  if (job.state === 'finished') return { tone: job.failed > 0 ? 'warning' : 'success', text: { message: `${outcomeText(t, verb, job)}.` } }
+  if (job.state === 'finished') return job.failed > 0 ? { tone: 'warning', text: { message: `${outcomeText(t, verb, job)}.` } } : { tone: 'success', text: { message: `${doneText(t, verb, job.done)}.` } }
   const phase = phaseOf(job)
   const { tone, text } = jobStateText(t, job)
   const lead = phase === 'rests' ? `${jobTitle(t, job, verb)}.` : `${phase === 'running' || phase === 'ended' ? actionLabel(t, verb) : jobTitle(t, job, verb)}:`
@@ -110,7 +113,7 @@ export const troubleText = (t: Translate, trouble: JobTrouble, count: number): F
 export function severalText(t: Translate, jobs: readonly BulkJob[]): { tone: NoticeTone, text: FailureParts } {
   const running = jobs.filter(isUnderWay).length
   const tone = jobs.some((job) => hasOutcomeToShow(job) || job.failed > 0 || job.rests !== undefined) ? 'warning' : 'info'
-  if (running === 0) return { tone, text: { message: t('bulkJob.severalEnded', { n: jobs.length }) } }
+  if (running === 0) return { tone, text: { message: t(tone === 'info' ? 'bulkJob.severalDone' : 'bulkJob.severalEnded', { n: jobs.length }) } }
   return { tone, text: { message: t(running === 1 ? 'bulkJob.several_one' : 'bulkJob.several_other', { running, n: jobs.length }) } }
 }
 
@@ -159,10 +162,10 @@ function statusOf({ code, retryable, runId }: BulkJobFailure): number {
 
 /** A failed entry of a job in the shape of one the browser sent itself, so that both read the same. */
 export function failedItem(failure: BulkJobFailure): EachItemResult<never> {
-  const { id, code, message, retryable, runId, step, written, details } = failure
+  const { id, code, message, retryable, runId, step, written, writtenUnknown, details } = failure
   return {
     id, ok: false, status: statusOf(failure), code, message, retryable, reached: true,
-    ...(runId === undefined ? {} : { runId }), ...(step === undefined ? {} : { step }), ...(written === true ? { written } : {}),
+    ...(runId === undefined ? {} : { runId }), ...(step === undefined ? {} : { step }), ...(written === true ? { written } : {}), ...(writtenUnknown === true ? { unknown: true } : {}),
     ...(details === undefined ? {} : { details: boundaryCast<ApiErrorDetails>(details, 'json') }),
   }
 }

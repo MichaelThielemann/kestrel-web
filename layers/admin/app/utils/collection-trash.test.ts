@@ -69,6 +69,19 @@ describe('trashProblems for a refused row', () => {
 
   it('asks nobody where the reason of the refusal is a sentence of its own', () => {
     expect(problem({ refusal: 'references', message: { message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'part' } })?.text)
-      .toEqual({ message: 'trash.refusal.references', unworded: 'part' })
+      .toEqual({ message: 'trash.refusal.references', fix: 'trash.refusal.references.fix', unworded: 'part' })
+  })
+
+  it.each([
+    [{ refusal: 'path', path: '/home' }, 'trash.refusal.path'],
+    [{ refusal: 'path' }, 'trash.refusal.pathUnknown'],
+    [{ refusal: 'unique' }, 'trash.refusal.unique'],
+    [{ refusal: 'exists' }, 'trash.refusal.exists'],
+    [{ refusal: 'stale' }, 'trash.refusal.stale'],
+    [{ refusal: 'confirm' }, 'trash.refusal.confirm'],
+    [{ refusal: 'gone' }, 'trash.refusal.left'],
+    [{ refusal: 'gone', kind: 'translation' }, 'trash.refusal.gone'],
+  ] as const)('says what keeps the row and, apart from it, what to do: %o', (over, key) => {
+    expect(problem({ ...over, lines: [] })?.text).toEqual({ message: key, fix: `${key}.fix` })
   })
 })

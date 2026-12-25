@@ -53,6 +53,7 @@ function dismiss(): void {
         <KestrelUiButton v-if="hasOutcomeToShow(only)" size="sm" @click="open(only.id)">{{ t('bulkJob.showResult') }}</KestrelUiButton>
         <KestrelUiButton v-else-if="only.failed > 0" size="sm" icon="triangle-alert" @click="open(only.id)">{{ t('bulkJob.failedCount', { n: only.failed }) }}</KestrelUiButton>
         <KestrelUiButton v-if="rerun" size="sm" :loading="jobs.requested(only.id) === 'retry'" @click="jobs.retry(only)">{{ rerun }}</KestrelUiButton>
+        <KestrelUiButton v-if="jobs.undo.offered(only)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(only.id)" @click="jobs.undo.run(only)">{{ t('bulkJob.undo') }}</KestrelUiButton>
         <KestrelUiButton v-if="isUnderWay(only)" size="sm" :loading="only.state === 'cancelling' || jobs.requested(only.id) === 'cancel'" @click="jobs.cancel(only)">{{ t('common.cancel') }}</KestrelUiButton>
       </template>
     </template>

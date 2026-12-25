@@ -7,6 +7,7 @@ import type { BusyPort, RefreshPort } from '../actions/types'
 import type { ListedEntries } from './useListBatchActions'
 import { entryFailure, type EntryFailure } from '../utils/bulk-result'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
+import { publicBefore } from '../utils/bulk-undo'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import type { SelectionFacts } from '../utils/selection-facts'
 import { liveProbe } from '../utils/live-probe'
@@ -101,7 +102,8 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
-    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
+    const live = publicBefore(opts.collection.value, deleteReport.value, ids.length)
+    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: { ...originOf(ids, nameOf, listedIn), ...(live === undefined ? {} : { live }) } }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false

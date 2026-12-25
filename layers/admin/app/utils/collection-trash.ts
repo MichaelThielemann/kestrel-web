@@ -4,7 +4,7 @@ import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRestoreOutcome } from '../actions/collectionTrash'
 import type { Translate } from '../actions/types'
 import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
-import { compactText, fixOf, messageOf, technicalOf, type DisplayText } from './display-text'
+import { compactText, fixOf, messageOf, partsOf, technicalOf, type DisplayText } from './display-text'
 import { recordTitle } from './record-title'
 
 const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
@@ -44,28 +44,39 @@ export interface TrashProblem { id: string, name: string, text: DisplayText, lin
 /** One row of a trash dialog's list. */
 export interface TrashListRow { id: string, name: string, meta?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: { name: string, to: string } }
 
-function refusalText(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): DisplayText {
-  switch (refusal) {
-    case 'path': return outcome.path === undefined ? t('trash.refusal.pathUnknown') : t('trash.refusal.path', { path: outcome.path })
-    case 'unique': return t('trash.refusal.unique')
-    case 'exists': return t('trash.refusal.exists')
-    case 'confirm': return t('trash.refusal.confirm')
-    case 'stale': return t('trash.refusal.stale')
-    case 'gone': return t('trash.refusal.gone')
-    case 'references': return t('trash.refusal.references')
-    default: return outcome.message === undefined || outcome.message === '' ? t('trash.refusal.other') : outcome.message
-  }
+type Refused = Pick<TrashRestoreOutcome, 'kind' | 'path' | 'message' | 'named' | 'lines' | 'fix'>
+
+function refusalKey(refusal: Exclude<TrashRefusal, 'other'>, { path, kind }: Refused) {
+  if (refusal === 'path') return path === undefined ? 'pathUnknown' : 'path'
+  if (refusal === 'gone') return kind === 'document' ? 'left' : 'gone'
+  return refusal
 }
 
-function refusedSentence(t: Translate, refusal: TrashRefusal, outcome: TrashRestoreOutcome): DisplayText {
+function refusalText(t: Translate, refusal: TrashRefusal, outcome: Refused): DisplayText {
+  if (refusal === 'other') return outcome.message === undefined || outcome.message === '' ? t('trash.refusal.other') : outcome.message
+  const key = refusalKey(refusal, outcome)
+  return { message: t(`trash.refusal.${key}`, { path: outcome.path ?? '' }), fix: t(`trash.refusal.${key}.fix`) }
+}
+
+function refusedSentence(t: Translate, refusal: TrashRefusal, outcome: Refused): DisplayText {
   const { message, named } = outcome
   if (refusal === 'other' && !named) return refusalText(t, refusal, outcome)
-  const sentence = refusal === 'other' ? '' : messageOf(refusalText(t, refusal, outcome))
+  const said = refusal === 'other' ? '' : refusalText(t, refusal, outcome)
   const technical = technicalOf(message ?? '')
   const unsaid = typeof message !== 'string' && message?.unworded !== undefined
-  const fix = refusal === 'other' && unsaid ? fixOf(message ?? '') : undefined
-  return compactText({ message: sentence, ...(technical.length ? { technical } : {}), ...(fix === undefined ? {} : { fix }), ...(unsaid ? { unworded: 'part' } : {}) })
+  const fix = refusal === 'other' ? (unsaid ? fixOf(message ?? '') : undefined) : fixOf(said)
+  return compactText({ message: messageOf(said), ...(technical.length ? { technical } : {}), ...(fix === undefined ? {} : { fix }), ...(unsaid ? { unworded: 'part' } : {}) })
 }
+
+/** A problem as one text: its sentence, the lines that name what is wrong, and what to do. */
+export function problemText({ text, lines, fix: more }: Pick<TrashProblem, 'text' | 'lines' | 'fix'>): DisplayText {
+  const fix = [fixOf(text), more].filter(Boolean).join(' ')
+  return compactText({ ...partsOf(text), ...(lines.length ? { lines } : {}), ...(fix ? { fix } : {}) })
+}
+
+/** Why a row or one of its translations was not written back, as one text. */
+export const refusedText = (t: Translate, refusal: TrashRefusal, refused: Refused): DisplayText =>
+  problemText({ text: refusedSentence(t, refusal, refused), lines: refused.lines, ...(refused.fix === undefined ? {} : { fix: refused.fix }) })
 
 /** The rows of a restore run that did not fully come back: refused ones, and restored ones whose translations stayed in the trash. */
 export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutcome[], nameOf: (id: string) => string, holderPath: (id: string) => string): TrashProblem[] {

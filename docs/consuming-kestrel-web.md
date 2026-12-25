@@ -2087,17 +2087,28 @@ routes the server booted, and `capabilities` holds the routes of the jobs. A tra
 there is none. `mediaBulk` beside `collections` holds the same for files (`move`, `delete`), and `bulkMaxEntries` names
 `maxEntries` of `bulk-default`.
 
-**In the admin.** From 21 entries on, publishing, withdrawing, a workflow step and deleting a selection start a job; up to 20
-the browser sends one request per entry. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
+**In the admin.** From 21 entries on, publishing, withdrawing, a workflow step, deleting a selection and restoring one from
+the trash start a job, and so do dropping more than 20 files on a folder and deleting more than 20 files of the media trash for good; up to 20
+the browser does it itself. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
 (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`), the highest number the browser handles itself; anything but a whole number above 0
 counts as 20. Every entry is sent with the version it was listed with. A selection with an entry whose version the list does not
 know runs from the browser, which reports that entry as failed; of a selection larger than the largest page such entries are left
-out of the job, and the dialog names them. While jobs run, a line at the foot of every admin page shows how far they are and offers
+out of the job, and the dialog names them. Folders in a mixed drop move from the browser once the job of the files has started.
+While jobs run, a line at the foot of every admin page shows how far they are and offers
 to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
 under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
 one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
-what can go through. Closing the line hides it until the job ends or runs again or the page is loaded again. The job itself
-stays until `retentionDays` have passed. It goes at once where every failed entry was listed in the opened result and none can
+what can go through. A file of which
+nobody knows whether it was moved or deleted stands under "Outcome unknown". A restored entry whose translations stayed in the trash
+lists each with its language, cause and fix.
+
+**Undo.** A job that moved entries to the trash keeps its line, also after the page was loaded again, with "Undo" for those who
+may restore in the collection. It restores what that job deleted and nothing else, as a job of its own. Closing the line removes
+the job, and the entries are then restored one selection at a time in the trash. Undo and restoring a selection ask first where
+entries that were published would be public again. A delete of up to 20 entries has no undo.
+
+**Closing the line.** It hides the job until it ends or runs again or the page is loaded again. The job itself
+stays until `retentionDays` have passed. It goes at once where nothing failed, or every failed entry was listed in the opened result, and none can
 be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are. A run from
 the browser ends in the same result.
 

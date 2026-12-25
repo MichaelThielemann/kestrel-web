@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { messageOf } from '#kestrel-admin/utils/display-text'
 import { computed, nextTick, ref, watch } from 'vue'
+import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; undo?: HeldUndo | null; unsaved?: boolean }>()
+const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
 const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()
 
 const { t } = useT()
@@ -51,6 +52,7 @@ watch(() => props.state, (next, prev) => {
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
       <KestrelUiLiveStatus :message="outcome" />
       <KestrelUiAlert v-if="error && !state.failures.length && !state.skipped.length" variant="error" class="media-remove__alert"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" class="media-remove__start" />
     </template>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
@@ -81,6 +83,7 @@ watch(() => props.state, (next, prev) => {
   gap: var(--k-space-6);
   margin-top: var(--k-space-6);
 }
+.media-remove__start,
 .media-remove__progress,
 .media-remove__moved { margin-top: var(--k-space-8); }
 .media-remove__moved { margin-bottom: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }

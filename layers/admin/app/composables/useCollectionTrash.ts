@@ -15,11 +15,14 @@ import { offlineReason, trashReturn, type TrashReturn } from '../utils/trash-dra
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { useTrashRestoreJob } from '#kestrel-admin/composables/useTrashRestoreJob'
 
 /** The number of rows in a collection's trash, for the list's entry to it; `null` while unknown or without access. */
 export function useCollectionTrashCount(collection: Ref<string>) {
@@ -67,6 +70,10 @@ export interface TrashDialogState {
   problems: TrashProblem[]
   /** For `problems`: what to say about the required fields the restored entries leave empty. */
   gaps: GapNotice | null
+  /** For `restore` as a job, which cannot tell beforehand: entries with empty required fields come back as drafts. */
+  emptyNote: boolean
+  /** For `restore`: why the job was not created. */
+  startFailure: StartFailure | null
   finished: boolean
 }
 
@@ -74,10 +81,10 @@ export interface TrashDialogState {
 export interface GapNotice { message: string, fix: string }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, emptyNote: false, startFailure: null, finished: false, ...init }
 }
 
-/** The trash of one collection: a page of rows, a selection, restoring at once and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
+/** The trash of one collection: a page of rows, a selection, restoring at once, many rows as a job of the server, and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
 export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: () => void, fields?: Ref<Record<string, SerializedField> | undefined>, workflow?: Ref<Workflow | undefined>, comesBack?: Ref<TrashComesBack> } = {}) {
   const api = useAdminApi()
   const capabilities = useCapabilities()
@@ -103,6 +110,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const selection = useListSelection(computed(() => items.value))
   let pending: string[] = []
   let carry: TrashRestoreOutcome[] = []
+  const job = useTrashRestoreJob(collection)
+  let asked: CollectionTrashPage['items'] = []
   let controller: AbortController | null = null
   let token = 0
 
@@ -145,17 +154,46 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   function restore(ids: string[]) {
     if (!ids.length || busy.value || !canRestore.value) return Promise.resolve()
-    return runRestore(ids, false, [])
+    const chosen = items.value.filter((item) => ids.includes(item.id))
+    return job.asJob(chosen) ? askJob(chosen) : runRestore(ids, false, [])
+  }
+
+  async function restoringWhile<T>(work: Promise<T>): Promise<T> {
+    busy.value = true
+    restoring.value = true
+    return work.finally(() => { busy.value = false; restoring.value = false })
+  }
+
+  async function askJob(chosen: CollectionTrashPage['items']) {
+    remember()
+    const live = await restoringWhile(job.publicOnes(chosen))
+    if (!live.length) return startJob(chosen, false)
+    asked = chosen
+    const comesBack = opts.comesBack?.value ?? 'live'
+    const rows = live.map((item) => ({ id: item.id, name: nameOf(item.id), locales: trashLocales(item), translation: item.kind === 'translation', comesBack }))
+    dialog.value = dialogState('restore', { rows, total: chosen.length, emptyNote: opts.workflow?.value !== undefined && comesBack !== 'draft' })
+  }
+
+  async function startJob(chosen: CollectionTrashPage['items'], confirmed: boolean) {
+    if (dialog.value) dialog.value = { ...dialog.value, startFailure: null }
+    if (await restoringWhile(job.start(chosen, nameOf, confirmed))) {
+      asked = []
+      dialog.value = null
+      selection.clear()
+      opts.onSettled?.()
+      return
+    }
+    const failure = job.failure.value
+    if (dialog.value) dialog.value = { ...dialog.value, startFailure: failure }
+    else if (failure !== null) toasts[failure.refused ? 'warning' : 'error'](failure.text)
   }
 
   async function runRestore(ids: string[], confirmed: boolean, carried: TrashRestoreOutcome[]) {
     const chosen = items.value.filter((item) => ids.includes(item.id))
     if (!chosen.length) return
-    busy.value = true
-    restoring.value = true
     remember()
     const reported: { outcomes?: TrashRestoreOutcome[] } = {}
-    const r = await runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }).finally(() => { busy.value = false; restoring.value = false })
+    const r = await restoringWhile(runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }))
     toastUnexpected(deps, r)
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
     if (!outcomes) return
@@ -266,6 +304,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const current = dialog.value
     if (!current || current.finished || current.mode === 'problems' || current.mode === 'outcome' || busy.value) return
     if (current.mode === 'restore') {
+      if (asked.length) return startJob(asked, true)
       dialog.value = null
       const settled = carry
       carry = []
@@ -307,6 +346,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const settled = dialog.value?.finished === true
     const done = dialog.value?.mode === 'restore' ? carry : []
     carry = []
+    asked = []
     dialog.value = null
     if (done.length) {
       finishRestore(done)
@@ -316,6 +356,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   }
 
   onMounted(load)
+  useJobReload({ collection: () => collection.value, holding: () => busy.value || dialog.value !== null || selection.selected.size > 0, reload: async () => { await load(); return true } })
 
   return {
     items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, restoring, error, dialog, selection,

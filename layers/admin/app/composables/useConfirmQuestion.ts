@@ -1,6 +1,6 @@
 import { getCurrentScope, onScopeDispose, shallowRef } from 'vue'
 
-/** A question before something is lost: what is asked, what follows, and what the two buttons do. */
+/** A question before something is lost, or before a step with an effect that is easily missed: what is asked, what follows, and what the two buttons do. */
 export interface Question {
   title: string
   /** The file or folder name the title holds, which gets no added hyphen. */
@@ -8,6 +8,8 @@ export interface Question {
   text: string
   confirm: string
   keep?: string
+  /** Nothing is lost, so the confirming button is not marked as dangerous. */
+  harmless?: boolean
 }
 
 interface OpenQuestion {

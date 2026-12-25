@@ -111,7 +111,7 @@ interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 interface Refused {
   fields: Record<string, SerializedField>
   definitions: readonly SerializedBlock[]
-  item: CollectionTrashItem
+  item: Pick<CollectionTrashItem, 'kind' | 'fields'>
   parent?: string | null
   hasState?: boolean
 }
@@ -173,7 +173,8 @@ function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, ra
   return named || typeof said === 'string' ? said : { ...said, unworded: 'all' }
 }
 
-function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], named?: boolean, message: DisplayText, fix?: string } {
+/** What the answer of a refused restore says: which refusal it is, who holds the path, and the words for it. */
+export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], named?: boolean, message: DisplayText, fix?: string } {
   const err = toApiError(e)
   const found = problemLines(deps, err, refused)
   const { lines, named, fix } = found

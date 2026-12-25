@@ -5,7 +5,7 @@ import type { BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { interpolate } from '../i18n/translate'
 import { failureDisplay } from './api-failure'
-import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, jobStateText, jobTitle, runsAsJob, troubleText, verbOf } from './bulk-jobs'
+import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, jobStateText, jobTitle, runsAsJob, severalText, troubleText, verbOf } from './bulk-jobs'
 import { actionLabel } from './bulk-outcome'
 import { fixOf } from './display-text'
 
@@ -77,6 +77,7 @@ describe('the action of a job', () => {
     expect(verbOf(job({ action: 'unpublish' }), pages, t, 'de')).toEqual({ kind: 'unpublish' })
     expect(verbOf(job({ action: 'delete' }), pages, t, 'de')).toEqual({ kind: 'delete' })
     expect(verbOf(job({ action: 'delete' }), { ...pages, capabilities: { trash: { method: 'GET', path: '/x' } } }, t, 'de')).toEqual({ kind: 'trash' })
+    expect(verbOf(job({ action: 'restore' }), pages, t, 'de')).toEqual({ kind: 'restore' })
     expect(verbOf(job({ action: 'transition-publish' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
     expect(verbOf(job({ action: 'transition-sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
   })
@@ -106,8 +107,8 @@ describe('the line of a job', () => {
     expect(said({ done: 78, failed: 2, open: 120, total: 200 })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen: 80 von 200. Sie können den Tab schließen.' } })
   })
 
-  it('says that the entry under way still ends', () => {
-    expect(said({ state: 'cancelling' })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen wird abgebrochen: 10 von 25. Der laufende Eintrag endet noch.' } })
+  it('says that what is under way still ends', () => {
+    expect(said({ state: 'cancelling' })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen wird abgebrochen: 10 von 25. Was gerade läuft, endet noch.' } })
   })
 
   it('says what a cancelled job left', () => {
@@ -132,6 +133,11 @@ describe('the line of a job', () => {
     expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 fehlgeschlagen.' } })
   })
 
+  it('says of one without a failure only what it did', () => {
+    expect(said({ state: 'finished', done: 25, open: 0 })).toEqual({ tone: 'success', text: { message: '25 veröffentlicht.' } })
+    expect(jobTitle(t, job({ state: 'finished', done: 25, open: 0 }), { kind: 'publish' })).toBe('Veröffentlichen beendet')
+  })
+
   it('says why a job on a copy of the data does not move', () => {
     const rests = { code: 'local-start', message: 'server text', fix: 'server fix' }
     expect(said({ rests, done: 0, open: 25 })).toEqual({ tone: 'warning', text: { message: `Veröffentlichen ruht. ${de['reason.bulk.local-start']}`, fix: de['reason.askAdministrator'] } })
@@ -147,7 +153,7 @@ describe('the result of a job', () => {
 
   it.each<[Partial<BulkJob>, string, string]>([
     [{}, 'Veröffentlichen läuft', '10 von 25. Sie können den Tab schließen.'],
-    [{ state: 'cancelling' }, 'Veröffentlichen wird abgebrochen', '10 von 25. Der laufende Eintrag endet noch.'],
+    [{ state: 'cancelling' }, 'Veröffentlichen wird abgebrochen', '10 von 25. Was gerade läuft, endet noch.'],
     [{ state: 'cancelled' }, 'Veröffentlichen abgebrochen', '10 erledigt, 15 nicht ausgeführt.'],
     [{ state: 'stopped', stop: { code: 'right-withdrawn', message: '', fix: '' } }, 'Veröffentlichen angehalten', `10 erledigt, 15 nicht ausgeführt. ${de['reason.bulkStop.right-withdrawn']}`],
     [{ rests: { code: 'local-start', message: '', fix: '' } }, 'Veröffentlichen ruht', de['reason.bulk.local-start']],
@@ -176,6 +182,13 @@ describe('a failed entry of a job', () => {
     })
   })
 
+  it('keeps apart whether a change is stored and whether anybody knows', () => {
+    expect(failedItem(failure({ written: true }))).toMatchObject({ written: true })
+    const unknown = failedItem(failure({ writtenUnknown: true }))
+    expect(unknown).toMatchObject({ unknown: true })
+    expect(unknown).not.toHaveProperty('written')
+  })
+
   it.each([
     ['VALIDATION', {}, 400],
     ['FORBIDDEN', {}, 403],
@@ -188,5 +201,13 @@ describe('a failed entry of a job', () => {
     ['BUSY', { retryable: true }, 503],
   ])('counts the code %s with %j as status %i', (code, over, status) => {
     expect(failedItem(failure({ code, ...over })).status).toBe(status)
+  })
+})
+
+describe('severalText', () => {
+  it('says that everything is done only where it is', () => {
+    const done = job({ state: 'finished', done: 25, open: 0, expiresAt: 5 })
+    expect(severalText(t, [done, done])).toEqual({ tone: 'info', text: { message: '2 Aufträge sind beendet.' } })
+    expect(severalText(t, [done, job({ state: 'finished', done: 24, failed: 1, open: 0, expiresAt: 5 })])).toEqual({ tone: 'warning', text: { message: '2 Aufträge sind beendet, aber nicht alles ist erledigt.' } })
   })
 })

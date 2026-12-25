@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { interpolate } from '../i18n/translate'
-import { doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+import { doneText, outcomeText, outcomeTitle, partlyDone, shortLabel, type BulkVerb } from './bulk-outcome'
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 
@@ -12,10 +12,26 @@ describe('the outcome of an action on several entries', () => {
     [{ kind: 'trash' }, 'Löschen: 3 von 25 fehlgeschlagen', '22 in den Papierkorb verschoben, 3 fehlgeschlagen', '25 in den Papierkorb verschoben'],
     [{ kind: 'delete' }, 'Löschen: 3 von 25 fehlgeschlagen', '22 gelöscht, 3 fehlgeschlagen', '25 gelöscht'],
     [{ kind: 'step', label: 'Freigeben' }, 'Freigeben: 3 von 25 fehlgeschlagen', 'Freigeben: 22 ausgeführt, 3 fehlgeschlagen', 'Freigeben: 25 ausgeführt'],
+    [{ kind: 'restore' }, 'Wiederherstellen: 3 von 25 fehlgeschlagen', '22 wiederhergestellt, 3 fehlgeschlagen', '25 wiederhergestellt'],
+    [{ kind: 'move', folder: 'reisen/2026' }, 'Dateien nach „reisen/2026“ verschieben: 3 von 25 fehlgeschlagen', '22 Dateien nach „reisen/2026“ verschoben, 3 fehlgeschlagen', '25 Dateien nach „reisen/2026“ verschoben'],
+    [{ kind: 'move', folder: '' }, 'Dateien nach „Alle Medien“ verschieben: 3 von 25 fehlgeschlagen', '22 Dateien nach „Alle Medien“ verschoben, 3 fehlgeschlagen', '25 Dateien nach „Alle Medien“ verschoben'],
+    [{ kind: 'purge' }, 'Dateien endgültig löschen: 3 von 25 fehlgeschlagen', '22 Dateien endgültig gelöscht, 3 fehlgeschlagen', '25 Dateien endgültig gelöscht'],
   ])('is worded for %o', (verb, title, text, done) => {
     expect(outcomeTitle(t, verb, { failed: 3, total: 25 })).toBe(title)
     expect(outcomeText(t, verb, { done: 22, failed: 3 })).toBe(text)
     expect(doneText(t, verb, 25)).toBe(done)
+  })
+
+  it('counts a single file as one', () => {
+    expect(outcomeText(t, { kind: 'move', folder: 'reisen' }, { done: 1, failed: 24 })).toBe('1 Datei nach „reisen“ verschoben, 24 fehlgeschlagen')
+    expect(outcomeText(t, { kind: 'purge' }, { done: 1, failed: 24 })).toBe('1 Datei endgültig gelöscht, 24 fehlgeschlagen')
+    expect(doneText(t, { kind: 'move', folder: 'reisen' }, 1)).toBe('1 Datei nach „reisen“ verschoben')
+    expect(doneText(t, { kind: 'purge' }, 1)).toBe('1 Datei endgültig gelöscht')
+  })
+
+  it('has a short name without the folder for a text that quotes it', () => {
+    expect(shortLabel(t, { kind: 'move', folder: 'reisen' })).toBe('Dateien verschieben')
+    expect(shortLabel(t, { kind: 'trash' })).toBe('Löschen')
   })
 
   it('counts no entries that went through where none did', () => {

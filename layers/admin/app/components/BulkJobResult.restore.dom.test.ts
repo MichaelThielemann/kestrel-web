@@ -1,0 +1,114 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
+import type { AdminSchema, BulkJob, BulkJobFailure, CollectionTrashItem } from '#kestrel-admin/types/api'
+import type { JobOrigin } from '../composables/useBulkJobs'
+import BulkJobResult from './BulkJobResult.vue'
+
+const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }, options?: { query?: Record<string, unknown> }) => Promise<unknown>>() }))
+vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
+
+const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', step: 'content.requireRestorable:pages', retryable: false, ...over })
+const restored: BulkJob = { id: 'j1', action: 'restore', collection: 'pages', body: {}, query: {}, total: 24, done: 20, failed: 4, open: 0, retryable: 1, state: 'finished', expiresAt: 5 }
+const item = (id: string, title: string, over: Partial<CollectionTrashItem> = {}): CollectionTrashItem => boundaryCast<CollectionTrashItem>({ id, type: 'pages', documentId: `d-${id}`, kind: 'document', locale: 'en', fields: { title }, deletedAt: 1, deletedBy: null, expiresAt: 2, translations: [], ...over }, 'json')
+let trash: CollectionTrashItem[] = []
+let failures: BulkJobFailure[] = []
+let left: string[] = []
+
+beforeEach(() => {
+  trash = [item('harbour', 'Harbour'), item('market', 'Market')]
+  failures = []
+  left = []
+  const verbs = { trash: { method: 'GET', path: '/admin/pages/trash', maxLimit: 100 }, readAny: { method: 'GET', path: '/admin/pages/:id' } }
+  const collections = [{ name: 'pages', mode: 'multi', capabilities: verbs, fields: { title: { type: 'text' } }, label: { plural: { en: 'Pages' } } }]
+  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' }, readBulkJob: { method: 'GET', path: '/admin/bulk-jobs/:id' } } }, 'json'), error: null, generation: 0 }
+  api.mockReset()
+  api.mockImplementation(({ path }, options) => {
+    if (path.startsWith('/admin/bulk-jobs/')) return Promise.resolve({ ...restored, failures: { items: failures, total: failures.length }, left: { items: left, total: left.length } })
+    if (path === '/admin/pages/trash') {
+      const from = Number(options?.query?.offset ?? 0)
+      return Promise.resolve({ items: trash.slice(from, from + 1), total: trash.length, recordsActor: false })
+    }
+    return Promise.resolve({ id: path.split('/').pop(), title: `Entry ${path.split('/').pop() ?? ''}` })
+  })
+})
+let unmount = () => {}
+afterEach(() => unmount())
+
+async function show(origin?: JobOrigin): Promise<VueWrapper> {
+  const wrapper = await mountSuspended(BulkJobResult, { props: { job: restored, verb: { kind: 'restore' }, ...(origin === undefined ? {} : { origin }) } })
+  unmount = () => wrapper.unmount()
+  await vi.waitFor(() => expect(wrapper.find('.bulk-result').exists()).toBe(true))
+  return wrapper
+}
+const links = (wrapper: VueWrapper) => wrapper.findAll('.bulk-result a').map((link) => [link.text(), link.attributes('href')])
+const headings = (wrapper: VueWrapper) => wrapper.findAll('h3').map((heading) => heading.text())
+const textOf = (wrapper: VueWrapper) => wrapper.text().replace(/\s+/g, ' ')
+
+describe('the result of a restore job', () => {
+  it('names a taken address with cause and fix, leads to the entry that holds it and to the trash', async () => {
+    failures = [failure('market', { details: { reason: 'path', path: '/market', holderId: 'd9' } })]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Market', '/admin/pages?trash=1'], ['Pages · Entry d9', '/admin/pages/d9']]))
+    expect(headings(wrapper)).toEqual([en['list.publishRefusedHeading']])
+    expect(textOf(wrapper)).toContain(en['trash.refusal.path'].replace('{path}', '/market'))
+    expect(textOf(wrapper)).toContain(en['trash.refusal.path.fix'])
+    expect(textOf(wrapper)).toContain(en['trash.refusal.holderLabel'])
+    expect(textOf(wrapper)).not.toMatch(/raw text|CONFLICT/)
+  })
+
+  it('sets a restored entry apart whose translations stayed, each with its language, cause and fix', async () => {
+    failures = [failure('harbour', {
+      written: true, step: undefined, details: { reason: 'translations-failed' },
+      translations: [
+        { id: 'harbour-de', locale: 'de', code: 'CONFLICT', message: 'raw text', retryable: false, details: { reason: 'translation-exists' } },
+        { id: 'harbour-fr', locale: 'fr', code: 'CONFLICT', message: 'raw text', step: 'content.requireRestorable:pages', retryable: false, details: { reason: 'path', path: '/fr/port' } },
+      ],
+    })]
+    const wrapper = await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } })
+    expect(headings(wrapper)).toEqual([en['bulkJob.heading.restored']])
+    expect(links(wrapper)).toEqual([['Harbour', '/admin/pages/d-harbour']])
+    const text = textOf(wrapper)
+    expect(text).toContain(en['trash.keptReasons'])
+    expect(text).toContain(`DE: ${en['reason.bulkEntry.translation-exists']}`)
+    expect(text).toContain(en['reason.bulkEntry.translation-exists.fix'])
+    expect(text).toContain(`FR: ${en['trash.refusal.path'].replace('{path}', '/fr/port')}`)
+    expect(text).toContain(en['trash.refusal.path.fix'])
+    expect(text).not.toContain(en['reason.bulkEntry.translations-failed.fix'])
+    expect(text).not.toContain(en['bulkJob.heading.written'])
+  })
+
+  it('finds a restored entry again through the translation that stayed, after the page was loaded again', async () => {
+    trash = [item('harbour-de', 'Hafen', { kind: 'translation', locale: 'de', documentId: 'd-harbour' })]
+    failures = [failure('harbour', { written: true, step: undefined, details: { reason: 'translations-failed' }, translations: [{ id: 'harbour-de', locale: 'de', code: 'CONFLICT', message: 'raw text', retryable: false, details: { reason: 'translation-exists' } }] })]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Entry d-harbour', '/admin/pages/d-harbour']]))
+  })
+
+  it('says of a restored entry that only a step after it failed', async () => {
+    failures = [failure('harbour', { written: true, code: 'INTERNAL', step: 'events.emit:page.created' })]
+    const text = textOf(await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } }))
+    expect(text).toContain(en['trash.restoredWritten'])
+    expect(text).toContain(en['trash.restoredWritten.fix'])
+  })
+
+  it('names the entries of an undone delete, which go by the document', async () => {
+    failures = [failure('d-market', { details: { reason: 'unique' } })]
+    left = ['d-harbour']
+    const wrapper = await show()
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Market', '/admin/pages?trash=1'], ['Harbour', '/admin/pages?trash=1']]))
+    expect(textOf(wrapper)).toContain(en['trash.refusal.unique.fix'])
+  })
+
+  it('has no link for an entry that left the trash meanwhile', async () => {
+    failures = [failure('vanished', { code: 'NOT_FOUND', step: 'content.loadTrash:pages' })]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(textOf(wrapper)).toContain(en['bulkJob.deletedEntry']))
+    expect(links(wrapper)).toEqual([])
+    expect(textOf(wrapper)).toContain(en['trash.refusal.left'])
+    expect(textOf(wrapper)).toContain(en['trash.refusal.left.fix'])
+    expect(textOf(wrapper)).not.toContain('vanished')
+  })
+})

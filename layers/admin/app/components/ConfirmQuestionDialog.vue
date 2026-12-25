@@ -20,7 +20,7 @@ function focusKeep(e: Event) {
   <KestrelUiDialog v-if="shown" :key="shown.number" :open="pending !== null" :title="shown.question.title" :title-file="shown.question.file" :description="shown.question.text" nested ignore-double-click @update:open="(v) => { if (!v) answerQuestion(false) }" @open-auto-focus="focusKeep">
     <template #footer>
       <KestrelUiDialogCancel ref="keep" data-test="question-keep" :label="shown.question.keep" @cancel="answerQuestion(false)" />
-      <KestrelUiButton variant="danger-primary" data-test="question-confirm" @click="answerQuestion(true)">{{ shown.question.confirm }}</KestrelUiButton>
+      <KestrelUiButton :variant="shown.question.harmless ? 'primary' : 'danger-primary'" data-test="question-confirm" @click="answerQuestion(true)">{{ shown.question.confirm }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

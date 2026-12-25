@@ -1199,6 +1199,9 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     final delete (`deleteItems`, with `signal` and `onProgress`).
   - Single pick. Without checkboxes, every file tile and row has a "…" menu (the kit `ActionMenu`) whose
     only entry deletes that file; the context menu stays.
+  - Many files. `useMediaJobs()` starts a job for a move or a final delete above the limit of `bulk`, where the schema
+    offers it in `mediaBulk`; `useMediaLibraryDrag` and `useMediaTrash` run their action themselves where it answers `null`.
+    `useJobReload` reads the library and the trash again while the job runs, not under a selection, a dialog or an open viewer.
   - One file. `/admin/media?file=<id>` opens that file's viewer over the library (`useMediaFileLink`) and
     drops the parameter; an id the library no longer holds ends in a "File not found" toast, and a failed lookup in an error toast with the error id.
   - Trash. The path bar links to `/admin/media?trash=1` as "Trash (n)" for roles with `listMediaTrash`;

@@ -12,11 +12,13 @@ import { countMessage } from '../utils/count-message'
 import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
+import { useMediaJobs } from './useMediaJobs'
 import { useMediaUndo } from './useMediaUndo'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -77,6 +79,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const deps = useActionDeps()
   const toasts = useToast()
   const undo = useMediaUndo({ inline: false })
+  const jobs = useMediaJobs()
   const { t } = useT()
   const { primary } = useContentLocales()
 
@@ -148,6 +151,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   function askPurge(ids: string[]) {
     if (!ids.length || !canPurge.value) return
     pending = ids
+    jobs.failure.value = null
     names = new Map(items.value.map((item) => [item.id, item.filename]))
     const entries = ids.map((id) => {
       const item = items.value.find((i) => i.id === id)
@@ -172,6 +176,11 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     if (!current || current.finished || busy.value) return
     busy.value = true
     const purging = current.mode !== 'empty'
+    const started = purging ? jobs.purge(pending.map((id) => ({ id, filename: nameOf(id) }))) : null
+    if (started !== null) {
+      await leave(started)
+      return
+    }
     controller = purging ? new AbortController() : null
     dialog.value = { ...current, stoppable: purging && inBlocks(pending).length > 1 }
     const reported: { report?: BulkReport } = {}
@@ -185,6 +194,14 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     if (outcome?.skipped.length) await nameKept(outcome)
     busy.value = false
     if (outcome) settle(outcome)
+  }
+
+  async function leave(started: Promise<boolean>) {
+    const running = await started.finally(() => { busy.value = false })
+    if (!running) return
+    dialog.value = null
+    selection.clear()
+    opts.onSettled?.()
   }
 
   async function nameKept(report: BulkReport) {
@@ -218,13 +235,14 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   }
 
   onMounted(load)
+  useJobReload({ collection: () => 'media', holding: () => busy.value || dialog.value !== null || selection.selected.size > 0, reload: async () => { await load(); return true } })
   onMediaChanged(async () => {
     await load()
     opts.onSettled?.()
   })
 
   return {
-    items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse,
+    items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse, startFailure: jobs.failure,
     canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, confirm, cancel,
   }
 }
