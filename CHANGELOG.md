@@ -4,6 +4,8 @@
 
 ### Breaking
 
+- Menus of `KestrelUiMenu` and `KestrelUiActionMenu` show entries with `danger` last, behind one rule, also the menus a
+  site adds itself. Upgrade rule: none, by hand.
 - The number beside "System" in the rail counts something else: in how many areas of the system page something has to
   be done (events, static delivery, images, replication, content migrations), not how many events failed. The tooltip
   and the screen reader text name the areas, and the affected tab carries a mark. The admin strings
@@ -2040,6 +2042,13 @@
   keyboard is scrolled clear of the fade.
 - Admin: the media library, the overview and the notifications have a new layout of rows, edges and spacing, also on a
   phone.
+- Record editor header: what deviates (changes not live, waiting delivery, older version) stands before the publication
+  state from 1100 px and after it below, and delete is a plain destructive button.
+- The note of a translation in the editor header is short (`editor.translationOf` is "{loc}: «{title}»").
+- An empty block tree shows an empty state (`blocks.empty` lost its full stop).
+- The block picker shows its actions without hover and lines up its names.
+- The preview bar has the spacing and type of the other bars.
+- Every dismissible notice closes with the same button.
 - Admin: the dialogs that delete, refuse or confirm name what they act on in their title, also while they run, say
   in their first text that a step cannot be undone, and label their button with the verb, with the number where there
   are several.
@@ -3134,6 +3143,15 @@
 
 ### Fixed
 
+- While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
+- A block drag begun before a save no longer changes the content while the save runs.
+- The publication state no longer moves when the delivery badge appears after publishing.
+- A translation note no longer makes the editor header taller.
+- Head and toolbar of the block inspector stay in place while its fields scroll.
+- A new entry offers its other languages as missing, and a save changes no size in the language bar.
+- A faulty block keeps the error colour in the tree.
+- On a phone the preview band is even and focus stays below the standing inspector head.
+- In the preview, the note of a hidden block is readable.
 - System and Insights: every box keeps the same room from the edge, a view an account may not open is the same box
   with a lock everywhere, technical names stand fixed-width without a box, empty cells show a dash, and long ids and
   messages wrap between words or scroll the table sideways. The configuration of a module uses the table of the
