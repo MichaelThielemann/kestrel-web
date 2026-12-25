@@ -2,7 +2,6 @@
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
-import { useLayoutHeld } from '#kestrel-admin/composables/useLayoutHold'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useTransferTracker } from '#kestrel-admin/composables/useTransferTracker'
 import type { TransferRunning, TransferRunningJob } from '#kestrel-admin/types/api'
@@ -41,7 +40,6 @@ let retryMs = FIRST_RETRY_MS
 let nextMs: number | null = null
 const failures = ref(0)
 const refused = ref(false)
-const held = useLayoutHeld()
 
 const onTransferTab = computed(() => route.path === '/admin/system' && route.query.tab === 'transfer')
 const phases = computed<RunningPhase[]>(() => {
@@ -59,13 +57,6 @@ const shownKey = computed(() => `${phases.value.join(',')}|${total.value}`)
 const dismissed = ref<string | null>(null)
 const wanted = computed(() => phases.value.length > 0 && !onTransferTab.value && dismissed.value !== shownKey.value)
 const shownSentence = computed<string>((previous) => (wanted.value ? sentence.value : previous ?? ''))
-const inLayout = ref(false)
-watch([wanted, held], () => { if (!held.value) inLayout.value = wanted.value }, { immediate: true })
-
-function dismiss() {
-  dismissed.value = shownKey.value
-  inLayout.value = false
-}
 
 const NONE: TransferRunning = { items: [], total: 0 }
 
@@ -139,8 +130,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="inLayout" class="transfer-notice" :class="{ 'transfer-notice--blank': !wanted }" :inert="!wanted">
-    <KestrelUiIcon name="info" class="transfer-notice__icon" />
+  <KestrelAdminNoticeLine class="transfer-notice" :wanted="wanted" @dismiss="dismissed = shownKey">
     <span class="transfer-notice__text">
       <span class="transfer-notice__line">{{ shownSentence }}</span>
       <NuxtLink to="/admin/system?tab=transfer" class="transfer-notice__link" :aria-label="t('transfer.notice.openLabel')">
@@ -148,8 +138,7 @@ onUnmounted(() => {
         <KestrelUiIcon name="chevron-right" class="transfer-notice__go" />
       </NuxtLink>
     </span>
-    <KestrelUiDismissButton class="transfer-notice__close" :label="t('transfer.notice.dismiss')" @dismiss="dismiss" />
-  </div>
+  </KestrelAdminNoticeLine>
 </template>
 
 <style lang="scss">
@@ -157,35 +146,7 @@ onUnmounted(() => {
 @use '../assets/scss/mixins';
 
 #{$root} {
-  .admin__main > .transfer-notice {
-    order: 1;
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: var(--k-space-8);
-    min-height: var(--k-h-panel-head);
-    margin: var(--k-space-6) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6));
-    padding: var(--k-space-4) var(--k-space-8);
-    border-block-start: var(--k-line) solid var(--k-border);
-    background: var(--k-bg-surface);
-  }
-
-  .admin__main > .transfer-notice--blank {
-    opacity: 0;
-  }
-
-  .admin__main--flush > .transfer-notice {
-    margin: 0;
-  }
-
-  .transfer-notice__icon {
-    flex: 0 0 auto;
-    color: var(--k-accent);
-  }
-
   .transfer-notice__text {
-    flex: 1 1 auto;
-    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--k-space-8);

@@ -1,0 +1,258 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
+import type { AdminSchema, BulkJob, BulkJobDetail, BulkJobFailure } from '#kestrel-admin/types/api'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
+import { useSchema } from '../composables/useSchema'
+import { useToast } from '../composables/useToast'
+import BulkJobNotice from './BulkJobNotice.vue'
+
+const { api, collections } = vi.hoisted(() => ({
+  api: vi.fn<(route: { path: string }, options?: unknown) => Promise<unknown>>(),
+  collections: [{ name: 'pages', kind: 'multi', capabilities: {}, fields: { title: { type: 'text' } }, label: { plural: { en: 'Pages' } } }],
+}))
+
+vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => api }))
+vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
+  useCapabilities: () => ({
+    has: () => true,
+    hasVerb: () => true,
+    route: (name: string, params?: { id: string }) => ({ method: 'GET', path: params ? `${name}/${params.id}` : name }),
+    verbRoute: (collection: string, verb: string, params?: { id: string }) => ({ method: 'GET', path: `${collection}/${verb}/${params?.id ?? ''}` }),
+  }),
+}))
+
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 200, done: 78, failed: 0, open: 122, retryable: 0, state: 'running', ...over })
+const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, ...over })
+
+const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[] } = { jobs: [], failures: [], left: [] }
+const sent = () => api.mock.calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
+
+function answer(path: string, options: unknown): unknown {
+  if (path === 'listBulkJobs') {
+    if (server.jobs instanceof ApiError) throw server.jobs
+    return { items: server.jobs, total: server.jobs.length }
+  }
+  const [name = '', id = ''] = path.split('/')
+  const found = Array.isArray(server.jobs) ? server.jobs.find((entry) => entry.id === id) : undefined
+  if (name === 'readBulkJob') {
+    if (found === undefined) throw new ApiError(404, 'no such job', 'NOT_FOUND')
+    const { offset } = boundaryCast<{ query: { offset: number } }>(options, 'host').query
+    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length } }
+    return detail
+  }
+  if (name === 'cancelBulkJob' && found) return { ...found, state: 'cancelling' }
+  if (name === 'retryBulkJob' && found) return { ...found, state: 'running', failed: found.failed - found.retryable, open: found.open + found.retryable, retryable: 0 }
+  if (name === 'removeBulkJob') return { id }
+  if (name === 'pages') return { id: path.split('/')[2], title: `Page ${path.split('/')[2] ?? ''}` }
+  throw new Error(`unexpected request ${path}`)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  api.mockReset()
+  api.mockImplementation((route, options) => Promise.resolve().then(() => answer(route.path, options)))
+  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: {} }, 'host'), error: null, generation: 0 }
+  Object.assign(server, { jobs: [], failures: [], left: [] })
+})
+
+let unmount = () => {}
+afterEach(() => {
+  unmount()
+  vi.useRealTimers()
+  clearBulkJobs()
+  useToast().clear()
+  useSchema().clear()
+})
+
+const later = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+const notice = () => document.querySelector('.bulk-notice')
+const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === name)
+const dialog = () => document.querySelector('[role="dialog"]')
+const spoken = () => document.querySelector('.ui-live-status')?.textContent
+const textOf = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+
+async function page() {
+  const wrapper = await mountSuspended(BulkJobNotice, { attachTo: document.body })
+  unmount = () => wrapper.unmount()
+  await later(0)
+  return wrapper
+}
+
+describe('the notice of a job', () => {
+  it('shows on opening a page how far a job is, without announcing it', async () => {
+    server.jobs = [job()]
+    await page()
+    expect(textOf(notice())).toContain('Publish: 78 of 200. You can close the tab.')
+    expect(notice()?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuetext')).toBe('78 of 200')
+    expect(spoken()).toBe('')
+  })
+
+  it('announces a job started here, its first failure and its end, each once', async () => {
+    await page()
+    useBulkJobs().note(job({ done: 0, open: 200 }))
+    await later(0)
+    expect(spoken()).toBe('Publish: 0 of 200. You can close the tab.')
+    server.jobs = [job({ done: 40, open: 160 })]
+    await later(1000)
+    expect(spoken()).toBe('Publish: 0 of 200. You can close the tab.')
+    server.jobs = [job({ done: 40, failed: 1, open: 159 })]
+    await later(2000)
+    expect(spoken()).toBe('1 failed')
+    server.jobs = [job({ state: 'finished', done: 198, failed: 2, open: 0, expiresAt: 5 })]
+    await later(2000)
+    expect(spoken()).toBe('198 published, 2 not published.')
+  })
+
+  it('tells a job that went through in a toast, removes it and is gone, also on a page opened later', async () => {
+    server.jobs = [job({ state: 'finished', done: 200, open: 0, expiresAt: 5 })]
+    await page()
+    expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', '200 published']])
+    expect(sent()).toEqual(['removeBulkJob/j1'])
+    expect(notice()).toBeNull()
+  })
+
+  it('cancels on request and keeps the focus on the button while the entry under way ends', async () => {
+    server.jobs = [job()]
+    await page()
+    button('Cancel')?.focus()
+    button('Cancel')?.click()
+    await later(0)
+    expect(textOf(notice())).toContain('Publish is being cancelled: 78 of 200.')
+    expect(document.activeElement).toBe(button('Cancel'))
+    expect(button('Cancel')?.getAttribute('aria-disabled')).toBe('true')
+    server.jobs = [job({ state: 'cancelled', done: 79, open: 121, expiresAt: 5 })]
+    await later(1000)
+    expect(textOf(notice())).toContain('Publish cancelled: 79 done, 121 not carried out.')
+    expect(notice()?.contains(document.activeElement)).toBe(true)
+    button('Run the rest')?.click()
+    await later(0)
+    expect(sent()).toEqual(['cancelBulkJob/j1', 'retryBulkJob/j1'])
+    expect(textOf(notice())).toContain('You can close the tab.')
+  })
+
+  it('says that the server is away and the job goes on, and takes that back', async () => {
+    server.jobs = [job()]
+    await page()
+    server.jobs = new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false })
+    await later(2000 + 2000 + 4000)
+    expect(textOf(notice())).toContain(en['bulkJob.away_one'])
+    expect(textOf(notice())).toContain(en['bulkJob.away.fix'])
+    expect(spoken()).toContain(en['bulkJob.away_one'])
+    server.jobs = [job({ done: 90, open: 110 })]
+    await later(8000)
+    expect(textOf(notice())).toContain('90 of 200')
+  })
+
+  it('leads to the sign-in once the session has ended', async () => {
+    server.jobs = [job()]
+    await page()
+    server.jobs = new ApiError(401, 'no session', 'UNAUTHENTICATED')
+    await later(2000)
+    expect(textOf(notice())).toContain(en['bulkJob.signedOut_one'])
+    expect(notice()?.querySelector('a')?.getAttribute('href')).toBe('/admin/login')
+  })
+})
+
+describe('the result of a job', () => {
+  const ended = job({ state: 'finished', total: 25, done: 23, failed: 2, open: 0, retryable: 1, expiresAt: 5 })
+
+  async function opened() {
+    server.jobs = [ended]
+    server.failures = [failure('a'), failure('b', { code: 'TRANSIENT', step: 'content.update:pages', retryable: true, details: undefined })]
+    await page()
+    button('View result')?.click()
+    await later(0)
+    await later(0)
+  }
+
+  it('lists each entry by its title with cause and fix, and what can be tried again first', async () => {
+    await opened()
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('2 of 25 not published')
+    expect([...dialog()?.querySelectorAll('h3') ?? []].map(textOf)).toEqual(['Can be tried again', 'Not possible'])
+    const rows = [...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map(textOf)
+    expect(rows[0]).toContain('Page b')
+    expect(rows[1]).toContain(`Page a${en['list.statusStale']}`)
+    expect(rows[1]).toContain(en['list.statusStale.fix'])
+    expect(textOf(dialog())).not.toMatch(/raw text|CONFLICT|TRANSIENT/)
+  })
+
+  it('tries the entries again that can go through, and closes', async () => {
+    await opened()
+    button('Retry 1')?.click()
+    await later(0)
+    await later(0)
+    expect(sent().slice(0, 2)).toEqual(['readBulkJob/j1', 'retryBulkJob/j1'])
+    expect(dialog()).toBeNull()
+  })
+
+  it('stays on the server when the notice is closed before anybody looked, and goes when it was read', async () => {
+    server.jobs = [ended]
+    server.failures = [failure('a')]
+    await page()
+    const close = () => document.querySelector<HTMLButtonElement>(`button[aria-label="${en['transfer.notice.dismiss']}"]`)?.click()
+    close()
+    await later(0)
+    expect(notice()).toBeNull()
+    expect(sent()).toEqual([])
+
+    unmount()
+    clearBulkJobs()
+    await opened()
+    button('Close')?.click()
+    await later(0)
+    close()
+    await later(0)
+    expect(sent()).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
+  })
+
+  it('names the entries a halted job did not reach', async () => {
+    server.jobs = [job({ state: 'stopped', total: 25, done: 24, open: 1, stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' } })]
+    server.left = ['c']
+    await page()
+    expect(textOf(notice())).toContain(en['reason.bulkStop.right-withdrawn'])
+    expect(textOf(notice())).toContain(en['reason.bulkStop.right-withdrawn.fix'])
+    button('View result')?.click()
+    await later(0)
+    await later(0)
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Publish halted')
+    expect(textOf(dialog())).toContain('Not carried outPage c')
+    expect(button('Continue')).toBeDefined()
+  })
+
+  it('loads the entries in pages', async () => {
+    server.jobs = [job({ state: 'finished', total: 120, done: 0, failed: 120, open: 0, expiresAt: 5 })]
+    server.failures = Array.from({ length: 120 }, (_, n) => failure(`e${n}`))
+    await page()
+    button('View result')?.click()
+    await later(0)
+    const count = () => dialog()?.querySelectorAll('.bulk-result__row').length
+    await vi.waitFor(() => expect(count()).toBe(50))
+    button('Show more')?.click()
+    await vi.waitFor(() => expect(count()).toBe(100))
+    button('Show more')?.click()
+    await vi.waitFor(() => expect(count()).toBe(120))
+    expect(button('Show more')).toBeUndefined()
+  })
+})
+
+describe('several jobs', () => {
+  it('share one line and a dialog that lists them, one of which opens its result', async () => {
+    server.jobs = [job(), job({ id: 'j2', action: 'delete', state: 'cancelled', done: 20, open: 180, expiresAt: 5 })]
+    server.left = ['c']
+    await page()
+    expect(textOf(notice())).toContain('1 of 2 jobs is still running.')
+    button('View jobs')?.click()
+    await later(0)
+    expect([...dialog()?.querySelectorAll('.ui-progress-row__title') ?? []].map(textOf)).toEqual(['Publish · Pages', 'Delete · Pages'])
+    button('View result')?.click()
+    await later(0)
+    await later(0)
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Delete cancelled')
+    button('View jobs')?.click()
+    await later(0)
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Jobs')
+  })
+})

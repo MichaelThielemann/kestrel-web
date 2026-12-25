@@ -1,0 +1,100 @@
+import { onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
+import type { BulkJob, BulkJobDetail, BulkJobFailure } from '#kestrel-admin/types/api'
+import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorDisplay } from '../utils/api-failure'
+import { isUnderWay } from '../utils/bulk-jobs'
+import type { DisplayText } from '../utils/display-text'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useT } from '#kestrel-admin/composables/useT'
+
+const PAGE = 50
+
+/** The entries of a job that need a look, as far as they are loaded. */
+export interface JobResult {
+  failures: readonly BulkJobFailure[]
+  /** The ids of the entries the job did not reach; empty while it is under way. */
+  left: readonly string[]
+  /** Whether the server has more of either. */
+  more: boolean
+}
+
+/**
+ * What a job failed on and what it left, page by page, read again whenever its state or its number of failed entries
+ * changes. `gone` holds once the server no longer has the job. `onRead` is called with an ended job whose result is
+ * there to look at.
+ */
+export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: BulkJob) => void): {
+  result: Readonly<Ref<JobResult | null>>
+  loading: Readonly<Ref<boolean>>
+  error: Readonly<Ref<DisplayText | null>>
+  gone: Readonly<Ref<boolean>>
+  loadMore: () => Promise<void>
+  reload: () => Promise<void>
+} {
+  const api = useAdminApi()
+  const capabilities = useCapabilities()
+  const { t } = useT()
+  const result = shallowRef<JobResult | null>(null)
+  const loading = ref(false)
+  const error = ref<DisplayText | null>(null)
+  const gone = ref(false)
+  let wanted = PAGE
+  let latest = 0
+
+  async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult | null> {
+    const failures: BulkJobFailure[] = []
+    const left: string[] = []
+    for (let offset = 0; ; offset += PAGE) {
+      const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), { query: { limit: PAGE, offset }, background })
+      if (mine !== latest) return null
+      failures.push(...page.failures.items)
+      if (!isUnderWay(page)) left.push(...page.left.items)
+      const end = offset + PAGE
+      const more = end < page.failures.total || (!isUnderWay(page) && end < page.left.total)
+      if (!more || end >= wanted) return { failures, left, more }
+    }
+  }
+
+  async function load(background: boolean): Promise<void> {
+    const current = job()
+    const mine = ++latest
+    if (current === undefined) return
+    loading.value = true
+    try {
+      const loaded = await read(current, mine, background)
+      if (loaded === null) return
+      result.value = loaded
+      error.value = null
+      if (!isUnderWay(current)) onRead(current)
+    } catch (e) {
+      if (mine !== latest) return
+      if (apiErrorStatus(e) === 404) gone.value = true
+      else error.value = apiErrorDisplay(t, e, t('bulkJob.resultFailed'))
+    } finally {
+      if (mine === latest) loading.value = false
+    }
+  }
+
+  const stopJob = watch(() => job()?.id, () => {
+    result.value = null
+    error.value = null
+    gone.value = false
+    wanted = PAGE
+    void load(false)
+  }, { immediate: true })
+  const stopChange = watch(() => { const current = job(); return current === undefined ? '' : `${current.id}|${current.state}|${current.failed}` }, (now, before) => {
+    if (now.split('|')[0] === before.split('|')[0]) void load(true)
+  })
+  onUnmounted(() => {
+    latest += 1
+    stopJob()
+    stopChange()
+  })
+
+  return {
+    result, loading, error, gone,
+    loadMore: () => { wanted += PAGE; return load(false) },
+    reload: () => load(false),
+  }
+}

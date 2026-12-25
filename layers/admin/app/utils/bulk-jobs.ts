@@ -2,7 +2,8 @@ import type { ApiErrorDetails, BulkJob, BulkJobFailure } from '#kestrel-admin/ty
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
-import { outcomeText, partlyDone, type BulkVerb } from './bulk-outcome'
+import { outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+import type { JobTrouble } from './bulk-job-poll'
 import type { FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
@@ -77,6 +78,39 @@ export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb): { tone:
   if (job.state === 'stopped') return { tone: 'warning', text: job.stop === undefined ? { message: t('bulkJob.stopped', counts) } : withLead(t('bulkJob.stopped', counts), causeText(t, 'bulkStop', job.stop)) }
   if (job.state === 'finished') return { tone: job.failed > 0 ? 'warning' : 'success', text: { message: `${outcomeText(t, verb, job)}.` } }
   return { tone: 'info', text: { message: t('bulkJob.ended', counts) } }
+}
+
+/** What is said while the state of `count` jobs under way cannot be read. */
+export const troubleText = (t: Translate, trouble: JobTrouble, count: number): FailureParts =>
+  ({ message: t(`bulkJob.${trouble}_${count === 1 ? 'one' : 'other'}`), fix: t(`bulkJob.${trouble}.fix`) })
+
+/** The line for several jobs at once. */
+export function severalText(t: Translate, jobs: readonly BulkJob[]): { tone: NoticeTone, text: FailureParts } {
+  const running = jobs.filter(isUnderWay).length
+  const tone = jobs.some((job) => hasOutcomeToShow(job) || job.failed > 0 || job.rests !== undefined) ? 'warning' : 'info'
+  if (running === 0) return { tone, text: { message: t('bulkJob.severalEnded', { n: jobs.length }) } }
+  return { tone, text: { message: t(running === 1 ? 'bulkJob.several_one' : 'bulkJob.several_other', { running, n: jobs.length }) } }
+}
+
+/** How far jobs are, in percent and in words. */
+export function jobProgress(t: Translate, jobs: readonly BulkJob[]): { value: number, valueText: string } {
+  const settled = jobs.reduce((sum, job) => sum + job.done + job.failed, 0)
+  const total = jobs.reduce((sum, job) => sum + job.total, 0)
+  return { value: total === 0 ? 100 : (settled / total) * 100, valueText: t('bulkJob.progress', { settled, total }) }
+}
+
+/** The button that runs an ended job again: what failed and can go through, and what the job did not reach; undefined where there is neither. */
+export function retryLabel(t: Translate, job: BulkJob): string | undefined {
+  if (isUnderWay(job) || job.open + job.retryable === 0) return undefined
+  if (job.open === 0) return t('list.publishRetryCount', { n: job.retryable })
+  return t(job.state === 'stopped' ? 'bulkJob.continue' : 'bulkJob.runRest')
+}
+
+/** The heading over the result of a job. */
+export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb): string {
+  if (job.state === 'finished') return outcomeTitle(t, verb, job)
+  const key = isUnderWay(job) ? 'bulkJob.title.running' : job.state === 'cancelled' ? 'bulkJob.title.cancelled' : job.state === 'stopped' ? 'bulkJob.title.stopped' : 'bulkJob.title.ended'
+  return t(key, { action: actionLabel(t, verb) })
 }
 
 const STATUS: ReadonlyMap<string, number> = new Map(Object.entries({

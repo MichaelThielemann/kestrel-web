@@ -287,7 +287,6 @@ const NOTE_EXCEPTIONS: Exception[] = [
   { file: 'components/CollectionListTable.vue', name: '.list-table__scheduled', reason: 'the planned step under a status, muted, with a clock until it is missed' },
   { file: 'components/InsightsBootWarnings.vue', name: '.insights-warnings__summary-label', reason: 'the heading of a disclosure, not a line of its body' },
   { file: 'components/InsightsGraphNode.vue', name: '.insights-graph-node__missing', reason: 'a count on a node of the graph, its words for screen readers only' },
-  { file: 'components/TransferNotice.vue', name: '.transfer-notice', reason: 'the transfer banner across the page, with its link and dismiss button' },
   { file: 'components/field/RepeaterRowToggle.vue', name: '.ui-repeater__marker', reason: 'the mark inside the toggle of a row, part of the button' },
 ]
 

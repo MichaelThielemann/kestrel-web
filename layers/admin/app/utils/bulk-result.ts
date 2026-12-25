@@ -1,7 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, serverDetail } from './api-failure'
+import { errorIdPart, isAnsweredRefusal, unwordedAnswer } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
@@ -33,11 +33,9 @@ const ofJob = (item: EachItemResult<unknown>): boolean => {
 }
 
 function unexpected(t: Translate, item: EachItemResult<unknown>): FailureParts {
-  const message = t('list.entryFailed')
-  if (!seesServerDetail()) return { message, fix: t('reason.details.editor'), unworded: 'all' }
-  const detail = serverDetail(item.message ?? '')
-  const id = errorIdPart(t, item)
-  return { message, technical: [...(detail ? [{ text: detail, server: true as const }] : []), ...(id ? [id] : [])], unworded: 'all' }
+  const said = unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
+  const id = seesServerDetail() ? errorIdPart(t, item) : undefined
+  return id === undefined ? said : { ...said, technical: [...(said.technical ?? []), id] }
 }
 
 function withoutIds(text: DisplayText): FailureParts {
