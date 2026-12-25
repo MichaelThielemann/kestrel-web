@@ -339,4 +339,86 @@ describe('reads that overlap a save or each other', () => {
 
     expect(form.values).toMatchObject({ title: 'second', note: 'stored since' })
   })
+
+  async function discardAcrossNewerVersion(colleague: string) {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const done = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.pass()
+    server.store({ title: 'second' })
+    await form.checkFreshness()
+    expect(form.values.title).toBe('second')
+    server.store({ title: colleague })
+    server.release(0)
+    await done
+    return form
+  }
+
+  it.each(['third', 'Fair'])('asks nothing when a discard is read again after a newer version was taken and the title is now %s', async (title) => {
+    const form = await discardAcrossNewerVersion(title)
+
+    expect(form.conflict.value).toBeNull()
+    expect(form.values.title).toBe(title)
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('does not count an own save during a discard as typed input', async () => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const done = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.pass()
+    form.setField('title', 'saved')
+    expect((await form.submit()).ok).toBe(true)
+    server.store({ title: 'colleague' })
+    server.release(0)
+    await done
+
+    expect(form.conflict.value).toBeNull()
+    expect(form.values.title).toBe('colleague')
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('does not count the row of a second discard as typed input of the first', async () => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('title', 'mine')
+    server.hold()
+    const one = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.store({ title: 'second' })
+    const two = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(2))
+    server.release(1)
+    await two
+    server.store({ title: 'third' })
+    server.pass()
+    server.release(0)
+    await one
+
+    expect(form.conflict.value).toBeNull()
+    expect(form.values.title).toBe('third')
+    expect(form.dirty.value).toBe(false)
+  })
+
+  it('does not bring discarded input back when a read back after a step arrives during the discard', async () => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('title', 'mine')
+    server.hold()
+    const done = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.pass()
+    server.store({ note: 'newer' })
+    await form.sync()
+    expect(form.values.title).toBe('mine')
+    server.release(0)
+    await done
+
+    expect(form.values).toMatchObject({ title: 'Fair', note: 'newer' })
+    expect(form.dirty.value).toBe(false)
+  })
 })

@@ -256,12 +256,17 @@ export function useEditForm(opts: UseEditFormOptions) {
       if (outdated) return
       readsApplied = turn
       beforeApply?.()
-      takeRead(row, keepUnsaved ? baseline.value : before)
+      takeRead(row, keepUnsaved ? baseline.value : discardedFrom(before))
     })
     if (outdated && (again || !keepUnsaved)) await readBack(keepUnsaved, beforeApply, before, false)
   }
 
   const newestTaken = (): string => `${baselineGeneration.value}:${loadedUpdatedAt.value}`
+
+  function discardedFrom(before: Record<string, unknown>): Record<string, unknown> {
+    const taken = Object.entries(snapshotValues(values)).filter(([key, value]) => sameFieldValue(key, value, baseline.value[key], locale.value))
+    return { ...before, ...Object.fromEntries(taken) }
+  }
 
   function takeRead(row: Document | null, from: Record<string, unknown>): void {
     if (row === null || typeof row.updatedAt !== 'number') {
