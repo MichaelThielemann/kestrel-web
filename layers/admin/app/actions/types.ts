@@ -86,9 +86,9 @@ export interface BusyPort {
 }
 
 export interface EditFormPort {
-  /** The files still uploading when the write starts, which the stored record therefore lacks. */
   /** Opens a flow that may replace the values, from the read on; the returned function closes it. */
   replacing?: () => () => void
+  /** The files still uploading when the write starts, which the stored record therefore lacks. */
   uploadsLeft?: () => readonly UploadRef[]
   sayUploadsLeft?: (how: { published: boolean, merged: boolean }) => void
   collection: string

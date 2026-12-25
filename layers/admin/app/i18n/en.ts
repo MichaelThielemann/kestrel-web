@@ -315,6 +315,8 @@ export const en = {
   'editor.storedChangeOlder': 'This entry was saved meanwhile ({when}). The form still shows the version you opened.',
   'editor.storedChangeWhenBy': '{date}, by {author}',
   'editor.storedChangeReload': 'Load saved version',
+  'editor.storedChangeFailed': 'The saved version could not be loaded. The form is unchanged.',
+  'editor.storedChangeFailed.fix': 'Choose “Load saved version” again.',
   'editor.deleteStale.fix': 'Look at the saved version, then delete again.',
   'editor.translationDeleteStale': 'This entry was saved elsewhere meanwhile. Check the notice above the form: if the form still has unsaved changes, load the saved version there first. Then delete the translation again.',
   'editor.translationDeleteBelow': 'Entries published below in {locales} would lose their address. Unpublish them first.',

@@ -84,9 +84,9 @@ export interface EditorExpose {
   sync: () => Promise<void>
   /** Runs `work`, holding the form's saves until it is done. */
   holdSaves: <T>(work: () => Promise<T>) => Promise<T>
-  /** The uploads into the form's media fields that still run, and what says that a write left them out. */
   /** Opens a flow outside the editor that may replace its values; see `FieldUploads['replacing']`. */
   replacing?: FieldUploads['replacing']
+  /** The uploads into the form's media fields that still run, and what says that a write left them out. */
   runningUploads?: FieldUploads['running']
   sayUploadsLeft?: FieldUploads['sayLeft']
   /** Whether a step into the status `next` takes a live entry offline where a working copy is kept. */

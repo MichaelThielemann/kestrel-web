@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref } from 'vue'
+import type { DisplayText } from '../utils/display-text'
 import { sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 
 /** What the editor tells about a record changed elsewhere while its tab was in the background. */
@@ -13,6 +14,10 @@ export interface StoredChange {
   merged?: boolean
   /** The status the stored record has now, when it is another one than the form was read with. */
   status?: string
+  /** The stored record is being read because the person asked for it. */
+  loading?: boolean
+  /** Why it could not be read when last asked for. */
+  failure?: DisplayText
 }
 
 export interface UseEditFormFreshnessOptions {
@@ -50,6 +55,8 @@ export interface UseEditFormFreshnessOptions {
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => Promise<boolean>
+  /** What to show when `reload` failed with `error`. */
+  failure: (error: unknown) => DisplayText
   /** The name of whoever wrote the newest version; `null` when the record keeps no versions. */
   author: () => Promise<string | null>
 }
@@ -64,6 +71,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   const change = ref<StoredChange | null>(null)
   let checking = false
   let disposed = false
+  let asked = false
   let onVisibility: (() => void) | null = null
 
   function differs(stored: StoredRecord): boolean {
@@ -123,12 +131,26 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     }
   }
 
-  async function reload(): Promise<void> {
-    await opts.replacing(async () => {
-      if (!await opts.confirmDiscard() || disposed) return
-      change.value = null
+  async function load(): Promise<void> {
+    if (!await opts.confirmDiscard() || disposed || change.value === null) return
+    const offer: StoredChange = { ...change.value, failure: undefined }
+    change.value = { ...offer, loading: true }
+    try {
       await opts.reload()
-    })
+      change.value = null
+    } catch (error) {
+      change.value = { ...offer, failure: opts.failure(error) }
+    }
+  }
+
+  async function reload(): Promise<void> {
+    if (asked) return
+    asked = true
+    try {
+      await opts.replacing(load)
+    } finally {
+      asked = false
+    }
   }
 
   function dismiss(): void {

@@ -317,6 +317,8 @@ export const de: Record<CatalogKey, string> = {
   'editor.storedChangeOlder': 'Dieser Eintrag wurde inzwischen gespeichert ({when}). Das Formular zeigt noch die Fassung, die Sie geöffnet haben.',
   'editor.storedChangeWhenBy': '{date}, von {author}',
   'editor.storedChangeReload': 'Gespeicherte Fassung laden',
+  'editor.storedChangeFailed': 'Die gespeicherte Fassung konnte nicht geladen werden. Das Formular ist unverändert.',
+  'editor.storedChangeFailed.fix': '„Gespeicherte Fassung laden“ erneut wählen.',
   'editor.deleteStale.fix': 'Die gespeicherte Fassung ansehen und danach erneut löschen.',
   'editor.translationDeleteStale': 'Dieser Eintrag wurde inzwischen an anderer Stelle gespeichert. Prüfen Sie den Hinweis über dem Formular: Hat das Formular noch ungespeicherte Änderungen, laden Sie dort zuerst die gespeicherte Fassung. Löschen Sie die Übersetzung danach erneut.',
   'editor.translationDeleteBelow': 'Darunter sind in {locales} noch Einträge veröffentlicht, die sonst ihre Adresse verlieren würden. Ziehen Sie diese zuerst zurück.',

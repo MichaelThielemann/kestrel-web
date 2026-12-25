@@ -68,6 +68,37 @@ test("an edit taken back while the stored version is still being read can be red
   }
 });
 
+test("a stored version that cannot be loaded is still offered, with the cause and what to do", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "laden-scheitert", title: "Ursprünglich", status: "draft" }));
+  try {
+    await openPage(page, id);
+    const title = page.getByRole("textbox", { name: "Titel", exact: true });
+    await title.fill("Eigene Fassung");
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Fremde Fassung" });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    const load = page.getByRole("button", { name: "Gespeicherte Fassung laden" });
+    await expect(load).toBeVisible();
+
+    const record = new RegExp(`/api/admin/pages/${id}\\?`);
+    await page.route(record, (route) => route.abort());
+    await load.click();
+    await page.getByRole("button", { name: "Änderungen verwerfen" }).click();
+
+    const banner = page.locator(".stored-change");
+    await expect(banner).toContainText("Die gespeicherte Fassung konnte nicht geladen werden. Das Formular ist unverändert.");
+    await expect(banner).toContainText("Lösung:");
+    await expect(title).toHaveValue("Eigene Fassung");
+
+    await page.unroute(record);
+    await load.click();
+    await page.getByRole("button", { name: "Änderungen verwerfen" }).click();
+    await expect(title).toHaveValue("Fremde Fassung");
+    await expect(banner).toBeHidden();
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 test("two editors changing different fields of one page both keep their change, without a question", async ({ page, browser, baseURL, csp, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zwei-fenster", title: "Ausgangstitel", status: "draft" }));
   const other = await secondEditor(browser, baseURL, csp);

@@ -13,7 +13,7 @@ import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
-import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
+import { compactText, fixOf, technicalOf, withFix, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { showApplyFailure } from '../actions/steps/form'
@@ -855,6 +855,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   let followedOutside = ''
   const freshness = useEditFormFreshness({
     replacing,
+    failure: (error) => {
+      const shown = apiErrorDisplay(deps.t, error, deps.t('editor.storedChangeFailed'))
+      return fixOf(shown) === undefined ? withFix(shown, deps.t('editor.storedChangeFailed.fix')) : shown
+    },
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,
     hasSteps: () => canUndo.value || canRedo.value,

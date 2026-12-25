@@ -22,18 +22,24 @@ const sentences = computed(() => [t(text.value, { when: when.value }), ...(props
 </script>
 
 <template>
-  <KestrelUiAlert variant="info" class="stored-change">
+  <KestrelUiAlert :variant="change.failure ? 'warning' : 'info'" class="stored-change">
     <template #title>{{ t('editor.storedChangeTitle') }}</template>
     <p class="stored-change__text">{{ sentences }}</p>
+    <p v-if="change.failure" class="stored-change__failure"><KestrelUiMessageLines :text="change.failure" /></p>
     <template #actions>
-      <KestrelUiButton v-if="!change.reloaded && !change.merged" type="button" variant="secondary" size="sm" icon="rotate-cw" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
+      <KestrelUiButton v-if="!change.reloaded && !change.merged" type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="change.loading" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="x" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>
     </template>
   </KestrelUiAlert>
 </template>
 
 <style lang="scss" scoped>
-.stored-change__text {
+.stored-change__text,
+.stored-change__failure {
   margin: 0;
+}
+
+.stored-change__failure {
+  margin-top: var(--k-space-2);
 }
 </style>

@@ -1,4 +1,4 @@
-import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, Suspense } from 'vue'
@@ -13,6 +13,7 @@ import { useRouter } from '#imports'
 import type { ApiRoute } from '../utils/capabilities'
 import { flushPromises } from '@vue/test-utils'
 import { answerQuestion, currentQuestion } from '../composables/useConfirmQuestion'
+import { useRecordHistory } from '../composables/useRecordHistory'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { leaveAndStay } from '../utils/__fixtures__/leave-page'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
@@ -1133,8 +1134,18 @@ async function restoreAVersion(): Promise<Flow> {
     return theirs
   } }))
   await uploadCover(wrapper)
-  const close = editorOf(wrapper).replacing!()
-  return { wrapper, held, confirm: () => void editorOf(wrapper).reload().then(close) }
+  let history: ReturnType<typeof useRecordHistory> | undefined
+  const Page = defineComponent({
+    setup() {
+      history = useRecordHistory({ collection: 'upFlat', id: 'single', def: computed(() => null), editor: () => editorOf(wrapper) })
+      return () => h('div')
+    },
+  })
+  const page = await mountSuspended(Page)
+  unregister.push(() => page.unmount())
+  history!.historyOpen.value = true
+  await nextTick()
+  return { wrapper, held, confirm: () => void history!.onRestored().then(() => { history!.historyOpen.value = false }) }
 }
 
 const inFieldOrNamed = async (wrapper: Editor) => {

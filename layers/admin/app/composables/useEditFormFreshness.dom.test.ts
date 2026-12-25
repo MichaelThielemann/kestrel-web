@@ -29,6 +29,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
     confirmDiscard: () => Promise.resolve(true),
     replacing: (flow) => flow(),
     author: () => Promise.resolve('Alex'),
+    failure: (error) => `failed: ${String(error)}`,
     ...over,
   }
   let api: ReturnType<typeof useEditFormFreshness> | undefined
@@ -132,6 +133,37 @@ describe('useEditFormFreshness', () => {
     await api.reload()
     expect(reload).toHaveBeenCalledOnce()
     expect(api.change.value).toBeNull()
+  })
+
+  it('keeps the offer and says why when the stored record cannot be loaded', async () => {
+    const reload = vi.fn(() => Promise.resolve()).mockRejectedValueOnce('boom')
+    const { api } = await mountProbe({ dirty: () => true, reload })
+    await api.check()
+
+    await api.reload()
+
+    expect(api.change.value).toMatchObject({ at: 9, reloaded: false, failure: 'failed: boom' })
+    expect(api.change.value?.loading).toBeFalsy()
+    await api.reload()
+    expect(api.change.value).toBeNull()
+  })
+
+  it('starts one read however often the offer is clicked while it runs', async () => {
+    let answer: () => void = () => {}
+    const reload = vi.fn(() => new Promise<void>((resolve) => { answer = resolve }))
+    const confirmDiscard = vi.fn(() => Promise.resolve(true))
+    const { api } = await mountProbe({ dirty: () => true, reload, confirmDiscard })
+    await api.check()
+
+    const first = api.reload()
+    await api.reload()
+    await vi.waitFor(() => expect(api.change.value?.loading).toBe(true))
+    await api.reload()
+    answer()
+    await first
+
+    expect(confirmDiscard).toHaveBeenCalledOnce()
+    expect(reload).toHaveBeenCalledOnce()
   })
 
   it('keeps the edits of a changed form and takes the newer version when no field it was read with differs', async () => {
