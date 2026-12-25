@@ -3,9 +3,11 @@ import { computed, ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { FollowedJobs } from '#kestrel-admin/composables/useBulkJobFollow'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useT } from '#kestrel-admin/composables/useT'
 import { bulkJobText, hasOutcomeToShow, isUnderWay, jobProgress, jobTitle, retryLabel } from '../utils/bulk-jobs'
 import { actionLabel } from '../utils/bulk-outcome'
+import { removeJobQuestion } from '../utils/questions'
 import { collectionTypeLabel } from '../utils/referrer-label'
 
 const props = defineProps<{ jobs: FollowedJobs }>()
@@ -45,7 +47,9 @@ async function retry(entry: BulkJob): Promise<void> {
   if (props.jobs.jobs.value.some((other) => other.id === entry.id && isUnderWay(other)) && chosen.value !== null) open.value = false
 }
 
+const ask = useConfirmQuestion()
 async function discard(entry: BulkJob): Promise<void> {
+  if (!await ask(removeJobQuestion(t))) return
   await props.jobs.discard(entry)
   if (chosen.value !== entry.id || all.value.some((other) => other.id === entry.id)) return
   if (others.value) chosen.value = null
@@ -55,7 +59,6 @@ async function discard(entry: BulkJob): Promise<void> {
 
 <template>
   <KestrelUiDialog v-model:open="open" :title="title" @opener-gone="emit('openerGone', $event)">
-    <template v-if="rerun" #help>{{ t('bulkJob.removeHelp', { action: t('bulkJob.remove') }) }}</template>
     <KestrelBulkJobResult v-if="job" :key="job.id" :job="job" :verb="jobs.verb(job)" :origin="jobs.origin(job.id)" @read="jobs.markSeen" @gone="jobs.lost" @loaded="loaded = $event" />
     <KestrelUiRowList v-else>
       <li v-for="row in rows" :key="row.entry.id" class="bulk-jobs__row">

@@ -60,3 +60,7 @@ export function exportQuestion(t: Translate): Question {
 export function pickerUploadQuestion(t: Translate): Question {
   return { title: t('ask.pickerUpload.title'), text: t('ask.pickerUpload.text'), confirm: t('ask.pickerUpload.confirm'), keep: t('ask.upload.keep') }
 }
+
+export function removeJobQuestion(t: Translate): Question {
+  return { title: t('ask.removeJob.title'), text: t('bulkJob.removeHelp', { action: t('bulkJob.remove') }), confirm: t('bulkJob.remove'), keep: t('ask.removeJob.keep') }
+}

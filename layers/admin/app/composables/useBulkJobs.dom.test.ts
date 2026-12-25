@@ -185,6 +185,24 @@ describe('taking a job off that has entries left', () => {
     expect(jobs.jobs.value.map((entry) => entry.expiresAt)).toEqual([20])
   })
 
+  it('does not claim the job stayed where the answer to removing it is lost', async () => {
+    api.mockImplementation((route) => (route.path.startsWith('removeBulkJob') ? Promise.reject(new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false })) : Promise.resolve(failed)))
+    jobs.apply([failed])
+    await jobs.discard(failed)
+    expect(ids(jobs.shown.value)).toEqual(['j1'])
+    const said = JSON.stringify(useToast().items.map((item) => item.message))
+    expect(said).toContain(en['bulkJob.removeUnknown'])
+    expect(said).not.toContain(en['bulkJob.removeFailed'])
+    expect(said).toContain(en['bulkJob.unreached.fix'])
+  })
+
+  it('says the job stayed where the request never got as far as removing it', async () => {
+    api.mockRejectedValue(new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }))
+    jobs.apply([failed])
+    await jobs.discard(failed)
+    expect(JSON.stringify(useToast().items.map((item) => item.message))).toContain(en['bulkJob.removeFailed'])
+  })
+
   it('keeps it and says why where the server does not remove it', async () => {
     api.mockRejectedValue(new ApiError(500, 'boom', 'INTERNAL'))
     jobs.apply([failed])

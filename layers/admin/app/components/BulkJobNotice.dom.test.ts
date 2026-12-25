@@ -7,6 +7,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
 import { useSchema } from '../composables/useSchema'
 import { useToast } from '../composables/useToast'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import BulkJobNotice from './BulkJobNotice.vue'
 
 const { api, collections } = vi.hoisted(() => ({
@@ -277,10 +278,16 @@ describe('the result of a job', () => {
     document.body.append(main)
     onTestFinished(() => main.remove())
     await opened()
-    dialog()?.querySelector<HTMLButtonElement>('.ui-field-help')?.click()
-    await later(0)
-    expect(textOf(document.querySelector('.ui-field-help__text'))).toBe(en['bulkJob.removeHelp'].replace('{action}', 'Remove job'))
+    expect(dialog()?.querySelector('.ui-field-help')).toBeNull()
+
     button('Remove job')?.click()
+    const stayed = await replyToQuestion(false)
+    expect(stayed).toEqual({ title: en['ask.removeJob.title'], text: en['bulkJob.removeHelp'].replace('{action}', 'Remove job'), confirm: 'Remove job', keep: en['ask.removeJob.keep'] })
+    expect(sent()).toEqual(['readBulkJob/j1'])
+    expect(dialog()).not.toBeNull()
+
+    button('Remove job')?.click()
+    await replyToQuestion(true)
     await later(0)
     await later(0)
     expect(sent()).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])
@@ -298,6 +305,7 @@ describe('the result of a job', () => {
     await later(0)
     await openResult()
     button('Remove job')?.click()
+    await replyToQuestion(true)
     await later(0)
     await later(0)
     expect(textOf(dialog()?.querySelector('h2'))).toBe('Jobs')
