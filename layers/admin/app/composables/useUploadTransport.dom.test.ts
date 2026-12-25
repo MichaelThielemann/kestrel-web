@@ -363,6 +363,57 @@ describe('useUploadTransport when the server has no room for the body', () => {
     expect(opened).toHaveLength(1)
   })
 
+  it('sends nothing more when the upload was cancelled while the server had the whole body', async () => {
+    const onBusy = vi.fn()
+    let cancelled = false
+    const outcome = rejection(useUploadTransport()(route, new FormData(), { onBusy, cancelled: () => cancelled }))
+    cancelled = true
+    current().respond(503, busyBody)
+
+    expect((await outcome).code).toBe('ABORTED')
+    expect(onBusy).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(opened).toHaveLength(1)
+  })
+
+  it('asks before each repeat, after the wait, and repeats only once the answer is there', async () => {
+    let goOn: () => void = () => undefined
+    const beforeRepeat = vi.fn(() => new Promise<void>((resolve) => { goOn = resolve }))
+    const pending = useUploadTransport()<{ id: string }>(route, new FormData(), { beforeRepeat })
+    current().respond(503, busyBody)
+    await vi.advanceTimersByTimeAsync(5999)
+    expect(beforeRepeat).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect([beforeRepeat.mock.calls.length, opened.length]).toEqual([1, 1])
+
+    goOn()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(opened).toHaveLength(2)
+    current().respond(200, '{"id":"f1"}')
+    await expect(pending).resolves.toEqual({ id: 'f1' })
+  })
+
+  it('ends with the reason that speaks against a repeat, and sends nothing more', async () => {
+    const changed = new Error('changed')
+    const pending = expect(useUploadTransport()(route, new FormData(), { beforeRepeat: () => Promise.reject(changed) })).rejects.toBe(changed)
+    current().respond(503, busyBody)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await pending
+    expect(opened).toHaveLength(1)
+  })
+
+  it('sends nothing more when the upload is cancelled during the question before a repeat', async () => {
+    const control = new AbortController()
+    let goOn: () => void = () => undefined
+    const outcome = rejection(useUploadTransport()(route, new FormData(), { signal: control.signal, beforeRepeat: () => new Promise<void>((resolve) => { goOn = resolve }) }))
+    current().respond(503, busyBody)
+    await vi.advanceTimersByTimeAsync(6000)
+    control.abort()
+    goOn()
+    expect((await outcome).code).toBe('ABORTED')
+    expect(opened).toHaveLength(1)
+  })
+
   it.each([
     ['a failure of the storage', () => current().respond(503, JSON.stringify({ error: 'busy', code: 'TRANSIENT', runId: 'r1', retryable: true, details: { reason: 'storage-busy' } }))],
     ['a 503 of a proxy', () => current().respond(503, '<html>Service Unavailable</html>')],

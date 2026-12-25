@@ -45,6 +45,15 @@ describe('reasonText', () => {
     expect(readerFailure(t, 'boom', null)).toEqual({ cause: en['reason.unknownCause'], fix: en['reason.details.editor'], server: null })
   })
 
+  it('says that the server was busy with other requests, whatever step or none the answer names', () => {
+    const words = { message: en['reason.server.body-budget'], fix: en['reason.server.body-budget.fix'] }
+    expect(reasonText(t, { details: { reason: 'body-budget' } })).toEqual(words)
+    expect(reasonText(t, { step: 'content.update', details: { reason: 'body-budget' } })).toEqual(words)
+
+    const refused = new ApiError(503, 'request body not accepted', 'TRANSIENT', true, 'r1', undefined, { reason: 'body-budget', pot: 'json', retryAfterSeconds: 5 }, { requestId: 'a1b2c3d4e5f6' })
+    expect(apiErrorDisplay(t, refused, 'The page was not saved.')).toMatchObject({ message: `The page was not saved — ${words.message}`, fix: words.fix })
+  })
+
   it('leaves a failure alone that names no reason of a module', () => {
     expect(reasonText(t, { step: 'other.step', details: { reason: 'sideways' } })).toBeNull()
     expect(reasonText(t, { step: 'content.update' })).toBeNull()

@@ -293,10 +293,3 @@ export function transferFailedDisplay(t: Translate, e: unknown, lead: string, sa
   const parts = failureParts(t, `${lead} ${said.message}`, toApiError(e), { idApart: true })
   return compactText(said.fix === undefined ? parts : { ...parts, fix: said.fix })
 }
-
-/** The bytes of a file from `from` on, in parts of at most `size` bytes. */
-export function fileParts(total: number, size: number, from = 0): { start: number, end: number }[] {
-  const parts: { start: number, end: number }[] = []
-  for (let start = from; start < total; start += size) parts.push({ start, end: Math.min(total, start + size) })
-  return parts
-}

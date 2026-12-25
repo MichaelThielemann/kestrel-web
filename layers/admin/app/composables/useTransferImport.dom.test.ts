@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import type { AdminSchema, TransferJob, TransferReportItem } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
-import { setResponseStatus } from 'h3'
+import { readBody, setResponseStatus, type H3Event } from 'h3'
 import { en } from '../i18n/en'
 import { useSchema } from './useSchema'
 import { useTransferImport } from './useTransferImport'
@@ -63,7 +63,7 @@ beforeEach(async () => {
       return next.answer
     },
   }))
-  for (const id of ['job-1', 'job-2']) {
+  for (const id of ['job-1', 'job-2', 'job-3']) {
     unregister.push(registerEndpoint(`/api/admin/transfer/uploads/${id}/stage`, { method: 'POST', handler: () => job({ id }) }))
   }
   await useSchema().load()
@@ -165,44 +165,94 @@ describe('useTransferImport upload answers', () => {
   })
 })
 
-describe('useTransferImport while the server is busy', () => {
+interface OpenUpload { id: string, size: number, sha256: string, parts: number[], phase: TransferJob['phase'] }
+
+describe('useTransferImport and the uploads the server keeps', () => {
   const MIB = 1024 * 1024
+  const LIMIT = 2
   const busy = () => new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })
-  let accepted: { index: number, size: number }[] = []
+  let uploads: OpenUpload[] = []
+  let requests: string[] = []
   let refuse: (index: number, options: UploadRequestOptions) => Promise<void> = () => Promise.resolve()
 
-  const upload = () => {
-    const received = accepted.reduce((sum, part) => sum + part.size, 0)
-    return job({ phase: received === 9 * MIB ? 'uploaded' : 'uploading', size: 9 * MIB, received, parts: accepted.length })
+  const receivedOf = (upload: OpenUpload) => upload.parts.reduce((sum, size) => sum + size, 0)
+  const view = (upload: OpenUpload) => job({ id: upload.id, phase: upload.phase, size: upload.size, received: receivedOf(upload), parts: upload.parts.length, expiresAt: Date.now() + 86_400_000 })
+  const isOpen = (upload: OpenUpload) => upload.phase === 'uploading' || upload.phase === 'uploaded'
+  const accept = (upload: OpenUpload, size: number) => {
+    upload.parts.push(size)
+    if (receivedOf(upload) === upload.size) upload.phase = 'uploaded'
   }
 
   beforeEach(() => {
-    accepted = []
+    uploads = []
+    requests = []
     refuse = () => Promise.resolve()
     unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
-    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: upload }))
-    transport.send = async (_path, body, options) => {
+    unregister.push(registerEndpoint('/api/admin/transfer/uploads', {
+      method: 'POST',
+      handler: async (event) => {
+        const body = await readBody<{ size: number, sha256: string }>(event)
+        const same = uploads.find((upload) => isOpen(upload) && upload.size === body.size && upload.sha256 === body.sha256)
+        if (same) {
+          requests.push(`${same.id} again`)
+          return view(same)
+        }
+        if (uploads.filter(isOpen).length >= LIMIT) {
+          setResponseStatus(event, 409)
+          return { error: 'too many', code: 'CONFLICT', runId: 'r1', details: { reason: 'too-many-uploads', limit: 'maxOpenUploads', uploads: uploads.filter(isOpen).map((upload) => ({ id: upload.id, size: upload.size, received: receivedOf(upload), createdAt: 1, expiresAt: 2 })) } }
+        }
+        const opened: OpenUpload = { id: `job-${uploads.length + 1}`, size: body.size, sha256: body.sha256, parts: [], phase: 'uploading' }
+        uploads.push(opened)
+        requests.push(`${opened.id} opened`)
+        return view(opened)
+      },
+    }))
+    for (const id of ['job-1', 'job-2', 'job-3']) {
+      const answer = (event: H3Event, what: (upload: OpenUpload) => TransferJob) => {
+        const upload = uploads.find((found) => found.id === id)
+        if (upload) return what(upload)
+        setResponseStatus(event, 404)
+        return { code: 'NOT_FOUND', error: 'gone', runId: 'r1' }
+      }
+      unregister.push(registerEndpoint(`/api/admin/transfer/jobs/${id}`, { method: 'GET', handler: (event) => answer(event, view) }))
+      unregister.push(registerEndpoint(`/api/admin/transfer/jobs/${id}/cancel`, {
+        method: 'POST',
+        handler: (event) => answer(event, (upload) => {
+          requests.push(`${id} cancelled`)
+          upload.phase = 'cancelled'
+          return view(upload)
+        }),
+      }))
+    }
+    transport.send = async (path, body, options) => {
+      const upload = uploads.find((found) => path.includes(`/${found.id}/`))
       const index = Number(body.get('part'))
       const file = body.get('file')
       await refuse(index, options)
-      if (index !== accepted.length) throw new ApiError(409, 'out of order', 'CONFLICT', false, undefined, undefined, { reason: 'order' })
-      accepted.push({ index, size: file instanceof File ? file.size : 0 })
-      return upload()
+      if (!upload || index !== upload.parts.length) throw new ApiError(409, 'out of order', 'CONFLICT', false, undefined, undefined, { reason: 'order' })
+      accept(upload, file instanceof File ? file.size : 0)
+      return view(upload)
     }
   })
 
   afterEach(() => { transport.send = () => Promise.resolve({}) })
 
-  async function begin() {
+  const site = (fill = 0) => new File([new Uint8Array(9 * MIB).fill(fill)], 'site.zip')
+  const everyPartOnce = [4 * MIB, 4 * MIB, MIB]
+
+  async function begin(chosen = site()) {
     const { wrapper, api } = await mountImport()
-    api.file.value = new File([new Uint8Array(9 * MIB)], 'site.zip')
-    const done = api.upload()
-    await vi.waitFor(() => expect(creates).toHaveLength(1))
-    creates[0]?.release(upload())
-    return { wrapper, api, done }
+    api.file.value = chosen
+    return { wrapper, api, done: api.upload() }
   }
 
-  const everyPartOnce = [{ index: 0, size: 4 * MIB }, { index: 1, size: 4 * MIB }, { index: 2, size: MIB }]
+  async function stopAtSecondPart(chosen = site()) {
+    refuse = (index) => (index === 1 ? Promise.reject(busy()) : Promise.resolve())
+    const begun = await begin(chosen)
+    await begun.done
+    refuse = () => Promise.resolve()
+    return begun
+  }
 
   it('shows the repeat of a part with the bytes before it, and stores each part once', async () => {
     let goOn: () => void = () => undefined
@@ -215,29 +265,29 @@ describe('useTransferImport while the server is busy', () => {
     const { wrapper, api, done } = await begin()
     await vi.waitFor(() => expect(api.repeat.value).toEqual({ attempt: 1, attempts: 5, waiting: true }))
     expect(api.sent.value).toBe(4 * MIB)
+    expect(api.kept.value).toBeNull()
     goOn()
     await done
 
-    expect(accepted).toEqual(everyPartOnce)
-    expect([api.repeat.value, api.error.value, api.step.value]).toEqual([null, null, 'staged'])
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect([api.repeat.value, api.error.value, api.step.value, api.kept.value]).toEqual([null, null, 'staged', null])
     wrapper.unmount()
   })
 
-  it('says that the server was busy once every repeat was refused, and goes on with the next part instead of opening another upload', async () => {
-    refuse = (index) => (index === 1 ? Promise.reject(busy()) : Promise.resolve())
-    const { wrapper, api, done } = await begin()
-    await done
-    expect(api.error.value).toMatchObject({ message: `${en['transfer.error.upload']} ${en['upload.busy.failed']}`, fix: en['transfer.upload.busyFix'] })
+  it('says that the server was busy once every repeat was refused, and goes on with the next part', async () => {
+    const { wrapper, api } = await stopAtSecondPart()
+    expect(api.error.value).toMatchObject({ message: `${en['transfer.error.upload']} ${en['reason.server.body-budget']}`, fix: en['upload.busy.fix'] })
     expect([api.step.value, api.repeat.value]).toEqual(['choose', null])
+    expect(api.kept.value).toMatchObject({ id: 'job-1', size: 9 * MIB })
 
-    refuse = () => Promise.resolve()
     await api.upload()
-    expect(accepted).toEqual(everyPartOnce)
-    expect([requested, api.step.value, api.error.value]).toEqual([1, 'staged', null])
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect(requests).toEqual(['job-1 opened', 'job-1 again'])
+    expect([api.step.value, api.error.value]).toEqual(['staged', null])
     wrapper.unmount()
   })
 
-  it('stops an upload that waits and goes on where it stopped', async () => {
+  it('stops an upload that waits, and goes on where it stopped when the file is picked again', async () => {
     refuse = (index, options) => (index !== 1 ? Promise.resolve() : new Promise((_resolve, reject) => {
       options.onBusy?.({ attempt: 1, attempts: 5, waiting: true })
       options.signal?.addEventListener('abort', () => reject(new ApiError(0, 'Upload aborted', 'ABORTED', false)))
@@ -247,40 +297,141 @@ describe('useTransferImport while the server is busy', () => {
     api.stopUpload()
     await done
     expect([api.step.value, api.stopped.value, api.repeat.value, api.error.value, api.file.value?.name]).toEqual(['choose', true, null, null, 'site.zip'])
+    expect(api.kept.value?.id).toBe('job-1')
 
     refuse = () => Promise.resolve()
+    api.file.value = site()
     await api.upload()
-    expect(accepted).toEqual(everyPartOnce)
-    expect([requested, api.stopped.value, api.step.value]).toEqual([1, false, 'staged'])
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect([api.stopped.value, api.step.value]).toEqual([false, 'staged'])
     wrapper.unmount()
   })
 
-  it('opens another upload for another file, and when the server removed the first one', async () => {
-    refuse = (index) => (index === 1 ? Promise.reject(busy()) : Promise.resolve())
+  it('goes on after the page was left, and knows there which upload is open', async () => {
+    const first = await stopAtSecondPart()
+    first.wrapper.unmount()
+    useTransferTracker().job.value = null
+
+    const { wrapper, api } = await mountImport()
+    await vi.waitFor(() => expect(api.kept.value).toMatchObject({ id: 'job-1', size: 9 * MIB }))
+    api.file.value = site()
+    await api.upload()
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect(api.step.value).toBe('staged')
+    wrapper.unmount()
+  })
+
+  it('goes on behind a part the server stored although its answer was lost', async () => {
+    transport.send = (path, body, options) => {
+      const upload = uploads[0]!
+      if (upload.parts.length === 1 && options) {
+        accept(upload, 4 * MIB)
+        return Promise.reject(new ApiError(0, 'Network error', 'NETWORK', false))
+      }
+      const file = body.get('file')
+      accept(upload, file instanceof File ? file.size : 0)
+      return Promise.resolve(view(upload))
+    }
     const { wrapper, api, done } = await begin()
     await done
-    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', {
-      method: 'GET',
+    expect(api.error.value).not.toBeNull()
+    await api.upload()
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect(api.step.value).toBe('staged')
+    wrapper.unmount()
+  })
+
+  it('goes on behind the parts another window sent of the same file', async () => {
+    let other = true
+    refuse = (index) => {
+      if (index === 1 && other) {
+        other = false
+        accept(uploads[0]!, 4 * MIB)
+      }
+      return Promise.resolve()
+    }
+    const { wrapper, api, done } = await begin()
+    await done
+    expect(uploads.map((upload) => upload.parts)).toEqual([everyPartOnce])
+    expect([api.error.value, api.step.value]).toEqual([null, 'staged'])
+    wrapper.unmount()
+  })
+
+  it('stops with the refusal when nothing arrived meanwhile', async () => {
+    refuse = (index) => (index === 1 ? Promise.reject(new ApiError(409, 'out of order', 'CONFLICT', false, undefined, undefined, { reason: 'order' })) : Promise.resolve())
+    const { wrapper, api, done } = await begin()
+    await done
+    expect(plainText(api.error.value ?? '')).toContain(en['reason.transfer.order'])
+    expect(uploads[0]?.parts).toEqual([4 * MIB])
+    wrapper.unmount()
+  })
+
+  it('discards the open upload when another file is uploaded, before it opens the new one', async () => {
+    const { wrapper, api } = await stopAtSecondPart()
+    api.file.value = new File(['y'], 'other.zip')
+    await api.upload()
+
+    expect(requests).toEqual(['job-1 opened', 'job-1 cancelled', 'job-2 opened'])
+    expect(uploads[1]?.parts).toEqual([1])
+    expect([api.step.value, useTransferTracker().id.value]).toEqual(['staged', 'job-2'])
+    wrapper.unmount()
+  })
+
+  it('discards the open upload also when the other file has the same size', async () => {
+    const { wrapper, api } = await stopAtSecondPart()
+    api.file.value = site(1)
+    await api.upload()
+
+    expect(requests).toEqual(['job-1 opened', 'job-2 opened', 'job-1 cancelled'])
+    expect(uploads.map((upload) => upload.phase)).toEqual(['cancelled', 'uploaded'])
+    wrapper.unmount()
+  })
+
+  it('forgets an upload the server removed meanwhile', async () => {
+    const { wrapper, api } = await stopAtSecondPart()
+    refuse = () => {
+      uploads = []
+      return Promise.reject(new ApiError(404, 'gone', 'NOT_FOUND', false))
+    }
+    await api.upload()
+    expect(api.error.value).not.toBeNull()
+    expect([api.kept.value, useTransferTracker().id.value]).toEqual([null, null])
+    wrapper.unmount()
+  })
+
+  it('names the open uploads when there are too many, and uploads once one of them is discarded', async () => {
+    uploads = ['a', 'b'].map((sha256, n) => ({ id: `job-${n + 1}`, size: 100, sha256, parts: [40], phase: 'uploading' }))
+    const { wrapper, api, done } = await begin()
+    await done
+    expect(api.error.value).toEqual({ message: `${en['transfer.error.upload']} ${en['reason.transfer.too-many-uploads']}`, fix: en['reason.transfer.too-many-uploads.fix'] })
+    expect(api.openUploads.value).toEqual([1, 2].map((n) => ({ id: `job-${n}`, size: 100, received: 40, createdAt: 1, expiresAt: 2 })))
+
+    await expect(api.discard('job-2')).resolves.toBe(true)
+    expect([api.openUploads.value, api.error.value]).toEqual([[], null])
+    await api.upload()
+    expect(requests).toEqual(['job-2 cancelled', 'job-3 opened'])
+    expect(api.step.value).toBe('staged')
+    wrapper.unmount()
+  })
+
+  it('counts an upload the server no longer has as discarded, and keeps the list when discarding fails', async () => {
+    uploads = ['a', 'b'].map((sha256, n) => ({ id: `job-${n + 1}`, size: 100, sha256, parts: [40], phase: 'uploading' }))
+    const { wrapper, api, done } = await begin()
+    await done
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/cancel', {
+      method: 'POST',
       handler: (event) => {
-        setResponseStatus(event, 404)
-        return { code: 'NOT_FOUND', error: 'gone', runId: 'r1' }
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', runId: 'r1' }
       },
     }))
-    refuse = () => Promise.resolve()
-    accepted = []
-    const again = api.upload()
-    await vi.waitFor(() => expect(creates).toHaveLength(2))
-    creates[1]?.release(upload())
-    await again
-    expect(accepted).toEqual(everyPartOnce)
+    await expect(api.discard('job-1')).resolves.toBe(false)
+    expect(plainText(api.error.value ?? '')).toContain(en['transfer.error.discard'].replace(/\.$/, ''))
+    expect(api.openUploads.value).toHaveLength(2)
 
-    api.file.value = new File([new Uint8Array(1)], 'other.zip')
-    const other = api.upload()
-    await vi.waitFor(() => expect(creates).toHaveLength(3))
-    creates[2]?.release(job({ id: 'job-2', phase: 'uploading', size: 1, received: 0, parts: 0 }))
-    accepted = []
-    await other
-    expect(accepted).toEqual([{ index: 0, size: 1 }])
+    uploads = uploads.slice(0, 1)
+    await expect(api.discard('job-2')).resolves.toBe(true)
+    expect([api.openUploads.value, api.error.value]).toEqual([[], null])
     wrapper.unmount()
   })
 })

@@ -21,6 +21,11 @@ describe('signInErrorMessage', () => {
     expect(signInErrorMessage(t, new ApiError(429, 'slow down', 'RATE_LIMITED'))).toBe('login.tooMany')
   })
 
+  it('says that the server was busy and when to try again', () => {
+    const busy = new ApiError(503, 'request body not accepted', 'TRANSIENT', true, 'r1', undefined, { reason: 'body-budget', pot: 'json', retryAfterSeconds: 5 })
+    expect(signInErrorMessage(t, busy)).toMatchObject({ message: 'login.busy', fix: 'reason.server.body-budget.fix' })
+  })
+
   it('names the HTTP status and the error id of any other answer', () => {
     const failed = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
     expect(signInErrorMessage(t, failed)).toEqual({ message: 'login.error', technical: [id('a1b2c3d4e5f6')] })

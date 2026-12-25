@@ -19,6 +19,10 @@ export interface UploadRequestOptions {
   signal?: AbortSignal
   /** Called when the server had no room for the body: before the wait for each repeat, and again when that repeat is sent. */
   onBusy?: (retry: BusyRetry) => void
+  /** Whether the upload was cancelled while the server had its whole body: a refusal then ends it with the code `ABORTED` instead of a repeat. */
+  cancelled?: () => boolean
+  /** Asked after the wait and before a refused body is sent again, with the refusal; when it rejects, the upload fails with that error and is not repeated. */
+  beforeRepeat?: (refusal: unknown) => Promise<void>
   /** Milliseconds before the request gives up with the code `TIMEOUT`; no limit when unset. */
   timeoutMs?: number
 }
@@ -81,8 +85,10 @@ export function useUploadTransport(): UploadTransport {
         return await asAccount((account) => send<T>(route, body, options, account))
       } catch (e) {
         if (attempt > BUSY_RETRIES || !isServerBusy(e)) throw e
+        if (options.cancelled?.()) throw transportError(0, 'Upload cancelled', 'ABORTED', apiErrorRequestId(e) ?? '')
         options.onBusy?.({ attempt, attempts: BUSY_RETRIES, waiting: true })
         await pause(busyWaitMs(e), options.signal, apiErrorRequestId(e) ?? '')
+        await options.beforeRepeat?.(e)
         options.onBusy?.({ attempt, attempts: BUSY_RETRIES, waiting: false })
       }
     }

@@ -7,7 +7,7 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ open: boolean, file: MediaItem | null }>()
-const emit = defineEmits<{ 'update:open': [boolean], replaced: [MediaItem], gone: [] }>()
+const emit = defineEmits<{ 'update:open': [boolean], replaced: [MediaItem], changed: [MediaItem], gone: [] }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
@@ -21,7 +21,7 @@ const body = ref<HTMLElement | null>(null)
 const replace = useMediaReplace(toRef(props, 'file'), toRef(props, 'open'), type, (item) => {
   emit('replaced', item)
   emit('update:open', false)
-}, () => emit('gone'))
+}, () => emit('gone'), (item) => emit('changed', item))
 const { chosen, busy, percent, repeat, error, tone, signedOut, gone, canSubmit } = replace
 
 function onReturn(): void {
@@ -36,7 +36,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onReturn)
 })
 
-watch([error, busy], async () => {
+watch([error, busy, () => repeat.value !== null], async () => {
   await nextTick()
   body.value?.querySelector('[data-test="media-replace-error"], .media-replace__progress')?.scrollIntoView?.({ block: 'nearest' })
 })

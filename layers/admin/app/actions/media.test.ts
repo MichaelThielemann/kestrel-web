@@ -621,6 +621,17 @@ describe('upload', () => {
     expect([item.status, item.progress, item.retry]).toEqual(['done', 100, undefined])
   })
 
+  it('ends as cancelled, not as failed, when the upload was cancelled before the server refused it', async () => {
+    const { deps } = fakeDeps()
+    const item = uploadItem()
+    const transport: UploadTransport = <T>(_route: ApiRoute, _body: FormData, options?: UploadRequestOptions) =>
+      Promise.reject<T>(options?.cancelled?.() ? new ApiError(0, 'Upload cancelled', 'ABORTED', false) : new ApiError(503, 'busy', 'TRANSIENT', true))
+
+    await runAction(upload, { deps, item, transport, cancelled: () => true })
+
+    expect(item.status).toBe('cancelled')
+  })
+
   it('says that the server was busy and that the file is not stored once every repeat was refused, and can be sent again', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })])

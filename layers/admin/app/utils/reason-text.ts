@@ -14,7 +14,7 @@ export interface ReasonText {
   fix?: string
 }
 
-const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'replication', 'storage']
+const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'replication', 'storage', 'server']
 const DATABASE_STEPS = /^(?:content|revisions|persistence|authn|settings|audit|site|workflow)\./
 const DATABASE_CHECKED = new Set(['storage-io-failed', 'storage-damaged'])
 
@@ -42,6 +42,7 @@ const isArea = (value: string): value is ReasonArea => (AREAS as readonly string
 
 function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason.startsWith('storage-')) return 'storage'
+  if (reason === 'body-budget') return 'server'
   const module = step.split(/[.:-]/)[0] ?? ''
   return isArea(module) ? module : null
 }

@@ -84,6 +84,8 @@ export interface UploadInput extends WithDeps {
   provenance?: Provenance
   transport: UploadTransport
   signal?: AbortSignal
+  /** Whether the upload was cancelled while the server had its whole body, so that a refused one is not sent again. */
+  cancelled?: () => boolean
 }
 
 const isNameTaken = (err: { code: string, details?: ApiErrorDetails }): boolean => err.code === 'CONFLICT' && err.details?.field === 'location'
@@ -154,7 +156,7 @@ function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknow
   const err = toApiError(folder ? e.failure : e)
   const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
   if (isScopeTimeout(err)) return { err, ...asParts(answeredMessage(t, err, lead)) }
-  if (err.retryable) return { err, message: retryableMessage(t, err.details) }
+  if (err.retryable) return { err, ...asParts(retryableMessage(t, err.details, lead)) }
   if (!folder && isNameTaken(err)) return { err, message: t('media.fileConflict') }
   return { err, ...(folder ? folderErrorMessage(t, err, lead) : asParts(answeredMessage(t, err, lead))) }
 }
@@ -443,7 +445,7 @@ const uploadBegin = defineUiStep<UploadInput, UploadItem>('upload.begin', (ctx) 
 })
 
 const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', async (ctx) => {
-  const { item, provenance, transport, signal, deps } = ctx.input
+  const { item, provenance, transport, signal, cancelled, deps } = ctx.input
   const onProgress = (progress: UploadProgress) => {
     item.progress = progress.percent
     item.totalKnown = progress.total > 0
@@ -455,7 +457,7 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
     item.progress = 0
   }
   try {
-    item.result = await transport<MediaItem>(deps.capabilities.route('uploadMedia'), buildUploadBody(item, provenance), { onProgress, onBusy, signal, timeoutMs: uploadTimeoutMs(item.file.size) })
+    item.result = await transport<MediaItem>(deps.capabilities.route('uploadMedia'), buildUploadBody(item, provenance), { onProgress, onBusy, signal, cancelled, timeoutMs: uploadTimeoutMs(item.file.size) })
     item.status = 'done'
     item.progress = 100
   } catch (e) {

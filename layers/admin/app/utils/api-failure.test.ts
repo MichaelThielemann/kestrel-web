@@ -63,6 +63,14 @@ describe('retryableMessage', () => {
     expect(retryableMessage(t, { retryAfterSeconds: 0 })).toBe('editor.retryable')
   })
 
+  it('says that the server was busy with other requests, after what failed and with the fix apart', () => {
+    const details = { reason: 'body-budget', retryAfterSeconds: 5 }
+    const cause = 'reason.server.body-budget:{"reason":"body-budget"}'
+    const fix = 'reason.server.body-budget.fix'
+    expect(retryableMessage(t, details, 'editor.saveFailed')).toEqual({ message: `error.detail:${JSON.stringify({ lead: 'editor.saveFailed', detail: cause })}`, fix })
+    expect(retryableMessage(t, details)).toEqual({ message: cause, fix })
+  })
+
   it('words an atomic group that ran out of time as rolled back instead of asking to retry, whatever the wait', () => {
     expect(retryableMessage(t, { reason: 'scope-timeout', pipeline: 'updatePage' })).toBe('error.reason.scopeTimeout')
     expect(retryableMessage(t, { reason: 'scope-timeout', retryAfterSeconds: 5 })).toBe('error.reason.scopeTimeout')

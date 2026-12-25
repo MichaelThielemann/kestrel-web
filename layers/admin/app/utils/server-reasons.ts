@@ -10,6 +10,9 @@ export interface ServerReasonKeys {
 }
 
 const REASONS = {
+  server: {
+    'body-budget': { cause: 'reason.server.body-budget', fix: 'reason.server.body-budget.fix' },
+  },
   replication: {
     'wal-index-missing': { cause: 'reason.replication.wal-index-missing', adminFix: 'reason.replication.wal-index-missing.adminFix' },
     'wal-index-invalid': { cause: 'reason.replication.wal-index-invalid', adminFix: 'reason.replication.wal-index-invalid.adminFix' },

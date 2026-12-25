@@ -107,6 +107,7 @@ function retry() {
       />
       <span class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></span>
       <span v-if="!ready" class="media-upload-tile__status" aria-hidden="true"><KestrelUiMark v-if="state.status.busy" :size="16" busy /> {{ progressText }}</span>
+      <span v-if="item.retry" class="media-upload-tile__message media-upload-tile__repeat">{{ t('upload.busy.tile') }}</span>
     </template>
   </div>
 </template>

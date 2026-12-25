@@ -1251,10 +1251,16 @@
   media library, in a media field, when a file is replaced and for each part of an import. The place says that the server
   is busy and that the upload is repeated by itself. Nothing is stored twice, because the server refuses such
   a request before it runs. After the last attempt the failure and its cause are shown, and the upload can be started again.
+  Before a file is replaced by such a repeat, the admin reads it again: when somebody changed it in the meantime, nothing is
+  overwritten, and the dialog says so.
 - A running upload in a media field has a button to cancel it.
-- Uploading a file for an import can be stopped. After a stop, a lost connection or a busy server, "Upload" goes on with
-  the part that is missing instead of sending the file from the beginning, as long as the page stays open and the file
-  is the same.
+- Uploading a file for an import can be stopped. After a stop, a lost connection, a busy server or a reload, uploading
+  the same file goes on with the part that is missing instead of sending it from the beginning. The page says that an
+  upload is open and until when the server keeps it (`uploadTtlSeconds` of `transfer-default`, a day by default).
+  Uploading another file discards it. When an account has as many uploads open as `maxOpenUploads` allows, the page
+  lists them, and each can be discarded; before, somebody who left the page during two uploads could start no other
+  import for a day.
+- A save or a sign-in the server refused because it holds too many request bodies says so and when to try again.
 - `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`
   (`preset/pixel-limit-differs`) and a `liveWhen` of `content-default` that differs from the one of its `site-default`
   route (`preset/live-when-differs`); it warns when `images-default` runs without `maxPixels`

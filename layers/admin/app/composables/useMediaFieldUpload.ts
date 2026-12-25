@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { MediaItem, Provenance } from '#kestrel-admin/types/api'
 import type { PendingUpload } from '../utils/dnd'
+import { fixOf, messageOf } from '../utils/display-text'
 import { acceptLabel } from '../utils/media-accept'
 import type { UploadRefusal } from './useMediaIntake'
 import { useMediaUpload, type UploadItem } from './useMediaUpload'
@@ -41,7 +42,15 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
   const types = computed(() => (patterns.value ? acceptLabel(t, patterns.value) : ''))
   const shown = computed<UploadItem[]>(() => upload.queue.value.filter((item) => item.status !== 'done' && item.status !== 'cancelled'))
   const canCancel = (item: UploadItem) => item.status !== 'failed' && item.status !== 'skipped'
-  const busyNotice = computed(() => (shown.value.some((item) => item.retry !== undefined) ? t('upload.busy.notice') : ''))
+  const notice = computed(() => {
+    if (shown.value.some((item) => item.retry !== undefined)) return t('upload.busy.notice')
+    return shown.value.filter((item) => item.status === 'failed').map(failedText).join(' ')
+  })
+
+  function failedText({ filename, message }: UploadItem): string {
+    const said = message === undefined ? [] : [messageOf(message), fixOf(message)]
+    return [t('field.media.uploadFailed', { name: filename }), ...said].filter(Boolean).join(' ')
+  }
 
   function offer(files: File[]) {
     problem.value = ''
@@ -78,5 +87,5 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, types, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, busyNotice, maxUploadBytes: upload.maxUploadBytes }
+  return { dialogOpen, pending, refusal, problem, types, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
 }

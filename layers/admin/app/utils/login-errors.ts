@@ -1,10 +1,11 @@
-import type { DisplayText } from './display-text'
+import { withFix, type DisplayText } from './display-text'
+import { isServerBusy } from './busy-retry'
 import type { Translate } from '../actions/types'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, failureDisplay } from './api-failure'
 
 /**
- * The message the sign-in form shows for a failed sign-in step: wrong credentials or code, too many attempts, or
+ * The message the sign-in form shows for a failed sign-in step: wrong credentials or code, too many attempts, a busy server, or
  * else the generic note with the error id of the request, see `failureText`. `code` is the second-factor code
  * that was sent, if any.
  */
@@ -12,6 +13,7 @@ export function signInErrorMessage(t: Translate, e: unknown, code?: string): Dis
   const reason = apiErrorCode(e)
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
   if (reason === 'RATE_LIMITED') return t('login.tooMany')
+  if (isServerBusy(e)) return withFix(failureDisplay(t, t('login.busy'), toApiError(e)), t('reason.server.body-budget.fix'))
   return failureDisplay(t, t('login.error'), toApiError(e))
 }
 

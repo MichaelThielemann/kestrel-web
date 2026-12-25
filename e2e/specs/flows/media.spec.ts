@@ -203,7 +203,7 @@ test("an upload the server has no room for is repeated by itself and stored once
     await startUpload(page, "ausgelastet.png", gradientPng(120, 80, [90, 60, 170], [240, 210, 120]));
     const uploads = page.getByRole("region", { name: "Uploads" });
     await expect(uploads.getByText("Server ausgelastet")).toBeVisible();
-    await expect(uploads.getByText("Der Upload wird in wenigen Sekunden automatisch wiederholt (Versuch 1 von 5).")).toBeVisible();
+    await expect(uploads.getByText("Der Upload wird automatisch wiederholt (Versuch 1 von 5).")).toBeVisible();
     await new Api(baseURL ?? BASE_URL).login(ADMIN.username, ADMIN.password);
   } finally {
     for (const socket of stalled) socket.destroy();

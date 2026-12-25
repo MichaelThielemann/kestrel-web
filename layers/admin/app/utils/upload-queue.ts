@@ -21,8 +21,8 @@ export interface QueueEntry {
 export interface UploadQueueOptions<I extends QueueEntry> {
   /** The live list the queue works on; it picks `queued` items in order and removes waiting ones on cancel. */
   items: () => I[]
-  /** Uploads one item and leaves it `done`, `failed` or `cancelled`; the signal aborts the request. */
-  upload: (item: I, signal: AbortSignal) => Promise<void>
+  /** Uploads one item and leaves it `done`, `failed` or `cancelled`; the signal aborts the request, and `cancelled` tells that the item was cancelled while it was `processing`, so that it must not be sent again. */
+  upload: (item: I, signal: AbortSignal, cancelled: () => boolean) => Promise<void>
   /** Called when `upload` throws, after the item is set to `failed`, to give it a message. */
   failUnexpected: (item: I, error: unknown) => void
   /** Called once per item that reached a final state. */
@@ -44,7 +44,7 @@ export interface UploadQueue {
   retry: (id: string) => boolean
   /** Queues every retryable failed item again and returns how many. */
   retryFailed: () => number
-  /** Removes the waiting items and aborts the running uploads; an item in `processing` has its body sent and runs to its end. */
+  /** Removes the waiting items and aborts the running uploads; an item in `processing` has its body sent and runs to its end, but is not sent again. */
   cancel: () => void
   /** `cancel` for one item; the queue goes on with the next one. */
   cancelItem: (id: string) => void
@@ -64,7 +64,7 @@ export function isRetryable(item: Pick<QueueEntry, 'status' | 'code'>): boolean 
 export function createUploadQueue<I extends QueueEntry>(options: UploadQueueOptions<I>): UploadQueue {
   const { items, concurrency = 1 } = options
   const reportError = options.reportError ?? ((error: unknown) => console.error(error))
-  const controllers = new Map<string, { item: I; controller: AbortController }>()
+  const controllers = new Map<string, { item: I; controller: AbortController; cancelled: boolean }>()
   let workers = 0
   let disposed = false
   let stopped = false
@@ -96,9 +96,10 @@ export function createUploadQueue<I extends QueueEntry>(options: UploadQueueOpti
 
   async function runOne(item: I) {
     const controller = new AbortController()
-    controllers.set(item.id, { item, controller })
+    const running = { item, controller, cancelled: false }
+    controllers.set(item.id, running)
     try {
-      await options.upload(item, controller.signal)
+      await options.upload(item, controller.signal, () => running.cancelled)
     } catch (error) {
       item.status = 'failed'
       safely(() => options.failUnexpected(item, error))
@@ -172,15 +173,20 @@ export function createUploadQueue<I extends QueueEntry>(options: UploadQueueOpti
 
   function cancel() {
     removeWaiting()
-    for (const { item, controller } of controllers.values()) {
-      if (item.status !== 'processing') controller.abort()
-    }
+    for (const running of controllers.values()) cancelRunning(running)
+  }
+
+  function cancelRunning(running: { item: I; controller: AbortController; cancelled: boolean }) {
+    if (running.item.status === 'processing') running.cancelled = true
+    else running.controller.abort()
   }
 
   function cancelItem(id: string) {
     const running = controllers.get(id)
-    if (running && running.item.status !== 'processing') running.controller.abort()
-    if (running) return
+    if (running) {
+      cancelRunning(running)
+      return
+    }
     const index = items().findIndex((i) => i.id === id && i.status === 'queued')
     if (index !== -1) items().splice(index, 1)
   }

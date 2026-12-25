@@ -1482,7 +1482,9 @@ nothing. Turn `sanitizeSvg` on, or add `image/svg+xml` to `media.deniedTypes`. `
 (`GET /admin/transfer/exports/running`) list the imports or exports that have not ended yet, with their phase, their start and whether the caller started
 them (`mine`), to every account with the right; both run after `authn.requireUser`, since the step reads the caller.
 The admin shows that an import or export runs or waits and its phase. The roles the
-bootstrap user gets are given both permissions. The body of `startTransferExport`
+bootstrap user gets are given both permissions. `createTransferUpload` answers with the open upload of the account when it has one of the same size and SHA-256, so a
+client sends the next part with the number `parts` of the answer, from byte `received`; `cancelTransferJob` also
+discards an upload that is not staged yet. The body of `startTransferExport`
 and of `checkTransferJob` takes `omitHiddenBlocks`, which needs the collection's block fields in the export route's
 `blockFields`. `describeTransferExport` (`POST /admin/transfer/exports/describe`, `transfer.export`) takes the body of
 `startTransferExport` without starting anything and answers `omittableBlockFields`, the block fields `omitHiddenBlocks`
@@ -1500,7 +1502,7 @@ hand-written queue entry); `checkPreset()` refuses a queue that misses either, a
 step that reads the request (the session token, the headers or the client address), which an import or export run
 does not have. The settings export reads `getAnySettings`, which is `getSettings` without its link resolution
 (`settingsExportSteps()`), so a step that narrows `getSettings` narrows the export too. `createTransferUpload` and
-`startTransferExport` emit `transfer.started`, `confirmTransferJob` emits `transfer.confirmed`, and the two cancel
+`startTransferExport` emit `transfer.started` (an upload that goes on emits it again, with the id it already has), `confirmTransferJob` emits `transfer.confirmed`, and the two cancel
 routes emit `transfer.cancelled`; with `audit` the pipeline `auditTransfers` records them, and
 `auditFinishedTransfers` records `transfer.finished` with the user who started the job, and `transfer.failed` too once `definePreset({ audit: { recordTransferFailures: true } })` is set (default off, like `recordChanges`; the inbox message about a failure does not depend on it). With `references` the preset
 turns on `richtextLinks`, so an import finds links inside rich text. An export or an import check with

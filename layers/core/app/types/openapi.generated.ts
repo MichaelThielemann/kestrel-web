@@ -1905,7 +1905,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Open an upload of a transfer file for the caller: its total size in bytes and its SHA-256; the parts follow with transfer.uploadPart → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Open an upload of a transfer file for the caller: its total size in bytes and its SHA-256; the parts follow with transfer.uploadPart. While the caller has an upload of the same size and SHA-256 open, that one is the answer and is kept for another uploadTtlSeconds: the next part is number `parts` and starts at byte `received` → Queue event "transfer.started" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createTransferUpload"];
         delete?: never;
         options?: never;
@@ -18533,7 +18533,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenUploads uploads open (`details.reason` `too-many-uploads`) */
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenUploads other uploads open (`details.reason` `too-many-uploads`, with id, size, received, createdAt and expiresAt of each in `details.uploads`) */
             409: {
                 headers: {
                     [name: string]: unknown;

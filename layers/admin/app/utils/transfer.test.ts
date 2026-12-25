@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { fileParts, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
+import { isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
 import { boundaryCast } from '#kestrel/cast'
 import type { TransferReportItem } from '../types/api'
 
@@ -105,11 +105,6 @@ describe('transfer counts', () => {
   it('sums statuses over every area', () => {
     expect(summaryTotal(summary, 'changed', 'conflict')).toBe(2)
     expect(summaryTotal(null, 'new')).toBe(0)
-  })
-
-  it('cuts a file into parts of at most the given size', () => {
-    expect(fileParts(10, 4)).toEqual([{ start: 0, end: 4 }, { start: 4, end: 8 }, { start: 8, end: 10 }])
-    expect(fileParts(0, 4)).toEqual([])
   })
 })
 

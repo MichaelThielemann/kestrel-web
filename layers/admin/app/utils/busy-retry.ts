@@ -30,6 +30,6 @@ export function busyWaitMs(e: unknown, random: () => number = Math.random): numb
   return seconds * 1000 + Math.round(random() * SPREAD_MS)
 }
 
-/** Which repeat an upload waits for or sends. */
+/** Which repeat an upload waits for or sends; the same text for both, so that its number of lines stays. */
 export const busyRetryText = (t: Translate, retry: BusyRetry): string =>
-  t(retry.waiting ? 'upload.busy.waiting' : 'upload.busy.sending', { n: retry.attempt, total: retry.attempts })
+  t('upload.busy.repeat', { n: retry.attempt, total: retry.attempts })

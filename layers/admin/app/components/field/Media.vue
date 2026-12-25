@@ -299,7 +299,7 @@ async function onConfirm(picked: string[]) {
         >
           {{ t('field.media.add') }}
         </KestrelUiButton>
-        <KestrelUiLiveStatus :message="intake.busyNotice.value" />
+        <KestrelUiLiveStatus :message="intake.notice.value" />
         <KestrelMediaUploadRow
           v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" :cancellable="intake.canCancel(item)"
           @retry="intake.retry" @cancel="intake.cancel"

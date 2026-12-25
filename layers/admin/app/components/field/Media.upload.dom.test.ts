@@ -167,7 +167,7 @@ describe('field/Media direct upload', () => {
     const wrapper = await startUpload()
     uploads.busy?.({ attempt: 1, attempts: 5, waiting: true })
     await vi.waitFor(() => expect(wrapper.get('.media-upload-row').text()).toContain(en['upload.busy.status']))
-    expect(wrapper.get('.media-upload-row').text()).toContain(interpolate(en['upload.busy.waiting'], { n: 1, total: 5 }))
+    expect(wrapper.get('.media-upload-row').text()).toContain(interpolate(en['upload.busy.repeat'], { n: 1, total: 5 }))
     expect(wrapper.get('.field-media > [role="status"]').text()).toBe(en['upload.busy.notice'])
 
     uploads.busy?.({ attempt: 1, attempts: 5, waiting: false })
@@ -196,12 +196,22 @@ describe('field/Media direct upload', () => {
     uploads.busy?.({ attempt: 5, attempts: 5, waiting: true })
     await vi.waitFor(() => expect(cancelButton()).not.toBeNull())
     cancelButton()?.focus()
-    uploads.reject?.(new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }))
+    uploads.reject?.(new ApiError(503, 'request body not accepted', 'TRANSIENT', true, 'r1', undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }, { requestId: 'a1b2c3d4e5f6' }))
 
     await vi.waitFor(() => expect(wrapper.get('.media-upload-row').text()).toContain(en['media.upload.busyFailed']))
     expect(wrapper.get('.media-upload-row').text()).toContain(en['upload.busy.fix'])
     expect(cancelButton()).toBeNull()
-    await vi.waitFor(() => expect(wrapper.get('.media-upload-row').element.contains(document.activeElement)).toBe(true))
+    expect(wrapper.get('.media-upload-row').findAll('button').length).toBeGreaterThan(1)
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(interpolate(en['media.upload.retryName'], { name: 'hero.png' })))
+    wrapper.unmount()
+  })
+
+  it('tells screen readers which upload failed, why and what to do', async () => {
+    const wrapper = await startUpload()
+    uploads.busy?.({ attempt: 5, attempts: 5, waiting: true })
+    uploads.reject?.(new ApiError(503, 'request body not accepted', 'TRANSIENT', true, 'r1', undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }))
+
+    await vi.waitFor(() => expect(wrapper.get('.field-media > [role="status"]').text()).toBe(`${interpolate(en['field.media.uploadFailed'], { name: 'hero.png' })} ${en['media.upload.busyFailed']} ${en['upload.busy.fix']}`))
     wrapper.unmount()
   })
 

@@ -328,7 +328,7 @@ function save() {
       <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
       <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t('editor.noChangesToSave')" @press="save" />
     </template>
-    <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @gone="onGone" />
+    <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @changed="onReplaced" @gone="onGone" />
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />
   </KestrelUiDialog>
 </template>

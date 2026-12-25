@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import type { UploadItem } from '../composables/useMediaUpload'
+import { en } from '../i18n/en'
 import MediaUploadTile from './MediaUploadTile.vue'
 
 function item(over: Partial<UploadItem> = {}): UploadItem {
@@ -22,6 +23,12 @@ describe('MediaUploadTile', () => {
     const bar = wrapper.get('[role="progressbar"]')
     expect(bar.attributes('aria-valuenow')).toBe('0')
     expect(bar.attributes('aria-valuetext')).toBe('Server is busy')
+    expect(wrapper.get('.media-upload-tile__repeat').text()).toBe(en['upload.busy.tile'])
+
+    await wrapper.setProps({ item: item({ status: 'uploading', progress: 0, retry: { attempt: 1, attempts: 5, waiting: false } }) })
+    expect(wrapper.get('.media-upload-tile__repeat').text()).toBe(en['upload.busy.tile'])
+    await wrapper.setProps({ item: item({ status: 'uploading', progress: 0 }) })
+    expect(wrapper.find('.media-upload-tile__repeat').exists()).toBe(false)
   })
 
   it('shows an indeterminate bar with "Processing…" while the response is outstanding', async () => {

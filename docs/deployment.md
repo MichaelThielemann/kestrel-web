@@ -811,7 +811,8 @@ Points that matter:
   A request without room is answered 503 with `Retry-After: 5` before anything runs, so nothing of it is stored. The admin
   says that the server is busy and repeats the upload by itself, up to five times, each time after 5 to 7 seconds; this
   goes for the media library, a media field, replacing a file and the parts of an import. After that it shows the
-  failure, and the upload can be started again. Saving is not repeated by itself. A script that uploads has to wait and
+  failure, and the upload can be started again; an import goes on with the part that is missing, as long as the server
+  keeps the upload (`uploadTtlSeconds` of `transfer-default`, a day by default). Saving is not repeated by itself. A script that uploads has to wait and
   repeat too.
 
   A body keeps its room until it has arrived and its run has ended. A JSON body has 30 s to arrive

@@ -67,8 +67,8 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   const runner = createUploadQueue<UploadItem>({
     items: () => queue.value,
     concurrency: options.concurrency,
-    upload: async (item, signal) => {
-      const result = await runAction(upload, { deps, item, provenance: item.provenance, transport, signal })
+    upload: async (item, signal, cancelled) => {
+      const result = await runAction(upload, { deps, item, provenance: item.provenance, transport, signal, cancelled })
       toastUnexpected(deps, result)
     },
     failUnexpected: (item) => { item.message = deps.t('media.uploadFailedReason') },

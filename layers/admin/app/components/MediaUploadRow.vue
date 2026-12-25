@@ -38,6 +38,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
       <KestrelErrorIdCopy v-if="errorId" :id="errorId" />
       <KestrelUiTooltip v-if="retryable">
         <KestrelUiButton
+          class="media-upload-row__retry"
           variant="icon"
           size="md"
           icon="rotate-cw"

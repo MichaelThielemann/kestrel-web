@@ -35,8 +35,8 @@ describe('busyWaitMs', () => {
 })
 
 describe('busyRetryText', () => {
-  it('names the attempt it waits for, then the one it sends', () => {
-    expect(busyRetryText(t, { attempt: 2, attempts: 5, waiting: true })).toBe('upload.busy.waiting {"n":2,"total":5}')
-    expect(busyRetryText(t, { attempt: 2, attempts: 5, waiting: false })).toBe('upload.busy.sending {"n":2,"total":5}')
+  it('is the same while the upload waits and while it is sent, so that nothing below it moves', () => {
+    expect(busyRetryText(t, { attempt: 2, attempts: 5, waiting: true })).toBe('upload.busy.repeat {"n":2,"total":5}')
+    expect(busyRetryText(t, { attempt: 2, attempts: 5, waiting: false })).toBe('upload.busy.repeat {"n":2,"total":5}')
   })
 })

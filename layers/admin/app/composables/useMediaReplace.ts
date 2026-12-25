@@ -14,12 +14,13 @@ import { certainlyOtherType } from '../utils/media-replace-type'
 
 /**
  * State of the replace dialog for one file: the chosen replacement, the upload with its progress, and the refusal or
- * stop shown inside the dialog; `onReplaced` hears the stored item once the new bytes are in place and `onGone` hears
- * that the item no longer exists, after which nothing in the dialog can be sent again. A refusal that another attempt
+ * stop shown inside the dialog; `onReplaced` hears the stored item once the new bytes are in place, `onChanged` hears it
+ * when somebody else changed it before a refused upload was repeated, and `onGone` hears that the item no longer
+ * exists, after which nothing in the dialog can be sent again. A refusal that another attempt
  * with the same file cannot change keeps `canSubmit` false until another file is chosen. A file of another type is
  * hinted at as soon as it is chosen, and only the server's refusal blocks the button.
  */
-export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>, typeLabel: Ref<string>, onReplaced: (item: MediaItem) => void, onGone: () => void) {
+export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>, typeLabel: Ref<string>, onReplaced: (item: MediaItem) => void, onGone: () => void, onChanged: (item: MediaItem) => void) {
   const deps = useActionDeps()
   const transport = useUploadTransport()
   const auth = useAuth()
@@ -110,7 +111,7 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     percent.value = 0
     clear()
     const result = await runAction(replaceMedia, {
-      deps, id: target.id, file, typeLabel: typeLabel.value, transport, ops, signal: own.signal,
+      deps, id: target.id, stored: target, file, typeLabel: typeLabel.value, transport, ops, signal: own.signal, onChanged,
       onProgress: (value) => { percent.value = value },
       onBusy: (retry) => {
         repeat.value = retry

@@ -67,6 +67,15 @@ export interface ApiPathConflict {
   moving?: { type: string; id: string }
 }
 
+/** An upload of a transfer file that was opened and not staged yet, as `ApiErrorDetails.uploads` lists it. */
+export interface OpenTransferUpload {
+  id: string
+  size: number
+  received: number
+  createdAt: number
+  expiresAt: number
+}
+
 export interface ApiErrorDetails {
   fields?: ApiFieldError[]
   conflicts?: ApiPathConflict[]
@@ -107,6 +116,8 @@ export interface ApiErrorDetails {
   line?: number
   /** The setting whose limit refused a transfer, beside `reason: "limit"`. */
   limit?: string
+  /** The open uploads of the account, beside `reason: "too-many-uploads"`. */
+  uploads?: OpenTransferUpload[]
   /** The phase of the transfer job that does not allow the request, beside `reason: "phase"`. */
   phase?: string
   /** What blocks a workflow transition, beside `reason: "blocked"`. */

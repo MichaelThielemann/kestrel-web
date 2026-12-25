@@ -6,7 +6,7 @@ import { replaceMedia } from './mediaReplace'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessCapabilities } from './__fixtures__/fake-deps'
 
 function fakeOps() {
   let busy = false
@@ -25,8 +25,11 @@ function fakeTransport(answer: unknown | Error) {
 const refusal = (status: number, code: string, message: string, details?: Record<string, unknown>) =>
   new ApiError(status, message, code, false, undefined, undefined, details)
 
+const busy = refusal(503, 'TRANSIENT', 'request body not accepted', { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })
+
 const input = (extra: { transport: UploadTransport, ops: ReturnType<typeof fakeOps> }) => ({
   id: 'm1',
+  stored: { updatedAt: 1, size: 10 },
   file: new File(['new'], 'new.png', { type: 'image/png' }),
   typeLabel: 'PNG',
   ...extra,
@@ -63,16 +66,16 @@ describe('replaceMedia', () => {
     expect(onProgress).toHaveBeenCalledWith(50)
   })
 
-  it('hands on that the server is busy, and says so once every repeat was refused', async () => {
+  it('hands on that the server is busy, and says that nothing was replaced once every repeat was refused', async () => {
     const { deps } = fakeDeps()
-    const { transport, calls } = fakeTransport(refusal(503, 'TRANSIENT', 'request body not accepted', { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }))
+    const { transport, calls } = fakeTransport(busy)
     const ops = fakeOps()
     const onBusy = vi.fn()
 
     await runAction(replaceMedia, { deps, ...input({ transport, ops }), onBusy })
 
     expect(calls[0]?.options?.onBusy).toBe(onBusy)
-    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'media.upload.busyFailed', fix: 'upload.busy.fix' })
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'mediaReplace.busyFailed', fix: 'upload.busy.fix' })
   })
 
   it('names the stored type when the new file is of another type', async () => {
@@ -167,5 +170,63 @@ describe('replaceMedia of an item that changes under it', () => {
     expect(said).toContain(`reason.media.${reason}`)
     expect(said).toContain(`reason.media.${reason}.fix`)
     expect(said).not.toContain('media/default')
+  })
+})
+
+describe('replaceMedia before it repeats a refused upload', () => {
+  function repeating() {
+    const sent: string[] = []
+    const transport: UploadTransport = async <T>(_route: ApiRoute, _body: FormData, options?: UploadRequestOptions) => {
+      sent.push('first')
+      await options?.beforeRepeat?.(busy)
+      sent.push('repeat')
+      return boundaryCast<T>({ id: 'm1' }, 'json')
+    }
+    return { transport, sent }
+  }
+
+  it('reads the item again and repeats while it is as it was', async () => {
+    const { deps, calls } = fakeDeps([{ id: 'm1', updatedAt: 1, size: 10 }])
+    const { transport, sent } = repeating()
+
+    const result = await runAction(replaceMedia, { deps, ...input({ transport, ops: fakeOps() }) })
+
+    expect(result.ok).toBe(true)
+    expect(calls.map((call) => call.route)).toEqual([{ method: 'GET', path: '/media/m1' }])
+    expect(sent).toEqual(['first', 'repeat'])
+  })
+
+  it.each([['the time it was changed', { updatedAt: 2, size: 10 }], ['its size', { updatedAt: 1, size: 11 }]])('stops when %s differs, with what failed, why and what to do', async (_what, changed) => {
+    const { deps } = fakeDeps([{ id: 'm1', ...changed }])
+    const { transport, sent } = repeating()
+    const ops = fakeOps()
+
+    const result = await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
+
+    expect(result).toMatchObject({ ok: false, meta: { code: 'CHANGED' } })
+    expect(sent).toEqual(['first'])
+    expect(ops.setError.mock.calls.at(-1)).toEqual([{ message: 'mediaReplace.changed', fix: 'mediaReplace.changed.fix' }, 'warning'])
+  })
+
+  it('stops when the item cannot be read, and says so when it is gone', async () => {
+    const { transport, sent } = repeating()
+    const ops = fakeOps()
+    await runAction(replaceMedia, { deps: fakeDeps([refusal(404, 'NOT_FOUND', 'gone')]).deps, ...input({ transport, ops }) })
+    expect(JSON.stringify(ops.setError.mock.calls.at(-1))).toContain('mediaReplace.gone')
+
+    await runAction(replaceMedia, { deps: fakeDeps([refusal(500, 'INTERNAL', 'boom')]).deps, ...input({ transport, ops }) })
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'mediaReplace.unchecked', fix: 'upload.busy.fix' })
+    expect(sent).toEqual(['first', 'first'])
+  })
+
+  it('does not repeat where the account cannot read the item', async () => {
+    const { deps, calls } = fakeDeps([], { ...fullAccessCapabilities, has: (name) => name !== 'getMedia' })
+    const { transport, sent } = repeating()
+    const ops = fakeOps()
+
+    await runAction(replaceMedia, { deps, ...input({ transport, ops }) })
+
+    expect([calls, sent]).toEqual([[], ['first']])
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'mediaReplace.busyFailed' })
   })
 })

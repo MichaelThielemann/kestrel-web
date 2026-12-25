@@ -7,13 +7,13 @@ function entry(name: string, over: Partial<Entry> = {}): Entry {
   return { id: name, name, status: 'queued', progress: 0, file: { size: 100 }, ...over }
 }
 
-interface Pending { item: Entry, signal: AbortSignal, resolve: () => void, reject: (e: unknown) => void }
+interface Pending { item: Entry, signal: AbortSignal, cancelled: () => boolean, resolve: () => void, reject: (e: unknown) => void }
 
 function deferredUploads() {
   const pending: Pending[] = []
-  const upload = (item: Entry, signal: AbortSignal) => new Promise<void>((resolve, reject) => {
+  const upload = (item: Entry, signal: AbortSignal, cancelled: () => boolean) => new Promise<void>((resolve, reject) => {
     item.status = 'uploading'
-    const call: Pending = { item, signal, resolve, reject }
+    const call: Pending = { item, signal, cancelled, resolve, reject }
     pending.push(call)
     signal.addEventListener('abort', () => {
       pending.splice(pending.indexOf(call), 1)
@@ -251,10 +251,11 @@ describe('createUploadQueue', () => {
     await flush()
     const running = uploads.pending[0]!
     running.item.status = 'processing'
+    expect(running.cancelled()).toBe(false)
     queue.cancel()
     await flush()
 
-    expect(running.signal.aborted).toBe(false)
+    expect([running.signal.aborted, running.cancelled()]).toEqual([false, true])
     expect(items.map((i) => i.name)).toEqual(['a'])
 
     await uploads.settle('a', { status: 'done' })
@@ -303,8 +304,10 @@ describe('createUploadQueue', () => {
     void queue.start()
     items[0]!.status = 'processing'
     queue.cancelItem('a')
-    expect(uploads.pending[0]?.signal.aborted).toBe(false)
-    await uploads.settle('a', { status: 'done' })
+    expect([uploads.pending[0]?.signal.aborted, uploads.pending[0]?.cancelled()]).toEqual([false, true])
+    await uploads.settle('a', { status: 'cancelled' })
+    queue.retry('a')
+    expect(uploads.pending[0]?.cancelled()).toBe(false)
   })
 
   it('runs again after a cancel when new items arrive', async () => {

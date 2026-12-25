@@ -372,10 +372,13 @@ export function apiErrorDisplay(t: Translate, e: unknown, lead: string): Display
 /**
  * The message of a failure kestrel marks as worth retrying: the wait the answer names, or the request to try again.
  * An atomic group that ran out of time (`details.reason` `scope-timeout`) reads as its own sentence instead, since a
- * second attempt would run just as long.
+ * second attempt would run just as long. A request refused because the server held too many bodies (`body-budget`)
+ * reads as `lead`, the text that names what failed, with that cause, and the fix apart.
  */
-export const retryableMessage = (t: Translate, details?: ApiErrorDetails): string => {
+export const retryableMessage = (t: Translate, details?: ApiErrorDetails, lead = ''): DisplayText => {
   if (details?.reason === 'scope-timeout') return t('error.reason.scopeTimeout')
+  const busy = details?.reason === 'body-budget' ? reasonText(t, { details }) : null
+  if (busy) return { ...busy, message: withDetail(t, lead, busy.message) }
   const seconds = details?.retryAfterSeconds
   return typeof seconds === 'number' && seconds > 0 ? t('editor.retryableIn', { seconds }) : t('editor.retryable')
 }

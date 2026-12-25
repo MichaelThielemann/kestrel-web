@@ -11,12 +11,12 @@ import { fileContents, isExpectedRefusal, leavesGaps, overwriteCountKey, replace
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
-const { formatSize } = useAdminFormat()
+const { formatSize, formatDateTime } = useAdminFormat()
 const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, repeat, stopped, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
+const { job, file, sent, uploading, repeat, stopped, kept, openUploads, discarding, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -88,15 +88,27 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
+const discardedNotice = ref('')
 function choose(files: File[]) {
-  file.value = files[0] ?? null
-  error.value = null
-  stopped.value = false
+  discardedNotice.value = ''
+  transfer.choose(files[0] ?? null)
+}
+
+function startUpload() {
+  discardedNotice.value = ''
+  void transfer.upload()
 }
 
 const startButton = ref<{ focus: () => void } | null>(null)
 async function stopUpload() {
   transfer.stopUpload()
+  await nextTick()
+  startButton.value?.focus()
+}
+
+async function discardUpload(id: string) {
+  if (!await transfer.discard(id)) return
+  discardedNotice.value = t('transfer.openUploads.discarded')
   await nextTick()
   startButton.value?.focus()
 }
@@ -143,9 +155,15 @@ async function downloadReport() {
         <span v-else class="transfer-import__muted">{{ t('transfer.upload.none') }}</span>
       </div>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelTransferOpenUploads v-if="openUploads.length" :uploads="openUploads" :discarding="discarding" @discard="discardUpload" />
+      <KestrelUiAlert v-else-if="kept" variant="info" :live="stopped ? 'auto' : 'off'" data-test="upload-kept">
+        <template v-if="stopped" #title>{{ t('transfer.upload.stopped') }}</template>
+        {{ t('transfer.upload.kept', { size: formatSize(kept.size), until: formatDateTime(kept.expiresAt) }) }}
+      </KestrelUiAlert>
       <KestrelUiAlert v-else-if="stopped" variant="info">{{ t('transfer.upload.stopped') }}</KestrelUiAlert>
+      <KestrelUiLiveStatus :message="discardedNotice" />
       <div class="transfer-import__actions">
-        <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" @click="transfer.upload">{{ t('transfer.upload.start') }}</KestrelUiButton>
+        <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" @click="startUpload">{{ t('transfer.upload.start') }}</KestrelUiButton>
       </div>
     </template>
 

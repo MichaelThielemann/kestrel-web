@@ -30,7 +30,7 @@ describe('uploadStateView', () => {
     const view = uploadStateView({ ...base, status: 'postponed', retry: { attempt: 2, attempts: 5, waiting: true } }, t)
 
     expect(view.status).toEqual({ text: 'upload.busy.status', icon: 'clock', tone: 'muted' })
-    expect(view.message).toBe('upload.busy.waiting {"n":2,"total":5}')
+    expect(view.message).toBe('upload.busy.repeat {"n":2,"total":5}')
     expect(view.progress).toEqual({ value: 0, label: 'media.upload.progressLabel {"name":"a.png"}', valueText: 'upload.busy.status', tone: 'muted' })
   })
 
@@ -38,7 +38,7 @@ describe('uploadStateView', () => {
     const view = uploadStateView({ ...base, status: 'uploading', progress: 40, totalKnown: true, retry: { attempt: 2, attempts: 5, waiting: false } }, t)
 
     expect(view.status).toEqual({ text: 'media.upload.uploading', busy: true })
-    expect(view.message).toBe('upload.busy.sending {"n":2,"total":5}')
+    expect(view.message).toBe('upload.busy.repeat {"n":2,"total":5}')
   })
 
   it('shows a spinner and a full bar while the server processes the file', () => {
