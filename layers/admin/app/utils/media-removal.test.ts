@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { messageOf, plainText } from './display-text'
 import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
@@ -8,6 +8,9 @@ import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
 import { countMessage } from './count-message'
 import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, deleteProblems, holdsMore, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages, type RemovalFolder } from './media-removal'
+
+const account = vi.hoisted(() => ({ manages: false }))
+vi.mock('./reason-text', async (original) => ({ ...await original<typeof import('./reason-text')>(), seesServerDetail: () => account.manages }))
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -169,8 +172,8 @@ describe('reportProblems', () => {
     const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id))
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: apart('reason.unknownCause', 'abcdefabcdef'), requestId: 'abcdefabcdef' },
-      { id: 'docs', name: 'docs', reason: referencedFailure('reason.unknownCause', 500) },
+      { id: 'a', name: 'a.jpg', reason: { ...apart('error.requestFailed', 'abcdefabcdef'), fix: 'reason.details.editor' }, requestId: 'abcdefabcdef' },
+      { id: 'docs', name: 'docs', reason: { message: 'error.requestFailed', fix: 'reason.details.editor' } },
     ])
   })
 
@@ -427,10 +430,10 @@ describe('the ids a purge did not delete', () => {
     expect(plainText(said('PURGE_NOT_TRIED'))).toContain('media.trash.notTried')
   })
 
-  it('words a skip reason it does not know as an unknown cause, without the code', () => {
+  it('words a skip reason it does not know as an unknown cause with whom to ask, without the code', () => {
     const problem = reportProblems((key) => key, { done: [], unchanged: [], skipped: [{ id: 'a', reason: 'mystery' }], failed: [], renamed: [], copyFailed: [], cancelled: false, unsent: [], folders: [] }, () => 'a.png').skipped?.[0]
 
-    expect(problem?.reason).toBe('reason.unknownCause')
+    expect(problem?.reason).toEqual({ message: 'reason.unknownCause', fix: 'reason.details.editor' })
   })
 })
 
@@ -457,5 +460,43 @@ describe('what a restore skipped', () => {
       { type: 'warning', timeout: 0, message: 'media.trash.notRestored:{"names":"f.png (media.trash.reason.notFound)"}' },
       begun(1),
     ])
+  })
+})
+
+describe('the text of a failed bulk request without words of its own', () => {
+  const t = (key: string) => key
+  const failed = (init: Partial<BulkFailure>): BulkFailure => ({ id: 'a', message: '', status: 500, code: 'INTERNAL', reached: true, write: true, ...init })
+  const said = (init: Partial<BulkFailure>) => bulkFailureText(t, failed(init), '')
+
+  it.each([
+    ['a server error', { status: 500 }],
+    ['an unknown code of an answer about several items', { status: 0, code: 'MYSTERY' }],
+  ])('says for %s that the request failed, and whom to ask', (_name, init) => {
+    expect(said(init)).toEqual({ message: 'error.requestFailed', fix: 'reason.details.editor' })
+  })
+
+  it('sends an account that may manage the system to the server log', () => {
+    account.manages = true
+    try {
+      expect(said({})).toEqual({ message: 'error.requestFailed', fix: 'error.serverLog.fix' })
+    }
+    finally {
+      account.manages = false
+    }
+  })
+
+  it('says of a refusal without words that it was refused', () => {
+    expect(messageOf(said({ status: 409, code: 'CONFLICT' }))).toBe('error.refused')
+  })
+
+  it('leaves it open whether the change happened where no answer came', () => {
+    const text = plainText(said({ status: 0, code: 'NETWORK', reached: false }))
+
+    expect(text).toContain('outcome.fileChange')
+    expect(text).not.toContain('error.requestFailed')
+  })
+
+  it('names what to do about a file that could not be moved', () => {
+    expect(said({ status: 0, code: 'MOVE_FAILED' })).toEqual({ message: 'media.failureReason.generic', fix: 'media.trash.moveFailed.fix' })
   })
 })

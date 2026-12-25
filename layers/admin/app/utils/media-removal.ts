@@ -5,12 +5,12 @@ import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { deleteReason, isNotEmpty } from './bulk-files'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, isOutcomeUnknown, itemMessage, outcomeWords, withDetail } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, withDetail } from './api-failure'
 import { compactText, messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
-import { seesServerDetail } from './reason-text'
+import { seesServerDetail, unknownCause } from './reason-text'
 import { mediaFailureReason } from './media-failure-reason'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
@@ -146,7 +146,7 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
     const inUse = s.reason === 'referenced'
     const refs = inUse ? uniquePages(refsOf(s.id)) : []
     return {
-      id: s.id, name: nameOf(s.id), reason: t(key ?? 'reason.unknownCause'),
+      id: s.id, name: nameOf(s.id), reason: key === undefined ? unknownCause(t) : t(key),
       ...(s.reason === NOT_FOUND ? { gone: true } : {}), ...(inUse ? { inUse } : {}), ...(refs.length ? { refs } : {}),
     }
   })
@@ -163,7 +163,7 @@ export const PURGE_KEYS: Readonly<Record<string, { message: CatalogKey; fix: Cat
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
   const said = shown === failure ? answeredMessage(t, failure, lead) : withDetail(t, lead, shown.message)
-  const text = failureDisplay(t, withCause(t, said, failure.reached), { ...shown, outcome: outcomeWords(t, 'fileChange') }, options)
+  const text = failureDisplay(t, withStatement(t, said, failure), { ...shown, outcome: outcomeWords(t, 'fileChange') }, options)
   const purge = PURGE_KEYS[failure.code]
   return purge === undefined ? text : withFix(text, t((seesServerDetail() ? purge.adminFix : undefined) ?? purge.fix))
 }
@@ -174,8 +174,10 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
-function withCause(t: Translate, said: DisplayText, reached: boolean | undefined): DisplayText {
-  return messageOf(said) === '' && reached !== false ? withMessage(said, () => t('reason.unknownCause')) : said
+function withStatement(t: Translate, said: DisplayText, failure: BulkFailure): DisplayText {
+  if (failure.code === MOVE_FAILED) return withFix(said, t('media.trash.moveFailed.fix'))
+  if (messageOf(said) !== '' || failure.reached === false || isAnsweredRefusal(failure) || lacksAnswer(failure) || isScopeTimeout(failure)) return said
+  return withFix(withMessage(said, () => t('error.requestFailed')), t(seesServerDetail() ? 'error.serverLog.fix' : 'reason.details.editor'))
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */

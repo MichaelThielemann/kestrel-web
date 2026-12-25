@@ -15,6 +15,13 @@ describe('the server text of an upload refused for a reason the admin does not k
     expect(uploadMessage(t, refused, new File(['x'], 'a.png'))).toEqual({ message: 'reason.unknownCause', technical: [{ text: 'raise maxFoo in /etc/kestrel', server: true }], unworded: 'all' })
   })
 
+  it('sends who may manage the system to the server log when the answer carries no text', () => {
+    holdSystemManager(true)
+    const bare = new ApiError(422, '', 'VALIDATION', false, undefined, 'media.upload', { reason: 'mystery' })
+
+    expect(uploadMessage(t, bare, new File(['x'], 'a.png'))).toEqual({ message: 'reason.unknownCause reason.details.admin', unworded: 'all' })
+  })
+
   it('is kept from anybody else', () => {
     holdSystemManager(false)
 

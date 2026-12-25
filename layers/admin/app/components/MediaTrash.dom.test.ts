@@ -422,7 +422,7 @@ describe('MediaTrash', () => {
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
     const problems = dialog()?.querySelector('.media-remove__problems')
     expect(problems?.textContent).toContain('a.png')
-    expect(problems?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`)
+    expect(problems?.textContent).toContain(`${en['error.requestFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
     expect(problems?.querySelector(`button[aria-label="${text('error.idCopy', { id: sent })}"]`)).not.toBeNull()
     expect(problems?.querySelector('.ui-progress-row__status')).toBeNull()
   })
@@ -479,7 +479,7 @@ describe('MediaTrash', () => {
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['error.requestFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
   })
 
   it('names the files, the HTTP status and the error id of a failed restore in a toast that stays', async () => {

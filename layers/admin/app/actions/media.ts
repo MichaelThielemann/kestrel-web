@@ -1,5 +1,5 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
-import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
+import { hasReasonText, reasonText, seesServerDetail, unknownCause } from '../utils/reason-text'
 import { boundaryCast } from '#kestrel/cast'
 import { defineAction, type ActionContext, type ActionResult } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isScopeTimeout, lacksAnswer, outcomeWords, type OutcomeWords, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
@@ -354,7 +354,8 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   if (sentence !== undefined) return sentence
   if (!seesServerDetail()) return unknownRefusal(t)
   const detail = humanizeByteCounts(serverDetail(e.message), lang)
-  return { message: t('reason.unknownCause'), unworded: 'all', ...(detail ? { technical: [{ text: detail, server: true }] } : {}) }
+  if (!detail) return { message: unknownCause(t).message, unworded: 'all' }
+  return { message: t('reason.unknownCause'), unworded: 'all', technical: [{ text: detail, server: true }] }
 }
 
 export function uploadMessage(t: Translate, e: unknown, file: File, lang?: string, write: 'fileUpload' | 'fileReplace' = 'fileUpload'): DisplayText {

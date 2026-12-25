@@ -71,6 +71,16 @@ describe('DashImagesFailedAlert', () => {
     wrapper.unmount()
   })
 
+  it('tells who may change the system where to look when the most frequent cause is unknown', async () => {
+    state.capabilities = { ...IMAGES, ...MANAGE }
+    answer(status(2, [failed('unknown', 'a'), failed('unknown', 'b')]))
+
+    const wrapper = await mountSuspended(DashImagesFailedAlert)
+    expect(wrapper.get('.dash-images__cause').text()).toBe(en['images.dashCauseUnknown'])
+    expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en['error.serverLog.fix']}`)
+    wrapper.unmount()
+  })
+
   it.each([
     ['all of them among the newest', 2, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCause'].replace('{text}', `${en['images.failureEditor.render-crashed']}`)],
     ['more failed than were sent', 30, ['render-crashed', 'render-crashed'] as const, () => en['images.dashCauseRecent'].replace('{n}', '2').replace('{text}', `${en['images.failureEditor.render-crashed']}`)],

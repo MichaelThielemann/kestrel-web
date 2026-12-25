@@ -30,9 +30,10 @@ const cause = computed(() => {
   const counted = failed.value?.recent.length ?? 0
   const partial = counted > 0 && counted < (failed.value?.variants ?? 0)
   const code = mostFrequent.value
-  const { message, fix } = imageFailureParts(t, code, capabilities.has('eventsDeliveryStatus'))
+  const canFix = capabilities.has('eventsDeliveryStatus')
+  const { message, fix } = imageFailureParts(t, code, canFix)
   const newest = partial && counted === 1
-  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(newest ? 'images.dashCauseNewestUnknown' : partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }), fix }
+  if (imageFailureKeys(code).cause === 'images.failureGeneric') return { line: t(newest ? 'images.dashCauseNewestUnknown' : partial ? 'images.dashCauseUnknownRecent' : 'images.dashCauseUnknown', { n: counted }), fix: fix ?? (canFix ? t('error.serverLog.fix') : undefined) }
   return { line: t(newest ? 'images.dashCauseNewest' : partial ? 'images.dashCauseRecent' : 'images.dashCause', { n: counted, text: message }), fix }
 })
 
