@@ -78,7 +78,7 @@ function photo(over: Partial<MediaItem['framing']> = {}): MediaItem {
     id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
     createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
     alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
-    focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
+    focus: null, framing: { updatedAt: null, focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
   }
 }
 

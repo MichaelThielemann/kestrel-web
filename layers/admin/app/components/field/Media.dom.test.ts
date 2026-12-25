@@ -50,7 +50,7 @@ function mediaItem(over: Partial<MediaItem> = {}): MediaItem {
   return {
     id: 'f1', filename: 'a.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/f1/a.jpg', available: true,
     createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: null, height: null,
-    alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 1, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] },
+    alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 1, error: 0, failed: 0 }, focus: null, framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] },
     ...over,
   }
 }
@@ -388,7 +388,7 @@ describe('field/Media confirm gate', () => {
 describe('field/Media crop entry', () => {
   const framed = (over: Partial<MediaItem> = {}) => mediaItem({
     id: 'f1', filename: 'harbour.jpg', variantCounts: { done: 1, pending: 0, error: 0, failed: 0 },
-    framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [{ key: '1:1', sizes: ['avatar'], manual: false, fits: true, crop: null }] },
+    framing: { updatedAt: null, focus: null, crops: {}, width: 1200, height: 800, ratios: [{ key: '1:1', sizes: ['avatar'], manual: false, fits: true, crop: null }] },
     ...over,
   })
   const cropLabel = en['mediaCrop.openFor'].replace('{name}', 'harbour.jpg')
@@ -513,7 +513,7 @@ describe('field/Media crop entry', () => {
     expect(cropButton(refused).exists()).toBe(false)
 
     schema.capabilities.setMediaFraming = { method: 'PUT', path: '/media/:id/framing' }
-    apiHandler.fn = () => Promise.resolve({ items: [framed({ contentType: 'application/pdf', framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } })], total: 1 })
+    apiHandler.fn = () => Promise.resolve({ items: [framed({ contentType: 'application/pdf', framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] } })], total: 1 })
     const pdf = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(pdf.find('.field-media__filename').text()).toBe('harbour.jpg'))
     expect(cropButton(pdf).exists()).toBe(false)

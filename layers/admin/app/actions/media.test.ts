@@ -1187,17 +1187,17 @@ describe('setMediaFraming', () => {
     const { deps, calls } = fakeDeps([{ id: 'f1' }])
     const ops = fakeOps()
 
-    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops })
+    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, expectedUpdatedAt: 7, ops })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
-    expect(calls).toEqual([{ route: { method: 'PUT', path: '/media/f1/framing' }, body: framing, query: undefined }])
+    expect(calls).toEqual([{ route: { method: 'PUT', path: '/media/f1/framing' }, body: framing, query: { expectedUpdatedAt: 7 } }])
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
 
   it('raises no success toast because the caller words the outcome', async () => {
     const { deps, toast } = fakeDeps([{ id: 'f1' }])
 
-    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops: fakeOps() })
+    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, expectedUpdatedAt: 0, ops: fakeOps() })
 
     expect(result.ok).toBe(true)
     expect(toast.success).not.toHaveBeenCalled()
@@ -1207,7 +1207,7 @@ describe('setMediaFraming', () => {
     const { deps, toast } = fakeDeps([apiError(400, 'crops["1:1"] does not have the ratio 1:1')])
     const ops = fakeOps()
 
-    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, ops })
+    const result = await runAction(setMediaFraming, { deps, id: 'f1', framing, expectedUpdatedAt: 0, ops })
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(askFailure('mediaCrop.saveFailed'))

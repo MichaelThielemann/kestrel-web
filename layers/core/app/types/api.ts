@@ -13,6 +13,8 @@ type ResponseOf<Operation extends keyof operations, Status extends keyof operati
 
 type Schemas = components['schemas']
 
+type MemberOf<Union, Key extends string> = Union extends unknown ? (Key extends keyof Union ? Pick<Union, Key> : never) : never
+
 /** The documented answer of an operation to a caller whose roles keep every field. */
 export type FullOf<Operation extends keyof Schemas & keyof operations> = Schemas[Operation]
 
@@ -283,6 +285,9 @@ export type MediaFraming = MediaItemResponse['framing']
 export type MediaFramingRatio = MediaFraming['ratios'][number]
 
 export type MediaItem = MediaItemResponse
+
+/** The answer of a replaced file: the item, and in `framingRefit` the ratio keys of the crops the new picture narrowed or removed. */
+export type ReplacedMediaItem = MediaItem & MemberOf<ResponseOf<'replaceMedia', 200>, 'framingRefit'>
 
 export type MediaFolder = ResponseOf<'listMediaFolders', 200>[number]
 

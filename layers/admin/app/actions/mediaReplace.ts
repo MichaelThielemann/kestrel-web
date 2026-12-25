@@ -1,4 +1,4 @@
-import type { MediaItem } from '#kestrel-admin/types/api'
+import type { MediaItem, ReplacedMediaItem } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
@@ -47,12 +47,12 @@ async function unchangedOrThrow({ id, stored, onChanged, deps }: ReplaceMediaInp
   throw new ChangedMeanwhile('the stored file changed while the upload waited')
 }
 
-const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.request', async (ctx) => {
+const replaceRequest = defineUiStep<ReplaceMediaInput, ReplacedMediaItem>('replace.request', async (ctx) => {
   const { id, file, typeLabel, transport, ops, signal, onProgress, onBusy, deps } = ctx.input
   const body = new FormData()
   body.append('file', file)
   try {
-    ctx.result = await transport<MediaItem>(deps.capabilities.route('replaceMedia', { id }), body, {
+    ctx.result = await transport<ReplacedMediaItem>(deps.capabilities.route('replaceMedia', { id }), body, {
       onProgress: onProgress ? (progress: UploadProgress) => onProgress(progress.percent) : undefined,
       onBusy,
       beforeRepeat: (refusal) => unchangedOrThrow(ctx.input, refusal),
@@ -91,8 +91,8 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.reque
 })
 
 /** Replaces the bytes of a stored file by an uploaded one under the same id and URL; the answer is the item without its variants, which the caller reads again. A file that changed on the server while a refused upload waited is not overwritten. A refusal or failure is reported through `ops.setError`, a cancelled upload through nothing, and a session that ended through `meta.code: 'UNAUTHENTICATED'`. */
-export const replaceMedia = defineAction<ReplaceMediaInput, MediaItem>({
+export const replaceMedia = defineAction<ReplaceMediaInput, ReplacedMediaItem>({
   name: 'replaceMedia',
-  steps: [opsBusy<ReplaceMediaInput, MediaItem>(true), replaceRequest],
-  always: [opsBusy<ReplaceMediaInput, MediaItem>(false)],
+  steps: [opsBusy<ReplaceMediaInput, ReplacedMediaItem>(true), replaceRequest],
+  always: [opsBusy<ReplaceMediaInput, ReplacedMediaItem>(false)],
 })

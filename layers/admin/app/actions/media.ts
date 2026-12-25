@@ -581,6 +581,8 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
 export interface SetMediaFramingInput extends WithDeps {
   id: string
   framing: { focus: MediaRect | null, crops: Record<string, MediaRect> }
+  /** The `framing.updatedAt` the framing was read with, `0` where nothing is stored. */
+  expectedUpdatedAt: number
   ops: BusyPort
 }
 
@@ -590,12 +592,13 @@ export const setMediaFraming = defineAction<SetMediaFramingInput, MediaItem>({
   steps: [
     opsBusy<SetMediaFramingInput, MediaItem>(true),
     apiRequest<SetMediaFramingInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('setMediaFraming', { id: ctx.input.id }), body: { focus: ctx.input.framing.focus, crops: ctx.input.framing.crops } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('setMediaFraming', { id: ctx.input.id }), body: { focus: ctx.input.framing.focus, crops: ctx.input.framing.crops }, query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
+        failLostVersion(ctx, err, ctx.input.expectedUpdatedAt)
         ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('mediaCrop.saveFailed')), err))
-        ctx.fail(err.message || 'mediaCrop.saveFailed')
+        ctx.fail(err.message || 'mediaCrop.saveFailed', { request: err })
       },
     }),
   ],

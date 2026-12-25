@@ -236,7 +236,10 @@
   your own sends the `framing.updatedAt` of the file as it read it, `0` where nothing is stored; where the last write
   may win, list `media` in `lastWriteWins`. An override of `setMediaFraming` without the step throws
   `preset/write-without-precondition`. With `media.replaceOriginals`, `replaceMedia` also runs `images.reframe`, so the
-  answer of a replacement carries `framingRefit` where a stored crop no longer fits the new picture. An import keeps a
+  answer of a replacement carries `framingRefit` where a stored crop no longer fits the new picture, and the admin
+  names those crops. In the crop editor, the focus and each ratio count on their own: what two people changed in
+  different places is saved together, the same place is compared picture by picture. `setMediaFraming` (the admin
+  action) gains the required input `expectedUpdatedAt`. An import keeps a
   focus or crop that is already stored. Upgrade rule: `preset/write-precondition`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants

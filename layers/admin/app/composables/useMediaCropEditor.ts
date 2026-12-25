@@ -3,34 +3,34 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { imageSizes } from '#kestrel/image-sizes'
 import { blockDefinitions, imageSizeLabels } from '#kestrel/blocks'
 import type { MediaItem, MediaRect, ReferrersAnswer } from '#kestrel-admin/types/api'
-import { setMediaFraming } from '#kestrel-admin/actions/media'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { focusMiss, type FocusMiss } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
-import { coverSizesOf, measuresOriginal, rebaseDraft, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
+import { coverSizesOf, framingDraftOf as draftOf, measuresOriginal, sameFraming, sizeUsages, uniqueReferrers, type CropSize, type FramingDraft } from '../utils/media-crop'
 import { notifyMediaFramed } from './useMediaChanges'
-import { runAction } from '#kestrel-core/app/utils/actions'
-import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { useMediaFramingSave } from './useMediaFramingSave'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
-
-function draftOf(item: MediaItem | null): FramingDraft {
-  const framing = item?.framing
-  return { focus: framing?.focus ? { ...framing.focus } : null, crops: Object.fromEntries(Object.entries(framing?.crops ?? {}).map(([key, rect]) => [key, { ...rect }])) }
-}
 
 /** State of the crop editor for one image: the draft framing, whether it differs from the stored one, how many records use the image, what each ratio's sizes are used for, why the focus misses a ratio, the oriented dimensions (measured in the browser when the server has none), and the save. */
 export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolean>) {
   const deps = useActionDeps()
   const { lang, t } = useT()
   const draft = ref<FramingDraft>(draftOf(null))
-  const stored = ref<FramingDraft>(draftOf(null))
   const busy = ref(false)
   const error = ref<DisplayText>('')
+  const ops: BusyPort = {
+    setBusy: (on) => { busy.value = on },
+    busy: () => busy.value,
+    setError: (message) => { error.value = message ?? '' },
+  }
+  const framing = useMediaFramingSave({ deps, ops })
   const usage = ref<number | null>(null)
 
   const loaded = ref<MediaItem | null>(null)
   const current = computed(() => (loaded.value && loaded.value.id === item.value?.id ? loaded.value : item.value))
+  const stored = computed(() => draftOf(current.value))
   const measured = ref<{ path: string, width: number, height: number } | null>(null)
   const measuring = computed(() => current.value !== null && measuresOriginal(current.value))
   const measuredFor = computed(() => (measuring.value && measured.value?.path === current.value?.path ? measured.value : null))
@@ -71,15 +71,18 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
 
   async function loadCurrent(id: string): Promise<void> {
     if (!deps.capabilities.has('getMedia')) return
+    const base = current.value
+    const overtaken = () => !open.value || item.value?.id !== id || current.value !== base || base === null
     try {
       const fresh = await deps.api<MediaItem>(deps.capabilities.route('getMedia', { id }))
-      if (!open.value || item.value?.id !== id || fresh.id !== id) return
-      const base = draftOf(fresh)
-      draft.value = rebaseDraft(draft.value, stored.value, base)
-      stored.value = base
+      if (overtaken() || fresh.id !== id || !base) return
+      const step = await framing.reconcile({ base, draft: draft.value, width: width.value, height: height.value }, fresh)
+      if (step === null || overtaken()) return
+      draft.value = step.draft
       loaded.value = fresh
-    } catch {
-      loaded.value = null
+    } catch (e) {
+      if (apiErrorCode(e) !== 'NOT_FOUND' || overtaken() || !base || !dirty.value) return
+      await framing.gone({ base, draft: draft.value, width: width.value, height: height.value })
     }
   }
 
@@ -118,9 +121,11 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   })
 
   const stop = watch([open, () => item.value?.id], ([isOpen]) => {
-    if (!isOpen) return
-    loaded.value = null
-    stored.value = draftOf(item.value)
+    if (!isOpen) {
+      framing.question.value?.answer(null)
+      return
+    }
+    loaded.value = item.value
     draft.value = draftOf(item.value)
     error.value = ''
     if (item.value) {
@@ -140,25 +145,21 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     draft.value = { ...draft.value, crops: rect ? { ...others, [key]: rect } : others }
   }
 
-  const ops: BusyPort = {
-    setBusy: (on) => { busy.value = on },
-    busy: () => busy.value,
-    setError: (message) => { error.value = message ?? '' },
-  }
-
-  async function save(): Promise<MediaItem | null> {
-    const current = item.value
-    if (!current || busy.value) return null
+  async function save(): Promise<{ item: MediaItem, written: boolean } | null> {
+    const base = current.value
+    if (!base || busy.value) return null
     error.value = ''
-    const result = await runAction(setMediaFraming, { deps, id: current.id, framing: draft.value, ops })
-    toastUnexpected(deps, result)
-    if (!result.ok || !result.result) return null
-    stored.value = draftOf(result.result)
-    draft.value = draftOf(result.result)
-    loaded.value = result.result
-    void notifyMediaFramed(result.result)
-    return result.result
+    const outcome = await framing.save({ base, draft: draft.value, width: width.value, height: height.value })
+    if (outcome.kind === 'failed') {
+      loaded.value = outcome.base
+      draft.value = outcome.draft
+      return null
+    }
+    loaded.value = outcome.item
+    draft.value = draftOf(outcome.item)
+    void notifyMediaFramed(outcome.item)
+    return outcome
   }
 
-  return { current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes, misses, setFocus, setCrop, save }
+  return { question: framing.question, current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes, misses, setFocus, setCrop, save }
 }

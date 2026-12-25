@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { centredCrop, cropForRatio } from '@michaelthielemann/kestrel-images-default/framing'
 import type { MediaItem } from '../types/api'
-import { FOCUS_TILE, canFrame, coverSizesOf, dimensionsLabel, cropSource, displayCrop, initialTile, measuresOriginal, previewStyle, rebaseDraft, sameFraming, sizeUsages, smallerSizes, tileId, uniqueReferrers } from './media-crop'
+import { FOCUS_TILE, canFrame, coverSizesOf, dimensionsLabel, cropSource, displayCrop, initialTile, measuresOriginal, previewStyle, rebaseDraft, sameFraming, sizeUsages, smallerSizes, tileId, uniqueReferrers, planFraming, takeStored } from './media-crop'
 
 function item(over: Partial<MediaItem> = {}): MediaItem {
   return {
@@ -308,5 +308,38 @@ describe('tileId', () => {
   it('gives the focus tile and each ratio tile an id that is safe in an element id', () => {
     expect(tileId(FOCUS_TILE)).toBe('focus')
     expect(tileId('16:7')).toBe('ratio-16x7')
+  })
+})
+
+describe('planFraming', () => {
+  const rect = (x: number) => ({ x, y: 0, w: 0.5, h: 0.5 })
+  const empty = { focus: null, crops: {} }
+
+  it('merges changes of different places without a question', () => {
+    const plan = planFraming(empty, { focus: rect(0.1), crops: {} }, { focus: null, crops: { '1:1': rect(0.2) } }, false)
+    expect(plan).toEqual({ conflicts: [], merged: { focus: rect(0.1), crops: { '1:1': rect(0.2) } } })
+  })
+
+  it('asks about each place both sides set differently, the focus first', () => {
+    const base = { focus: null, crops: { '1:1': rect(0.1), '3:2': rect(0.1) } }
+    const plan = planFraming(base, { focus: rect(0.1), crops: { '1:1': rect(0.2), '3:2': rect(0.3) } }, { focus: rect(0.4), crops: { '1:1': rect(0.5), '3:2': rect(0.3) } }, false)
+    expect(plan.conflicts).toEqual(['focus', '1:1'])
+  })
+
+  it('asks when one side reset what the other changed', () => {
+    const base = { focus: null, crops: { '1:1': rect(0.1) } }
+    expect(planFraming(base, { focus: null, crops: {} }, { focus: null, crops: { '1:1': rect(0.2) } }, false).conflicts).toEqual(['1:1'])
+    expect(planFraming(base, { focus: null, crops: { '1:1': rect(0.2) } }, empty, false).conflicts).toEqual(['1:1'])
+  })
+
+  it('asks about every changed place once the picture has other dimensions', () => {
+    const plan = planFraming(empty, { focus: null, crops: { '1:1': rect(0.2) } }, empty, true)
+    expect(plan.conflicts).toEqual(['1:1'])
+  })
+
+  it('puts the stored version back where it was chosen', () => {
+    const stored = { focus: rect(0.4), crops: {} }
+    const merged = { focus: rect(0.1), crops: { '1:1': rect(0.2), '3:2': rect(0.3) } }
+    expect(takeStored(merged, stored, ['focus', '1:1'])).toEqual({ focus: rect(0.4), crops: { '3:2': rect(0.3) } })
   })
 })

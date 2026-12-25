@@ -47,7 +47,7 @@ function photo(over: Partial<MediaItem> = {}): MediaItem {
     id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
     createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
     alt: null, title: null, description: null, variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 },
-    focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: [{ key: '1:1', sizes: ['avatar'], manual: false, fits: true, crop: null }] },
+    focus: null, framing: { updatedAt: null, focus: null, crops: {}, width: 1200, height: 800, ratios: [{ key: '1:1', sizes: ['avatar'], manual: false, fits: true, crop: null }] },
     ...over,
   }
 }
@@ -100,7 +100,7 @@ describe('MediaViewer crop entry', () => {
   })
 
   it('offers no crop for a file that is not an image', async () => {
-    const pdf = photo({ contentType: 'application/pdf', filename: 'a.pdf', framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } })
+    const pdf = photo({ contentType: 'application/pdf', filename: 'a.pdf', framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] } })
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: pdf, canSave: true, canDelete: false }, attachTo: document.body })
 
     expect(cropButton()).toBeUndefined()
@@ -118,7 +118,7 @@ describe('MediaViewer crop entry', () => {
   })
 
   it('previews a file that is not an image by its extension, with the crop button absent', async () => {
-    const pdf = photo({ contentType: 'application/pdf', filename: 'a.pdf', path: '/media/m1/a.pdf', framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } })
+    const pdf = photo({ contentType: 'application/pdf', filename: 'a.pdf', path: '/media/m1/a.pdf', framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] } })
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: pdf, canSave: true, canDelete: false }, attachTo: document.body })
 
     const preview = document.body.querySelector('.media-viewer__preview')
@@ -131,7 +131,7 @@ describe('MediaViewer crop entry', () => {
     const turned = photo({
       contentType: 'image/webp', filename: 'tower.webp', path: '/media/m1/tower.webp', width: 800, height: 400,
       variants: [{ size: 'large', width: 400, height: 800, format: 'webp', bytes: 1, state: 'pending', path: '/media/m1/variants/large.webp', crop: null }],
-      framing: { focus: null, crops: {}, width: 400, height: 800, ratios: [] },
+      framing: { updatedAt: null, focus: null, crops: {}, width: 400, height: 800, ratios: [] },
     })
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: turned, canSave: true, canDelete: false }, attachTo: document.body })
     expect(cropButton()).toBeUndefined()
@@ -146,7 +146,7 @@ describe('MediaViewer crop entry', () => {
     const flipped = photo({
       contentType: 'image/webp', filename: 'pier.webp', path: '/media/m1/pier.webp', width: 800, height: 400,
       variants: [{ size: 'large', width: 800, height: 400, format: 'webp', bytes: 1, state: 'pending', path: '/media/m1/variants/large.webp', crop: null }],
-      framing: { focus: null, crops: {}, width: 800, height: 400, ratios: [] },
+      framing: { updatedAt: null, focus: null, crops: {}, width: 800, height: 400, ratios: [] },
     })
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: flipped, canSave: true, canDelete: false }, attachTo: document.body })
     expect(cropButton()).toBeUndefined()

@@ -26,6 +26,9 @@ const props = defineProps<{
   storedIsCopy?: boolean
   statusNow?: string
   file?: string
+  bodyText?: string
+  goneFixText?: string
+  nested?: boolean
 }>()
 const emit = defineEmits<{ resolve: [mine: string[], mineBlocks: string[]]; takeStored: []; saveMine: []; recreate: []; close: [] }>()
 
@@ -80,6 +83,7 @@ const unseen = computed<UnseenRow[]>(() => {
 const kept = computed(() => blockRows.value.kept)
 const loading = computed(() => props.workingCopy === 'load')
 const body = computed(() => {
+  if (props.bodyText !== undefined) return props.bodyText
   if (props.file !== undefined) return t('mediaConflict.body', { name: props.file })
   if (props.workingCopy === 'published') return t(props.storedIsCopy ? 'workingCopy.publishedBody' : 'workingCopy.publishedBodyPage')
   if (props.workingCopy === 'load' && props.baseUnknown && rows.value.length) return t('workingCopy.loadDiffersBody')
@@ -136,12 +140,12 @@ function onOpen(open: boolean): void {
 </script>
 
 <template>
-  <KestrelUiDialog :open="true" :title="title" :size="conflict.kind === 'gone' ? 'md' : 'lg'" persistent @update:open="onOpen">
+  <KestrelUiDialog :open="true" :title="title" :size="conflict.kind === 'gone' ? 'md' : 'lg'" :nested="nested" persistent @update:open="onOpen">
     <div class="conflict">
       <KestrelUiAlert v-if="workingCopy === 'offline'" variant="warning">{{ t('workingCopy.conflictOffline') }}</KestrelUiAlert>
       <template v-if="conflict.kind === 'gone'">
         <p>{{ file !== undefined ? t('mediaConflict.goneBody', { name: file }) : t(canRecreate ? 'editor.conflictGoneBody' : 'editor.conflictGoneBodyNoCreate') }}</p>
-        <KestrelUiFixLine v-if="file !== undefined" :fix="t('mediaConflict.goneFix')" />
+        <KestrelUiFixLine v-if="file !== undefined" :fix="goneFixText ?? t('mediaConflict.goneFix')" />
       </template>
       <template v-else-if="blocks && confirmingMine">
         <p>{{ t('editor.conflictSaveMineConfirm', { fields: affected }) }}</p>
@@ -165,9 +169,9 @@ function onOpen(open: boolean): void {
             <KestrelUiFactList class="conflict__values" labels="secondary">
               <template v-if="!row.items.length">
                 <dt>{{ sides.stored }}</dt>
-                <dd>{{ row.stored }}</dd>
+                <dd><slot name="value" :unit="row.name" side="stored">{{ row.stored }}</slot></dd>
                 <dt>{{ sides.mine }}</dt>
-                <dd>{{ row.mine }}</dd>
+                <dd><slot name="value" :unit="row.name" side="mine">{{ row.mine }}</slot></dd>
               </template>
               <template v-if="row.difference">
                 <dt>{{ t('editor.conflictDiffersLabel') }}</dt>

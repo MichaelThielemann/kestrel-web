@@ -18,7 +18,7 @@ const capabilities = useCapabilities()
 const idPrefix = `media-crop-${useId()}`
 const root = ref<HTMLElement | null>(null)
 const editor = useMediaCropEditor(toRef(props, 'item'), toRef(props, 'open'))
-const { current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
+const { question, current, draft, dirty, busy, error, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
 
 const selected = ref(FOCUS_TILE)
 const status = ref('')
@@ -126,6 +126,10 @@ async function keepFocus(): Promise<void> {
   if (active === null || active === document.body || (active instanceof HTMLElement && active.matches(':disabled'))) initialTarget()?.focus()
 }
 
+watch(question, (next, previous) => {
+  if (next === null && previous) void keepFocus()
+})
+
 async function onSave(): Promise<void> {
   if (!dirty.value || busy.value || saving.value) return
   saving.value = true
@@ -140,9 +144,9 @@ async function onSave(): Promise<void> {
       saveButton.value?.focus()
       return
     }
-    emit('saved', saved)
-    if (rendering.follow(saved)) return
-    toast.success(t('mediaCrop.saved'))
+    emit('saved', saved.item)
+    if (saved.written && rendering.follow(saved.item)) return
+    if (saved.written) toast.success(t('mediaCrop.saved'))
     emit('update:open', false)
   } finally {
     saving.value = false
@@ -206,6 +210,7 @@ async function onSave(): Promise<void> {
       <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
+  <KestrelMediaFramingConflict v-if="question" :key="question.id" :question="question" />
 </template>
 
 <style lang="scss" scoped>

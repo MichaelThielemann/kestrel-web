@@ -3723,6 +3723,11 @@ with `@michaelthielemann/kestrel-images-default/framing`, the functions the serv
 belongs to the media item, so it applies wherever the image is used; the editor names how many records
 use it. The media field's crop button is described in [`field-types.md`](field-types.md).
 
+The editor saves for the `framing.updatedAt` it loaded. When the framing was stored elsewhere meanwhile, the focus and
+each ratio count on their own: changes of different places are saved together, and where both changed the same place
+the editor shows both versions as pictures and asks which one is saved. After the original was replaced, every change
+made on the old picture is asked about that way, if the new picture has other dimensions.
+
 See `docs/architecture.md#image-variants` for the validation rules, the discovery/registration split and
 the `<KestrelImage>` prop and fallback rules in full.
 

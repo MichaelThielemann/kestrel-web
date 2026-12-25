@@ -145,6 +145,44 @@ export function rebaseDraft(draft: FramingDraft, base: FramingDraft, fresh: Fram
   return { focus, crops: Object.fromEntries([...kept, ...mine]) }
 }
 
+/** The unit of a framing that is the focus; every other unit is a ratio key. */
+export const FOCUS_UNIT = 'focus'
+
+const rectOf = (draft: FramingDraft, unit: string): MediaRect | null => (unit === FOCUS_UNIT ? draft.focus : draft.crops[unit] ?? null)
+
+/**
+ * How `draft`, made from `base`, meets the framing stored by now: the focus and each ratio count on their own.
+ * `merged` is `stored` with the draft's changes over it, `conflicts` names the changed units both sides set
+ * differently. With `pictureChanged`, the picture has other dimensions than the draft was made on, so every changed
+ * unit is a conflict.
+ */
+export function planFraming(base: FramingDraft, draft: FramingDraft, stored: FramingDraft, pictureChanged: boolean): { conflicts: string[], merged: FramingDraft } {
+  const units = [FOCUS_UNIT, ...new Set([...Object.keys(base.crops), ...Object.keys(draft.crops), ...Object.keys(stored.crops)])]
+  const conflicts = units.filter((unit) => {
+    const mine = rectOf(draft, unit)
+    const theirs = rectOf(stored, unit)
+    const before = rectOf(base, unit)
+    return !sameRect(mine, before) && !sameRect(mine, theirs) && (pictureChanged || !sameRect(theirs, before))
+  })
+  return { conflicts, merged: rebaseDraft(draft, base, stored) }
+}
+
+/** `merged` with the stored version of each of `units` put back. */
+export function takeStored(merged: FramingDraft, stored: FramingDraft, units: readonly string[]): FramingDraft {
+  const crops = Object.fromEntries(Object.entries(merged.crops).filter(([key]) => !units.includes(key)))
+  for (const unit of units) {
+    const rect = stored.crops[unit]
+    if (rect) crops[unit] = rect
+  }
+  return { focus: units.includes(FOCUS_UNIT) ? stored.focus : merged.focus, crops }
+}
+
+/** The focus and crops of an item as the editor works on them, copied. */
+export function framingDraftOf(item: MediaItem | null): FramingDraft {
+  const framing = item?.framing
+  return { focus: framing?.focus ? { ...framing.focus } : null, crops: Object.fromEntries(Object.entries(framing?.crops ?? {}).map(([key, rect]) => [key, { ...rect }])) }
+}
+
 /** The number of records that refer to a medium, counting a record once whatever fields refer. */
 export function uniqueReferrers(refs: readonly ReferenceTo[]): number {
   return new Set(refs.map((ref) => `${ref.type}/${ref.id}`)).size

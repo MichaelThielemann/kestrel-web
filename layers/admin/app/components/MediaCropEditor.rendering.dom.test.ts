@@ -65,7 +65,7 @@ function photo(variantCounts: MediaVariantCounts, focus: MediaItem['framing']['f
     id: 'm1', filename: 'harbour.jpg', folder: '', contentType: 'image/jpeg', size: 1, path: '/media/m1/harbour.jpg', available: true,
     createdAt: 1, updatedAt: 1, provenance: { origin: 'human' }, textOrigin: { alt: null, description: null, title: null }, width: 1200, height: 800,
     alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts,
-    focus: null, framing: { focus, crops: {}, width: 1200, height: 800, ratios: RATIOS },
+    focus: null, framing: { updatedAt: null, focus, crops: {}, width: 1200, height: 800, ratios: RATIOS },
   }
 }
 

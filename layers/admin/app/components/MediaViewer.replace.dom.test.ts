@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
+import { useToast } from '../composables/useToast'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '../i18n/translate'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
@@ -143,6 +144,23 @@ describe('MediaViewer replace entry', () => {
     await vi.waitFor(() => expect(wrapper.emitted('replaced')).toHaveLength(1))
     expect(transport.sent).toEqual([{ method: 'PUT', path: '/media/m1/file', name: 'new.png' }])
     await vi.waitFor(() => expect(dialogs()).toHaveLength(1))
+    wrapper.unmount()
+  })
+
+  it('names the crops the new picture limited or removed, and what to do', async () => {
+    transport.answer = () => Promise.resolve({ ...photo({ updatedAt: 2 }), framingRefit: { limited: ['1:1', '16:9'], removed: ['3:2'] } })
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    openReplace()
+    await nextTick()
+    await choose('new.png')
+    confirmButton().click()
+    const items = () => useToast().items
+    await vi.waitFor(() => expect(items().some((toast) => toast.type === 'warning')).toBe(true))
+    const warning = items().find((toast) => toast.type === 'warning')
+    const text = JSON.stringify(warning?.message)
+    expect(text).toContain(en['mediaReplace.refitLimited_other'].replace('{keys}', '1:1, 16:9'))
+    expect(text).toContain(en['mediaReplace.refitRemoved_one'].replace('{keys}', '3:2'))
+    expect(text).toContain(en['mediaReplace.refitFix'])
     wrapper.unmount()
   })
 
