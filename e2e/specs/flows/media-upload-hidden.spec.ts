@@ -72,7 +72,7 @@ test("an upload that fails while another block is chosen is said at once and lea
 
     await held[0]!.abort("failed");
     const toast = page.locator(".ui-toast").filter({ hasText: "fehlt.png" });
-    await expect(toast).toContainText("Upload in „Bild“, fehlt.png. Der Server hat nicht geantwortet. Ob die Datei angekommen ist, ist unbekannt.");
+    await expect(toast).toContainText("„fehlt.png“ für „Bild“: Der Server hat nicht geantwortet. Ob die Datei angekommen ist, ist unbekannt.");
     await toast.getByRole("button", { name: "Zum Feld" }).click();
 
     await expect(page.locator('[data-field-key="image"] .media-upload-row')).toContainText("fehlt.png");
@@ -185,7 +185,7 @@ test("an upload that fails after its page was saved replaces the message about t
     await held[0]!.abort("failed");
 
     await expect(toast.filter({ hasText: "Gespeichert ohne" })).toHaveCount(0);
-    await expect(toast).toContainText("Upload in „Bild“, doch-nicht.png.");
+    await expect(toast).toContainText("„doch-nicht.png“ für „Bild“:");
     await expect(toast).toHaveCount(1);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
