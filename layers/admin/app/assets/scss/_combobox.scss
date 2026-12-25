@@ -357,7 +357,7 @@
       min-inline-size: 0;
       overflow-wrap: break-word;
     }
-    &__title:not(:has(wbr)) { hyphens: auto; }
+    &__title[lang]:not(:has(wbr)) { hyphens: auto; }
     &__detail {
       min-inline-size: 0;
       color: var(--k-text-muted);
