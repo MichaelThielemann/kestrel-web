@@ -1,5 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
@@ -147,11 +147,11 @@ export function useTransferImport(areaOf: (area: string) => string) {
     error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
   }
 
-  async function showEnded(asked: TransferJob, e: unknown): Promise<void> {
+  async function showEnded(asked: TransferJob): Promise<void> {
     try {
       await read(true)
     } catch {
-      apply({ ...asked, phase: 'failed', failure: { reason: 'file-missing', message: apiErrorMessage(e) } })
+      apply({ ...asked, phase: 'failed', failure: { reason: 'file-missing', message: '' } })
     }
     if (job.value?.id !== asked.id || job.value.phase === 'failed') return
     error.value = t('transfer.error.phase')
@@ -166,7 +166,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     try {
       await action()
     } catch (e) {
-      if (job.value !== null && apiErrorDetails(e)?.reason === 'file-missing') await showEnded(job.value, e)
+      if (job.value !== null && apiErrorDetails(e)?.reason === 'file-missing') await showEnded(job.value)
       else fail(e, lead)
     } finally {
       busy.value = false
