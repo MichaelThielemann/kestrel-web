@@ -13,7 +13,7 @@ defineProps<{ inline?: boolean }>()
   .ui-dot-list {
     display: inline-block;
     max-inline-size: 100%;
-    clip-path: inset(calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-4)));
+    clip-path: inset(calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-8)) calc(-1 * var(--k-space-4)));
   }
 
   .ui-dot-list__row {
