@@ -350,7 +350,7 @@ describe('the message that outlasts the view', () => {
       return { message: messageOf(text ?? ''), copied: writeText.mock.calls[0]?.[0] }
     }
     expect(await copied(() => Promise.resolve(refused()), { alt: 'Hafen im Winter' })).toEqual({ message: en['mediaConflict.leftInputChanged'].replace('{name}', 'harbour.jpg'), copied: lines.startsWith(en['mediaDetail.name']) ? `${lines}\n${alt}` : `${alt}\n${lines}` })
-    expect(await copied((server) => Promise.resolve({ ok: true, result: server.item() }))).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['mediaConflict.serverError']}`, copied: alt })
+    expect(await copied((server) => Promise.resolve({ ok: true, result: server.item() }))).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['reason.serverError']}`, copied: alt })
   })
 
   it('says that the server failed, with the error id, and hands out the text', async () => {
@@ -361,7 +361,7 @@ describe('the message that outlasts the view', () => {
     expect(await texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: metaOf(server.item()) })).toEqual({ kind: 'failed' })
     expect(toast.errorWithAction).toHaveBeenCalledTimes(1)
     const [text, action, timeout] = toast.errorWithAction.mock.calls[0] ?? []
-    expect(parts(text)).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['mediaConflict.serverError']}`, fix: en['mediaConflict.leftFix'] })
+    expect(parts(text)).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['reason.serverError']}`, fix: en['reason.details.editor'] })
     expect(technicalOf(text ?? '').map((part) => part.errorId)).toEqual(['req-1'])
     expect(timeout).toBe(0)
     await action?.run()
@@ -377,7 +377,7 @@ describe('the message that outlasts the view', () => {
     const said = parts(toast.errorWithAction.mock.calls[0]?.[0])
     expect(said?.message).toContain(en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg'))
     expect(said?.message).toContain(en['error.unreached'].split(' (')[0])
-    expect(said?.message).not.toContain(en['mediaConflict.serverError'])
+    expect(said?.message).not.toContain(en['reason.serverError'])
   })
 
   it.each([['and once it is left', true], ['until leaving is called off', false]] as const)('says it as soon as the view is being left, %s', async (_when, reached) => {

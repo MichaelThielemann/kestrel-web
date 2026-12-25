@@ -5,7 +5,8 @@ import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { humanizeFieldName } from './humanize'
 import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf } from './display-text'
-import { reasonText, seesServerDetail } from './reason-text'
+import { reasonText, seesServerDetail, type ReasonText } from './reason-text'
+import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
 import { refusalLines, type RefusalLines } from './refusal-lines'
 import { blockText } from './workflow-transitions'
@@ -41,6 +42,8 @@ export interface FailureTrace {
   /** The step that ran when the request failed. */
   step?: string
   details?: Pick<ApiErrorDetails, 'reason' | 'pipeline' | 'field' | 'path'>
+  /** The server asks to repeat the request, which says why it failed. */
+  retryable?: boolean
 }
 
 /** Whether the request failed because no answer came in time: a 504, or a browser timeout with status 0. A 408 is not one: there the request body did not arrive in time. */
@@ -63,6 +66,17 @@ export function isAnsweredRefusal(trace: FailureTrace): boolean {
 
 /** Whether kestrel rolled the request back because its atomic group ran out of time. */
 export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
+
+/**
+ * Whether the server itself answered with a status of 500 or above and nothing says why: no `details.reason`, no
+ * request to repeat it, and not a time limit.
+ */
+export function isUnexpectedServerError(trace: FailureTrace): boolean {
+  return (trace.status ?? 0) >= 500 && trace.reached !== false && !answerTimedOut(trace) && !trace.details?.reason && trace.retryable !== true
+}
+
+const withCause = (t: Translate, said: string, block: ReasonText): string =>
+  said.includes(withoutFinalPeriod(block.message)) ? said : withDetail(t, said, block.message)
 
 /** Whether nobody knows if a write took effect; an atomic group that ran out of time is known to have been rolled back. */
 export const isOutcomeUnknown = (trace: FailureTrace): boolean => trace.write === true && lacksAnswer(trace) && !isScopeTimeout(trace)
@@ -98,6 +112,8 @@ export interface FailureTextOptions {
   save?: boolean
   /** False for the error id in brackets after the message; a display otherwise gets it as a technical segment, with its copy button. */
   idApart?: boolean
+  /** The message gives the cause already, so an unexpected server error adds none. */
+  causeStated?: boolean
 }
 
 const FIX_KEYS: Readonly<Record<string, CatalogKey>> = {
@@ -113,7 +129,9 @@ function fixKey(trace: FailureTrace): CatalogKey | undefined {
 /**
  * A failure message for an editor, as its sentence and its technical segments. An answered 4xx refusal reads as its message alone, with a generic sentence when
  * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
- * support reference of an unexpected error. Where something in front of the server refused the request (a status below
+ * support reference of an unexpected error. An answer of `isUnexpectedServerError` states, after what failed, the one
+ * cause of `unexpectedServerError`, with its pointer to the server log for accounts that may manage the system and
+ * its fix for anybody else. Where something in front of the server refused the request (a status below
  * 500 with `reached: false`), the message is followed by that refusal, or by why the body was not taken (408, 413).
  * Where no answer came (status 0, a 5xx in front of the server, or a timeout) it is followed by the one cause and fix;
  * for a write the message is replaced, since it would claim a failure nobody knows of, by the statement that the
@@ -155,9 +173,12 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
   }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
+  const block = !options.causeStated && isUnexpectedServerError(trace) ? unexpectedServerError(t) : undefined
+  const said = block ? withCause(t, message || t('error.requestFailed'), block) : message
+  const fix = block?.fix === undefined ? {} : { fix: block.fix }
   const id = options.idApart && options.id !== false ? errorIdPart(t, trace) : undefined
-  if (id) return { message: failureSentence(t, message, trace, { ...options, id: false }), technical: [id] }
-  return { message: failureSentence(t, message, trace, options) }
+  if (id) return { message: failureSentence(t, said, trace, { ...options, id: false }), ...fix, technical: [id] }
+  return { message: failureSentence(t, said, trace, options), ...fix }
 }
 
 /** `failureParts` for a toast, an alert or a progress row, with the error id apart unless `idApart` is false: a plain string unless the failure has technical segments. */
@@ -286,6 +307,7 @@ export interface Answer {
   reached?: boolean
   step?: string
   details?: ApiErrorDetails
+  retryable?: boolean
 }
 
 function unworded(t: Translate, lead: string, detail: string): FailureParts {
@@ -360,8 +382,10 @@ function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | u
 /**
  * `lead`, the translated text that names what failed, followed by what the admin can say about the failure: the
  * languages that cannot go live, the catalog's wording of a `details.reason` it knows, the number of records that refer
- * to the target of a 409, or the catalog's sentence for a status of 401, 403, 404, 413, 415 or 429. `lead` alone when
- * the answer carries no message, when it is a 5xx or a bare status phrase, or when no server answered the request. The
+ * to the target of a 409, or the catalog's sentence for a status of 401, 403, 404, 413, 415 or 429. An answer of
+ * `isUnexpectedServerError` reads as `lead` and the one cause of `unexpectedServerError`, with its fix apart for an
+ * account that may not manage the system. `lead` alone when the answer carries no message, when it is any other 5xx
+ * or a bare status phrase, or when no server answered the request. The
  * English message of any other answer, or of an error of the page itself, is for accounts that may manage the system,
  * as a technical segment apart from the sentence; anybody else is told whom to ask. A refusal whose details name
  * fields reads as sentences built from those details, each field led by `names.field`, never as its message; only the
@@ -389,7 +413,12 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   }
   const sentence = statusSentence(t, status)
   if (sentence !== undefined) return withDetail(t, lead, sentence)
-  if (status >= 500) return withDetail(t, lead, '')
+  if (status >= 500) {
+    if (!isUnexpectedServerError(err)) return withDetail(t, lead, '')
+    const block = unexpectedServerError(t)
+    const message = withDetail(t, lead, block.message)
+    return block.fix === undefined ? message : { message, fix: block.fix }
+  }
   const text = status === 400 && err.message ? refusedText(t, lead, err.message) : null
   if (text) return text
   const detail = serverDetail(err.message ?? '')

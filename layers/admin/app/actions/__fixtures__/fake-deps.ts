@@ -43,11 +43,17 @@ export function fakeDeps(responses: Array<unknown | Error> = [], capabilities: C
 
 const apartId = (id: string) => ({ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id })
 
-/** What `failureDisplay` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 4xx reads as the message alone, anything else keeps the error id apart. */
+/** What `failureDisplay` builds under the fake `t` of `fakeDeps` for a failure with this status and error id; an answered 4xx reads as the message alone, a 5xx as `serverFailure`, and either keeps the error id apart. */
 export function referencedFailure(message: string, status: number, id?: string): DisplayText {
   if (status >= 400 && status < 500) return message || 'error.refused'
+  if (status >= 500) return serverFailure(message || 'error.requestFailed', id)
   if (!id) return message
   return { message: message || 'error.requestFailed', technical: [apartId(id)] }
+}
+
+/** What an account that may not manage the system reads under the fake `t` of `fakeDeps` after an unexpected server error, `lead` saying what failed. */
+export function serverFailure(lead: string, id?: string): { message: string, fix: string, technical?: { text: string, errorId: string }[] } {
+  return { message: ledFailure(lead, 'reason.serverError'), fix: 'reason.details.editor', ...(id ? { technical: [apartId(id)] } : {}) }
 }
 
 /** The text `answeredMessage` builds under the fake `t` of `fakeDeps`: `lead` followed by the message of the answer. */

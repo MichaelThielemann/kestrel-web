@@ -337,7 +337,7 @@ describe('field/Media confirm gate', () => {
     await wrapper.get('[data-test="stub-confirm"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
 
-    expect(wrapper.get('[role="alert"]').text()).toBe(`${en['field.media.lookupFailed']}${en['fix.label']}: ${en['field.media.lookupFailed.fix']}`)
+    expect(wrapper.get('[role="alert"]').text()).toBe(`${en['field.media.lookupFailed']} ${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}`)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 

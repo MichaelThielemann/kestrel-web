@@ -6,12 +6,13 @@ import type { Translate } from '../actions/types'
 import { deleteReason, isNotEmpty } from './bulk-files'
 import { unexpected } from './bulk-result'
 import { countMessage } from './count-message'
-import { errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, type OutcomeWords, withDetail } from './api-failure'
+import { errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, type OutcomeWords, withDetail, isUnexpectedServerError } from './api-failure'
 import { compactText, fixOf, messageOf, shownErrorId, technicalOf, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
 import { seesServerDetail, unknownCause } from './reason-text'
+import { unexpectedServerError } from './server-error'
 import { mediaFailureReason } from './media-failure-reason'
 
 /** What the removal dialog asks for: a final delete without a trash, a move to the trash of something in use or unverified, a final delete from the trash, or emptying it. */
@@ -180,12 +181,17 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
 function withStatement(t: Translate, said: DisplayText, failure: BulkFailure, lead: string): DisplayText {
   if (failure.code === MOVE_FAILED) return withFix(said, t('media.trash.moveFailed.fix'))
   if (failure.status === 403 && isAnsweredRefusal(failure) && fixOf(said) === undefined) return withFix(said, t('list.forbidden.fix'))
+  if (isUnexpectedServerError(failure)) return unexpectedWith(t, failure, lead)
   if (messageOf(said) !== withDetail(t, lead, '') || failure.reached === false || lacksAnswer(failure) || isScopeTimeout(failure)) return said
   if (isAnsweredRefusal(failure)) {
     const bare = lead !== '' && fixOf(said) === undefined && technicalOf(said).length === 0
     return bare ? withMessage(said, () => withDetail(t, lead, t('error.refused'))) : said
   }
   if (failure.retryable === true) return { message: withDetail(t, lead, t('list.entryBusy')), fix: t('list.entryBusy.fix') }
+  return unexpectedWith(t, failure, lead)
+}
+
+function unexpectedWith(t: Translate, failure: BulkFailure, lead: string): FailureParts {
   const parts = unexpected(t, failure)
   return { ...parts, message: withDetail(t, lead, parts.message) }
 }
@@ -259,10 +265,14 @@ export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string)
   const text = t(options.after && !retry.again ? following : alone, { names: namesText(t, retry.ids, named) })
   if (!retry.again) return withFix(text, t('media.trash.copyRetry.fix'))
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
-  if (!retry.failure) return withFix(again, unexpected(t, {}).fix)
+  if (!retry.failure) {
+    const block = unexpectedServerError(t)
+    return withFix(`${again} ${block.message}`, block.fix)
+  }
   const outcome = outcomeWords(t, retry.kind === 'trash' ? 'copyRemove' : 'copyWrite', { names: namesText(t, retry.ids, named) })
   const said = bulkFailureText(t, retry.failure, isOutcomeUnknown(retry.failure) ? text : again, { outcome })
-  return fixOf(said) === undefined ? withFix(said, unexpected(t, retry.failure).fix) : said
+  if (fixOf(said) !== undefined || isUnexpectedServerError(retry.failure)) return said
+  return withFix(said, t(seesServerDetail() ? 'error.serverLog.fix' : 'reason.details.editor'))
 }
 
 const copyWarning = (t: Translate, retry: CopyRetry, nameOf: (id: string) => string): RunMessage => ({ type: 'warning', message: copyMessage(t, retry, nameOf), retry })

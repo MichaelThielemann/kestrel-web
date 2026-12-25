@@ -320,7 +320,7 @@ for (const cause of ["server", "connection"] as const) {
 
       const heading = cause === "server" ? `Ihre Texte für „${name}“ konnten nicht gespeichert werden.` : `Ob die Texte von „${name}“ gespeichert wurden, ist unbekannt.`;
       const toast = page.locator(".ui-toast").filter({ hasText: heading });
-      await expect(toast).toContainText(cause === "server" ? "Auf dem Server ist ein Fehler aufgetreten." : "Der Server hat nicht geantwortet.");
+      await expect(toast).toContainText(cause === "server" ? "Im Server ist ein unerwarteter Fehler aufgetreten." : "Der Server hat nicht geantwortet.");
       await expect(toast).toContainText(/Fehler.ID/);
       await expect(page.locator(".ui-toast")).toHaveCount(1);
       expect(await violations(page)).toEqual([]);

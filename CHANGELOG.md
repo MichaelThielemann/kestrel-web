@@ -2049,6 +2049,7 @@
 - The block picker shows its actions without hover and lines up its names.
 - The preview bar has the spacing and type of the other bars.
 - Every dismissible notice closes with the same button.
+- Admin: an unexpected server error states the same cause everywhere, with the pointer to the server log for system managers and "An administrator can check this." for anybody else; the "Recent failures" list of Insights words a failure without a reason by its code.
 - Admin: the dialogs that delete, refuse or confirm name what they act on in their title, also while they run, say
   in their first text that a step cannot be undone, and label their button with the verb, with the number where there
   are several.

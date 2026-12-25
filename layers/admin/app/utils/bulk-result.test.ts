@@ -32,7 +32,7 @@ describe('why an entry of a run failed', () => {
   })
 
   it('names neither the run nor the text of the server to an editor', () => {
-    expect(resultReason(t, item({ status: 500, code: 'INTERNAL', message: 'content/default: boom', runId: 'r1' }))).toEqual({ message: de['list.entryFailed'], fix: de['reason.details.editor'], unworded: 'all' })
+    expect(resultReason(t, item({ status: 500, code: 'INTERNAL', message: 'content/default: boom', runId: 'r1' }))).toEqual({ message: de['reason.serverError'], fix: de['reason.details.editor'], unworded: 'all' })
   })
 
   it.each([

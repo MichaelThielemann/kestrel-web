@@ -14,6 +14,8 @@ function fakeLogoutDeps() {
   return { toast, t }
 }
 
+const serverError = (lead: string) => `error.detail:${JSON.stringify({ lead, detail: 'reason.serverError' })}`
+
 describe('logoutAndReset', () => {
   it('clears local state and navigates when the server call succeeds', async () => {
     const reset = vi.fn()
@@ -71,7 +73,7 @@ describe('logoutAndReset', () => {
 
     await logoutAndReset({ call: () => Promise.reject(refusal), reset: vi.fn(), navigate: vi.fn(), toast, t: echo })
 
-    expect(toast.error).toHaveBeenCalledWith({ message: 'toast.logoutFailed', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] }, 0)
+    expect(toast.error).toHaveBeenCalledWith({ message: serverError('toast.logoutFailed'), fix: 'reason.details.editor', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] }, 0)
     errorSpy.mockRestore()
   })
 })
@@ -84,7 +86,7 @@ describe('sessionStateFor', () => {
 
   it('carries the failure message, without the HTTP status, for a 500', () => {
     const error = Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', code: 'INTERNAL' } })
-    expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: 'bootFailure.sessionCheckFailed' })
+    expect(sessionStateFor(error, echo)).toEqual({ identity: null, checked: true, error: { message: serverError('bootFailure.sessionCheckFailed'), fix: 'reason.details.editor' } })
   })
 
   it('tells nobody who is not signed in what the server or the page said', () => {
@@ -95,7 +97,7 @@ describe('sessionStateFor', () => {
 
   it('keeps the error id of a failure the server answered apart from the sentence', () => {
     const error = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(sessionStateFor(error, echo).error).toEqual({ message: 'bootFailure.sessionCheckFailed', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
+    expect(sessionStateFor(error, echo).error).toEqual({ message: serverError('bootFailure.sessionCheckFailed'), fix: 'reason.details.editor', technical: [{ text: echo('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
   })
   it('calls the backend unreachable only when nothing answered', () => {
     const error = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })

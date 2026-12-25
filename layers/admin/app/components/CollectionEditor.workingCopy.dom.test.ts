@@ -471,7 +471,7 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
   it('says to try again after a failure of the server', async () => {
     const { dialog } = await discard(500, 'INTERNAL')
 
-    expect(dialog()).toContain(en['workingCopy.discardFailedRetry'])
+    expect(dialog()).toContain(`${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}`)
   })
 
   it.each([403, 429])('does not call the result unknown when a proxy refused the discard with %i', async (status) => {

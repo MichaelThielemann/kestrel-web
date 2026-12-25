@@ -18,7 +18,7 @@ describe('why a request about a job failed', () => {
   const lead = de['bulkJob.resultFailed']
   const refusal = (reason: string) => ({ status: 409, code: 'CONFLICT', message: 'raw', step: 'bulk.cancel', details: { reason } })
   it.each<[string, Parameters<typeof jobRequestFailure>[1], string, string]>([
-    ['an error of the server', { status: 500, code: 'INTERNAL', message: 'boom', reached: true }, de['bulkJob.serverError'], de['bulkJob.serverError.fix']],
+    ['an error of the server', { status: 500, code: 'INTERNAL', message: 'boom', reached: true }, de['reason.serverError'], de['reason.details.editor']],
     ['a busy server', { status: 503, code: 'TRANSIENT', message: 'busy', retryable: true, reached: true }, de['list.entryBusy'], de['bulkJob.serverError.fix']],
     ['a refusal', refusal('ended'), de['reason.bulk.ended'], de['reason.bulk.ended.fix']],
     ['a missing right', { status: 403, code: 'FORBIDDEN', message: 'raw' }, de['error.status.403'], de['list.forbidden.fix']],

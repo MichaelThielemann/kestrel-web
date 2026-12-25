@@ -1,7 +1,7 @@
 import type { Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay, errorIdOf } from '../utils/api-failure'
+import { apiErrorDisplay, errorIdOf, isUnexpectedServerError } from '../utils/api-failure'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import { routeFrom } from '../utils/capabilities'
 import type { HistoryItem, WorkflowStatus } from '../utils/workflow-transitions'
@@ -39,7 +39,7 @@ export function useWorkflowStatus(collection: Ref<AdminCollection | null>, id: s
       status.value = null
       failed.value = true
       const said = apiErrorDisplay(deps.t, e, deps.t('workflow.statusFailed'))
-      failure.value = withFix(said, fixOf(said) ?? deps.t('workflow.statusFailed.fix'))
+      failure.value = isUnexpectedServerError(toApiError(e)) ? said : withFix(said, fixOf(said) ?? deps.t('workflow.statusFailed.fix'))
     } finally {
       if (mine === request) loading.value = false
     }

@@ -172,7 +172,7 @@ describe('saving the texts in the file dialog after somebody else saved the file
     server.onNextWrite(() => { wrapper.unmount() })
     await state.onSaveViewer({ provenance: { origin: 'ai', tool: 'Bildwerk' } })
     expect(error).toHaveBeenCalledTimes(1)
-    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`)
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)
     onTestFinished(() => { vi.unstubAllGlobals() })

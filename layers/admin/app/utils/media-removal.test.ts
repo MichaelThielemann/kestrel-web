@@ -19,7 +19,7 @@ const failure = (id: string, message: string, status: number, requestId?: string
   id, message, status, code: 'INTERNAL', reached: true, ...(requestId ? { requestId } : {}),
 })
 
-const unworded = (lead: string) => ({ message: `error.detail:${JSON.stringify({ lead, detail: 'list.entryFailed' })}`, unworded: 'all' })
+const unworded = (lead: string) => ({ message: `error.detail:${JSON.stringify({ lead, detail: 'reason.serverError' })}`, unworded: 'all' })
 
 const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
 
@@ -174,15 +174,15 @@ describe('a repeated copy run that got no answer', () => {
   })
 
   it.each([
-    ['an account that may manage the system', true, 'error.serverLog.fix'],
-    ['an editor', false, 'reason.details.editor'],
-  ] as const)('does not advise %s to retry once more where a repeat failed for no known cause', (_, manages, fix) => {
+    ['an account that may manage the system', true, undefined, 'error.serverLog.fix'],
+    ['an editor', false, 'reason.details.editor', 'reason.details.editor'],
+  ] as const)('does not advise %s to retry once more where a repeat failed for no known cause', (_, manages, unexplained, fix) => {
     const english = catalogTranslate('en')
     account.manages = manages
     onTestFinished(() => { account.manages = false })
     const repeat = (again: boolean, failure?: BulkFailure) => fixOf(copyMessage(english, { kind: 'trash', ids: ['a'], again, ...(failure ? { failure } : {}) }, () => 'a.jpg'))
 
-    expect(repeat(true)).toBe(en[fix])
+    expect(repeat(true)).toBe(unexplained === undefined ? undefined : en[unexplained])
     expect(repeat(true, { ...lost, reached: true, status: 409, code: 'CONFLICT' })).toBe(en[fix])
     expect(repeat(true, { ...lost, reached: true, status: 403, code: 'FORBIDDEN' })).toBe(en['list.forbidden.fix'])
     expect(repeat(false)).toBe(en['media.trash.copyRetry.fix'])
@@ -210,8 +210,8 @@ describe('reportProblems', () => {
     const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id))
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: { ...apart('list.entryFailed', 'abcdefabcdef'), fix: 'reason.details.editor', unworded: 'all' }, requestId: 'abcdefabcdef' },
-      { id: 'docs', name: 'docs', reason: { message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' } },
+      { id: 'a', name: 'a.jpg', reason: { ...apart('reason.serverError', 'abcdefabcdef'), fix: 'reason.details.editor', unworded: 'all' }, requestId: 'abcdefabcdef' },
+      { id: 'docs', name: 'docs', reason: { message: 'reason.serverError', fix: 'reason.details.editor', unworded: 'all' } },
     ])
   })
 
@@ -308,7 +308,7 @@ describe('deleteProblems', () => {
     try {
       const [problem] = deleteProblems(t, { files: each([{ id: 'f6', ok: false, code: 'INTERNAL', status: 500, message: 'boom', reached: true }]), folders: none }, nameOf).failures
 
-      expect(problem?.reason).toMatchObject({ message: 'list.entryFailed', fix: 'error.serverLog.fix' })
+      expect(problem?.reason).toMatchObject({ message: 'reason.serverError reason.details.admin' })
     }
     finally {
       account.manages = false
@@ -349,7 +349,7 @@ describe('deleteProblems', () => {
 
     const texts = deleteProblems(t, result, nameOf).failures.map((failure) => messageOf(failure.reason))
 
-    expect(texts).toEqual(['list.entryFailed', 'error.status.403'])
+    expect(texts).toEqual(['reason.serverError', 'error.status.403'])
   })
 
   it('keeps a folder that is not empty instead of calling it a failure', () => {
@@ -463,7 +463,7 @@ describe('the reason of a removal request that did not reach the server', () => 
 
     const { failures } = deleteProblems(t, { files, folders: none }, (id) => id)
 
-    expect(failures[0]?.reason).toMatchObject({ message: en['list.entryFailed'], fix: en['reason.details.editor'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
+    expect(failures[0]?.reason).toMatchObject({ message: en['reason.serverError'], fix: en['reason.details.editor'], technical: [{ errorId: 'a1b2c3d4e5f6' }] })
   })
 })
 
@@ -531,13 +531,13 @@ describe('the text of a failed bulk request without words of its own', () => {
   const said = (init: Partial<BulkFailure>) => bulkFailureText(t, failed(init), '')
 
   it('words a server error like an entry that failed for no known reason, and says whom to ask', () => {
-    expect(said({ message: 'boom' })).toEqual({ message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' })
+    expect(said({ message: 'boom' })).toEqual({ message: 'reason.serverError', fix: 'reason.details.editor', unworded: 'all' })
   })
 
   it('sends an account that may manage the system to the server log, with the text of the server apart', () => {
     account.manages = true
     try {
-      expect(said({ message: 'boom' })).toMatchObject({ message: 'list.entryFailed', fix: 'error.serverLog.fix', technical: [{ text: 'boom', server: true }] })
+      expect(said({ message: 'boom' })).toMatchObject({ message: 'reason.serverError reason.details.admin', technical: [{ text: 'boom', server: true }] })
     }
     finally {
       account.manages = false
@@ -545,7 +545,7 @@ describe('the text of a failed bulk request without words of its own', () => {
   })
 
   it('words an unknown code of an answer about several items like any unexpected failure', () => {
-    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' })
+    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'reason.serverError', fix: 'reason.details.editor', unworded: 'all' })
   })
 
   it('names who can give the missing right', () => {
@@ -577,7 +577,7 @@ describe('the reason of a failed or skipped restore', () => {
   it('sends an account that may manage the system to the server log after a server error', () => {
     account.manages = true
     try {
-      expect(failed({})).toMatchObject({ fix: 'error.serverLog.fix', technical: [{ text: 'boom', server: true }] })
+      expect(failed({})).toMatchObject({ message: `error.detail:${JSON.stringify({ lead, detail: 'reason.serverError reason.details.admin' })}`, technical: [{ text: 'boom', server: true }] })
     }
     finally {
       account.manages = false

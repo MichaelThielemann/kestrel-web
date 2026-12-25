@@ -29,7 +29,7 @@ describe('InsightsFailures', () => {
     expect(cells[0]!.get('time').attributes('tabindex')).toBe('0')
     expect(cells[4]!.text()).toBe('UNAUTHENTICATED')
     expect(cells[5]!.text()).toBe('authn.login')
-    expect(cells[6]!.text()).toContain(en['reason.seeServerMessage'])
+    expect(cells[6]!.text()).toContain(en['reason.request.unauthenticated'])
     expect(cells[6]!.get('details summary').text()).toBe(en['reason.serverMessage'])
     expect(cells[6]!.get('details code').text()).toBe('invalid credentials')
     expect(cells[7]!.text()).toBe('r-2')
@@ -40,7 +40,7 @@ describe('InsightsFailures', () => {
 
     const cells = wrapper.findAll('tbody tr')[1]!.findAll('td')
     expect(cells[5]!.text()).toBe('—no value')
-    expect(cells[6]!.text()).toBe('—no value')
+    expect(cells[6]!.text()).toBe(en['reason.request.tooMany'])
   })
 
   it('renders the empty state when the backend reports no failure', async () => {
@@ -66,7 +66,7 @@ describe('InsightsFailures', () => {
     const cells = wrapper.findAll('tbody tr').map((row) => row.findAll('td')[6]!)
     expect(cells[0]!.text()).toContain(en['reason.storage.storage-full'])
     expect(cells[0]!.text()).toContain(en['reason.askAdministrator'])
-    expect(cells[1]!.text()).toBe(`${en['reason.unknownCause']}${en['fix.label']}: ${en['reason.details.editor']}`)
+    expect(cells[1]!.text()).toBe(en['reason.request.unauthenticated'])
     expect(wrapper.text()).not.toContain('secret text')
     expect(wrapper.find('details').exists()).toBe(false)
     holdSystemManager(true)

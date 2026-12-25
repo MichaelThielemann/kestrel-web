@@ -401,7 +401,7 @@ describe('MediaTrash', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.ui-alert').exists()).toBe(true))
     expect(sent).toMatch(/^[0-9a-f]{12}$/)
-    expect(wrapper.get('.ui-alert .ui-message-lines__message').text()).toBe(en['media.trash.loadError'].replace(/:?$/, '').replace(/\.?$/, '.'))
+    expect(wrapper.get('.ui-alert .ui-message-lines__message').text()).toBe(`${en['media.trash.loadError'].replace(/:?$/, '').replace(/\.?$/, '.')} ${en['reason.serverError']}`)
     expect(wrapper.get('.ui-alert .ui-message-lines__part--id').text()).toBe(text('error.idSegment', { id: sent }))
   })
 
@@ -422,7 +422,7 @@ describe('MediaTrash', () => {
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.notDeletedNamed'].replace('{name}', 'a.png')))
     const problems = dialog()?.querySelector('.media-remove__problems')
     expect(problems?.textContent).toContain('a.png')
-    expect(problems?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
+    expect(problems?.textContent).toContain(`${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
     expect(problems?.querySelector(`button[aria-label="${text('error.idCopy', { id: sent })}"]`)).not.toBeNull()
     expect(problems?.querySelector('.ui-progress-row__status')).toBeNull()
   })
@@ -479,7 +479,7 @@ describe('MediaTrash', () => {
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.none']))
-    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
+    expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.serverError']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
   })
 
   it('names the files, the HTTP status and the error id of a failed restore in a toast that stays', async () => {
@@ -497,7 +497,7 @@ describe('MediaTrash', () => {
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.restore'])?.trigger('click')
 
-    const expected = () => ({ message: text('error.detail', { lead: text('media.trash.restoreFailed', { names: 'a.png' }), detail: en['list.entryFailed'] }), fix: en['reason.details.editor'], unworded: 'all', technical: [{ text: text('error.idSegment', { id: sent }), errorId: sent }] })
+    const expected = () => ({ message: text('error.detail', { lead: text('media.trash.restoreFailed', { names: 'a.png' }), detail: en['reason.serverError'] }), fix: en['reason.details.editor'], unworded: 'all', technical: [{ text: text('error.idSegment', { id: sent }), errorId: sent }] })
     await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContainEqual(expected()))
     vi.advanceTimersByTime(60_000)
     expect(useToast().items.map((item) => item.message)).toContainEqual(expected())

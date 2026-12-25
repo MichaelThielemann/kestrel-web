@@ -30,7 +30,7 @@ import {
 } from './system'
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
-import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
+import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure } from './__fixtures__/fake-deps'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
@@ -575,7 +575,7 @@ describe('userCreate', () => {
     const result = await runAction(userCreate, { deps, username: 'bob', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure('users.createFailed', 500))
+    expect(errors).toContainEqual(serverFailure('users.createFailed'))
     expect(toast.success).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)
@@ -1415,7 +1415,7 @@ describe('eventsAbandon', () => {
     expect(shown).toHaveLength(1)
     expect(shown[0]?.[1]).toBeUndefined()
     expect(technicalOf(shown[0]?.[0] ?? '')[0]?.errorId).toBe('run-77')
-    expect(messageOf(shown[0]?.[0] ?? '')).toBe('events.abandonFailed')
+    expect(messageOf(shown[0]?.[0] ?? '')).toBe(ledFailure('events.abandonFailed', 'reason.serverError'))
     expect(refreshCalls.length).toBe(0)
   })
 

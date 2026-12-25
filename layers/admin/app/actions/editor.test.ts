@@ -9,7 +9,7 @@ import type { ActionDeps, EditFormPort } from './types'
 import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
-import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly, serverFailure } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 
@@ -335,7 +335,7 @@ describe('saveRecord', () => {
     const failure = fakeDeps([apiError(500, '')])
     const failureForm = fakeForm()
     await runAction(saveRecord, { deps: failure.deps, form: failureForm.form })
-    expect(failureForm.state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
+    expect(failureForm.state.formError).toEqual({ message: `error.withHint:${JSON.stringify({ message: serverFailure('editor.saveFailed').message, hint: 'editor.saveFailedRetryHint' })}`, fix: 'reason.details.editor' })
   })
 
   it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
@@ -345,7 +345,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.formError).toEqual({ message: withServerHint('editor.saveFailed'), technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'a1b2c3d4e5f6' })}`, errorId: 'a1b2c3d4e5f6' }] })
+    expect(state.formError).toEqual({ message: withServerHint(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'a1b2c3d4e5f6' })}`, errorId: 'a1b2c3d4e5f6' }] })
     expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
     expect(toast.error).toHaveBeenCalledTimes(1)
   })
@@ -1243,9 +1243,8 @@ describe('duplicateRecord', () => {
 
     await runAction(duplicateRecord, input)
 
-    const text = String(toast.error.mock.calls[0]?.[0])
-    expect(text).toBe('duplicate.failed')
-    expect(text).not.toContain('ENOENT')
+    expect(toast.error).toHaveBeenCalledWith(serverFailure('duplicate.failed'))
+    expect(JSON.stringify(toast.error.mock.calls)).not.toContain('ENOENT')
   })
 
   it('keeps pipeline, step and error id of a create that ran out of time on the technical line of its toast', async () => {

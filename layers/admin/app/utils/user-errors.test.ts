@@ -3,6 +3,8 @@ import { userErrorMessage } from './user-errors'
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
+const serverError = (lead: string) => `error.detail:${JSON.stringify({ lead, detail: 'reason.serverError' })}`
+
 describe('userErrorMessage', () => {
   it('names the last administrator per operation', () => {
     expect(userErrorMessage(t, 'delete', { status: 409, code: 'LAST_ADMIN', message: 'x' })).toBe('users.lastAdminDelete')
@@ -26,8 +28,8 @@ describe('userErrorMessage', () => {
   it('translates the refusal to reset the caller\'s own second factor or issue them an enrollment code', () => {
     expect(userErrorMessage(t, 'resetFactor', { status: 400, code: 'VALIDATION', message: 'you cannot end your own sessions through a route that acts on another user', step: 'authn.endSessions' })).toBe('users.cannotResetOwnFactor')
     expect(userErrorMessage(t, 'issueEnrollmentCode', { status: 400, code: 'VALIDATION', message: 'you cannot reset your own second factor', step: 'mfa.reset' })).toBe('users.cannotResetOwnFactor')
-    expect(userErrorMessage(t, 'resetFactor', { status: 500, code: 'INTERNAL', message: '' })).toBe('users.resetSecondFactorFailed')
-    expect(userErrorMessage(t, 'issueEnrollmentCode', { status: 500, code: 'INTERNAL', message: '' })).toBe('users.issueEnrollmentCodeFailed')
+    expect(userErrorMessage(t, 'resetFactor', { status: 500, code: 'INTERNAL', message: '' })).toEqual({ message: serverError('users.resetSecondFactorFailed'), fix: 'reason.details.editor' })
+    expect(userErrorMessage(t, 'issueEnrollmentCode', { status: 500, code: 'INTERNAL', message: '' })).toEqual({ message: serverError('users.issueEnrollmentCodeFailed'), fix: 'reason.details.editor' })
   })
 
   it('names what failed and whom to ask, without the English message of the backend, for every other failure', () => {
@@ -35,7 +37,7 @@ describe('userErrorMessage', () => {
       .toEqual({ message: 'users.saveFailed', fix: 'reason.details.editor', unworded: 'all' })
     expect(userErrorMessage(t, 'password', { status: 400, code: 'VALIDATION', message: 'password too short' }))
       .toEqual({ message: 'users.saveFailed', fix: 'reason.details.editor', unworded: 'all' })
-    expect(userErrorMessage(t, 'activate', { status: 500, code: 'INTERNAL', message: '' })).toBe('users.toggleFailed')
+    expect(userErrorMessage(t, 'activate', { status: 500, code: 'INTERNAL', message: '' })).toEqual({ message: serverError('users.toggleFailed'), fix: 'reason.details.editor' })
   })
 
   it('never reads a status of an answer no server gave as a verdict of kestrel', () => {

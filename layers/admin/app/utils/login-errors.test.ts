@@ -6,6 +6,8 @@ import { isWrongCurrentPassword, isWrongPassword, reauthErrorMessage, signInErro
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 const id = (value: string) => ({ text: t('error.idSegment', { id: value }), errorId: value })
 
+const serverError = (lead: string) => `error.detail:${JSON.stringify({ lead, detail: 'reason.serverError' })}`
+
 describe('signInErrorMessage', () => {
   it('names wrong credentials and a wrong code without a reference', () => {
     const refused = new ApiError(401, 'invalid credentials', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
@@ -28,7 +30,7 @@ describe('signInErrorMessage', () => {
 
   it('names the HTTP status and the error id of any other answer', () => {
     const failed = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(signInErrorMessage(t, failed)).toEqual({ message: 'login.error', technical: [id('a1b2c3d4e5f6')] })
+    expect(signInErrorMessage(t, failed)).toEqual({ message: serverError('login.error'), fix: 'reason.details.editor', technical: [id('a1b2c3d4e5f6')] })
   })
 
   it('says that a sign-in without an answer did not reach the server, with its error id', () => {
@@ -54,7 +56,7 @@ describe('reauthErrorMessage', () => {
 
   it('names what failed, the status and the error id of any other answer', () => {
     const failed = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(reauthErrorMessage(t, failed)).toEqual({ message: 'reauth.failed', technical: [id('a1b2c3d4e5f6')] })
+    expect(reauthErrorMessage(t, failed)).toEqual({ message: serverError('reauth.failed'), fix: 'reason.details.editor', technical: [id('a1b2c3d4e5f6')] })
   })
 })
 

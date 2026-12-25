@@ -570,7 +570,7 @@ function showSaveFailure(
   const hasId = !!errorIdOf(failure)
   if (change.applying) {
     const again = [...(retry === undefined ? [] : [retry]), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-    form.setFormError(withFix(failureDisplay(t, detail, failure), again))
+    form.setFormError(withFix(failureDisplay(t, detail, failure), again || undefined))
     return
   }
   const hint = retry === undefined

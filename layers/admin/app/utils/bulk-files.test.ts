@@ -73,7 +73,7 @@ describe('why a file or folder was not deleted for good', () => {
   const errorId = { text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }
 
   it('names cause and fix of an error of the server as for any failed item, with the error id', () => {
-    const said = { message: de['list.entryFailed'], fix: de['reason.details.editor'], technical: [errorId], unworded: 'all' }
+    const said = { message: de['reason.serverError'], fix: de['reason.details.editor'], technical: [errorId], unworded: 'all' }
 
     expect(deleteReason(t, boom, 'file', 'a.png')).toEqual(said)
     expect(deleteReason(t, boom, 'folder', 'reisen')).toEqual(said)
@@ -96,8 +96,8 @@ describe('why a file or folder was not deleted for good', () => {
   })
 
   it('says outside the report first which file or folder was not deleted', () => {
-    expect(deleteFailure(t, boom, 'file', 'a.png')).toMatchObject({ message: `a.png: Löschen fehlgeschlagen. ${de['list.entryFailed']}`, fix: de['reason.details.editor'] })
-    expect(deleteFailure(t, boom, 'folder', 'reisen')).toMatchObject({ message: `Der Ordner reisen konnte nicht gelöscht werden. ${de['list.entryFailed']}`, fix: de['reason.details.editor'] })
+    expect(deleteFailure(t, boom, 'file', 'a.png')).toMatchObject({ message: `a.png: Löschen fehlgeschlagen. ${de['reason.serverError']}`, fix: de['reason.details.editor'] })
+    expect(deleteFailure(t, boom, 'folder', 'reisen')).toMatchObject({ message: `Der Ordner reisen konnte nicht gelöscht werden. ${de['reason.serverError']}`, fix: de['reason.details.editor'] })
   })
 
   it('leaves an expired session and a changed account to their own words, without what failed in front', () => {

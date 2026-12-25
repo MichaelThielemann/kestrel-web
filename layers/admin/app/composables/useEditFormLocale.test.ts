@@ -175,7 +175,7 @@ describe('useEditFormLocale', () => {
     await form.loadTranslationContext()
 
     expect(form.source.value).toBeNull()
-    expect(messageOf(form.sourceFailure.value)).toContain('editor.translationSourceFailed')
+    expect(messageOf(form.sourceFailure.value)).toBe('error.detail')
   })
 
   it('names the cause the server gives a failed read of the source after what failed', async () => {

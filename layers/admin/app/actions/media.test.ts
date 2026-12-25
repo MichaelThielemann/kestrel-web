@@ -11,7 +11,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
-import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError, askFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, ledFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure } from './__fixtures__/fake-deps'
 
 const CODE_OF: Record<number, string> = {
   400: 'VALIDATION', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND', 409: 'CONFLICT',
@@ -74,7 +74,7 @@ describe('createFolder', () => {
 
     await runAction(createFolder, { deps, path: 'a/b', ops, refresh: vi.fn(() => undefined) })
 
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderCreateFailed', 500))
+    expect(ops.setError).toHaveBeenCalledWith({ ...serverFailure('media.folderCreateFailed'), technical: [] })
   })
 
   it('says that a folder request without an answer did not reach the server, with its error id', async () => {
@@ -132,7 +132,7 @@ describe('renameMedia', () => {
     const result = await runAction(renameMedia, { deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith(apart('media.renameFailed', 'run-7'))
+    expect(ops.setError).toHaveBeenCalledWith(serverFailure('media.renameFailed', 'run-7'))
     expect(toast.error).not.toHaveBeenCalled()
     expect(refresh).not.toHaveBeenCalled()
   })
@@ -323,7 +323,7 @@ describe('deleteItems', () => {
       deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined),
     })
 
-    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'list.entryFailed')))
+    expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'reason.serverError')))
   })
 
   it('reports a folder that is not empty as no error while it runs', async () => {
@@ -719,7 +719,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe('media.upload.serverFailed')
+    expect(item.message).toEqual(serverFailure('media.upload.serverFailed'))
   })
 
   it('falls back to a generic message when kestrel sends none', async () => {
@@ -729,7 +729,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toBe('media.upload.serverFailed')
+    expect(item.message).toEqual(serverFailure('media.upload.serverFailed'))
   })
 
   it('names a lost connection without a status', async () => {

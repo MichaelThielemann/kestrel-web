@@ -3,7 +3,7 @@ import { en } from '../../i18n/en'
 import { describe, expect, it, vi } from 'vitest'
 import { defineAction, runAction } from '#kestrel-core/app/utils/actions'
 import type { BusyPort, EachReport, WithDeps } from '../types'
-import { fakeDeps as sharedFakeDeps } from '../__fixtures__/fake-deps'
+import { fakeDeps as sharedFakeDeps, serverFailure } from '../__fixtures__/fake-deps'
 import { dialogConfirm } from './guard'
 import { catalogTranslate } from '../../i18n/__fixtures__/catalog-translate'
 import { messageOf } from '../../utils/display-text'
@@ -50,7 +50,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith(apart('boom', 'a1b2c3d4e5f6'), 0)
+    expect(toast.error).toHaveBeenCalledWith(serverFailure('boom', 'a1b2c3d4e5f6'), 0)
     expect(FAILURE_TOAST_MS).toBe(0)
   })
 
@@ -69,7 +69,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith(apart('boom', 'run-3'), FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith(serverFailure('boom', 'run-3'), FAILURE_TOAST_MS)
   })
 
   it('toast.error says that a request without an answer did not reach the server', async () => {

@@ -8,7 +8,7 @@ import { rowProblems, type RowErrorMap } from '../../utils/row-errors'
 import type { BlockRow } from '../../utils/block-tree'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { answeredFailure } from '../__fixtures__/error-answers'
-import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure, askFailure, askPartly } from '../__fixtures__/fake-deps'
+import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure, askFailure, askPartly, serverFailure } from '../__fixtures__/fake-deps'
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
@@ -114,13 +114,14 @@ describe('formMapErrors with the real catalog', () => {
   it('names the next step after a server error in one sentence each, with the support clause only when there is an error id', () => {
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
       .toEqual({
-        message: 'Speichern fehlgeschlagen. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler‑ID an den Support.',
+        message: 'Speichern fehlgeschlagen. Im Server ist ein unerwarteter Fehler aufgetreten. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler‑ID an den Support.',
+        fix: 'Ein Administrator kann das prüfen.',
         technical: [{ text: 'Fehler‑ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
       })
     expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
-      .toBe('Speichern fehlgeschlagen. Speichern Sie erneut.')
+      .toEqual({ message: 'Speichern fehlgeschlagen. Im Server ist ein unerwarteter Fehler aufgetreten. Speichern Sie erneut.', fix: 'Ein Administrator kann das prüfen.' })
     expect(runMapErrorsIn(en, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
-      .toBe('Save failed. Save again.')
+      .toEqual({ message: 'Save failed. An unexpected error occurred in the server. Save again.', fix: 'An administrator can check this.' })
   })
 
   it('reads an atomic group that ran out of time as rolled back with the inputs kept, never as a busy server to retry, with pipeline, step and error id on the technical line', () => {
@@ -268,9 +269,9 @@ describe('formMapErrors', () => {
     const withNextStep = (text: string) => `error.withHint:${JSON.stringify({ message: text, hint: 'editor.saveFailedServerHint' })}`
     const idSegment = (id: string) => ({ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id })
     expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toEqual({ message: withNextStep('editor.saveFailed'), technical: [idSegment('a1b2c3d4e5f6')] })
+      .toEqual({ message: withNextStep(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [idSegment('a1b2c3d4e5f6')] })
     expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '', runId: 'run-1' }).formError)
-      .toEqual({ message: withNextStep('editor.saveFailed'), technical: [idSegment('run-1')] })
+      .toEqual({ message: withNextStep(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [idSegment('run-1')] })
   })
 
   it('says that saving failed and that the request did not reach the server', () => {
@@ -521,7 +522,7 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('leaves another error of the collection as it is', () => {
     const state = runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', details: { reason: 'blank' } }, fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({})
-    expect(state.formError).toBe(`error.withHint:${JSON.stringify({ message: referencedFailure('editor.saveFailed', 500), hint: 'editor.saveFailedRetryHint' })}`)
+    expect(state.formError).toBe(`error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint: 'editor.saveFailedRetryHint' })}`)
   })
 })
 

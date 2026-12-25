@@ -4,7 +4,8 @@ import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
-import { fakeDeps } from './__fixtures__/fake-deps'
+import { fakeDeps, ledFailure } from './__fixtures__/fake-deps'
+import { messageOf } from '../utils/display-text'
 
 const apiError = (status: number, code: string, message: string, details?: Record<string, unknown>) => Object.assign(new Error(message), {
   status, name: 'ApiError', data: { error: message, code, retryable: false, ...(details ? { details } : {}) },
@@ -366,7 +367,7 @@ describe('purgeTrash', () => {
 
     expect(calls).toHaveLength(1)
     expect(result.ok && result.result?.purged).toBe(0)
-    expect(result.ok && result.result?.failure).toContain('trash.purgeFailed')
+    expect(messageOf(result.ok ? result.result?.failure ?? '' : '')).toBe(ledFailure('trash.purgeFailed', 'reason.serverError'))
   })
 
   it('stops between blocks once the signal aborted', async () => {

@@ -208,7 +208,7 @@ describe('taking a job off that has entries left', () => {
     jobs.apply([failed])
     await jobs.discard(failed)
     expect(ids(jobs.shown.value)).toEqual(['j1'])
-    expect(useToast().items.map((item) => item.message)).toEqual([expect.objectContaining({ message: 'The job was not removed. The server ran into an error.', fix: en['bulkJob.serverError.fix'] })])
+    expect(useToast().items.map((item) => item.message)).toEqual([expect.objectContaining({ message: `The job was not removed. ${en['reason.serverError']}`, fix: en['reason.details.editor'] })])
   })
 })
 

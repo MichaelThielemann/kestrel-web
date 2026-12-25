@@ -66,7 +66,7 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, ReplacedMediaItem>('repla
       return
     }
     if (e instanceof Unchecked) {
-      ops.setError?.(withFix(failureDisplay(deps.t, deps.t('mediaReplace.unchecked'), toApiError(e.cause)), deps.t('upload.busy.fix')))
+      ops.setError?.(withFix(failureDisplay(deps.t, deps.t('mediaReplace.unchecked'), toApiError(e.cause), { causeStated: true }), deps.t('upload.busy.fix')))
       ctx.fail(e.message, { code: apiErrorCode(e.cause) })
       return
     }

@@ -250,7 +250,7 @@ describe('saving the alt text in the detail column after somebody else saved the
     server.onNextWrite(() => { wrapper.unmount() })
     await detail.save()
     expect(error).toHaveBeenCalledTimes(1)
-    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['reason.serverError']}`)
     const writeText = vi.fn(() => Promise.resolve())
     stubClipboard(writeText)
     onTestFinished(() => { vi.unstubAllGlobals() })

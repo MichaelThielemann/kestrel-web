@@ -1,10 +1,11 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart } from './api-failure'
+import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
 import { hasReasonText, reasonText, seesServerDetail } from './reason-text'
+import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
 import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
 import { isVersionUnknown } from './save-conflict'
@@ -56,10 +57,9 @@ export const isJobReason = (item: EachItemResult<unknown>): boolean => {
   return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
 }
 
-/** A failure nothing words: that it was unexpected, the text of the server for accounts that may manage the system, and what to do. */
+/** A failure nothing words: the one cause of an unexpected server error, with the text of the server for accounts that may manage the system. */
 export function unexpected(t: Translate, item: { message?: string }): FailureParts {
-  const said = unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
-  return { ...said, fix: said.fix ?? t('error.serverLog.fix') }
+  return unwordedAnswer(t, item.message ?? '', unexpectedServerError(t).message)
 }
 
 function withoutIds(text: DisplayText): FailureParts {
@@ -113,6 +113,7 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   const refs = referrersOf(item.details)
   if (refs.length > 0) return referencedText(t, refs)
   if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }
+  if (isUnexpectedServerError(item)) return unexpected(t, item)
   const said = withoutIds(itemReason(t, item))
   if (said.fix !== undefined || said.unworded) return said
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }

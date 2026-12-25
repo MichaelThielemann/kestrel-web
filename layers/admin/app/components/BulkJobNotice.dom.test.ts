@@ -240,8 +240,8 @@ describe('the result of a job', () => {
     }))
     await page()
     await openResult()
-    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(`${en['bulkJob.resultFailed']} ${en['bulkJob.serverError']}`)
-    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['bulkJob.serverError.fix'])
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(`${en['bulkJob.resultFailed']} ${en['reason.serverError']}`)
+    expect(textOf(dialog()?.querySelector('.ui-alert'))).toContain(en['reason.details.editor'])
     expect(textOf(dialog()?.querySelector('.ui-alert button'))).toBe('Reload the result')
   })
 

@@ -25,7 +25,7 @@ describe('useWorkflowStatus', () => {
     await vi.waitFor(() => expect(read?.failure.value).not.toBeNull())
     const said = plainText(read?.failure.value ?? '')
     expect(said).toContain(en['workflow.statusFailed'])
-    expect(said).toContain(`${en['workflow.statusFailed.fix']}`)
+    expect(said).toContain(`${en['reason.serverError']} ${en['reason.details.editor']}`)
     expect(said).toContain(en['error.idSegment'].split('{')[0])
     wrapper.unmount()
     unregister()

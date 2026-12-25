@@ -11,7 +11,8 @@ import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/co
 import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
 import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
 import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
-import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay, isUnexpectedServerError } from '#kestrel-admin/utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -217,7 +218,7 @@ async function onConfirm(picked: string[]) {
       for (const item of await lookUpMedia(api, capabilities.route('listMedia'), newIds, props.locale)) found.set(item.id, item)
     } catch (e) {
       const failure = apiErrorDisplay(t, e, t('field.media.lookupFailed'))
-      processingError.value = withFix(failure, fixOf(failure) ?? t('field.media.lookupFailed.fix'))
+      processingError.value = isUnexpectedServerError(toApiError(e)) ? failure : withFix(failure, fixOf(failure) ?? t('field.media.lookupFailed.fix'))
       return
     }
     for (const [id, item] of found) meta.value[id] = item

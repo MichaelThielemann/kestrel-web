@@ -695,7 +695,7 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(dialog()?.querySelector('.media-removal-list')?.textContent).toContain('number unknown')
     expect(dialog()?.textContent).not.toMatch(/\d\sfile/)
     expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain('The contents of the folder could not be read.')
-    expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefsUnverified.fix'])
+    expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain(en['reason.details.editor'])
   })
 
   describe('and folders whose contents change', () => {

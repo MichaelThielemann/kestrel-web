@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InsightsRecentFailure } from '#kestrel-admin/types/api'
-import { readerFailure } from '../utils/reason-text'
+import { recentFailure } from '../utils/recent-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ failures: readonly InsightsRecentFailure[] }>()
@@ -32,7 +32,7 @@ const { t } = useT()
             <td data-numeric>{{ f.status }}</td>
             <td class="ui-table__cell--code insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
             <td class="ui-table__cell--code insights-nowrap"><KestrelInsightsName v-if="f.step" class="insights-failures__step" :name="f.step" /><KestrelUiEmptyText v-else as="span" /></td>
-            <td class="insights-failures__message ui-table__col--message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
+            <td class="insights-failures__message ui-table__col--message"><KestrelUiFailureLines v-bind="recentFailure(t, f)" /></td>
             <td class="insights-failures__run ui-table__cell--code ui-table__col--id">{{ f.runId }}</td>
           </tr>
         </template>

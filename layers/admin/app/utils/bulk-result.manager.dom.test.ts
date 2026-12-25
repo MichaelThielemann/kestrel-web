@@ -18,7 +18,9 @@ it('names the run and the text of the server of a failed entry to somebody who m
 })
 
 it('sends somebody who manages the system to the server log after an error of the server', () => {
-  expect(fixOf(jobRequestFailure(t, { status: 500, code: 'INTERNAL', message: 'boom', reached: true }, de['bulkJob.cancelFailed']))).toBe(de['bulkJob.serverError.adminFix'])
+  const said = jobRequestFailure(t, { status: 500, code: 'INTERNAL', message: 'boom', reached: true }, de['bulkJob.cancelFailed'])
+  expect(said).toBe(`${de['bulkJob.cancelFailed']} ${de['reason.serverError']} ${de['reason.details.admin']}`)
+  expect(fixOf(said)).toBeUndefined()
 })
 
 it('adds the text of the server to a stop without words for somebody who manages the system', () => {

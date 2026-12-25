@@ -6,7 +6,7 @@ import type { EachItemResult, Translate } from '../actions/types'
 import { filesVerb, worksOnFiles } from './bulk-files'
 import { actionLabel, doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
-import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer, type FailureTrace } from './api-failure'
+import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, isUnexpectedServerError, withDetail, type Answer, type FailureTrace } from './api-failure'
 import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
@@ -140,10 +140,10 @@ export function retryLabel(t: Translate, job: BulkJob): string | undefined {
 export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string): DisplayText {
   const said = answeredMessage(t, err, lead)
   if (fixOf(said) !== undefined || isUnworded(said)) return said
-  if (err.reached === false) return said
+  if (err.reached === false || isUnexpectedServerError(err)) return said
   if (isScopeTimeout(err) || reasonText(t, err)?.fix !== undefined) return said
   if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
-  const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')
+  const cause = t(err.retryable === true ? 'list.entryBusy' : 'reason.serverError')
   return withFix(withMessage(said, (message) => withDetail(t, message, cause)), t(seesServerDetail() ? 'bulkJob.serverError.adminFix' : 'bulkJob.serverError.fix'))
 }
 

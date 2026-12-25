@@ -16,6 +16,8 @@ const admin = vi.hoisted(() => ({ value: false }))
 
 vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
 
+const serverError = (lead: string) => `error.detail:${JSON.stringify({ lead: lead.replace(/[.:]$/, ''), detail: 'reason.serverError' })}`
+
 describe('api-failure.ts exports', () => {
   it('never exports mediaFileUrl, which would build a download URL without the downloadMedia capability', () => {
     expect('mediaFileUrl' in apiFailureModule).toBe(false)
@@ -115,22 +117,22 @@ describe('failureText', () => {
 
   it('keeps the error id of a display apart unless its caller asks for the sentence', () => {
     const trace = { status: 500, requestId: 'a1b2c3d4e5f6' }
-    const sentence = t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') })
-    expect(failureDisplay(t, 'x', trace)).toEqual({ message: 'x', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
-    expect(failureDisplay(t, 'x', trace, { idApart: false })).toBe(sentence)
-    expect(failureText(t, 'x', trace)).toBe(sentence)
+    const sentence = t('error.withReference', { message: serverError('x').replace(/\.$/, ''), reference: id('a1b2c3d4e5f6') })
+    expect(failureDisplay(t, 'x', trace)).toEqual({ message: serverError('x'), fix: 'reason.details.editor', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
+    expect(failureDisplay(t, 'x', trace, { idApart: false })).toEqual({ message: sentence, fix: 'reason.details.editor' })
+    expect(failureText(t, 'x', trace)).toBe(`${sentence} reason.details.editor`)
   })
 
   it('names no pipeline or step for any other failure, nor for a scope timeout no server answered', () => {
     expect(failureParts(t, 'x', { status: 503, requestId: 'a1b2c3d4e5f6', step: 'content.update:pages', details: { pipeline: 'updatePage' } }))
-      .toEqual({ message: t('error.withReference', { message: 'x', reference: id('a1b2c3d4e5f6') }) })
+      .toEqual({ message: t('error.withReference', { message: serverError('x'), reference: id('a1b2c3d4e5f6') }), fix: 'reason.details.editor' })
     expect(failureText(t, 'x', { status: 0, reached: false, step: 'content.update:pages', details: { reason: 'scope-timeout', pipeline: 'updatePage' } })).not.toContain('content.update:pages')
   })
 
   it('gives the error id of a server error or an unanswered request as a technical segment when asked, and keeps a refusal as it was', () => {
     expect(failureParts(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }, { idApart: true }))
-      .toEqual({ message: 'Save failed.', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
-    expect(failureParts(t, 'Save failed.', { status: 500 }, { idApart: true })).toEqual({ message: 'Save failed.' })
+      .toEqual({ message: serverError('Save failed.'), fix: 'reason.details.editor', technical: [{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }] })
+    expect(failureParts(t, 'Save failed.', { status: 500 }, { idApart: true })).toEqual({ message: serverError('Save failed.'), fix: 'reason.details.editor' })
     expect(failureParts(t, 'Taken.', { status: 409, requestId: 'a1b2c3d4e5f6' }, { idApart: true })).toEqual({ message: 'Taken.' })
     const unreached = failureParts(t, 'Save failed.', { status: 502, reached: false, requestId: 'a1b2c3d4e5f6' }, { idApart: true })
     expect(unreached.technical).toEqual([{ text: segment('a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }])
@@ -176,12 +178,12 @@ describe('failureText', () => {
 
   it('drops a trailing period of the message in front of the reference', () => {
     expect(failureText(t, 'Save failed.', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe(t('error.withReference', { message: 'Save failed', reference: `${id('a1b2c3d4e5f6')}` }))
+      .toBe(`${t('error.withReference', { message: serverError('Save failed.'), reference: id('a1b2c3d4e5f6') })} reason.details.editor`)
   })
 
   it('appends the error id to the message of an answered 5xx failure and leaves an answered 404 alone', () => {
     expect(failureText(t, 'conflict', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"conflict","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+      .toBe(`${t('error.withReference', { message: serverError('conflict'), reference: id('a1b2c3d4e5f6') })} reason.details.editor`)
     expect(failureText(t, 'gone', { status: 404, requestId: 'a1b2c3d4e5f6' })).toBe('gone')
   })
 
@@ -193,7 +195,7 @@ describe('failureText', () => {
   it('falls back to a generic sentence when there is no message', () => {
     expect(failureText(t, '', { status: 409, requestId: 'a1b2c3d4e5f6' })).toBe('error.refused')
     expect(failureText(t, '', { status: 500, requestId: 'a1b2c3d4e5f6' }))
-      .toBe('error.withReference:{"message":"error.requestFailed","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
+      .toBe(`${t('error.withReference', { message: serverError('error.requestFailed'), reference: id('a1b2c3d4e5f6') })} reason.details.editor`)
   })
 
   it('keeps the id of a request no server answered', () => {
@@ -206,10 +208,10 @@ describe('failureText', () => {
   })
 
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
-    expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe('error.withReference:{"message":"boom","reference":"error.id:{\\"id\\":\\"run-3\\"}"}')
+    expect(failureText(t, 'boom', { status: 500, runId: 'run-3' })).toBe(`${t('error.withReference', { message: serverError('boom'), reference: id('run-3') })} reason.details.editor`)
     expect(failureText(t, 'boom', {})).toBe('boom')
     expect(failureText(t, 'boom', { status: 404 })).toBe('boom')
-    expect(failureText(t, '', { status: 500 })).toBe('error.requestFailed')
+    expect(failureText(t, '', { status: 500 })).toBe(`${serverError('error.requestFailed')} reason.details.editor`)
   })
 })
 
@@ -286,7 +288,7 @@ describe('apiErrorDisplay', () => {
 
   it('gives the error id of a server error as a technical segment, and a refusal without one', () => {
     const failed = new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorDisplay(t, failed, 'Changing failed.')).toEqual({ message: 'Changing failed.', technical: [{ text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
+    expect(apiErrorDisplay(t, failed, 'Changing failed.')).toEqual({ message: serverError('Changing failed.'), fix: 'reason.details.editor', technical: [{ text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }] })
     expect(apiErrorDisplay(t, new ApiError(403, '', 'FORBIDDEN', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'Changing failed.')).toBe(t('error.detail', { lead: 'Changing failed', detail: 'error.status.403' }))
   })
 })
@@ -298,7 +300,7 @@ describe('apiErrorText', () => {
   it('names what failed and the error id of an unexpected failure, without the English text of the server', () => {
     const err = new ApiError(500, 'authn/multi: current password is wrong', 'INTERNAL', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
     expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(t('error.withReference', { message: 'account.password.failed', reference: reference('3f9a2c7b1e04') }))
+      .toBe(`${t('error.withReference', { message: serverError('account.password.failed'), reference: reference('3f9a2c7b1e04') })} reason.details.editor`)
   })
 
   it('says whom to ask for an answered refusal that only names a field, with the error id to pass on and without the message or the HTTP status', () => {
@@ -308,7 +310,7 @@ describe('apiErrorText', () => {
 
   it('takes the lead in front of the reference when the answer carries no message', () => {
     const err = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: 'list.loadError', reference: reference('a1b2c3d4e5f6') }))
+    expect(apiErrorText(t, err, 'list.loadError')).toBe(`${t('error.withReference', { message: serverError('list.loadError'), reference: reference('a1b2c3d4e5f6') })} reason.details.editor`)
   })
 
   it('says whom to ask after the lead for an error that no request threw', () => {
@@ -341,7 +343,7 @@ describe('apiErrorText', () => {
     expect(answeredMessage(t, { status: 409, message: 'slug already used', reached: true }, 'lead')).toEqual({ message: 'lead', fix: 'reason.details.editor', unworded: 'all' })
     expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true, details: { field: 'title' } }, 'lead')).toEqual({ message: 'lead', fix: 'reason.details.editor', unworded: 'all' })
     expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toEqual({ message: 'lead', unworded: 'all' })
-    expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toBe('lead')
+    expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toEqual({ message: serverError('lead'), fix: 'reason.details.editor' })
   })
 })
 

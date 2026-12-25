@@ -222,8 +222,8 @@ describe('choosing every entry of a list', () => {
     expect(chosen()).toBe('1 selected')
 
     failing = () => false
-    expect(alert().text()).toContain(en['bulkJob.serverError'])
-    expect(alert().text()).toContain(`Fix: ${en['bulkJob.serverError.fix']}`)
+    expect(alert().text()).toContain(en['reason.serverError'])
+    expect(alert().text()).toContain(`Fix: ${en['reason.details.editor']}`)
     await alert().findAll('button').find((node) => node.text() === en['common.retry'])?.trigger('click')
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     expect(alert().exists()).toBe(false)
