@@ -92,10 +92,12 @@ describe("migrations on restore", () => {
   it("warns when migrateOnRestore is set without the migrations or the revisions feature", () => {
     clearHostWarnings();
     try {
+      const unused = (): string[] => collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes("migrateOnRestore"));
       restoreSteps(["revisions"], true);
+      expect(unused()).toHaveLength(1);
+      clearHostWarnings();
       definePreset({ modules: withRevisions, features: ["migrations"], collections: { pages }, migrateOnRestore: true });
-      const codes = collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes("migrateOnRestore"));
-      expect(codes).toHaveLength(1);
+      expect(unused()).toHaveLength(1);
       clearHostWarnings();
       restoreSteps(["migrations", "revisions"], true);
       restoreSteps(["revisions"]);

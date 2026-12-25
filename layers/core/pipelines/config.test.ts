@@ -37,6 +37,10 @@ function said(part: string): string[] {
   return collectedHostWarnings().map((warning) => warning.message).filter((message) => message.includes(part));
 }
 
+function hints(check: string): (string | undefined)[] {
+  return collectedHostWarnings().filter((warning) => warning.check === check).map((warning) => warning.hint);
+}
+
 function configFor(modules: readonly ModuleEntry[], use: string): unknown {
   const entry = modules.find((entry) => entry.use === `@michaelthielemann/kestrel-${use}`);
   return entry === undefined ? undefined : effectiveModuleConfig(entry);
@@ -1145,6 +1149,7 @@ describe("site URL, sitemap, robots and llms", () => {
       "presetModuleConfig: robots.policy is not set, so robots.txt keeps crawlers out because this is not a production build",
       "presetModuleConfig: robots.policy is not set, so robots.txt allows crawlers because this is a production build",
     ]);
+    expect(hints("preset/robots-policy-unset")).toEqual(["set robots.policy or KESTREL_ROBOTS_POLICY", "set robots.policy or KESTREL_ROBOTS_POLICY"]);
   });
 
   it("takes a missing robots.policy from KESTREL_ROBOTS_POLICY without a warning and refuses another value there", () => {
@@ -1172,12 +1177,17 @@ describe("site URL, sitemap, robots and llms", () => {
       'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() sets robots.policy "allow"',
       'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written',
     ]);
+    expect(hints("preset/robots-env-ignored")).toEqual([
+      "remove robots.policy to let the variable decide, or unset KESTREL_ROBOTS_POLICY",
+      "remove robots: false to let the variable decide, or unset KESTREL_ROBOTS_POLICY",
+    ]);
     clearHostWarnings();
     expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: false }), "delivery-static"), "robots")).toBe(false);
     expect(fieldOf(configFor(presetModuleConfig({ ...playgroundOptions(), robots: { policy: "disallow" } }), "delivery-static"), "robots")).toEqual({ policy: "disallow" });
     expect(said("KESTREL_ROBOTS_POLICY")).toEqual([
       'presetModuleConfig: KESTREL_ROBOTS_POLICY is "disallow" but is ignored, since the robots option of presetModuleConfig() is false and no robots.txt is written',
     ]);
+    expect(hints("preset/robots-env-ignored")).toEqual(["remove robots: false to let the variable decide, or unset KESTREL_ROBOTS_POLICY"]);
   });
 
   it("keeps a robots.policy the project set in config and the one the preset derived in defaults, so the source stays readable", () => {

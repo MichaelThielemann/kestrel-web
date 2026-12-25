@@ -655,12 +655,14 @@
 
 ### Added
 
+- The boot warnings under Insights label the module and the check of a warning, and their help text names the
+  configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).
 - `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,
   so that derived settings and upgrade rules do not reach it. `kestrel check --fail-on warning` fails on it.
 - What the preset, `presetModuleConfig()`, the config helpers and the layer's own checks have to say at start are boot
   warnings: each is logged once with the fix as `hint`, listed under Insights and in `GET /admin/insights/manifest`
   as `host-warning` with its `check`, and reported by `kestrel check`. Needs `kestrel` 7. The messages state cause and
-  fix apart, and `PresetProblem` has `hint`. See `docs/consuming-kestrel-web.md` §5, "What the server says at start".
+  fix apart, and `PresetProblem` has `hint`. See `docs/consuming-kestrel-web.md` §4, "What the server says at start".
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks

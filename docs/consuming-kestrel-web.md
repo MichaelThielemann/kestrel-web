@@ -574,7 +574,7 @@ can only report a hand-written entry and leave the edit to you. The notes below 
 begin with "a hand-written entry" or "a hand-written module list" say what such a list has to carry; they are
 not a recommendation to write one.
 
-A list whose `kestrel-persistence-sqlite` entry does not come from the builder is reported at start with
+A list with `kestrel-persistence-sqlite` of which no entry comes from the builder is reported at start with
 `preset/hand-written-modules`. To move to the builder, replace the list with the result of `presetModuleConfig()`,
 put the values that differ into its `overrides` and append modules of your own to what it returns.
 
@@ -2467,8 +2467,8 @@ stay checked alongside your addition.
 - An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
   `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) → throws
   `preset/override-drops-write-companion`, naming the pipeline and the step.
-- A list whose `kestrel-persistence-sqlite` entry was not built by `presetModuleConfig()` →
-  `preset/hand-written-modules`, a warning (§4, "What the builder expands to"). A list without that module is not
+- A list with `kestrel-persistence-sqlite` in which no entry was built by `presetModuleConfig()` →
+  `preset/hand-written-modules`, a warning (§3, "What the builder expands to"). A list without that module is not
   judged.
 - A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
   always adds it.
@@ -2505,10 +2505,11 @@ stay checked alongside your addition.
 data files that `shared/data.ts` does not name, a write of a pipeline of your own that no `content.complete` stands
 before, and a `siteUrl` of `delivery-static` that differs from `NUXT_PUBLIC_SITE_URL` are boot warnings: the server
 logs each once with the fix as `hint`, still starts, and lists them under Insights and in
-`GET /admin/insights/manifest` as `host-warning` with their `check`. `kestrel check` and `kestrel upgrade check`
-report them as warnings (§7), so `kestrel check --fail-on warning` fails on each. When the start fails before the
-boot, the log carries them. `definePreset()` and `presetModuleConfig()` print nothing for them themselves; a
-`definePreset()` that throws prints the warnings it had found with `console.warn` first.
+`GET /admin/insights/manifest` as `host-warning` with their `check`. `kestrel check` reports them as warnings (§7),
+so `kestrel check --fail-on warning` fails on each, with one exception: it does not compare the two site URLs, which
+only the running server knows. `kestrel upgrade check` reports none of them. When the start fails before the boot, the
+log carries them. `definePreset()` and `presetModuleConfig()` print nothing for them themselves; a `definePreset()`
+that throws first prints all of them that were kept until then, with their fix, with `console.warn`.
 
 ### Consumer-side prerequisites the preset cannot check
 

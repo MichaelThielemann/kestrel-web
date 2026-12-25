@@ -170,6 +170,9 @@ describe("checkPreset on hidden blocks", () => {
     expect(codes({ pages: {}, blog: { omitHiddenBlocks: ["body"] } })).toEqual([
       'preset: module "@michaelthielemann/kestrel-delivery-static" renders type "pages" without omitHiddenBlocks for "body", so its renderer gets the blocks editors hid',
     ]);
+    expect(check({ features: ["delivery"], modules: delivery({ pages: {}, blog: { omitHiddenBlocks: ["body"] } }) }).warnings.map((warning) => warning.hint)).toEqual([
+      "set types.pages.omitHiddenBlocks from hiddenBlockFields(), or build the entry with presetModuleConfig()",
+    ]);
     expect(codes({ pages: { omitHiddenBlocks: ["body"] }, blog: { omitHiddenBlocks: ["body"] } })).toEqual([]);
   });
 });

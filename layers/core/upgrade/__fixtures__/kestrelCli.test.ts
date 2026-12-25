@@ -143,10 +143,10 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
 
   it("warns once about a module list that does not come from presetModuleConfig()", async () => {
     const byHand = [
-      "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-persistence-sqlite\" ? { use: entry.use, config: entry.defaults?.values } : entry));",
+      "const listed = modules.map((entry) => ({ use: entry.use, config: effectiveModuleConfig(entry) }));",
       "export const preset = definePreset({ modules: listed,",
     ].join("\n");
-    const root = playgroundProject((config) => config.replace("export const preset = definePreset({ modules,", byHand).replace("defineConfig({ modules,", "defineConfig({ modules: listed,"));
+    const root = playgroundProject((config) => `import { effectiveModuleConfig } from "@michaelthielemann/kestrel";\n${config.replace("export const preset = definePreset({ modules,", byHand).replace("defineConfig({ modules,", "defineConfig({ modules: listed,")}`);
     const result = await checkLikeTheCli(root);
     expect(result.bootCheck?.errors).toEqual([]);
     expect(result.host.filter((problem) => problem.code === "preset/hand-written-modules")).toEqual([expect.objectContaining({ severity: "warning", owner: "kestrel-web" })]);

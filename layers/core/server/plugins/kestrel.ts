@@ -91,6 +91,14 @@ function foundBeforeBoot(): HostWarningInput[] {
   ];
 }
 
+function foundByFailedStart(): HostWarningInput[] {
+  try {
+    return foundBeforeBoot();
+  } catch {
+    return collectedHostWarnings();
+  }
+}
+
 let instance: Promise<Kestrel> | undefined;
 let runningBuild: string | undefined;
 let runningSiteUrl: string | undefined;
@@ -149,7 +157,7 @@ export function getKestrel(): Promise<Kestrel> {
     } catch (err) {
       const hinted = withLayerMigrationHint(withPipelineEntryHint(withFieldGrantHint(err)), layer);
       if (kestrel !== undefined) await stopAfterFailedBoot(kestrel, logger);
-      if (!booted) for (const { message, hint, check } of collectedHostWarnings()) logger.warn?.(message, { check, ...(hint === undefined ? {} : { hint }) });
+      if (!booted) for (const { message, ...context } of foundByFailedStart()) logger.warn?.(message, context);
       recordBootFailure(hinted);
       throw hinted;
     }

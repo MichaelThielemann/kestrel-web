@@ -46,6 +46,7 @@ describe("a module list written out by hand", () => {
     ["a list with overrides", built({ overrides: { [SQLITE]: { file: "/srv/other.db" } } })],
     ["a list with a module of the project appended", [...built(), { use: "./modules/own", config: {} }]],
     ["a list mapped from the builder's", built().map((entry) => ({ ...entry }))],
+    ["a list from the builder in which only the SQLite entry was replaced", built().map((entry) => (entry.use === SQLITE ? { use: SQLITE, config: { file: "/srv/other.db" } } : entry))],
     ["a list without the SQLite module", written().filter((entry) => entry.use !== SQLITE)],
   ])("is not reported for %s", (_label, modules) => {
     expect(found(modules)).toEqual([]);

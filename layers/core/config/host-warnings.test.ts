@@ -52,10 +52,18 @@ describe("what the preset has to say at boot", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it("is printed before definePreset() refuses a preset, since no boot follows", () => {
+  it("is all printed with its fix before definePreset() refuses a preset, what presetModuleConfig() said included, since no boot follows", () => {
+    vi.stubEnv("NUXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    presetModuleConfig(playground);
     expect(() => definePreset(options({ ...WITH_UNUSED_MODULE, overrides: { nothing: [] } }))).toThrow(/override for unknown pipeline/);
-    expect(warn.mock.calls).toEqual([[expect.stringContaining('module "@michaelthielemann/kestrel-mfa-totp"')]]);
+    expect(warn.mock.calls).toEqual([
+      [expect.stringMatching(/NUXT_PUBLIC_SITE_URL is not set.*\n {2}hint: set NUXT_PUBLIC_SITE_URL to the public address of the site$/s)],
+      [expect.stringMatching(/robots\.policy is not set.*\n {2}hint: set robots\.policy or KESTREL_ROBOTS_POLICY$/s)],
+      [expect.stringMatching(/KESTREL_DEVICE_KEY is not set.*\n {2}hint: set KESTREL_DEVICE_KEY$/s)],
+      [expect.stringMatching(/module "@michaelthielemann\/kestrel-mfa-totp".*\n {2}hint: add "mfa" to features, or remove the module$/s)],
+    ]);
   });
 
   it("is collected by presetModuleConfig(), once however often it runs", () => {

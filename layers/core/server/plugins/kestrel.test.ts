@@ -140,16 +140,23 @@ describe("what the server finds before it boots", () => {
     expect(messages(warn).filter((message) => message === "preset: probe")).toHaveLength(1);
   });
 
-  it("is written to the log when the start fails before the boot", async () => {
+  it("is written to the log with its pipeline and fix when the start fails before the boot, the layer's own findings included", async () => {
     const warn = vi.spyOn(consoleLogger, "warn");
     consumer.contentTypes = SETTINGS;
     consumer.data = { collections: { nothing: {} } };
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- process.exit's signature returns never; the mock must not actually exit the test process
     vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
-    const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { beforeStart: () => collect({ check: "preset/probe", message: "preset: probe" }) });
+    const beforeStart = async (): Promise<void> => {
+      await collect({ check: "preset/probe", message: "preset: probe", pipeline: "createPage" });
+      consumer.pipelines.push(ownWrite);
+    };
+    const { getKestrel } = await startedPlugin(tempAppRoot(), SETTINGS, { beforeStart });
 
     await expect(getKestrel()).rejects.toThrow(/shared\/data.ts/);
-    expect(messages(warn).filter((message) => message === "preset: probe")).toHaveLength(1);
+    expect(warn.mock.calls.filter(([message]) => message === "preset: probe")).toEqual([["preset: probe", { check: "preset/probe", pipeline: "createPage" }]]);
+    expect(warn.mock.calls.filter(([, context]) => (context as { check?: string } | undefined)?.check === "preset/live-write-not-judged")).toEqual([
+      [expect.stringContaining('pipeline "importSettings"'), { check: "preset/live-write-not-judged", pipeline: "importSettings", hint: 'run "content.complete:settings" directly before the write, in its atomic group' }],
+    ]);
   });
 });
 

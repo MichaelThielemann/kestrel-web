@@ -29,6 +29,8 @@ function withQueueInsteadOfDirect(modules: readonly { use: string; config?: unkn
   return [...modules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct"), { use: "@michaelthielemann/kestrel-events-queue", config: { lanes } }];
 }
 
+beforeEach(() => clearHostWarnings());
+
 describe("definePreset eventsDeliveryStatus", () => {
   it("eventsDeliveryStatus requires a login and system.manage, in both delivery modes", () => {
     const direct = definePreset({ modules: baseModules, features: [] });
@@ -689,8 +691,6 @@ describe("definePreset module coupling", () => {
     expect(preset.triggers).toContainEqual({ http: "GET /admin/migrations", pipeline: "listMigrations" });
     expect(preset.triggers).toContainEqual({ http: "POST /admin/migrations/apply", pipeline: "applyMigrations" });
   });
-
-  beforeEach(() => clearHostWarnings());
 
   it("warns when a feature module is configured but its feature is not enabled", () => {
     const modules = [...baseModules, { use: "@michaelthielemann/kestrel-revisions-default" }];

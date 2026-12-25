@@ -17,7 +17,7 @@ import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
 import { linkOverrideFields } from "./link-fields";
 import { conditionPatternProblems, requiredConditionFields } from "./condition-patterns";
-import { collectHostWarning } from "../config/host-warnings";
+import { collectHostWarning, collectedHostWarnings } from "../config/host-warnings";
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
@@ -261,18 +261,17 @@ export interface PresetSink {
 
 /**
  * A sink that throws `Error(message)` at the first reported problem, keeps each warning for the boot and logs each
- * note with `console.info` — `definePreset()`'s own behaviour. Before it throws it logs the warnings so far with
- * `console.warn`, since no boot follows.
+ * note with `console.info` — `definePreset()`'s own behaviour. Before it throws it logs every warning kept so far,
+ * those of `presetModuleConfig()` and the config helpers included, with its fix and `console.warn`, since no boot
+ * follows.
  */
 export function throwSink(): PresetSink {
-  const said: string[] = [];
   return {
     report(problem) {
-      for (const message of said) console.warn(message);
+      for (const { message, hint } of collectedHostWarnings()) console.warn(hint === undefined ? message : `${message}\n  hint: ${hint}`);
       throw new Error(problem.message);
     },
     warn({ code, message, hint, pipeline }) {
-      said.push(message);
       collectHostWarning({ check: code, message, hint, ...(pipeline === undefined ? {} : { pipeline }) });
     },
     note(problem) {
@@ -496,7 +495,7 @@ const SQLITE_MODULE = "@michaelthielemann/kestrel-persistence-sqlite";
 
 function warnHandWrittenModules(modules: PresetOptions["modules"], sink: PresetSink): void {
   const database = modules.find((entry) => entry.use === SQLITE_MODULE);
-  if (database === undefined || database.defaults?.from === "preset") return;
+  if (database === undefined || modules.some((entry) => entry.defaults?.from === "preset")) return;
   sink.warn({
     code: "preset/hand-written-modules",
     message: "preset: the module list does not come from presetModuleConfig(), so the settings it derives and the upgrade rules that rewrite its output do not reach the list",
