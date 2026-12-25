@@ -880,6 +880,7 @@ export const de: Record<CatalogKey, string> = {
   'preview.width': 'Breite',
   'preview.height': 'Höhe',
   'preview.frameTitle': 'Seitenvorschau',
+  'preview.loading': 'Die Vorschau wird geladen…',
 
   'pageSettings.slugLabel': 'Adressteil',
   'pageSettings.slugHint': 'Der letzte Teil der Adresse dieser Seite, z. B. about (leer = automatisch aus dem Titel)',

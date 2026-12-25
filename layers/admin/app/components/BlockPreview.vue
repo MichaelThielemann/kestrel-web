@@ -151,6 +151,9 @@ onUnmounted(() => {
           :title="t('preview.frameTitle')"
           @load="loaded(item.id)"
         />
+        <div v-if="busy" class="block-preview__loading">
+          <KestrelUiLoadingText silent class="block-preview__loading-sign">{{ t('preview.loading') }}</KestrelUiLoadingText>
+        </div>
       </div>
     </div>
   </section>
@@ -160,8 +163,16 @@ onUnmounted(() => {
 @use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
+@keyframes block-preview-loading {
+  from {
+    opacity: 0;
+  }
+}
+
 #{$root} {
   .block-preview {
+    --block-preview-loading-delay: 400ms;
+
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -176,7 +187,6 @@ onUnmounted(() => {
       background: var(--k-bg-canvas);
       overflow-y: auto;
       overflow-x: hidden;
-      scrollbar-gutter: stable;
 
       @media (max-width: 999px) {
         height: 70vh;
@@ -192,6 +202,25 @@ onUnmounted(() => {
 
       &--shown { background: var(--k-preview-bg); }
     }
+    &__loading {
+      position: absolute;
+      inset-block-start: var(--k-space-12);
+      inset-inline: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      animation: block-preview-loading 0s var(--block-preview-loading-delay) both;
+    }
+
+    .block-preview__loading-sign {
+      padding: var(--k-space-6) var(--k-space-10);
+      border: var(--k-line) solid var(--k-border-strong);
+      border-radius: var(--k-radius-md);
+      background: var(--k-bg-surface);
+      box-shadow: var(--k-shadow-popover);
+    }
+
     &__canvas {
       display: block;
       border: 0;

@@ -878,6 +878,7 @@ export const en = {
   'preview.width': 'Width',
   'preview.height': 'Height',
   'preview.frameTitle': 'Page preview',
+  'preview.loading': 'Loading the preview…',
 
   'pageSettings.slugLabel': 'URL segment',
   'pageSettings.slugHint': 'The last part of the address of this page, e.g. about (blank = auto-generated from the title)',
