@@ -101,6 +101,11 @@ describe('transitionIcon', () => {
     expect(transitionIcon(step(['draft'], 'review'), 'live')).toBe('check')
     expect(transitionIcon(step(['draft'], 'review'), undefined)).toBe('check')
   })
+
+  it('gives reopening an icon of its own, apart from marking as done', () => {
+    expect(transitionIcon({ ...step(['done'], 'draft'), name: 'reopen' }, 'published')).toBe('undo')
+    expect(transitionIcon({ ...step(['draft'], 'done'), name: 'finish' }, 'published')).toBe('check')
+  })
 })
 
 describe('layoutTransitions schedule', () => {

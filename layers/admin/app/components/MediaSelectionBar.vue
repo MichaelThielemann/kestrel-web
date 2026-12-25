@@ -42,7 +42,7 @@ const onChosen = computed<ChosenAction[]>(() => [
     ? [{ key: 'details', label: t('mediaDetail.open'), icon: 'info' as const, test: 'media-selection-details', run: () => emit('details') }]
     : []),
   ...(props.canMove ? [{ key: 'move', action: 'move', label: t('media.selection.move'), icon: 'folder-input' as const, run: () => emit('move') }] : []),
-  ...(props.allSelected ? [] : [{ key: 'select-page', ...pageLabel.value, shortcut: { keys: 'Control+A Meta+A', label: t('media.selection.keySelectAll') }, run: () => emit('selectPage') }]),
+  ...(props.allSelected ? [] : [{ key: 'select-page', ...pageLabel.value, icon: 'check' as const, shortcut: { keys: 'Control+A Meta+A', label: t('media.selection.keySelectAll') }, run: () => emit('selectPage') }]),
   ...(props.canDelete
     ? [{ key: 'delete', ...(props.trash ? {} : { action: 'delete' }), label: t('media.selection.delete'), icon: 'trash' as const, danger: true, shortcut: { keys: 'Delete Backspace', label: t('media.selection.keyDelete') }, run: () => emit('delete') }]
     : []),

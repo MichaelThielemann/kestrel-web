@@ -8,4 +8,10 @@ describe('MediaSelectionBar', () => {
     expect(wrapper.findAll('[data-bulk-key]').map((button) => button.attributes('data-bulk-key'))).toEqual(['details', 'move', 'select-page', 'delete'])
     wrapper.unmount()
   })
+
+  it('gives choosing the page the icon that choosing every file has', async () => {
+    const wrapper = await mountSuspended(MediaSelectionBar, { props: { label: '1 file', pageCount: 3, allSelected: false, canDelete: false } })
+    expect(wrapper.get('[data-bulk-key="select-page"] .ui-icon').attributes('data-icon')).toBe('check')
+    wrapper.unmount()
+  })
 })

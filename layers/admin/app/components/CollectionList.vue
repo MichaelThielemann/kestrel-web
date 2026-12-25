@@ -339,7 +339,7 @@ await fetchRows()
         :busy="opsBusy"
         :failures="publishFailures"
         :done="publishDone"
-        :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, offLive: bulkStep.offLive, verb: bulkStep.verb, comment: bulkStep.transition.comment } : undefined"
+        :step="bulkStep ? { action: bulkStep.label, name: bulkStep.transition.name, toLive: bulkStep.toLive, offLive: bulkStep.offLive, verb: bulkStep.verb, comment: bulkStep.transition.comment } : undefined"
         :live="publishLive"
         :notes="bulkNotes"
         :facts="publishFacts"

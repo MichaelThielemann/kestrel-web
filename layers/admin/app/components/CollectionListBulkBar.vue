@@ -38,7 +38,7 @@ const onEntries = computed<ChosenAction[]>(() => [
     action: step.transition,
     key: `step:${step.transition.name}`,
     label: step.label,
-    icon: stepIcon(step),
+    icon: stepIcon({ ...step, name: step.transition.name }),
     run: () => emit('step', step.transition.name),
   })),
   ...(props.canDelete ? [{ action: 'delete', key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, loading: props.checking === true, run: () => emit('delete') }] : []),

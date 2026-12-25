@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   busy?: boolean
   failures?: readonly EntryFailure[]
   done?: number
-  step?: { action: string, toLive: boolean, offLive?: boolean, verb?: string, comment: 'none' | 'optional' | 'required' }
+  step?: { action: string, name?: string, toLive: boolean, offLive?: boolean, verb?: string, comment: 'none' | 'optional' | 'required' }
   live?: boolean
   notes?: readonly string[]
   offline?: number
