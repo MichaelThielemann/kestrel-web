@@ -9,6 +9,7 @@ import { formatCount } from '../utils/count-format'
 import type { SelectionAction, SelectionFacts } from '../utils/selection-facts'
 import { stepIcon } from '../utils/workflow-transitions'
 import { leavesContent } from '../utils/route-update'
+import KestrelCollectionLeftOut from './CollectionLeftOut.vue'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 import { outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
 import type { EntryFailure, ResultRow } from '../utils/bulk-result'
@@ -32,8 +33,9 @@ const props = withDefaults(defineProps<{
   notes?: readonly string[]
   offline?: number
   facts?: SelectionFacts | null
+  leftOut?: readonly Pick<PublishEntry, 'id' | 'name' | 'to'>[]
   startFailure?: StartFailure | null
-}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0, facts: null, startFailure: null })
+}>(), { leftOut: () => [], busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0, facts: null, startFailure: null })
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
@@ -76,7 +78,7 @@ const title = computed(() => {
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
 const icon = computed(() => stepIcon(props.step ?? { toLive: props.live, offLive: !props.live }))
-const confirmLabel = computed(() => (props.step !== undefined && props.entries.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: count.value })))
+const confirmLabel = computed(() => (props.entries.length === 1 && !props.notes.length && !props.leftOut.length ? action.value : t('list.confirmCount', { action: action.value, n: count.value })))
 const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, { done: props.done, failed: props.failures.length })}.` : ''))
 const items = computed(() => props.entries.slice(0, MOST_LISTED).map((entry) => ({
   key: entry.id,
@@ -109,11 +111,12 @@ async function close(): Promise<void> {
       <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
       <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" :single="entries.length === 1" />
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
-      <KestrelCollectionSelectionFacts v-if="!failures.length" :facts="facts" :action="factsAction" :count="entries.length" :single="entries.length === 1 && !notes.length" :notes="notes" />
+      <KestrelCollectionSelectionFacts v-if="!failures.length" :facts="facts" :action="factsAction" :label="action" :count="entries.length" :notes="notes" />
+      <KestrelCollectionLeftOut v-if="!failures.length" :entries="leftOut" :action="action" />
       <p v-if="step && entries.length === 0">{{ t('list.stepNone') }}</p>
       <KestrelBulkResult v-if="failures.length" :rows="rows" />
       <div v-else-if="entries.length">
-        <p class="collection-publish__lead">{{ t('list.publishChangedLead') }}</p>
+        <p class="collection-publish__lead">{{ t(entries.length === 1 ? 'list.publishChangedLeadOne' : 'list.publishChangedLead') }}</p>
         <div ref="listEl" class="collection-publish__list">
           <KestrelUiReferenceList :items="items" />
         </div>

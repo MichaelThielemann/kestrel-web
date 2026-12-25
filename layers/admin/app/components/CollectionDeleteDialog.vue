@@ -14,7 +14,9 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import KestrelCollectionCopyLoss from './CollectionCopyLoss.vue'
 import KestrelCollectionDeleteTranslationReasons from './CollectionDeleteTranslationReasons.vue'
+import KestrelCollectionLeftOut from './CollectionLeftOut.vue'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 
 export interface TranslationScope {
@@ -29,6 +31,7 @@ const props = withDefaults(defineProps<{
   name?: string
   nameOf?: (id: string) => string | undefined
   facts?: SelectionFacts | null
+  leftOut?: readonly { id: string, name: string, to?: string }[]
   busy?: boolean
   error?: DisplayText | null
   errorTone?: 'warning' | null
@@ -43,7 +46,7 @@ const props = withDefaults(defineProps<{
   present?: readonly string[]
   workflow?: boolean
   translationLive?: boolean
-}>(), { canDeleteAll: true, present: () => [], failures: () => [], done: 0, startFailure: null, nameOf: undefined, facts: null })
+}>(), { canDeleteAll: true, present: () => [], failures: () => [], done: 0, startFailure: null, nameOf: undefined, facts: null, leftOut: () => [] })
 const emit = defineEmits<{ confirm: []; confirmTranslation: []; recheck: []; 'update:open': [boolean] }>()
 
 const { t, lang } = useT()
@@ -64,7 +67,8 @@ const entryBlocked = computed(() => blockedCount.value > 0 && blockedCount.value
 const blocked = computed(() => entryBlocked.value && (!canDeleteTranslationOnly.value || translationRefused.value))
 const reasonUnnamed = computed(() => translationRefused.value && !namesReason(props.report?.translation ?? []))
 const nothingLeft = computed(() => translationRefused.value && !props.canDeleteAll)
-const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value)
+const nothingKnown = computed(() => props.report === null && props.leftOut.length > 0)
+const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value || nothingKnown.value)
 function deleteQuestion(): string {
   if (several.value) {
     const n = formatCount(going.value, lang.value)
@@ -76,7 +80,7 @@ function deleteQuestion(): string {
 }
 const title = computed(() => {
   if (props.failures.length) return outcomeTitle(t, verb.value, counts.value)
-  if ((blocked.value || nothingLeft.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
+  if ((blocked.value || nothingLeft.value || nothingKnown.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
   if (!refused.value) return deleteQuestion()
   return t('list.deleteRefusedTitle')
@@ -163,8 +167,10 @@ onUnmounted(() => {
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
+      <KestrelCollectionCopyLoss v-if="facts && !trash && !closeOnly" :count="facts.copies ?? 0" :unknown="facts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
+      <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
@@ -183,7 +189,7 @@ onUnmounted(() => {
       <KestrelUiAlert v-else-if="caution" variant="warning" class="collection-delete__caution">
         <KestrelUiMessageLines :text="caution" />
       </KestrelUiAlert>
-      <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :count="going" :single="!several" />
+      <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <template v-if="!signedOut">
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />

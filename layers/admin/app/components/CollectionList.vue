@@ -114,7 +114,7 @@ const liveLabel = computed(() => {
 
 const rowName = (id: string) => entryOf(id)?.name ?? (treeNames.value[id] || undefined)
 const {
-  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
+  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, leftOut, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
   deleteFacts, publishFacts, steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, {
   nameOf: rowName, updatedAtOf: (id) => entryOf(id)?.updatedAt ?? null, stateOf: (id) => entryOf(id)?.state, copyOf: (id) => entryOf(id)?.workingCopy, total: () => entries.value,
@@ -125,6 +125,7 @@ const treeNames = ref<Record<string, string>>({})
 const linkTo = (id: string, failures: readonly EntryFailure[]) => (failures.some((failure) => failure.id === id && failure.gone) ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` })
 const publishEntries = computed(() => publishIds.value.map((id) => ({ id, name: publishName(id) ?? rowName(id) ?? t('common.untitled'), updatedAt: publishUpdatedAt(id), ...linkTo(id, publishFailures.value) })))
 const deleteResult = computed(() => deleteFailures.value.map((failure) => ({ ...failure, name: deleteNameOf(failure.id) ?? t('common.untitled'), ...linkTo(failure.id, deleteFailures.value) })))
+const leftOutEntries = computed(() => leftOut.value.map((entry) => ({ ...entry, ...linkTo(entry.id, []) })))
 function askTreeDelete(ids: string[], name: string) {
   if (ids[0] !== undefined) treeNames.value = { [ids[0]]: name }
   deleteRow(ids)
@@ -321,6 +322,7 @@ await fetchRows()
         :name="deleteName"
         :name-of="deleteNameOf"
         :facts="deleteFacts"
+        :left-out="leftOutEntries"
         :busy="opsBusy"
         :error="opsError"
         :error-tone="opsErrorTone"
@@ -343,6 +345,7 @@ await fetchRows()
         :live="publishLive"
         :notes="bulkNotes"
         :facts="publishFacts"
+        :left-out="leftOutEntries"
         :offline="bulkOffline"
         :start-failure="startError"
         @update:open="publishOpen = $event"

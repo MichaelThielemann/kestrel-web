@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import type { SelectionScope } from '#kestrel-admin/composables/useListSelectAll'
 import type { BulkAction } from '../utils/bulk-actions'
 import { formatCount } from '../utils/count-format'
@@ -31,6 +32,7 @@ const label = computed(() => {
 })
 const reading = computed(() => props.scope?.all?.read !== undefined)
 
+const tooLarge = (limit: SelectionScope['tooManyHere'], action: string | AdminTransition) => limit?.blocks(action) === true
 const onEntries = computed(() => [
   ...(direct.value
     ? [
@@ -46,25 +48,26 @@ const onEntries = computed(() => [
     run: () => emit('step', step.transition.name),
   })),
   ...(props.canDelete ? [{ action: 'delete', key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, loading: props.checking === true, run: () => emit('delete') }] : []),
-].map((entry) => ({ ...entry, disabled: props.scope?.tooManyHere?.blocks(entry.action) === true })))
+].map((entry) => ({ ...entry, disabled: tooLarge(props.scope?.tooManyHere, entry.action) || tooLarge(props.scope?.tooManyChosen, entry.action) })))
 
 const selectAll = computed<BulkAction[]>(() => {
   const all = props.scope?.all
   if (all === undefined) return []
   const n = number(all.hits)
   return [{
-    key: 'select-all', label: t('list.selectAllHits', { n }), short: { label: t('list.selectAllHitsShort', { n }), name: t('list.selectAllHits', { n }) }, icon: 'check',
+    key: 'select-all', label: t('list.selectAllHits', { n }), short: { label: t('list.selectAllHitsShort', { n }), name: t('list.selectAllHits', { n }) }, icon: 'check', beside: true,
     ...(all.read === undefined ? {} : { loading: true, progress: t('list.selectAllProgress', { done: number(all.read), total: n }) }),
     run: () => emit('selectAll'),
   }]
 })
-const actions = computed<BulkAction[]>(() => [...onEntries.value.filter((entry) => !('danger' in entry)), ...selectAll.value, ...onEntries.value.filter((entry) => 'danger' in entry)])
+const actions = computed<BulkAction[]>(() => [...selectAll.value, ...onEntries.value])
 
 const notes = computed<FailureParts[]>(() => {
-  const { tooMany, tooManyHere } = props.scope ?? {}
-  const blocked = onEntries.value.filter((entry) => entry.disabled).map((entry) => t('list.stateQuoted', { state: entry.label }))
+  const { tooMany, tooManyChosen, tooManyHere } = props.scope ?? {}
+  const blocked = onEntries.value.filter((entry) => tooLarge(tooManyHere, entry.action)).map((entry) => t('list.stateQuoted', { state: entry.label }))
   return [
-    ...(tooMany === undefined ? [] : [{ message: t('reason.listSelection.too-many-hits', { hits: number(tooMany.hits), most: number(tooMany.most) }), fix: t(seesServerDetail() ? 'reason.listSelection.too-many-hits.adminFix' : 'reason.listSelection.too-many-hits.fix') }]),
+    ...(tooMany === undefined ? [] : [{ message: t('reason.listSelection.too-many-hits', { hits: number(tooMany.hits), most: number(tooMany.most) }), fix: t(seesServerDetail() ? 'reason.listSelection.too-many-hits.adminFix' : 'reason.listSelection.too-many-hits.fix', { most: number(tooMany.most) }) }]),
+    ...(tooManyChosen === undefined ? [] : [{ message: t('reason.listSelection.too-many-chosen', { most: number(tooManyChosen.most), n: number(props.count) }), fix: t('reason.listSelection.too-many-chosen.fix', { over: number(props.count - tooManyChosen.most) }) }]),
     ...(tooManyHere === undefined || blocked.length === 0 ? [] : [{ message: t('reason.listSelection.too-many-here', { actions: blocked.join(', '), most: number(tooManyHere.most), n: number(props.count) }), fix: t(seesServerDetail() ? 'reason.listSelection.too-many-here.adminFix' : 'reason.listSelection.too-many-here.fix') }]),
   ]
 })

@@ -1,12 +1,12 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { RecordRef } from '../utils/referrer-label'
-import { useReferrerLabels } from './useReferrerLabels'
+import { shareReferrerReads, useReferrerLabels } from './useReferrerLabels'
 
 const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
 
@@ -167,6 +167,27 @@ describe('useReferrerLabels', () => {
     for (const read of asked) read.answer()
     await flushPromises()
     expect(asked).toHaveLength(8)
+  })
+
+  it('shares the six reads among the lists below a component that says so, and passes over those of a list that is gone', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked = heldApi()
+    const labelsOf = (prefix: string) => defineComponent({ setup: () => { useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` })))); return () => h('i') } })
+    const [First, Second, Third] = [labelsOf('a-'), labelsOf('b-'), labelsOf('c-')]
+    const second = ref(true)
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        shareReferrerReads()
+        return () => [h(First), second.value ? h(Second) : null, h(Third)]
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+    expect(asked).toHaveLength(6)
+    second.value = false
+    await flushPromises()
+    for (const read of asked.slice(0, 6)) read.answer()
+    await flushPromises()
+    expect(asked.slice(6).map((read) => read.path)).toEqual(pagesOf(5).map((record) => `/admin/pages/c-${record.id}`))
   })
 
   it('takes a read without an answer after eight seconds as a failed one, ends it and goes on with the next record', async () => {

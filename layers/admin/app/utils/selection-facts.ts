@@ -11,6 +11,8 @@ export interface ShownFacts {
 
 /** What a dialog says about the entries an action is about to change, counted when it opens. */
 export interface SelectionFacts extends ShownFacts {
+  /** How many entries were chosen, those the action leaves as they are included. */
+  chosen: number
   /** How many chosen entries have a working copy; absent where the action does not concern it. */
   copies?: number | undefined
   /** Of how many chosen entries that is not known. */
@@ -23,38 +25,52 @@ export type SelectionAction = 'delete' | 'trash' | 'publish' | 'unpublish' | 'st
 
 export interface FactsAsked {
   action: SelectionAction
+  /** The action as its button names it. */
+  label: string
   facts: SelectionFacts
   /** How many of the chosen entries the action changes. */
   count: number
-  /** Only one entry was chosen. */
-  single: boolean
   /** What else there is to say about the chosen entries, such as which of them stay as they are. */
   notes: readonly string[]
 }
 
-/** The sentences about chosen entries, one paragraph for each subject. */
-export function factLines(t: Translate, lang: string, { action, facts, count, single, notes }: FactsAsked): string[] {
-  const form = (n: number) => (single ? 'single' : pluralRule(lang, n))
-  const number = (n: number) => ({ n: formatCount(n, lang) })
-  const { elsewhere, open = { seen: 0, unasked: 0 }, copies = 0, copiesUnknown = 0, inTab } = facts
-  const several = count > 0 && !single
-  const openPossible = open.seen > 0 || (several && (facts.open === undefined || open.unasked > 0))
-  const paragraphs = [
-    [several && elsewhere > 0 && t(`list.elsewhere_${form(elsewhere)}`, number(elsewhere))],
-    ...notes.map((note) => [note]),
-    [
-      copies > 0 && t(`list.copies_${form(copies)}`, number(copies)),
-      copies > 0 && t(`list.copies.${action}`),
-      copiesUnknown > 0 && t(`list.copiesUnknown_${form(copiesUnknown)}`, number(copiesUnknown)),
-      copiesUnknown > 0 && action === 'delete' && t('list.copiesUnknown.delete'),
-    ],
-    [
-      open.seen > 0 && t(`list.openElsewhere_${form(open.seen)}`, number(open.seen)),
-      several && open.unasked > 0 && t(`list.openUnasked_${form(open.unasked)}`, number(open.unasked)),
-      openPossible && t(`list.openInput.${action === 'trash' ? 'delete' : action}`),
-    ],
-    [several && t('list.notPossible')],
-    [inTab && t('list.runsInTab')],
+/** What there is to say about chosen entries: one line for each fact, and the sentences that explain them. */
+export function factText(t: Translate, lang: string, { action, label, facts, count, notes }: FactsAsked): { lines: string[], details: string[] } {
+  const { chosen, elsewhere, open, copies = 0, copiesUnknown = 0, inTab } = facts
+  const { seen, unasked } = open ?? { seen: 0, unasked: 0 }
+  const form = (n: number) => (chosen === 1 ? 'single' : pluralRule(lang, n))
+  const number = (n: number) => formatCount(n, lang)
+  const several = count > 0 && chosen > 1
+
+  function whereShown(): string {
+    if (elsewhere === 0) return ''
+    if (count === 1) return t('list.elsewhere_single')
+    if (elsewhere === count) return t('list.elsewhereAll', { total: number(count) })
+    return t(`list.elsewhere_${pluralRule(lang, elsewhere)}`, { n: number(elsewhere), total: number(count) })
+  }
+
+  function whoHasThemOpen(): string {
+    if (seen > 0 && unasked > 0) return t(`list.openBoth_${pluralRule(lang, seen)}`, { n: number(seen), unasked: number(unasked) })
+    if (seen > 0) return t(`list.openElsewhere_${form(seen)}`, { n: number(seen) })
+    return unasked > 0 ? t(`list.openUnasked_${form(unasked)}`, { n: number(unasked) }) : ''
+  }
+
+  const whoOpen = whoHasThemOpen()
+  const input = whoOpen === '' ? (open === undefined && several ? t('list.openKeptAny') : '') : `${whoOpen} ${t('list.openKept')}`
+  const copyGoesLive = action === 'publish' && copies > 0 ? t('list.copyGoesLive', { button: t('workingCopy.apply') }) : ''
+  const lines = [
+    whereShown(),
+    ...notes,
+    copies > 0 && (action === 'publish' || action === 'trash') ? t(`list.copies.${action}_${form(copies)}`, { n: number(copies) }) : '',
+    copiesUnknown > 0 && action === 'trash' ? t(`list.copiesUnknown_${form(copiesUnknown)}`, { n: number(copiesUnknown) }) : '',
+    count === 0 ? copyGoesLive : '',
+    input,
+    inTab ? t('list.runsInTab') : '',
   ]
-  return paragraphs.map((said) => said.filter((sentence) => sentence !== false).join(' ')).filter((line) => line !== '')
+  const details = [
+    input === '' ? '' : t(`list.openSaving.${action === 'trash' ? 'delete' : action}`),
+    count > 0 ? copyGoesLive : '',
+    several ? t('list.notPossible', { action: label }) : '',
+  ]
+  return { lines: lines.filter((line) => line !== ''), details: details.filter((line) => line !== '') }
 }

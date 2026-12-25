@@ -775,9 +775,10 @@
   Single entries can be taken out again on any page. See "Choosing every entry of a list" in `docs/consuming-kestrel-web.md`.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
-  An entry that could not be checked is counted as possibly affected.
-- Admin: `KestrelUiBulkBar` has the slot `note` for a line under its actions, and an action takes `progress`, a text shown in place
-  of the label while it loads.
+  An entry that could not be checked is counted as possibly affected. A single entry that the page does not show no longer changes
+  without the dialog. A delete without a trash warns of the working copies that are lost with the entries.
+- Admin: `KestrelUiBulkBar` has the slot `note` for a line under its actions. An action takes `progress`, a text shown in place
+  of the label while it loads, and `beside`, which draws it beside the count.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`

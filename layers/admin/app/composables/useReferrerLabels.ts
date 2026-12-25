@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { inject, onScopeDispose, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
 import { findCollection } from '../utils/collections'
 import { collectionLabel, referrerKey, referrerLabel, type RecordRef } from '../utils/referrer-label'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
@@ -14,6 +14,34 @@ const refusedOrGone = (e: unknown): boolean => e instanceof ApiError && (e.statu
 
 const PARALLEL_READS = 6
 const READ_LIMIT_MS = 8_000
+
+type ReadQueue = (read: () => Promise<void>) => void
+const SHARED: InjectionKey<ReadQueue> = Symbol('referrer reads')
+
+function readQueue(): ReadQueue {
+  const waiting: (() => Promise<void>)[] = []
+  let running = 0
+  function next(): void {
+    while (running < PARALLEL_READS) {
+      const read = waiting.shift()
+      if (read === undefined) return
+      running += 1
+      void read().finally(() => {
+        running -= 1
+        next()
+      })
+    }
+  }
+  return (read) => {
+    waiting.push(read)
+    next()
+  }
+}
+
+/** Lets all lists of referrers below the calling component share the six reads at a time that each has on its own otherwise. */
+export function shareReferrerReads(): void {
+  provide(SHARED, readQueue())
+}
 
 /**
  * The names the records of `refs` are shown under: the collection's name until the title has loaded, and for a single
@@ -32,7 +60,7 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
   const { t, lang } = useT()
   const loaded = ref<Record<string, Loaded>>({})
   const asked = new Set<string>()
-  const waiting: { record: RecordRef, background: boolean }[] = []
+  const enqueue = inject(SHARED, undefined) ?? readQueue()
   const running = new Map<AbortController, ReturnType<typeof setTimeout>>()
   let gone = false
 
@@ -72,27 +100,21 @@ export function useReferrerLabels(refs: Ref<RecordRef[]>, inBackground: () => bo
     }
   }
 
-  function readNext(): void {
-    while (running.size < PARALLEL_READS) {
-      const next = waiting.shift()
-      if (next === undefined) return
-      void read(next.record, next.background).finally(readNext)
-    }
-  }
-
   watch(refs, (list) => {
     for (const record of list) {
       if (asked.has(referrerKey(record))) continue
       asked.add(referrerKey(record))
-      if (isRead(record)) waiting.push({ record, background: inBackground() })
-      else settle(record, null, isSingle(record))
+      if (!isRead(record)) {
+        settle(record, null, isSingle(record))
+        continue
+      }
+      const background = inBackground()
+      enqueue(() => (gone ? Promise.resolve() : read(record, background)))
     }
-    readNext()
   }, { immediate: true })
 
   onScopeDispose(() => {
     gone = true
-    waiting.splice(0)
     for (const controller of [...running.keys()]) end(controller)
   })
 

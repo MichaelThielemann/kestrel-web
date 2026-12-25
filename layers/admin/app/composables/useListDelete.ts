@@ -73,21 +73,20 @@ export function useListDelete(opts: ListDeleteOptions) {
     opts.ops.setBusy(true)
     checking.value = true
     try {
-      const [r, read] = await Promise.all([
-        runAction(previewBulkDelete, {
-          deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
-          live, locales: schema.value?.locales.all, shown: locale,
-          shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
-          copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
-        }),
-        readVersions(deps, opts.name.value, ids, opts.listed.updatedAtOf),
-      ])
-      toastUnexpected(deps, r)
+      const read = await readVersions(deps, opts.name.value, ids, opts.listed.updatedAtOf)
       versions.value = read
-      const report = r.ok ? (r.result ?? null) : null
+      deleteIds.value = opts.bulk.admit(def?.bulk?.delete, ids, (id) => read.get(id), opts.mostInTab())
+      const r = deleteIds.value.length === 0 ? undefined : await runAction(previewBulkDelete, {
+        deps, collection: opts.name.value, ids: deleteIds.value, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
+        live, locales: schema.value?.locales.all, shown: locale,
+        shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
+        copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
+      })
+      if (r !== undefined) toastUnexpected(deps, r)
+      const report = r?.ok === true ? (r.result ?? null) : null
       deleteReport.value = report
       const going = remaining()
-      deleteFacts.value = report === null ? null : { ...opts.listed.shownFacts(going), copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: opts.bulk.staysInTab(def?.bulk?.delete, going.length) }
+      deleteFacts.value = report === null ? null : { ...opts.listed.shownFacts(going), chosen: ids.length, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: opts.bulk.staysInTab(def?.bulk?.delete, going.length) }
       deleteOpen.value = true
     } finally {
       opts.ops.setBusy(false)
@@ -102,7 +101,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
-    const job = { route: opts.collection.value?.bulk?.delete, mostInTab: opts.mostInTab(), entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
+    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false

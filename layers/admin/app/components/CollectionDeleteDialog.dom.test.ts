@@ -473,7 +473,7 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteReferrersWarnOne'])
+    expect(document.body.textContent).toContain('One of the 2 selected entries cannot be deleted and stays.')
     expect(document.body.textContent).toContain(en['list.deleteReasonMount'].replace('{names}', 'Blog'))
     expect(titleShown()).toBe('Delete 1 entry?')
     one.unmount()
@@ -508,7 +508,7 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
     expect(sections).toEqual(['mount', 'link', 'child'])
-    expect(document.body.textContent).toContain(en['list.deleteReferrersWarn'].replace('{n}', '2'))
+    expect(document.body.textContent).toContain('2 of the 3 selected entries cannot be deleted and stay.')
     expect(buttonsShown()).toContain('Delete (1)')
   })
 

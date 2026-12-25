@@ -6,6 +6,7 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useListBatchActions } from './useListBatchActions'
+import type { ShownFacts } from '../utils/selection-facts'
 import { en } from '../i18n/en'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 
@@ -75,13 +76,14 @@ describe('useListBatchActions', () => {
 
   const workflow = { field: 'status', draft: 'draft', live: 'published' }
 
-  async function listOf(collection: string, states: Record<string, string | undefined>) {
+  type Actions = ReturnType<typeof useListBatchActions>
+  async function listOf(collection: string, states: Record<string, string | undefined>, shown?: ShownFacts) {
     const { deps, calls } = fakeDeps(Array.from({ length: 10 }, () => ({})))
     current.deps = deps
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: (id) => states[id] })
+        actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: (id) => states[id], ...(shown === undefined ? {} : { shownFacts: () => shown }) })
         return () => h('div')
       },
     }))
@@ -124,7 +126,7 @@ describe('useListBatchActions', () => {
     expect(actions.publishLive.value).toBe(live)
     expect(actions.publishIds.value).toEqual(live ? ['b'] : ['a', 'c'])
     expect(actions.offline.value).toBe(live ? 0 : 2)
-    expect(actions.notes.value).toEqual([filled(live ? 'list.stepAlready_other' : 'list.stepAlready_one', { n: live ? 2 : 1, state: live ? published : draft })])
+    expect(actions.notes.value).toEqual([filled(live ? 'list.alreadyPublished_other' : 'list.alreadyWithdrawn_one', { n: live ? 2 : 1 })])
     await actions.confirmPublish()
     expect(calls).toHaveLength(live ? 1 : 2)
     expect(actions.publishOpen.value).toBe(false)
@@ -144,6 +146,19 @@ describe('useListBatchActions', () => {
     expect(calls).toHaveLength(1)
   })
 
+  it.each([
+    ['publishing', 'pages', 'draft', (actions: Actions, ids: string[]) => actions.setStatus(ids, true)],
+    ['unpublishing', 'pages', 'published', (actions: Actions, ids: string[]) => actions.setStatus(ids, false)],
+    ['a step', 'news', 'published', (actions: Actions, ids: string[]) => actions.askStep(ids, 'unpublish')],
+  ] as const)('asks before %s a single entry the page does not show', async (_name, collection, state, run) => {
+    const { actions, calls, ids } = await listOf(collection, { a: state }, { elsewhere: 1 })
+    await run(actions, ids)
+    expect(calls).toEqual([])
+    expect(actions.publishOpen.value).toBe(true)
+    expect(actions.publishIds.value).toEqual(['a'])
+    expect(actions.publishFacts.value?.elsewhere).toBe(1)
+  })
+
   it('counts what a step takes offline', async () => {
     const { actions, ids } = await listOf('news', { a: 'published', b: 'published', c: 'draft' })
     await actions.askStep(ids, 'unpublish')
@@ -156,7 +171,7 @@ describe('useListBatchActions', () => {
     expect(calls).toEqual([])
     expect(actions.publishOpen.value).toBe(true)
     expect(actions.publishIds.value).toEqual([])
-    expect(actions.notes.value).toEqual([filled('list.stepAlready_one', { n: 1, state: live ? published : draft })])
+    expect(actions.notes.value).toEqual([en[live ? 'list.alreadyPublished_single' : 'list.alreadyWithdrawn_single']])
   })
 
   it('says of an entry it takes back that was never public what it becomes', async () => {

@@ -160,7 +160,7 @@ test("without the start route of the action the browser sends one request per en
     await adminApi.write("PATCH", `/pages/${ids[0]}?locale=de`, { locale: "de", title: "Einzeln 00 neu" });
     await page.getByRole("button", { name: LABEL.delete, exact: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "22 Einträge löschen?" });
-    await expect(dialog.getByText("Das läuft in diesem Tab. Lassen Sie ihn offen, bis das Ergebnis hier steht.")).toBeVisible();
+    await expect(dialog.getByText("Die Aktion läuft in diesem Tab; lassen Sie ihn bis zum Ergebnis offen.")).toBeVisible();
     await dialog.getByRole("button", { name: `${LABEL.delete} (22)` }).click();
 
     const result = page.getByRole("dialog", { name: "Löschen: 1 von 22 fehlgeschlagen" });

@@ -1,9 +1,11 @@
 import { computed, onUnmounted, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
-import { apiErrorDisplay } from '../utils/api-failure'
-import { startsFromList } from '../utils/bulk-jobs'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { failureDisplay } from '../utils/api-failure'
+import { isMany, jobRequestFailure, startsFromList } from '../utils/bulk-jobs'
+import { formatCount } from '../utils/count-format'
 import { countMessage } from '../utils/count-message'
-import { fixOf, withFix, type DisplayText } from '../utils/display-text'
+import type { DisplayText } from '../utils/display-text'
 import { readField } from '../utils/entry-field'
 import { largestPerPage } from '../utils/kestrel/list-limits'
 import type { ListedEntry } from '../utils/listed-entry'
@@ -27,6 +29,8 @@ export interface SelectionScope {
   all?: { hits: number, read?: number }
   /** The list has more entries than one job takes, so that all of them cannot be chosen. */
   tooMany?: { hits: number, most: number }
+  /** More entries are chosen than one job takes; `blocks` tells which actions run as a job, by the same names as below. */
+  tooManyChosen?: { most: number, blocks: (action: string | AdminTransition) => boolean }
   /** Which actions run in the tab and take no selection of this size: a transition, or an action by its key in `collections[].bulk`. */
   tooManyHere?: { most: number, blocks: (action: string | AdminTransition) => boolean }
 }
@@ -63,7 +67,8 @@ export function useListSelectAll(opts: SelectAllOptions): {
   const jobs = useBulkJobs()
   const { primary } = useContentLocales()
   const { schema } = useSchema()
-  const { t } = useT()
+  const { t, lang } = useT()
+  const threshold = useRuntimeConfig().public.kestrelBulkThreshold
   const { selected, elsewhere, choose } = opts.selection
 
   const read = ref<number>()
@@ -80,12 +85,15 @@ export function useListSelectAll(opts: SelectAllOptions): {
 
   const scope = computed<SelectionScope>(() => {
     const limit = opts.paged() && hits.value > opts.shown() ? most.value : undefined
-    const offered = limit !== undefined && hits.value <= limit && (selected.size < hits.value || read.value !== undefined)
+    const chosen = selected.size
+    const overLimit = most.value !== undefined && chosen > most.value && isMany(chosen, threshold)
+    const offered = limit !== undefined && hits.value <= limit && (chosen < hits.value || read.value !== undefined)
     return {
       elsewhere: elsewhere.value,
       ...(offered ? { all: { hits: hits.value, ...(read.value === undefined ? {} : { read: read.value }) } } : {}),
-      ...(limit !== undefined && hits.value > limit ? { tooMany: { hits: hits.value, most: limit } } : {}),
-      ...(selected.size > mostHere.value ? { tooManyHere: { most: mostHere.value, blocks: runsHere } } : {}),
+      ...(overLimit ? { tooManyChosen: { most: most.value, blocks: (action) => !runsHere(action) } } : {}),
+      ...(!overLimit && limit !== undefined && hits.value > limit ? { tooMany: { hits: hits.value, most: limit } } : {}),
+      ...(chosen > mostHere.value ? { tooManyHere: { most: mostHere.value, blocks: runsHere } } : {}),
     }
   })
 
@@ -139,12 +147,12 @@ export function useListSelectAll(opts: SelectAllOptions): {
       counted.value = { total, hits: missing ? all.total : all.rows.length }
       if (missing) {
         const text = t('reason.listSelection.hits-changed', { n: all.rows.length, total: all.total })
-        notice.value = { text: { message: text, fix: t('reason.listSelection.hits-changed.fix') }, tone: 'warning', retry: false }
+        notice.value = { text: { message: text, fix: t('reason.listSelection.hits-changed.fix', { button: t('list.selectAllHits', { n: formatCount(all.total, lang.value) }) }) }, tone: 'warning', retry: false }
       }
     } catch (e) {
       if (mine.signal.aborted) return
-      const text = apiErrorDisplay(t, e, countMessage(t, 'reason.listSelection.read-failed', selected.size))
-      notice.value = { text: withFix(text, fixOf(text) ?? t('reason.listSelection.read-failed.fix')), tone: 'error', retry: true }
+      const error = toApiError(e)
+      notice.value = { text: failureDisplay(t, jobRequestFailure(t, error, countMessage(t, 'reason.listSelection.read-failed', selected.size)), error), tone: 'error', retry: true }
     } finally {
       if (current === mine) end()
     }

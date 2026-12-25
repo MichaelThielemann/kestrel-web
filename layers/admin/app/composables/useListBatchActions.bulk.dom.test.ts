@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
+import { bulkStartRequest } from '#kestrel-core/pipelines/__fixtures__/bulk-start-request'
 import type { AdminSchema, BulkJob } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiRequestOptions } from '../actions/types'
@@ -12,6 +13,7 @@ import { fixOf, messageOf } from '../utils/display-text'
 import { clearBulkJobs, useBulkJobs } from './useBulkJobs'
 import { useListBatchActions } from './useListBatchActions'
 
+type Actions = ReturnType<typeof useListBatchActions>
 interface Sent { path: string, method: string, options: ApiRequestOptions }
 
 const { world } = vi.hoisted(() => ({ world: { schema: {}, api: (_route: unknown, _options?: unknown): Promise<unknown> => Promise.resolve({}), success: (_text: unknown) => {} } }))
@@ -63,6 +65,10 @@ beforeEach(() => {
   world.api = (route, options) => {
     const { path, method } = boundaryCast<ApiRoute>(route, 'host')
     sent.push({ path, method, options: boundaryCast<ApiRequestOptions>(options ?? {}, 'host') })
+    if (path.includes('/bulk/')) {
+      const { success: valid, error } = bulkStartRequest.safeParse(boundaryCast<ApiRequestOptions>(options ?? {}, 'host').body)
+      if (!valid) return Promise.reject(new ApiError(400, error.message, 'VALIDATION', false))
+    }
     return Promise.resolve().then(() => answer(path))
   }
 })
@@ -131,11 +137,35 @@ describe('an action on more than twenty entries', () => {
     expect(useBulkJobs().origin('j1')).toMatchObject({ locale: 'en', names: { e20: 'Entry e20' } })
   })
 
-  it('starts a job for more than the browser takes, also where the version of one is unknown', async () => {
+  it.each([
+    ['publish', 'e3', 'e5', (actions: Actions) => actions.setStatus(ids(203), true), (actions: Actions) => actions.confirmPublish()],
+    ['delete', 'e3', 'e5', (actions: Actions) => actions.askDelete(ids(203)), (actions: Actions) => actions.confirmDelete()],
+  ] as const)('%s: leaves entries of unknown version out of a job for more than the browser takes, and names them', async (action, one, other, ask, confirm) => {
+    const actions = await list('pages', 'draft', (id) => (id === one || id === other ? null : 7))
+    await ask(actions)
+    expect(actions.leftOut.value).toEqual([{ id: one, name: `Entry ${one}` }, { id: other, name: `Entry ${other}` }])
+    expect(action === 'publish' ? actions.publishIds.value : actions.deleteReport.value?.order).toHaveLength(201)
+
+    await confirm(actions)
+    expect(actions.startError.value).toBeNull()
+    expect(sent.filter((call) => call.method !== 'GET').map((call) => call.path)).toEqual([`/admin/pages/bulk/${action}`])
+    expect(bodyOf(sent.at(-1)).selection.entries).toEqual(ids(203).filter((id) => id !== one && id !== other).map((id) => ({ id, updatedAt: 7 })))
+  })
+
+  it('names no entry as left out where the browser runs the action', async () => {
     const actions = await list('pages', 'draft', (id) => (id === 'e3' ? null : 7))
-    await actions.setStatus(ids(201), true)
-    await actions.confirmPublish()
-    expect(sent.map((call) => call.path)).toEqual(['/admin/pages/bulk/publish'])
+    await actions.setStatus(ids(200), true)
+    expect(actions.leftOut.value).toEqual([])
+    expect(actions.publishIds.value).toHaveLength(200)
+  })
+
+  it('has nothing to do where no version is known', async () => {
+    const actions = await list('pages', 'draft', () => null)
+    await actions.askDelete(ids(201))
+    expect(actions.deleteOpen.value).toBe(true)
+    expect(actions.leftOut.value).toHaveLength(201)
+    await actions.confirmDelete()
+    expect(sent.filter((call) => call.method !== 'GET')).toEqual([])
   })
 
   it.each([

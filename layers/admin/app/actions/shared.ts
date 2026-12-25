@@ -118,12 +118,11 @@ function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     if (copies === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'listWorkingCopies')) return
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const going = ctx.input.ids.filter((id) => !staying.has(id))
-    const having = new Set(going.filter((id) => copies.listed(id) === true))
-    const listed = going.every((id) => copies.listed(id) !== undefined)
-    const unread = copies.locales.filter((locale) => !(listed && (locale === undefined || locale === shown)))
-    const read = await Promise.all(unread.map(async (locale) => {
+    const having = new Set<string>()
+    const read = await Promise.all(copies.locales.map(async (locale) => {
       const answer = await readEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
-      for (const row of answer?.rows ?? []) if (!staying.has(String(row.id))) having.add(String(row.id))
+      for (const row of answer?.rows ?? []) having.add(String(row.id))
+      if (answer === null && (locale === undefined || locale === shown)) for (const id of going) if (copies.listed(id) === true) having.add(id)
       return answer !== null
     }))
     const found = going.filter((id) => having.has(id)).length

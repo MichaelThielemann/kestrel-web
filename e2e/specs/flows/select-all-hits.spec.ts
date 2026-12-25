@@ -85,7 +85,7 @@ test("a list longer than a job takes says so and offers no choice of all", async
   });
   await openList(page);
   await rows(page).first().getByRole("checkbox").check();
-  await expect(bar(page).getByText("Die Liste hat 480 Treffer. Ein Auftrag bearbeitet höchstens 300 Einträge.")).toBeVisible();
+  await expect(bar(page).getByText("„Alle auswählen“ ist nicht möglich: Die Liste hat 480 Einträge, ein Auftrag bearbeitet höchstens 300.")).toBeVisible();
   await expect(bar(page).getByRole("button", { name: /^Alle/ })).toHaveCount(0);
   await expectAccessible(page);
 });
@@ -93,7 +93,12 @@ test("a list longer than a job takes says so and offers no choice of all", async
 test("every entry is chosen across the pages, two are taken out again, and one job publishes the others", async ({ page }) => {
   test.setTimeout(150_000);
   await openList(page);
-  await chooseAll(page, COUNT);
+  await rows(page).first().getByRole("checkbox").check();
+  const actions = bar(page).locator(".ui-bulkbar__actions");
+  const before = await actions.boundingBox();
+  await bar(page).getByRole("button", { name: `Alle ${COUNT} auswählen` }).click();
+  await expect(chosen(page)).toHaveText("480 ausgewählt, davon 455 nicht auf dieser Seite");
+  expect((await actions.boundingBox())?.x ?? 0).toBeGreaterThanOrEqual(before?.x ?? Infinity);
   await expectAccessible(page);
   const gaps = await bar(page).evaluate((node) => {
     const [outer, button] = [node, node.querySelector("button") ?? node].map((element) => element.getBoundingClientRect());
@@ -107,13 +112,21 @@ test("every entry is chosen across the pages, two are taken out again, and one j
   const spared = ["Ort 450", "Ort 440"];
   for (const name of spared) await rows(page).filter({ hasText: name }).getByRole("checkbox").uncheck();
   await expect(chosen(page)).toHaveText("478 ausgewählt, davon 455 nicht auf dieser Seite");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(bar(page).getByRole("button", { name: "Alle 480 auswählen" })).toHaveText("Alle 480");
+  expect(await chosen(page).evaluate((node) => node.clientHeight / Number.parseFloat(getComputedStyle(node).lineHeight))).toBeLessThanOrEqual(2);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await bar(page).getByRole("button", { name: "Veröffentlichen" }).click();
   const dialog = page.getByRole("dialog", { name: "448 Einträge veröffentlichen?" });
-  await expect(dialog.getByText("425 davon stehen nicht auf der angezeigten Seite.")).toBeVisible();
-  await expect(dialog.getByText("30 ausgewählte Einträge sind bereits „Veröffentlicht“ und bleiben unverändert.")).toBeVisible();
-  await expect(dialog.getByText("5 ausgewählte Einträge haben eine Arbeitskopie. Sie geht dabei nicht live, sondern bleibt beim Eintrag.")).toBeVisible();
-  await expect(dialog.getByText("Eingaben in einem geöffneten Eintrag bleiben dort erhalten. Beim Speichern steht dort, dass er veröffentlicht wurde.")).toBeVisible();
+  await expect(dialog.getByText("425 der 448 stehen nicht auf der angezeigten Seite.")).toBeVisible();
+  await expect(dialog.getByText("30 sind bereits veröffentlicht und bleiben unverändert.")).toBeVisible();
+  await expect(dialog.getByText("5 haben eine Arbeitskopie; sie geht nicht live.")).toBeVisible();
+  await expect(dialog.getByText("Eingaben in geöffneten Einträgen bleiben erhalten.")).toBeVisible();
+  const saving = dialog.getByText("Beim Speichern in einem geöffneten Eintrag steht dort, dass er veröffentlicht wurde.");
+  await expect(saving).toBeHidden();
+  await dialog.getByRole("button", { name: "Weitere Hinweise" }).click();
+  await expect(saving).toBeVisible();
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Veröffentlichen (448)" }).click();
   await expect(page.locator(".ui-toasts").getByText("448 veröffentlicht")).toBeVisible({ timeout: 90_000 });
@@ -133,12 +146,12 @@ test("a delete of every entry says beforehand what stays and why", async ({ page
 
   await bar(page).getByRole("button", { name: "Löschen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "478 Einträge löschen?" });
-  await expect(dialog.getByText("2 dieser Einträge können nicht gelöscht werden und bleiben erhalten.")).toBeVisible();
+  await expect(dialog.getByText("2 der 480 ausgewählten Einträge können nicht gelöscht werden und bleiben erhalten.")).toBeVisible();
   await expect(dialog.getByText(/^Ort \d+$/)).toHaveText(["Ort 100", "Ort 200"]);
   await expect(dialog.getByRole("link", { name: /Seite darunter/ })).toBeVisible();
   await expect(dialog.getByRole("link", { name: /Seite mit Link/ })).toBeVisible();
   await expect(dialog.getByText("476 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
-  await expect(dialog.getByText("5 ausgewählte Einträge haben eine Arbeitskopie. Sie bleibt beim Eintrag und kommt beim Wiederherstellen zurück.")).toBeVisible();
+  await expect(dialog.getByText("5 haben eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.")).toBeVisible();
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Löschen (478)" }).click();
   await expect(page.locator(".ui-toasts").getByText("478 in den Papierkorb verschoben")).toBeVisible({ timeout: 90_000 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
 import type { BatchDeleteReport, BlockedEntry } from '../utils/collection-ops'
 import { formatCount } from '../utils/count-format'
@@ -7,13 +7,16 @@ import { uniquePages } from '../utils/media-removal'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
+import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import KestrelCollectionDeleteReason from './CollectionDeleteReason.vue'
 
-const props = defineProps<{ report: BatchDeleteReport; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean }>()
+const props = defineProps<{ report: BatchDeleteReport; chosen?: number; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean }>()
 
-const MOST_OPEN = 5
+const MOST_IN_FULL = 5
+const STEP = 20
+shareReferrerReads()
 const { t, lang } = useT()
 const { collections } = useCollections()
 
@@ -22,16 +25,14 @@ const lead = computed(() => {
   if (props.translationOnly) return t('list.deleteAllBlocked')
   if (props.report.count === 1) return t('list.deleteBlockedOne')
   if (blocked.value === props.report.count) return t('list.deleteBlockedAll', { n: formatCount(blocked.value, lang.value) })
-  return blocked.value === 1 ? t('list.deleteReferrersWarnOne') : t('list.deleteReferrersWarn', { n: formatCount(blocked.value, lang.value) })
+  const total = formatCount(props.chosen ?? props.report.count, lang.value)
+  return blocked.value === 1 ? t('list.deleteReferrersWarnOne', { total }) : t('list.deleteReferrersWarn', { n: formatCount(blocked.value, lang.value), total })
 })
 
 const several = computed(() => props.report.count > 1)
 const rows = computed(() => several.value && props.collection !== undefined && blocked.value > 0)
-const folded = computed(() => blocked.value > MOST_OPEN)
-const opened = ref<ReadonlySet<string>>(new Set())
-function toggle(id: string, open: boolean) {
-  opened.value = new Set(open ? [...opened.value, id] : [...opened.value].filter((other) => other !== id))
-}
+const scrolls = computed(() => blocked.value > MOST_IN_FULL)
+const drawn = ref(STEP)
 
 function sectionsOf(entry: BlockedEntry) {
   const names = [...new Set(entry.mounts.map((m) => m.collection))]
@@ -46,10 +47,20 @@ function sectionsOf(entry: BlockedEntry) {
   ]
 }
 
-const entries = computed(() => props.report.blocked.map((entry) => ({ id: entry.id, title: props.nameOf?.(entry.id) ?? t('common.untitled'), sections: sectionsOf(entry) })))
+const entries = computed(() => props.report.blocked.slice(0, drawn.value).map((entry) => ({ id: entry.id, title: props.nameOf?.(entry.id) ?? t('common.untitled'), sections: sectionsOf(entry) })))
 
 const listEl = ref<HTMLElement | null>(null)
-const below = useHiddenBelow(listEl, '.delete-reasons__entry', () => [entries.value, opened.value])
+const below = useHiddenBelow(listEl, '.delete-reasons__entry', () => entries.value)
+const hidden = computed(() => below.value + (rows.value ? blocked.value - entries.value.length : 0))
+watch(() => props.report, () => { drawn.value = STEP })
+function drawMore() {
+  if (rows.value && below.value < MOST_IN_FULL && entries.value.length < blocked.value) drawn.value += STEP
+}
+watch([below, entries], drawMore, { flush: 'post' })
+onMounted(async () => {
+  await nextTick()
+  drawMore()
+})
 
 const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknown', 'list.deleteRefsUndecided']] as const).flatMap(([key, text]) => {
   const refs = props.report[key]
@@ -64,16 +75,10 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
     <template v-if="!rows">
       <KestrelCollectionDeleteReason v-for="section in entries[0]?.sections ?? []" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" />
     </template>
-    <div v-else ref="listEl" class="delete-reasons__entries" :class="{ 'delete-reasons__entries--many': folded }">
+    <div v-else ref="listEl" class="delete-reasons__entries" :class="{ 'delete-reasons__entries--many': scrolls }">
       <KestrelUiRowList>
         <li v-for="entry in entries" :key="entry.id" class="delete-reasons__entry">
-          <KestrelUiDisclosure v-if="folded" :open="opened.has(entry.id)" @update:open="(open) => toggle(entry.id, open)">
-            <template #summary>{{ entry.title }}</template>
-            <template v-if="opened.has(entry.id)">
-              <KestrelCollectionDeleteReason v-for="section in entry.sections" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" />
-            </template>
-          </KestrelUiDisclosure>
-          <KestrelUiProgressRow v-else :title="entry.title" tone="warning">
+          <KestrelUiProgressRow :title="entry.title" tone="warning">
             <template #details>
               <KestrelCollectionDeleteReason v-for="section in entry.sections" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" />
             </template>
@@ -81,7 +86,7 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
         </li>
       </KestrelUiRowList>
     </div>
-    <p v-if="below > 0" class="delete-reasons__more" aria-hidden="true">{{ t('list.publishMore', { n: formatCount(below, lang) }) }}</p>
+    <p v-if="hidden > 0" class="delete-reasons__more" aria-hidden="true">{{ t('list.publishMore', { n: formatCount(hidden, lang) }) }}</p>
     <KestrelCollectionDeleteReason v-for="(section, i) in warnings" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :folded="several" :spoken="!blocked && i === 0" />
   </KestrelUiAlert>
 </template>

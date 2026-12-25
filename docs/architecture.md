@@ -1238,12 +1238,18 @@ collection and the filter for working copies. The two trash views and the media 
 
 `useListSelectAll` offers every entry of the list and reads them with `readEntries` (`utils/list-reader.ts`), the one place that
 reads a whole list: sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
+Its button stands beside the count (`beside` of a `BulkAction`), not among the actions. The bar keeps the room of the two until
+the pointer leaves it, so that no action comes to lie under the pointer when the button goes.
 Escape and "Clear selection" abort the requests; until the last answer the earlier choice stands. It goes by `bulkMaxEntries` of
 the schema and offers nothing without it. After a search every hit is on the page already, so the box in the table head is enough.
 
 Both dialogs take their numbers from one snapshot made when they open (`useListBatchActions`): `ShownFacts` from the list, such as the
 entries it does not show and those with a presence mark, and the report of the checks. `utils/selection-facts.ts` puts them into
-sentences, `CollectionSelectionFacts.vue` shows them. Something that could not be read is a count of its own, never part of the
+one line per fact and the sentences that explain them, which `CollectionSelectionFacts.vue` keeps behind the button of a
+`KestrelUiInfoToggle`. What a delete loses for good is no fact but a warning of its own (`CollectionCopyLoss.vue`,
+`CollectionOfflineWarning.vue`), and so are the entries a job cannot take because the list does not know their version
+(`admit` of `useBulkStart`, `CollectionLeftOut.vue`). `CollectionDeleteReasons.vue` shows the cause of every entry that
+stays; it draws twenty at a time as the list is scrolled, and all of them share six reads of names (`shareReferrerReads`). Something that could not be read is a count of its own, never part of the
 unaffected ones, and nothing asks for the presence of an entry the list does not show.
 
 ### A page that waits for its data
@@ -1332,7 +1338,7 @@ Kit inventory:
   actions, such as a limit and what to do about it, and describes the toolbar. An action with `progress` shows that text in
   place of its label while it loads. An action may carry `short`, a
   shorter label with an accessible name that contains it, which the bar shows where the labels do not fit two
-  lines. What still does not fit goes into the "More actions" menu, from the last action to the second and the
+  lines. One with `beside` stands next to the count, shortens too and never goes into the menu. What still does not fit goes into the "More actions" menu, from the last action to the second and the
   destructive one at the end; padding and gaps stay the same at every width. When an action leaves the bar
   after it has run, focus moves to the next one that is not destructive, else to the clear button, and a held Enter
   presses a button of the bar once. The tooltips of a two-line bar open below it. The bar mounts with the
@@ -2002,7 +2008,7 @@ listed name is never registered.
 | `guard.bypass` | `steps/guard.ts` | Calls `bypassGuard()`, the page's own skip flag for the router guard. |
 | `guard.selection` | `steps/guard.ts` | Fails on an empty selection. |
 | `delete.offline` | `shared.ts` | Adds to the report what the delete takes off the public site. With a publishing step: reads each entry that can be deleted (`readAny`, every language with a state of its own, except the shown one where the view already shows it as public). Without one, for a collection with `previewPath`: every entry with an address, read from `tree` where there is one. An entry that cannot be read is counted as unknown. |
-| `delete.copies` | `shared.ts` | Adds to the report how many of the entries that go have a working copy in any language. The list knows it for the language it shows; every other language is one read of `listWorkingCopies`. Where a read fails, the entries without a known copy count as unknown. |
+| `delete.copies` | `shared.ts` | Adds to the report how many of the entries that go have a working copy in any language. Each language is one read of `listWorkingCopies` when the step runs. Where a read fails, the entries without a known copy count as unknown; for the language the list shows, the copies it lists still count. |
 | `guard.tab` | `steps/guard.ts` | Fails on an unknown tab id or the already-active tab. |
 | `guard.status` | `steps/guard.ts` | Fails while a save runs, without a status field, or when the record already has that status. |
 | `dialog.confirm` | `steps/guard.ts` | Fails when the dialog's already-collected answer is false. It does not open anything. |

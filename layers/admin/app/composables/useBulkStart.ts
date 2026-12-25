@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { ref, shallowRef, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
@@ -16,8 +16,6 @@ export interface BulkStart {
   /** The route the schema names for the action; without one it runs entry by entry. */
   route: Capability | undefined
   entries: readonly { id: string, updatedAt: number | null | undefined }[]
-  /** How many entries the browser takes at most, entry by entry. */
-  mostInTab?: number
   body?: Readonly<Record<string, unknown>>
   query?: Readonly<Record<string, unknown>>
   /** What the result shows of the entries later, when they may be gone. */
@@ -41,7 +39,10 @@ export function originOf(ids: readonly string[], nameOf: (id: string) => string 
 
 /** Starts an action on many entries as a job of the server. */
 export function useBulkStart(): {
-  /** Whether the action runs as a job; a selection with an entry of unknown version does so only where it is too large for the browser. */
+  /** The entries of `ids` the action can take: all, or those of known version where there are more than the `mostInTab` the browser takes. The others are then `leftOut`. */
+  admit: (route: Capability | undefined, ids: readonly string[], versionOf: (id: string) => number | null | undefined, mostInTab: number) => string[]
+  leftOut: Ref<readonly string[]>
+  /** Whether the action runs as a job; a selection with an entry of unknown version does not. */
   asJob: (start: BulkStart) => boolean
   /** Whether an action on `count` entries runs in the browser although it takes a while. */
   staysInTab: (route: Capability | undefined, count: number) => boolean
@@ -56,13 +57,18 @@ export function useBulkStart(): {
   const threshold = useRuntimeConfig().public.kestrelBulkThreshold
   const starting = ref(false)
   const failure = ref<StartFailure | null>(null)
+  const leftOut = shallowRef<readonly string[]>([])
   let unanswered: { key: string, request: string } | null = null
 
   const startable = (route: Capability | undefined, count: number): boolean => jobs.available.value && runsAsJob(route, count, threshold)
 
-  function asJob({ route, entries, mostInTab = Infinity }: BulkStart): boolean {
-    return startable(route, entries.length) && (entries.length > mostInTab || entries.every((entry) => typeof entry.updatedAt === 'number'))
+  const admit: ReturnType<typeof useBulkStart>['admit'] = (route, ids, versionOf, mostInTab) => {
+    leftOut.value = startable(route, ids.length) && ids.length > mostInTab ? ids.filter((id) => typeof versionOf(id) !== 'number') : []
+    const staying = new Set(leftOut.value)
+    return ids.filter((id) => !staying.has(id))
   }
+
+  const asJob = ({ route, entries }: BulkStart): boolean => startable(route, entries.length) && entries.every((entry) => typeof entry.updatedAt === 'number')
 
   const staysInTab = (route: Capability | undefined, count: number): boolean => isMany(count, threshold) && !startable(route, count)
 
@@ -89,5 +95,5 @@ export function useBulkStart(): {
     }
   }
 
-  return { asJob, staysInTab, start, starting, failure }
+  return { admit, leftOut, asJob, staysInTab, start, starting, failure }
 }

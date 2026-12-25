@@ -86,6 +86,8 @@ export function useListBatchActions(
   const publishNames = ref<Record<string, string | undefined>>({})
   const publishName = (id: string): string | undefined => publishNames.value[id]
 
+  const leftOut = computed(() => bulk.leftOut.value.map((id) => ({ id, name: deletion.deleteNameOf(id) ?? publishName(id) ?? t('common.untitled') })))
+
   const withdraws = computed(() => (step.value === null ? !publishLive.value : step.value.offLive === true))
   const statesGoing = computed(() => (withdraws.value ? publishIds.value.map((id) => stateOf(id)) : []))
   const offline = computed(() => statesGoing.value.filter((state) => state !== undefined && state === workflow.value?.live).length)
@@ -104,12 +106,14 @@ export function useListBatchActions(
     for (const state of kept.value) counts.set(state, (counts.get(state) ?? 0) + 1)
     const hidden = statesGoing.value.filter((state) => state !== undefined && state !== current.live).length
     const unknown = statesGoing.value.filter((state) => state === undefined).length
+    const chosenCount = publishFacts.value?.chosen ?? 0
+    const form = (n: number) => (chosenCount === 1 ? 'single' : pluralRule(lang.value, n))
     const staying = [...counts]
       .sort(([a], [b]) => Number(b === target) - Number(a === target))
       .map(([state, n]) => {
         const params = { n: formatCount(n, lang.value), state: label(state) }
-        if (chosen === null || state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
-        return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
+        if (chosen === null) return publishLive.value ? t(`list.alreadyPublished_${form(n)}`, params) : t(`list.alreadyWithdrawn_${form(n)}`, params)
+        return state === target ? t(`list.stepAlready_${form(n)}`, params) : t(`list.stepElsewhere_${form(n)}`, { ...params, action: chosen.label, from })
       })
     return [
       ...staying,
@@ -130,21 +134,25 @@ export function useListBatchActions(
     return r.ok ? (r.result ?? null) : null
   }
 
-  function openDialog(chosen: readonly string[], ids: string[], locale: string | undefined) {
+  function openDialog(chosen: readonly string[], changeable: readonly string[], locale: string | undefined) {
+    const ids = bulk.admit(startRoute.value, changeable, updatedAtOf, mostInTab())
     publishIds.value = ids
     publishVersions.value = Object.fromEntries(ids.map((id) => [id, updatedAtOf(id)]))
-    publishNames.value = Object.fromEntries(ids.map((id) => [id, names?.(id)]))
+    publishNames.value = Object.fromEntries(changeable.map((id) => [id, names?.(id)]))
     publishLocale.value = locale
     publishFailures.value = []
     publishDone.value = 0
     publishFacts.value = {
       ...shownFacts(ids),
+      chosen: chosen.length,
       copies: publishLive.value ? chosen.filter((id) => listed.copyOf?.(id) === true).length : undefined,
       inTab: bulk.staysInTab(startRoute.value, ids.length),
     }
     bulk.failure.value = null
     publishOpen.value = true
   }
+
+  const allShown = (ids: readonly string[]): boolean => shownFacts(ids).elsewhere === 0
 
   function sortOut(ids: string[], changes: (state: string) => boolean): string[] {
     const staying: string[] = []
@@ -164,7 +172,7 @@ export function useListBatchActions(
     const changeable = sortOut(ids, (state) => chosen.transition.from.includes(state))
     step.value = chosen
     publishLive.value = chosen.toLive
-    if (ids.length === 1 && changeable.length === 1 && chosen.transition.comment === 'none') {
+    if (ids.length === 1 && changeable.length === 1 && chosen.transition.comment === 'none' && allShown(ids)) {
       await runSetStatus(changeable, chosen.toLive, locale, false)
       return
     }
@@ -177,7 +185,7 @@ export function useListBatchActions(
     step.value = null
     publishLive.value = live
     const changeable = sortOut(ids, (state) => state !== (live ? current.live : current.draft))
-    if (ids.length === 1 && changeable.length === 1) {
+    if (ids.length === 1 && changeable.length === 1 && allShown(ids)) {
       await runSetStatus(changeable, live, locale, false)
       return
     }
@@ -189,7 +197,6 @@ export function useListBatchActions(
     const spoken = locale === undefined ? {} : { locale }
     const job = {
       route: startRoute.value,
-      mostInTab: mostInTab(),
       entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
       origin: originOf(ids, publishName),
       ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),
@@ -218,7 +225,7 @@ export function useListBatchActions(
   }
 
   return {
-    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, startError: bulk.failure, deleteOpen, ...deletion,
+    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, startError: bulk.failure, leftOut, deleteOpen, ...deletion,
     steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishFacts, publishUpdatedAt, publishName, confirmPublish,
   }
 }

@@ -1,6 +1,6 @@
 import { computed, nextTick, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getHeader, getQuery, readBody } from 'h3'
+import { createError, getHeader, getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import type { AdminSchema, BulkJob, ListPage } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
@@ -38,23 +38,29 @@ describe('choosing every entry of a list', () => {
   let count = 480
   let reads: Read[] = []
   let gates: Promise<void>[] = []
+  let failing: (offset: number) => boolean
   let items: (offset: number, limit: number) => Record<string, unknown>[]
 
   beforeEach(async () => {
     count = 480
     reads = []
     gates = []
+    failing = () => false
     items = (offset, limit) => Array.from({ length: Math.max(0, Math.min(limit, count - offset)) }, (_, n) => row(offset + n))
     schema.bulkMaxEntries = 1000
     schema.collections = [notes]
     schema.locales = { all: ['en'], primary: 'en', prefixPrimary: false }
     await useRouter().replace({ query: {} })
     const slice = (event: Parameters<typeof getQuery>[0]) => { const { offset, limit } = getQuery(event); return { offset: Number(offset ?? 0), limit: Number(limit ?? 25) } }
-    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: async (event): Promise<ListPage<unknown>> => {
+    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: async (event): Promise<ListPage<unknown> | { error: string, code: string, retryable: boolean }> => {
       const { offset, limit } = slice(event)
       const { sort, locale } = getQuery(event)
       reads.push({ offset, limit, sort, locale, background: getHeader(event, 'x-kestrel-background') })
       if (sort === 'id') await gates.shift()
+      if (failing(offset)) {
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', retryable: false }
+      }
       return { items: items(offset, limit), total: count }
     } }))
     onTestFinished(registerEndpoint('/api/admin/notes/working-copies', { method: 'GET', handler: (event): ListPage<unknown> => {
@@ -100,6 +106,7 @@ describe('choosing every entry of a list', () => {
   it('reads the entries that are not shown, says how far it is, and chooses all of them', async () => {
     const { bar, button, press, tick, chosen, spoken, ticked } = await mounted()
     await tick(1)
+    expect(bar().get('.ui-bulkbar__head').text()).toBe('1 selectedSelect all 480')
     const second = gate()
     second()
     const third = gate()
@@ -114,7 +121,7 @@ describe('choosing every entry of a list', () => {
     expect(ticked()).toBe(25)
     expect(button(/Select all/)).toBeUndefined()
     expect(bar().element.contains(document.activeElement)).toBe(true)
-    expect(document.activeElement?.textContent).toBe(en['list.bulkUnpublish'])
+    expect(document.activeElement?.textContent).toBe(en['list.bulkPublish'])
     expect(spoken).toEqual(['1 selected', '480 selected'])
   }, 15_000)
 
@@ -208,15 +215,15 @@ describe('choosing every entry of a list', () => {
   it('keeps the choice when reading fails, says why, and reads again on request', async () => {
     const { press, tick, chosen, alert } = await mounted()
     await tick(1)
-    const all = items
-    items = (offset, limit) => { if (offset === 200) throw createError({ statusCode: 500, data: { error: { message: 'failed', code: 'INTERNAL' } } }); return all(offset, limit) }
+    failing = (offset) => offset === 200
     await press('Select all 480')
     await expect.poll(() => alert().exists()).toBe(true)
     expect(alert().text()).toContain('The remaining entries could not be loaded. The one selected before stays selected.')
     expect(chosen()).toBe('1 selected')
 
-    items = all
-    expect(alert().text()).toContain('Fix: Try again.')
+    failing = () => false
+    expect(alert().text()).toContain(en['bulkJob.serverError'])
+    expect(alert().text()).toContain(`Fix: ${en['bulkJob.serverError.fix']}`)
     await alert().findAll('button').find((node) => node.text() === en['common.retry'])?.trigger('click')
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     expect(alert().exists()).toBe(false)
@@ -242,7 +249,7 @@ describe('choosing every entry of a list', () => {
     await press('Select all 480')
     await expect.poll(() => alert().exists()).toBe(true)
     expect(alert().text()).toContain('The list changed while its entries were being selected. 478 of 480 entries were selected.')
-    expect(alert().text()).toContain('Clear the selection and select all again.')
+    expect(alert().text()).toContain('Fix: Choose “Select all 480” again.')
     expect(chosen()).toBe('478 selected, 453 not on this page')
   }, 15_000)
 
@@ -251,7 +258,7 @@ describe('choosing every entry of a list', () => {
     const { bar, button, tick } = await mounted()
     await tick(1)
     expect(button(/Select all/)).toBeUndefined()
-    expect(bar().get('.ui-bulkbar__note').text()).toBe('The list has 2,300 entries. A job takes at most 1,000.Fix: Narrow the list with the search, or select page by page.')
+    expect(bar().get('.ui-bulkbar__note').text()).toBe('“Select all” is not possible: the list has 2,300 entries, a job takes at most 1,000.Fix: Narrow the list with the search, or work in parts of at most 1,000 entries.')
     holdSystemManager(true)
     await tick(2)
     expect(bar().get('.ui-bulkbar__note').text()).toContain('or raise maxEntries of bulk-default')
@@ -264,7 +271,7 @@ describe('choosing every entry of a list', () => {
     count = 481
     await press('Select all 480')
     await expect.poll(() => bar().find('.ui-bulkbar__note').exists()).toBe(true)
-    expect(bar().get('.ui-bulkbar__note').text()).toContain('The list has 481 entries. A job takes at most 480.')
+    expect(bar().get('.ui-bulkbar__note').text()).toContain('the list has 481 entries, a job takes at most 480.')
     expect(button(/Select all/)).toBeUndefined()
     expect(chosen()).toBe('1 selected')
     expect(reads.filter(({ sort }) => sort === 'id')).toHaveLength(1)
@@ -311,6 +318,20 @@ describe('choosing every entry of a list', () => {
     await tick(1)
     expect(bar().get('.ui-bulkbar__note').text()).toBe('At most 200 entries at once are possible for “Delete”, because the action runs in this tab. 201 are selected.Fix: Select fewer entries.')
     expect(button('Delete')?.attributes('disabled')).toBeDefined()
+    expect(button('Publish')?.attributes('disabled')).toBeUndefined()
+  }, 15_000)
+
+  it('starts no job for more than one job takes, and says how many to take out', async () => {
+    schema.bulkMaxEntries = 40
+    schema.collections = [{ ...notes, bulk: { publish: jobs.publish, unpublish: jobs.unpublish } }]
+    const { bar, button, head, next, tick } = await mounted()
+    await head().setValue(true)
+    expect(bar().get('.ui-bulkbar__note').text()).toContain('“Select all” is not possible')
+    await next()
+    await head().setValue(true)
+    expect(bar().get('.ui-bulkbar__note').text()).toBe('A job takes at most 40 entries. 50 are selected.Fix: Take out at least 10 and handle them in another job.')
+    expect(['Publish', 'Unpublish', 'Delete'].map((name) => button(name)?.attributes('disabled') === undefined)).toEqual([false, false, true])
+    for (let n = 1; n <= 10; n += 1) await tick(n, false)
     expect(button('Publish')?.attributes('disabled')).toBeUndefined()
   }, 15_000)
 
