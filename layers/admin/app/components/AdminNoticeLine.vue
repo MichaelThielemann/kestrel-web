@@ -57,7 +57,7 @@ function dismiss(): void {
     gap: var(--k-space-8);
     min-height: var(--k-h-panel-head);
     margin: var(--k-space-6) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6));
-    padding: var(--k-space-6) var(--k-space-8) calc(var(--k-h-panel-head) - var(--k-line) - var(--k-h-control-sm) - var(--k-space-6));
+    padding: var(--k-space-6) var(--k-space-12) calc(var(--k-h-panel-head) - var(--k-line) - var(--k-h-control-sm) - var(--k-space-6));
     border-block-start: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
 

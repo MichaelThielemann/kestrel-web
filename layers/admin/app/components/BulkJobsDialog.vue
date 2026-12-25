@@ -102,6 +102,10 @@ async function discard(entry: BulkJob): Promise<void> {
   padding-block: var(--k-space-8);
 }
 
+.bulk-jobs__row:first-child {
+  padding-block-start: 0;
+}
+
 .bulk-jobs__actions {
   display: flex;
   flex-wrap: wrap;
@@ -117,6 +121,12 @@ async function discard(entry: BulkJob): Promise<void> {
 }
 
 .bulk-jobs__aside--row { flex: 0 0 100%; }
+
+@media (min-width: 40.0625rem) {
+  .bulk-jobs__aside > :first-child {
+    margin-inline-start: calc(-1 * (var(--k-space-10) + var(--k-line)));
+  }
+}
 
 @media (max-width: 40rem) {
   .bulk-jobs__aside { display: contents; }

@@ -88,6 +88,10 @@ const unseen = computed(() => below.value + props.unloaded)
   padding-block: var(--k-space-6);
 }
 
+.bulk-result__row:first-child {
+  padding-block-start: 0;
+}
+
 .bulk-result__reason {
   margin: var(--k-space-4) 0 0;
 }
