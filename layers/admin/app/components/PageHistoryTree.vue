@@ -279,7 +279,6 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   line-height: var(--k-leading-sm);
 }
 .history-tree__time {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -325,7 +324,7 @@ function onActivate(row: RevisionRow, event: KeyboardEvent): void {
   .history-tree__lanes { display: none; }
   .history-tree__row { padding-block: var(--k-space-4); }
   .history-tree__line-1 { flex-wrap: wrap; row-gap: var(--k-space-2); }
-  .history-tree__time { overflow: visible; text-overflow: clip; font-variant-numeric: normal; }
+  .history-tree__time { overflow: visible; text-overflow: clip; }
   .history-tree__row {
     margin-inline-start: var(--lane-indent, 0);
     border-inline-start: var(--k-line-strong) solid var(--lane-colour, var(--k-border));
