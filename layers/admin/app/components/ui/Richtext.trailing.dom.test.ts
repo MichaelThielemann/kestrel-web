@@ -1,8 +1,10 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { Editor } from '@tiptap/vue-3'
+import type { Editor } from '@tiptap/vue-3'
+import { boundaryCast } from '#kestrel/cast'
 import UiRichtext from './Richtext.vue'
+import RichtextToolbar from './RichtextToolbar.vue'
 
 const LIST = '<h2>Head</h2><ul><li><p>Point</p></li></ul>'
 
@@ -14,9 +16,7 @@ async function mountWith(modelValue: string) {
 }
 
 function editorOf(wrapper: Awaited<ReturnType<typeof mountWith>>): Editor {
-  const found = (wrapper.get('.ProseMirror').element as HTMLElement & { editor?: Editor }).editor
-  if (!found) throw new Error('no editor')
-  return found
+  return boundaryCast<Editor>(wrapper.findComponent(RichtextToolbar).props('editor'), 'host')
 }
 
 function below(editor: Editor): MouseEvent {
