@@ -9,7 +9,7 @@ export const TRANSFER_IMPORT_KEY = 'kestrel-transfer-import'
 /** The `localStorage` key that keeps, per account as above, the last phase the server answered for that import, so the notice shows from the first paint after a reload. */
 export const TRANSFER_PHASE_KEY = 'kestrel-transfer-import-phase'
 
-/** The `localStorage` key that keeps, per account as above, the {@link UploadedFile} of the followed import as JSON while its upload is open. */
+/** The `localStorage` key that keeps, per account as above, the {@link UploadedFile} of the followed import as JSON while its upload is open, at most until the server drops it. */
 export const TRANSFER_FILE_KEY = 'kestrel-transfer-import-file'
 
 /** The file an open upload was started with, as this browser knows it: what the server does not tell of an upload. */
@@ -47,15 +47,19 @@ function readFile(): UploadedFile | null {
   try {
     const stored: unknown = JSON.parse(readStored(TRANSFER_FILE_KEY) ?? 'null')
     if (typeof stored !== 'object' || stored === null || !('name' in stored) || !('sha256' in stored)) return null
+    if ('expiresAt' in stored && typeof stored.expiresAt === 'number' && stored.expiresAt <= Date.now()) {
+      store(TRANSFER_FILE_KEY, null)
+      return null
+    }
     return typeof stored.name === 'string' && typeof stored.sha256 === 'string' ? { name: stored.name, sha256: stored.sha256 } : null
   } catch {
     return null
   }
 }
 
-function keepFile(file: UploadedFile | null) {
+function keepFile(file: UploadedFile | null, expiresAt?: number) {
   uploadedFile.value = file
-  store(TRANSFER_FILE_KEY, file === null ? null : JSON.stringify(file))
+  store(TRANSFER_FILE_KEY, file === null ? null : JSON.stringify({ ...file, expiresAt }))
 }
 
 const job = computed<TransferJob | null>({
@@ -64,7 +68,7 @@ const job = computed<TransferJob | null>({
     latest.value = next
     known.value = next?.phase ?? null
     store(TRANSFER_PHASE_KEY, known.value)
-    if (next !== null && !isOpenUpload(next.phase) && uploadedFile.value !== null) keepFile(null)
+    if (next !== null && uploadedFile.value !== null) keepFile(isOpenUpload(next.phase) ? uploadedFile.value : null, next.expiresAt)
   },
 })
 

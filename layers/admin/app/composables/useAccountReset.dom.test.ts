@@ -1,5 +1,7 @@
 import { mockNuxtImport, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { TransferJob } from '../types/api'
 import { useAdminSearch } from './useAdminSearch'
 import { useAuth } from './useAuth'
 import { useToast } from './useToast'
@@ -64,6 +66,20 @@ describe('a change of account', () => {
     await signIn('u1')
     expect(useTransferTracker().file.value).toEqual(file)
     useTransferTracker().track(null)
+    expect([useTransferTracker().file.value, localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`)]).toEqual([null, null])
+  })
+
+  it('forgets the name of the file once the server has dropped the upload', async () => {
+    server()
+    await signIn('u1')
+    useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) })
+    useTransferTracker().job.value = boundaryCast<TransferJob>({ id: 'job-1', phase: 'uploading', expiresAt: Date.now() + 60_000 }, 'json')
+    const stored = localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`) ?? ''
+    expect(stored).toContain('site.zip')
+
+    await signIn('u2')
+    localStorage.setItem(`${TRANSFER_FILE_KEY}:u1`, stored.replace(/("expiresAt":)\d+/, `$1${String(Date.now() - 1)}`))
+    await signIn('u1')
     expect([useTransferTracker().file.value, localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`)]).toEqual([null, null])
   })
 
