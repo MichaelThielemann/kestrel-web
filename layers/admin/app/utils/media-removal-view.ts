@@ -53,10 +53,23 @@ function namedFile(state: RemovalDialogState): string | undefined {
   return state.entries.find((entry) => !entry.inFolder)?.name
 }
 
-function title(t: Translate, state: RemovalDialogState): string {
+const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
+
+function asked(t: Translate, state: RemovalDialogState, mixed: boolean, part: 'title' | 'confirm'): string {
+  if (state.mode === 'empty') return t(`media.remove.${part}.empty`)
+  const chosen = itemCountLabel(t, state.files, state.folders)
+  if (state.mode === 'trash') return t(`media.remove.${part}.delete`, { what: chosen })
+  if (state.mode === 'purge' || state.deletable === null) return t(`media.remove.${part}.purge`, { what: chosen })
+  const taken = itemCountLabel(t, state.deletable, state.deletableFolders ?? 0)
+  if (state.undecided || state.unchecked > 0) return t(`media.remove.${part}.deleteUpTo`, { what: taken })
+  if (mixed && state.folders === 0 && !sendsUsed(state)) return plural(t, `media.remove.${part}.deleteUnused`, state.deletable)
+  return t(`media.remove.${part}.purge`, { what: mixed ? taken : chosen })
+}
+
+function title(t: Translate, state: RemovalDialogState, mixed: boolean): string {
   const name = namedFile(state)
-  if (name !== undefined) return t(state.mode === 'purge' ? 'media.remove.title.purgeNamed' : 'media.remove.title.named', { name })
-  if (!state.finished) return t(`media.remove.title.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
+  if (name !== undefined) return t(state.mode === 'trash' ? 'media.remove.title.named' : 'media.remove.title.purgeNamed', { name })
+  if (!state.finished) return asked(t, state, mixed, 'title')
   const { outcome } = state
   if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
   if (!outcome) return t(state.through === 0 ? 'media.remove.title.noFile' : 'media.remove.title.partial')
@@ -64,15 +77,10 @@ function title(t: Translate, state: RemovalDialogState): string {
   return t('media.remove.title.some', outcome)
 }
 
-const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
-
 function confirmLabel(t: Translate, state: RemovalDialogState, mixed: boolean): string {
   if (state.mode === 'purge' && state.files === 1 && state.folders === 0) return t('trash.purge')
   if (state.mode === 'trash' && state.files + state.folders === 1) return t('media.remove.confirm.trash')
-  if (state.mode === 'delete' && (state.undecided || state.unchecked > 0) && state.deletable !== null) return t('media.remove.confirm.deleteUpTo', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
-  if (!mixed || state.deletable === null) return t(`media.remove.confirm.${state.mode === 'trash' ? 'delete' : state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
-  if (state.folders === 0 && !sendsUsed(state)) return plural(t, 'media.remove.confirm.deleteUnused', state.deletable)
-  return t('media.remove.confirm.delete', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
+  return asked(t, state, mixed, 'confirm')
 }
 
 const inUseStatus = (t: Translate): ProgressRowStatus => ({ text: t('media.remove.inUseStatus'), icon: 'link', tone: 'warning' })
@@ -161,7 +169,7 @@ export function removalView(t: Translate, state: RemovalDialogState): RemovalVie
     : previewRows(t, state)
   const showHint = !state.finished && !blocked
   return {
-    title: blocked ? t('media.remove.title.blocked') : title(t, state),
+    title: blocked ? t('media.remove.title.blocked') : title(t, state, mixed),
     ...(!blocked && namedFile(state) !== undefined ? { file: namedFile(state) } : {}),
     confirmLabel: confirmLabel(t, state, mixed),
     blocked,

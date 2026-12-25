@@ -24,6 +24,9 @@ const outcome = computed(() => (view.value && props.state?.finished ? [view.valu
 const recursive = ref(false)
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
+const errorBox = ref<HTMLElement | null>(null)
+watch(errorBox, (box) => { box?.scrollIntoView?.({ block: 'nearest' }) })
+
 const cancelButton = ref<{ focus: () => void } | null>(null)
 const undoButton = ref<{ focus: () => void } | null>(null)
 function onOpenAutoFocus(e: Event) {
@@ -38,12 +41,12 @@ watch(() => props.state, (next, prev) => {
 <template>
   <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :title-file="view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
     <template v-if="state && view">
+      <p v-if="view.hint" class="media-remove__hint">{{ view.hint }}</p>
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
       <KestrelUiFactsBox v-if="facts.length" :lines="facts" class="media-remove__alert" />
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
-      <p v-if="view.hint" class="media-remove__muted">{{ view.hint }}</p>
       <label v-if="state.mode === 'delete' && state.nonEmptyFolders && !state.finished && !view.blocked" class="media-remove__recursive">
         <KestrelUiCheckbox v-model="recursive" :disabled="busy" />
         <span>{{ t('media.deleteRecursive') }}</span>
@@ -53,7 +56,7 @@ watch(() => props.state, (next, prev) => {
       <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
       <KestrelUiLiveStatus :message="outcome" />
-      <KestrelUiAlert v-if="error && !state.failures.length && !state.skipped.length" variant="error" class="media-remove__alert"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox" class="media-remove__start"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" class="media-remove__start" />
     </template>
     <template #footer>
@@ -65,6 +68,7 @@ watch(() => props.state, (next, prev) => {
 </template>
 
 <style lang="scss" scoped>
+.media-remove__hint { margin: 0 0 var(--k-space-8); }
 .media-remove__alert { margin-bottom: var(--k-space-8); }
 .media-remove__error-id {
   display: flex;

@@ -785,6 +785,11 @@
   keys `media.moveTo.*`.
 - Admin: without the media trash, deleting more than 20 files from the library starts a job as well. The dialog counts the
   files the page does not show, those in use, and those whose use could not be checked.
+- Admin: the dialog that deletes media says first what becomes of the files. Without the media trash its title and button
+  say "permanently" and name the same number. New text keys `media.remove.title.deleteUnused`, `.deleteUnusedPlural` and
+  `.deleteUpTo`; `media.remove.title.trash` is gone, the title reads `media.remove.title.delete` with the trash and
+  `media.remove.title.purge` without it. The context menu of the library counts files as files: `media.menu.deleteWhat`
+  takes `{what}` and replaces `media.menu.deleteN`.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
   An entry that could not be checked is counted as possibly affected. A single entry that the page does not show no longer changes

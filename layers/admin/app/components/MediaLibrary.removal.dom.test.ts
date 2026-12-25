@@ -537,7 +537,7 @@ describe('MediaLibrary final delete without the trash', () => {
     await select(wrapper, 'a.jpg')
     await select(wrapper, 'b.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    const label = text('media.remove.confirm.delete', { what: text('media.remove.filesPlural', { n: 2 }) })
+    const label = text('media.remove.confirm.purge', { what: text('media.remove.filesPlural', { n: 2 }) })
     await vi.waitFor(() => expect(dialogButton(label)).toBeDefined())
     dialogButton(label)?.click()
 
@@ -564,7 +564,7 @@ describe('MediaLibrary final delete without the trash', () => {
     for (const name of ['a.jpg', 'b.jpg', 'c.jpg']) await select(wrapper, name)
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
-    dialogButton(text('media.remove.confirm.delete', { what: text('media.remove.filesPlural', { n: 3 }) }))?.click()
+    dialogButton(text('media.remove.confirm.purge', { what: text('media.remove.filesPlural', { n: 3 }) }))?.click()
     await vi.waitFor(() => expect(deleted).toEqual(['f1']))
 
     dialogButton(en['media.remove.stop'])?.click()
@@ -622,7 +622,7 @@ describe('MediaLibrary final delete without the trash', () => {
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
     await vi.waitFor(() => expect(document.body.querySelector('.media-remove__recursive input')).toBeTruthy())
     document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')?.click()
-    dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.folders'] }))?.click()
+    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.folders'] }))?.click()
     await vi.waitFor(() => expect(dialog()).toBeNull())
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')

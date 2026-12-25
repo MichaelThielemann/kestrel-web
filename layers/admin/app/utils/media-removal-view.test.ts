@@ -37,7 +37,7 @@ describe('removalView before a final delete', () => {
 
     expect(view.blocked).toBe(true)
     expect(view.title).toBe(en['media.remove.title.blocked'])
-    expect(view.confirmLabel).toBe('Delete 3 files')
+    expect(view.confirmLabel).toBe('Delete 3 files permanently')
     expect(view.alerts).toEqual([{ variant: 'warning', text: 'All 3 files are still in use and cannot be deleted.' }])
     expect(view.hint).toBeNull()
     expect(view.rows.every((r) => r.status?.text === en['media.remove.inUseStatus'])).toBe(true)
@@ -51,7 +51,8 @@ describe('removalView before a final delete', () => {
     const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1'), { ...page('p1'), fields: ['body'] }]), entry('c')]))
 
     expect(view.blocked).toBe(false)
-    expect(view.confirmLabel).toBe('Delete 2 unused files')
+    expect(view.confirmLabel).toBe('Delete 2 unused files permanently')
+    expect(view.title).toBe('Delete 2 unused files permanently?')
     expect(view.alerts).toEqual([{ variant: 'warning', text: 'One of 3 files is still in use and will not be deleted.' }])
     expect(view.rows.map((r) => r.id)).toEqual(['b', 'a', 'c'])
     expect(view.rows[0]?.refs).toEqual([page('p1')])
@@ -60,7 +61,7 @@ describe('removalView before a final delete', () => {
   it('counts the folders too when a mixed selection holds some', () => {
     const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1, deletableFolders: 1, folderRows: [{ path: 'archive', files: 2, refs: [] }] }))
 
-    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
+    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder permanently')
     expect(view.blocked).toBe(false)
     expect(view.alerts[0]?.text).toBe('One of 3 selected items is still in use or holds files that are in use, and will not be deleted.')
   })
@@ -70,7 +71,7 @@ describe('removalView before a final delete', () => {
     const failed = removalView(t, deleteState([entry('a', [page('p1')])], { unverified: true, checkFailure: 'No answer' }))
 
     expect(unchecked.blocked).toBe(false)
-    expect(unchecked.confirmLabel).toBe('Delete 1 file')
+    expect(unchecked.confirmLabel).toBe('Delete 1 file permanently')
     expect(failed.blocked).toBe(false)
     expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
   })
@@ -78,7 +79,8 @@ describe('removalView before a final delete', () => {
   it('says what it knows of the files it checked although others could not be checked', () => {
     const view = removalView(t, deleteState([entry('a', [page('p1')]), entry('b'), entry('c')], { unverified: true, unchecked: 1, checkFailure: 'No answer' }))
     expect(view.alerts.map(({ text }) => text)).toEqual(['One of 3 files is still in use and will not be deleted.', 'No answer'])
-    expect(view.confirmLabel).toBe('Delete up to 2 files')
+    expect(view.confirmLabel).toBe('Delete up to 2 files permanently')
+    expect(view.title).toBe('Delete up to 2 files permanently?')
   })
 
   it('names how many files go to the trash on the button', () => {
@@ -97,13 +99,14 @@ describe('removalView before a final delete', () => {
     expect(removalFacts(t, 'en', deleteState([entry('a', [page('p1')]), entry('b')], { inTab: true }))).toEqual([en['list.runsInTab']])
   })
 
-  it('asks with one word and names a single file, whether it goes to the trash or for good', () => {
+  it('names a single file in the title, and says there and on the button when it goes for good', () => {
     const view = (mode: 'delete' | 'trash' | 'purge', entries: RemovalEntry[]) => removalView(t, removalState(mode, { files: entries.length, entries, deletable: null, deletableFolders: null }))
-    for (const mode of ['delete', 'trash'] as const) {
-      expect(view(mode, [entry('a')])).toMatchObject({ title: `Delete “${entry('a').name}”?`, file: entry('a').name })
-      expect(view(mode, [entry('a'), entry('b')]).title).toBe('Delete 2 files?')
+    expect(view('trash', [entry('a')])).toMatchObject({ title: `Delete “${entry('a').name}”?`, file: entry('a').name })
+    expect(view('trash', [entry('a'), entry('b')]).title).toBe('Delete 2 files?')
+    for (const mode of ['delete', 'purge'] as const) {
+      expect(view(mode, [entry('a')])).toMatchObject({ title: `Delete “${entry('a').name}” permanently?`, file: entry('a').name })
+      expect(view(mode, [entry('a'), entry('b')])).toMatchObject({ title: 'Delete 2 files permanently?', confirmLabel: 'Delete 2 files permanently' })
     }
-    expect(view('purge', [entry('a')]).title).toBe(`Delete “${entry('a').name}” permanently?`)
     expect(view('trash', [entry('a')]).hint).toContain('trash')
     expect(view('delete', [entry('a'), entry('b')]).file).toBeUndefined()
   })
@@ -211,7 +214,8 @@ describe('removalView while the use is checked or left open', () => {
   it('promises no number and says it is decided on delete where the answer leaves a file open', () => {
     const view = removalView(t, deleteState([entry('a'), entry('b')], { undecided: true }))
 
-    expect(view.confirmLabel).toBe('Delete up to 2 files')
+    expect(view.confirmLabel).toBe('Delete up to 2 files permanently')
+    expect(view.title).toBe('Delete up to 2 files permanently?')
     expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecided'] }])
   })
 
@@ -225,7 +229,8 @@ describe('removalView while the use is checked or left open', () => {
     const entries = [entry('a', [page('p1')]), { ...entry('b', [page('p2')]), refused: false }, entry('c')]
     const view = removalView(t, deleteState(entries, { deletable: 2 }))
 
-    expect(view.confirmLabel).toBe('Delete 2 files')
+    expect(view.confirmLabel).toBe('Delete 2 files permanently')
+    expect(view.title).toBe('Delete 2 files permanently?')
   })
 })
 
@@ -252,7 +257,7 @@ describe('removalView with folders', () => {
 
     expect(view.rows.map((r) => r.id)).toEqual(['archive', 'x'])
     expect(view.blocked).toBe(false)
-    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder')
+    expect(view.confirmLabel).toBe('Delete 1 file and 1 folder permanently')
   })
 })
 

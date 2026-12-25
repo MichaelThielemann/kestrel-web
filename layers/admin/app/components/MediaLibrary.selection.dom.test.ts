@@ -308,7 +308,7 @@ describe('MediaLibrary selection in the grid', () => {
     })
     remove.click()
     await vi.waitFor(() => expect(Array.from(document.body.querySelectorAll('.ui-dialog__content')).some((d) => d.textContent?.includes('Delete 1 file'))).toBe(true))
-    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === text('media.remove.confirm.delete', { what: '1 file' }))
+    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === text('media.remove.confirm.purge', { what: '1 file' }))
     confirmDelete?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
@@ -533,7 +533,7 @@ describe('MediaLibrary multi-pick selection', () => {
     expect(bar(wrapper).exists()).toBe(true)
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
-    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === text('media.remove.confirm.delete', { what: '1 file' }))
+    const confirmDelete = Array.from(document.body.querySelectorAll('.ui-dialog__content button')).find((b) => b.textContent?.trim() === text('media.remove.confirm.purge', { what: '1 file' }))
     confirmDelete?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(false))
 

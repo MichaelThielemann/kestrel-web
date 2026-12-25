@@ -155,7 +155,7 @@ for (const setup of SETUPS) {
     test("one of two files in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED, FILE_FREE]);
       await settled(dialog);
-      await expect(dialog.getByRole("button", { name: "Eine ungenutzte Datei löschen" })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Eine ungenutzte Datei endgültig löschen" })).toBeEnabled();
       await shot(dialog, "single-unused");
     });
 

@@ -1439,7 +1439,7 @@ describe('MediaLibrary viewer delete flow', () => {
     await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content--nested')).toBeTruthy())
     const confirmDialog = document.body.querySelector('.ui-dialog__content--nested')
     if (!confirmDialog) throw new Error('expected the delete confirmation dialog to render')
-    const confirmButton = Array.from(confirmDialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.remove.confirm.delete'].replace('{what}', en['media.remove.files']))
+    const confirmButton = Array.from(confirmDialog.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['media.remove.confirm.purge'].replace('{what}', en['media.remove.files']))
     if (!confirmButton) throw new Error('expected the delete confirmation dialog to render a confirm button')
     confirmButton.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 

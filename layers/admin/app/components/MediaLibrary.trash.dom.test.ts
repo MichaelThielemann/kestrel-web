@@ -309,8 +309,8 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))).toBeDefined())
-    dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))?.click()
+    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))).toBeDefined())
+    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['reason.unknownCause']}${text('error.idSegment', { id: sent })}`))
   })
@@ -340,8 +340,8 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))).toBeDefined())
-    dialogButton(text('media.remove.confirm.delete', { what: en['media.remove.files'] }))?.click()
+    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))).toBeDefined())
+    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('a.jpg'))
     expect(dialog()?.textContent).toContain(en['media.remove.title.partial'])

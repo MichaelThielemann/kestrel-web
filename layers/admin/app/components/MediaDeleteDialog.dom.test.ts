@@ -23,6 +23,35 @@ describe('MediaDeleteDialog with one error id for several failed files', () => {
   })
 })
 
+describe('MediaDeleteDialog before it deletes', () => {
+  const shown = async (props: Record<string, unknown>) => {
+    const wrapper = await mountSuspended(MediaDeleteDialog, { props: { state: null } })
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.setProps(props)
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="remove-confirm"]')).not.toBeNull())
+    return wrapper
+  }
+
+  it.each([['delete', 'media.deleteHint'], ['trash', 'media.remove.trashHintPlural']] as const)('says what becomes of the files above everything else (%s)', async (mode, hint) => {
+    await shown({ unsaved: true, state: removalState(mode, { files: 480, elsewhere: 455, unverified: true, deletable: 480, deletableFolders: 0, entries: [{ id: 'a', name: 'a.jpg', path: null, contentType: 'image/jpeg', refs: [] }] }) })
+    const body = document.body.querySelector('.ui-dialog__body')
+    expect(body?.querySelector('.ui-alert')).not.toBeNull()
+    const first = body?.querySelector('p, .ui-alert, li')
+    expect(first?.textContent).toBe(en[hint])
+  })
+
+  it('brings a failure into view when it appears', async () => {
+    const into: string[] = []
+    const original = HTMLElement.prototype.scrollIntoView
+    onTestFinished(() => { HTMLElement.prototype.scrollIntoView = original })
+    HTMLElement.prototype.scrollIntoView = function scrolled(this: HTMLElement) { into.push(this.textContent ?? '') }
+    const state = removalState('delete', { files: 480, deletable: 480, deletableFolders: 0 })
+    const wrapper = await shown({ state })
+    await wrapper.setProps({ error: 'Not possible.' })
+    await vi.waitFor(() => expect(into.some((text) => text.includes('Not possible.'))).toBe(true))
+  })
+})
+
 describe('MediaDeleteDialog while the use of the files is checked', () => {
   it('keeps the delete disabled until the check is over', async () => {
     const wrapper = await mountSuspended(MediaDeleteDialog, { props: { state: null } })
