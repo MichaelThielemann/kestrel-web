@@ -62,7 +62,7 @@ function measureLift(): void {
   for (const el of document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')) {
     const box = el.getBoundingClientRect()
     const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
-    if (box.height === 0 || box.bottom + shifted < bottom - BAND_PX) continue
+    if (el.closest('[aria-hidden="true"]') || box.height === 0 || box.bottom + shifted < bottom - BAND_PX) continue
     covered = Math.max(covered, bottom - (box.top + shifted))
   }
   lift.value = Math.min(covered, bottom / 2)

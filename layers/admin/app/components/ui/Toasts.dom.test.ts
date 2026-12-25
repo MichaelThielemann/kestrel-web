@@ -180,6 +180,24 @@ describe('Toasts', () => {
     wrapper.unmount()
   })
 
+  it('does not stand above a bar that a dialog covers, so it stays off the fields of the dialog', async () => {
+    const page = document.createElement('div')
+    page.setAttribute('aria-hidden', 'true')
+    const bar = document.createElement('div')
+    bar.setAttribute('data-toast-clear', '')
+    const bottom = window.innerHeight
+    bar.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: bottom - 56, width: 390, height: 56 })
+    page.append(bar)
+    document.body.append(page)
+    onTestFinished(() => page.remove())
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+
+    useToast().success('Saved.')
+    await nextTick()
+    expect(document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')).toBe('')
+    wrapper.unmount()
+  })
+
   it('measures the lift again when a dialog opens or closes while a toast shows', async () => {
     const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
     useToast().success('Saved.')
