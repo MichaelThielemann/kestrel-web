@@ -5,7 +5,7 @@ import { pluralRule } from '../utils/validation-text'
 import { matchParts } from '../utils/match-parts'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ folder: string; folders: string[] }>()
+const props = defineProps<{ folder: string; folders: string[]; disabled?: boolean }>()
 const emit = defineEmits<{ navigate: [string] }>()
 
 const { t, lang } = useT()
@@ -96,7 +96,7 @@ function onFocusOut(event: FocusEvent) {
           <KestrelMediaPathSegment class="media-pathbar__seg" :text="displayFolderPath(folder)" :aria-current="seg.path === folder ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelMediaPathSegment>
         </template>
       </nav>
-      <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
+      <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :disabled="disabled" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
     </template>
     <div v-else ref="editor" class="media-pathbar__editor" @keydown.esc.stop="cancel" @focusout="onFocusOut">
       <KestrelUiTextInput

@@ -20,6 +20,7 @@ const props = defineProps<{
   diverged?: boolean
   gone?: boolean
   chosen?: string
+  failed?: boolean
   draft: MediaDetailDraft
 }>()
 const emit = defineEmits<{ save: []; discard: []; move: []; delete: []; 'open-viewer': []; 'update:open': [boolean]; 'update:draft': [MediaDetailDraft] }>()
@@ -54,7 +55,7 @@ async function onOpenViewer() {
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
-    <KestrelUiEmptyState v-else icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
+    <KestrelUiEmptyState v-else-if="!failed" icon="info" class="media-detail-column__empty" data-test="media-detail-empty" :title="chosen ?? t('mediaDetail.empty')" />
   </aside>
   <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail

@@ -33,6 +33,15 @@ describe('MediaHead', () => {
     expect(wrapper.emitted('upload')?.[0]).toEqual([[file]])
   })
 
+  it('keeps the trash entry at its place, switched off, while the library could not be loaded', async () => {
+    const wrapper = await mountHead({ disabled: true, trashCount: null, trashTo: '/admin/media?trash=1' })
+
+    const actions = wrapper.findAll('[data-test="media-trash-entry"], [data-test="media-new-folder"], [data-test="media-upload"]')
+    expect(actions.map((action) => action.attributes('data-test'))).toEqual(['media-trash-entry', 'media-new-folder', 'media-upload'])
+    expect(wrapper.get('[data-test="media-trash-entry"]').attributes('aria-disabled')).toBe('true')
+    expect(wrapper.get('[data-test="media-trash-entry"]').text()).toBe(en['media.trash.title'])
+  })
+
   it('leaves out what the user may not do', async () => {
     const wrapper = await mountHead({ canUpload: false, canCreateFolder: false })
 

@@ -40,7 +40,7 @@ export function useMediaTrashCount() {
     }
   }
 
-  return { count, refresh }
+  return { count, refresh, available: computed(() => capabilities.has('listMediaTrash')) }
 }
 
 const TRASH_SCAN_PAGE = 100

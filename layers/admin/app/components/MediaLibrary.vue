@@ -227,7 +227,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
 <template>
   <section ref="mediaLibraryRef" class="media-library" tabindex="-1" @focusin="entered = true" @dragenter="onDragEnter" @dragover="onDragOver" @dragleave="onDragLeave" @drop="onDrop">
     <KestrelMediaHead v-if="mode === 'library' && title" :title="title" :can-upload="mediaCaps.canUpload.value" :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" :accept="lib.accept"
-      :trash-count="error ? null : trashCount.count.value" :trash-to="trashEntry" :total="error || !headShowsTotal ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
+      :trash-count="error ? null : trashCount.count.value" :trash-to="trashCount.available.value ? trashEntry : undefined" :total="error || !headShowsTotal ? null : lib.rootTotal.value" @upload="intake.onUpload" @new-folder="intake.openNewFolder" />
     <div class="media-library__body">
     <KestrelMediaFolderTree
       v-if="lib.foldersAvailable.value"
@@ -246,7 +246,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
       >
         <template #path>
-          <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
+          <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
             <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
           </template></KestrelMediaPathBar>
         </template>
@@ -327,7 +327,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     <KestrelMediaDetailColumn
       v-if="mode === 'library'"
       v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-move="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
-      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :chosen="selection.count.value > 1 || selection.elsewhere.value > 0 ? chosenLabel : undefined" :draft="detail.draft.value"
+      :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :failed="!!error" :chosen="selection.count.value > 1 || selection.elsewhere.value > 0 ? chosenLabel : undefined" :draft="detail.draft.value"
       @save="detail.save" @discard="detail.discard" @move="detail.file.value && moveTo.ask([{ type: 'file', file: detail.file.value }])" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
       @update:draft="detail.draft.value = $event"
     />

@@ -187,7 +187,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
             <KestrelMediaFilterControls :show="['sort']" :compact="narrow" v-bind="filterProps" />
             <KestrelUiPopover v-if="hasFilters" v-model:open="filtersOpen" :label="t('list.filter')" :tooltip="t('list.filter')">
               <template #trigger>
-                <KestrelUiButton size="sm" icon="filter" class="media-toolbar__filters" data-test="media-filters">
+                <KestrelUiButton size="sm" icon="filter" :disabled="disabled" class="media-toolbar__filters" data-test="media-filters">
                   <span class="ui-button__hideable media-toolbar__filters-label">{{ t('list.filter') }}</span>
                   <KestrelUiBadge v-if="activeFilters" variant="counter" tone="accent" size="sm" class="media-toolbar__filters-count">{{ activeFilters }}</KestrelUiBadge>
                 </KestrelUiButton>

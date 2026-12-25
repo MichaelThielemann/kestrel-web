@@ -75,6 +75,15 @@ function narrowToolbar(width: number) {
 describe('MediaToolbar in a narrow column', () => {
   const props = { view: 'grid', search: '', canUpload: false, canCreateFolder: false, sort: '-createdAt', usageFilter: 'all', typeFilter: 'all' } as const
 
+  it('switches the filter button off with the rest of the row', async () => {
+    narrowToolbar(736)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, disabled: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-filters"]').exists()).toBe(true))
+
+    expect(wrapper.get('[data-test="media-filters"]').attributes('disabled')).toBeDefined()
+  })
+
   it('folds type and usage into one filter button and keeps the sort order beside it', async () => {
     narrowToolbar(736)
     const wrapper = await mountSuspended(MediaToolbar, { props: { ...props }, attachTo: document.body })

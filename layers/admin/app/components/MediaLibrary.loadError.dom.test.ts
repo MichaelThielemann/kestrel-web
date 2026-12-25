@@ -79,6 +79,16 @@ describe('MediaLibrary when loading fails', () => {
     expect(document.activeElement).toBe(wrapper.element)
   })
 
+  it('switches the path editor off and asks for no file to be chosen after a failed load', async () => {
+    down.list = true
+    const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.find('.ui-alert--error').exists()).toBe(true))
+
+    expect(wrapper.get('[data-test="path-edit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).not.toContain(en['mediaDetail.empty'])
+  })
+
   it('leaves the focus where it is when the first load fails, so the page is still entered at its start', async () => {
     down.list = true
     const wrapper = await mountSuspended(MediaLibrary, { attachTo: document.body })

@@ -35,8 +35,8 @@ function actionsInOrder(primaryFirst: boolean) {
       <KestrelUiFileInput v-if="canUpload" ref="fileInput" multiple :accept="fileAccept" @select="(files) => emit('upload', files)" />
       <template v-for="action in actionsInOrder(primaryFirst)" :key="action">
         <template v-if="action === 'trash'">
-          <KestrelUiButton v-if="trashCount != null && trashTo" variant="ghost" icon="trash" :to="trashTo" data-test="media-trash-entry">
-            <span class="ui-button__hideable media-head__label">{{ t('media.trash.entry', { n: trashCount }) }}</span>
+          <KestrelUiButton v-if="trashTo && (trashCount != null || disabled)" variant="ghost" icon="trash" :to="trashTo" :disabled="disabled" data-test="media-trash-entry">
+            <span class="ui-button__hideable media-head__label">{{ trashCount == null ? t('media.trash.title') : t('media.trash.entry', { n: trashCount }) }}</span>
           </KestrelUiButton>
         </template>
         <template v-else-if="action === 'folder'">
