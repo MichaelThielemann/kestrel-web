@@ -206,9 +206,10 @@ test("the insights pipeline cards fit their container at 390 px, keep atomic gro
   expect(grouped.split).toBe(0);
 });
 
-test("the block preview stage reserves its scrollbar gutter", async ({ page, seed }) => {
+test("the block preview stage leaves no strip beside the page", async ({ page, seed }) => {
   await page.goto(`/admin/pages/${seed.about}?locale=de`);
   const stage = page.locator(".block-preview__stage");
   await expect(stage).toBeVisible();
-  expect((await styles(stage, ["scrollbar-gutter"]))["scrollbar-gutter"]).toBe("stable");
+  expect((await styles(stage, ["scrollbar-gutter"]))["scrollbar-gutter"]).toBe("auto");
+  expect(await stage.evaluate((element) => element.getBoundingClientRect().width - element.clientWidth)).toBe(0);
 });
