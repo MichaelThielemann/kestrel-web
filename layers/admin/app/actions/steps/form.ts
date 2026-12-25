@@ -1,6 +1,7 @@
 import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText, isUnexpectedServerError } from '../../utils/api-failure'
+import { withReferral } from '../../utils/server-error'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -52,7 +53,7 @@ function wordless(t: Translate, causes: readonly string[]): boolean {
 function beforeAdministrator(t: Translate, text: DisplayText, alone: boolean): DisplayText {
   if (typeof text === 'string' || text.unworded) return text
   const { fix, ...rest } = text
-  return alone || fix === undefined ? rest : { ...rest, fix: `${fix} ${t('reason.details.editor')}` }
+  return alone || fix === undefined ? rest : { ...rest, fix: withReferral(t, fix) }
 }
 
 function placesText(t: Translate, said: string, places: PlaceLink[] | undefined, lead: string | undefined): DisplayText {
@@ -568,9 +569,10 @@ function showSaveFailure(
     return
   }
   const hasId = !!errorIdOf(failure)
-  if (change.applying) {
-    const again = [...(retry === undefined ? [] : [retry]), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-    form.setFormError(withFix(failureDisplay(t, detail, failure), again || undefined))
+  const unexpected = isUnexpectedServerError(failure)
+  if (change.applying || unexpected) {
+    const again = unexpected ? undefined : [...(retry === undefined ? [] : [retry]), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
+    form.setFormError(withFix(failureDisplay(t, detail, failure), again))
     return
   }
   const hint = retry === undefined

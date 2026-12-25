@@ -3,8 +3,8 @@ import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps } from '../actions/types'
-import { compactText, fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown, isUnexpectedServerError } from '../utils/api-failure'
+import { compactText, type DisplayText } from '../utils/display-text'
+import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown, withOwnFix } from '../utils/api-failure'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -284,9 +284,8 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       return compactText({ message: t('workingCopy.discardUnknown'), fix: t('workingCopy.discardUnknown.fix'), technical: id ? [id] : [] })
     }
     const shown = apiErrorDisplay(t, e, t('workingCopy.discardFailed'))
-    if (fixOf(shown) !== undefined || isUnexpectedServerError(failure)) return shown
-    if (failure.status === 403) return withFix(shown, t('workingCopy.discardFailedRight'))
-    return withFix(shown, [t('workingCopy.discardFailedRetry'), ...(errorIdOf(failure) ? [t('editor.errorIdHint')] : [])].join(' '))
+    if (failure.status === 403) return withOwnFix(shown, failure, t('workingCopy.discardFailedRight'))
+    return withOwnFix(shown, failure, [t('workingCopy.discardFailedRetry'), ...(errorIdOf(failure) ? [t('editor.errorIdHint')] : [])].join(' '))
   }
 
   const view = computed<WorkingCopyState>(() => ({

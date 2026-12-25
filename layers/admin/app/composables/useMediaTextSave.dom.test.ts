@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter } from '#imports'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { en } from '#kestrel-admin/i18n/en'
 import type { RefreshPort } from '../actions/types'
 import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
@@ -361,11 +362,22 @@ describe('the message that outlasts the view', () => {
     expect(await texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: metaOf(server.item()) })).toEqual({ kind: 'failed' })
     expect(toast.errorWithAction).toHaveBeenCalledTimes(1)
     const [text, action, timeout] = toast.errorWithAction.mock.calls[0] ?? []
-    expect(parts(text)).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['reason.serverError']}`, fix: en['reason.details.editor'] })
+    expect(parts(text)).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['reason.serverError']}`, fix: `${en['mediaConflict.leftFix']} ${en['reason.details.editor']}` })
     expect(technicalOf(text ?? '').map((part) => part.errorId)).toEqual(['req-1'])
     expect(timeout).toBe(0)
     await action?.run()
     expect(writeText).toHaveBeenCalledExactlyOnceWith(`${en['mediaViewer.alt']} (DE): Hafen bei Nacht`)
+  })
+
+  it('words a server error with a reason it has no words for as before', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const answer = server.api
+    const { texts, toast, wrapper } = await setup({ ...server, api: (route, options) => (options?.body === undefined ? answer(route, options) : Promise.reject(new ApiError(500, 'broken', 'INTERNAL', false, undefined, undefined, { reason: 'something-new' }))) })
+    server.onNextWrite(() => {})
+    wrapper.unmount()
+    await texts.save({ ...file, fields: { alt: 'Hafen bei Nacht' }, base: metaOf(server.item()) })
+    const said = parts([...toast.errorWithAction.mock.calls, ...toast.warningWithAction.mock.calls][0]?.[0])
+    expect(said).toEqual({ message: `${en['mediaConflict.leftTexts'].replace('{name}', 'harbour.jpg')} ${en['mediaConflict.serverError']}`, fix: en['mediaConflict.leftFix'] })
   })
 
   it('says that the server was not reached', async () => {

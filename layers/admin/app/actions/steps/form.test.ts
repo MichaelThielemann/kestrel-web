@@ -111,17 +111,25 @@ function runMapErrorsIn(catalog: Record<string, string>, failure: SaveFailure) {
 }
 
 describe('formMapErrors with the real catalog', () => {
-  it('names the next step after a server error in one sentence each, with the support clause only when there is an error id', () => {
-    expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toEqual({
-        message: 'Speichern fehlgeschlagen. Im Server ist ein unerwarteter Fehler aufgetreten. Speichern Sie erneut. Bleibt der Fehler, geben Sie die Fehler‑ID an den Support.',
-        fix: 'Ein Administrator kann das prüfen.',
-        technical: [{ text: 'Fehler‑ID a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }],
-      })
-    expect(runMapErrorsIn(de, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
-      .toEqual({ message: 'Speichern fehlgeschlagen. Im Server ist ein unerwarteter Fehler aufgetreten. Speichern Sie erneut.', fix: 'Ein Administrator kann das prüfen.' })
-    expect(runMapErrorsIn(en, { status: 500, code: 'INTERNAL', retryable: false, message: '' }).formError)
-      .toEqual({ message: 'Save failed. An unexpected error occurred in the server. Save again.', fix: 'An administrator can check this.' })
+  const id = { text: de['error.idSegment'].replace('{id}', 'a1b2c3d4e5f6'), errorId: 'a1b2c3d4e5f6' }
+  const serverError: SaveFailure = { status: 500, code: 'INTERNAL', retryable: false, message: '', requestId: 'a1b2c3d4e5f6' }
+
+  it('says after a server error what failed, the cause, whom to ask and the error id, and nothing else', () => {
+    expect(runMapErrorsIn(de, serverError).formError)
+      .toEqual({ message: 'Speichern fehlgeschlagen. Im Server ist ein unerwarteter Fehler aufgetreten.', fix: 'Ein Administrator kann das prüfen.', technical: [id] })
+    expect(runMapErrorsIn(en, { ...serverError, requestId: undefined }).formError)
+      .toEqual({ message: 'Save failed. An unexpected error occurred in the server.', fix: 'An administrator can check this.' })
+  })
+
+  it('advises neither to repeat nor to call support after a server error when publishing a working copy', () => {
+    const { form, state } = fakeForm()
+    const t = (key: string, params?: Record<string, unknown>) => ((de as Record<string, string>)[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? ''))
+    const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+
+    showApplyFailure(deps, form, serverError)
+
+    expect(plainText(state.formError)).toContain(de['reason.serverError'])
+    expect(plainText(state.formError)).not.toMatch(/erneut|Support/)
   })
 
   it('reads an atomic group that ran out of time as rolled back with the inputs kept, never as a busy server to retry, with pipeline, step and error id on the technical line', () => {
@@ -265,13 +273,12 @@ describe('formMapErrors', () => {
     expect(JSON.stringify(state.formError)).not.toContain('additionalProperties')
   })
 
-  it('names the next step of a server error and gives its error id as a technical segment', () => {
-    const withNextStep = (text: string) => `error.withHint:${JSON.stringify({ message: text, hint: 'editor.saveFailedServerHint' })}`
+  it('words a server error without a next step and gives its error id as a technical segment', () => {
     const idSegment = (id: string) => ({ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id })
     expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: 'boom', requestId: 'a1b2c3d4e5f6' }).formError)
-      .toEqual({ message: withNextStep(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [idSegment('a1b2c3d4e5f6')] })
+      .toEqual({ message: serverFailure('editor.saveFailed').message, fix: 'reason.details.editor', technical: [idSegment('a1b2c3d4e5f6')] })
     expect(runMapErrors({ status: 500, code: 'INTERNAL', retryable: false, message: '', runId: 'run-1' }).formError)
-      .toEqual({ message: withNextStep(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [idSegment('run-1')] })
+      .toEqual({ message: serverFailure('editor.saveFailed').message, fix: 'reason.details.editor', technical: [idSegment('run-1')] })
   })
 
   it('says that saving failed and that the request did not reach the server', () => {

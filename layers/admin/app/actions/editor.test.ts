@@ -124,7 +124,6 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
 
 const doc = (extra: Record<string, unknown> = {}): Document => ({ id: 'p1', createdAt: 1, updatedAt: 2, ...extra })
 
-const withServerHint = (text: string) => `error.withHint:${JSON.stringify({ message: text, hint: 'editor.saveFailedServerHint' })}`
 
 describe('saveRecord', () => {
   it('creates a new record and applies the response', async () => {
@@ -335,7 +334,7 @@ describe('saveRecord', () => {
     const failure = fakeDeps([apiError(500, '')])
     const failureForm = fakeForm()
     await runAction(saveRecord, { deps: failure.deps, form: failureForm.form })
-    expect(failureForm.state.formError).toEqual({ message: `error.withHint:${JSON.stringify({ message: serverFailure('editor.saveFailed').message, hint: 'editor.saveFailedRetryHint' })}`, fix: 'reason.details.editor' })
+    expect(failureForm.state.formError).toEqual(serverFailure('editor.saveFailed'))
   })
 
   it('keeps the form error of a failed save, with its error id, in the form and only points the toast to it', async () => {
@@ -345,7 +344,7 @@ describe('saveRecord', () => {
 
     await runAction(saveRecord, { deps, form })
 
-    expect(state.formError).toEqual({ message: withServerHint(serverFailure('editor.saveFailed').message), fix: 'reason.details.editor', technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'a1b2c3d4e5f6' })}`, errorId: 'a1b2c3d4e5f6' }] })
+    expect(state.formError).toEqual({ ...serverFailure('editor.saveFailed'), technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'a1b2c3d4e5f6' })}`, errorId: 'a1b2c3d4e5f6' }] })
     expect(toast.error).toHaveBeenCalledWith('editor.notSavedSeeForm')
     expect(toast.error).toHaveBeenCalledTimes(1)
   })
@@ -627,10 +626,10 @@ describe('setStatus', () => {
   })
 
   it.each([
-    ['published', 'draft', 'editor.publishRetry'],
-    ['draft', 'published', 'editor.unpublishRetry'],
-    ['finished', 'draft', 'editor.statusRetry'],
-  ])('asks to repeat the step after a server fault on the way from %s, not to save', async (status, previousStatus, retry) => {
+    ['published', 'draft', 'editor.publishFailedLead'],
+    ['draft', 'published', 'editor.unpublishFailedLead'],
+    ['finished', 'draft', 'editor.statusFailedLead'],
+  ])('says what failed and the cause after a server fault on the way from %s, without advice to repeat', async (status, previousStatus, lead) => {
     const { deps } = fakeDeps([new ApiError(500, 'boom', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), doc()])
     const { form, state } = restoringForm()
     state.values.status = previousStatus
@@ -638,9 +637,7 @@ describe('setStatus', () => {
     await runAction(setStatus, { deps, form, status, previousStatus })
 
     const shown = messageOf(state.formError)
-    expect(shown).toContain(retry)
-    expect(shown).toContain('editor.errorIdHint')
-    expect(shown).not.toMatch(/editor\.saveFailed/)
+    expect(shown).toBe(`${lead} reason.serverError`)
   })
 
   it('keeps the new status once the write is saved', async () => {

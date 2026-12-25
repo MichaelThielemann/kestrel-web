@@ -1,8 +1,8 @@
-import { fixOf, withFix, type DisplayText } from '../utils/display-text'
+import type { DisplayText } from '../utils/display-text'
 import type { DeleteRefusal, ListPage, MediaFolder, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { apiErrorDisplay, isUnexpectedServerError } from '../utils/api-failure'
+import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { routeFrom } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
@@ -104,7 +104,7 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     const failure = !report.read
       ? apiErrorDisplay(deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length))
       : apiErrorDisplay(deps.t, e, answered === 0 ? deps.t('media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
-    report.failure = isUnexpectedServerError(toApiError(e)) ? failure : withFix(failure, fixOf(failure) ?? deps.t('list.deleteRefsUnverified.fix'))
+    report.failure = withOwnFix(failure, toApiError(e), deps.t('list.deleteRefsUnverified.fix'))
   }
 })
 

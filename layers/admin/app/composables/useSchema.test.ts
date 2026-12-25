@@ -90,7 +90,7 @@ describe('loadSchemaInto', () => {
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     expect(state.value.schema).toBeNull()
-    expect(state.value.error).toBe(`error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })} reason.details.editor`)
+    expect(state.value.error).toBe(`error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })}`)
   })
 
   it('shows the translated note with the status and the error id when the request did not reach the server', async () => {

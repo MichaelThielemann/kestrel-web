@@ -489,6 +489,27 @@ describe('MediaCropEditor left around a save of a framing changed elsewhere', ()
     expect(toasts()).toContain(en['mediaCrop.conflict.leftFix'])
   })
 
+  it('keeps the next step of the input and then whom to ask, when the write after leaving fails on the server', async () => {
+    server(photo({ updatedAt: 3 }))
+    const answer = api.answer
+    let release: (() => void) | undefined
+    api.answer = async (call) => {
+      if (call.method !== 'PUT') return answer(call)
+      await new Promise<void>((resolve) => { release = resolve })
+      throw new ApiError(500, 'broken', 'INTERNAL')
+    }
+    const wrapper = await mountOnPage(MediaCropEditor, { open: true, item: photo({ updatedAt: 3 }) })
+    await setFocus()
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(release).toBeDefined())
+    await wrapper.vm.$router.push('/elsewhere')
+
+    release?.()
+
+    await vi.waitFor(() => expect(toasts()).toContain(`${en['mediaCrop.conflict.leftFix']} ${en['reason.details.editor']}`))
+    expect(toasts()).toContain(en['reason.serverError'])
+  })
+
   it('asks about leaving while the comparison is open, without showing both, and shows it again after staying', async () => {
     const { wrapper, release } = await saving()
     release()

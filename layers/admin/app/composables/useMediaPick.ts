@@ -1,11 +1,12 @@
-import { fixOf, joinTexts, withFix, type DisplayText } from '../utils/display-text'
+import { joinTexts, type DisplayText } from '../utils/display-text'
 import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { lookUpMedia } from '../utils/media-lookup'
 import { isInsertable, isPickGated } from '../utils/media-insert'
 import type { MediaSelection } from './useMediaSelection'
 import type { VariantWatchEntry } from './useVariantWatch'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -85,7 +86,7 @@ export function useMediaPick(options: UseMediaPickOptions) {
       return bad.length === 0 && gone.length === 0
     } catch (e) {
       const failure = apiErrorDisplay(t, e, t('media.pick.checkFailed'))
-      checkFailed.value = withFix(failure, fixOf(failure) ?? t('media.pick.checkFailed.fix'))
+      checkFailed.value = withOwnFix(failure, toApiError(e), t('media.pick.checkFailed.fix'))
       return false
     }
   }

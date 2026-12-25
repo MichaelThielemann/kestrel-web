@@ -1,7 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError } from './api-failure'
+import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError, type FailureTrace } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
 import { hasReasonText, reasonText, seesServerDetail } from './reason-text'
@@ -57,14 +57,19 @@ export const isJobReason = (item: EachItemResult<unknown>): boolean => {
   return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
 }
 
-/** A failure nothing words: the one cause of an unexpected server error, with the text of the server for accounts that may manage the system. */
-export function unexpected(t: Translate, item: { message?: string }): FailureParts {
-  return unwordedAnswer(t, item.message ?? '', unexpectedServerError(t).message)
+/**
+ * A failure nothing words, with the text of the server for accounts that may manage the system: the cause of an
+ * unexpected server error after an answer of `isUnexpectedServerError`, else that an unexpected error occurred.
+ */
+export function unexpected(t: Translate, item: FailureTrace & { message?: string }): FailureParts {
+  if (isUnexpectedServerError(item)) return unwordedAnswer(t, item.message ?? '', unexpectedServerError(t).message)
+  const said = unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
+  return { ...said, fix: said.fix ?? t('error.serverLog.fix') }
 }
 
 function withoutIds(text: DisplayText): FailureParts {
   const { technical: _, ...parts } = partsOf(text)
-  const shown = technicalOf(text).filter((part) => part.errorId === undefined || seesServerDetail())
+  const shown = technicalOf(text).filter((part) => part.errorId === undefined || parts.unworded || seesServerDetail())
   return shown.length ? { ...parts, technical: shown } : parts
 }
 
@@ -76,12 +81,12 @@ export function withErrorId(t: Translate, item: EachItemResult<unknown>, said: F
 
 /**
  * Why an entry of a run failed and what to do about it, the same for one the browser sent and for one of a job. The
- * server's own text and the id of the run are for accounts that may manage the system. `own` is the cause where the
- * caller has words of its own for it.
+ * server's own text is for accounts that may manage the system, and so is the id of the run, except beside a cause
+ * nothing words. `own` is the cause where the caller has words of its own for it.
  */
 export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => {
   const said = own ?? causeOf(t, item)
-  return seesServerDetail() ? withErrorId(t, item, said) : said
+  return seesServerDetail() || said.unworded ? withErrorId(t, item, said) : said
 }
 
 function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailureParts {

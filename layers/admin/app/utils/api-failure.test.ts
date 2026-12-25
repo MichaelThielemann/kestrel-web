@@ -300,7 +300,7 @@ describe('apiErrorText', () => {
   it('names what failed and the error id of an unexpected failure, without the English text of the server', () => {
     const err = new ApiError(500, 'authn/multi: current password is wrong', 'INTERNAL', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
     expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(`${t('error.withReference', { message: serverError('account.password.failed'), reference: reference('3f9a2c7b1e04') })} reason.details.editor`)
+      .toBe(t('error.withReference', { message: serverError('account.password.failed'), reference: reference('3f9a2c7b1e04') }))
   })
 
   it('says whom to ask for an answered refusal that only names a field, with the error id to pass on and without the message or the HTTP status', () => {
@@ -310,7 +310,7 @@ describe('apiErrorText', () => {
 
   it('takes the lead in front of the reference when the answer carries no message', () => {
     const err = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorText(t, err, 'list.loadError')).toBe(`${t('error.withReference', { message: serverError('list.loadError'), reference: reference('a1b2c3d4e5f6') })} reason.details.editor`)
+    expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: serverError('list.loadError'), reference: reference('a1b2c3d4e5f6') }))
   })
 
   it('says whom to ask after the lead for an error that no request threw', () => {

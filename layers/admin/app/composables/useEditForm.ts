@@ -13,9 +13,9 @@ import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
-import { compactText, fixOf, technicalOf, withFix, type DisplayText } from '../utils/display-text'
+import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
 import { showApplyFailure } from '../actions/steps/form'
 import { toApiFailure } from '../actions/steps/api'
 import { fieldLabel } from '../utils/field-label'
@@ -40,7 +40,7 @@ import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
-import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -911,7 +911,7 @@ export function useEditForm(opts: UseEditFormOptions) {
         return null
       }
       const shown = apiErrorDisplay(deps.t, error, deps.t('editor.storedChangeFailed'))
-      return fixOf(shown) === undefined ? withFix(shown, deps.t('editor.storedChangeFailed.fix')) : shown
+      return withOwnFix(shown, toApiError(error), deps.t('editor.storedChangeFailed.fix'))
     },
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,

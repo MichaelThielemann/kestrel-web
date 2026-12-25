@@ -4,7 +4,7 @@ import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { humanizeFieldName } from './humanize'
-import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf } from './display-text'
+import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf, withFix } from './display-text'
 import { reasonText, seesServerDetail, type ReasonText } from './reason-text'
 import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
@@ -74,6 +74,10 @@ export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !=
 export function isUnexpectedServerError(trace: FailureTrace): boolean {
   return (trace.status ?? 0) >= 500 && trace.reached !== false && !answerTimedOut(trace) && !trace.details?.reason && trace.retryable !== true
 }
+
+/** `text` with `fix`, the next step of the place that shows it, unless `text` names one already or `trace` is an answer of `isUnexpectedServerError`. */
+export const withOwnFix = (text: DisplayText, trace: FailureTrace, fix: string): DisplayText =>
+  (fixOf(text) !== undefined || isUnexpectedServerError(trace) ? text : withFix(text, fix))
 
 const withCause = (t: Translate, said: string, block: ReasonText): string =>
   said.includes(withoutFinalPeriod(block.message)) ? said : withDetail(t, said, block.message)
@@ -439,11 +443,14 @@ export function withDetail(t: Translate, lead: string, detail: string): string {
 
 /**
  * The text an inline error display shows for anything a request threw: `lead` and the message of the answer as
- * `answeredMessage` joins them, with the error id as `failureText` adds it.
+ * `answeredMessage` joins them, with the error id as `failureText` adds it. An answer of `isUnexpectedServerError`
+ * gives the cause without its fix, since the page that shows the text names whom to ask itself.
  */
 export function apiErrorText(t: Translate, e: unknown, lead: string): string {
   const err = toApiError(e)
-  return failureText(t, answeredMessage(t, err, lead), err)
+  const said = answeredMessage(t, err, lead)
+  const unexpected = isUnexpectedServerError(err)
+  return failureText(t, unexpected ? messageOf(said) : said, err, { causeStated: unexpected })
 }
 
 /** `apiErrorText` with the error id and any other technical segment kept apart, for a display that renders them. */

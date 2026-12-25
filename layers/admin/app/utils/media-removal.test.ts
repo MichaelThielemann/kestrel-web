@@ -174,15 +174,15 @@ describe('a repeated copy run that got no answer', () => {
   })
 
   it.each([
-    ['an account that may manage the system', true, undefined, 'error.serverLog.fix'],
-    ['an editor', false, 'reason.details.editor', 'reason.details.editor'],
-  ] as const)('does not advise %s to retry once more where a repeat failed for no known cause', (_, manages, unexplained, fix) => {
+    ['an account that may manage the system', true, 'error.serverLog.fix'],
+    ['an editor', false, 'reason.details.editor'],
+  ] as const)('does not advise %s to retry once more where a repeat failed for no known cause', (_, manages, fix) => {
     const english = catalogTranslate('en')
     account.manages = manages
     onTestFinished(() => { account.manages = false })
     const repeat = (again: boolean, failure?: BulkFailure) => fixOf(copyMessage(english, { kind: 'trash', ids: ['a'], again, ...(failure ? { failure } : {}) }, () => 'a.jpg'))
 
-    expect(repeat(true)).toBe(unexplained === undefined ? undefined : en[unexplained])
+    expect(repeat(true)).toBe(en[fix])
     expect(repeat(true, { ...lost, reached: true, status: 409, code: 'CONFLICT' })).toBe(en[fix])
     expect(repeat(true, { ...lost, reached: true, status: 403, code: 'FORBIDDEN' })).toBe(en['list.forbidden.fix'])
     expect(repeat(false)).toBe(en['media.trash.copyRetry.fix'])
@@ -545,7 +545,7 @@ describe('the text of a failed bulk request without words of its own', () => {
   })
 
   it('words an unknown code of an answer about several items like any unexpected failure', () => {
-    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'reason.serverError', fix: 'reason.details.editor', unworded: 'all' })
+    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' })
   })
 
   it('names who can give the missing right', () => {

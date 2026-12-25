@@ -111,14 +111,15 @@ describe('CollectionEditor when a working copy could not be published', () => {
   const notice = (wrapper: Awaited<ReturnType<typeof mountCopy>>['wrapper']) => wrapper.get('.editor__notices').text()
   const fixLine = (wrapper: Awaited<ReturnType<typeof mountCopy>>['wrapper']) => wrapper.get('.editor__error .fix-line').text()
 
-  it('says that it failed on the server, and to publish again', async () => {
+  it('says that it failed on the server, without advice to publish again', async () => {
     const { wrapper, editor } = await mountCopy({ apply: refusal(500, 'INTERNAL') })
 
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['workingCopy.applyFailed']))
-    expect(fixLine(wrapper)).toContain(en['editor.publishRetry'])
-    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).not.toContain(en['editor.publishRetry'])
+    expect(notice(wrapper)).toContain(en['reason.serverError'])
+    expect(notice(wrapper)).not.toContain(en['editor.publishRetry'])
+    expect(fixLine(wrapper)).toContain(en['reason.details.editor'])
   })
 
   it.each([['the server refused it for', false], ['the form finds empty itself', true]])('names the required fields %s, as an expected refusal, and marks them', async (_name, client) => {

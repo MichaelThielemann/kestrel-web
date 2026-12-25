@@ -143,7 +143,7 @@ export function jobRequestFailure(t: Translate, err: Answer & { retryable?: bool
   if (err.reached === false || isUnexpectedServerError(err)) return said
   if (isScopeTimeout(err) || reasonText(t, err)?.fix !== undefined) return said
   if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
-  const cause = t(err.retryable === true ? 'list.entryBusy' : 'reason.serverError')
+  const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')
   return withFix(withMessage(said, (message) => withDetail(t, message, cause)), t(seesServerDetail() ? 'bulkJob.serverError.adminFix' : 'bulkJob.serverError.fix'))
 }
 

@@ -9,7 +9,8 @@ import { failedRequest, lostVersion, setMediaMeta } from '../actions/media'
 import { MAX_REBASES } from '../actions/steps/rebase'
 import { toastUnexpected, unexpectedText } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
-import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isUnexpectedServerError, outcomeWords } from '../utils/api-failure'
+import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isUnexpectedServerError, outcomeWords, withDetail } from '../utils/api-failure'
+import { withReferral } from '../utils/server-error'
 import { fixOf, withFix } from '../utils/display-text'
 import { MEDIA_TEXTS, metaOf, versionUnknownText, type MediaInput, type MediaMetaBase, type MediaMetaLoaded, type MediaMetaSave } from '../utils/media-meta'
 import { planRebase, type SaveConflict } from '../utils/save-conflict'
@@ -115,11 +116,12 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
     const { t } = opts.deps
     const lead = t(onlyTexts(input) ? 'mediaConflict.leftTexts' : 'mediaConflict.leftInput', { name: file.name })
     const request = failedRequest(result)
+    const serverFailed = request !== undefined && request.reached !== false && request.status >= 500 && !isUnexpectedServerError(request)
     const text = request === undefined
       ? unexpectedText(t, result, lead) ?? lead
-      : failureDisplay(t, answeredMessage(t, request, lead), { ...request, outcome: outcomeWords(t, 'textsSave', { name: file.name }) })
-    const own = request !== undefined && isUnexpectedServerError(request) ? undefined : t('mediaConflict.leftFix')
-    leftInput.tell(withFix(text, (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? own), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error', input, file.locale)
+      : failureDisplay(t, answeredMessage(t, request, serverFailed ? withDetail(t, lead, t('mediaConflict.serverError')) : lead), { ...request, outcome: outcomeWords(t, 'textsSave', { name: file.name }) })
+    const own = request !== undefined && isUnexpectedServerError(request) ? withReferral(t, t('mediaConflict.leftFix')) : undefined
+    leftInput.tell(withFix(text, own ?? (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? t('mediaConflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error', input, file.locale)
   }
 
   async function settle(file: FileOfTexts, write: MediaWrite, result: ActionResult): Promise<MediaTextOutcome> {

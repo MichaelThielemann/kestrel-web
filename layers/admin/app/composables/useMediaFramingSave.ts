@@ -7,6 +7,7 @@ import { MAX_REBASES } from '../actions/steps/rebase'
 import { FAILURE_TOAST_MS, toastUnexpected, unexpectedText } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort } from '../actions/types'
 import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isUnexpectedServerError, outcomeWords } from '../utils/api-failure'
+import { withReferral } from '../utils/server-error'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import { BROWSER_IMAGE_TYPES, fitOwnCrops, framingDraftOf, hasOwnCrops, pictureChanged, planFraming, sameFraming, takeStored, type FramingDraft } from '../utils/media-crop'
 import { framingVersionUnknownText } from '../utils/media-meta'
@@ -175,8 +176,8 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
             const lead = t('mediaCrop.conflict.leftFailed', { name: base.filename })
             const request = failedRequest(result)
             const text = request === undefined ? unexpectedText(t, result, lead) ?? lead : failureDisplay(t, answeredMessage(t, request, lead), { ...request, outcome: outcomeWords(t, 'framingSave', { name: base.filename }) })
-            const own = request !== undefined && isUnexpectedServerError(request) ? undefined : t('mediaCrop.conflict.leftFix')
-            tellLeft(withFix(text, (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? own), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
+            const own = request !== undefined && isUnexpectedServerError(request) ? withReferral(t, t('mediaCrop.conflict.leftFix')) : undefined
+            tellLeft(withFix(text, own ?? (request?.reached === false && !isOutcomeUnknown(request) ? undefined : fixOf(text)) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
           }
           return { kind: 'failed', base, draft }
         }
