@@ -1994,6 +1994,10 @@
       "method": "GET",
       "path": "/admin/insights/stats"
     },
+    "insightsLoad": {
+      "method": "GET",
+      "path": "/admin/insights/load"
+    },
     "eventsDeliveryStatus": {
       "method": "GET",
       "path": "/admin/events/delivery"

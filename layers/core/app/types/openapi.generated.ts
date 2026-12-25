@@ -703,6 +703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/insights/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → What this process uses: its memory, CPU and event loop per minute and since the start, and how long calls waited for a store */
+        get: operations["insightsLoad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/insights/manifest": {
         parameters: {
             query?: never;
@@ -727,7 +744,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → Live counters of this process: runs, pipelines, steps, events, and the most recent failed runs */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission insights.read → Live counters of this process: runs, pipelines, steps, atomic groups, events, and the most recent failed runs */
         get: operations["insightsStats"];
         put?: never;
         post?: never;
@@ -8651,6 +8668,134 @@ export interface operations {
             };
         };
     };
+    insightsLoad: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description How many samples since the start had a groupShare over 0.5, counted before they were merged */
+                        groupShareOver50: number;
+                        /** @description Memory limit of the process; null when the system sets none */
+                        limitBytes: number | null;
+                        /** @description Highest resident memory measured since the start */
+                        peakRssBytes: number;
+                        /** @description The newest samples of about a minute, at most 60, oldest first */
+                        recent: {
+                            /** @description When it ended, in epoch milliseconds */
+                            at: number;
+                            /** @description Share of the time calls of the modules that report their usage ran, added up */
+                            busyShare: number;
+                            /** @description CPU time of all threads as a share of one core, so it can be over 1 */
+                            cpuShare: number;
+                            /** @description Memory held outside the heap, such as buffers */
+                            externalBytes: number;
+                            /** @description Share of the time an atomic group held its store, counted where the group ended, so it can be over 1 */
+                            groupShare: number;
+                            heapUsedBytes: number;
+                            loopDelayMaxMs: number;
+                            /** @description How late a timer of 20 ms fired, 99th percentile */
+                            loopDelayP99Ms: number;
+                            /** @description Share of the time the event loop was not idle */
+                            loopShare: number;
+                            /** @description How much time it measured. Where that is less than the time since the end of the one before, the rest could not be measured: in recent before the sample, in sinceStart anywhere in between */
+                            ms: number;
+                            /** @description Resident memory of the process at its end */
+                            rssBytes: number;
+                        }[];
+                        /** @description The whole time since the start in at most 360 samples, oldest first */
+                        sinceStart: {
+                            /** @description When it ended, in epoch milliseconds */
+                            at: number;
+                            /** @description Share of the time calls of the modules that report their usage ran, added up */
+                            busyShare: number;
+                            /** @description CPU time of all threads as a share of one core, so it can be over 1 */
+                            cpuShare: number;
+                            /** @description Memory held outside the heap, such as buffers */
+                            externalBytes: number;
+                            /** @description Share of the time an atomic group held its store, counted where the group ended, so it can be over 1 */
+                            groupShare: number;
+                            heapUsedBytes: number;
+                            loopDelayMaxMs: number;
+                            /** @description How late a timer of 20 ms fired, 99th percentile */
+                            loopDelayP99Ms: number;
+                            /** @description Share of the time the event loop was not idle */
+                            loopShare: number;
+                            /** @description How much time it measured. Where that is less than the time since the end of the one before, the rest could not be measured: in recent before the sample, in sinceStart anywhere in between */
+                            ms: number;
+                            /** @description Resident memory of the process at its end */
+                            rssBytes: number;
+                        }[];
+                        /** @description How long calls waited for their turn since the start, over all modules that report their usage, without the waits of atomic groups */
+                        waits: {
+                            count: number;
+                            maxMs: number;
+                            over10Ms: number;
+                            timedOut: number;
+                            totalMs: number;
+                        };
+                    };
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission insights.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     insightsManifest: {
         parameters: {
             query?: never;
@@ -8907,11 +9052,32 @@ export interface operations {
                             name: string;
                         }[];
                         generatedAt: number;
+                        groups: {
+                            count: number;
+                            /** @description Failed by the store, by what it failed at */
+                            failed: {
+                                begin: number;
+                                commit: number;
+                                rollback: number;
+                                timeout: number;
+                            };
+                            /** @description The ordinal of the group inside the pipeline, from 1 */
+                            group: number;
+                            holdMaxMs: number;
+                            holdP50Ms: number;
+                            holdP95Ms: number;
+                            pipeline: string;
+                            /** @description Rolled back because a step failed */
+                            rollbacks: number;
+                            /** @description The longest wait for the store before the group began or gave up */
+                            waitMaxMs: number;
+                        }[];
                         pipelines: {
                             count: number;
                             errors: number;
                             failed: number;
                             lastAt: number | null;
+                            maxMs: number;
                             name: string;
                             p50Ms: number;
                             p95Ms: number;
@@ -8921,11 +9087,6 @@ export interface operations {
                             startedAt: number;
                             uptimeMs: number;
                         };
-                        ratelimit: {
-                            key: string;
-                            remaining: number;
-                            resetAt: number;
-                        }[];
                         recentFailures: {
                             at: number;
                             code?: string;
@@ -8955,6 +9116,7 @@ export interface operations {
                             count: number;
                             errors: number;
                             failed: number;
+                            maxMs: number;
                             p50Ms: number;
                             p95Ms: number;
                             pipeline: string;

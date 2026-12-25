@@ -67,7 +67,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-workflow-default": workflowDefault,
 } as const satisfies Record<string, ModuleDefinition>;
 
-export type OptionalStep = "insights.readManifest" | "insights.readStats";
+export type OptionalStep = "insights.readLoad" | "insights.readManifest" | "insights.readStats";
 
 export type PresetStep = StepsOf<(typeof moduleRegistry)[keyof typeof moduleRegistry]> | OptionalStep;
 

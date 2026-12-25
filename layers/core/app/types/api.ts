@@ -533,11 +533,16 @@ type InsightsStatsBody = ResponseOf<'insightsStats', 200>
 export type InsightsPipelineStats = InsightsStatsBody['pipelines'][number]
 export type InsightsStepStats = InsightsStatsBody['steps'][number]
 export type InsightsEventStats = InsightsStatsBody['events'][number]
-export type InsightsRatelimitBucket = InsightsStatsBody['ratelimit'][number]
+export type InsightsGroupStats = InsightsStatsBody['groups'][number]
 
 export type InsightsRecentFailure = InsightsStatsBody['recentFailures'][number]
 
 export type InsightsStats = InsightsStatsBody
+
+/** How loaded the process is and was: memory, CPU, event loop and the calls of the modules that report their use, as samples of about a minute. */
+export type InsightsLoad = ResponseOf<'insightsLoad', 200>
+/** One sample: `at` is its end and `ms` how long it measured; shares are fractions, 0.5 is half. */
+export type InsightsLoadSample = InsightsLoad['recent'][number]
 
 /** The second-factor state of every user with a stored factor, by user id: `pending` is a factor set up or reset and not confirmed yet; a user missing from the answer has none. */
 export type SecondFactorStates = ResponseOf<'secondFactorStates', 200>

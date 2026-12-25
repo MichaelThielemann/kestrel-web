@@ -7,6 +7,7 @@ export default function insights(_context: PresetContext): FeatureModule {
     pipelines: {
       insightsManifest: ["authn.requireUser", "authz.require:insights.read", "insights.readManifest"],
       insightsStats: ["authn.requireUser", "authz.require:insights.read", "insights.readStats"],
+      insightsLoad: ["authn.requireUser", "authz.require:insights.read", "insights.readLoad"],
     },
     patches: [],
   };

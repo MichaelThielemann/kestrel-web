@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryAllResult, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsHttpTrigger, InsightsPipelineStats, InsightsRatelimitBucket, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
+import type { AnonymousOf, BrokenLink, BrokenReference, DeadEvent, EventDeliveryStatus, EventRelayStatus, EventsQueueStatus, EventsRetryAllResult, EventsRetryResult, Identity, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, InsightsCronTrigger, InsightsEventStats, InsightsEventTrigger, InsightsGroupStats, InsightsHttpTrigger, InsightsLoad, InsightsLoadSample, InsightsPipelineStats, InsightsRecentFailure, InsightsStats, InsightsStep, InsightsStepStats, LoginResponse, MediaExportReport, MediaFolder, MediaFolderDeleteResponse, MediaFolderRenameResponse, MediaItem, MediaReconcileReport, MediaRepairPublicReport, PublishAllReport, PublishStatusEntry, RebuildReport, RedirectHit, RedirectsDocument, ReplicationSnapshotResult, ReplicationStatus, RetryStaleReport, RevisionRestoreResponse, SettingsDocument, StaleStatus, User } from './api'
 
 interface ExpectedMediaItem {
   alt: string | null
@@ -211,13 +211,46 @@ interface ExpectedInsightsEventTrigger { event: string; pipeline: string }
 
 interface ExpectedInsightsCronTrigger { expression: string; pipeline: string; timezone?: string }
 
-interface ExpectedInsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; lastAt: number | null }
+interface ExpectedInsightsPipelineStats { name: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; maxMs: number; lastAt: number | null }
 
-interface ExpectedInsightsStepStats { pipeline: string; step: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number }
+interface ExpectedInsightsStepStats { pipeline: string; step: string; count: number; failed: number; errors: number; p50Ms: number; p95Ms: number; maxMs: number }
 
 interface ExpectedInsightsEventStats { name: string; count: number; lastAt: number | null }
 
-interface ExpectedInsightsRatelimitBucket { key: string; remaining: number; resetAt: number }
+interface ExpectedInsightsGroupStats {
+  pipeline: string
+  group: number
+  count: number
+  rollbacks: number
+  failed: { begin: number; commit: number; rollback: number; timeout: number }
+  holdP50Ms: number
+  holdP95Ms: number
+  holdMaxMs: number
+  waitMaxMs: number
+}
+
+interface ExpectedInsightsLoadSample {
+  at: number
+  ms: number
+  rssBytes: number
+  heapUsedBytes: number
+  externalBytes: number
+  cpuShare: number
+  loopShare: number
+  loopDelayP99Ms: number
+  loopDelayMaxMs: number
+  groupShare: number
+  busyShare: number
+}
+
+interface ExpectedInsightsLoad {
+  limitBytes: number | null
+  peakRssBytes: number
+  waits: { count: number; over10Ms: number; timedOut: number; totalMs: number; maxMs: number }
+  groupShareOver50: number
+  recent: ExpectedInsightsLoadSample[]
+  sinceStart: ExpectedInsightsLoadSample[]
+}
 
 interface ExpectedInsightsRecentFailure {
   at: number
@@ -329,9 +362,9 @@ interface ExpectedEventsQueueStatus {
 interface ExpectedInsightsStats {
   events: ExpectedInsightsEventStats[]
   generatedAt: number
+  groups: ExpectedInsightsGroupStats[]
   pipelines: ExpectedInsightsPipelineStats[]
   process: { pid: number; startedAt: number; uptimeMs: number }
-  ratelimit: ExpectedInsightsRatelimitBucket[]
   recentFailures: ExpectedInsightsRecentFailure[]
   runs: { active: number; errors: number; failed: number; total: number }
   steps: ExpectedInsightsStepStats[]
@@ -493,8 +526,13 @@ describe('the public API types keep exactly their published shape', () => {
     expectTypeOf<InsightsEventStats>().toEqualTypeOf<ExpectedInsightsEventStats>()
   })
 
-  it('InsightsRatelimitBucket', () => {
-    expectTypeOf<InsightsRatelimitBucket>().toEqualTypeOf<ExpectedInsightsRatelimitBucket>()
+  it('InsightsGroupStats', () => {
+    expectTypeOf<InsightsGroupStats>().toEqualTypeOf<ExpectedInsightsGroupStats>()
+  })
+
+  it('InsightsLoad and its samples', () => {
+    expectTypeOf<InsightsLoad>().toEqualTypeOf<ExpectedInsightsLoad>()
+    expectTypeOf<InsightsLoadSample>().toEqualTypeOf<ExpectedInsightsLoadSample>()
   })
 
   it('InsightsRecentFailure', () => {

@@ -116,7 +116,7 @@ export const staticPipelineNames = [
   "listMigrations", "applyMigrations",
   "auditAuth", "auditUsers", "auditUserRepairs", "anonymizeAuditUser", "setupSecondFactor", "secondFactorUsers", "secondFactorStates", "resetSecondFactor", "forgetSecondFactor", "retryAnonymizeAuditUser", "pruneAudit",
   "auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations",
-  "insightsManifest", "insightsStats",
+  "insightsManifest", "insightsStats", "insightsLoad",
   "eventsQueueStatus", "eventsDead", "eventsRetryDead", "eventsRetryOne", "eventsRunning", "eventsAbandon", "purgeEvents",
   "pageRevisions", "pageRevision", "labelPageRevision", "restorePageRevision", "pruneRevisions",
   "listPagesTrash", "restorePageFromTrash", "purgePagesTrash", "emptyPagesTrash", "purgeExpiredTrash", "anonymizeTrashActor",

@@ -548,6 +548,12 @@
       "authz.requireRole",
       "inbox.unread"
     ],
+    "insightsLoad": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:insights.read",
+      "insights.readLoad"
+    ],
     "insightsManifest": [
       "authn.requireUser",
       "authz.requireRole",
@@ -2269,6 +2275,10 @@
     {
       "http": "GET /admin/insights/stats",
       "pipeline": "insightsStats"
+    },
+    {
+      "http": "GET /admin/insights/load",
+      "pipeline": "insightsLoad"
     },
     {
       "http": "GET /admin/events/delivery",

@@ -68,6 +68,7 @@ describe("moduleRegistry vs package.json", () => {
 
 describe("OptionalStep", () => {
   const asWritten = {
+    "insights.readLoad": 1,
     "insights.readManifest": 1,
     "insights.readStats": 1,
   } satisfies Record<OptionalStep, 1>;
