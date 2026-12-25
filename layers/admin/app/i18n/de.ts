@@ -2066,6 +2066,7 @@ export const de: Record<CatalogKey, string> = {
   'mediaCrop.saved': 'Ausschnitt gespeichert. Geänderte Varianten werden neu erzeugt.',
   'mediaCrop.saveFailed': 'Der Ausschnitt konnte nicht gespeichert werden.',
   'mediaCrop.conflict.body': '„{name}“ wurde inzwischen an anderer Stelle gespeichert. Fokus oder Ausschnitte wurden dort ebenfalls geändert. Wählen Sie für jede Stelle, welche Fassung gespeichert wird. Alle übrigen Änderungen bleiben erhalten.',
+  'mediaCrop.conflict.choose': 'Wählen Sie für jede Stelle eine Fassung.',
   'mediaCrop.conflict.open': 'Ihr Fokus und Ihre Ausschnitte sind noch nicht gespeichert: Diese Datei wurde inzwischen an anderer Stelle geändert.',
   'mediaCrop.conflict.openFix': 'Erneut speichern und für jede Stelle eine Fassung wählen.',
   'mediaCrop.conflict.busy': 'Der Ausschnitt wurde nicht gespeichert: Diese Datei wird gerade auch an anderer Stelle gespeichert.',

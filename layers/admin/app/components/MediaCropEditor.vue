@@ -30,7 +30,8 @@ const ratio = computed(() => ratios.value.find((candidate) => candidate.key === 
 const src = computed(() => (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? '')
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
-const waiting = computed(() => saving.value || busy.value || rendering.active.value)
+const asking = computed(() => question.value !== null)
+const waiting = computed(() => !asking.value && (saving.value || busy.value || rendering.active.value))
 const afterSave = (text: string) => `${t('mediaCrop.savedShort')} ${text}`
 const progress = computed(() => {
   if (!waiting.value) return ''

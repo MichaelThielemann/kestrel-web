@@ -157,6 +157,8 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     button(en['common.save'])?.click()
     await vi.waitFor(() => expect(conflictDialog()).toBeDefined())
     expect(labels()).toEqual([en['mediaCrop.focusTitle']])
+    expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.choose'])
+    expect(q('[data-test="crop-rendering"]')?.textContent).toBe('')
     expect(conflictDialog()?.querySelectorAll('.media-crop-preview img')).toHaveLength(2)
     const spoken = [...(conflictDialog()?.querySelectorAll('.framing-version__text') ?? [])].map((el) => el.textContent ?? '')
     expect(spoken).toHaveLength(2)

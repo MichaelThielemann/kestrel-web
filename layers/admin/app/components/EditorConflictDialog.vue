@@ -27,6 +27,7 @@ const props = defineProps<{
   statusNow?: string
   file?: string
   bodyText?: string
+  askText?: string
   goneFixText?: string
   nested?: boolean
 }>()
@@ -103,7 +104,7 @@ const affected = computed(() => {
 const openCount = computed(() => allRows.value.filter((row) => choices.value[row.name] === undefined).length)
 const complete = computed(() => openCount.value === 0)
 const hint = computed(() => {
-  const ask = t(blockRows.value.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint')
+  const ask = props.askText ?? t(blockRows.value.choose.length ? 'editor.conflictChooseHintBlocks' : 'editor.conflictChooseHint')
   return `${ask} ${t(pluralRule(lang.value, openCount.value) === 'one' ? 'editor.conflictOpenCount_one' : 'editor.conflictOpenCount', { n: openCount.value })}`
 })
 

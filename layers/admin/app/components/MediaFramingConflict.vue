@@ -64,6 +64,7 @@ function version(unit: string, side: string) {
     blocks-field=""
     :file="question.name"
     :body-text="overlap ? t('mediaCrop.conflict.body', { name: question.name }) : undefined"
+    :ask-text="t('mediaCrop.conflict.choose')"
     :gone-fix-text="t('mediaCrop.conflict.goneFix')"
     :busy="false"
     :can-recreate="false"

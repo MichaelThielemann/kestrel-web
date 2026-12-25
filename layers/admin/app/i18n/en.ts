@@ -2064,6 +2064,7 @@ export const en = {
   'mediaCrop.saved': 'Crop saved. Changed variants are generated again.',
   'mediaCrop.saveFailed': "Couldn't save the crop.",
   'mediaCrop.conflict.body': '“{name}” was saved elsewhere meanwhile. The focus or crops were changed there too. Choose for each place which version is saved. All other changes are kept.',
+  'mediaCrop.conflict.choose': 'Choose a version for each place.',
   'mediaCrop.conflict.open': 'Your focus and crops are not saved yet: this file was changed elsewhere meanwhile.',
   'mediaCrop.conflict.openFix': 'Save again and choose a version for each place.',
   'mediaCrop.conflict.busy': 'The crop was not saved: this file is being saved elsewhere at the same time.',
