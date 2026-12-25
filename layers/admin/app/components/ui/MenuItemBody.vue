@@ -32,6 +32,11 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     padding: var(--k-space-4);
     z-index: var(--k-z-popover);
   }
+  .ui-menu [role="group"] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-bar-gap);
+  }
   .ui-menu__sep {
     @include mixins.separator-line(horizontal);
     flex: 0 0 auto;
