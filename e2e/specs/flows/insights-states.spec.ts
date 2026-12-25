@@ -52,3 +52,14 @@ for (const width of [1440, 1100, 390]) {
     }
   });
 }
+
+test("the body of Insights cannot be scrolled out of place by focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/insights?tab=live");
+  await expect(page.locator(".insights__panel:visible")).toBeVisible();
+  const offset = await page.locator(".insights__body").evaluate((body) => {
+    body.scrollTop = 100;
+    return body.scrollTop;
+  });
+  expect(offset).toBe(0);
+});
