@@ -6,6 +6,10 @@
 
 - Menus of `KestrelUiMenu` and `KestrelUiActionMenu` show entries with `danger` last, behind one rule, also the menus a
   site adds itself. Upgrade rule: none, by hand.
+- The admin strings `seo.descriptionPlaceholder` and `richtext.linkUrl` are removed: the empty meta description shows
+  the website description or nothing, and the address field of a rich text link carries the visible label
+  `richtext.linkTarget`. A text of your own for a removed key is not shown any more. Upgrade rule: none, by hand;
+  delete the override.
 - The number beside "System" in the rail counts something else: in how many areas of the system page something has to
   be done (events, static delivery, images, replication, content migrations), not how many events failed. The tooltip
   and the screen reader text name the areas, and the affected tab carries a mark. The admin strings
@@ -2054,6 +2058,15 @@
   failure without a reason by its code. After such an error the editor no longer advises to save or publish again, a
   bulk result shows every account the error id beside a cause it cannot name, and a failed sign-in reads "The sign-in
   failed."
+- A list opens at its chosen entry, search hits start at the top, and every list and pop-up stands 6px below its
+  field. Open fields look the same; record titles in lists are hyphenated, folder and file names are not.
+- Multi selects count their entries and name the record to add; repeaters count their rows.
+- The rich text bar shows the block type in short (H2) and its link panel has labels.
+- A press below a last block that is no paragraph opens a paragraph to write in.
+- The alias of a block reads like every other field.
+- Switches with two buttons take the full width; the media picker and the crop dialog have a tidier layout.
+- An upload row in a media field looks like a stored file and can be dismissed; media tiles are at least 9rem wide.
+- An empty rich text in a read-only view shows "—".
 - Admin: the dialogs that delete, refuse or confirm name what they act on in their title, also while they run, say
   in their first text that a step cannot be undone, and label their button with the verb, with the number where there
   are several.
@@ -3157,6 +3170,9 @@
 - A faulty block keeps the error colour in the tree.
 - On a phone the preview band is even and focus stays below the standing inspector head.
 - In the preview, the note of a hidden block is readable.
+- Rich text gets no empty paragraph at the end when it takes focus or a paragraph is opened and left empty.
+- The chevron of a multi select stays beside its last entry instead of taking a row of its own.
+- The hint for a missing meta description is shown in full.
 - System and Insights: every box keeps the same room from the edge, a view an account may not open is the same box
   with a lock everywhere, technical names stand fixed-width without a box, empty cells show a dash, and long ids and
   messages wrap between words or scroll the table sideways. The configuration of a module uses the table of the

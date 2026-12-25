@@ -5243,6 +5243,10 @@ The layer's rules for this step are `preset/delivery-dependencies`, `preset/robo
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
+Two admin strings of 3.x are gone: `seo.descriptionPlaceholder` and `richtext.linkUrl`. A text of your own for one
+of them in your `admin.i18n` overrides is not shown any more and `nuxt typecheck` rejects the key; delete it. The
+visible label of the link address is `richtext.linkTarget`.
+
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a
 declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs,
