@@ -381,6 +381,43 @@ test("gives the title the room of the change badge until that badge is there, wi
   expect(after.title, "the title gives way").toBeLessThan(before.title);
 });
 
+for (const width of [1440, 1100, 800, 390]) {
+  test(`keeps the publication state in place while the delivery of a publish is waited for at ${String(width)} px`, async ({ page }) => {
+    await site.signIn(page, []);
+    await page.setViewportSize({ width, height: 900 });
+    const path = await site.create({ kind: "copy", type: "blog", title: "Sommerfest" });
+    const docId = path.split("/")[3]!.split("?")[0]!;
+    let delivered = true;
+    await page.route(/\/publish-status\//, (route) => route.fulfill({ json: delivered ? [{ type: "blog", docId, locale: "de", state: "live", path: "/sommerfest", error: null, publishedAt: Date.now(), updatedAt: Date.now(), sourceUpdatedAt: Date.now(), stale: false, staleSince: null, staleFailed: false, staleError: null, dependencies: 1, withheld: null }] : [] }));
+    await page.route(/\/working-copy\/apply/, async (route) => {
+      const response = await route.fetch();
+      const answer: unknown = await response.json();
+      await route.fulfill({ response, json: Object.assign({}, answer, { _events: { pipelines: [{ pipeline: "publishBlog", status: "queued" }] } }) });
+    });
+    await open(page, path);
+    await settled(page);
+    const state = page.locator(".record-actions .editor-status-pill");
+    const waiting = page.locator(".record-actions .editor-status-live");
+    await expect(waiting).toHaveCount(0);
+    const before = (await state.boundingBox())?.x;
+    delivered = false;
+    if (width < 640) {
+      await page.locator(".record-actions__menu-phone > button").click();
+      await page.getByRole("menuitem", { name: /^Veröffentlichen/ }).click();
+    } else await page.locator(".record-actions [data-test=working-copy-apply]").click();
+    await expect(waiting).toHaveText("Auslieferung wartet");
+    await settled(page);
+    expect((await state.boundingBox())?.x, "while the delivery waits").toBe(before);
+    const lamp = (await waiting.boundingBox())!.x;
+    if (width >= 1100) expect(lamp).toBeLessThan(before!);
+    else expect(lamp).toBeGreaterThan(before!);
+    delivered = true;
+    await expect(waiting).toHaveCount(0, { timeout: 60_000 });
+    await settled(page);
+    expect((await state.boundingBox())?.x, "after the delivery").toBe(before);
+  });
+}
+
 test("shows the change badge on the line of the state on a phone, with no empty row before and no taller head after", async ({ page }) => {
   await site.signIn(page, []);
   for (const width of [360, 390, 430]) {

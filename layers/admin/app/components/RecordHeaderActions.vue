@@ -372,7 +372,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
         position: relative;
       }
 
-      .editor-status-copy, .editor-status-behind { order: -1; }
+      .editor-status-copy, .editor-status-behind, .editor-status-live { order: -1; }
 
       .editor-status-copy--empty {
         position: absolute;

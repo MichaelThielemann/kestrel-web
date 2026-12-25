@@ -37,7 +37,9 @@ function roomFor(bar: HTMLElement, titleWidth: number): number {
 function reservedWidth(root: HTMLElement): number {
   const slot = root.querySelector<HTMLElement>('.editor-status-copy--empty')
   if (!slot?.parentElement || getComputedStyle(slot).position !== 'absolute') return 0
-  return slot.offsetWidth + px(getComputedStyle(slot.parentElement).columnGap)
+  const gap = px(getComputedStyle(slot.parentElement).columnGap)
+  const lamp = slot.parentElement.querySelector<HTMLElement>('.editor-status-live')
+  return Math.max(0, slot.offsetWidth + gap - (lamp ? lamp.offsetWidth + gap : 0))
 }
 
 function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
