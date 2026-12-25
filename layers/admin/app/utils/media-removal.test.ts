@@ -142,6 +142,26 @@ describe('copy failures of a trash or restore run', () => {
   })
 })
 
+describe('a repeated copy run that got no answer', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const lost: BulkFailure = { id: 'a', message: '', status: 0, code: 'HTTP', reached: false, write: true }
+
+  it.each([['trash', 'outcome.copyRemove'], ['restore', 'outcome.copyWrite']] as const)('calls the outcome of the %s run unknown, not without success', (kind, key) => {
+    const said = JSON.stringify(copyMessage(t, { kind, ids: ['a'], again: true, failure: lost }, () => 'a.jpg'))
+
+    expect(said).toContain(`${key}:{\\"names\\":\\"a.jpg\\"}`)
+    expect(said).toContain(`${key}.fix`)
+    expect(said).not.toContain('media.trash.copyRetryAgain')
+    expect(said).not.toContain('media.trash.copyFailed')
+  })
+
+  it('still says it was without success when the run was answered', () => {
+    const said = JSON.stringify(copyMessage(t, { kind: 'trash', ids: ['a'], again: true, failure: { ...lost, status: 403 } }, () => 'a.jpg'))
+
+    expect(said).toContain('media.trash.copyRetryAgain')
+  })
+})
+
 describe('reportProblems', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 

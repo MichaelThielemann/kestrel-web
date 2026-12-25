@@ -4,7 +4,7 @@ import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, itemMessage, outcomeWords, withDetail } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, isOutcomeUnknown, itemMessage, outcomeWords, withDetail } from './api-failure'
 import { messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
@@ -215,7 +215,9 @@ export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string)
   const text = t(options.after && !retry.again ? following : alone, { names: namesText(t, retry.ids, named) })
   if (!retry.again) return text
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
-  return retry.failure ? failureDisplay(t, again, { ...retry.failure, write: false }) : again
+  if (!retry.failure) return again
+  const outcome = outcomeWords(t, retry.kind === 'trash' ? 'copyRemove' : 'copyWrite', { names: namesText(t, retry.ids, named) })
+  return failureDisplay(t, isOutcomeUnknown(retry.failure) ? text : again, { ...retry.failure, outcome })
 }
 
 const copyWarning = (t: Translate, retry: CopyRetry, nameOf: (id: string) => string): RunMessage => ({ type: 'warning', message: copyMessage(t, retry, nameOf), retry })
