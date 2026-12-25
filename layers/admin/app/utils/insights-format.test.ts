@@ -8,8 +8,11 @@ import {
   configValueText,
   configVariableMatches,
   effectiveConfigStatus,
+  formatMemory,
   formatMs,
+  formatShare,
   formatSpan,
+  formatStretch,
   formatUptime,
   isConfigRedacted,
   moduleConfigSummary,
@@ -229,5 +232,24 @@ describe('formatSpan', () => {
   it.each([[86_400, '24 hours', '24 Stunden'], [3600, '1 hour', '1 Stunde'], [5400, '90 minutes', '90 Minuten'], [45, '45 seconds', '45 Sekunden']])('writes %i seconds in the largest unit without a remainder', (seconds, english, german) => {
     expect(formatSpan(seconds, 'en')).toBe(english)
     expect(formatSpan(seconds, 'de')).toBe(german)
+  })
+})
+
+describe('formatShare and formatMemory', () => {
+  const plain = (text: string) => text.replaceAll('\u00a0', ' ')
+
+  it('writes a fraction in percent, with a decimal only where it is small', () => {
+    expect([0, 0.004, 0.0866, 0.873, 1.42].map((share) => plain(formatShare(share, 'de')))).toEqual(['0 %', '0,4 %', '8,7 %', '87 %', '142 %'])
+    expect(formatShare(0.873, 'en')).toBe('87%')
+    expect(formatShare(0.0866, 'en', true)).toBe('9%')
+  })
+
+  it('writes a stretch of time to the minute', () => {
+    expect([42_000, 240_000, 3_780_000].map((ms) => formatStretch(ms, 'en'))).toEqual(['42 sec', '4 min', '1 hr 3 min'])
+  })
+
+  it('writes memory in whole MB and larger sizes in GB', () => {
+    const mb = 1024 * 1024
+    expect([212.4 * mb, 512 * mb, 1536 * mb].map((bytes) => plain(formatMemory(bytes, 'de')))).toEqual(['212 MB', '512 MB', '1,5 GB'])
   })
 })

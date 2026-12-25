@@ -2,7 +2,8 @@ import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, InsightsManifest } from '#kestrel-admin/types/api'
 import { useAuth } from './useAuth'
-import { useInsights } from './useInsights'
+import { messageOf } from '../utils/display-text'
+import { clearInsightsState, useInsights } from './useInsights'
 import { useSchema } from './useSchema'
 
 const manifest: InsightsManifest = {
@@ -99,5 +100,48 @@ describe('insights stats as a background request', () => {
     await useInsights().loadStats()
     await useInsights().loadStats({ background: true })
     expect(marks).toEqual([undefined, '1'])
+  })
+})
+
+describe('the server load', () => {
+  const unregisterAll: (() => void)[] = []
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    clearInsightsState()
+    useSchema().clear()
+  })
+
+  async function serve(capabilities: AdminSchema['capabilities'], handler: () => unknown): Promise<void> {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, ...capabilities } }) }))
+    await useSchema().load()
+    unregisterAll.push(registerEndpoint('/api/insights/load', { method: 'GET', handler }))
+  }
+
+  it('is kept beside the counters', async () => {
+    await serve({ insightsLoad: { method: 'GET', path: '/insights/load' } }, () => ({ recent: [] }))
+    await useInsights().loadServerLoad()
+    expect(useInsights().serverLoad.value).toEqual({ recent: [] })
+    expect(useInsights().serverLoadError.value).toBeNull()
+  })
+
+  it('is not asked for where the server does not offer it', async () => {
+    const asked = vi.fn(() => ({ recent: [] }))
+    await serve({}, asked)
+    expect(await useInsights().loadServerLoad()).toBeNull()
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('keeps what was read when a later request fails, and says so', async () => {
+    let fail = false
+    await serve({ insightsLoad: { method: 'GET', path: '/insights/load' } }, () => {
+      if (fail) throw createError({ statusCode: 500, data: { error: { code: 'INTERNAL', message: 'x' } } })
+      return { recent: [] }
+    })
+    await useInsights().loadServerLoad()
+    fail = true
+    await useInsights().loadServerLoad()
+    expect(useInsights().serverLoad.value).toEqual({ recent: [] })
+    expect(messageOf(useInsights().serverLoadError.value ?? '')).toContain('The server load could not be loaded.')
   })
 })

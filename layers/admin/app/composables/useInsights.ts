@@ -1,5 +1,5 @@
 import type { DisplayText } from '../utils/display-text'
-import type { InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
+import type { InsightsLoad, InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -11,9 +11,11 @@ export type InsightsAvailability = 'unknown' | 'ok' | 'notFound' | 'forbidden' |
 interface InsightsState {
   manifest: InsightsManifest | null
   stats: InsightsStats | null
+  load: InsightsLoad | null
   availability: InsightsAvailability
   error: DisplayText | null
   statsError: DisplayText | null
+  loadError: DisplayText | null
 }
 
 export function availabilityOf(status: number, code: string): InsightsAvailability {
@@ -25,7 +27,7 @@ export function availabilityOf(status: number, code: string): InsightsAvailabili
 const INSIGHTS_STATE_KEY = 'kestrel-insights'
 
 function emptyInsightsState(): InsightsState {
-  return { manifest: null, stats: null, availability: 'unknown', error: null, statsError: null }
+  return { manifest: null, stats: null, load: null, availability: 'unknown', error: null, statsError: null, loadError: null }
 }
 
 /** Called on login/logout/identity change: a second user in the same tab must not see the previous one's cached manifest. */
@@ -80,6 +82,21 @@ export function useInsights() {
     }
   }
 
+  async function loadServerLoad(options: { background?: boolean } = {}): Promise<InsightsLoad | null> {
+    if (!capabilities.has('insightsLoad')) return null
+    const asked = state.value
+    try {
+      const load = await api<InsightsLoad>(capabilities.route('insightsLoad'), { background: options.background === true })
+      if (state.value !== asked) return null
+      state.value.load = load
+      state.value.loadError = null
+      return load
+    } catch (e) {
+      if (state.value === asked) state.value.loadError = apiErrorDisplay(t, e, t('insights.load.loadError'))
+      return null
+    }
+  }
+
   const manifest = computed(() => state.value.manifest)
   const stats = computed(() => state.value.stats)
   const modules = computed(() => state.value.manifest?.modules ?? [])
@@ -93,7 +110,10 @@ export function useInsights() {
     availability: computed(() => state.value.availability),
     error: computed(() => state.value.error),
     statsError: computed(() => state.value.statsError),
+    serverLoad: computed(() => state.value.load),
+    serverLoadError: computed(() => state.value.loadError),
     loadManifest,
     loadStats,
+    loadServerLoad,
   }
 }

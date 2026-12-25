@@ -6,3 +6,6 @@ export const ADMIN_DATE_MINUTE: Intl.DateTimeFormatOptions = { dateStyle: 'mediu
 
 /** The admin's date without a time, for a value that has no meaningful time of day. */
 export const ADMIN_DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: '2-digit' }
+
+/** The time of day to the minute, where the day is said already or is today. */
+export const ADMIN_TIME: Intl.DateTimeFormatOptions = { timeStyle: 'short' }

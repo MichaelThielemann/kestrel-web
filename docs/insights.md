@@ -2,18 +2,21 @@
 
 `/admin/insights` shows the booted Kestrel instance: every module with its contracts, config
 variables, steps and pipelines, every trigger, process-local live numbers, and a wiring graph. The
-data comes from the `insights` module (`@michaelthielemann/kestrel-insights`) through two routes the
+data comes from the `insights` module (`@michaelthielemann/kestrel-insights`) through three routes the
 preset wires when the `insights` feature is on:
 
 | route | pipeline | permission |
 |---|---|---|
 | `GET /api/admin/insights/manifest` | `insightsManifest` (`authn.requireUser`, `authz.require:insights.read`, `insights.readManifest`) | `insights.read` |
 | `GET /api/admin/insights/stats` | `insightsStats` (same guard, `insights.readStats`) | `insights.read` |
+| `GET /api/admin/insights/load` | `insightsLoad` (same guard, `insights.readLoad`) | `insights.read` |
 
 The manifest is static for the lifetime of the process (modules, versions, config *schemas* without
 values, step descriptions, pipelines with step order, triggers). The stats are counters and
 percentiles aggregated in this process only; they reset on restart and differ per instance behind a
-load balancer. The page says so above the live tab.
+load balancer. The page says so above the live tab. The load holds samples of about a minute of the same
+process, the last 60 minutes and the whole time since the start; it is a larger answer, so the page reads it
+once a minute and the stats every five seconds.
 
 ## Config
 The first tab lists every config variable of every module, grouped by module, with its path, type,
@@ -76,6 +79,30 @@ table.
 The field is optional in `InsightsStats`, so an admin built against an older backend that answers
 without `recentFailures` renders the empty state instead of failing.
 
+## Server load
+The live tab says first whether a value is over its bound, and if so what is wrong, why it matters and what
+to do. Where the cause is not known from the numbers, the text names the table that shows it. The bounds are
+in `LOAD_BOUNDS` of `utils/insights-load.ts`:
+
+| reported | when |
+|---|---|
+| memory | the last sample, or the highest value since the start, reaches 85 % of the memory limit; never without a limit |
+| atomic group | a group held the database for more than one second, or was cut off at the time limit |
+| event loop | busy for at least 90 % of the time in at least 3 of the last 60 samples |
+| standstill | a pause of at least one second in at least 3 of the last 60 samples |
+| database | atomic groups held it for more than half of the time in at least 3 of the last 60 samples, or more than 5 % of at least 1000 waits since the start took longer than 10 ms |
+
+The panel shows the last sample as figures, each with an explanation behind its button, and the samples as
+curves or as a table. A minute without a measurement is a gap: the line breaks, the stretch is hatched, and
+the table has a row that says so. Between two samples that were merged only the length of a gap is known, so
+since the start the whole stretch between them is hatched. When the last sample is older than three minutes,
+the figures show a dash and when the last measurement was. Before the first sample, one minute after the
+start, the panel says that there are none yet.
+
+The database figures count the calls of all modules that report their use. The replication reads through a
+connection of its own and is not counted. The memory is that of the server process: with
+`isolation.process` of `images-default` the processes that render images come on top.
+
 ## Boot warnings
 `manifest.warnings` is the static list of non-fatal conditions the instance's boot found — the same
 entries as the core's `kestrel.warnings` — visible above the tabs on every one, for anyone with
@@ -104,15 +131,18 @@ into a single dead/not-dead outcome. See the dashboard link and the System → E
 - The role that should see the page needs `insights.read` (the example admin role has `*`).
 
 Without the module the page renders an info alert ("not available"); without the permission a
-warning. The rail link, the page and the manifest and stats requests all follow the
-`insightsManifest`/`insightsStats` capabilities from the booted schema
+warning. The rail link, the page and the requests for the manifest, the stats and the load all follow the
+`insightsManifest`, `insightsStats` and `insightsLoad` capabilities from the booted schema
 (`useCapabilities().has('insightsManifest')`), not a role name — any role whose `authz.require`
 permission the insights module's pipelines are gated on sees them.
 
 ## Pieces
-- `layers/admin/app/composables/useInsights.ts` — one `useState` holding manifest, stats and the
-  availability (`ok`, `notFound`, `forbidden`, `error`); `loadManifest()` is cached, `loadStats()`
-  is what the live tab polls.
+- `layers/admin/app/composables/useInsights.ts` — one `useState` holding manifest, stats, server load and
+  the availability (`ok`, `notFound`, `forbidden`, `error`); `loadManifest()` is cached, `loadStats()` and
+  `loadServerLoad()` are what `useInsightsLive()` polls for the live tab.
+- `InsightsLoadFindings` (what is over its bound), `InsightsLoad` (figures, curves, table) and
+  `InsightsGroups` (atomic groups) — the parts of the live tab about the load; `utils/insights-load.ts`
+  holds the bounds and finds the gaps, `useLoadCurves()` puts the samples into words.
 - `pages/admin/insights/index.vue` — the tab shell (`?tab=config|modules|pipelines|triggers|live|graph`).
 - `utils/insights-tabs.ts` — `INSIGHTS_TABS` (strip order), `DEFAULT_INSIGHTS_TAB` (its first entry)
   and `insightsTabFromQuery`, so strip order and landing tab cannot drift apart.

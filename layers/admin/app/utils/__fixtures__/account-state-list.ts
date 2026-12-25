@@ -97,6 +97,7 @@ export const INDEPENDENT: Record<string, string> = {
   'utils/field-empty.ts:fieldEmpties': 'registered code',
   'utils/go-to-place.ts:chosen': 'a count of clicks',
   'utils/field-registry.ts:fieldComponents': 'registered code',
+  'utils/insights-format.ts:shareFormats': 'number formats',
   'utils/insights-format.ts:unitFormats': 'number formats',
   'utils/library.ts:decimalFormats': 'number formats',
   'utils/list-cell.ts:dateTimeFormats': 'date formats',

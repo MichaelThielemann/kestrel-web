@@ -28,8 +28,8 @@ const stats: InsightsStats = {
   runs: { active: 0, total: 0, failed: 0, errors: 0 },
   pipelines: [],
   steps: [],
+  groups: [],
   events: [],
-  ratelimit: [],
   recentFailures: [],
 }
 

@@ -41,11 +41,11 @@ export function configVariableMatches(v: InsightsConfigVariable, moduleName: str
   return value !== null && value.toLowerCase().includes(q)
 }
 
-type DurationUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond'
+type MeasureUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'megabyte' | 'gigabyte'
 
 const unitFormats = new Map<string, Intl.NumberFormat>()
 
-function formatUnit(lang: string, value: number, unit: DurationUnit, unitDisplay: 'short' | 'long' = 'short'): string {
+function formatUnit(lang: string, value: number, unit: MeasureUnit, unitDisplay: 'short' | 'long' = 'short'): string {
   const key = `${lang}/${unit}/${unitDisplay}`
   let format = unitFormats.get(key)
   if (format === undefined) {
@@ -120,4 +120,34 @@ export function sortedModules(manifest: InsightsManifest): InsightsModule[] {
 
 export function moduleRoute(name: string): string {
   return `/admin/insights/modules/${name.split('/').map(encodeURIComponent).join('/')}`
+}
+
+const shareFormats = new Map<string, Intl.NumberFormat>()
+
+/** A stretch of time to the minute, or in seconds below one. */
+export function formatStretch(ms: number, lang: string): string {
+  return ms < 60_000 ? formatMs(ms, lang) : formatUptime(ms, lang)
+}
+
+/** A fraction in percent: 0.873 as "87 %", with one decimal below 10 % unless `whole` asks for none, as for a column of figures. */
+export function formatShare(share: number, lang: string, whole = false): string {
+  const digits = share < 0.1 && !whole ? 1 : 0
+  const key = `${lang}/${digits}`
+  let format = shareFormats.get(key)
+  if (format === undefined) {
+    const options = { style: 'percent', maximumFractionDigits: digits } as const
+    try {
+      format = new Intl.NumberFormat(lang, options)
+    } catch {
+      format = new Intl.NumberFormat('en', options)
+    }
+    shareFormats.set(key, format)
+  }
+  return format.format(share)
+}
+
+/** Memory in whole MB, from 1024 MB on in GB with one decimal: a figure to compare with a limit, not a file size. */
+export function formatMemory(bytes: number, lang: string): string {
+  const mb = bytes / (1024 * 1024)
+  return mb < 1024 ? formatUnit(lang, Math.round(mb), 'megabyte') : formatUnit(lang, mb / 1024, 'gigabyte')
 }
