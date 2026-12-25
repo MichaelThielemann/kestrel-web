@@ -32,9 +32,6 @@ async function signIn(page: Page, account: { username: string; password: string 
 
 test("the working copy filter lists the matching pages flat and brings the tree back", async ({ page }) => {
   const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
-  const author = { username: "baum-autor", password: "baum autor passphrase" };
-  await admin.call("POST", "/users", { ...author, roles: ["editor"] });
-  const authorApi = await new Api(SERVER_URL).login(author.username, author.password);
   const create = async (slug: string, title: string): Promise<string> => idOf(await admin.call("POST", "/pages", { locale: "de", slug, title, status: "draft", body: [] }));
   await create("unveraendert", "Unverändert");
   const id = await create("geaendert", "Geändert");
@@ -50,14 +47,10 @@ test("the working copy filter lists the matching pages flat and brings the tree 
   await filter.click();
   await expect(page.getByRole("treegrid")).toBeVisible();
 
-  const transition = async (api: Api, name: string): Promise<void> => {
-    const version = await api.versionOf(`/pages/${id}?locale=de`);
-    await api.call("POST", `/admin/pages/${id}/transitions/${name}?locale=de&expectedUpdatedAt=${String(version)}`, {});
-  };
-  await transition(authorApi, "submit");
-  await transition(admin, "approve");
-  const version = await authorApi.versionOf(`/pages/${id}?locale=de`);
-  await authorApi.call("PUT", `/admin/pages/${id}/working-copy?locale=de&expectedUpdatedAt=${String(version)}`, { slug: "geaendert", title: "Geändert", body: [] });
+  const draft = await admin.versionOf(`/pages/${id}?locale=de`);
+  await admin.call("POST", `/admin/pages/${id}/transitions/publish?locale=de&expectedUpdatedAt=${String(draft)}`, {});
+  const version = await admin.versionOf(`/pages/${id}?locale=de`);
+  await admin.call("PUT", `/admin/pages/${id}/working-copy?locale=de&expectedUpdatedAt=${String(version)}`, { slug: "geaendert", title: "Geändert", body: [] });
 
   await page.reload();
   await expect(page.getByRole("treegrid")).toBeVisible();
