@@ -146,7 +146,7 @@ function onClosed(event: Event): void {
       <template #content>{{ lamp.word }}</template>
     </KestrelUiTooltip>
 
-    <KestrelUiBadge v-if="behind" class="editor-status-behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
+    <KestrelUiBadge v-if="behind && absent !== 'gone'" class="editor-status-behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
   </span>
 </template>
 

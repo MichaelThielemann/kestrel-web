@@ -142,6 +142,11 @@ describe('EditorStatus save state', () => {
     wrapper.unmount()
   })
 
+  it('names no older version once the entry is deleted', async () => {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, behind: true, absent: 'gone' } })
+    expect(wrapper.find('.editor-status-behind').exists()).toBe(false)
+  })
+
   it('names the older version in a warning badge, with unsaved edits beside it', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: true, behind: true } })
     const badge = wrapper.get('.editor-status-behind')
