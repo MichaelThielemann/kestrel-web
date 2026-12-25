@@ -6,6 +6,7 @@ import { worksOnFiles } from './bulk-files'
 import { isUnderWay } from './bulk-jobs'
 import type { BatchDeleteReport } from './collection-ops'
 import { trashComesBack } from './collection-trash'
+import { returnWarning } from './trash-draft'
 
 /** Whether what a job deleted can be restored as a whole: it ended, moves entries of `collection` to the trash, and the caller may restore there. */
 export function isReversible(job: BulkJob, collection: AdminCollection | undefined): boolean {
@@ -32,10 +33,9 @@ export const makesPublic = (collection: AdminCollection, live: number | undefine
 export function undoQuestion(t: Translate, job: Pick<BulkJob, 'total'>, n: number, collection: AdminCollection, live: number | undefined): Question {
   const comesBack = trashComesBack(collection.transitions, collection.workflow)
   const counted = live !== undefined && n === job.total
-  const text = [
-    ...(counted ? [t('bulkJob.undo.wasPublic', { n: live })] : []),
-    t(`bulkJob.undo.${comesBack}`),
+  const warning = [
+    counted ? returnWarning(t, Array.from({ length: live }, () => ({ comesBack }))) : t(`bulkJob.undo.${comesBack}`),
     ...(collection.workflow !== undefined && comesBack !== 'draft' ? [t('trash.restoreDialog.emptyNote')] : []),
-  ].join(' ')
-  return { title: t('trash.restoreDialog.title', { n }), text, confirm: t('trash.restore'), harmless: true }
+  ]
+  return { title: t('trash.restoreDialog.title', { n }), warning, confirm: t('trash.restore'), harmless: true }
 }

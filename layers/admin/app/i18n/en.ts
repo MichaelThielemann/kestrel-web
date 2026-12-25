@@ -794,7 +794,6 @@ export const en = {
   'bulkJob.remove': 'Remove job',
   'bulkJob.undo': 'Undo',
   'bulkJob.undoDelete': 'Undo the delete',
-  'bulkJob.undo.wasPublic': 'Of these, published before: {n}.',
   'bulkJob.undo.live': 'What was published is public again right away.',
   'bulkJob.undo.unknown': 'What was published is public again only if you are allowed to publish it. Otherwise it comes back as a draft.',
   'bulkJob.undo.draft': 'What was published comes back as a draft, because you may not publish it.',

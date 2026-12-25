@@ -46,6 +46,14 @@ describe('the question before something is lost', () => {
     expect(button('question-confirm')?.textContent?.trim()).toBe('Discard')
   })
 
+  it('draws what follows as a warning where the question has one', async () => {
+    await host()
+    void askQuestion({ title: 'Restore 24 entries?', warning: ['Three are public again.', 'Others come back as drafts.'], confirm: 'Restore', harmless: true })
+
+    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] .ui-alert--warning p')].map((line) => line.textContent)).toEqual(['Three are public again.', 'Others come back as drafts.']))
+    expect(document.querySelector('.ui-dialog__desc')).toBeNull()
+  })
+
   it('puts the focus on the button that loses nothing', async () => {
     await host()
 

@@ -80,7 +80,7 @@ describe('undoing a job that moved entries to the trash', () => {
   it('asks before pages would be public again, then starts the restore of that job and lets the job go', async () => {
     await page()
     button(en['bulkJob.undo'])?.click()
-    expect((await replyToQuestion(false)).text).toContain(en['bulkJob.undo.live'])
+    expect((await replyToQuestion(false)).warning).toContain(en['bulkJob.undo.live'])
     expect(sent()).toEqual([])
     button(en['bulkJob.undo'])?.click()
     await replyToQuestion(true)

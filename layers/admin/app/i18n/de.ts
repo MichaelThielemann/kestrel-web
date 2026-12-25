@@ -796,7 +796,6 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.remove': 'Auftrag entfernen',
   'bulkJob.undo': 'Rückgängig',
   'bulkJob.undoDelete': 'Löschen rückgängig machen',
-  'bulkJob.undo.wasPublic': 'Davon waren veröffentlicht: {n}.',
   'bulkJob.undo.live': 'Was veröffentlicht war, ist danach sofort wieder öffentlich.',
   'bulkJob.undo.unknown': 'Was veröffentlicht war, ist danach nur dann wieder öffentlich, wenn Sie es veröffentlichen dürfen. Sonst kommt es als Entwurf zurück.',
   'bulkJob.undo.draft': 'Was veröffentlicht war, kommt als Entwurf zurück, weil Sie es nicht veröffentlichen dürfen.',

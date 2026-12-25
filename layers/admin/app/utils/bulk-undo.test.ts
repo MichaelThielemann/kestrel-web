@@ -52,22 +52,25 @@ describe('undoQuestion', () => {
     expect(makesPublic(pages({ workflow: undefined }), 24)).toBe(true)
   })
 
-  it('names how many come back, how many of them were published and what follows', () => {
+  const drafts = 'Entries with empty required fields come back as drafts.'
+  const uncounted = 'What was published is public again right away.'
+
+  it('names how many come back and warns, as the trash does, how many of them are public again', () => {
     expect(undoQuestion(t, deleted(), 24, pages(), 3)).toEqual({
       title: 'Restore 24 entries?', confirm: 'Restore', harmless: true,
-      text: 'Of these, published before: 3. What was published is public again right away. Entries with empty required fields come back as drafts.',
+      warning: ['These 3 entries were public. They come back with the status they had, so they are public again right after the restore.', drafts],
     })
+    expect(undoQuestion(t, deleted(), 24, pages(), 1).warning?.[0]).toMatch(/^This entry was public\./)
   })
 
   it('leaves the number out where it is not known, or where the job did not get through', () => {
-    const text = 'What was published is public again right away. Entries with empty required fields come back as drafts.'
-    expect(undoQuestion(t, deleted(), 24, pages(), undefined).text).toBe(text)
-    expect(undoQuestion(t, deleted({ state: 'cancelled', done: 20, open: 4 }), 20, pages(), 3).text).toBe(text)
+    expect(undoQuestion(t, deleted(), 24, pages(), undefined).warning).toEqual([uncounted, drafts])
+    expect(undoQuestion(t, deleted({ state: 'cancelled', done: 20, open: 4 }), 20, pages(), 3).warning).toEqual([uncounted, drafts])
   })
 
   it('says that a caller who may not publish gets drafts back, and names no drafts without a state', () => {
     const transitions = [{ name: 'publish', from: ['draft'], to: 'published', comment: 'none' }]
-    expect(undoQuestion(t, deleted(), 24, boundaryCast<AdminCollection>({ ...pages(), transitions }, 'json'), 3).text).toBe('Of these, published before: 3. What was published comes back as a draft, because you may not publish it.')
-    expect(undoQuestion(t, deleted(), 24, pages({ workflow: undefined }), 24).text).toBe('Of these, published before: 24. What was published is public again right away.')
+    expect(undoQuestion(t, deleted(), 24, boundaryCast<AdminCollection>({ ...pages(), transitions }, 'json'), 3).warning).toEqual(['These 3 entries were public. You may not publish them, so they come back as drafts and are not public any more.'])
+    expect(undoQuestion(t, deleted(), 24, pages({ workflow: undefined }), undefined).warning).toEqual([uncounted])
   })
 })

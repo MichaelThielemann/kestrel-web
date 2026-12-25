@@ -5,7 +5,9 @@ export interface Question {
   title: string
   /** The file or folder name the title holds, which gets no added hyphen. */
   file?: string
-  text: string
+  text?: string
+  /** What follows, where it is worth a warning; each entry is a paragraph. */
+  warning?: readonly string[]
   confirm: string
   keep?: string
   /** Nothing is lost, so the confirming button is not marked as dangerous. */
