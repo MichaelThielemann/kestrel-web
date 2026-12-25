@@ -3,6 +3,9 @@ import { isAccountChanged } from '../utils/account-state'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
+import { findInTree, type BlockRow } from '../utils/block-tree'
+import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
+import { currentQuestion } from './useConfirmQuestion'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
@@ -172,7 +175,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const discardAndReload = () => reload(() => {
     kept.clear()
     return {}
-  })
+  }).then(() => uploads.replay(true))
 
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
@@ -223,6 +226,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     replace: (page) => rebaseOnto(page, {}),
+    loaded: () => uploads.replay(true),
     reload: () => discardAndReload(),
     failed: (e) => {
       formErrorTone.value = 'warning'
@@ -368,13 +372,29 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (!gapRefusal.follow()) formError.value = ''
   }
 
+  function listLabel(address: string): string {
+    const [at = '', ...steps] = address.split('/')
+    const blocks = boundaryCast<BlockRow[] | undefined>(values[blocksField.value], 'json') ?? []
+    const block = at.startsWith(BLOCK_SCOPE_PREFIX) ? findInTree(blocks, at.slice(BLOCK_SCOPE_PREFIX.length))?.block : undefined
+    let inside: Record<string, SerializedField> = block ? boundaryCast<Record<string, SerializedField>>(useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}, 'host') : fields.value
+    let label = ''
+    for (const step of steps.slice(0, -1)) {
+      const [name = ''] = step.split('#')
+      const def = inside[name]
+      label = fieldLabel(deps.t, deps.lang?.() ?? 'en', name, def)
+      inside = boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(def?.options, 'json')?.fields ?? {}
+    }
+    return label
+  }
+
   const uploads = useFieldUploads({
     values,
     blocksField: () => blocksField.value,
     memory: rowMemory,
     blockLabel: (block) => resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(block.type),
     publishStep: () => workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
-    conflicted: () => actions.conflict.value !== null,
+    conflicted: () => actions.conflict.value !== null || copyLoad.conflict.value !== null || copyLoad.asking.value !== null || currentQuestion() !== null,
+    listLabel,
     propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
     write: (name, value, step) => ownStep(() => setField(name, value, step)),
   })
@@ -892,7 +912,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,
-    copyTranslation,
+    async copyTranslation(source: string, confirmed: boolean) {
+      const done = await copyTranslation(source, confirmed)
+      uploads.replay(true)
+      return done
+    },
     blocksEnabled,
     blocksField,
     editorType,

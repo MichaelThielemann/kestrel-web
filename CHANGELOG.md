@@ -3067,17 +3067,20 @@
 - Admin: an upload into a media field goes on when another block is chosen or its field leaves the screen, and writes
   the file into the field it was started in, as one undo step. It was aborted without a word before. The block or row
   shows the running or failed upload when it is shown again; where the block or row is deleted meanwhile, a message says
-  that the file is in the media library. New texts: `field.media.uploadGone_one`, `field.media.uploadGone_other` and
-  `field.media.uploadGone.fix`.
-- Admin: an upload that fails while its field is not on screen is said at once, with the file, the field, the cause as
-  the row in the field words it and a button that leads there. Saving or publishing while an upload into the form runs
-  says which files the record was stored without, and then where they are once they arrived. The block tree marks a block
-  in which an upload runs. A file that arrives while a save conflict is open is kept, and a row that is removed or
-  differs meanwhile no longer passes its upload to another row. New texts: `field.media.uploadFailedIn`,
-  `field.media.uploadFailedIn.go`, `field.media.uploadBlockGone_one`, `field.media.uploadBlockGone_other`,
-  `toast.savedWithout_one`, `toast.savedWithout_other`, `toast.savedWithout.fix`, `toast.publishedWithout_one`,
-  `toast.publishedWithout_other`, `toast.publishedWithout.fix`, `toast.publishedWithout.fixPublish`,
-  `toast.othersKept`, `toast.nowInField_one`, `toast.nowInField_other` and `blocks.uploading`.
+  that the file is in the media library. New text: `field.media.uploadGone.fix`.
+- Admin: an upload into a media field that fails or is refused while its field is not on screen is said at once, with the
+  file, the field, the cause as the row in the field words it and a button that leads there. Saving or publishing while an
+  upload into the form runs says which files the record was stored without, and then where they are once they arrived.
+  The block tree marks a block in which an upload runs. A file that arrives while a dialog is open that replaces the
+  values is kept, or said to be left out where the field holds another file by then; a row that is removed or changed
+  meanwhile no longer passes its upload to another row. Before a new record is saved, the question says that the upload
+  is lost. New texts: `field.media.uploadFailedIn`, `field.media.uploadFailedIn.go`, `field.media.uploadBlockGone_one`,
+  `field.media.uploadBlockGone_other`, `field.media.uploadRowGone_one`, `field.media.uploadRowGone_other`,
+  `field.media.uploadReplaced_one`, `field.media.uploadReplaced_other`, `field.media.uploadReplaced.fix`,
+  `ask.upload.writeText`, `toast.savedWithout_one`, `toast.savedWithout_other`, `toast.savedWithout.fix`,
+  `toast.publishedWithout_one`, `toast.publishedWithout_other`, `toast.publishedWithout.fix`,
+  `toast.publishedWithout.fixPublish`, `toast.othersKept`, `toast.nowInField_one`, `toast.nowInField_other` and
+  `blocks.uploading`.
 - Admin: a changed search text or filter clears the selection of a collection list and says so to screen readers. Entries
   that were no longer listed stayed selected before.
 - A project with the feature `transfer` and a collection whose name has an underscore, such as `case_studies`, no longer fails at the start.

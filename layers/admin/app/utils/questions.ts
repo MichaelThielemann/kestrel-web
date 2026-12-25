@@ -32,6 +32,11 @@ export function uploadQuestion(t: Translate): Question {
   return { title: t('ask.upload.title'), text: t('ask.upload.text'), confirm: t('ask.upload.confirm'), keep: t('ask.upload.keep') }
 }
 
+/** Asked before a write that ends in a navigation which stops a running upload. */
+export function uploadWriteQuestion(t: Translate): Question {
+  return { ...uploadQuestion(t), text: t('ask.upload.writeText') }
+}
+
 export function fileReplaceQuestion(t: Translate): Question {
   return { ...uploadQuestion(t), title: t('ask.replace.title'), text: t('ask.replace.text') }
 }

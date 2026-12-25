@@ -37,6 +37,9 @@ export interface UploadCallbacks {
   onSettled?: (run: { stopped: boolean }) => void
 
   onError?: (item: UploadItem) => void
+
+  /** Called for a file that the client or the server refused, which is not sent again. */
+  onRefused?: (item: UploadItem) => void
 }
 
 export interface UseMediaUploadOptions extends UploadCallbacks {
@@ -63,6 +66,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   function notifySettled(item: UploadItem) {
     if (item.status === 'done') options.onReady?.(item)
     else if (uploadFailed(item)) options.onError?.(item)
+    else if (item.status === 'skipped') options.onRefused?.(item)
   }
 
   const runner = createUploadQueue<UploadItem>({

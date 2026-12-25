@@ -32,7 +32,7 @@ import type { DisplayText } from '../utils/display-text'
 import { useRenderRights } from '../composables/useRenderRights'
 import { failedBlockTexts, repairStep, unmarkedFailures } from '../utils/render-failure'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
-import { confirmBeforeWrite } from '#kestrel-admin/composables/useUnsavedGuard'
+import { useEditorWrites } from '../composables/useEditorWrites'
 import { copyQuestion } from '../utils/questions'
 
 type EditorExposeSource = {
@@ -52,7 +52,7 @@ const { t, lang } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: props.statusShown })
 
 const {
-  formError, formErrorTone, unreadView, sessionNotice, saving, submit, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, formErrorTone, unreadView, sessionNotice, saving, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange, limitPlaces, limitBlocked,
 } = f
@@ -162,6 +162,9 @@ provide(editorFormContextKey, {
   copyFromSource,
 })
 
+const ask = useConfirmQuestion()
+const { onSave, setStatus, applyWorkingCopy, onResolveConflict, onSaveMine, onRecreate } = useEditorWrites({ form: f, id: props.id, ask, saved: (record) => emit('saved', record), leaveForRefusal, focusFirstInvalid: () => focusFirstInvalid() })
+
 defineExpose({
   dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus, save: onSave,
   recordTitle: heading,
@@ -217,50 +220,6 @@ f.uploads.onReveal((pointer) => {
   if (root) void goToPlace(root, pointer, { blocksField: f.blocksField.value, values: f.values, showBlock: f.revealLimitBlock })
 })
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
-
-const ask = useConfirmQuestion()
-
-async function settle(r: Awaited<ReturnType<typeof submit>>) {
-  if (r.ok) return emit('saved', r.record)
-  await leaveForRefusal()
-  await focusFirstInvalid()
-}
-
-async function writeRecord(write: () => ReturnType<typeof submit>): Promise<boolean> {
-  const release = props.id === 'new' || f.gone.value ? await confirmBeforeWrite(ask) : () => {}
-  if (!release) return false
-  const r = await write()
-  if (!r.ok || props.id === 'single') release()
-  await settle(r)
-  return r.ok
-}
-
-async function onSave(): Promise<boolean> {
-  const held = f.heldSaves()
-  if (held) await held
-  if (!canSave.value || saving.value) return false
-  return writeRecord(submit)
-}
-
-async function setStatus(next: string) {
-  await writeRecord(() => f.setStatus(next))
-}
-
-async function applyWorkingCopy() {
-  if (!(await f.applyWorkingCopy())) await focusFirstInvalid()
-}
-
-async function onResolveConflict(mine: string[], mineBlocks: string[]) {
-  await settle(await f.resolveOverlap(mine, mineBlocks))
-}
-
-async function onSaveMine() {
-  await settle(await f.saveMine())
-}
-
-async function onRecreate() {
-  await writeRecord(f.recreate)
-}
 
 async function onCopyTranslation(source: string) {
   const confirmed = !dirty.value || await ask(copyQuestion(t, source.toUpperCase()))

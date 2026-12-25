@@ -1,3 +1,4 @@
+import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { RefusedWrite } from '../utils/gap-notice'
 import type { GapGroup, PlaceLink, GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
@@ -86,7 +87,7 @@ export interface BusyPort {
 
 export interface EditFormPort {
   /** The files still uploading when the write starts, which the stored record therefore lacks. */
-  uploadsLeft?: () => readonly string[]
+  uploadsLeft?: () => readonly UploadRef[]
   sayUploadsLeft?: (how: { published: boolean, merged: boolean }) => void
   collection: string
   id: string

@@ -1,7 +1,7 @@
 import { computed, effectScope, nextTick, onScopeDispose, ref, shallowReactive, type ComputedRef, type Ref } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
-import { uploadQuestion } from '../utils/questions'
+import { uploadQuestion, uploadWriteQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
 import { uploadedEntries } from '../utils/uploaded-entries'
 import type { RowMemory } from '../utils/row-memory'
@@ -9,10 +9,9 @@ import { uploadPlace } from '../utils/upload-place'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { boundaryCast } from '#kestrel/cast'
 import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
-import { pluralRule } from '../utils/validation-text'
 import { useMediaFieldUpload } from './useMediaFieldUpload'
 import type { UploadItem } from './useMediaUpload'
-import { compactText, fixOf, messageOf, technicalOf } from '../utils/display-text'
+import { useUploadOutcomes, type FieldUploadEnd, type UploadRef } from './useUploadOutcomes'
 import { useUnsavedGuard } from './useUnsavedGuard'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -39,15 +38,15 @@ export interface FieldUploadSession {
 export interface FieldUploads {
   /** The uploads of the field at `address`, started earlier or new. */
   session: (address: string, field: UploadField) => FieldUploadSession
-  /** The names of the files that are not in the form yet because their upload still runs. */
-  running: () => string[]
-  /** Says that the record was stored without `names`, in place of the last such message; without names it only takes that down. */
-  sayLeft: (names: readonly string[], how: { published: boolean, merged?: boolean }) => void
+  /** The uploads whose files are not in the form yet because they still run. */
+  running: () => UploadRef[]
+  /** Says that the record was stored without these uploads, in place of the last such message; without any it only takes that down. */
+  sayLeft: ReturnType<typeof useUploadOutcomes>['sayLeft']
   /** `reveal` takes the editor to the place a JSON Pointer names, for the message about a failed upload. */
   onReveal: (reveal: (pointer: string) => void) => void
   /** The ids of the blocks in which an upload runs. */
   uploadingBlocks: ComputedRef<ReadonlySet<string>>
-  /** Writes the files that arrived during a save conflict into the form as it is after the chosen version replaced it; with `false` they are forgotten. */
+  /** Writes the files that arrived while a dialog was open into the form as it is after its values were replaced; with `false` they are forgotten. */
   replay: (apply: boolean) => void
 }
 
@@ -61,26 +60,25 @@ export interface UseFieldUploadsOptions {
   blockLabel: (block: BlockRow) => string
   /** Whether a save of the record also needs publishing before visitors see it. */
   publishStep: () => boolean
-  /** Whether a save conflict waits for an answer, so that the form is about to be replaced. */
+  /** The label of the list that holds the rows of the field at `address`. */
+  listLabel: (address: string) => string
+  /** Whether a dialog is open whose answer may replace the values of the form. */
   conflicted: () => boolean
 }
 
 interface Held {
   address: string
+  uploads: readonly UploadRef[]
   items: readonly MediaItem[]
   before: string
   memory: Map<string, RowMemory>
   multiple: boolean
   max: number | undefined
+  field: () => string
   gone: () => void
 }
 
-interface Left {
-  id: number
-  names: string[]
-  how: { published: boolean, merged?: boolean }
-  landed: Map<string, string[]>
-}
+type Session = FieldUploadSession & { uploading: () => UploadRef[] }
 
 /**
  * The uploads into the media fields of one form. They outlive the field that started them: a finished one writes its
@@ -90,54 +88,21 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   const { t, lang } = useT()
   const toast = useToast()
   const scope = effectScope(true)
-  const sessions = shallowReactive(new Map<string, FieldUploadSession>())
-  const failureToasts = new Set<() => void>()
+  const sessions = shallowReactive(new Map<string, Session>())
+  const outcomes = useUploadOutcomes(options.publishStep)
   let reveal: ((pointer: string) => void) | null = null
-  let left: Left | null = null
   let held: Held[] = []
+  let opened = 0
   onScopeDispose(() => {
     scope.stop()
-    dismissLeft()
-    for (const dismiss of failureToasts) dismiss()
+    outcomes.dismiss()
   })
-  const running = () => [...sessions.values()].flatMap((s) => s.intake.unhandled())
+  const running = () => [...sessions.values()].flatMap((s) => s.uploading())
   const uploadingBlocks = computed(() => new Set([...sessions].flatMap(([address, s]) => {
     const [at = ''] = address.split('/')
-    return at.startsWith(BLOCK_SCOPE_PREFIX) && s.intake.unhandled().length ? [at.slice(BLOCK_SCOPE_PREFIX.length)] : []
+    return at.startsWith(BLOCK_SCOPE_PREFIX) && s.uploading().length ? [at.slice(BLOCK_SCOPE_PREFIX.length)] : []
   })))
-  useUnsavedGuard(() => running().length > 0, () => uploadQuestion(t), { updateDrops: leavesContent })
-
-  function dismissLeft(): void {
-    if (left) toast.dismiss(left.id)
-    left = null
-  }
-
-  function pushLeft(names: readonly string[], how: Left['how']): number {
-    const kind = how.published ? 'publishedWithout' : 'savedWithout'
-    const lead = t(`toast.${kind}_${pluralRule(lang.value, names.length)}`, { name: names.join(', ') })
-    const fix = t(how.published && options.publishStep() ? 'toast.publishedWithout.fixPublish' : `toast.${kind}.fix`)
-    return toast.warning({ message: how.merged ? `${lead} ${t('toast.othersKept')}` : lead, fix }, 0)
-  }
-
-  function sayLeft(names: readonly string[], how: Left['how']): void {
-    dismissLeft()
-    if (names.length) left = { id: pushLeft(names, how), names: [...names], how, landed: new Map() }
-  }
-
-  function ended(names: readonly string[], field?: string): void {
-    if (!left) return
-    const own = left.names.filter((name) => names.includes(name))
-    if (!own.length) return
-    left.names = left.names.filter((name) => !own.includes(name))
-    if (field !== undefined) left.landed.set(field, [...(left.landed.get(field) ?? []), ...own])
-    toast.dismiss(left.id)
-    if (left.names.length) left.id = pushLeft(left.names, left.how)
-    else if (left.landed.size) {
-      const said = [...left.landed].map(([label, files]) => t(`toast.nowInField_${pluralRule(lang.value, files.length)}`, { name: files.join(', '), field: label }))
-      left.id = toast.info(said.join(' '), 0)
-    }
-    else left = null
-  }
+  useUnsavedGuard(() => running().length > 0, () => uploadQuestion(t), { updateDrops: leavesContent, beforeWrite: () => uploadWriteQuestion(t) })
 
   const placeOf = (address: string, memory = options.memory) => uploadPlace({ values: options.values, blocksField: options.blocksField(), address, memory, propsOf: options.propsOf })
 
@@ -163,95 +128,74 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       if (!missing.length) continue
       const unchanged = JSON.stringify(place.value ?? null) === entry.before
       const result = uploadedEntries(t, lang.value, place.value, missing.map((item) => item.id), { multiple: entry.multiple, max: entry.max, unchanged })
-      if (result.value !== undefined) {
-        options.write(place.root, place.replaced(result.value), place.step)
-        place.remember(result.value)
-        for (const [list, rows] of entry.memory) options.memory.set(list, rows)
+      if (result.value === undefined) {
+        outcomes.ended(entry.uploads, { kind: 'gone', reason: 'replaced', field: entry.field() })
+        continue
       }
+      options.write(place.root, place.replaced(result.value), place.step)
+      place.remember(result.value)
+      for (const [list, rows] of entry.memory) options.memory.set(list, rows)
       if (result.notice) toast.warning(`${missing.map((item) => item.filename).join(', ')}: ${result.notice}`, 0)
     }
   }
 
-  function open(address: string, first: UploadField): FieldUploadSession {
+  function open(address: string, first: UploadField): Session {
     let field = first
     let shown = false
+    const session = `${++opened}`
     const notice = ref('')
-    const opened = blockOf(address)
-    const block = opened ? options.blockLabel(opened) : ''
-    const failures = new Map<string, { id: number, names: readonly string[] }>()
+    const inBlock = blockOf(address)
+    const block = inBlock ? options.blockLabel(inBlock) : ''
 
-    function dismissFailures(): void {
-      for (const { id } of failures.values()) toast.dismiss(id)
-      failures.clear()
-    }
-    failureToasts.add(dismissFailures)
-
-    function onFailed(item: UploadItem): void {
-      const awaited = left?.names.includes(item.filename) === true
-      if (shown && !awaited) return
-      ended([item.filename])
-      const said = item.message ?? ''
-      const cause = messageOf(said) === t('media.uploadFailedReason') ? '' : messageOf(said)
-      const fix = fixOf(said)
-      const key = `${cause}\n${fix ?? ''}`
-      const known = failures.get(key)
-      if (known) toast.dismiss(known.id)
-      const names = [...new Set([...(known?.names ?? []), item.filename])]
-      const lead = t('field.media.uploadFailedIn', { name: names.join(', '), field: field.name() })
-      const message = compactText({ message: [lead, cause].filter(Boolean).join(' '), fix, technical: technicalOf(said) })
-      const pointer = options.blocksField() || address.includes('#') ? placeOf(address)?.pointer : undefined
-      const id = pointer === undefined
-        ? toast.error(message, 0)
-        : toast.errorWithAction(message, { label: t('field.media.uploadFailedIn.go'), run: () => goTo(names) }, 0)
-      failures.set(key, { id, names })
-    }
+    const uploadOf = (item: Pick<UploadItem, 'id' | 'filename'>): UploadRef => ({ id: `${session}:${item.id}`, name: item.filename })
 
     function snapshot(): string {
       return shown ? field.snapshot() : JSON.stringify(placeOf(address)?.value ?? null)
     }
 
-    function sayGone(names: readonly string[]): void {
-      const form = pluralRule(lang.value, names.length)
-      const params = { name: names.join(', '), count: names.length, field: field.name(), block }
-      const removed = opened !== null && blockOf(address) === null
-      toast.warning({ message: t(removed ? `field.media.uploadBlockGone_${form}` : `field.media.uploadGone_${form}`, params), fix: t('field.media.uploadGone.fix') }, 0)
+    function goneEnd(): FieldUploadEnd {
+      return inBlock && !blockOf(address)
+        ? { kind: 'gone', reason: 'block', field: field.name(), block }
+        : { kind: 'gone', reason: 'row', field: options.listLabel(address) }
     }
 
-    function goTo(names: readonly string[]): void {
+    function goTo(uploads: readonly UploadRef[]): void {
       const place = placeOf(address)
       if (place) reveal?.(place.pointer)
-      else sayGone(names)
+      else outcomes.ended(uploads, goneEnd())
     }
 
-    function settle(items: readonly MediaItem[]): void {
+    function onStopped(kind: 'failed' | 'refused', item: UploadItem): void {
+      const upload = uploadOf(item)
+      const reachable = (options.blocksField() || address.includes('#')) && placeOf(address) !== null
+      outcomes.ended([upload], { kind, field: field.name(), said: item.message ?? '', goTo: reachable ? () => goTo([upload]) : undefined }, shown)
+    }
+
+    function settle(uploads: readonly UploadRef[], items: readonly MediaItem[]): void {
       const value = placeOf(address)?.value
       const present = Array.isArray(value) ? value : [value]
-      const landed = items.filter((item) => present.includes(item.id))
-      ended(landed.map((item) => item.filename), field.name())
-      ended(items.map((item) => item.filename))
+      uploads.forEach((upload, i) => outcomes.ended([upload], present.includes(items[i]!.id) ? { kind: 'entered', field: field.name() } : { kind: 'kept' }))
     }
 
-    function onUploaded(items: MediaItem[], unchanged: boolean): void {
+    function onUploaded(items: MediaItem[], unchanged: boolean, ids: string[]): void {
+      const uploads = items.map((item, i) => ({ id: `${session}:${ids[i]}`, name: item.filename }))
       const place = placeOf(address)
-      if (!options.conflicted()) held = []
-      else held.push({ address, items, before: JSON.stringify(place?.value ?? null), memory: new Map(options.memory), multiple: field.multiple(), max: field.max(), gone: () => sayGone(items.map((item) => item.filename)) })
+      if (options.conflicted()) {
+        held.push({ address, uploads, items, before: JSON.stringify(place?.value ?? null), memory: new Map(options.memory), multiple: field.multiple(), max: field.max(), field: field.name, gone: () => outcomes.ended(uploads, goneEnd()) })
+      }
       if (shown) {
         field.apply(items, unchanged)
-        void nextTick(() => settle(items))
+        void nextTick(() => settle(uploads, items))
         return
       }
-      if (!place) {
-        ended(items.map((item) => item.filename))
-        sayGone(items.map((item) => item.filename))
-        return
-      }
+      if (!place) return outcomes.ended(uploads, goneEnd())
       const result = uploadedEntries(t, lang.value, place.value, items.map((item) => item.id), { multiple: field.multiple(), max: field.max(), unchanged })
       if (result.value !== undefined) {
         options.write(place.root, place.replaced(result.value), place.step)
         place.remember(result.value)
       }
       notice.value = result.notice ?? ''
-      settle(items)
+      settle(uploads, items)
     }
 
     const intake = useMediaFieldUpload({
@@ -260,17 +204,20 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       folder: () => field.folder(),
       snapshot,
       onUploaded,
-      onFailed,
-      onCancelled: (filename) => ended([filename]),
+      onStarted: (item) => outcomes.started(uploadOf(item)),
+      onFailed: (item) => onStopped('failed', item),
+      onRefused: (item) => onStopped('refused', item),
+      onCancelled: (item) => outcomes.ended([uploadOf(item)], { kind: 'cancelled' }),
     })
 
     return {
       intake,
       left: notice,
+      uploading: () => intake.unhandled().map((upload) => ({ id: `${session}:${upload.id}`, name: upload.name })),
       attach(next) {
         field = next
         shown = true
-        dismissFailures()
+        outcomes.showing(session)
         return () => {
           if (field !== next) return
           shown = false
@@ -282,7 +229,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
 
   return {
     running,
-    sayLeft,
+    sayLeft: outcomes.sayLeft,
     replay,
     uploadingBlocks,
     onReveal(next) {

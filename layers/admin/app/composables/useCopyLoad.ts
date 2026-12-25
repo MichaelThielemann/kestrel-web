@@ -20,6 +20,8 @@ export interface UseCopyLoadOptions {
   replace: (page: StoredRecord) => void
   /** Shows the entry as stored again, for a copy that is gone. */
   reload: () => Promise<void>
+  /** Called once the copy is in the form. */
+  loaded?: () => void
   /** Says why the copy could not be loaded. */
   failed: (error: unknown) => void
   readPage: () => Promise<StoredRecord | null>
@@ -45,11 +47,12 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
   function put(page: StoredRecord, keep: Record<string, unknown>, copy: WorkingCopyView): void {
     if (opts.dirty() || page.updatedAt !== opts.loadedUpdatedAt()) opts.replace(page)
     const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value))
-    if (changed.length === 0) return
+    if (changed.length === 0) return opts.loaded?.()
     loads += 1
     opts.recordHistory(`copy:load:${loads}`)
     for (const key of changed) opts.writeField(key, keep[key])
     loaded.value = { updatedAt: copy.updatedAt, depth: opts.historyDepth() }
+    opts.loaded?.()
   }
 
   function confirmDrop(): Promise<boolean> {

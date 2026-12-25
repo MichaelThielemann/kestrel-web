@@ -7,6 +7,7 @@ const BYPASS_TTL_MS = 2000
 interface Guarded {
   question: () => Question
   written: boolean
+  beforeWrite: () => Question
 }
 
 const dirtyChecks = new Map<() => boolean, Guarded>()
@@ -46,7 +47,7 @@ export async function confirmBeforeWrite(ask: (own: Question) => Promise<boolean
   const dropped = [...dirtyChecks].filter(([check, { written }]) => !written && check())
   const [first] = dropped
   if (!first) return () => {}
-  if (!await ask(first[1].question())) return null
+  if (!await ask(first[1].beforeWrite())) return null
   for (const [check] of dropped) givenUp.add(check)
   return () => {
     for (const [check] of dropped) givenUp.delete(check)
@@ -85,6 +86,8 @@ export interface UnsavedGuardOptions {
   updateDrops?: (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean
   /** The input is what the page's own writes store or remove, so `confirmBeforeWrite` leaves it out. */
   written?: boolean
+  /** What `confirmBeforeWrite` asks in place of `question`, where the write changes what leaving means. */
+  beforeWrite?: () => Question
 }
 
 /**
@@ -96,8 +99,8 @@ export interface UnsavedGuardOptions {
  * wrapper stays as long as the router: taking it off would also take off any wrapper put around it since.
  */
 export function useUnsavedGuard(isDirty: () => boolean, question: () => Question, options: UnsavedGuardOptions = {}): void {
-  const { skip = () => false, saving = () => false, updateDrops = () => true, written = false } = options
-  const guarded = { question, written }
+  const { skip = () => false, saving = () => false, updateDrops = () => true, written = false, beforeWrite = question } = options
+  const guarded = { question, written, beforeWrite }
   const router = useRouter()
   noteReplacements(router)
   const ask = useConfirmQuestion()

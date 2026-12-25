@@ -168,9 +168,9 @@ function onMenu(action: string): void {
           tone="danger"
           :label="t(nestedError ? 'blocks.invalid' : 'blocks.renderFailedInside')"
         />
-        <KestrelUiIcon
+        <KestrelUiMark
           v-else-if="uploading"
-          name="upload"
+          busy
           :size="16"
           class="block-tree__upload-icon"
           :label="t('blocks.uploading')"
