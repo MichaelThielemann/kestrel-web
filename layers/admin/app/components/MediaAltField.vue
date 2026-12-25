@@ -9,8 +9,8 @@ const emit = defineEmits<{ submit: [] }>()
 const { t } = useT()
 
 function onEnter(event: KeyboardEvent) {
-  const field = event.target as HTMLTextAreaElement
-  if (event.isComposing || field.readOnly || field.disabled) return
+  const field = event.target
+  if (event.isComposing || !(field instanceof HTMLTextAreaElement) || field.readOnly || field.disabled) return
   event.preventDefault()
   emit('submit')
 }
