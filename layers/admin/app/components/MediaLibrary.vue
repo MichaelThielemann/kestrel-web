@@ -145,6 +145,8 @@ function goneFileField() {
   return root?.querySelector<HTMLElement>('[data-unsaved]') ?? root?.querySelector<HTMLElement>('[readonly]') ?? null
 }
 const detailWide = useMediaQuery('(min-width: 64rem)')
+const phone = useMediaQuery('(max-width: 40rem)')
+const pathBesideFolders = computed(() => phone.value && lib.foldersAvailable.value)
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
 watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value && textQuestion.value === null })
@@ -233,7 +235,13 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       v-if="lib.foldersAvailable.value"
       :counts="folderCounts" :folder="folder" :root-total="lib.rootTotal.value" :drop-target-path="dropFolder"
       :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" @navigate="lib.navigate" @new-folder="intake.openNewFolder"
-    />
+    >
+      <template v-if="pathBesideFolders" #beside>
+        <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
+          <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
+        </template></KestrelMediaPathBar>
+      </template>
+    </KestrelMediaFolderTree>
     <div class="media-library__main" :class="{ 'media-library__main--tree': lib.foldersAvailable.value }" @click.self="onBackgroundClick">
     <div class="media-library__tools">
       <KestrelMediaToolbar
@@ -246,7 +254,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
       >
         <template #path>
-          <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
+          <KestrelMediaPathBar v-if="!pathBesideFolders" :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
             <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
           </template></KestrelMediaPathBar>
         </template>
@@ -375,7 +383,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
 @media (max-width: 40rem) {
   .media-library__body { flex-direction: column; }
   .media-library__body > :deep(.media-folders) { padding: var(--k-space-8) var(--k-space-8) 0; }
-  .media-library__main--tree :deep(.media-pathbar__segments) { display: none; }
+  .media-library__body > :deep(.media-folders .media-pathbar__segments) { display: none; }
 }
 .media-library__items {
   container: media-items / inline-size;

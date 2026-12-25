@@ -113,10 +113,13 @@ onUnmounted(() => { items.clear() })
 
 <template>
   <section class="media-folders" :class="{ 'media-folders--open': phoneOpen }" :aria-label="t('media.folders.title')" data-test="media-folders">
-    <KestrelUiButton class="media-folders__phone" variant="secondary" icon="folder" :aria-expanded="phoneOpen" :aria-controls="panelId" data-test="media-folders-toggle" @click="phoneOpen = !phoneOpen">
-      <span class="media-folders__phone-text">{{ t('media.folders.current', { name: currentName }) }}</span>
-      <KestrelUiIcon name="chevron-down" :size="14" class="media-folders__phone-chevron" aria-hidden="true" />
-    </KestrelUiButton>
+    <div class="media-folders__phone-row">
+      <KestrelUiButton class="media-folders__phone" variant="secondary" icon="folder" :aria-expanded="phoneOpen" :aria-controls="panelId" data-test="media-folders-toggle" @click="phoneOpen = !phoneOpen">
+        <span class="media-folders__phone-text">{{ t('media.folders.current', { name: currentName }) }}</span>
+        <KestrelUiIcon name="chevron-down" :size="14" class="media-folders__phone-chevron" aria-hidden="true" />
+      </KestrelUiButton>
+      <slot name="beside" />
+    </div>
     <div :id="panelId" class="media-folders__panel">
       <div class="media-folders__head">
         <h2 class="media-folders__title">{{ t('media.folders.title') }}</h2>
@@ -177,6 +180,7 @@ onUnmounted(() => { items.clear() })
   background: var(--k-bg-surface);
 
   &__phone { display: none; }
+  &__phone-row { display: contents; }
 
   &__panel {
     display: flex;
@@ -281,7 +285,8 @@ onUnmounted(() => { items.clear() })
     border-inline-end: 0;
     background: transparent;
 
-    &__phone { display: inline-flex; justify-content: flex-start; align-self: flex-start; max-inline-size: 100%; }
+    &__phone-row { display: flex; align-items: center; gap: var(--k-space-6); min-inline-size: 0; }
+    &__phone { display: inline-flex; flex: 0 1 auto; justify-content: flex-start; min-inline-size: 0; max-inline-size: 100%; }
     &__phone :deep(.ui-button__label) { display: flex; flex: 1 1 auto; align-items: center; gap: var(--k-space-6); min-inline-size: 0; }
     &__phone-text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     &__panel { display: none; }

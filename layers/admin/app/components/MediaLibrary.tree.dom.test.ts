@@ -101,6 +101,16 @@ describe('MediaLibrary folder tree', () => {
     expect(wrapper.find('.media-library__dropzone').exists()).toBe(false)
   })
 
+  it('puts the path editor beside the folder choice on a phone', async () => {
+    const wide = window.matchMedia
+    onTestFinished(() => { window.matchMedia = wide })
+    window.matchMedia = (media: string): MediaQueryList => ({ matches: media.includes('max-width'), media, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })
+    const wrapper = await mountLibrary({ pick: true })
+
+    expect(wrapper.find('.media-folders [data-test="path-edit"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-test="path-edit"]')).toHaveLength(1)
+  })
+
   it('opens the new-folder dialog from the plus button', async () => {
     const wrapper = await mountLibrary({ pick: true })
 
