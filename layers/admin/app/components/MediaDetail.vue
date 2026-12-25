@@ -91,7 +91,7 @@ function submit() {
         <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
         <KestrelMediaAltField
           v-model="alt" :is-image="isImage" :missing="altMissing" :origin="altOrigin" :disabled="busy" :readonly="!editable || versionUnknown"
-          v-bind="{ ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }"
+          v-bind="{ ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" @submit="submit"
         />
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>

@@ -62,6 +62,30 @@ describe('MediaDetail actions', () => {
   })
 })
 
+describe('MediaDetail alternative text key', () => {
+  const press = (wrapper: Awaited<ReturnType<typeof mountDetail>>, init: KeyboardEventInit = {}) =>
+    wrapper.get('textarea').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }))
+
+  it('saves with Enter, not with Shift+Enter nor while composing', async () => {
+    const wrapper = await mountDetail(file(), 'Another boat')
+    await wrapper.setProps({ dirty: true })
+    expect(press(wrapper, { shiftKey: true })).toBe(true)
+    expect(press(wrapper, { isComposing: true })).toBe(true)
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(press(wrapper)).toBe(false)
+    expect(wrapper.emitted('save')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('does not save with Enter while the field is read-only', async () => {
+    const wrapper = await mountDetail(file(), 'Another boat')
+    await wrapper.setProps({ dirty: true, canSave: false })
+    press(wrapper)
+    expect(wrapper.emitted('save')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
 describe('MediaDetail facts', () => {
   it('draws the facts of the file with the fact list of the kit, values at the end', async () => {
     const wrapper = await mountDetail(file())

@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
@@ -66,6 +67,25 @@ describe('MediaViewer layout', () => {
   it('names the delete action as the lists of entries do', async () => {
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file, canSave: true, canDelete: true }, attachTo: document.body })
     expect(document.body.querySelector('.media-viewer__delete')?.textContent?.trim()).toBe(en['common.delete'])
+    wrapper.unmount()
+  })
+
+  it('saves the alternative text with Enter, not with Shift+Enter nor while composing', async () => {
+    const image = { ...file, filename: 'photo.jpg', contentType: 'image/jpeg', path: '/media/f1/photo.jpg' }
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: image, canSave: true, canDelete: true }, attachTo: document.body })
+    const alt = document.body.querySelector<HTMLTextAreaElement>('#media-viewer-alt')
+    if (!alt) throw new Error('no alternative text field')
+    alt.value = 'A boat'
+    alt.dispatchEvent(new Event('input'))
+    await nextTick()
+    const press = (init: KeyboardEventInit) => alt.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }))
+
+    expect(press({ shiftKey: true })).toBe(true)
+    expect(press({ isComposing: true })).toBe(true)
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(press({})).toBe(false)
+    expect(wrapper.emitted('save')).toHaveLength(1)
+
     wrapper.unmount()
   })
 

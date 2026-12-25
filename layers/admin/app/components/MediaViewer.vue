@@ -260,7 +260,7 @@ function save() {
             />
             <KestrelMediaAltField
               id="media-viewer-alt" v-model="alt" :is-image="isImage" :missing="altMissing" :origin="suggest.originOf('alt')" :disabled="fieldsLocked" :placeholder="altPlaceholder"
-              v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @keydown.enter.exact.prevent="save"
+              v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @submit="save"
             />
             <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
             <KestrelUiField id="media-viewer-title" :label="t('mediaViewer.titleLabel')">
