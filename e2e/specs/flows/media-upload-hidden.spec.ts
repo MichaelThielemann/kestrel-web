@@ -1,6 +1,6 @@
-import type { Route } from "@playwright/test";
-import { idOf, isRecord } from "../../support/api.ts";
-import { save, treeBlock } from "../../support/editor.ts";
+import type { Page, Route } from "@playwright/test";
+import { idOf, isRecord, type Api } from "../../support/api.ts";
+import { save, saveButton, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
@@ -40,5 +40,103 @@ test("an upload into a block goes on while another block is chosen and is stored
     expect(isRecord(hero) && isRecord(hero.props) ? typeof hero.props.image : "").toBe("string");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+const picture = (name: string) => ({ name, mimeType: "image/png", buffer: gradientPng(80, 40, [30, 90, 200], [240, 240, 240]) });
+
+async function holdUploads(page: Page): Promise<Route[]> {
+  const held: Route[] = [];
+  await page.route("**/api/media", (route) => (route.request().method() === "POST" ? void held.push(route) : route.continue()));
+  return held;
+}
+
+async function upload(page: Page, name: string, held: Route[]): Promise<void> {
+  await page.locator('[data-field-key="image"] input[type="file"]').setInputFiles(picture(name));
+  await page.getByRole("dialog").getByRole("button", { name: /hochladen$/i }).click();
+  await expect.poll(() => held.length).toBe(1);
+}
+
+async function heroPage(adminApi: Api, slug: string): Promise<string> {
+  return idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: slug, status: "draft", body: [{ id: "h1", type: "hero", props: { heading: "Kopf" } }, { id: "p1", type: "prose", props: { body: "<p>Darunter</p>" } }] }));
+}
+
+test("an upload that fails while another block is chosen is said at once and leads back to its field", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-fehlschlag");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "fehlt.png", held);
+    await treeBlock(page, "Fließtext").click();
+
+    await held[0]!.abort("failed");
+    const toast = page.locator(".ui-toast").filter({ hasText: "fehlt.png" });
+    await expect(toast).toContainText("Keine Verbindung zum Server");
+    await toast.getByRole("button", { name: "Zum Feld" }).click();
+
+    await expect(page.locator('[data-field-key="image"] .media-upload-row')).toContainText("fehlt.png");
+    await expect(toast).toHaveCount(0);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("publishing while a picture is still uploading says that the page went out without it", async ({ page, adminApi }) => {
+  const id = await heroPage(adminApi, "hochladen-veroeffentlichen");
+  const held = await holdUploads(page);
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await treeBlock(page, "Hero").click();
+    await upload(page, "spaeter.png", held);
+    await treeBlock(page, "Fließtext").click();
+
+    await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
+
+    const toast = page.locator(".ui-toast").filter({ hasText: "Veröffentlicht ohne „spaeter.png“" });
+    await expect(toast).toContainText("Nach dem Upload erneut veröffentlichen.");
+    await expect(page.locator(".ui-toast")).toHaveCount(1);
+    await held[0]!.continue();
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a new page saved while the picture of a block that is not chosen uploads is created once, with the picture", async ({ page, adminApi }) => {
+  let writes = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/pages") writes += 1;
+  });
+  const held = await holdUploads(page);
+  let id = "";
+  try {
+    await page.goto("/admin/pages/new?locale=de");
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Neu mit Bild im Block");
+    for (const block of ["Hero", "Fließtext"]) {
+      await page.getByRole("button", { name: "Block hinzufügen" }).first().click();
+      await page.getByRole("dialog", { name: "Block wählen" }).getByRole("button", { name: new RegExp(`^${block}`) }).last().click();
+      if (block === "Hero") await upload(page, "neu.png", held);
+    }
+
+    const asked = page.getByRole("dialog", { name: "Hochladen abbrechen und Seite verlassen?" });
+    await saveButton(page).click();
+    await asked.getByRole("button", { name: "Weiter hochladen" }).click();
+    expect(writes).toBe(0);
+    const stored = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media");
+    await held[0]!.continue();
+    await stored;
+    await treeBlock(page, "Hero").click();
+    await expect(page.locator('[data-field-key="image"] .field-media__filename')).toHaveText("neu.png");
+
+    await saveButton(page).click();
+    await expect(page).not.toHaveURL(/\/new/);
+    id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    expect(writes).toBe(1);
+    const record = await adminApi.call("GET", `/admin/pages/${id}?locale=de`);
+    const blocks: unknown[] = Array.isArray(record.body) ? record.body : [];
+    const hero = blocks[0];
+    expect(isRecord(hero) && isRecord(hero.props) ? typeof hero.props.image : "").toBe("string");
+  } finally {
+    if (id) await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });

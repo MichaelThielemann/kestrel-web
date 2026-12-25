@@ -124,6 +124,42 @@ describe('useWorkflowControls', () => {
     wrapper.unmount()
   })
 
+  it('says in one message that it published without the files still uploading', async () => {
+    registerEndpoint('/api/admin/blog/b4/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b4', locale: 'de', state: 'draft', options: [], schedules: [] }),
+    })
+    registerEndpoint('/api/admin/blog/b4/transitions/publish', { method: 'POST', handler: () => ({ id: 'b4', updatedAt: 60 }) })
+    const said: unknown[] = []
+    const editor = boundaryCast<EditorExpose>({
+      dirty: false,
+      savedStatus: 'draft',
+      pageUpdatedAt: 7,
+      workingCopy: { pending: false },
+      leavesLive: () => false,
+      runningUploads: () => ['cover.png'],
+      sayUploadsLeft: (names: unknown, how: unknown) => { said.push([names, how]) },
+      snapshotDelivery: () => Promise.resolve(),
+      followDelivery: () => Promise.resolve(),
+      sync: () => Promise.resolve(),
+      holdSaves: (work: () => Promise<unknown>) => work(),
+    }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(collection), id: 'b4', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+
+    controls?.run('publish')
+
+    await vi.waitFor(() => expect(said).toEqual([[['cover.png'], { published: true }]]))
+    expect(useToast().items).toEqual([])
+    wrapper.unmount()
+  })
+
   it('says why at once, names the places from the entry read fresh and leaves the request alone', async () => {
     let reads = 0
     const title = 'title'
