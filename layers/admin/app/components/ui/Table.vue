@@ -141,6 +141,25 @@ onUpdated(labelCells)
 
     tbody tr:last-child > * {
       border-bottom-width: var(--ui-table-end-line, 0);
+      block-size: calc(var(--ui-table-row) - var(--k-line) + var(--ui-table-end-line, 0px));
+    }
+
+    td.ui-table__cell--code {
+      font-family: var(--k-font-mono);
+    }
+
+    th.ui-table__col--nowrap {
+      white-space: nowrap;
+    }
+
+    td.ui-table__col--message {
+      min-inline-size: 16rem;
+      overflow-wrap: break-word;
+    }
+
+    td.ui-table__col--id {
+      min-inline-size: 9rem;
+      overflow-wrap: anywhere;
     }
 
     &--sticky thead th {

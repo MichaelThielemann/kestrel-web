@@ -105,8 +105,8 @@ describe('the server load', () => {
 
   it('shows no old value as the present one', async () => {
     const view = await panel(serverLoad(), { now: START + 25 * MINUTE })
-    expect(figures(view)['Memory']).toEqual(['—', 'last measured 20 minutes ago'])
-    expect(figures(view)['CPU']?.[0]).toBe('—')
+    expect(figures(view)['Memory']).toEqual(['—no value', 'last measured 20 minutes ago'])
+    expect(figures(view)['CPU']?.[0]).toBe('—no value')
     expect(view.findAll('.ui-trend__gap')).toHaveLength(4)
   })
 

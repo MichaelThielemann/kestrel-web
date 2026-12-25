@@ -27,6 +27,7 @@ const { t } = useT()
   &__back {
     margin-block: calc(-1 * var(--k-space-2));
     padding-block: var(--k-space-4);
+    font-family: var(--k-font);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
   }

@@ -14,7 +14,7 @@ describe('Stat', () => {
 
   it('shows a dash for a value that is not known', async () => {
     const wrapper = await mountSuspended(Stat, { props: { label: 'Pages', value: null } })
-    expect(wrapper.get('.ui-stat__value').text()).toBe('—')
+    expect(wrapper.get('.ui-stat__value').text()).toBe('—no value')
   })
 
   it('is a link only when it has a target', async () => {

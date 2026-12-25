@@ -154,7 +154,7 @@ describe('SystemEvents', () => {
 
     const wrapper = await mountSuspended(SystemEvents)
 
-    const [name, pipeline] = wrapper.findAll('tbody td.events__mono')
+    const [name, pipeline] = wrapper.findAll('tbody td.ui-table__cell--code')
     expect(name?.findAll('wbr').length).toBeGreaterThan(0)
     expect(pipeline?.findAll('wbr').length).toBeGreaterThan(0)
     wrapper.unmount()

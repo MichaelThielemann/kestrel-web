@@ -149,7 +149,7 @@ describe('InsightsLive', () => {
       await vi.advanceTimersByTimeAsync(5000)
       expect([green(live), memory(live)]).toEqual([false, '200 MB'])
       await vi.advanceTimersByTimeAsync(4 * MINUTE)
-      expect([green(live), memory(live)]).toEqual([false, '—'])
+      expect([green(live), memory(live)]).toEqual([false, '—no value'])
       expect(live.text()).toContain('last measured 4 minutes ago')
       expect(live.get('.insights-live__updated').text()).toBe('Last updated 4 minutes ago')
     })
@@ -164,7 +164,7 @@ describe('InsightsLive', () => {
       loadStats.mockImplementation(() => new Promise(() => {}))
       loadServerLoad.mockImplementation(() => new Promise(() => {}))
       await vi.advanceTimersByTimeAsync(4 * MINUTE)
-      expect([updated(), green(live), memory(live)]).toEqual(['Last updated 4 minutes ago', false, '—'])
+      expect([updated(), green(live), memory(live)]).toEqual(['Last updated 4 minutes ago', false, '—no value'])
     })
 
     it('gives no all-clear while only the load cannot be read', async () => {
@@ -203,7 +203,7 @@ describe('InsightsLive', () => {
       expect([green(live), memory(live)]).toEqual([false, '200 MB'])
       failLoad()
       await vi.advanceTimersByTimeAsync(4 * MINUTE)
-      expect(memory(live)).toBe('—')
+      expect(memory(live)).toBe('—no value')
     })
 
     it('reads the load again at once after a restart and does not show that of the process before', async () => {

@@ -186,17 +186,17 @@ async function retryOne(event: DeadEvent) {
               <th scope="col">{{ t('events.colRun') }}</th>
               <th scope="col" data-numeric>{{ t('events.colAttempts') }}</th>
               <th scope="col">{{ t('events.colError') }}</th>
-              <th scope="col">{{ t('events.colFailedAt') }}</th>
-              <th scope="col">{{ t('events.colCreatedAt') }}</th>
+              <th scope="col" class="ui-table__col--nowrap">{{ t('events.colFailedAt') }}</th>
+              <th scope="col" class="ui-table__col--nowrap">{{ t('events.colCreatedAt') }}</th>
               <th class="ui-table__col--actions"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
             </template>
             <template #body>
               <tr v-for="event in dead" :key="event.id">
-                <td class="events__mono"><KestrelUiBreakableText :text="event.name" /></td>
-                <td class="events__mono"><KestrelUiBreakableText v-if="event.pipeline" :text="event.pipeline" /><KestrelUiEmptyText v-else as="span" /></td>
-                <td class="events__mono events__run"><KestrelUiEmptyText as="span" :value="event.runId" /></td>
+                <td class="ui-table__cell--code"><KestrelUiBreakableText :text="event.name" /></td>
+                <td class="ui-table__cell--code"><KestrelUiBreakableText v-if="event.pipeline" :text="event.pipeline" /><KestrelUiEmptyText v-else as="span" /></td>
+                <td class="ui-table__cell--code ui-table__col--id"><KestrelUiEmptyText as="span" :value="event.runId" /></td>
                 <td data-numeric>{{ event.attempts }}</td>
-                <td class="events__error"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
+                <td class="events__error ui-table__col--message"><KestrelUiFailureLines v-bind="deadFailure(t, event)" /></td>
                 <td><KestrelUiRelativeTime :at="event.availableAt" /></td>
                 <td><KestrelUiRelativeTime :at="event.createdAt" /></td>
                 <td class="ui-table__col--actions">
@@ -243,17 +243,8 @@ async function retryOne(event: DeadEvent) {
     min-height: 0;
     overflow: hidden auto;
 
-    &__mono.events__mono {
-      font-family: var(--k-font-mono);
-    }
-
-    &__run {
-      min-width: 9rem;
-    }
-
     &__error {
       max-width: 24rem;
-      overflow-wrap: anywhere;
       white-space: pre-line;
     }
   }

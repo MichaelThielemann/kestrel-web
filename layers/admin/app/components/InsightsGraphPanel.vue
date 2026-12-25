@@ -75,8 +75,7 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
           <template v-for="[key, names] in contracts" :key="key">
             <dt>{{ t(`insights.graph.${key}`) }}</dt>
             <dd>
-              <div v-if="names.length" class="insights-chips"><KestrelInsightsContractChips :kind="key" :names="names" /></div>
-              <KestrelUiEmptyText v-else as="span" />
+              <div class="insights-chips"><KestrelInsightsContractChips :kind="key" :names="names" /></div>
             </dd>
           </template>
         </KestrelUiFactList>
@@ -245,9 +244,14 @@ const configLink = computed(() => (module.value ? `/admin/insights?tab=config&mo
     &__counts {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--k-space-2) var(--k-space-8);
+      gap: var(--k-space-2) var(--k-space-4);
       margin: 0;
       color: var(--k-text-secondary);
+
+      > span + span::before {
+        content: '·' / '';
+        margin-inline-end: var(--k-space-4);
+      }
     }
 
     &__errors {

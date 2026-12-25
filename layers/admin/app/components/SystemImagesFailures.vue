@@ -41,7 +41,7 @@ const countKey = computed(() => {
                 <span v-else-if="stateOf(f.mediaId) === 'pending'" class="images-failures__media images-failures__pending" data-test="name-pending"><span class="images-failures__sr">{{ t('media.loading') }}</span></span>
                 <KestrelReplicationNote v-else class="images-failures__media" :note="f.mediaId" kind="details" :summary="t(stateOf(f.mediaId) === 'missing' ? 'field.media.notFound' : 'images.fileUnknown')" :label="t('images.colMedia')" />
               </td>
-              <td>{{ f.size }}</td>
+              <td class="ui-table__cell--code">{{ f.size }}</td>
               <td data-numeric>{{ f.attempts }}</td>
               <td class="images-failures__error">
                 <KestrelUiEmptyText v-if="saysNothing(f)" as="span" />
@@ -91,6 +91,15 @@ const countKey = computed(() => {
       overflow-wrap: break-word;
       hyphens: manual;
       vertical-align: bottom;
+    }
+
+    a.images-failures__media {
+      text-decoration: none;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+      }
     }
 
     &__pending {

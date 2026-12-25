@@ -27,13 +27,13 @@ const { t } = useT()
         <template #body>
           <tr v-for="f in failures" :key="f.runId">
             <td class="insights-nowrap"><KestrelUiRelativeTime :at="f.at" /></td>
-            <td><KestrelUiBadge variant="outline" wrap class="insights-chip">{{ f.pipeline }}</KestrelUiBadge></td>
-            <td><KestrelUiBadge variant="outline" wrap class="insights-chip"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</KestrelUiBadge></td>
+            <td class="ui-table__cell--code"><KestrelUiBreakableText :text="f.pipeline" /></td>
+            <td class="ui-table__cell--code insights-nowrap"><span class="insights-failures__kind">{{ f.trigger.kind }}</span> {{ f.trigger.name }}</td>
             <td data-numeric>{{ f.status }}</td>
-            <td class="insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
-            <td><KestrelUiBadge v-if="f.step" variant="outline" wrap class="insights-chip"><KestrelUiCode plain><KestrelInsightsName :name="f.step" /></KestrelUiCode></KestrelUiBadge><KestrelUiEmptyText v-else as="span" /></td>
-            <td class="insights-failures__message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
-            <td class="insights-failures__run"><KestrelUiBadge variant="outline" wrap class="insights-chip"><KestrelUiCode plain>{{ f.runId }}</KestrelUiCode></KestrelUiBadge></td>
+            <td class="ui-table__cell--code insights-nowrap"><KestrelUiEmptyText as="span" :value="f.code" /></td>
+            <td class="ui-table__cell--code insights-nowrap"><KestrelInsightsName v-if="f.step" :name="f.step" /><KestrelUiEmptyText v-else as="span" /></td>
+            <td class="insights-failures__message ui-table__col--message"><KestrelUiFailureLines v-bind="readerFailure(t, f.message ?? null, f.reason, f.step)" /></td>
+            <td class="insights-failures__run ui-table__cell--code ui-table__col--id">{{ f.runId }}</td>
           </tr>
         </template>
       </KestrelUiTable>
@@ -47,15 +47,6 @@ const { t } = useT()
 #{$root} {
   .insights-failures__kind {
     color: var(--k-text-secondary);
-  }
-
-  .insights-failures__run {
-    min-width: 9rem;
-  }
-
-  .insights-failures__message {
-    min-width: 16rem;
-    overflow-wrap: anywhere;
   }
 }
 </style>

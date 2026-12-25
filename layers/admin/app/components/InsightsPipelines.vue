@@ -51,12 +51,12 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
           <th scope="col">{{ t('insights.colSteps') }}</th>
           <th scope="col" class="insights-pipelines__triggers">{{ t('insights.colTriggers') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
-          <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+          <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
         </template>
         <template #body>
           <tr v-for="p in filtered" :key="p.name">
-            <td><KestrelInsightsName :name="p.name" /></td>
+            <td class="ui-table__cell--code"><KestrelInsightsName :name="p.name" /></td>
             <td class="insights-chip-cell">
               <div class="insights-chips">
                 <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
@@ -68,9 +68,10 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
               </div>
             </td>
             <td class="insights-chip-cell">
-              <div class="insights-chips">
+              <div v-if="triggersOf(manifest, p.name).length" class="insights-chips">
                 <KestrelUiBadge v-for="tr in triggersOf(manifest, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelInsightsName :name="tr.label" /></KestrelUiBadge>
               </div>
+              <KestrelUiEmptyText v-else as="span" />
             </td>
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.count" /></td>
             <td data-numeric><KestrelUiEmptyText as="span" :value="statsByName.get(p.name)?.failed" /></td>

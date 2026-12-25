@@ -74,6 +74,7 @@ const filtered = computed(() => {
             </td>
             <td>
               <KestrelUiBadge v-if="m.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
+              <KestrelUiEmptyText v-else as="span" />
             </td>
           </tr>
         </template>

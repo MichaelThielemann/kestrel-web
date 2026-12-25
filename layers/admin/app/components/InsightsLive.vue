@@ -55,7 +55,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             <template #head>
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
-              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
@@ -64,7 +64,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             </template>
             <template #body>
               <tr v-for="p in stats.pipelines" :key="p.name" v-bind="liveRowAttrs(liveRowKey.pipeline(p), marked)">
-                <td><KestrelInsightsRowName :name="p.name" :marked="marked === liveRowKey.pipeline(p)" @back="back" /></td>
+                <td class="ui-table__cell--code"><KestrelInsightsRowName :name="p.name" :marked="marked === liveRowKey.pipeline(p)" @back="back" /></td>
                 <td data-numeric>{{ p.count }}</td>
                 <td data-numeric>{{ p.failed }}</td>
                 <td data-numeric>{{ p.errors }}</td>
@@ -85,7 +85,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
               <th scope="col">{{ t('insights.colPipeline') }}</th>
               <th scope="col">{{ t('insights.colSteps') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
-              <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
+              <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colErrors') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
               <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
@@ -93,8 +93,8 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             </template>
             <template #body>
               <tr v-for="s in stats.steps" :key="`${s.pipeline}:${s.step}`" v-bind="liveRowAttrs(liveRowKey.step(s), marked)">
-                <td><KestrelInsightsRowName :name="s.pipeline" :marked="marked === liveRowKey.step(s)" @back="back" /></td>
-                <td><KestrelUiCode plain><KestrelInsightsName :name="s.step" /></KestrelUiCode></td>
+                <td class="ui-table__cell--code"><KestrelInsightsRowName :name="s.pipeline" :marked="marked === liveRowKey.step(s)" @back="back" /></td>
+                <td class="ui-table__cell--code"><KestrelInsightsName :name="s.step" /></td>
                 <td data-numeric>{{ s.count }}</td>
                 <td data-numeric>{{ s.failed }}</td>
                 <td data-numeric>{{ s.errors }}</td>
@@ -120,7 +120,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             </template>
             <template #body>
               <tr v-for="e in stats.events" :key="e.name">
-                <td><KestrelUiBreakableText :text="e.name" /></td>
+                <td class="ui-table__cell--code"><KestrelUiBreakableText :text="e.name" /></td>
                 <td data-numeric>{{ e.count }}</td>
                 <td><KestrelUiRelativeTime :at="e.lastAt" /></td>
               </tr>

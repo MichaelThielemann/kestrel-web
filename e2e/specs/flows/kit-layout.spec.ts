@@ -152,7 +152,7 @@ for (const width of [1440, 390]) {
     });
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/admin/insights?tab=live");
-    const name = page.locator(".insights-failures__message").locator("xpath=preceding-sibling::td[1]").locator("code");
+    const name = page.locator(".insights-failures__message").locator("xpath=preceding-sibling::td[1]").locator(".insights-name");
     await expect(name).toBeAttached();
     const lines = await name.evaluate((code) => {
       const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);

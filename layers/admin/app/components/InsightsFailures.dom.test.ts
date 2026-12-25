@@ -22,7 +22,7 @@ describe('InsightsFailures', () => {
     const cells = rows[0]!.findAll('td')
     expect(cells[1]!.text()).toBe('login')
     expect(cells[2]!.text()).toBe('http POST /login')
-    expect(cells[2]!.get('.insights-chip').attributes('title')).toBeUndefined()
+    expect(cells[2]!.attributes('title')).toBeUndefined()
     expect(cells[3]!.text()).toBe('401')
     expect(cells[3]!.attributes('data-numeric')).toBeDefined()
     expect(wrapper.findAll('thead th').map((head) => head.attributes('data-numeric') !== undefined)).toEqual([false, false, false, true, false, false, false, false])
