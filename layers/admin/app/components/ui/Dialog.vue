@@ -7,6 +7,7 @@ import { useDialogPin } from '#kestrel-admin/composables/useDialogPin'
 import { useDialogRefocus } from '#kestrel-admin/composables/useDialogRefocus'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useScrollStop } from '#kestrel-admin/composables/useScrollStop'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 
@@ -22,6 +23,7 @@ const props = defineProps<{
   locked?: boolean
   ignoreDoubleClick?: boolean
   session?: boolean
+  moreBelow?: boolean
 }>()
 const emit = defineEmits<{
   'update:open': [boolean]
@@ -34,6 +36,7 @@ const { target: portalTarget } = useAdminPortal()
 provide(viewOnlyKey, ref(false))
 const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
+const more = useMoreBelow(computed(() => (props.moreBelow ? bodyEl.value : null)))
 
 const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
 
@@ -151,6 +154,7 @@ function onKeydown(e: KeyboardEvent) {
         <div
           ref="bodyEl"
           class="ui-dialog__body"
+          :data-more="more || undefined"
           :tabindex="bodyNeedsStop ? 0 : undefined"
           :role="bodyNeedsStop ? 'region' : undefined"
           :aria-label="bodyNeedsStop ? title : undefined"
@@ -164,6 +168,7 @@ function onKeydown(e: KeyboardEvent) {
 <style lang="scss">
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
+@use '../../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .ui-dialog__overlay {
@@ -246,6 +251,7 @@ function onKeydown(e: KeyboardEvent) {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    @include fade.scroll-fade;
   }
   .ui-dialog__stack {
     display: flex;

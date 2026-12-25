@@ -99,6 +99,7 @@ onUnmounted(() => {
         :labels="labels"
         stacked
         active-first
+        more-below
         @update:query="query = $event"
         @pick="pick"
       >
@@ -120,6 +121,7 @@ onUnmounted(() => {
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
+@use '../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .admin-search {
@@ -137,6 +139,7 @@ onUnmounted(() => {
 
     .ui-combobox__list {
       max-block-size: min(24rem, 55dvh);
+      @include fade.scroll-fade;
     }
 
     &__busy,

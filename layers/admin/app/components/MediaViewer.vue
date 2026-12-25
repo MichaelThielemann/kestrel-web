@@ -12,6 +12,7 @@ import { saveButtonState } from '../utils/save-button-state'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
@@ -85,6 +86,7 @@ const lockId = useId()
 const textLock = computed(() => (versionUnknown.value ? { 'readonly': true, 'aria-describedby': lockId } : gone.value ? { readonly: true } : {}))
 const unsaved = (changed: boolean) => (gone.value && changed ? { 'data-unsaved': '' } : {})
 const details = ref<HTMLElement | null>(null)
+const detailsMore = useMoreBelow(details)
 const FOCUS_SELECTORS = { request: '[data-test="suggest-request"]', confirm: '[data-test="suggest-confirm-go"]', cancel: '[data-test="suggest-cancel"]' } as const
 
 function focusSuggest(target: SuggestionFocus, byEditor: boolean) {
@@ -213,7 +215,7 @@ function save() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog :open="open" size="xl" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" more-below @update:open="onOpenChange">
     <div v-if="file" class="media-viewer__frame">
       <KestrelUiAlert v-if="gone" variant="warning" data-test="viewer-gone"><KestrelUiMessageLines :text="error || t('mediaReplace.gone')" /></KestrelUiAlert>
       <div class="media-viewer">
@@ -226,7 +228,7 @@ function save() {
             <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
           </div>
         </div>
-        <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
+        <aside ref="details" class="media-viewer__details" :data-more="detailsMore || undefined" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
           <KestrelMediaViewerFacts :file="file" />
           <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
@@ -303,7 +305,7 @@ function save() {
     <template v-if="file" #footer>
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
       <span v-if="editable" class="media-viewer__status"><KestrelUiLiveStatus :message="announced" /></span>
-      <KestrelUiButton :disabled="busy" @click="onOpenChange(false)">{{ t('common.close') }}</KestrelUiButton>
+      <KestrelUiDialogCancel :alone="!editable" :label="t('common.close')" :disabled="busy" @cancel="onOpenChange(false)" />
       <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t('editor.noChangesToSave')" @press="save" />
     </template>
     <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @changed="onReplaced" @gone="onGone" />
@@ -312,6 +314,8 @@ function save() {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/scroll-fade' as fade;
+
 .media-viewer__frame {
   display: flex;
   flex-direction: column;
@@ -370,9 +374,11 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   margin-inline-start: calc(-1 * var(--k-space-4));
 
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
+  @include fade.scroll-fade(var(--k-space-10));
 }
 .media-viewer__details > * { min-width: 0; }
-.media-viewer__delete { margin-right: auto; white-space: nowrap; }
+.media-viewer__delete { white-space: nowrap; }
+@media (min-width: 40.0625rem) { .media-viewer__delete { margin-inline-end: auto; } }
 .media-viewer__status { flex: 1 1 0; }
 @media (max-width: 40rem) { .media-viewer__status { display: contents; } }
 .media-viewer__provenance,

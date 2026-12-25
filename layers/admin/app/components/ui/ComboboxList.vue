@@ -12,6 +12,7 @@ import { groupOptions } from '../../utils/option-groups'
 import { matchParts } from '../../utils/match-parts'
 import type { DisplayText } from '../../utils/display-text'
 import { useListCut } from '#kestrel-admin/composables/useListCut'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -27,6 +28,7 @@ const props = defineProps<{
   stacked?: boolean
   activeFirst?: boolean
   breakNames?: boolean
+  moreBelow?: boolean
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -47,6 +49,7 @@ const viaKeyboard = ref(false)
 const search = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 useListCut(list, () => props.options)
+const more = useMoreBelow(computed(() => (props.moreBelow ? list.value : null)))
 
 function resetActive() {
   const first = flat.value.find((o) => props.chosen.includes(o.value)) ?? flat.value[0]
@@ -102,7 +105,7 @@ defineExpose({ focus: () => search.value?.focus() })
         @keydown="onKeydown"
       >
     </div>
-    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="labels?.list ?? t('combobox.options')" :aria-busy="loading || undefined">
+    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="labels?.list ?? t('combobox.options')" :aria-busy="loading || undefined" :data-more="more || undefined">
       <template v-if="note === null">
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
           <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>

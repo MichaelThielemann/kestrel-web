@@ -1,0 +1,13 @@
+@mixin scroll-fade($gap: 0px) {
+  &[data-more]::after {
+    content: '';
+    display: block;
+    position: sticky;
+    inset-block-end: 0;
+    flex: none;
+    block-size: var(--k-space-24);
+    margin-block-start: calc(-1 * (var(--k-space-24) + #{$gap}));
+    background: linear-gradient(to bottom, transparent, var(--k-bg-surface));
+    pointer-events: none;
+  }
+}

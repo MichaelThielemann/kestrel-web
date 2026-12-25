@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { elementOf } from '../utils/element-of'
 import type { InboxStatus } from '#kestrel-admin/composables/useInbox'
 import { useInboxTexts, type InboxRow } from '#kestrel-admin/composables/useInboxTexts'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '../utils/display-text'
 import type { InboxMessage } from '../utils/inbox'
@@ -27,20 +28,7 @@ const nothingToReach = computed(() => !hasItems.value && props.status !== 'error
 const title = useTemplateRef<HTMLElement>('title')
 const rows = useTemplateRef<{ $el: unknown }>('rows')
 const list = computed(() => elementOf(rows.value))
-const more = ref(false)
-let observer: ResizeObserver | null = null
-
-function measure(): void {
-  const el = list.value
-  more.value = el !== null && el.scrollHeight - el.scrollTop - el.clientHeight > 1
-}
-
-function observe(): void {
-  observer?.disconnect()
-  if (typeof ResizeObserver === 'undefined' || list.value === null) return
-  observer = new ResizeObserver(measure)
-  observer.observe(list.value)
-}
+const more = useMoreBelow(list)
 
 function openRow(message: InboxMessage, row: InboxRow): void {
   if (!row.loading) emit('open', message, row.to)
@@ -49,21 +37,6 @@ function openRow(message: InboxMessage, row: InboxRow): void {
 function onTitleTab(event: KeyboardEvent): void {
   if (event.shiftKey || nothingToReach.value) event.preventDefault()
 }
-
-onMounted(() => {
-  observe()
-  measure()
-})
-onUnmounted(() => {
-  observer?.disconnect()
-  observer = null
-})
-const stopItems = watch([list, () => props.items.length], async () => {
-  await nextTick()
-  observe()
-  measure()
-})
-onUnmounted(stopItems)
 
 defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
 </script>
@@ -86,7 +59,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
 
     <KestrelUiLoadingText v-if="status === 'loading' && !hasItems" class="bell-panel__state">{{ t('inbox.loading') }}</KestrelUiLoadingText>
     <KestrelUiEmptyState v-else-if="!hasItems && status !== 'error'" icon="bell" :title="t('inbox.empty')" :description="t('inbox.emptyHint')" class="bell-panel__empty" />
-    <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')" @scroll.passive="measure">
+    <KestrelUiRowList v-if="hasItems" ref="rows" class="bell-panel__list" :data-more="more || undefined" :aria-label="t('inbox.listLabel')">
       <KestrelAdminBellRow
         v-for="{ message, row } in entries"
         :key="message.id"
@@ -103,6 +76,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
+@use '../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .bell-panel {
@@ -153,16 +127,7 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
       scroll-padding-block-end: var(--k-space-24);
       border-block-start: 1px solid var(--k-border);
 
-      &[data-more]::after {
-        content: '';
-        position: sticky;
-        inset-block-end: 0;
-        flex: none;
-        block-size: var(--k-space-24);
-        margin-block-start: calc(-1 * var(--k-space-24));
-        background: linear-gradient(to bottom, transparent, var(--k-bg-surface));
-        pointer-events: none;
-      }
+      @include fade.scroll-fade;
     }
   }
 }
