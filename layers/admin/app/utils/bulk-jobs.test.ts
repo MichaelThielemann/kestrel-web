@@ -33,18 +33,17 @@ describe('why a request about a job failed', () => {
 })
 
 describe('which way an action takes', () => {
-  const routes = { bulk: { publish: { method: 'POST', path: '/admin/pages/bulk/publish' } } } as const
+  const route = { method: 'POST', path: '/admin/pages/bulk/publish' } as const
 
   it('is a job above the limit, where the action has a start route', () => {
-    expect(runsAsJob(routes, 'publish', 21, 20)).toBe(true)
-    expect(runsAsJob(routes, 'publish', 20, 20)).toBe(false)
-    expect(runsAsJob(routes, 'delete', 21, 20)).toBe(false)
-    expect(runsAsJob({}, 'publish', 21, 20)).toBe(false)
+    expect(runsAsJob(route, 21, 20)).toBe(true)
+    expect(runsAsJob(route, 20, 20)).toBe(false)
+    expect(runsAsJob(undefined, 21, 20)).toBe(false)
   })
 
   it.each([['40', 40], [1, 1], [0, 20], [-1, 20], ['', 20], ['many', 20], [undefined, 20]])('takes the limit %j of the runtime config as %i', (value, limit) => {
-    expect(runsAsJob(routes, 'publish', limit, value)).toBe(false)
-    expect(runsAsJob(routes, 'publish', limit + 1, value)).toBe(true)
+    expect(runsAsJob(route, limit, value)).toBe(false)
+    expect(runsAsJob(route, limit + 1, value)).toBe(true)
   })
 })
 
@@ -78,8 +77,14 @@ describe('the action of a job', () => {
     expect(verbOf(job({ action: 'unpublish' }), pages, t, 'de')).toEqual({ kind: 'unpublish' })
     expect(verbOf(job({ action: 'delete' }), pages, t, 'de')).toEqual({ kind: 'delete' })
     expect(verbOf(job({ action: 'delete' }), { ...pages, capabilities: { trash: { method: 'GET', path: '/x' } } }, t, 'de')).toEqual({ kind: 'trash' })
-    expect(verbOf(job(), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
-    expect(verbOf(job({ action: 'sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
+    expect(verbOf(job({ action: 'transition-publish' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
+    expect(verbOf(job({ action: 'transition-sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
+  })
+
+  it('tells deleting entries from a step of the workflow named delete', () => {
+    const named = boundaryCast<AdminCollection>({ ...pages, transitions: [{ name: 'delete', from: ['live'], to: 'draft', comment: 'none' }], workflowLabels: { transitions: { delete: { de: 'Ausmustern' } } } }, 'host')
+    expect(verbOf(job({ action: 'transition-delete' }), named, t, 'de')).toEqual({ kind: 'step', label: 'Ausmustern' })
+    expect(verbOf(job({ action: 'delete' }), named, t, 'de')).toEqual({ kind: 'delete' })
   })
 
   it('never shows the name of an action this admin does not know', () => {

@@ -26,8 +26,8 @@ function schemaWith(bulk: boolean): AdminSchema {
       { name: 'pages', fields: {}, workflow, capabilities: verbs('pages'), ...(bulk ? { bulk: { publish: start('pages', 'publish'), unpublish: start('pages', 'unpublish'), delete: start('pages', 'delete') } } : {}) },
       {
         name: 'news', fields: {}, workflow, capabilities: verbs('news'),
-        transitions: [{ name: 'approve', from: ['review'], to: 'published', comment: 'optional', run: { method: 'POST', path: '/admin/news/:id/approve' } }],
-        ...(bulk ? { bulk: { approve: start('news', 'approve') } } : {}),
+        transitions: ['approve', 'delete'].map((name) => ({ name, from: ['review'], to: 'published', comment: 'optional', run: { method: 'POST', path: `/admin/news/:id/transitions/${name}` }, ...(bulk ? { bulk: start('news', `transition-${name}`) } : {}) })),
+        ...(bulk ? { bulk: { delete: start('news', 'delete') } } : {}),
       },
     ],
     features: [],
@@ -108,8 +108,16 @@ describe('an action on more than twenty entries', () => {
     await actions.askStep(ids(21), 'approve', 'en')
     await actions.confirmPublish('checked')
 
-    expect(sent.map((call) => call.path)).toEqual(['/admin/news/bulk/approve'])
+    expect(sent.map((call) => call.path)).toEqual(['/admin/news/bulk/transition-approve'])
     expect(bodyOf(sent[0])).toMatchObject({ body: { comment: 'checked' }, query: { locale: 'en' } })
+  })
+
+  it('runs a step named delete as that step, and deletes nothing', async () => {
+    const actions = await list('news', 'review')
+    await actions.askStep(ids(21), 'delete', 'en')
+    await actions.confirmPublish()
+
+    expect(sent.map((call) => call.path)).toEqual(['/admin/news/bulk/transition-delete'])
   })
 
   it('deletes them as one job', async () => {

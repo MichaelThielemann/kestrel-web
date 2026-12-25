@@ -1,5 +1,6 @@
 import type { ApiErrorDetails, BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
-import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import type { AdminCollection, Capability } from '#kestrel-admin/types/kestrel'
+import { transitionBulkAction } from '#kestrel-core/app/utils/bulk-action'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
@@ -22,11 +23,11 @@ function thresholdOf(setting: unknown): number {
 }
 
 /**
- * Whether `action` on `count` entries runs as a job: above the limit of `runtimeConfig.public.kestrelBulkThreshold`
- * (`setting`; `BULK_THRESHOLD` for anything but a whole number above 0), where the collection has a start route for it.
+ * Whether an action on `count` entries runs as a job: above the limit of `runtimeConfig.public.kestrelBulkThreshold`
+ * (`setting`; `BULK_THRESHOLD` for anything but a whole number above 0), where the schema names a `route` that starts it.
  */
-export function runsAsJob(collection: Pick<AdminCollection, 'bulk'>, action: string, count: number, setting: unknown): boolean {
-  return collection.bulk?.[action] !== undefined && count > thresholdOf(setting)
+export function runsAsJob(route: Capability | undefined, count: number, setting: unknown): boolean {
+  return route !== undefined && count > thresholdOf(setting)
 }
 
 /** Whether the server still works on the job; a state this admin does not know counts as ended once the job has a date of removal. */
@@ -47,7 +48,8 @@ export function jobLocale({ body, query }: Pick<BulkJob, 'body' | 'query'>): str
 export function verbOf(job: Pick<BulkJob, 'action'>, collection: AdminCollection | undefined, t: AdminWord, lang: string): BulkVerb {
   const { action } = job
   if (collection !== undefined) {
-    if (collection.transitions?.some((transition) => transition.name === action)) return { kind: 'step', label: transitionLabel(collection, action, t, lang) }
+    const transition = collection.transitions?.find(({ name }) => transitionBulkAction(name) === action)
+    if (transition !== undefined) return { kind: 'step', label: transitionLabel(collection, transition.name, t, lang) }
     if (action === 'publish' || action === 'unpublish') return { kind: action }
     if (action === 'delete') return { kind: collection.capabilities.trash === undefined ? 'delete' : 'trash' }
   }

@@ -2,6 +2,7 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { deriveBulkPipelines, type BulkRoute } from "@michaelthielemann/kestrel-bulk-default";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { isAtomicGroup, pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
+import { transitionBulkAction } from "../app/utils/bulk-action";
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
@@ -58,6 +59,8 @@ export interface BulkAction {
   collection: string;
   /** The last segment of the start route, and the name the job carries. */
   action: string;
+  /** The transition the action runs; none for any other action. */
+  transition?: string;
   /** The permission of the action on a single entry, which starting it takes too. */
   permission: string;
   /** The pipeline behind the start route. */
@@ -80,6 +83,11 @@ function capitalize(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+function startNameOf(collection: string, action: string): string {
+  const name = collection === MEDIA_COLLECTION ? "Media" : collectionNames(collection).singular;
+  return `${START_PREFIX}${name}${action.split("-").map(capitalize).join("")}`;
+}
+
 function restoreAction(collection: string, model: CollectionModel): BulkAction {
   const sources = trashPipelineNames(collection);
   const translations: BulkRoute = { pipeline: derivedPipelineName("bulk", sources.restoreTranslation), source: sources.restoreTranslation, kind: "restoreTranslation", collection };
@@ -88,34 +96,26 @@ function restoreAction(collection: string, model: CollectionModel): BulkAction {
     collection,
     action: BULK_RESTORE_ACTION,
     permission: `${collection}.write`,
-    start: `${START_PREFIX}${collectionNames(collection).singular}${capitalize(BULK_RESTORE_ACTION)}`,
+    start: startNameOf(collection, BULK_RESTORE_ACTION),
     route: { pipeline: derivedPipelineName("bulk", sources.restore), source: sources.restore, kind: "restore", collection, ...(localized ? { translations: translations.pipeline } : {}) },
     ...(localized ? { translations } : {}),
   };
 }
 
-function takenNames(trash: boolean): string[] {
-  return [BULK_DELETE_ACTION, ...(trash ? [BULK_RESTORE_ACTION] : [])];
-}
-
 function collectionActions(collection: string, model: CollectionModel, ui: WorkflowUi | undefined, transitions: Readonly<Record<string, { permission: string }>> | undefined, trash: boolean): BulkAction[] {
   if (model.kind !== "multi") return [];
   const verbs = collectionVerbs(collection, model, ui);
-  const { singular } = collectionNames(collection);
-  const start = (action: string): string => `${START_PREFIX}${singular}${capitalize(action)}`;
-  const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: start(action), route: { pipeline: derivedPipelineName("bulk", source), source, kind: "change", collection } });
+  const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: startNameOf(collection, action), route: { pipeline: derivedPipelineName("bulk", source), source, kind: "change", collection } });
   const actions: BulkAction[] = [];
   const workflow = resolveWorkflow(collection, model, ui);
   if (transitions !== undefined) {
-    for (const [action, { permission }] of Object.entries(transitions)) {
-      if (!takenNames(trash).includes(action)) actions.push(changed(action, permission, transitionPipelineNames(collection, action).run));
-    }
+    for (const [name, { permission }] of Object.entries(transitions)) actions.push({ ...changed(transitionBulkAction(name), permission, transitionPipelineNames(collection, name).run), transition: name });
   } else if (verbs.update !== undefined && workflow !== undefined) {
     const saved = (action: string, state: string): BulkAction => ({ ...changed(action, `${collection}.write`, verbs.update ?? ""), set: { [workflow.field]: state } });
     actions.push(saved("publish", workflow.live), saved("unpublish", workflow.draft));
   }
   if (verbs.delete !== undefined) {
-    actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: start(BULK_DELETE_ACTION), route: { pipeline: derivedPipelineName("bulk", verbs.delete), source: verbs.delete, kind: "delete", collection } });
+    actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: startNameOf(collection, BULK_DELETE_ACTION), route: { pipeline: derivedPipelineName("bulk", verbs.delete), source: verbs.delete, kind: "delete", collection } });
   }
   if (trash && isGenericCollection(collection)) actions.push(restoreAction(collection, model));
   return actions;
@@ -123,7 +123,7 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
 
 /** The actions the `bulk` feature offers on files: `move`, and `delete`, which deletes for good, from the trash where `trash` says that the site has one. */
 export function bulkMediaActions(trash: boolean): BulkAction[] {
-  const of = (action: string, permission: string, source: string, kind: BulkRoute["kind"]): BulkAction => ({ collection: MEDIA_COLLECTION, action, permission, start: `${START_PREFIX}Media${capitalize(action)}`, route: { pipeline: derivedPipelineName("bulk", source), source, kind } });
+  const of = (action: string, permission: string, source: string, kind: BulkRoute["kind"]): BulkAction => ({ collection: MEDIA_COLLECTION, action, permission, start: startNameOf(MEDIA_COLLECTION, action), route: { pipeline: derivedPipelineName("bulk", source), source, kind } });
   return [of("move", "media.write", "updateMedia", "moveMedia"), of(BULK_DELETE_ACTION, "media.delete", trash ? MEDIA_TRASH_PIPELINES.purgeItem : "deleteMedia", "deleteMedia")];
 }
 
@@ -135,8 +135,8 @@ function definitionsOf({ features, collections, modules }: PresetBulkOptions): W
 /**
  * The actions the `bulk` feature offers per collection with several entries: every transition of its workflow, or, where
  * the status is a plain field, `publish` and `unpublish` through the pipeline that saves an entry, `delete`, and with the
- * `trash` feature `restore`. A transition named `delete`, or with that feature `restore`, has no action of its own. The
- * {@link bulkMediaActions} follow, for the trash the media entry of `modules` configures.
+ * `trash` feature `restore`. A transition is named with {@link transitionBulkAction}, so it may be called like one of the
+ * others. The {@link bulkMediaActions} follow, for the trash the media entry of `modules` configures.
  */
 export function bulkActions(options: PresetBulkOptions): BulkAction[] {
   const collections = options.collections ?? DEFAULT_COLLECTIONS;
@@ -374,11 +374,6 @@ export function checkBulk({ pipelines, ...options }: BulkCheck, sink: PresetSink
   if (routes.length === 0) {
     sink.warn({ code: "preset/bulk-no-routes", message: `preset: the "${BULK_MODULE}" entry names no routes, so feature "bulk" runs no action as a job`, hint: "set config: presetBulkConfig({ features, collections, collectionsUi, modules }) (#kestrel/pipelines) on the entry, or build the list with presetModuleConfig()" });
     return;
-  }
-  for (const [collection, definition] of Object.entries(definitionsOf(options))) {
-    for (const name of takenNames(features.includes("trash")).filter((action) => Object.hasOwn(definition.transitions, action))) {
-      sink.warn({ code: "preset/bulk-action-name", message: `preset: transition "${name}" of "${collection}" has the name of the action that ${name === BULK_DELETE_ACTION ? "deletes entries" : "brings entries back from the trash"}, so it runs from the browser and not as a job`, hint: "give the transition another name" });
-    }
   }
   const started = withTranslations(Object.values(pipelines).flatMap((steps) => startedBy(steps)), routes);
   const wanted = routes.filter((route) => started.has(route.pipeline));

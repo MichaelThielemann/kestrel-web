@@ -5,7 +5,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import insights from "@michaelthielemann/kestrel-insights";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
-import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry } from "#kestrel/pipelines";
+import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry, type WorkflowEntry } from "#kestrel/pipelines";
 import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";
@@ -37,7 +37,9 @@ export interface BootOptions {
   /** The workflow states of `pages` other than the ones its options give. */
   pagesWorkflow?: { live: string; draft: string };
   /** The `workflow` option of `presetModuleConfig()`. */
-  workflow?: Record<string, "default" | "review">;
+  workflow?: Record<string, WorkflowEntry>;
+  /** The names of the transitions of `pages` in the admin, by transition. */
+  transitionLabels?: Readonly<Record<string, Record<string, string>>>;
   /** Turns working copies of published pages on. */
   workingCopy?: boolean;
   /** Secondary indexes per collection of the playground's content model. */
@@ -81,7 +83,14 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const contentModel = { ...playground.contentModel, types: contentTypes };
   const features: Feature[] = [...playgroundFeatures.filter((feature) => options.without?.includes(feature) !== true), ...(options.features ?? []), ...(options.migrations === undefined ? [] : ["migrations" as const])];
   const { default: playgroundUi } = await import("../../../../playground/shared/collections-ui");
-  const collectionsUi = options.pagesWorkflow === undefined ? playgroundUi : { ...playgroundUi, pages: { ...playgroundUi.pages, workflow: { field: "status", ...options.pagesWorkflow } } };
+  const collectionsUi = {
+    ...playgroundUi,
+    pages: {
+      ...playgroundUi.pages,
+      ...(options.pagesWorkflow === undefined ? {} : { workflow: { field: "status", ...options.pagesWorkflow } }),
+      ...(options.transitionLabels === undefined ? {} : { workflowLabels: { transitions: options.transitionLabels } }),
+    },
+  };
   const { default: fieldTypes } = await import("../../../../playground/shared/field-types");
   const derivedConfig = presetModuleConfig({
     dataDir: appRoot,

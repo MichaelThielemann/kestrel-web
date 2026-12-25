@@ -104,7 +104,7 @@ function workflowPipelines(workflows: WorkflowDefinitions | undefined): string[]
   ]);
 }
 
-function transitionsOf(collection: string, workflows: WorkflowDefinitions | undefined, of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "transitions" | "workflowStatus" | "workflowHistory"> {
+function transitionsOf(collection: string, workflows: WorkflowDefinitions | undefined, actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "transitions" | "workflowStatus" | "workflowHistory"> {
   const definition = workflows?.[collection];
   if (definition === undefined) return {};
   const names = workflowPipelineNames(collection);
@@ -115,6 +115,8 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
     const run = of(pipelines.run);
     const schedule = transition.schedulable ? of(pipelines.schedule) : undefined;
     const unschedule = transition.schedulable ? of(pipelines.unschedule) : undefined;
+    const start = actions.find((action) => action.collection === collection && action.transition === name)?.start;
+    const bulk = start === undefined ? undefined : of(start);
     return {
       name,
       from: [...transition.from],
@@ -123,6 +125,7 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
       ...(run === undefined ? {} : { run }),
       ...(schedule === undefined ? {} : { schedule }),
       ...(unschedule === undefined ? {} : { unschedule }),
+      ...(bulk === undefined ? {} : { bulk }),
     };
   });
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
@@ -137,7 +140,7 @@ function startRoutes(actions: readonly BulkAction[], of: (pipeline: string) => C
 }
 
 function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "bulk"> {
-  const bulk = startRoutes(actions.filter((action) => action.collection === collection), of);
+  const bulk = startRoutes(actions.filter((action) => action.collection === collection && action.transition === undefined), of);
   return bulk === undefined ? {} : { bulk };
 }
 
@@ -168,7 +171,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...collection,
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
-    ...transitionsOf(collection.name, workflows, capabilities.of),
+    ...transitionsOf(collection.name, workflows, actions, capabilities.of),
     ...(workingCopies?.[collection.name] === undefined ? {} : { workingCopy: workingCopies[collection.name] }),
     ...bulkOf(collection.name, actions, capabilities.of),
   }));

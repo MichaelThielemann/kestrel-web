@@ -97,7 +97,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
-    const job = { action: 'delete', entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
+    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false

@@ -92,10 +92,10 @@ describe("bulkActions", () => {
     const modules = modulesFor(WITH_WORKFLOW, { types, workflow: { pages: "review" } });
     const actions = bulkActions({ features: WITH_WORKFLOW, collections: types, modules }).filter((action) => action.collection === "pages");
     expect(actions.map(({ action, permission, route }) => [action, permission, route.source])).toEqual([
-      ["submit", "pages.submit", "transitionPageSubmit"],
-      ["approve", "pages.approve", "transitionPageApprove"],
-      ["reject", "pages.approve", "transitionPageReject"],
-      ["unpublish", "pages.approve", "transitionPageUnpublish"],
+      ["transition-submit", "pages.submit", "transitionPageSubmit"],
+      ["transition-approve", "pages.approve", "transitionPageApprove"],
+      ["transition-reject", "pages.approve", "transitionPageReject"],
+      ["transition-unpublish", "pages.approve", "transitionPageUnpublish"],
       ["delete", "pages.delete", "deletePage"],
     ]);
   });
@@ -176,7 +176,7 @@ describe("the bulk feature in the preset", () => {
   it("starts each action behind its own permission, and serves the jobs of the caller to every account with a role", () => {
     const preset = definePreset(optionsFor(WITH_WORKFLOW, modulesFor(WITH_WORKFLOW)));
     const steps = (name: string) => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps;
-    expect(steps("startBulkPagePublish")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.publish", "bulk.start:bulkTransitionPagePublish?action=publish"]);
+    expect(steps("startBulkPageTransitionPublish")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.publish", "bulk.start:bulkTransitionPagePublish?action=transition-publish"]);
     expect(steps("startBulkBlogDelete")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.delete", "bulk.start:bulkDeleteBlog?action=delete"]);
     expect(steps("listBulkJobs")).toEqual(["authn.requireUser", "authz.requireRole", "bulk.list"]);
     expect(steps("readBulkJob")).toEqual(["authn.requireUser", "authz.requireRole", "bulk.job"]);
@@ -186,7 +186,7 @@ describe("the bulk feature in the preset", () => {
     expect(steps("advanceBulkJobs")).toEqual(["bulk.advance"]);
     expect(steps("removeUserBulkJobs")).toEqual(["bulk.removeUser"]);
     expect(preset.triggers).toEqual(expect.arrayContaining([
-      { http: "POST /admin/pages/bulk/publish", pipeline: "startBulkPagePublish" },
+      { http: "POST /admin/pages/bulk/transition-publish", pipeline: "startBulkPageTransitionPublish" },
       { http: "POST /admin/blog/bulk/delete", pipeline: "startBulkBlogDelete" },
       { http: "GET /admin/bulk-jobs", pipeline: "listBulkJobs" },
       { http: "GET /admin/bulk-jobs/:id", pipeline: "readBulkJob" },
@@ -279,22 +279,22 @@ describe("checkPreset with the bulk feature", () => {
     expect(refused[0]?.message).toContain("authn.requireRecentAuth");
   });
 
-  it("warns about a transition with the name of the delete action, which gets no start route", () => {
-    const pages: WorkflowEntry = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: "draft", to: "published", permission: "pages.publish" }, delete: { from: "published", to: "draft", permission: "pages.publish" } } };
-    const modules = modulesFor(WITH_WORKFLOW, { workflow: { pages } });
-    const { preset, warnings } = checkPreset(optionsFor(WITH_WORKFLOW, modules));
-    expect(warnings.map((warning) => warning.code)).toContain("preset/bulk-action-name");
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "startBulkPageDelete")?.steps).toContain("bulk.start:bulkDeletePage?action=delete");
-  });
-
-  it("warns about a transition with the name of the restore action where the collections have a trash, and starts it as a job where they have none", () => {
-    const pages: WorkflowEntry = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: "draft", to: "published", permission: "pages.publish" }, restore: { from: "published", to: "draft", permission: "pages.publish" } } };
-    const started = (features: Feature[]) => {
-      const { preset, warnings } = checkPreset(optionsFor(features, modulesFor(features, { workflow: { pages } })));
-      return { step: preset.pipelines.find((pipeline) => pipeline.name === "startBulkPageRestore")?.steps.at(-1), named: warnings.filter((warning) => warning.code === "preset/bulk-action-name").map(({ message }) => message) };
+  it("starts a transition named like an action of the trash as a job of its own, beside that action", () => {
+    const back = { from: "published", to: "draft", permission: "pages.publish" };
+    const pages: WorkflowEntry = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: "draft", to: "published", permission: "pages.publish" }, delete: back, restore: back } };
+    const features: Feature[] = [...WITH_TRASH, "workflow"];
+    const label = { de: "Ausmustern", en: "Retire" };
+    const collectionsUi: Record<string, object> = { pages: { workflowLabels: { transitions: { delete: label, restore: label } } } };
+    const { preset, problems, warnings } = checkPreset(optionsFor(features, modulesFor(features, { workflow: { pages } }), { collectionsUi }));
+    expect([problems, warnings]).toEqual([[], []]);
+    const startOf = (route: string) => {
+      const name = preset.triggers.find((trigger) => "http" in trigger && trigger.http === route)?.pipeline;
+      return preset.pipelines.find((pipeline) => pipeline.name === name)?.steps.slice(-2);
     };
-    expect(started([...WITH_TRASH, "workflow"])).toEqual({ step: "bulk.start:bulkRestorePageFromTrash?action=restore", named: [expect.stringContaining('transition "restore" of "pages"')] });
-    expect(started(WITH_WORKFLOW)).toEqual({ step: "bulk.start:bulkTransitionPageRestore?action=restore", named: [] });
+    expect(startOf("POST /admin/pages/bulk/transition-delete")).toEqual(["authz.require:pages.publish", "bulk.start:bulkTransitionPageDelete?action=transition-delete"]);
+    expect(startOf("POST /admin/pages/bulk/transition-restore")).toEqual(["authz.require:pages.publish", "bulk.start:bulkTransitionPageRestore?action=transition-restore"]);
+    expect(startOf("POST /admin/pages/bulk/delete")).toEqual(["authz.require:pages.delete", "bulk.start:bulkDeletePage?action=delete"]);
+    expect(startOf("POST /admin/pages/bulk/restore")).toEqual(["authz.require:pages.write", "bulk.start:bulkRestorePageFromTrash?action=restore"]);
   });
 });
 
@@ -428,7 +428,7 @@ describe("withBulkPipelines", () => {
     for (const single of ["restorePageFromTrash", "restorePageTranslationFromTrash"]) {
       const name = `bulk${single.charAt(0).toUpperCase()}${single.slice(1)}`;
       const own = pipelineSteps(stepsOf(preset.pipelines, single)).map((step) => (step === "authn.requireUser" ? "authn.identifyActor" : step));
-      expect(pipelineSteps(stepsOf(pipelines, name)).filter((step) => step !== "bulk.recordRestore")).toEqual([`bulk.loadEntry:${name}`, ...own]);
+      expect(pipelineSteps(stepsOf(pipelines, name)).filter((step) => !["bulk.recordRestore", "bulk.expectUntranslated"].includes(step))).toEqual([`bulk.loadEntry:${name}`, ...own]);
       expect(madeUpFor({ modules })).toMatchObject({ [name]: ["site.announcePaths", "events.relay"] });
       expect(boundaryCast<{ lanes: Record<string, string[]> }>(configOf(modules, QUEUE), "host").lanes[BULK_LANE]).toContain(name);
     }

@@ -181,6 +181,8 @@ export interface AdminTransition {
   schedule?: Capability
   /** Absent: the transition is not schedulable, or the caller may not remove its plan. */
   unschedule?: Capability
+  /** The route that starts the transition on many entries as a job the server runs. Absent without the `bulk` feature, or when the caller may not start it: it then runs entry by entry. */
+  bulk?: Capability
 }
 
 export interface SerializedAction {
@@ -234,7 +236,7 @@ export interface AdminCollection extends SerializedCollection {
   workflowHistory?: Capability
   /** Present for a collection that keeps working copies: `fourEyes` is true when the person who saved into a copy cannot apply it. */
   workingCopy?: { fourEyes: boolean }
-  /** The route that starts each action on many entries as a job the server runs, by action (a transition, `publish`, `unpublish`, `delete` or, with a trash, `restore`); an action without one runs entry by entry. Absent without the `bulk` feature, or when the caller may start none. */
+  /** The route that starts each action on many entries as a job the server runs, by action (without a workflow `publish` and `unpublish`, then `delete` and, with a trash, `restore`); an action without one runs entry by entry. A transition names its own route in `transitions[].bulk`. Absent without the `bulk` feature, or when the caller may start none. */
   bulk?: Record<string, Capability>
 }
 

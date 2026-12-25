@@ -11,7 +11,7 @@ import { ok } from "@michaelthielemann/kestrel/result";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { BACKGROUND_HEADER } from "@michaelthielemann/kestrel-contracts/helpers/session-headers";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
-import type { Feature, ModuleEntry } from "#kestrel/pipelines";
+import type { Feature, ModuleEntry, WorkflowEntry } from "#kestrel/pipelines";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface Job {
@@ -56,7 +56,7 @@ describe("the bulk feature", () => {
   };
 
   const start = async ({ call }: BootedPreset, headers: Headers, action: string, entries: readonly { id: string; updatedAt?: number }[], body?: Record<string, unknown>) => {
-    const pipeline = `startBulkPage${action.charAt(0).toUpperCase()}${action.slice(1)}`;
+    const pipeline = `startBulkPage${action.split("-").map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join("")}`;
     return call(pipeline, `POST /admin/pages/bulk/${action}`, { headers, body: { requestKey: `${action}-${entries.length}-${entries[0]?.id ?? ""}`, selection: { kind: "entries", entries }, ...(body === undefined ? {} : { body }) } });
   };
 
@@ -129,9 +129,21 @@ describe("the bulk feature", () => {
     const instance = await booted({ features: ["eventsQueue", "workflow"] });
     const headers = await instance.login("admin", ADMIN_PASSWORD);
     const entries = await drafts(instance, headers, 2);
-    const started = await start(instance, headers, "publish", entries, { comment: "Go" });
+    const started = await start(instance, headers, "transition-publish", entries, { comment: "Go" });
     expect(started.status, started.error).toBe(200);
-    expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ action: "publish", done: 2, state: "finished" });
+    expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ action: "transition-publish", done: 2, state: "finished" });
+  }, 60_000);
+
+  it("runs a transition named delete as that transition, and deletes no page", async () => {
+    const pages: WorkflowEntry = { field: "status", live: "published", initial: "draft", transitions: { publish: { from: "draft", to: "published", permission: "pages.publish" }, delete: { from: "draft", to: "published", permission: "pages.publish" } } };
+    const instance = await booted({ features: ["eventsQueue", "workflow", "trash"], workflow: { pages }, transitionLabels: { delete: { de: "Ausmustern", en: "Retire" } } });
+    const headers = await instance.login("admin", ADMIN_PASSWORD);
+    const started = await start(instance, headers, "transition-delete", await drafts(instance, headers, 2));
+    expect(started.status, started.error).toBe(200);
+    expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ done: 2, state: "finished" });
+    const listed = valueOf<{ items: { status: string }[] }>((await instance.call("listPages", "GET /pages", { headers })).result);
+    expect(listed.items.map(({ status }) => status)).toEqual(["published", "published"]);
+    expect(instance.kestrel.warnings).toEqual([]);
   }, 60_000);
 
   it("deletes no page saved elsewhere since, with a job and with a request of its own, and one without a version as before", async () => {

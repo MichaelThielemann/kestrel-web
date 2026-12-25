@@ -277,57 +277,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/blog/bulk/finish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkBlogFinish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/blog/bulk/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogPublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkBlogPublish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/blog/bulk/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkBlogReopen"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/blog/bulk/restore": {
         parameters: {
             query?: never;
@@ -345,7 +294,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/blog/bulk/unpublish": {
+    "/admin/blog/bulk/transition-finish": {
         parameters: {
             query?: never;
             header?: never;
@@ -354,8 +303,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkBlogUnpublish"];
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action transition-finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogTransitionFinish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/transition-publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action transition-publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogPublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogTransitionPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/transition-reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action transition-reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogTransitionReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/transition-unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action transition-unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogTransitionUnpublish"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1369,57 +1369,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/pages/bulk/finish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkPageFinish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/pages/bulk/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPagePublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkPagePublish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/pages/bulk/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkPageReopen"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/pages/bulk/restore": {
         parameters: {
             query?: never;
@@ -1437,7 +1386,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/pages/bulk/unpublish": {
+    "/admin/pages/bulk/transition-finish": {
         parameters: {
             query?: never;
             header?: never;
@@ -1446,8 +1395,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
-        post: operations["startBulkPageUnpublish"];
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action transition-finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageTransitionFinish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/transition-publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action transition-publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPagePublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageTransitionPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/transition-reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action transition-reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageTransitionReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/transition-unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action transition-unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageTransitionUnpublish"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6384,10 +6384,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -6444,7 +6444,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6463,435 +6463,6 @@ export interface operations {
                 };
             };
             /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkBlogFinish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkBlogPublish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkBlogReopen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6956,10 +6527,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -7016,7 +6587,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7074,7 +6645,7 @@ export interface operations {
             };
         };
     };
-    startBulkBlogUnpublish: {
+    startBulkBlogTransitionFinish: {
         parameters: {
             query?: never;
             header?: never;
@@ -7099,10 +6670,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -7159,7 +6730,436 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogTransitionPublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogTransitionReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogTransitionUnpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11208,10 +11208,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -11268,7 +11268,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11351,10 +11351,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -11411,7 +11411,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13975,10 +13975,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -14035,7 +14035,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14054,435 +14054,6 @@ export interface operations {
                 };
             };
             /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkPageFinish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkPagePublish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
-            503: {
-                headers: {
-                    /** @description seconds until the client may retry */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    startBulkPageReopen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description The body the run of each entry gets */
-                    body?: {
-                        [key: string]: unknown;
-                    };
-                    /** @description The query the run of each entry gets */
-                    query?: {
-                        [key: string]: string;
-                    };
-                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
-                    requestKey: string;
-                    selection: {
-                        entries?: {
-                            id: string;
-                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
-                            translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
-                            updatedAt?: number;
-                        }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
-                        job?: string;
-                        /** @description entries, or for a restore from the trash job; an open list */
-                        kind: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description ok */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @description The action as the start route names it; an open list */
-                        action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
-                        body: {
-                            [key: string]: unknown;
-                        };
-                        /** @description The collection of the entries, media for media */
-                        collection: string;
-                        done: number;
-                        /** @description When an ended job is removed */
-                        expiresAt?: number;
-                        failed: number;
-                        id: string;
-                        /** @description The entries without an outcome */
-                        open: number;
-                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
-                        query: {
-                            [key: string]: string;
-                        };
-                        /** @description Why no entry of a job under way is started: local-start; an open list */
-                        rests?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        /** @description How many of the failed entries bulk.retry tries again */
-                        retryable: number;
-                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
-                        state: string;
-                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
-                        stop?: {
-                            code: string;
-                            fix: string;
-                            message: string;
-                        };
-                        total: number;
-                    };
-                };
-            };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14547,10 +14118,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -14607,7 +14178,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14665,7 +14236,7 @@ export interface operations {
             };
         };
     };
-    startBulkPageUnpublish: {
+    startBulkPageTransitionFinish: {
         parameters: {
             query?: never;
             header?: never;
@@ -14690,10 +14261,10 @@ export interface operations {
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
-                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in */
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
                             updatedAt?: number;
                         }[];
-                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before */
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
                         job?: string;
                         /** @description entries, or for a restore from the trash job; an open list */
                         kind: string;
@@ -14750,7 +14321,436 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageTransitionPublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageTransitionReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), named a job to take back that is still under way (`under-way`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageTransitionUnpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
+                            translationOf?: string;
+                            /** @description The version the entry was read in; for a restore, with a document id in id, the version the document was deleted in, and with translationOf the version of that document, which is compared before the translation is written onto it */
+                            updatedAt?: number;
+                        }[];
+                        /** @description With kind job: the caller's ended job whose deleted documents are restored, exactly those and none that was in the trash before; not together with entries */
+                        job?: string;
+                        /** @description entries, or for a restore from the trash job; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;

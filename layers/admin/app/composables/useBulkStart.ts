@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
-import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import type { Capability } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { jobRequestFailure, runsAsJob } from '../utils/bulk-jobs'
@@ -13,8 +13,8 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 /** An action on the entries of a selection, each with the `updatedAt` it was listed with. */
 export interface BulkStart {
-  /** The key of the action in `collections[].bulk`. */
-  action: string
+  /** The route the schema names for the action; without one it runs entry by entry. */
+  route: Capability | undefined
   entries: readonly { id: string, updatedAt: number | null | undefined }[]
   body?: Readonly<Record<string, unknown>>
   query?: Readonly<Record<string, unknown>>
@@ -38,7 +38,7 @@ export function originOf(ids: readonly string[], nameOf: (id: string) => string 
 }
 
 /** Starts an action on many entries as a job of the server. */
-export function useBulkStart(collection: () => AdminCollection | undefined): {
+export function useBulkStart(): {
   /** Whether the action runs as a job; a selection with an entry of unknown version does not. */
   asJob: (start: BulkStart) => boolean
   /** Resolves with whether the job was created; `failure` then says why it was not. */
@@ -54,13 +54,11 @@ export function useBulkStart(collection: () => AdminCollection | undefined): {
   const failure = ref<StartFailure | null>(null)
   let unanswered: { key: string, request: string } | null = null
 
-  function asJob({ action, entries }: BulkStart): boolean {
-    const def = collection()
-    return def !== undefined && jobs.available.value && runsAsJob(def, action, entries.length, threshold) && entries.every((entry) => typeof entry.updatedAt === 'number')
+  function asJob({ route, entries }: BulkStart): boolean {
+    return jobs.available.value && runsAsJob(route, entries.length, threshold) && entries.every((entry) => typeof entry.updatedAt === 'number')
   }
 
-  async function start({ action, entries, body, query, origin }: BulkStart): Promise<boolean> {
-    const route = collection()?.bulk?.[action]
+  async function start({ route, entries, body, query, origin }: BulkStart): Promise<boolean> {
     if (route === undefined || starting.value) return false
     const selection = { kind: 'entries', entries: entries.map(({ id, updatedAt }) => ({ id, updatedAt })) }
     const request = JSON.stringify([route.path, selection, body, query])

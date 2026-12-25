@@ -461,9 +461,15 @@ describe("buildAdminSchema with the workflow feature", () => {
     expect(pages?.transitions?.find((transition) => transition.name === "unpublish")?.run).toBeDefined();
   });
 
-  it("names the start route of every transition for many entries", () => {
+  it("names on each transition the route that starts it for many entries, and keeps the other actions beside them", () => {
     const blog = build().collections.find((collection) => collection.name === "blog");
-    expect(Object.keys(blog?.bulk ?? {})).toEqual([...(blog?.transitions ?? []).map((transition) => transition.name), "delete", "restore"]);
+    expect(blog?.transitions?.map(({ name, bulk }) => [name, bulk])).toEqual((blog?.transitions ?? []).map(({ name }) => [name, { method: "POST", path: `/admin/blog/bulk/transition-${name}` }]));
+    expect(Object.keys(blog?.bulk ?? {})).toEqual(["delete", "restore"]);
+  });
+
+  it("names no such route on a transition the caller may not start for many entries", () => {
+    const pages = build({ startBulkPageTransitionPublish: "denied" }).collections.find((collection) => collection.name === "pages");
+    expect(pages?.transitions?.filter(({ bulk }) => bulk === undefined).map(({ name }) => name)).toEqual(["publish"]);
   });
 
   it("keeps the pipelines of a collection's workflow out of the global capabilities", () => {

@@ -46,7 +46,7 @@ export function useListBatchActions(
     setError: (message: DisplayText | null, tone?: 'warning') => { error.value = message; errorTone.value = message === null ? null : (tone ?? null) },
   }
 
-  const bulk = useBulkStart(() => def.value)
+  const bulk = useBulkStart()
   const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, names, updatedAtOf, stateOf, entries, bulk, onStarted })
 
   const publishOpen = ref(false)
@@ -167,7 +167,7 @@ export function useListBatchActions(
     const locale = publishLocale.value
     const spoken = locale === undefined ? {} : { locale }
     const job = {
-      action: step.value?.transition.name ?? (publishLive.value ? 'publish' : 'unpublish'),
+      route: step.value === null ? def.value?.bulk?.[publishLive.value ? 'publish' : 'unpublish'] : step.value.transition.bulk,
       entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
       origin: originOf(ids, publishName),
       ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),

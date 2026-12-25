@@ -1974,35 +1974,35 @@
       "authz.require:blog.delete",
       "bulk.start:bulkDeleteBlog?action=delete"
     ],
-    "startBulkBlogFinish": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:blog.write",
-      "bulk.start:bulkTransitionBlogFinish?action=finish"
-    ],
-    "startBulkBlogPublish": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:blog.publish",
-      "bulk.start:bulkTransitionBlogPublish?action=publish"
-    ],
-    "startBulkBlogReopen": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:blog.write",
-      "bulk.start:bulkTransitionBlogReopen?action=reopen"
-    ],
     "startBulkBlogRestore": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
       "bulk.start:bulkRestoreBlogFromTrash?action=restore"
     ],
-    "startBulkBlogUnpublish": [
+    "startBulkBlogTransitionFinish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "bulk.start:bulkTransitionBlogFinish?action=transition-finish"
+    ],
+    "startBulkBlogTransitionPublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
-      "bulk.start:bulkTransitionBlogUnpublish?action=unpublish"
+      "bulk.start:bulkTransitionBlogPublish?action=transition-publish"
+    ],
+    "startBulkBlogTransitionReopen": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "bulk.start:bulkTransitionBlogReopen?action=transition-reopen"
+    ],
+    "startBulkBlogTransitionUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.publish",
+      "bulk.start:bulkTransitionBlogUnpublish?action=transition-unpublish"
     ],
     "startBulkDepartmentsDelete": [
       "authn.requireUser",
@@ -2034,35 +2034,35 @@
       "authz.require:pages.delete",
       "bulk.start:bulkDeletePage?action=delete"
     ],
-    "startBulkPageFinish": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:pages.write",
-      "bulk.start:bulkTransitionPageFinish?action=finish"
-    ],
-    "startBulkPagePublish": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:pages.publish",
-      "bulk.start:bulkTransitionPagePublish?action=publish"
-    ],
-    "startBulkPageReopen": [
-      "authn.requireUser",
-      "authz.requireRole",
-      "authz.require:pages.write",
-      "bulk.start:bulkTransitionPageReopen?action=reopen"
-    ],
     "startBulkPageRestore": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
       "bulk.start:bulkRestorePageFromTrash?action=restore"
     ],
-    "startBulkPageUnpublish": [
+    "startBulkPageTransitionFinish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "bulk.start:bulkTransitionPageFinish?action=transition-finish"
+    ],
+    "startBulkPageTransitionPublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
-      "bulk.start:bulkTransitionPageUnpublish?action=unpublish"
+      "bulk.start:bulkTransitionPagePublish?action=transition-publish"
+    ],
+    "startBulkPageTransitionReopen": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "bulk.start:bulkTransitionPageReopen?action=transition-reopen"
+    ],
+    "startBulkPageTransitionUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.publish",
+      "bulk.start:bulkTransitionPageUnpublish?action=transition-unpublish"
     ],
     "startBulkTeamDelete": [
       "authn.requireUser",
@@ -3781,20 +3781,20 @@
       "pipeline": "inboxBlogMissed"
     },
     {
-      "http": "POST /admin/pages/bulk/publish",
-      "pipeline": "startBulkPagePublish"
+      "http": "POST /admin/pages/bulk/transition-publish",
+      "pipeline": "startBulkPageTransitionPublish"
     },
     {
-      "http": "POST /admin/pages/bulk/unpublish",
-      "pipeline": "startBulkPageUnpublish"
+      "http": "POST /admin/pages/bulk/transition-unpublish",
+      "pipeline": "startBulkPageTransitionUnpublish"
     },
     {
-      "http": "POST /admin/pages/bulk/finish",
-      "pipeline": "startBulkPageFinish"
+      "http": "POST /admin/pages/bulk/transition-finish",
+      "pipeline": "startBulkPageTransitionFinish"
     },
     {
-      "http": "POST /admin/pages/bulk/reopen",
-      "pipeline": "startBulkPageReopen"
+      "http": "POST /admin/pages/bulk/transition-reopen",
+      "pipeline": "startBulkPageTransitionReopen"
     },
     {
       "http": "POST /admin/pages/bulk/delete",
@@ -3805,20 +3805,20 @@
       "pipeline": "startBulkPageRestore"
     },
     {
-      "http": "POST /admin/blog/bulk/publish",
-      "pipeline": "startBulkBlogPublish"
+      "http": "POST /admin/blog/bulk/transition-publish",
+      "pipeline": "startBulkBlogTransitionPublish"
     },
     {
-      "http": "POST /admin/blog/bulk/unpublish",
-      "pipeline": "startBulkBlogUnpublish"
+      "http": "POST /admin/blog/bulk/transition-unpublish",
+      "pipeline": "startBulkBlogTransitionUnpublish"
     },
     {
-      "http": "POST /admin/blog/bulk/finish",
-      "pipeline": "startBulkBlogFinish"
+      "http": "POST /admin/blog/bulk/transition-finish",
+      "pipeline": "startBulkBlogTransitionFinish"
     },
     {
-      "http": "POST /admin/blog/bulk/reopen",
-      "pipeline": "startBulkBlogReopen"
+      "http": "POST /admin/blog/bulk/transition-reopen",
+      "pipeline": "startBulkBlogTransitionReopen"
     },
     {
       "http": "POST /admin/blog/bulk/delete",

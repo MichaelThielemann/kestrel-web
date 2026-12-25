@@ -1986,7 +1986,7 @@ No entry is written twice: one whose run a restart cut off behind the write coun
 
 | route | pipeline | permission |
 |---|---|---|
-| `POST /admin/<c>/bulk/<t>` for every transition `<t>` of the collection's workflow | `startBulk<Name><T>` | the transition's |
+| `POST /admin/<c>/bulk/transition-<t>` for every transition `<t>` of the collection's workflow | `startBulk<Name>Transition<T>` | the transition's |
 | `POST /admin/<c>/bulk/publish` and `…/unpublish`, without a workflow and with a status field | `startBulk<Name>Publish`, `startBulk<Name>Unpublish` | `<c>.write` |
 | `POST /admin/<c>/bulk/delete` | `startBulk<Name>Delete` | `<c>.delete` |
 | `POST /admin/<c>/bulk/restore`, with the `trash` feature | `startBulk<Name>Restore` | `<c>.write` |
@@ -2006,9 +2006,11 @@ entry as they would reach the route of a single one, such as the comment of a tr
 
 **The trash.** `restore` takes the ids of trash entries, `entries: [{ id }]` without `updatedAt`, and brings each document back
 with its translations: one run of `restore<Name>FromTrash` for the document, then one of `restore<Name>TranslationFromTrash` per
-translation. A translation that lies in the trash on its own is selected as `{ id, translationOf: "<document>" }`. To take a bulk
-delete back, send `selection: { kind: "job", job: "<id of the delete job>" }`: it restores what that job deleted and leaves
-everything else in the trash. This works for the person who started the delete, as long as its job is kept. A page that would be
+translation. A translation that lies in the trash on its own is selected as `{ id, translationOf: "<document>" }`, with
+`updatedAt` only onto that version of the document. What somebody wrote in the language of a translation meanwhile is never
+overwritten: the translation stays in the trash and is reported with the reason `translation-exists`. To take a bulk
+delete back, send `selection: { kind: "job", job: "<id of the delete job>" }` and no `entries`: it restores what that job deleted
+and leaves everything else in the trash. This works for the person who started the delete, as long as its job is kept. A page that would be
 public again needs `query: { confirmed: "true" }`, otherwise it is reported with the reason `confirm`. One whose public address is
 taken is reported with `path` and stays in the trash, and the others go on. When a page came back and a translation did not, the
 reason is `translations-failed`, and `translations` names each with its cause; a retry runs those alone.
@@ -2072,8 +2074,10 @@ hand-written entry you set `madeUpFor` on the routes yourself.
 modules })` (`#kestrel/pipelines`); an entry without routes starts and offers no action (`preset/bulk-no-routes`).
 
 **In the admin schema.** Each collection has `bulk` with the start route per action the caller may run, taken from the
-routes the server booted, and `capabilities` holds the routes of the jobs. An action without an entry in `bulk` runs from the
-browser, one request per entry; without the feature no collection has `bulk`. `mediaBulk` beside `collections` holds the same for
+routes the server booted, and `capabilities` holds the routes of the jobs. A transition names its own as `bulk` in
+`transitions`, so a transition may be called `delete` or `restore` without being taken for that action; its jobs carry the
+`action` `transition-<t>`. An action without a start route runs from the browser, one request per entry; without the feature
+there is none. `mediaBulk` beside `collections` holds the same for
 files (`move`, `delete`).
 
 **In the admin.** From 21 entries on, publishing, withdrawing, a workflow step and deleting a selection start a job; up to 20
