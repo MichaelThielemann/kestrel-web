@@ -6,7 +6,7 @@ export interface BootWarningField {
   value: string
 }
 
-const KNOWN_FIELD_ORDER = ['pipeline', 'event', 'step', 'key']
+const KNOWN_FIELD_ORDER = ['module', 'check', 'pipeline', 'event', 'step', 'key']
 
 /**
  * The context fields of a boot warning besides `code`, `message` and `hint`: the fields the admin knows a

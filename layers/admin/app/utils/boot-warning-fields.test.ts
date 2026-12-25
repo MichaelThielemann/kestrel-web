@@ -12,6 +12,15 @@ describe('contextFields', () => {
     ])
   })
 
+  it('labels the module and the check, in front of what they concern', () => {
+    const fields = contextFields({ code: 'module-warning', message: 'm', pipeline: 'p', check: 'c', module: 'site/default' })
+    expect(fields.map((field) => [field.key, field.label])).toEqual([
+      ['module', 'insights.bootWarnings.field.module'],
+      ['check', 'insights.bootWarnings.field.check'],
+      ['pipeline', 'insights.bootWarnings.field.pipeline'],
+    ])
+  })
+
   it('returns an empty list for a warning with no context fields', () => {
     expect(contextFields({ code: 'x', message: 'y' })).toEqual([])
   })

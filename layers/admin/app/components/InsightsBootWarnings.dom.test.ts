@@ -34,6 +34,12 @@ describe('InsightsBootWarnings', () => {
     expect(wrapper.text()).toContain('onBoom')
   })
 
+  it('labels the module and the check of a warning', async () => {
+    const warnings: InsightsBootWarning[] = [{ code: 'module-warning', message: 'm', module: 'site/default', check: 'routes' }]
+    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
+    expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['Module', 'Check'])
+  })
+
   it('renders a warning of an unknown code with its message and raw field labels', async () => {
     const warnings: InsightsBootWarning[] = [{ code: 'some-future-code', message: 'a new kind of warning', widget: 'thing' }]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
