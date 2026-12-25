@@ -4227,7 +4227,6 @@ export const de: Record<CatalogKey, string> = {
   'trash.purged': '1 Eintrag endgültig gelöscht',
   'trash.purgedPlural': '{n} Einträge endgültig gelöscht',
   'trash.purgeStopped': 'Angehalten. Was noch nicht gelöscht wurde, liegt weiterhin im Papierkorb.',
-  'trash.keptTranslations': 'Wiederhergestellt, aber diese Übersetzungen sind im Papierkorb geblieben: {locales}.',
   'trash.keptReasons': 'Wiederhergestellt, aber nicht jede Übersetzung. Diese sind im Papierkorb geblieben:',
   'trash.restoredWritten': 'Der Eintrag ist wiederhergestellt, ein Schritt danach ist aber fehlgeschlagen. Die öffentliche Seite kann veraltet sein.',
   'trash.restoredWritten.fix': 'Den Eintrag öffnen und erneut speichern.',

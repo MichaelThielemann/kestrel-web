@@ -40,7 +40,7 @@ const rows = computed<TrashListRow[]>(() => {
 })
 function problemRow(problem: TrashProblem, restored: number): TrashListRow {
   const tone = isUnworded(problem.text) ? 'danger' as const : 'warning' as const
-  const status = failedRowStatus(restored, { text: problem.partial ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: tone === 'danger' ? 'circle-x' : 'triangle-alert', tone })
+  const status = failedRowStatus(restored, { text: problem.parts ? t('trash.problems.partial') : t('trash.problems.notRestored'), icon: tone === 'danger' ? 'circle-x' : 'triangle-alert', tone })
   return {
     id: problem.id,
     name: problem.name,
@@ -48,6 +48,7 @@ function problemRow(problem: TrashProblem, restored: number): TrashListRow {
     tone,
     ...(status ? { status } : {}),
     ...(problem.holder === undefined ? {} : { holder: problem.holder }),
+    ...(problem.parts === undefined ? {} : { parts: problem.parts }),
   }
 }
 const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => problemRow(problem, props.state?.restored ?? 0)))

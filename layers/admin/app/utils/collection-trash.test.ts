@@ -52,7 +52,7 @@ describe('trashName', () => {
 describe('trashProblems for a refused row', () => {
   const t = (key: string) => key
   const outcome = (over: Partial<TrashRestoreOutcome>): TrashRestoreOutcome => ({ id: 'e1', kind: 'document', restored: false, locales: [], kept: [], lines: ['Title: required.'], refusal: 'other', ...over })
-  const problem = (over: Partial<TrashRestoreOutcome>) => trashProblems(t, [outcome(over)], () => 'Home', () => '/x')[0]
+  const problem = (over: Partial<TrashRestoreOutcome>) => trashProblems(t, [outcome(over)], () => 'Home', 'pages')[0]
 
   it('leaves the general sentence out where the lines name the cause, and keeps whom to ask about the rest and the server text', () => {
     const technical = [{ text: 'raw', server: true }]

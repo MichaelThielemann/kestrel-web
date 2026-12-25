@@ -10,8 +10,9 @@ const { t } = useT()
   <KestrelUiRowList class="collection-trash-rows">
     <li v-for="row in rows" :key="row.id" class="collection-trash-rows__row">
       <KestrelUiProgressRow truncate :title="row.name" :meta="row.meta" :message="row.message" :tone="row.tone" :status="row.status">
-        <template v-if="row.holder" #details>
-          <KestrelUiReferenceList :items="[{ key: row.id, label: row.holder.name, to: row.holder.to }]" :label="t('trash.refusal.holderLabel')" />
+        <template v-if="row.holder || row.parts" #details>
+          <KestrelUiReferenceList v-if="row.holder" :items="[{ key: row.id, label: row.holder.name, to: row.holder.to }]" :label="t('trash.refusal.holderLabel')" />
+          <KestrelBulkResultParts v-if="row.parts" :parts="row.parts" :subject="row.name" />
         </template>
       </KestrelUiProgressRow>
     </li>

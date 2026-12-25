@@ -219,7 +219,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   function finishRestore(outcomes: TrashRestoreOutcome[]) {
     const back = restoredCount(outcomes)
-    const problems = trashProblems(t, outcomes, nameOf, (id) => `/admin/${collection.value}/${id}`)
+    const problems = trashProblems(t, outcomes, nameOf, collection.value)
     if (problems.length) {
       toasts.clear()
       dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineNotice(outcomes, true), gaps: gapNotice(outcomes, true), finished: true })

@@ -2,9 +2,8 @@ import { computed, onUnmounted, shallowRef, watch } from 'vue'
 import type { BulkJobFailure, CollectionTrashItem } from '#kestrel-admin/types/api'
 import { failedItem } from '../utils/bulk-jobs'
 import { entryFailure, type ResultPart, type ResultRow } from '../utils/bulk-result'
-import { trashName } from '../utils/collection-trash'
+import { documentRef as documentRefIn, keptPart, trashName } from '../utils/collection-trash'
 import { findCollection } from '../utils/collections'
-import { withMessage } from '../utils/display-text'
 import { referrerPath } from '../utils/referrer-label'
 import { restoreReason } from '../utils/restore-reason'
 import { findInTrash } from '../utils/trash-lookup'
@@ -54,7 +53,7 @@ export function useRestoreRows({ job, origin, result }: JobRowsOptions): JobRows
     stop()
   })
 
-  const documentRef = (id: string) => ({ type: job().collection, id, fields: [] })
+  const documentRef = (id: string) => documentRefIn(job().collection, id)
   const isUnnamed = (failure: BulkJobFailure) => failure.written === true && origin()?.names[failure.id] === undefined
   const unnamed = computed(() => failures.value.filter(isUnnamed).flatMap((failure) => documentOf(failure) ?? (wanted.value.length > 0 ? [] : [failure.id])).map(documentRef))
   const { labelOf, canOpen } = useReferrerLabels(unnamed, () => true)
@@ -74,23 +73,20 @@ export function useRestoreRows({ job, origin, result }: JobRowsOptions): JobRows
 
   function worded(failure: Omit<BulkJobFailure, 'translations'>, kind: CollectionTrashItem['kind']) {
     const item = inTrash.value.get(failure.id)
-    const { reason, holderId } = restoreReason(deps, failedItem(failure), {
+    return restoreReason(deps, failedItem(failure), {
       item: item ?? { kind, fields: {} }, fields: fields.value, definitions: blocks.value, hasState: collection.value?.workflow !== undefined,
     })
-    return { reason, ...(holderId === undefined ? {} : { refs: [documentRef(holderId)], refsLabel: t('trash.refusal.holderLabel') }) }
   }
 
-  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => {
-    const { reason, ...holder } = worded(part, 'translation')
-    return { id: part.id, reason: withMessage(reason, (message) => (part.locale === null ? message : `${part.locale.toUpperCase()}: ${message}`)), ...holder }
-  })
+  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => keptPart(t, job().collection, { ...part, ...worded(part, 'translation') }))
 
   return {
     rows: computed(() => failures.value.map((failure) => {
-      const { reason, ...holder } = worded(failure, 'document')
+      const { reason, holderId } = worded(failure, 'document')
       const parts = partsOf(failure)
       return {
-        ...entryFailure(failedItem(failure), parts.length > 0 ? { message: t('trash.keptReasons') } : reason), triable: failure.retryable, ...holder,
+        ...entryFailure(failedItem(failure), parts.length > 0 ? { message: t('trash.keptReasons') } : reason), triable: failure.retryable,
+        ...(holderId === undefined ? {} : { refs: [documentRef(holderId)], refsLabel: t('trash.refusal.holderLabel') }),
         ...(parts.length > 0 ? { parts } : {}),
         ...(failure.written === true ? restored(failure) : shown(failure.id, isGone(failure))),
       }

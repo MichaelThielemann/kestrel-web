@@ -31,8 +31,24 @@ export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 
 /** Why an entry that was live is or comes back as a draft: its languages share address and status and the translations follow it, required fields are empty, the entry a translation belongs to is offline, or the caller may not publish. */
 export type TrashDraftCause = 'translations' | 'fields' | 'entry' | 'permission'
 
+/** What the answer of a refused restore says: which refusal it is, who holds the path, and the words for it. */
+export interface TrashRefused {
+  refusal: TrashRefusal
+  /** The public path another entry holds, when the refusal is `path`. */
+  path?: string
+  holderId?: string
+  /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
+  lines: string[]
+  /** Whether a line names a cause in the admin's words, so that no general sentence has to be said. */
+  named?: boolean
+  /** The message of the answer for a refusal this module has no wording for. */
+  message: DisplayText
+  /** What to do about a refused entry, where the answer's reason says so. */
+  fix?: string
+}
+
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
-export interface TrashRestoreOutcome {
+export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'holderId' | 'lines'>>, Pick<TrashRefused, 'lines'> {
   id: string
   /** Whether the row was a deleted document or a removed translation. */
   kind: CollectionTrashItem['kind']
@@ -40,21 +56,10 @@ export interface TrashRestoreOutcome {
   restored: boolean
   /** The locales of the entry and of its translations that came back. */
   locales: string[]
-  /** The translation entries that stayed in the trash because their write was refused, with the reason. */
-  kept: { locale: string, refusal: TrashRefusal }[]
-  refusal?: TrashRefusal
-  /** The public path another entry holds, when the refusal is `path`. */
-  path?: string
+  /** The translation entries that stayed in the trash because their write was refused, with what the answer says. */
+  kept: ({ id: string, locale: string } & TrashRefused)[]
   /** The entry that holds the path, when the person may read it. */
   holder?: { id: string, name: string }
-  /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
-  lines: string[]
-  /** Whether a line names a cause in the admin's words, so that no general sentence has to be said. */
-  named?: boolean
-  /** What to do about a refused entry, where the answer's reason says so. */
-  fix?: string
-  /** The message of the answer for a refusal this module has no wording for. */
-  message?: DisplayText
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
   /** Why it came back offline, or, with the refusal `confirm`, why the server will bring it back as a draft; absent there when the server names no other state. */
@@ -173,8 +178,8 @@ function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, ra
   return named || typeof said === 'string' ? said : { ...said, unworded: 'all' }
 }
 
-/** What the answer of a refused restore says: which refusal it is, who holds the path, and the words for it. */
-export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): { refusal: TrashRefusal, path?: string, holderId?: string, lines: string[], named?: boolean, message: DisplayText, fix?: string } {
+/** Reads the answer of a refused restore. */
+export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): TrashRefused {
   const err = toApiError(e)
   const found = problemLines(deps, err, refused)
   const { lines, named, fix } = found
@@ -274,7 +279,9 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
-      outcome.kept.push({ locale: sibling.locale, refusal: refusalOf(deps, e, { ...names, item }).refusal })
+      const translation = { kind: 'translation' as const, fields: item.fields }
+      const parent = await parentTitleOf(deps, collection, item, e, names.fields)
+      outcome.kept.push({ id: sibling.id, locale: sibling.locale, ...refusalOf(deps, e, { ...names, item: translation, hasState: workflow !== undefined, parent }) })
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]

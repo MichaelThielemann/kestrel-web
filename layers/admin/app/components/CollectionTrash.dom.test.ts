@@ -91,7 +91,11 @@ beforeEach(async () => {
       return { id: `d-${item}`, updatedAt: 10, ...(restoredStatus === undefined ? {} : { status: restoredStatus }), ...(incomplete[item] ? { _incomplete: incomplete[item] } : {}) }
     })
   }
-  post('/admin/pages/trash/e1-de/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
+  post('/admin/pages/trash/e1-de/restore-translation', (_body, event) => {
+    const refusal = refuse['e1-de']
+    if (refusal) setResponseStatus(event, refusal.status)
+    return refusal?.data ?? { id: 'd-e1', updatedAt: 11 }
+  })
   post('/admin/pages/trash/purge', (body, event) => {
     if (purgeFails) {
       setResponseStatus(event, 500)
@@ -553,6 +557,21 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect(dialog()?.querySelectorAll('.ui-note-line--error')).toHaveLength(1)
     expect(dialog()?.querySelector('.ui-note-line--warning')).toBeNull()
+  })
+
+  it('says for a translation that stayed why, what to do, and who holds its address', async () => {
+    refuse['e1-de'] = { status: 409, data: { error: 'raw text', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/de/start', holderId: 'other' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/pages/other', { method: 'GET', handler: () => ({ id: 'other', title: 'Harbour', updatedAt: 1 }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.keptReasons']))
+    expect(dialog()?.textContent).toContain(`DE: ${text('trash.refusal.path', { path: '/de/start' })}`)
+    expect(dialog()?.textContent).toContain(en['trash.refusal.path.fix'])
+    expect(dialog()?.textContent).toContain(en['trash.refusal.holderLabel'])
+    expect(dialog()?.querySelector('a[href^="/admin/pages/other"]')).not.toBeNull()
+    expect(dialog()?.textContent).not.toContain('raw text')
   })
 
   it('names the entry that holds the path and links to it', async () => {

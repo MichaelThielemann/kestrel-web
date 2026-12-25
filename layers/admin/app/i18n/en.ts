@@ -4225,7 +4225,6 @@ export const en = {
   'trash.purged': '1 entry deleted permanently',
   'trash.purgedPlural': '{n} entries deleted permanently',
   'trash.purgeStopped': 'Stopped. What was not deleted yet is still in the trash.',
-  'trash.keptTranslations': 'Restored, but these translations stayed in the trash: {locales}.',
   'trash.keptReasons': 'Restored, but not every translation. These stayed in the trash:',
   'trash.restoredWritten': 'The entry is restored, but a step after it failed. The public page may be out of date.',
   'trash.restoredWritten.fix': 'Open the entry and save it again.',

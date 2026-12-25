@@ -45,12 +45,7 @@ const unseen = computed(() => below.value + props.unloaded)
               <KestrelUiMessageLines :text="row.reason" :subject="row.name" />
             </KestrelUiNoteLine>
             <KestrelReferrerList v-if="row.refs?.length" class="bulk-result__reason" :refs="[...row.refs]" :limit="USED_ON_LIMIT" :label="row.refsLabel ?? t('media.remove.usedOn')" />
-            <ul v-if="row.parts?.length" class="bulk-result__parts">
-              <li v-for="part in row.parts" :key="part.id">
-                <KestrelUiNoteLine :tone="isUnworded(part.reason) ? 'error' : 'warning'" size="sm" as="div" class="bulk-result__reason"><KestrelUiMessageLines :text="part.reason" :subject="row.name" /></KestrelUiNoteLine>
-                <KestrelReferrerList v-if="part.refs?.length" class="bulk-result__reason" :refs="[...part.refs]" :limit="USED_ON_LIMIT" :label="part.refsLabel ?? t('media.remove.usedOn')" />
-              </li>
-            </ul>
+            <KestrelBulkResultParts v-if="row.parts?.length" :parts="row.parts" :subject="row.name" />
           </li>
         </KestrelUiRowList>
       </section>
@@ -92,12 +87,6 @@ const unseen = computed(() => below.value + props.unloaded)
 
 .bulk-result__reason {
   margin: var(--k-space-4) 0 0;
-}
-
-.bulk-result__parts {
-  margin: 0;
-  padding: 0 0 0 var(--k-space-16);
-  list-style: none;
 }
 
 .bulk-result__more {
