@@ -909,7 +909,7 @@ describe('MediaLibrary final delete without the trash', () => {
     for (const path of ['docs', 'empty']) unregisterAll.push(registerEndpoint(`/api/media/folders/${path}`, { method: 'DELETE', handler: () => { sent.push(path); return {} } }))
     unregisterAll.push(registerEndpoint('/api/media/f2', { method: 'DELETE', handler: () => { sent.push('f2'); throw createError({ statusCode: 500, statusMessage: 'down' }) } }))
     const wrapper = await mountLibrary()
-    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-empty"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f2"]').exists()).toBe(true))
 
     for (const name of ['docs', 'empty', 'b.jpg']) await select(wrapper, name)
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
