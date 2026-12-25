@@ -36,6 +36,11 @@ export function isUnderWay(job: BulkJob): boolean {
 /** Whether an ended job has failed entries or entries it did not reach, which the person has to see. */
 export const hasOutcomeToShow = (job: BulkJob): boolean => !isUnderWay(job) && (job.failed > 0 || job.open > 0)
 
+/** The content language the job was started in, where its action takes one: a status in the body, a workflow step in the query. */
+export function jobLocale({ body, query }: Pick<BulkJob, 'body' | 'query'>): string | undefined {
+  return [body.locale, query.locale].find((locale) => typeof locale === 'string')
+}
+
 /** What the job does to its entries, in the words of the list; an action this admin does not know has a general name. */
 export function verbOf(job: Pick<BulkJob, 'action'>, collection: AdminCollection | undefined, t: AdminWord, lang: string): BulkVerb {
   const { action } = job

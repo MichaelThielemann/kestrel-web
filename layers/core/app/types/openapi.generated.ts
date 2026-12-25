@@ -6318,6 +6318,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -6327,6 +6331,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -6449,6 +6457,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -6458,6 +6470,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -6580,6 +6596,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -6589,6 +6609,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -6711,6 +6735,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -6720,6 +6748,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -6842,6 +6874,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -6851,6 +6887,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -7659,6 +7699,10 @@ export interface operations {
                         items: {
                             /** @description The action as the start route names it; an open list */
                             action: string;
+                            /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                            body: {
+                                [key: string]: unknown;
+                            };
                             /** @description The collection of the entries, media for media */
                             collection: string;
                             done: number;
@@ -7668,6 +7712,10 @@ export interface operations {
                             id: string;
                             /** @description The entries without an outcome */
                             open: number;
+                            /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                            query: {
+                                [key: string]: string;
+                            };
                             /** @description Why no entry of a job under way is started: local-start; an open list */
                             rests?: {
                                 code: string;
@@ -7771,6 +7819,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -7804,6 +7856,10 @@ export interface operations {
                         };
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -7911,6 +7967,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -7920,6 +7980,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -8116,6 +8180,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -8125,6 +8193,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -13365,6 +13437,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -13374,6 +13450,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -13496,6 +13576,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -13505,6 +13589,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -13627,6 +13715,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -13636,6 +13728,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -13758,6 +13854,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -13767,6 +13867,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -13889,6 +13993,10 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
                         /** @description The collection of the entries, media for media */
                         collection: string;
                         done: number;
@@ -13898,6 +14006,10 @@ export interface operations {
                         id: string;
                         /** @description The entries without an outcome */
                         open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;

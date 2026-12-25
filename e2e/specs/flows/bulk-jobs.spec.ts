@@ -39,7 +39,7 @@ async function choose(page: Page, name: string, count: number): Promise<void> {
   await expect(page.getByText(`${count} ausgewählt`).first()).toBeVisible();
 }
 
-const running = (over: Json = {}): Json => ({ id: "j1", action: "publish", collection: "pages", total: 40, done: 10, failed: 0, open: 30, retryable: 0, state: "running", ...over });
+const running = (over: Json = {}): Json => ({ id: "j1", action: "publish", collection: "pages", body: { locale: "de", status: "published" }, query: {}, total: 40, done: 10, failed: 0, open: 30, retryable: 0, state: "running", ...over });
 
 async function fakeJob(page: Page, first: Json): Promise<{ job: Json; sent: string[] }> {
   const state: { job: Json; sent: string[] } = { job: first, sent: [] };

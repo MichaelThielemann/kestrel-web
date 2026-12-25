@@ -7,7 +7,7 @@ import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
-import { failedItem, isUnderWay, jobStateText } from '../utils/bulk-jobs'
+import { failedItem, isUnderWay, jobLocale, jobStateText } from '../utils/bulk-jobs'
 import type { BulkVerb } from '../utils/bulk-outcome'
 import { entryFailure, type EntryFailure } from '../utils/bulk-result'
 import { findCollection } from '../utils/collections'
@@ -21,7 +21,7 @@ const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(() =
 const stopGone = watch(gone, (is) => { if (is) emit('gone', props.job.id) })
 onUnmounted(stopGone)
 
-const locale = computed(() => props.origin?.locale)
+const locale = computed(() => jobLocale(props.job) ?? props.origin?.locale)
 const spokenLocale = computed(() => (props.verb.kind === 'delete' || props.verb.kind === 'trash' ? undefined : locale.value))
 const refOf = (id: string) => ({ type: props.job.collection, id, fields: [], ...(locale.value === undefined ? {} : { locale: locale.value }) })
 const nameOf = (id: string) => props.origin?.names[id]

@@ -24,7 +24,7 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
   }),
 }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 200, done: 78, failed: 0, open: 122, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 200, done: 78, failed: 0, open: 122, retryable: 0, state: 'running', ...over })
 const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, ...over })
 
 const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[] } = { jobs: [], failures: [], left: [] }
@@ -244,9 +244,10 @@ describe('the result of a job', () => {
     expect(button('Retry 1')).toBeDefined()
   })
 
-  it('shows the entries of a job started here under the names and in the language they were chosen in, also where one is gone', async () => {
-    useBulkJobs().note({ ...ended, failed: 3, done: 22 }, { locale: 'de', names: { a: 'Anfahrt', b: 'Team' } })
-    server.jobs = [{ ...ended, failed: 3, done: 22 }]
+  it('shows the entries of a job started here under the names they were chosen by, also where one is gone', async () => {
+    const started = { ...ended, failed: 3, done: 22, body: { locale: 'de' } }
+    useBulkJobs().note(started, { names: { a: 'Anfahrt', b: 'Team' } })
+    server.jobs = [started]
     server.failures = [failure('a', { code: 'NOT_FOUND', details: undefined }), failure('b'), failure('c')]
     await page()
     await openResult()
@@ -256,13 +257,29 @@ describe('the result of a job', () => {
     expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([route, options]) => [route.path, boundaryCast<{ query?: unknown }>(options, 'host').query])).toEqual([['pages/readAny/c', { locale: 'de' }]])
   })
 
-  it('names no language where every one is deleted', async () => {
+  it.each<[string, Partial<BulkJob>]>([
+    ['the body', { body: { locale: 'de', status: 'published' } }],
+    ['the query, as for a workflow step', { body: { comment: 'ok' }, query: { locale: 'de' } }],
+  ])('opens the entries in the language %s of the job names, also on a page loaded later', async (_case, over) => {
+    server.jobs = [{ ...ended, ...over, failed: 1, open: 1, state: 'cancelled' }]
+    server.failures = [failure('b')]
+    server.left = ['c']
+    await page()
+    await openResult()
+    expect(textOf(dialog())).toContain('Language: DE')
+    const chips = [...dialog()?.querySelectorAll('.bulk-result__row .ui-reference-list__chip') ?? []]
+    expect(chips.map((chip) => [textOf(chip), chip.getAttribute('href')])).toEqual([['Page b', '/admin/pages/b?locale=de'], ['Page c', '/admin/pages/c?locale=de']])
+    expect(api.mock.calls.filter(([route]) => route.path.startsWith('pages/')).map(([, options]) => boundaryCast<{ query?: unknown }>(options, 'host').query)).toEqual([{ locale: 'de' }, { locale: 'de' }])
+  })
+
+  it('names no language where every one is deleted, and opens one in the language of the list', async () => {
     useBulkJobs().note({ ...ended, action: 'delete' }, { locale: 'de', names: { a: 'Anfahrt' } })
     server.jobs = [{ ...ended, action: 'delete' }]
     server.failures = [failure('a')]
     await page()
     await openResult()
     expect(textOf(dialog())).not.toContain('Language')
+    expect(dialog()?.querySelector('.bulk-result__row .ui-reference-list__chip')?.getAttribute('href')).toBe('/admin/pages/a?locale=de')
   })
 
   it('names the entries a halted job did not reach', async () => {

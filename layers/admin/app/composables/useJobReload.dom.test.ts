@@ -7,7 +7,7 @@ import { useJobReload } from './useJobReload'
 
 vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => vi.fn() }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running', ...over })
 
 const holding = ref(false)
 const reload = vi.fn<(ended: boolean) => Promise<boolean>>(() => Promise.resolve(true))

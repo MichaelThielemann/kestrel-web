@@ -31,8 +31,8 @@ export interface StartFailure {
   refused: boolean
 }
 
-/** The names `ids` go by in a list that shows them in `locale`; an entry without one is left out. */
-export function originOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale: string | undefined): JobOrigin {
+/** The names `ids` go by in a list, with the language to open them in where the start sends none; an entry without a name is left out. */
+export function originOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale?: string): JobOrigin {
   const names = Object.fromEntries(ids.flatMap((id) => { const name = nameOf(id); return name === undefined ? [] : [[id, name]] }))
   return { names, ...(locale === undefined ? {} : { locale }) }
 }

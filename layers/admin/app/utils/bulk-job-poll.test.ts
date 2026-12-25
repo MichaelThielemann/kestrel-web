@@ -3,7 +3,7 @@ import type { BulkJob } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { createJobPoll, type JobTrouble } from './bulk-job-poll'
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
 const ended = job({ state: 'finished', done: 25, open: 0, expiresAt: 5 })
 const away = () => new ApiError(0, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { reached: false })
 

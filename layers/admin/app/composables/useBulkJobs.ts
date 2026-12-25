@@ -19,7 +19,7 @@ export type JobRequest = 'cancel' | 'retry' | 'remove'
 export interface JobOrigin {
   /** The names of the entries, by id, as the list showed them. */
   names: Readonly<Record<string, string>>
-  /** The content language of the list. */
+  /** The content language of the list, for a delete, which holds for every language and sends none. */
   locale?: string
 }
 

@@ -169,7 +169,7 @@ export function useListBatchActions(
     const job = {
       action: step.value?.transition.name ?? (publishLive.value ? 'publish' : 'unpublish'),
       entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
-      origin: originOf(ids, publishName, locale),
+      origin: originOf(ids, publishName),
       ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),
     }
     if (publishFailures.value.length > 0 || !bulk.asJob(job)) return false

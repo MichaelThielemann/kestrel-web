@@ -15,7 +15,7 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
   useCapabilities: () => ({ has: () => true, route: (name: string, params?: { id: string }) => ({ method: 'POST', path: params ? `${name}/${params.id}` : name }) }),
 }))
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
 const failed = job({ state: 'finished', done: 22, failed: 3, open: 0, retryable: 1, expiresAt: 9 })
 const refused = { ...failed, retryable: 0 }
 const stopped = job({ state: 'stopped', stop: { code: 'right-withdrawn', message: '', fix: '' } })

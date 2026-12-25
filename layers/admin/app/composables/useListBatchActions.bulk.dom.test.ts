@@ -47,7 +47,7 @@ vi.mock('#kestrel-admin/composables/useActionDeps', () => ({
 }))
 
 const sent: Sent[] = []
-const job: BulkJob = { id: 'j1', action: 'publish', collection: 'pages', total: 21, done: 0, failed: 0, open: 21, retryable: 0, state: 'running' }
+const job: BulkJob = { id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 21, done: 0, failed: 0, open: 21, retryable: 0, state: 'running' }
 let answer: (path: string) => unknown
 const success = vi.fn()
 const started = vi.fn()
@@ -99,7 +99,7 @@ describe('an action on more than twenty entries', () => {
     expect(actions.publishOpen.value).toBe(false)
     expect(started).toHaveBeenCalledOnce()
     expect(useBulkJobs().jobs.value).toEqual([job])
-    expect(useBulkJobs().origin('j1')).toEqual({ locale: 'en', names: Object.fromEntries(ids(21).map((id) => [id, `Entry ${id}`])) })
+    expect(useBulkJobs().origin('j1')).toEqual({ names: Object.fromEntries(ids(21).map((id) => [id, `Entry ${id}`])) })
     expect(success).not.toHaveBeenCalled()
   })
 

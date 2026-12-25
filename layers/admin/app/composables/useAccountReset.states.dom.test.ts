@@ -60,7 +60,7 @@ const states: Record<string, State> = {
   },
   'kestrel-admin-search-open': stored('kestrel-admin-search-open', true),
   'kestrel-account-change': stored('kestrel-account-change', { name: 'b', previous: 'a', items: [], open: true }),
-  'composables/useBulkJobs.ts:held': { fill: () => { jobs.note({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 0, failed: 0, open: 25, retryable: 0, state: 'running' }) }, read: () => jobs.jobs.value.length },
+  'composables/useBulkJobs.ts:held': { fill: () => { jobs.note({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 0, failed: 0, open: 25, retryable: 0, state: 'running' }) }, read: () => jobs.jobs.value.length },
   'composables/useToast.ts:store': { fill: () => { useToast().success('saved', 0) }, read: () => useToast().items.length },
   'composables/useReauth.ts:queue': { fill: () => { void useReauth().request() }, read: () => useReauth().open.value },
   'composables/useSharedVariantWatch.ts:pollers': {

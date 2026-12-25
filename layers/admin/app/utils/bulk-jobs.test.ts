@@ -8,7 +8,7 @@ import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobStateText, jo
 import { actionLabel } from './bulk-outcome'
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
 const failure = (over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id: 'a', code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, ...over })
 const pages = boundaryCast<AdminCollection>({ name: 'pages', capabilities: {} }, 'host')
 

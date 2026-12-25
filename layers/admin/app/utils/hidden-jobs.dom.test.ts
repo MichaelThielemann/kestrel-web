@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import { HIDDEN_JOBS_KEY, readHiddenJobs, stillHidden, storeHiddenJobs } from './hidden-jobs'
 
-const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 22, failed: 3, open: 0, retryable: 0, state: 'finished', expiresAt: 9, ...over })
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 22, failed: 3, open: 0, retryable: 0, state: 'finished', expiresAt: 9, ...over })
 
 afterEach(() => {
   vi.restoreAllMocks()

@@ -21,7 +21,7 @@ const schema: AdminSchema = {
 }
 mockNuxtImport('useSchema', () => () => ({ schema: computed(() => schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), refresh: () => Promise.resolve('ok' as const), clear: () => {} }))
 
-const job: BulkJob = { id: 'j1', action: 'delete', collection: 'notes', total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running' }
+const job: BulkJob = { id: 'j1', action: 'delete', collection: 'notes', body: {}, query: {}, total: 30, done: 0, failed: 0, open: 30, retryable: 0, state: 'running' }
 
 describe('the list while a job works on its entries', () => {
   let titles: string[] = []
