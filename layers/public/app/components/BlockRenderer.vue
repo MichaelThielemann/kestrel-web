@@ -69,7 +69,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     @keydown="onKey($event, node)"
   >
     <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
-    <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang">{{ hiddenLabel }}</p>
+    <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang"><span class="block-marker__hidden-chip">{{ hiddenLabel }}</span></p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
       <component :is="componentOf(node.type)" v-bind="node.props">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
@@ -204,20 +204,26 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
       inset-block-start: 100%;
     }
   }
-  &__name:not([data-side]) + &__hidden {
-    margin-inline-start: calc(var(--_tab-width, 0px) + var(--space-2, 0.5rem));
-  }
   &__hidden {
-    display: inline-block;
-    margin: calc(var(--space-2, 0.5rem) + var(--_line));
-    padding: 0.125rem var(--space-2, 0.5rem);
-    border: 1px solid var(--_hidden-line);
-    border-radius: 999px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(2px / var(--kestrel-preview-zoom, 1)) calc(8px / var(--kestrel-preview-zoom, 1));
+    margin: 0;
+  }
+  &__name:not([data-side]) + &__hidden::before {
+    content: '';
+    flex: 0 0 var(--_tab-width, 0px);
+    block-size: calc(18px / var(--kestrel-preview-zoom, 1));
+  }
+  &__hidden-chip {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    padding: calc(1px / var(--kestrel-preview-zoom, 1)) calc(10px / var(--kestrel-preview-zoom, 1));
+    border: calc(1px / var(--kestrel-preview-zoom, 1)) solid var(--_hidden-line);
+    border-radius: calc(4px / var(--kestrel-preview-zoom, 1));
     background: var(--color-surface-2, transparent);
     color: inherit;
-    font-size: var(--text-sm, 0.875rem);
-    font-weight: 600;
-    line-height: 1.4;
+    font: 600 calc(12px / var(--kestrel-preview-zoom, 1)) / calc(16px / var(--kestrel-preview-zoom, 1)) system-ui, sans-serif;
   }
   &__error {
     --_danger: var(--color-danger, #b91c1c);

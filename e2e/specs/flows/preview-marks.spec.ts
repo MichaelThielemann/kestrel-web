@@ -71,7 +71,7 @@ test("moves nothing when a hidden block is selected", async ({ page, adminApi })
     await expect.poll(() => next.boundingBox().then((box) => box?.y)).toBe(before?.y);
     await expect.poll(async () => {
       const tab = await frame.locator(".block-marker__name").boundingBox();
-      const note = await frame.locator(".block-marker__hidden").boundingBox();
+      const note = await frame.locator(".block-marker__hidden-chip").boundingBox();
       return !!tab && !!note && note.x >= tab.x + tab.width;
     }).toBe(true);
   } finally {
