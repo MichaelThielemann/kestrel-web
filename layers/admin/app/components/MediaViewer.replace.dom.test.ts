@@ -6,6 +6,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import MediaViewer from './MediaViewer.vue'
 import { collectLeaveItems } from '../utils/account-state'
+import type { BusyRetry } from '../utils/busy-retry'
 
 function stubMatchMedia() {
   const base: MediaQueryList = {
@@ -23,7 +24,7 @@ const { schema, transport, reread } = vi.hoisted(() => {
     capabilities: { replaceMedia: { method: 'PUT', path: '/media/:id/file' }, getMedia: { method: 'GET', path: '/media/:id' } },
   }
   const reread: { item: () => unknown } = { item: () => ({}) }
-  const transport: { sent: Array<{ method: string, path: string, name: string }>, answer: (signal?: AbortSignal) => Promise<unknown> } = { sent: [], answer: () => Promise.resolve({}) }
+  const transport: { sent: Array<{ method: string, path: string, name: string }>, answer: (signal?: AbortSignal, onBusy?: (retry: BusyRetry) => void) => Promise<unknown> } = { sent: [], answer: () => Promise.resolve({}) }
   return { schema, transport, reread }
 })
 
@@ -34,10 +35,10 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 mockNuxtImport('useAdminApi', () => () => (route: { path: string }) => Promise.resolve(route.path.startsWith('/media/') ? reread.item() : []))
-mockNuxtImport('useUploadTransport', () => () => (route: { method: string, path: string }, body: FormData, options?: { signal?: AbortSignal }) => {
+mockNuxtImport('useUploadTransport', () => () => (route: { method: string, path: string }, body: FormData, options?: { signal?: AbortSignal, onBusy?: (retry: BusyRetry) => void }) => {
   const file = body.get('file')
   transport.sent.push({ method: route.method, path: route.path, name: file instanceof File ? file.name : '' })
-  return transport.answer(options?.signal)
+  return transport.answer(options?.signal, options?.onBusy)
 })
 
 function photo(over: Partial<MediaItem> = {}): MediaItem {
@@ -208,6 +209,25 @@ describe('MediaViewer replace entry', () => {
     await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-replace-error"]')?.textContent).toContain(en['mediaReplace.stoppedKept']))
     expect(dialogs()).toHaveLength(2)
     expect(confirmButton().disabled).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('says that the server is busy while the file waits for its repeat, and still stops', async () => {
+    transport.answer = (signal, onBusy) => new Promise((_resolve, reject) => {
+      onBusy?.({ attempt: 1, attempts: 5, waiting: true })
+      signal?.addEventListener('abort', () => reject(new ApiError(0, 'Upload aborted', 'ABORTED', false)))
+    })
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    openReplace()
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(2))
+
+    await choose('new.png')
+    ;confirmButton().click()
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="upload-busy"]')?.textContent).toContain(`${en['upload.busy.status']}. The upload is repeated automatically in a few seconds (attempt 1 of 5).`))
+    expect(Array.from(document.body.querySelectorAll('[role="status"]')).map((el) => el.textContent)).toContain(en['upload.busy.notice'])
+    byText(en['mediaReplace.stop'])?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-replace-error"]')?.textContent).toContain(en['mediaReplace.stoppedKept']))
+    expect(document.body.querySelector('[data-test="upload-busy"]')).toBeNull()
     wrapper.unmount()
   })
 

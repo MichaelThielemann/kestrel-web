@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { createFolder, deleteItems, renameOrMove, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
 import type { UploadItem } from '../composables/useMediaUpload'
+import { isRetryable } from '../utils/upload-queue'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { FAILURE_TOAST_MS } from './steps/notify'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
@@ -597,6 +598,39 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.result).toEqual({ id: 'f1', filename: 'a.png' })
+  })
+
+  it('postpones the entry while the server is busy, shows the repeat and clears both once the file is stored', async () => {
+    const { deps } = fakeDeps()
+    const item = uploadItem()
+    const seen: unknown[] = []
+    const note = () => seen.push([item.status, item.progress, item.retry?.attempt])
+    const transport: UploadTransport = <T>(_route: ApiRoute, _body: FormData, options?: UploadRequestOptions) => {
+      options?.onProgress?.({ loaded: 1, total: 1, percent: 100 })
+      note()
+      options?.onBusy?.({ attempt: 1, attempts: 5, waiting: true })
+      note()
+      options?.onBusy?.({ attempt: 1, attempts: 5, waiting: false })
+      note()
+      return Promise.resolve(boundaryCast<T>({ id: 'f1' }, 'json'))
+    }
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(seen).toEqual([['processing', 100, undefined], ['postponed', 0, 1], ['uploading', 0, 1]])
+    expect([item.status, item.progress, item.retry]).toEqual(['done', 100, undefined])
+  })
+
+  it('says that the server was busy and that the file is not stored once every repeat was refused, and can be sent again', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.status).toBe('failed')
+    expect(item.message).toMatchObject({ message: 'media.upload.busyFailed', fix: 'upload.busy.fix' })
+    expect(isRetryable(item)).toBe(true)
   })
 
   it('leaves the response unset on a failed upload', async () => {

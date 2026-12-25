@@ -115,7 +115,7 @@ async function listensOn(port: number): Promise<boolean> {
 
 const SETTINGS = { settings: { kind: "single" as const, fields: { title: { type: "text" } } } };
 
-async function pluginWith(options: { http: { port: number } | null; appRoot?: string; collections?: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }> }) {
+async function pluginWith(options: { http: { port: number } | null; appRoot?: string; collections?: Record<string, { kind: "single" | "multi"; fields: Record<string, unknown> }>; limits?: Record<string, unknown> }) {
   const appRoot = options.appRoot ?? tempAppRoot();
   const collections = options.collections ?? SETTINGS;
   const modules = presetModuleConfig({
@@ -133,7 +133,7 @@ async function pluginWith(options: { http: { port: number } | null; appRoot?: st
   consumer.modules = presetModules(config.modules);
 
   vi.stubGlobal("defineNitroPlugin", (plugin: unknown) => plugin);
-  vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, kestrel: { limits: {} }, public: { siteUrl: "" } }));
+  vi.stubGlobal("useRuntimeConfig", () => ({ app: { baseURL: "/", buildAssetsDir: "/_nuxt/", cdnURL: "" }, kestrel: { limits: options.limits ?? {} }, public: { siteUrl: "" } }));
   const { default: plugin, getKestrel, getKestrelState } = await import("./kestrel");
 
   const nitro = {
@@ -161,6 +161,28 @@ describe("the kestrel Nitro plugin after a check that fails behind boot()", () =
     expect(consumer.stops).toHaveLength(1);
     expect(consumer.stops[0]).toHaveBeenCalledTimes(1);
     expect(listen).not.toHaveBeenCalled();
+  });
+
+  it("stops the start and the instance when the limit of all request bodies has no room for one upload", async () => {
+    const exit = vi.spyOn(process, "exit");
+    silenceExit();
+    const error = vi.spyOn(consoleLogger, "error");
+    const listen = vi.spyOn(Server.prototype, "listen");
+    const { getKestrel, getKestrelState } = await pluginWith({ http: { port: 0 }, limits: { maxBufferedBodyBytes: 8388608 } });
+
+    await expect(getKestrel()).rejects.toThrow(/NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES.*at least 10485760.*got 8388608/);
+    expect(getKestrelState().state).toBe("failed");
+    expect(consumer.stops[0]).toHaveBeenCalledTimes(1);
+    expect(listen).not.toHaveBeenCalled();
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(error.mock.calls.map((call) => String(call[0]))).toContain("  fix NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES and restart");
+  });
+
+  it("starts with the smallest limit of all request bodies that is valid", async () => {
+    const { getKestrel, getKestrelState } = await pluginWith({ http: null, limits: { maxBufferedBodyBytes: "10485760" } });
+
+    await getKestrel();
+    expect(getKestrelState().state).toBe("ready");
   });
 
   it("rejects with the check's error and logs the failure when stop fails as well", async () => {

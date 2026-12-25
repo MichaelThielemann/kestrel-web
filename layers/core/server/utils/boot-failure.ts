@@ -68,6 +68,7 @@ export interface BootReportOptions {
 
 const RULE = "================================================================";
 const INSTANCE_LOCKED = "instance-locked";
+const NAMED_VARIABLE = /\((NUXT_[A-Z_]+)\)/;
 const LOCK_HOLDER = /host "([^"]*)", pid (\d+)/;
 const LOCK_NOT_TAKEN = "could not take the instance lock";
 const LOCK_UNRECORDED = "that has not recorded its host and PID";
@@ -95,11 +96,11 @@ function lockHintLines(reason: string, dev: boolean): string[] {
 }
 
 function hintLines(input: BootBannerInput): string[] {
-  if (input.code !== INSTANCE_LOCKED) return ["  fix kestrel.config.ts and restart"];
+  if (input.code !== INSTANCE_LOCKED) return [`  fix ${NAMED_VARIABLE.exec(input.reason)?.[1] ?? "kestrel.config.ts"} and restart`];
   return lockHintLines(input.reason, input.dev === true);
 }
 
-/** The lines of the boot-failure banner; an instance lock held by another process names that process's host and PID. */
+/** The lines of the boot-failure banner; a reason that names an environment variable in brackets points to that variable, any other to the config file, and an instance lock held by another process names that process's host and PID. */
 export function bootBanner(input: BootBannerInput): string[] {
   return [RULE, "  KESTREL FAILED TO BOOT", `  module: ${input.module}`, `  reason: ${input.reason}`, ...hintLines(input), RULE];
 }

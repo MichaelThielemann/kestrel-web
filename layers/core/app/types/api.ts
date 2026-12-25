@@ -81,6 +81,8 @@ export interface ApiErrorDetails {
   /** The collections assigned to a page, which block its removal. */
   mounted?: string[]
   retryAfterSeconds?: number
+  /** The part of the server's memory for request bodies that had no room, beside `reason: "body-budget"`. */
+  pot?: 'files' | 'json'
   /** The size of the snapshot a restore found missing: the version was too large to store. */
   bytes?: number
   /** The role names a save carried that are not among the roles the backend is configured with. */

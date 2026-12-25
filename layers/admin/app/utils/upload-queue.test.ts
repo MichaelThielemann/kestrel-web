@@ -282,6 +282,31 @@ describe('createUploadQueue', () => {
     expect(started[0]!.aborted).toBe(true)
   })
 
+  it('cancels one running upload and goes on with the next', async () => {
+    const items = [entry('a', { status: 'queued' }), entry('b'), entry('c')]
+    const { queue, uploads } = setup(items)
+    const done = queue.start()
+    items[0]!.status = 'postponed'
+    queue.cancelItem('a')
+    await flush()
+    expect(items.map((i) => i.status)).toEqual(['cancelled', 'uploading', 'queued'])
+
+    queue.cancelItem('c')
+    expect(items.map((i) => i.name)).toEqual(['a', 'b'])
+    await uploads.settle('b', { status: 'done' })
+    await done
+  })
+
+  it('leaves an upload the server is storing alone when it is cancelled', async () => {
+    const items = [entry('a')]
+    const { queue, uploads } = setup(items)
+    void queue.start()
+    items[0]!.status = 'processing'
+    queue.cancelItem('a')
+    expect(uploads.pending[0]?.signal.aborted).toBe(false)
+    await uploads.settle('a', { status: 'done' })
+  })
+
   it('runs again after a cancel when new items arrive', async () => {
     const items = [entry('a')]
     const { queue, uploads } = setup(items)
@@ -382,6 +407,11 @@ describe('summarizeUploads', () => {
     ])
 
     expect(summary).toMatchObject({ total: 1, done: 1, skipped: 1, failed: 0, settled: 1, bytesTotal: 1000, bytesSent: 1000, finished: true })
+  })
+
+  it('counts a file that waits for its repeat as running', () => {
+    const summary = summarizeUploads([entry('a', { status: 'postponed' }), entry('b', { status: 'done', progress: 100 })])
+    expect([summary.active, summary.done, summary.finished]).toEqual([1, 1, false])
   })
 
   it('is finished once nothing waits or runs', () => {

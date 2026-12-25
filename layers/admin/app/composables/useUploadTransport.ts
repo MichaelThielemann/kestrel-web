@@ -1,11 +1,12 @@
 import { boundaryCast } from '#kestrel/cast'
 import { UploadTransportError } from '../utils/upload-transport-error'
+import { BUSY_RETRIES, busyWaitMs, isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { useAccountGuard } from './useAccountGuard'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiUrl } from '../utils/capabilities'
 import { newRequestId, REQUEST_ID_HEADER } from '#kestrel-core/app/utils/request-id'
 import type { ApiError} from '#kestrel-core/app/utils/api-error';
-import { answeredByServer, toApiError } from '#kestrel-core/app/utils/api-error'
+import { answeredByServer, apiErrorRequestId, toApiError } from '#kestrel-core/app/utils/api-error'
 
 export interface UploadProgress { loaded: number; total: number; percent: number }
 
@@ -16,10 +17,13 @@ export interface UploadRequestOptions {
   onProgress?: UploadProgressCallback
   /** Aborting the signal aborts the request; the promise then rejects with the code `ABORTED`. */
   signal?: AbortSignal
+  /** Called when the server had no room for the body: before the wait for each repeat, and again when that repeat is sent. */
+  onBusy?: (retry: BusyRetry) => void
   /** Milliseconds before the request gives up with the code `TIMEOUT`; no limit when unset. */
   timeoutMs?: number
 }
 
+/** Sends an upload. A body the server has no room for is sent again by itself, up to `BUSY_RETRIES` times; every other failure rejects at once. */
 export type UploadTransport = <T>(route: ApiRoute, body: FormData, options?: UploadRequestOptions) => Promise<T>
 
 function transportError(status: number, message: string, code: string, requestId: string): UploadTransportError {
@@ -51,13 +55,37 @@ function errorAnswer(xhr: XMLHttpRequest, data: unknown, requestId: string): Api
   return transportError(xhr.status, xhr.statusText || `HTTP ${xhr.status}`, UPSTREAM_CODES[xhr.status] ?? 'HTTP', requestId)
 }
 
+function pause(ms: number, signal: AbortSignal | undefined, requestId: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer)
+      reject(transportError(0, 'Upload aborted', 'ABORTED', requestId))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop)
+      resolve()
+    }, ms)
+    if (signal?.aborted) stop()
+    else signal?.addEventListener('abort', stop, { once: true })
+  })
+}
+
 export function useUploadTransport(): UploadTransport {
   const guard = useAccountGuard()
-  return function uploadRequest<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions = {}): Promise<T> {
+  return async function uploadRequest<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions = {}): Promise<T> {
     const asAccount = guard.forAccount()
-    const wait = guard.check()
-    const run = () => asAccount((account) => send<T>(route, body, options, account))
-    return wait === null ? run() : wait.then(run)
+    for (let attempt = 1; ; attempt++) {
+      const check = guard.check()
+      if (check !== null) await check
+      try {
+        return await asAccount((account) => send<T>(route, body, options, account))
+      } catch (e) {
+        if (attempt > BUSY_RETRIES || !isServerBusy(e)) throw e
+        options.onBusy?.({ attempt, attempts: BUSY_RETRIES, waiting: true })
+        await pause(busyWaitMs(e), options.signal, apiErrorRequestId(e) ?? '')
+        options.onBusy?.({ attempt, attempts: BUSY_RETRIES, waiting: false })
+      }
+    }
   }
 
   function send<T>(route: ApiRoute, body: FormData, options: UploadRequestOptions, account: Record<string, string>): Promise<T> {

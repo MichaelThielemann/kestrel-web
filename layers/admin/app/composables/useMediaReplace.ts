@@ -8,6 +8,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from './useAuth'
 import { useUploadTransport } from './useUploadTransport'
+import type { BusyRetry } from '../utils/busy-retry'
 import type { DisplayText } from '../utils/display-text'
 import { certainlyOtherType } from '../utils/media-replace-type'
 
@@ -25,6 +26,7 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
   const chosen = ref<File | null>(null)
   const busy = ref(false)
   const percent = ref(0)
+  const repeat = ref<BusyRetry | null>(null)
   const error = ref<DisplayText>('')
   const tone = ref<'warning' | 'info' | null>(null)
   const refused = ref(false)
@@ -110,7 +112,12 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     const result = await runAction(replaceMedia, {
       deps, id: target.id, file, typeLabel: typeLabel.value, transport, ops, signal: own.signal,
       onProgress: (value) => { percent.value = value },
+      onBusy: (retry) => {
+        repeat.value = retry
+        percent.value = 0
+      },
     })
+    repeat.value = null
     const stopped = own.signal.aborted
     controller = null
     if (stopped && !result.ok) {
@@ -142,5 +149,5 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     cancel()
   })
 
-  return { chosen, busy, percent, error, tone, signedOut, gone, canSubmit, choose, cancel, submit, recheckSession }
+  return { chosen, busy, percent, repeat, error, tone, signedOut, gone, canSubmit, choose, cancel, submit, recheckSession }
 }

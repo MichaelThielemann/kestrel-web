@@ -41,6 +41,12 @@ describe("bootBanner", () => {
     expect(lines).toContain("  fix kestrel.config.ts and restart");
   });
 
+  it("points to the environment variable a reason names instead of the config file", () => {
+    const lines = bootBanner({ module: "kestrel", reason: "limits: maxBufferedBodyBytes (NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES) has no room for one upload" });
+    expect(lines).toContain("  fix NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES and restart");
+    expect(lines.join("\n")).not.toContain("kestrel.config.ts");
+  });
+
   it("names the running process with host and PID for an instance lock held by another process", () => {
     const lines = bootBanner({ module: "persistence/sqlite", reason: LOCKED_REASON, code: "instance-locked" });
     expect(lines).toContain('  another process is running on this database: host "web-1", pid 4242');

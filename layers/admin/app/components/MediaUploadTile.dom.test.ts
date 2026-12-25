@@ -16,6 +16,14 @@ describe('MediaUploadTile', () => {
     expect(bar.attributes('aria-valuetext')).toBe('Waiting…')
   })
 
+  it('shows an empty bar and says that the server is busy while the file waits for its repeat', async () => {
+    const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'postponed', progress: 0, retry: { attempt: 1, attempts: 5, waiting: true } }) } })
+
+    const bar = wrapper.get('[role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('0')
+    expect(bar.attributes('aria-valuetext')).toBe('Server is busy')
+  })
+
   it('shows an indeterminate bar with "Processing…" while the response is outstanding', async () => {
     const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'processing', progress: 100 }) } })
 

@@ -2,6 +2,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
+import type { BusyRetry } from '../utils/busy-retry'
 import { failureCode, refusedByServer, uploadTimeoutMs, uploadMessage } from './media'
 import { failureDisplay } from '../utils/api-failure'
 import { defineUiStep } from './define'
@@ -17,17 +18,20 @@ export interface ReplaceMediaInput extends WithDeps {
   ops: BusyPort
   signal?: AbortSignal
   onProgress?: (percent: number) => void
+  /** Called while the server has no room for the file, before the wait for each repeat and again when it is sent. */
+  onBusy?: (retry: BusyRetry) => void
 }
 
 const TYPE_MISMATCH = 'type-mismatch'
 
 const replaceRequest = defineUiStep<ReplaceMediaInput, MediaItem>('replace.request', async (ctx) => {
-  const { id, file, typeLabel, transport, ops, signal, onProgress, deps } = ctx.input
+  const { id, file, typeLabel, transport, ops, signal, onProgress, onBusy, deps } = ctx.input
   const body = new FormData()
   body.append('file', file)
   try {
     ctx.result = await transport<MediaItem>(deps.capabilities.route('replaceMedia', { id }), body, {
       onProgress: onProgress ? (progress: UploadProgress) => onProgress(progress.percent) : undefined,
+      onBusy,
       signal,
       timeoutMs: uploadTimeoutMs(file.size),
     })

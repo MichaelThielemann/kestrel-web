@@ -18,7 +18,7 @@ export interface UseMediaFieldUploadOptions {
   onUploaded: (items: MediaItem[], unchanged: boolean) => void
 }
 
-/** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry. */
+/** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry, a cancelled one leaves it. */
 export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
   const { t } = useT()
   const dialogOpen = ref(false)
@@ -39,7 +39,9 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
 
   const patterns = computed(() => mediaAcceptPatterns(options.accept()))
   const types = computed(() => (patterns.value ? acceptLabel(t, patterns.value) : ''))
-  const shown = computed<UploadItem[]>(() => upload.queue.value.filter((item) => item.status !== 'done'))
+  const shown = computed<UploadItem[]>(() => upload.queue.value.filter((item) => item.status !== 'done' && item.status !== 'cancelled'))
+  const canCancel = (item: UploadItem) => item.status !== 'failed' && item.status !== 'skipped'
+  const busyNotice = computed(() => (shown.value.some((item) => item.retry !== undefined) ? t('upload.busy.notice') : ''))
 
   function offer(files: File[]) {
     problem.value = ''
@@ -76,5 +78,5 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, types, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, maxUploadBytes: upload.maxUploadBytes }
+  return { dialogOpen, pending, refusal, problem, types, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, busyNotice, maxUploadBytes: upload.maxUploadBytes }
 }

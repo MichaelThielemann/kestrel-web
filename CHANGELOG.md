@@ -585,6 +585,15 @@
   keeps Kestrel's default, and a value that is not a whole number stops the start. `kestrel upgrade data` lists the
   stored documents above the limit. Upgrade rule: Kestrel's `data/json-body-limit` for the size limit, none for the
   30 s read deadline (by hand).
+- The process holds only so many bytes of request bodies at the same time: 52 MiB with the defaults, 4 MiB of them for JSON
+  and the text fields of uploads, the rest for eight uploads of the largest size. A request without room is answered
+  503 `TRANSIENT` with `retryable: true`, `Retry-After: 5` and `details.reason: "body-budget"` before anything runs,
+  where 3.x took any number of bodies until the memory was used up. The admin repeats an upload by itself; a script of
+  your own that sends many files at once has to wait and repeat. Set the limit with the new
+  `runtimeConfig.kestrel.limits.maxBufferedBodyBytes` (`NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES`). A value below one
+  upload plus four JSON bodies of the largest size stops the start with a message that names the smallest valid value.
+  `docs/deployment.md` §7, "Memory for request bodies", says how to size it for a small container. Upgrade rule: none,
+  by hand.
 - The dev server checks every step's result against the output the pipeline's steps declare up to that step, so a
   step of your own or a pipeline override whose result differs from what it declares ends the request with a `500`
   `INTERNAL` under `nuxt dev`; 3.x checked only with `KESTREL_VALIDATE_OUTPUT=1`. `KESTREL_VALIDATE_OUTPUT=0` starts
@@ -1236,6 +1245,16 @@
   the page for every collection.
 - `runtimeConfig.kestrel.limits.maxJsonBodyBytes` and `jsonBodyReadTimeoutMs` (see the Breaking entry on request body
   limits).
+- `runtimeConfig.kestrel.limits.maxBufferedBodyBytes` (see the Breaking entry on the request bodies held at the same
+  time).
+- An upload the server has no room for is repeated by the admin after a few seconds, up to five times: in the
+  media library, in a media field, when a file is replaced and for each part of an import. The place says that the server
+  is busy and that the upload is repeated by itself. Nothing is stored twice, because the server refuses such
+  a request before it runs. After the last attempt the failure and its cause are shown, and the upload can be started again.
+- A running upload in a media field has a button to cancel it.
+- Uploading a file for an import can be stopped. After a stop, a lost connection or a busy server, "Upload" goes on with
+  the part that is missing instead of sending the file from the beginning, as long as the page stays open and the file
+  is the same.
 - `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`
   (`preset/pixel-limit-differs`) and a `liveWhen` of `content-default` that differs from the one of its `site-default`
   route (`preset/live-when-differs`); it warns when `images-default` runs without `maxPixels`
@@ -3776,6 +3795,10 @@
   `invalid_format`, and `.env` is not read. Scripts that read
   the server log for the former `console.warn` lines, or match the text of a preset warning, have to follow the new
   texts: the fix is in `hint`, no longer in the message.
+- Check the memory of the container against the request bodies the process may hold (see Breaking): with the defaults up to
+  400 MiB on top of what the application needs, when uploads and JSON use up their room at the same time. 3.x had no
+  such limit. For a small container lower `NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES` first, then
+  `NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES`; `docs/deployment.md` §7, "Memory for request bodies", has the numbers.
 - The notice "The form sent a field the server does not know" needs `kestrel` 7: the admin reads `details.unknownProperties`
   of the `VALIDATION` answer, which earlier backends do not send. Against one, the form shows the plain problem text
   without the notice.

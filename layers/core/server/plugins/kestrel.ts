@@ -20,7 +20,7 @@ import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
 import { siteDataOf, siteDataProblem } from "../utils/site-data";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
-import { bodyLimits } from "../utils/body-limits";
+import { assertBufferedBodyRoom, bodyLimits, type BodyLimits } from "../utils/body-limits";
 import { uploadLimits } from "../utils/limits";
 import { layerBootInput, validateOutputSetting } from "../utils/boot-input";
 import { assertMediaPaths } from "../utils/media-paths";
@@ -102,6 +102,7 @@ function foundByFailedStart(): HostWarningInput[] {
 let instance: Promise<Kestrel> | undefined;
 let runningBuild: string | undefined;
 let runningSiteUrl: string | undefined;
+let runningBodyLimits: BodyLimits = {};
 let state: KestrelState = "booting";
 let bootError: string | undefined;
 
@@ -148,6 +149,7 @@ export function getKestrel(): Promise<Kestrel> {
       writeBootReport(kestrel);
       assertStatusFilters(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
+      assertBufferedBodyRoom(runningBodyLimits, uploadLimits(kestrel, modules, config.modules).maxBodyBytes);
       await kestrel.start();
       await registerImageSizes(kestrel);
       await checkDeliveryBuild(kestrel, { build: runningBuild, siteUrl: runningSiteUrl, dev: import.meta.dev, pipelines, logger });
@@ -177,7 +179,7 @@ function stopOptions(): { timeoutMs: number } | undefined {
 export default defineNitroPlugin((nitro) => {
   const runtime = useRuntimeConfig();
   const app = runtime.app;
-  const requestBodyLimits = bodyLimits(runtime.kestrel.limits);
+  runningBodyLimits = bodyLimits(runtime.kestrel.limits);
   runningBuild = app.buildId;
   runningSiteUrl = runtime.public.siteUrl;
   setNuxtRenderer(rendererTarget(nitro, app, buildAssets, import.meta.dev, async (document, ids) => storedPositions(await getKestrel(), { types: contentTypes, locales }, document, ids)));
@@ -192,7 +194,7 @@ export default defineNitroPlugin((nitro) => {
     baseURL: () => useRuntimeConfig().app.baseURL,
     inlineTypes: (kestrel) => inlineTypesFor(kestrel, modules),
     maxBodyBytes: (kestrel) => uploadLimits(kestrel, modules, config.modules).maxBodyBytes,
-    bodyLimits: () => requestBodyLimits,
+    bodyLimits: () => runningBodyLimits,
     onBootFailure: (err) => {
       if (getKestrelState().state !== "failed") recordBootFailure(err);
     },

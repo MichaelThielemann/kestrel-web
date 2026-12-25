@@ -294,9 +294,9 @@ export function transferFailedDisplay(t: Translate, e: unknown, lead: string, sa
   return compactText(said.fix === undefined ? parts : { ...parts, fix: said.fix })
 }
 
-/** The bytes of a file in parts of at most `size` bytes. */
-export function fileParts(total: number, size: number): { start: number, end: number }[] {
+/** The bytes of a file from `from` on, in parts of at most `size` bytes. */
+export function fileParts(total: number, size: number, from = 0): { start: number, end: number }[] {
   const parts: { start: number, end: number }[] = []
-  for (let start = 0; start < total; start += size) parts.push({ start, end: Math.min(total, start + size) })
+  for (let start = from; start < total; start += size) parts.push({ start, end: Math.min(total, start + size) })
   return parts
 }

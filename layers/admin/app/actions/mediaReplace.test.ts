@@ -63,6 +63,18 @@ describe('replaceMedia', () => {
     expect(onProgress).toHaveBeenCalledWith(50)
   })
 
+  it('hands on that the server is busy, and says so once every repeat was refused', async () => {
+    const { deps } = fakeDeps()
+    const { transport, calls } = fakeTransport(refusal(503, 'TRANSIENT', 'request body not accepted', { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }))
+    const ops = fakeOps()
+    const onBusy = vi.fn()
+
+    await runAction(replaceMedia, { deps, ...input({ transport, ops }), onBusy })
+
+    expect(calls[0]?.options?.onBusy).toBe(onBusy)
+    expect(ops.setError.mock.calls.at(-1)?.[0]).toMatchObject({ message: 'media.upload.busyFailed', fix: 'upload.busy.fix' })
+  })
+
   it('names the stored type when the new file is of another type', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport(refusal(415, 'UNSUPPORTED', 'type', { reason: 'type-mismatch', expected: 'image/png' }))

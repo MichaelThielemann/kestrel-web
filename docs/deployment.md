@@ -119,6 +119,7 @@ kestrel-web's own, all read while `kestrel.config.ts` loads:
 | `NUXT_KESTREL_ADMIN_CSP_DIRECTIVES` | no | directives of your own the admin's `Content-Security-Policy` carries after the layer's, such as `default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`; empty (default) adds none, so the admin loads styles, fonts, images and requests from any origin. Only `/admin` gets them (§7, "Response headers") |
 | `NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES` | no | the largest request body that is not `multipart/form-data`, in bytes, answered with 413 above it before any pipeline runs; `0` or empty (default) keeps Kestrel's default of 1 MiB, and it never exceeds the body limit derived from `media.maxBytes` (§7, "Body size"). A value that is not a whole number stops the start. `0` is not "unlimited": to restore the 3.x behaviour set a large value |
 | `NUXT_KESTREL_LIMITS_JSON_BODY_READ_TIMEOUT_MS` | no | how long a request body that is not `multipart/form-data` may take to arrive, in milliseconds, answered with 408 after it; `0` or empty (default) keeps Kestrel's default of 30 s. A multipart upload has no deadline of its own here. A value that is not a whole number stops the start. `0` is not "unlimited": to restore the 3.x behaviour set a large value |
+| `NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES` | no | the most bytes of request bodies the process holds at the same time, uploads and JSON together; a body that does not fit is answered with 503 and `Retry-After: 5` before any pipeline runs, and the admin repeats an upload by itself. `0` or empty (default) keeps 8 times the upload body limit plus 4 times the JSON body limit, 52 MiB with the defaults. The smallest valid value is one upload plus 4 JSON bodies of the largest size, 10 MiB (`10485760`) with the defaults; a smaller one, or one that is not a whole number, stops the start. How to size it: §7, "Memory for request bodies" |
 | `NUXT_KESTREL_SITE_CSP_REPORT_ONLY` | no | a Content Security Policy the site's pages rendered by the process and the editor's preview under `/_preview` send as `Content-Security-Policy-Report-Only`; empty (default) sends no header, and `/admin` never gets it. The browser blocks nothing and reports what the policy would block, to the `report-uri` or `report-to` endpoint the policy names, which you provide; without one the reports only show in the browser's console. A value with a line break or a character beyond Latin-1 (such as a typographic quote) stops the start. A `Content-Security-Policy-Report-Only` the app sets itself (route rule `headers`) wins. A statically exported site served by another host never sees it (§7, "Response headers") |
 | `KESTREL_STEP_LOG` | no | which pipeline steps write a `step` log line (§11): `all` (unset or empty means `all`), `errors` for the steps whose outcome is not `ok`, or `off`; read by `envStepLog()` (from `#kestrel/config`), so it applies only where `kestrel.config.ts` passes `stepLog: envStepLog()` to `defineConfig`, and there any other value stops the config from loading. Without that call every step writes its line. The `error` lines, the `http` lines, Insights and the audit log are the same in every mode. `errors` or `off` saves one synchronous log write per step under load; keep `all` while debugging |
 | `KESTREL_STORAGE_MIGRATIONS` | no | `check` or `apply` for the `storageMigrations` of `media-default`, `images-default` and `authn-multi`, read by `envStorageMigrations()`. Unset or empty means `check`: a start on data in an older storage shape refuses to boot and names the migration, and any other value stops the config from loading. `apply` runs at start only the migrations that write no blobs: `authn-multi:username-key`, and `images-default:variant-slots` once the migration of `media-default` is done. `media-default:id-key-layout` writes blobs and never runs at start, only through `kestrel update` or `kestrel upgrade migrate`. It is independent of `KESTREL_MIGRATIONS` (`docs/migrations.md`) |
@@ -763,7 +764,7 @@ Points that matter:
   server, and answers no `Range` requests, so a browser cannot seek in a video. Above 32 MiB it logs a
   warning at start. Each concurrent upload holds roughly two to three times the file size (request body, parsed
   file, metadata-free copy) and each `/media/` request served by Node holds one copy, so size the process memory
-  accordingly. Before raising `maxBytes` that far, put large files and video on an external service or
+  accordingly; "Memory for request bodies" below limits the uploads that run at the same time. Before raising `maxBytes` that far, put large files and video on an external service or
   ship them as build assets; with the `delivery` feature visitors get the media from the static host or
   object storage, which handle `Range` themselves.
   Rendering image variants leaves native memory behind that glibc's allocator does not return to the
@@ -780,6 +781,46 @@ Points that matter:
   hold their original in memory on top of what the limit allows, which counts in 512 MB. Each further picture adds
   its own memory: measured for the module alone in 512 MB with 2 cores, a 49-megapixel progressive JPEG took 281 MB at 1 and 448 to 475 MB at 2, and
   one that is also turned by its EXIF orientation 376 to 377 MB at 1 and ran out of memory at 2.
+- **Memory for request bodies.** The process holds only so many bytes of request bodies at the same time,
+  `NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES` (§2), in two parts that give each other no room:
+
+  | Part | What counts in it | Size with the defaults | Memory of the process it can take |
+  |---|---|---|---|
+  | JSON | JSON bodies and the text fields of uploads | always 4 times the JSON body limit, 4 MiB | 240 MiB, 200 MiB of it on the heap |
+  | Files | uploads, without their text fields | the rest, 8 uploads of 6 MiB, 48 MiB | 3 times its size, 144 MiB |
+
+  So signing in and saving go on while uploads use up their part. Both parts full at once took 360 to 400 MiB with the
+  defaults, on top of what the application needs; rendering pictures comes on top of that. JSON weighs far more than its
+  bytes, because parsing makes an object of every value: the costliest content found took 50 times its bytes on the heap.
+
+  For a small container, lower `NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES` first, as far as the largest page document
+  allows (`kestrel upgrade data` lists the stored documents above the limit). The part for JSON is 4 times its value, and
+  up to 50 times that part ends up on the heap:
+
+  | `NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES` | Part for JSON (4 ×) | On the heap (50 ×) | Memory of the process, measured |
+  |---|---|---|---|
+  | `1048576`, 1 MiB (default) | 4 MiB | 200 MiB | 240 MiB |
+  | `524288`, 512 KiB | 2 MiB | 100 MiB | 135 MiB |
+  | `262144`, 256 KiB | 1 MiB | 50 MiB | 80 MiB |
+
+  Then limit the uploads with `NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES`. Example: with 512 KiB for JSON and room for two
+  uploads of 6 MiB, set `NUXT_KESTREL_LIMITS_MAX_JSON_BODY_BYTES=524288` and
+  `NUXT_KESTREL_LIMITS_MAX_BUFFERED_BODY_BYTES=14680064` (2 × 6 MiB + 4 × 512 KiB). Full, that takes up to 135 MiB for JSON
+  and 36 MiB for uploads.
+
+  A request without room is answered 503 with `Retry-After: 5` before anything runs, so nothing of it is stored. The admin
+  says that the server is busy and repeats the upload by itself, up to five times, each time after 5 to 7 seconds; this
+  goes for the media library, a media field, replacing a file and the parts of an import. After that it shows the
+  failure, and the upload can be started again. Saving is not repeated by itself. A script that uploads has to wait and
+  repeat too.
+
+  A body keeps its room until it has arrived and its run has ended. A JSON body has 30 s to arrive
+  (`NUXT_KESTREL_LIMITS_JSON_BODY_READ_TIMEOUT_MS`). An upload has no deadline of its own, only the 300 s Node gives a whole
+  request, checked every 30 s: eight uploads that stall keep the part for files for about five minutes, and other uploads
+  answer 503 for that long. A body is read before the caller is known, so this needs no account. A reverse proxy
+  that buffers requests, as nginx does by default (`proxy_request_buffering on`), passes a request on once its body has
+  arrived and so keeps stalled bodies away from Node; limit there what one address may send (`client_body_timeout`,
+  `limit_conn`). A proxy or platform router that streams requests passes a stalled body through.
   `decodeOnceMaxBytes` (in bytes, default 160000000) caps the pixels kept decoded so that all sizes of a picture are
   rendered from one decode; `0` turns that off and reads the original for every size, which is slower for progressive files.
   In a container of 512 MB keep `renderConcurrency` at 1 and set `decodeOnceMaxBytes: 0`, or about `80000000`, until
@@ -2330,6 +2371,10 @@ journalctl -u mysite | grep 3f9a2c7b1e04
   the upload did not arrive in time. When the process's own request timeout ended it, kestrel wrote a line
   with the reason `body not received: request timeout`. Without a line, the proxy ended it
   (`client_body_timeout` in nginx); look the id up in its access log.
+- **A line with `status` 503 and the reason `body-budget`**: the bodies of other requests used up the memory set aside
+  for them, and nothing ran. `pot` names the part without room (`files` or `json`), `bufferedBytes` and
+  `bufferLimitBytes` say how full it was, and `hint` names the setting. Many such lines in ordinary use mean that
+  the limit is too small for the uploads of your editors (§7, "Memory for request bodies").
 - **No line, and the admin shows the message with the status as usual** (for example `HTTP 403` or
   `HTTP 503`): the layer refused the request before kestrel saw it. That is the IP allowlist, the boot
   status while kestrel failed to start, or one of the layer's own routes listed above; none of them writes

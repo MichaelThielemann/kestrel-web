@@ -1,7 +1,8 @@
+import type { BusyRetry } from './busy-retry'
 import type { DisplayText } from './display-text'
 
-/** `skipped` marks a file the client refused before sending it, such as one over the upload limit. */
-export type QueueStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'failed' | 'cancelled' | 'skipped'
+/** `skipped` marks a file the client refused before sending it, such as one over the upload limit; `postponed` one the server had no room for, which is sent again by itself. */
+export type QueueStatus = 'queued' | 'uploading' | 'processing' | 'postponed' | 'done' | 'failed' | 'cancelled' | 'skipped'
 
 /** The fields of an upload the queue reads and writes. */
 export interface QueueEntry {
@@ -12,6 +13,8 @@ export interface QueueEntry {
   message?: DisplayText
   /** Error code of the last failed attempt; `TOO_LARGE` marks a file the client refused before sending, `TOO_MANY_PIXELS` an image the server refused for its dimensions. */
   code?: string
+  /** The repeat a file the server had no room for waits for or is in; unset in a final state. */
+  retry?: BusyRetry
   file: { size: number }
 }
 
@@ -43,6 +46,8 @@ export interface UploadQueue {
   retryFailed: () => number
   /** Removes the waiting items and aborts the running uploads; an item in `processing` has its body sent and runs to its end. */
   cancel: () => void
+  /** `cancel` for one item; the queue goes on with the next one. */
+  cancelItem: (id: string) => void
   /** Removes the waiting items, aborts every running upload and ignores every later call; no callback runs any more. */
   dispose: () => void
 }
@@ -172,20 +177,28 @@ export function createUploadQueue<I extends QueueEntry>(options: UploadQueueOpti
     }
   }
 
+  function cancelItem(id: string) {
+    const running = controllers.get(id)
+    if (running && running.item.status !== 'processing') running.controller.abort()
+    if (running) return
+    const index = items().findIndex((i) => i.id === id && i.status === 'queued')
+    if (index !== -1) items().splice(index, 1)
+  }
+
   function dispose() {
     disposed = true
     removeWaiting()
     for (const { controller } of controllers.values()) controller.abort()
   }
 
-  return { start, retry, retryFailed, cancel, dispose }
+  return { start, retry, retryFailed, cancel, cancelItem, dispose }
 }
 
 export interface UploadSummary {
   /** Files to be sent: every item but the skipped ones. */
   total: number
   queued: number
-  /** Uploading or processing. */
+  /** Uploading, processing or postponed. */
   active: number
   done: number
   failed: number
@@ -211,7 +224,7 @@ export function summarizeUploads(items: readonly QueueEntry[]): UploadSummary {
     summary.total++
     summary.bytesTotal += item.file.size
     if (item.status === 'queued') summary.queued++
-    else if (item.status === 'uploading' || item.status === 'processing') {
+    else if (item.status === 'uploading' || item.status === 'processing' || item.status === 'postponed') {
       summary.active++
       summary.bytesSent += Math.round((item.file.size * item.progress) / 100)
     } else {

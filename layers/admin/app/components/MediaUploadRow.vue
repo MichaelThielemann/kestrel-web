@@ -8,8 +8,8 @@ import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
-const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; variants?: UploadVariantPhase }>()
-const emit = defineEmits<{ retry: [id: string] }>()
+const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; cancellable?: boolean; variants?: UploadVariantPhase }>()
+const emit = defineEmits<{ retry: [id: string]; cancel: [id: string] }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 const capabilities = useCapabilities()
@@ -34,7 +34,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
       <img v-if="preview && item.status !== 'skipped'" :src="preview" alt="">
       <KestrelUiIcon v-else :name="fallbackIcon" :size="16" />
     </template>
-    <template v-if="retryable || errorId" #actions>
+    <template v-if="retryable || cancellable || errorId" #actions>
       <KestrelErrorIdCopy v-if="errorId" :id="errorId" />
       <KestrelUiTooltip v-if="retryable">
         <KestrelUiButton
@@ -45,6 +45,17 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
           @click="emit('retry', item.id)"
         />
         <template #content>{{ t('common.retry') }}</template>
+      </KestrelUiTooltip>
+      <KestrelUiTooltip v-if="cancellable">
+        <KestrelUiButton
+          variant="icon"
+          size="md"
+          icon="x"
+          :aria-label="t('media.upload.cancelName', { name: item.filename })"
+          :aria-disabled="item.status === 'processing' || undefined"
+          @click="emit('cancel', item.id)"
+        />
+        <template #content>{{ t('common.cancel') }}</template>
       </KestrelUiTooltip>
     </template>
   </KestrelUiProgressRow>

@@ -79,7 +79,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   let disposed = false
   if (getCurrentScope()) onScopeDispose(() => { disposed = true; runner.dispose() })
 
-  const unsettled = (i: UploadItem) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing'
+  const unsettled = (i: UploadItem) => i.status === 'queued' || i.status === 'uploading' || i.status === 'processing' || i.status === 'postponed'
 
   const stopReporting = beforeAccountLeave(() => Promise.resolve(queue.value.filter(unsettled).map((item) => ({ kind: 'upload' as const, what: item.filename, done: () => item.status === 'done' }))))
   if (getCurrentScope()) onScopeDispose(stopReporting)
@@ -149,6 +149,6 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   return {
     queue, active, counts, summary, limitError, maxUploadBytes, maxPixels, ensureUploadLimit,
     enqueue, enqueueUploads, reset, dismiss, clearFinished,
-    retry: runner.retry, retryFailed: runner.retryFailed, cancel: runner.cancel, canRetry: isRetryable,
+    retry: runner.retry, retryFailed: runner.retryFailed, cancel: runner.cancel, cancelItem: runner.cancelItem, canRetry: isRetryable,
   }
 }

@@ -20,6 +20,7 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
+import { useUploadRowFocus } from '#kestrel-admin/composables/useUploadRowFocus'
 import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
 import { mediaTypeText } from '#kestrel-admin/utils/media-type-text'
 
@@ -151,6 +152,8 @@ const intake = useMediaFieldUpload({
     else uploadNotice.value = t('field.media.uploadKept')
   },
 })
+const root = ref<HTMLElement | null>(null)
+useUploadRowFocus(root, () => intake.queue.value.map((item) => `${item.id}:${item.status}`).join())
 function onFiles(files: File[]) {
   uploadNotice.value = ''
   intake.offer(files)
@@ -229,7 +232,7 @@ async function onConfirm(picked: string[]) {
 <template>
   <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="limitWarning ?? typeWarning ?? gap" :required="required" :counter="counter">
     <template #default="f">
-      <div class="field-media">
+      <div ref="root" class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
         <KestrelUiAlert v-else-if="intake.problem.value" variant="warning" data-test="media-intake-problem">{{ intake.problem.value }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
@@ -296,7 +299,11 @@ async function onConfirm(picked: string[]) {
         >
           {{ t('field.media.add') }}
         </KestrelUiButton>
-        <KestrelMediaUploadRow v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" @retry="intake.retry" />
+        <KestrelUiLiveStatus :message="intake.busyNotice.value" />
+        <KestrelMediaUploadRow
+          v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" :cancellable="intake.canCancel(item)"
+          @retry="intake.retry" @cancel="intake.cancel"
+        />
       </div>
       <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="openingSizes" @saved="onFramed" />
       <KestrelMediaPicker v-model:open="pickerOpen" :multiple="multiple" :accept="accept" :initial-folder="initialFolder" :initial-selected="ids" @confirm="onConfirm" />

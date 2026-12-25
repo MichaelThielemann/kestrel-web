@@ -1,5 +1,6 @@
 import type { Translate } from '#kestrel-admin/actions/types'
 import type { MediaVariantCounts } from '#kestrel-admin/types/api'
+import { busyRetryText } from './busy-retry'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone, ProgressTone } from './progress-row'
 import type { QueueEntry, UploadSummary } from './upload-queue'
 import type { DisplayText } from './display-text'
@@ -53,7 +54,8 @@ export function uploadVariantPhase(item: PhaseEntry, context: UploadVariantConte
 /**
  * How one upload shows its state: status icon and text, the bar, a message line and the row tone. The bar fills while
  * the file uploads, stands full until its variants start, runs striped while they are generated and ends full in the
- * tone of the outcome; a waiting or skipped file has none.
+ * tone of the outcome; a waiting or skipped file has none. A file the server had no room for keeps an empty bar, and
+ * its message names the repeat it waits for or is in.
  */
 export interface UploadStateView {
   status: ProgressRowStatus
@@ -68,7 +70,7 @@ export interface UploadStateVariants {
   canRetry?: boolean
 }
 
-type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code'> & { filename: string; totalKnown?: boolean }
+type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code' | 'retry'> & { filename: string; totalKnown?: boolean }
 
 function full(label: string, valueText: string, tone: ProgressTone = 'default'): ProgressRowProgress {
   return { value: 100, label, valueText, tone }
@@ -103,6 +105,11 @@ function variantsView(phase: UploadVariantPhase, label: string, canRetry: boolea
 }
 
 export function uploadStateView(item: Entry, t: Translate, variants?: UploadStateVariants): UploadStateView {
+  const view = stateView(item, t, variants)
+  return item.retry === undefined ? view : { ...view, message: busyRetryText(t, item.retry) }
+}
+
+function stateView(item: Entry, t: Translate, variants: UploadStateVariants | undefined): UploadStateView {
   const label = t('media.upload.progressLabel', { name: item.filename })
   if (variants && (item.status === 'processing' || item.status === 'done')) {
     const view = variantsView(variants.phase, label, variants.canRetry === true, t)
@@ -117,6 +124,10 @@ export function uploadStateView(item: Entry, t: Translate, variants?: UploadStat
         ? { value: item.progress, label, valueText: t('media.tile.percent', { percent: item.progress }) }
         : { label, valueText: text }
       return { tone: 'default', status: { text, busy: true }, progress }
+    }
+    case 'postponed': {
+      const text = t('upload.busy.status')
+      return { tone: 'default', status: { text, icon: 'clock', tone: 'muted' }, progress: { value: 0, label, valueText: text, tone: 'muted' } }
     }
     case 'processing':
       return { tone: 'default', status: { text: t('media.tile.processing'), busy: true }, progress: full(label, t('media.tile.processing')) }
@@ -148,7 +159,7 @@ export interface UploadRunView {
   trail?: string
   /** Files whose variants failed or were delayed, once no file's variants are pending. */
   detail?: string
-  /** What screen readers hear: the count and the phase, never the per-file variant progress. */
+  /** What screen readers hear: the count and the phase, never the per-file variant progress; and once, that an upload the server had no room for is repeated. */
   liveText: string
   /**
    * The overall bar: while any file uploads or waits, the settled files plus the sent share of the running ones in
@@ -209,7 +220,7 @@ function variantDetail(variants: VariantTally, t: Translate): string | undefined
 }
 
 /** The header of a run; `phases` are the variant phases of its uploads, in any order. */
-export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
+export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code' | 'retry'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
   const { done, total, failed, cancelled, skipped } = summary
   const parts = [t('media.upload.summary', { done, total })]
   if (failed) parts.push(t('media.upload.countFailed', { n: failed }))
@@ -221,9 +232,10 @@ export function uploadRunView(summary: UploadSummary, t: Translate, items: reado
   const variants = tally(phases)
 
   if (!summary.finished) {
-    const sent = items.every((item) => item.status !== 'queued' && item.status !== 'uploading')
+    const sent = items.every((item) => item.status !== 'queued' && item.status !== 'uploading' && item.status !== 'postponed')
     const bar: UploadRunView['bar'] = sent && variants.generating ? { tone: 'default' } : { value: overall, tone: 'default' }
-    return { status: { text: countText, busy: true }, countText, liveText: countText, bar }
+    const liveText = items.some((item) => item.retry !== undefined) ? `${countText}. ${t('upload.busy.notice')}` : countText
+    return { status: { text: countText, busy: true }, countText, liveText, bar }
   }
 
   const status = finishedStatus(summary, variants, items.some((item) => item.status === 'skipped' && item.code === 'NAME_TAKEN'), t)

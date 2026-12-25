@@ -26,7 +26,7 @@ const skipped = computed(() => props.item.status === 'skipped')
 const failed = computed(() => props.item.status === 'failed' || props.item.status === 'cancelled' || props.item.status === 'skipped')
 const fallbackIcon = computed(() => (props.item.file.type.startsWith('image/') ? 'image' : 'file-text'))
 const progressValue = computed(() => {
-  if (props.item.status === 'queued') return 0
+  if (props.item.status === 'queued' || props.item.status === 'postponed') return 0
   if (props.item.status === 'uploading') return props.item.totalKnown ? props.item.progress : undefined
   return undefined
 })

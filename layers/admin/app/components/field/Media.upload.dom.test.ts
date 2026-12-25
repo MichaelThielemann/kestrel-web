@@ -7,6 +7,8 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import type { ApiRoute } from '../../utils/capabilities'
+import type { BusyRetry } from '../../utils/busy-retry'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import FieldMedia from './Media.vue'
 
 function stubMatchMedia() {
@@ -24,7 +26,7 @@ const { schema, uploads } = vi.hoisted(() => {
     features: [],
     capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } },
   }
-  const uploads: { sent: string[]; resolve: ((item: unknown) => void) | null; reject: ((error: unknown) => void) | null } = { sent: [], resolve: null, reject: null }
+  const uploads: { sent: string[]; resolve: ((item: unknown) => void) | null; reject: ((error: unknown) => void) | null; busy: ((retry: BusyRetry) => void) | null } = { sent: [], resolve: null, reject: null, busy: null }
   return { schema, uploads }
 })
 mockNuxtImport('useSchema', () => () => ({
@@ -33,10 +35,15 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
-mockNuxtImport('useUploadTransport', () => () => (_route: ApiRoute, body: FormData) => {
+mockNuxtImport('useUploadTransport', () => () => (_route: ApiRoute, body: FormData, options?: { signal?: AbortSignal; onBusy?: (retry: BusyRetry) => void }) => {
   const file = body.get('file')
   uploads.sent.push(file instanceof File ? file.name : '')
-  return new Promise((resolve, reject) => { uploads.resolve = resolve; uploads.reject = reject })
+  uploads.busy = options?.onBusy ?? null
+  return new Promise((resolve, reject) => {
+    uploads.resolve = resolve
+    uploads.reject = reject
+    options?.signal?.addEventListener('abort', () => reject(new ApiError(0, 'Upload aborted', 'ABORTED', false)))
+  })
 })
 
 const stored = (id: string, filename: string): MediaItem => ({
@@ -55,6 +62,7 @@ beforeEach(() => {
   uploads.sent = []
   uploads.resolve = null
   uploads.reject = null
+  uploads.busy = null
   unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
 })
 afterEach(() => {
@@ -141,6 +149,59 @@ describe('field/Media direct upload', () => {
     uploads.reject?.(Object.assign(new Error('The server is unreachable.'), { status: 0, name: 'ApiError', data: { error: 'The server is unreachable.', code: 'NETWORK' } }))
     await vi.waitFor(() => expect(wrapper.find('.media-upload-row').text()).toContain('hero.png'))
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  async function startUpload(field: FieldDef = single) {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'Image', locale: 'en', modelValue: field === single ? null : [] }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.busy).not.toBeNull())
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    return wrapper
+  }
+  const cancelButton = () => document.body.querySelector<HTMLButtonElement>(`button[aria-label="${interpolate(en['media.upload.cancelName'], { name: 'hero.png' })}"]`)
+
+  it('says that the server is busy and that the upload is repeated, then stores the file', async () => {
+    const wrapper = await startUpload()
+    uploads.busy?.({ attempt: 1, attempts: 5, waiting: true })
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-row').text()).toContain(en['upload.busy.status']))
+    expect(wrapper.get('.media-upload-row').text()).toContain(interpolate(en['upload.busy.waiting'], { n: 1, total: 5 }))
+    expect(wrapper.get('.field-media > [role="status"]').text()).toBe(en['upload.busy.notice'])
+
+    uploads.busy?.({ attempt: 1, attempts: 5, waiting: false })
+    uploads.resolve?.(stored('n1', 'hero.png'))
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([['n1']]))
+    expect(wrapper.get('.field-media > [role="status"]').text()).toBe('')
+    expect(uploads.sent).toEqual(['hero.png'])
+    wrapper.unmount()
+  })
+
+  it('cancels a waiting upload, takes its row away and puts the focus on the first button of the field', async () => {
+    const wrapper = await startUpload()
+    uploads.busy?.({ attempt: 1, attempts: 5, waiting: true })
+    await vi.waitFor(() => expect(cancelButton()).not.toBeNull())
+    cancelButton()?.focus()
+    cancelButton()?.click()
+
+    await vi.waitFor(() => expect(wrapper.find('.media-upload-row').exists()).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-test="media-library-open"]').element))
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('moves the focus from cancelling to retrying once every repeat was refused', async () => {
+    const wrapper = await startUpload()
+    uploads.busy?.({ attempt: 5, attempts: 5, waiting: true })
+    await vi.waitFor(() => expect(cancelButton()).not.toBeNull())
+    cancelButton()?.focus()
+    uploads.reject?.(new ApiError(503, 'request body not accepted', 'TRANSIENT', true, undefined, undefined, { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 }))
+
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-row').text()).toContain(en['media.upload.busyFailed']))
+    expect(wrapper.get('.media-upload-row').text()).toContain(en['upload.busy.fix'])
+    expect(cancelButton()).toBeNull()
+    await vi.waitFor(() => expect(wrapper.get('.media-upload-row').element.contains(document.activeElement)).toBe(true))
     wrapper.unmount()
   })
 

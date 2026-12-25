@@ -6,6 +6,7 @@ import { compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, 
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
+import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
@@ -391,6 +392,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
   if (isNameTaken(e)) return t('media.upload.exists')
+  if (isServerBusy(e)) return { message: t('media.upload.busyFailed'), fix: t('upload.busy.fix') }
   const worded = wordedRefusal(t, e)
   if (worded !== undefined) return worded
   if (e.status >= 500) return t('media.upload.serverFailed')
@@ -447,8 +449,13 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
     item.totalKnown = progress.total > 0
     if (progress.percent >= 100 && item.status === 'uploading') item.status = 'processing'
   }
+  const onBusy = (retry: BusyRetry) => {
+    item.retry = retry
+    item.status = retry.waiting ? 'postponed' : 'uploading'
+    item.progress = 0
+  }
   try {
-    item.result = await transport<MediaItem>(deps.capabilities.route('uploadMedia'), buildUploadBody(item, provenance), { onProgress, signal, timeoutMs: uploadTimeoutMs(item.file.size) })
+    item.result = await transport<MediaItem>(deps.capabilities.route('uploadMedia'), buildUploadBody(item, provenance), { onProgress, onBusy, signal, timeoutMs: uploadTimeoutMs(item.file.size) })
     item.status = 'done'
     item.progress = 100
   } catch (e) {
@@ -466,6 +473,8 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
       item.requestId = failure.requestId
       item.runId = failure.runId
     }
+  } finally {
+    item.retry = undefined
   }
 })
 

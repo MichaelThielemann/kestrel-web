@@ -16,7 +16,7 @@ const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
+const { job, file, sent, uploading, repeat, stopped, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -91,6 +91,14 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 function choose(files: File[]) {
   file.value = files[0] ?? null
   error.value = null
+  stopped.value = false
+}
+
+const startButton = ref<{ focus: () => void } | null>(null)
+async function stopUpload() {
+  transfer.stopUpload()
+  await nextTick()
+  startButton.value?.focus()
 }
 
 async function confirm() {
@@ -135,15 +143,20 @@ async function downloadReport() {
         <span v-else class="transfer-import__muted">{{ t('transfer.upload.none') }}</span>
       </div>
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="stopped" variant="info">{{ t('transfer.upload.stopped') }}</KestrelUiAlert>
       <div class="transfer-import__actions">
-        <KestrelUiButton variant="primary" icon="upload" :disabled="file === null" @click="transfer.upload">{{ t('transfer.upload.start') }}</KestrelUiButton>
+        <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" @click="transfer.upload">{{ t('transfer.upload.start') }}</KestrelUiButton>
       </div>
     </template>
 
     <template v-else-if="step === 'uploading'">
       <KestrelUiProgress :value="uploadPercent" :label="t('transfer.upload.progressLabel')" :value-text="t('transfer.upload.progressText', { sent: formatSize(sent), size: formatSize(file?.size ?? 0) })" />
       <p class="transfer-import__muted" aria-hidden="true">{{ t('transfer.upload.progressText', { sent: formatSize(sent), size: formatSize(file?.size ?? 0) }) }}</p>
+      <KestrelUploadBusyNote :retry="repeat" />
       <KestrelUiAlert variant="info" live="off">{{ t('transfer.upload.stay') }}</KestrelUiAlert>
+      <div class="transfer-import__actions">
+        <KestrelUiButton variant="secondary" @click="stopUpload">{{ t('transfer.upload.stop') }}</KestrelUiButton>
+      </div>
     </template>
 
     <template v-else-if="step === 'staged'">

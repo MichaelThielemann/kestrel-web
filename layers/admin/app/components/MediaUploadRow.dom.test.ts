@@ -121,3 +121,26 @@ describe('MediaUploadRow', () => {
     expect(without.find('.ui-progress-row__leading svg[data-icon="image"]').exists()).toBe(true)
   })
 })
+
+describe('MediaUploadRow cancel', () => {
+  const label = 'Cancel holiday.jpg'
+
+  it('offers it only where the list asks for it, and names the file', async () => {
+    const plain = await mountSuspended(MediaUploadRow, { props: { item: item({ status: 'uploading' }) } })
+    expect(plain.find(`button[aria-label="${label}"]`).exists()).toBe(false)
+
+    const wrapper = await mountSuspended(MediaUploadRow, { props: { item: item({ status: 'postponed', retry: { attempt: 1, attempts: 5, waiting: true } }), cancellable: true } })
+    expect(wrapper.text()).toContain(en['upload.busy.status'])
+    expect(wrapper.text()).toContain('attempt 1 of 5')
+    await wrapper.get(`button[aria-label="${label}"]`).trigger('click')
+    expect(wrapper.emitted('cancel')).toEqual([['u1']])
+  })
+
+  it('does nothing while the server stores the file', async () => {
+    const wrapper = await mountSuspended(MediaUploadRow, { props: { item: item({ status: 'processing', progress: 100 }), cancellable: true } })
+    const button = wrapper.get(`button[aria-label="${label}"]`)
+    expect(button.attributes('aria-disabled')).toBe('true')
+    await button.trigger('click')
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+  })
+})

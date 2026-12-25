@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
+import { connect, type Socket } from "node:net";
 import type { Page } from "@playwright/test";
-import { idOf, isRecord } from "../../support/api.ts";
+import { Api, idOf, isRecord } from "../../support/api.ts";
 import { save } from "../../support/editor.ts";
-import { ADMIN_STATE, SERVER_LOG } from "../../support/env.ts";
+import { ADMIN, ADMIN_STATE, BASE_URL, SERVER_LOG } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { blankPng, gradientPng } from "../../support/png.ts";
 import { quiet } from "../../support/quiet.ts";
@@ -177,6 +178,41 @@ test("an upload carries a request id that the server echoes and writes into its 
   expect(requestId).toMatch(/^[0-9a-f]{12}$/);
   expect(response.headers()["x-request-id"]).toBe(requestId);
   await expect.poll(() => httpLogLine(requestId)).toMatchObject({ method: "POST", path: "/api/media", pipeline: "uploadMedia", status: response.status() });
+});
+
+const LARGEST_UPLOAD = 6 * 1024 * 1024;
+
+async function fillUploadRoom(baseUrl: string): Promise<Socket[]> {
+  const { hostname, port } = new URL(baseUrl);
+  const sockets = Array.from({ length: 8 }, () => connect(Number(port), hostname));
+  await Promise.all(sockets.map((socket) => new Promise<void>((resolve, reject) => {
+    socket.on("error", reject);
+    socket.write(`POST /api/media HTTP/1.1\r\nhost: ${hostname}:${port}\r\ncontent-type: multipart/form-data; boundary=held\r\ncontent-length: ${LARGEST_UPLOAD}\r\n\r\n`);
+    socket.write(Buffer.alloc(LARGEST_UPLOAD - 1, "x"), () => resolve());
+  })));
+  return sockets;
+}
+
+test("an upload the server has no room for is repeated by itself and stored once, while signing in goes on", async ({ page, adminApi, baseURL }) => {
+  const answers: number[] = [];
+  page.on("response", (response) => {
+    if (response.request().method() === "POST" && new URL(response.url()).pathname === "/api/media") answers.push(response.status());
+  });
+  const stalled = await fillUploadRoom(baseURL ?? BASE_URL);
+  try {
+    await startUpload(page, "ausgelastet.png", gradientPng(120, 80, [90, 60, 170], [240, 210, 120]));
+    const uploads = page.getByRole("region", { name: "Uploads" });
+    await expect(uploads.getByText("Server ausgelastet")).toBeVisible();
+    await expect(uploads.getByText("Der Upload wird in wenigen Sekunden automatisch wiederholt (Versuch 1 von 5).")).toBeVisible();
+    await new Api(baseURL ?? BASE_URL).login(ADMIN.username, ADMIN.password);
+  } finally {
+    for (const socket of stalled) socket.destroy();
+  }
+  await expect(page.getByRole("button", { name: /ausgelastet\.png/ })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => answers.at(-1)).toBeLessThan(300);
+  expect(answers.slice(0, -1)).toEqual(answers.slice(0, -1).map(() => 503));
+  expect(answers.length).toBeGreaterThan(1);
+  expect((await adminApi.call("GET", "/media?q=ausgelastet")).total).toBe(1);
 });
 
 test("an upload a proxy refuses in front of the server says so and offers a copyable error id", async ({ page }) => {

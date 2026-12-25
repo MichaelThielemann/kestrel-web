@@ -291,3 +291,88 @@ describe('useUploadTransport', () => {
     expect(error.status).toBe(413)
   })
 })
+
+describe('useUploadTransport when the server has no room for the body', () => {
+  const opened: FakeXhr[] = []
+  class CountedXhr extends FakeXhr {
+    constructor() {
+      super()
+      opened.push(this)
+    }
+  }
+  const busyBody = JSON.stringify({ error: 'request body not accepted', code: 'TRANSIENT', runId: 'r1', retryable: true, details: { reason: 'body-budget', pot: 'files', retryAfterSeconds: 5 } })
+
+  beforeEach(() => {
+    opened.length = 0
+    vi.stubGlobal('XMLHttpRequest', CountedXhr)
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('waits as long as the answer says, sends the same body again and resolves with that answer', async () => {
+    const onBusy = vi.fn()
+    const body = new FormData()
+    const pending = useUploadTransport()<{ id: string }>(route, body, { onBusy })
+    current().respond(503, busyBody)
+    await vi.advanceTimersByTimeAsync(5999)
+    expect(opened).toHaveLength(1)
+    expect(onBusy.mock.calls).toEqual([[{ attempt: 1, attempts: 5, waiting: true }]])
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(opened).toHaveLength(2)
+    expect(opened[1]?.sent).toBe(body)
+    expect(opened[1]?.headers['x-request-id']).not.toBe(opened[0]?.headers['x-request-id'])
+    expect(onBusy.mock.calls.at(-1)).toEqual([{ attempt: 1, attempts: 5, waiting: false }])
+
+    current().respond(201, '{"id":"f1"}')
+    await expect(pending).resolves.toEqual({ id: 'f1' })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(opened).toHaveLength(2)
+  })
+
+  it('gives up after five repeats with the answer of the last one', async () => {
+    const outcome = rejection(useUploadTransport()(route, new FormData()))
+    for (let sent = 1; sent <= 6; sent++) {
+      expect(opened).toHaveLength(sent)
+      current().respond(503, busyBody)
+      await vi.advanceTimersByTimeAsync(6000)
+    }
+
+    const error = await outcome
+    expect([error.status, error.details?.reason, error.requestId]).toEqual([503, 'body-budget', opened[5]?.headers['x-request-id']])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(opened).toHaveLength(6)
+  })
+
+  it('sends nothing more once the upload is cancelled during the wait', async () => {
+    const control = new AbortController()
+    const outcome = rejection(useUploadTransport()(route, new FormData(), { signal: control.signal }))
+    current().respond(503, busyBody)
+    await vi.advanceTimersByTimeAsync(1000)
+    control.abort()
+
+    expect((await outcome).code).toBe('ABORTED')
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(opened).toHaveLength(1)
+  })
+
+  it.each([
+    ['a failure of the storage', () => current().respond(503, JSON.stringify({ error: 'busy', code: 'TRANSIENT', runId: 'r1', retryable: true, details: { reason: 'storage-busy' } }))],
+    ['a 503 of a proxy', () => current().respond(503, '<html>Service Unavailable</html>')],
+    ['a lost connection', () => current().onerror?.()],
+    ['a timeout', () => current().ontimeout?.()],
+  ])('never repeats an upload by itself after %s, which may have been stored', async (_name, settle) => {
+    const outcome = rejection(useUploadTransport()(route, new FormData()))
+    settle()
+    await outcome
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(opened).toHaveLength(1)
+  })
+})

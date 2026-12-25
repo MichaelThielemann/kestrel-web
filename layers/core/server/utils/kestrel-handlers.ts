@@ -21,7 +21,7 @@ export interface KestrelHandlerWiring {
   inlineTypes: (kestrel: Kestrel) => readonly string[];
   /** The largest request body the API accepts, `undefined` for no limit. */
   maxBodyBytes: (kestrel: Kestrel) => number | undefined;
-  /** The JSON body limit and its read deadline; a member that is absent keeps Kestrel's default. */
+  /** The JSON body limit, its read deadline and the limit of all bodies held at the same time; a member that is absent keeps Kestrel's default. */
   bodyLimits?: () => BodyLimits;
   /** Called with the error when the boot promise rejects, before the 503 handlers are installed. */
   onBootFailure: (err: unknown) => void;

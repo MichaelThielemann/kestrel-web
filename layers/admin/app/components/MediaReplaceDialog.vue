@@ -22,7 +22,7 @@ const replace = useMediaReplace(toRef(props, 'file'), toRef(props, 'open'), type
   emit('replaced', item)
   emit('update:open', false)
 }, () => emit('gone'))
-const { chosen, busy, percent, error, tone, signedOut, gone, canSubmit } = replace
+const { chosen, busy, percent, repeat, error, tone, signedOut, gone, canSubmit } = replace
 
 function onReturn(): void {
   if (document.visibilityState === 'visible') void replace.recheckSession()
@@ -83,6 +83,7 @@ function onOpenAutoFocus(event: Event): void {
       <div v-if="busy" class="media-replace__progress">
         <KestrelUiProgress :value="percent" :label="t('mediaReplace.sending')" :value-text="t('mediaReplace.progress', { percent })" />
         <p class="media-replace__muted" aria-hidden="true">{{ t('mediaReplace.progress', { percent }) }}</p>
+        <KestrelUploadBusyNote :retry="repeat" />
       </div>
       <KestrelSessionExpiredNotice v-if="signedOut" :text="t('media.upload.sessionExpiredHelp')" data-test="media-replace-session" />
       <KestrelUiAlert v-else-if="error" :variant="tone ?? 'error'" data-test="media-replace-error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>

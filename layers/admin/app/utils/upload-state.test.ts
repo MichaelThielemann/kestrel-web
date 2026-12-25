@@ -26,6 +26,21 @@ describe('uploadStateView', () => {
     expect(unknown.progress?.valueText).toBe('media.upload.uploading')
   })
 
+  it('says that the server is busy and which repeat a postponed file waits for, on an empty bar', () => {
+    const view = uploadStateView({ ...base, status: 'postponed', retry: { attempt: 2, attempts: 5, waiting: true } }, t)
+
+    expect(view.status).toEqual({ text: 'upload.busy.status', icon: 'clock', tone: 'muted' })
+    expect(view.message).toBe('upload.busy.waiting {"n":2,"total":5}')
+    expect(view.progress).toEqual({ value: 0, label: 'media.upload.progressLabel {"name":"a.png"}', valueText: 'upload.busy.status', tone: 'muted' })
+  })
+
+  it('names the repeat while it is sent', () => {
+    const view = uploadStateView({ ...base, status: 'uploading', progress: 40, totalKnown: true, retry: { attempt: 2, attempts: 5, waiting: false } }, t)
+
+    expect(view.status).toEqual({ text: 'media.upload.uploading', busy: true })
+    expect(view.message).toBe('upload.busy.sending {"n":2,"total":5}')
+  })
+
   it('shows a spinner and a full bar while the server processes the file', () => {
     const view = uploadStateView({ ...base, status: 'processing', progress: 100 }, t)
 
@@ -293,6 +308,24 @@ describe('uploadStateView with a variant phase', () => {
 
     expect(view.status).toEqual({ text: 'media.upload.failed', icon: 'circle-x', tone: 'danger' })
     expect(view.progress).toMatchObject({ value: 100, tone: 'danger' })
+  })
+})
+
+describe('uploadRunView while the server is busy', () => {
+  const live = (retry: QueueEntry['retry'], status: QueueEntry['status']) => {
+    const items: QueueEntry[] = [{ id: 'a', status, progress: 0, retry, file: { size: 100 } }, { id: 'b', status: 'queued', progress: 0, file: { size: 100 } }]
+    return uploadRunView(summarizeUploads(items), t, items)
+  }
+
+  it('tells screen readers once that the upload is repeated, whichever repeat it is', () => {
+    const texts = [live({ attempt: 1, attempts: 5, waiting: true }, 'postponed'), live({ attempt: 1, attempts: 5, waiting: false }, 'uploading'), live({ attempt: 2, attempts: 5, waiting: true }, 'postponed')].map((view) => view.liveText)
+    expect(new Set(texts).size).toBe(1)
+    expect(texts[0]).toContain('upload.busy.notice')
+    expect(live(undefined, 'uploading').liveText).not.toContain('upload.busy.notice')
+  })
+
+  it('keeps the run going while a file is postponed', () => {
+    expect(live({ attempt: 1, attempts: 5, waiting: true }, 'postponed').status.busy).toBe(true)
   })
 })
 
