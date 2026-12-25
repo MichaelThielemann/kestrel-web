@@ -144,7 +144,7 @@ onUnmounted(() => {
     <div class="ui-dialog__stack">
       <p>{{ t('media.strip.confirm') }}</p>
       <p class="strip__desc">{{ t('media.strip.confirmWalk') }}</p>
-      <div class="strip__busy" :class="{ 'strip__busy--idle': !busy }" :aria-busy="busy" :aria-hidden="!busy">
+      <div v-if="busy" class="strip__busy" aria-busy="true">
         <KestrelUiProgress :label="t('media.strip.progressLabel')" :value-text="progressText" />
         <p class="strip__desc" data-test="strip-progress">{{ stopping ? t('media.strip.stopping') : progressText }}</p>
       </div>
@@ -200,7 +200,6 @@ onUnmounted(() => {
       flex-direction: column;
       gap: var(--k-space-6);
 
-      &--idle { visibility: hidden; }
       .strip__desc { min-block-size: 2lh; }
     }
 

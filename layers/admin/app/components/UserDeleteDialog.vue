@@ -20,6 +20,12 @@ const mode = ref<string | null>('anonymize')
 const target = ref<string | null>(null)
 
 const open = computed(() => props.user !== null)
+const cancel = ref<{ focus: () => void } | null>(null)
+
+function focusCancel(event: Event) {
+  event.preventDefault()
+  cancel.value?.focus()
+}
 
 const candidates = computed(() => props.users.filter((u) => u.active && u.id !== props.user?.id))
 const targetOptions = computed(() => candidates.value.map((u) => ({ label: u.username, value: u.id })))
@@ -64,7 +70,7 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: user?.username ?? '' })" :locked="busy" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: user?.username ?? '' })" :locked="busy" @update:open="(v) => { if (!v) close() }" @open-auto-focus="focusCancel">
     <div class="user-delete">
       <p>{{ t('users.deleteConfirm', { username: user?.username ?? '' }) }}</p>
       <p class="user-delete__note">{{ t('users.deleteKeepsContent') }}</p>
@@ -99,7 +105,7 @@ async function confirm() {
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
-      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
+      <KestrelUiDialogCancel ref="cancel" :disabled="busy" @cancel="close" />
       <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="busy || self || !canConfirm" @click="confirm">{{ t('common.delete') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

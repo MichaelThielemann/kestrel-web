@@ -64,6 +64,7 @@ describe('SystemMediaStrip', () => {
     button(document.body, en['media.strip.run']).click()
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     expect(dialog().textContent).toContain(en['media.strip.confirm'])
+    expect(dialog().querySelector('[role="progressbar"]')).toBeNull()
     button(dialog(), en['common.cancel']).click()
     await flushPromises()
     expect(bodies).toHaveLength(0)

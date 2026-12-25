@@ -45,6 +45,13 @@ describe('UserDeleteDialog', () => {
     useSchema().clear()
   })
 
+  it('opens with the focus on the button that deletes nothing', async () => {
+    const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.cancel']))
+  })
+
   it('keeps the dialog open against the title bar close and Escape while the delete request runs', async () => {
     let release: () => void = () => {}
     unregisterAll.push(registerEndpoint('/api/users/u1', {
