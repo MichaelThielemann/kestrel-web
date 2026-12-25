@@ -169,8 +169,13 @@ onUnmounted(() => {
       <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
       <KestrelCollectionCopyLoss v-if="facts && !trash && !closeOnly" :count="facts.copies ?? 0" :unknown="facts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
+      <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
+      <KestrelUiAlert v-else-if="caution" variant="warning" class="collection-delete__caution">
+        <KestrelUiMessageLines :text="caution" />
+      </KestrelUiAlert>
+      <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
@@ -185,11 +190,6 @@ onUnmounted(() => {
         </li>
       </ul>
 
-      <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
-      <KestrelUiAlert v-else-if="caution" variant="warning" class="collection-delete__caution">
-        <KestrelUiMessageLines :text="caution" />
-      </KestrelUiAlert>
-      <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <template v-if="!signedOut">
         <KestrelUiAlert v-if="error" variant="error" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />

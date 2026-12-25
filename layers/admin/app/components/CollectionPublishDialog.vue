@@ -96,7 +96,11 @@ const closeOnly = computed(() => props.entries.length === 0 || (props.failures.l
 
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
-const unseen = computed(() => below.value + props.entries.length - items.value.length)
+const lead = computed(() => {
+  if (props.entries.length === 1) return t('list.publishChangedLeadOne')
+  const shown = items.value.length - below.value
+  return shown < props.entries.length ? t('list.publishChangedLeadPart', { shown: formatCount(shown, lang.value), total: count.value }) : t('list.publishChangedLead')
+})
 const factsAction = computed((): SelectionAction => (goesLive.value ? 'publish' : (props.step?.offLive ?? !props.live) ? 'unpublish' : 'step'))
 
 const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '', { guard: true, updateDrops: leavesContent })
@@ -116,11 +120,10 @@ async function close(): Promise<void> {
       <p v-if="step && entries.length === 0">{{ t('list.stepNone') }}</p>
       <KestrelBulkResult v-if="failures.length" :rows="rows" />
       <div v-else-if="entries.length">
-        <p class="collection-publish__lead">{{ t(entries.length === 1 ? 'list.publishChangedLeadOne' : 'list.publishChangedLead') }}</p>
+        <p class="collection-publish__lead">{{ lead }}</p>
         <div ref="listEl" class="collection-publish__list">
           <KestrelUiReferenceList :items="items" />
         </div>
-        <p v-if="unseen > 0" class="collection-publish__more">{{ t(below > 0 ? 'list.publishMore' : 'list.publishMoreUnloaded', { n: formatCount(unseen, lang) }) }}</p>
       </div>
       <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
         <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
@@ -147,11 +150,5 @@ async function close(): Promise<void> {
   max-block-size: min(40vh, 20rem);
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-.collection-publish__more {
-  margin: var(--k-space-6) 0 0;
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
 }
 </style>

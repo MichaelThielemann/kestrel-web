@@ -1586,6 +1586,7 @@ Kit inventory:
   gone.
 - `Tooltip.vue` — hover and focus tooltip. `when` is asked as it is about to open and keeps it closed when it
   answers `false`, so a caller can measure then instead of watching its element.
+- `KeyTip.vue` — what a tooltip says of a button with a shortcut: the label, the key, or both apart from each other.
 - `TrendLine.vue` / `TrendKey.vue` — a small curve of one value over time, without an animation. `points` hold `at`,
   `value` and `from`, where the line of the point starts: the `at` of the one before, or later after a gap, where the
   line breaks. `gaps` marks the stretches without a value, `bound` draws a dashed line, `limit` a solid one, `top` is the value at the upper

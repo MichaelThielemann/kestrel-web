@@ -119,6 +119,16 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).not.toContain('no longer publicly reachable')
   })
 
+  it('says what holds for all before the reasons of the single entries', async () => {
+    const facts = { chosen: 30, elsewhere: 0, inTab: true }
+    const text = await render({
+      report: reportOf({ count: 25, blocked: [linked('a', link('x'))], checked: false, unverified: 20 }), facts, leftOut: [{ id: 'z', name: 'Unknown entry' }],
+    })
+    const at = ['The references of 20 entries could not be checked.', en['list.runsInTab'], 'Unknown entry', 'One of the 30 selected entries cannot be deleted and stays.'].map((part) => text.indexOf(part))
+    expect(at).not.toContain(-1)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+
   it('says nothing about the public site when no published entry is deleted', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ count: 3, offline: 0 }) },

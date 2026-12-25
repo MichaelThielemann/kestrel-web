@@ -135,7 +135,7 @@ onUnmounted(() => {
     </div>
     <KestrelUiTooltip v-if="clearShortcut">
       <KestrelUiButton type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" :aria-keyshortcuts="clearShortcut.keys" @click="emit('clear')" />
-      <template #content><span class="ui-bulkbar__tip"><span>{{ clearText }}</span> <KestrelUiKbd>{{ clearShortcut.label }}</KestrelUiKbd></span></template>
+      <template #content><KestrelUiKeyTip :label="clearText" :shortcut="clearShortcut.label" /></template>
     </KestrelUiTooltip>
     <KestrelUiButton v-else type="button" size="sm" variant="ghost" icon="x" class="ui-bulkbar__clear" :aria-label="clearText" @click="emit('clear')" />
     <div v-if="$slots.note" :id="noteId" class="ui-bulkbar__note"><slot name="note" /></div>
@@ -246,13 +246,6 @@ onUnmounted(() => {
   :deep(.ui-bulkbar__clear) {
     grid-area: clear;
     justify-self: end;
-  }
-
-  &__tip {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--k-space-6);
   }
 
   &__note {

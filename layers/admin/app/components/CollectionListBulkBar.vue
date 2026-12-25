@@ -28,7 +28,9 @@ const direct = computed(() => props.hasWorkflow && props.steps === undefined && 
 const number = (n: number) => formatCount(n, lang.value)
 const label = computed(() => {
   const chosen = countMessage(t, 'selection.count', props.count)
-  return props.scope?.elsewhere ? t('list.selectedElsewhere', { chosen, n: number(props.scope.elsewhere) }) : chosen
+  const elsewhere = props.scope?.elsewhere ?? 0
+  if (elsewhere === 0) return chosen
+  return elsewhere === props.count ? t('list.selectedAllElsewhere', { chosen }) : t('list.selectedElsewhere', { chosen, n: number(elsewhere) })
 })
 const reading = computed(() => props.scope?.all?.read !== undefined)
 

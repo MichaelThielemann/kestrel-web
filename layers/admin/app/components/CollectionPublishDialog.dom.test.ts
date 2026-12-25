@@ -112,6 +112,18 @@ describe('CollectionPublishDialog', () => {
     expect(wrapper.emitted('update:open')).toBeUndefined()
   })
 
+  it.each([
+    [12, 'Entries with their last change (10 of 12):'],
+    [10, 'Entries with their last change:'],
+    [130, 'Entries with their last change (10 of 130):'],
+  ])('says above a list of %i entries how many of them show', async (count, lead) => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.classList.contains('collection-publish__list') ? 280 : 0 })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(28)
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return 28 * [...this.parentElement?.children ?? []].indexOf(this) })
+    await open({ entries: Array.from({ length: count }, (_, n) => entry(String(n))) })
+    await expect.poll(() => document.querySelector('.collection-publish__lead')?.textContent).toBe(lead)
+  })
+
   it('closes without a question while nothing is typed', async () => {
     const wrapper = await open({ step, live: false })
     button(en['common.cancel'])!.click()

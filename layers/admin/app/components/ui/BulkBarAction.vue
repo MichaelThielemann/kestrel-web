@@ -25,15 +25,6 @@ const shortened = computed(() => (props.short && props.action.progress === undef
       :data-test="action.test"
       @click="emit('run', $event)"
     >{{ action.progress ?? shortened?.label ?? action.label }}</KestrelUiButton>
-    <template #content><span class="ui-bulkbar__tip"><span v-if="cut || shortened">{{ action.label }}</span> <KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></span></template>
+    <template #content><KestrelUiKeyTip :label="cut || shortened ? action.label : undefined" :shortcut="action.shortcut?.label" /></template>
   </KestrelUiTooltip>
 </template>
-
-<style lang="scss" scoped>
-.ui-bulkbar__tip {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--k-space-6);
-}
-</style>

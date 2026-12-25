@@ -194,13 +194,18 @@ test("the tooltip of a two-line bar stands below it and parts label from key", a
     await page.goto("/admin/media");
     for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
     const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
+    const tip = page.locator(".ui-key-tip:visible").first();
+    const parted = async () => {
+      const [label, key] = [await box(tip.locator(":scope > span")), await box(tip.locator("kbd"))];
+      return key.x - (label.x + label.width) >= 6 || key.y >= label.y + label.height;
+    };
     await bar.getByRole("button", { name: /^Alle auswählen/ }).hover();
-    const tip = page.locator(".ui-bulkbar__tip:visible").first();
     await expect(tip).toBeVisible();
     expect((await box(tip)).y).toBeGreaterThan((await box(bar.locator(".ui-bulkbar__count"))).y + (await box(bar.locator(".ui-bulkbar__count"))).height);
-    const [label, key] = [await box(tip.locator(":scope > span")), await box(tip.locator("kbd"))];
-    const apart = key.x - (label.x + label.width);
-    expect(apart >= 6 || key.y >= label.y + label.height).toBe(true);
+    expect(await parted()).toBe(true);
+    await bar.getByRole("button", { name: "Auswahl aufheben" }).hover();
+    await expect(tip).toContainText("Auswahl aufheben");
+    expect(await parted()).toBe(true);
   });
 });
 
