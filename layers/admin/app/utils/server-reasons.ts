@@ -158,6 +158,7 @@ const REASONS = {
   },
   bulk: {
     'selection-kind': { cause: 'reason.bulk.selection-kind', fix: 'reason.bulk.selection-kind.fix' },
+    'selection-mixed': { cause: 'reason.bulk.selection-mixed', fix: 'reason.bulk.selection-mixed.fix' },
     'no-entries': { cause: 'reason.bulk.no-entries', fix: 'reason.bulk.no-entries.fix' },
     'too-many-entries': { cause: 'reason.bulk.too-many-entries', fix: 'reason.bulk.too-many-entries.fix' },
     'duplicate-entry': { cause: 'reason.bulk.duplicate-entry', fix: 'reason.bulk.duplicate-entry.fix' },
@@ -180,6 +181,7 @@ const REASONS = {
     'written-before-lost-outcome': { cause: 'reason.bulkEntry.written-before-lost-outcome', fix: 'reason.bulkEntry.written-before-lost-outcome.fix', adminFix: 'reason.bulkEntry.written-before-lost-outcome.adminFix' },
     'version-missing': { cause: 'reason.bulkEntry.version-missing', fix: 'reason.bulkEntry.version-missing.fix' },
     'document-gone': { cause: 'reason.bulkEntry.document-gone', fix: 'reason.bulkEntry.document-gone.fix' },
+    'translation-exists': { cause: 'reason.bulkEntry.translation-exists', fix: 'reason.bulkEntry.translation-exists.fix' },
     'translations-failed': { cause: 'reason.bulkEntry.translations-failed', fix: 'reason.bulkEntry.translations-failed.fix' },
   },
   bulkStop: {

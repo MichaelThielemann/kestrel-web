@@ -95,6 +95,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "site.translationRefusals",
   "bulk.recordWrite",
   "bulk.recordRestore",
+  "bulk.expectUntranslated",
   "transfer.recordWrite",
   "workflow.guard",
   "workflow.translationRefusals",
