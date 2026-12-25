@@ -66,6 +66,29 @@ async function mountProbe(options: { dirty?: () => boolean } = {}) {
   return { wrapper, call, plainCall }
 }
 
+describe('the write mark of a failed request', () => {
+  const unregisterAll: (() => void)[] = []
+  afterEach(() => unregisterAll.splice(0).forEach((unregister) => unregister()))
+
+  it.each([
+    ['a write', {}, true],
+    ['a request that may be repeated', { repeatSafe: true }, false],
+  ])('of %s', async (_case, options, write) => {
+    unregisterAll.push(registerEndpoint('/api/write-mark', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 502)
+        setResponseHeader(event, 'content-type', 'text/html')
+        return '<html>502</html>'
+      },
+    }))
+    const { wrapper, call } = await mountProbe()
+
+    await expect(call({ method: 'POST', path: '/write-mark' }, options)).rejects.toMatchObject({ reached: false, write })
+    wrapper.unmount()
+  })
+})
+
 describe('the admin client is intercepted on its own, with no global patching', () => {
   const unregisterAll: (() => void)[] = []
 

@@ -15,6 +15,8 @@ export interface QueueEntry {
   code?: string
   /** The repeat a file the server had no room for waits for or is in; unset in a final state. */
   retry?: BusyRetry
+  /** Set on a failed item whose request got no answer, so that nobody knows whether the server stored the file. */
+  noAnswer?: boolean
   file: { size: number }
 }
 

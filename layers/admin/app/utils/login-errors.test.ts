@@ -49,7 +49,7 @@ describe('reauthErrorMessage', () => {
   it('never reads a 400 a proxy wrote in front of the server as a wrong password', () => {
     const refused = new ApiError(400, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     expect(reauthErrorMessage(t, refused)).toMatchObject({ technical: [id('f0e1d2c3b4a5')] })
-    expect(plainText(reauthErrorMessage(t, refused))).toContain('error.unreached')
+    expect(plainText(reauthErrorMessage(t, refused))).toContain('error.refusedInFront')
   })
 
   it('names what failed, the status and the error id of any other answer', () => {

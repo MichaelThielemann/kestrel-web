@@ -59,9 +59,9 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     return shown.value.filter((item) => item.status === 'failed').map(failedText).join(' ')
   })
 
-  function failedText({ filename, message }: UploadItem): string {
+  function failedText({ filename, message, noAnswer }: UploadItem): string {
     const said = message === undefined ? [] : [messageOf(message), fixOf(message)]
-    return [t('field.media.uploadFailed', { name: filename }), ...said].filter(Boolean).join(' ')
+    return [t(noAnswer ? 'field.media.uploadNamed' : 'field.media.uploadFailed', { name: filename }), ...said].filter(Boolean).join(' ')
   }
 
   function unhandled(): { id: string, name: string }[] {

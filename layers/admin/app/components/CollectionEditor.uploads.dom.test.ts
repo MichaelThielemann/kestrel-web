@@ -9,6 +9,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 import type { AdminSchema, Document, MediaItem } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { UploadTransportError } from '../utils/upload-transport-error'
 import { useRouter } from '#imports'
 import type { ApiRoute } from '../utils/capabilities'
 import { flushPromises } from '@vue/test-utils'
@@ -884,6 +885,22 @@ describe('the block tree while a media field uploads', () => {
 
 const messages = () => useToast().items.map((toast) => messageOf(toast.message))
 const failedLead = (name: string, field: string) => words('field.media.uploadFailedIn', { name, field })
+
+describe('an upload that got no answer while its field is not on screen', () => {
+  it('names the field and the file without calling it failed', async () => {
+    const { wrapper } = await mount('upBlocks')
+    await select(wrapper, 'b1')
+    await start(wrapper, image, [png('hero.png')])
+    await select(wrapper, 'b2')
+
+    uploads.pending[0]!.reject(new UploadTransportError(0, 'Upload failed', 'NETWORK'))
+
+    await vi.waitFor(() => expect(useToast().items).toHaveLength(1))
+    const message = messageOf(useToast().items[0]!.message)
+    expect(message.startsWith(words('field.media.uploadIn', { name: 'hero.png', field: 'Image' }))).toBe(true)
+    expect(message).not.toContain('failed')
+  })
+})
 
 const emitter = (vm: unknown) => boundaryCast<{ $emit: (name: string, value?: string) => void }>(vm, 'dom')
 

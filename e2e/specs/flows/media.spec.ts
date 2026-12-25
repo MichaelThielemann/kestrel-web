@@ -226,7 +226,7 @@ test("an upload a proxy refuses in front of the server says so and offers a copy
   await startUpload(page, "refused.png", gradientPng(120, 80, [200, 120, 30], [30, 120, 200]));
 
   await expect.poll(() => requestId).toMatch(/^[0-9a-f]{12}$/);
-  const message = page.getByText("Datei zu groß für den Proxy.", { exact: true }).first();
+  const message = page.getByText("Die Datei ist zu groß für den Server.", { exact: true }).first();
   await expect(message).toBeVisible();
   await expect(page.getByRole("button", { name: `Fehler-ID ${requestId} kopieren` }).first()).toBeVisible();
   await expect(page.getByText("Request Entity Too Large")).toHaveCount(0);

@@ -30,7 +30,7 @@ async function rebuild() {
   if (busy.value) return
   busy.value = true
   try {
-    report.value = await deps.api<PathsRebuildReport>(deps.capabilities.route('rebuildPaths'))
+    report.value = await deps.api<PathsRebuildReport>(deps.capabilities.route('rebuildPaths'), { repeatSafe: true })
     deps.toast.success(t('paths.rebuilt', { n: report.value.indexed }))
   } catch (e) {
     const err = toApiError(e)

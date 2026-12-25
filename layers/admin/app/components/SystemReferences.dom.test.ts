@@ -71,7 +71,7 @@ describe('SystemReferences', () => {
 
     const id = (value: string | undefined) => en['error.idSegment'].replace('{id}', value ?? '')
     expect(text).toContain(`${en['refs.loadError'].replace(/\.$/, '')}.${id(sent.references)}`)
-    expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unreached'].replace(' ({reference})', '')}`)
+    expect(text).toContain(`${en['references.links.loadError'].replace(/\.$/, '')}. ${en['error.unavailable']}`)
     expect(text).toContain(id(sent.links))
     wrapper.unmount()
   })

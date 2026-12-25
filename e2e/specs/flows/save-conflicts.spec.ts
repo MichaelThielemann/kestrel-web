@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { idOf, isRecord, type Api, type Json } from "../../support/api.ts";
-import { save, submitSave, treeBlock } from "../../support/editor.ts";
+import { save, saveButton, submitSave, treeBlock } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test, type CspWatch } from "../../support/fixtures.ts";
 
@@ -260,6 +260,46 @@ test("after the conflict dialog closes, focus is back where the save came from",
     await expect(saving).toBeFocused();
   } finally {
     await other.context().close();
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+async function loseAnswersOfSaving(page: Page, id: string): Promise<() => Promise<void>> {
+  const written = (url: URL): boolean => url.pathname === `/api/pages/${id}`;
+  await page.route(written, async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  return () => page.unroute(written);
+}
+
+test("saving again after an answer that was lost goes through without a conflict with the own first save", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "antwort-verloren", title: "Ausgangstitel", status: "draft", body: [prose("b1", "<p>Erster Absatz.</p>")] }));
+  try {
+    await openPage(page, id);
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill("  Neuer Titel  ");
+    await appendToBlock(page, 0, " Von A.");
+    const answered = await loseAnswersOfSaving(page, id);
+    await saveButton(page).click();
+    await expect(page.getByRole("main")).toContainText("Ob die Änderung gespeichert wurde, ist unbekannt.");
+    expect(await storedBody(adminApi, id)).toContain("Von A.");
+    await answered();
+
+    await saveButton(page).click();
+    await expect(saveButton(page)).toHaveText("Gespeichert");
+    await expect(saveButton(page)).toBeDisabled();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await storedBody(adminApi, id)).toContain("Erster Absatz. Von A.");
+
+    const lost = await loseAnswersOfSaving(page, id);
+    await page.getByRole("button", { name: "Veröffentlichen" }).click();
+    await expect(page.getByRole("main")).toContainText("Ob der Eintrag veröffentlicht wurde, ist unbekannt.");
+    await lost();
+    await page.getByRole("button", { name: "Veröffentlichen" }).click();
+    await expect.poll(async () => (await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).status).toBe("published");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });

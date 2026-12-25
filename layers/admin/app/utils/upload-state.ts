@@ -70,7 +70,7 @@ export interface UploadStateVariants {
   canRetry?: boolean
 }
 
-type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code' | 'retry'> & { filename: string; totalKnown?: boolean }
+type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code' | 'retry' | 'noAnswer'> & { filename: string; totalKnown?: boolean }
 
 function full(label: string, valueText: string, tone: ProgressTone = 'default'): ProgressRowProgress {
   return { value: 100, label, valueText, tone }
@@ -136,7 +136,7 @@ function stateView(item: Entry, t: Translate, variants: UploadStateVariants | un
       return { tone: 'default', status: { text, icon: 'circle-check', tone: 'success' }, progress: full(label, text, 'success') }
     }
     case 'failed': {
-      const text = t('media.upload.failed')
+      const text = t(item.noAnswer ? 'media.upload.noAnswer' : 'media.upload.failed')
       return { tone: 'danger', status: { text, icon: 'circle-x', tone: 'danger' }, progress: full(label, text, 'danger'), message: item.message }
     }
     case 'cancelled': {
@@ -190,21 +190,26 @@ function filesText(t: Translate, key: string, params: { n?: number; done?: numbe
   return t(params.total === 1 ? `${key}One` : key, params)
 }
 
-function outcomeText(summary: UploadSummary, t: Translate): string {
+function failedParts(summary: UploadSummary, noAnswer: number, t: Translate): string[] {
+  const failed = summary.failed - noAnswer
+  return [...(failed ? [t('media.upload.countFailed', { n: failed })] : []), ...(noAnswer ? [t('media.upload.countNoAnswer', { n: noAnswer })] : [])]
+}
+
+function outcomeText(summary: UploadSummary, noAnswer: number, t: Translate): string {
   const parts = [summary.done ? t('media.upload.uploadedCount', { n: summary.done }) : t('media.upload.noneUploaded')]
-  if (summary.failed) parts.push(t('media.upload.countFailed', { n: summary.failed }))
+  parts.push(...failedParts(summary, noAnswer, t))
   if (summary.cancelled) parts.push(t('media.upload.countCancelled', { n: summary.cancelled }))
   if (summary.skipped) parts.push(t('media.upload.countSkipped', { n: summary.skipped }))
   return parts.join('\u00a0· ')
 }
 
-function finishedStatus(summary: UploadSummary, variants: VariantTally, nameTaken: boolean, t: Translate): ProgressRowStatus {
+function finishedStatus(summary: UploadSummary, variants: VariantTally, nameTaken: boolean, noAnswer: number, t: Translate): ProgressRowStatus {
   if (variants.pending) return { text: filesText(t, 'media.upload.variantsFiles', { done: variants.files - variants.pending - variants.stalled, total: variants.files }), busy: true }
-  if (summary.failed) return { text: outcomeText(summary, t), icon: 'circle-x', tone: 'danger' }
-  if (summary.cancelled) return { text: outcomeText(summary, t), icon: 'x', tone: 'muted' }
-  if (summary.done === 0) return nameTaken ? { text: outcomeText(summary, t), icon: 'triangle-alert', tone: 'warning' } : { text: outcomeText(summary, t), icon: 'minus', tone: 'muted' }
+  if (summary.failed) return { text: outcomeText(summary, noAnswer, t), icon: 'circle-x', tone: 'danger' }
+  if (summary.cancelled) return { text: outcomeText(summary, noAnswer, t), icon: 'x', tone: 'muted' }
+  if (summary.done === 0) return nameTaken ? { text: outcomeText(summary, noAnswer, t), icon: 'triangle-alert', tone: 'warning' } : { text: outcomeText(summary, noAnswer, t), icon: 'minus', tone: 'muted' }
   const mixed = summary.skipped > 0
-  const text = mixed ? outcomeText(summary, t) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
+  const text = mixed ? outcomeText(summary, noAnswer, t) : t('media.upload.doneCount', { done: summary.done, total: summary.total })
   if (variants.failed) return { text, icon: 'triangle-alert', tone: 'warning' }
   if (variants.stalled) return { text, icon: 'clock', tone: 'muted' }
   if (nameTaken) return { text, icon: 'triangle-alert', tone: 'warning' }
@@ -220,10 +225,11 @@ function variantDetail(variants: VariantTally, t: Translate): string | undefined
 }
 
 /** The header of a run; `phases` are the variant phases of its uploads, in any order. */
-export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code' | 'retry'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
-  const { done, total, failed, cancelled, skipped } = summary
+export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code' | 'retry' | 'noAnswer'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
+  const { done, total, cancelled, skipped } = summary
   const parts = [t('media.upload.summary', { done, total })]
-  if (failed) parts.push(t('media.upload.countFailed', { n: failed }))
+  const noAnswer = items.filter((item) => item.status === 'failed' && item.noAnswer).length
+  parts.push(...failedParts(summary, noAnswer, t))
   if (cancelled) parts.push(t('media.upload.countCancelled', { n: cancelled }))
   if (skipped) parts.push(t('media.upload.countSkipped', { n: skipped }))
   const countText = parts.join(', ')
@@ -238,7 +244,7 @@ export function uploadRunView(summary: UploadSummary, t: Translate, items: reado
     return { status: { text: countText, busy: true }, countText, liveText, bar }
   }
 
-  const status = finishedStatus(summary, variants, items.some((item) => item.status === 'skipped' && item.code === 'NAME_TAKEN'), t)
+  const status = finishedStatus(summary, variants, items.some((item) => item.status === 'skipped' && item.code === 'NAME_TAKEN'), noAnswer, t)
   const trail = variants.pending ? countText : undefined
   const detail = variantDetail(variants, t)
   const liveText = variants.pending

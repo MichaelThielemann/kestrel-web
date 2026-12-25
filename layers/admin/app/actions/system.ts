@@ -2,7 +2,7 @@ import type { ApiErrorDetails, EventRelayStatus, EventsAbandonResult, EventsRetr
 import { messageOf, withFix, withMessage } from '../utils/display-text'
 import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, isAnsweredRefusal, outcomeWords } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { humanizeSize } from '../utils/library'
 import { pluralRule } from '../utils/validation-text'
@@ -260,7 +260,7 @@ export const rerenderRecord = defineAction<RerenderRecordInput>({
   steps: [
     opsBusy<RerenderRecordInput>(true),
     apiRequest<RerenderRecordInput>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'rerender', { id: ctx.input.id }) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'rerender', { id: ctx.input.id }), repeatSafe: true }),
       onSuccess: () => undefined,
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('delivery.failed')), err)
@@ -352,7 +352,7 @@ export const migrationsDryRun = defineAction<MigrationsDryRunInput, MigrationsDr
   steps: [
     opsBusy<MigrationsDryRunInput, MigrationsDryRunResult>(true),
     apiRequest<MigrationsDryRunInput, MigrationsDryRunResult, MigrationsDryRunResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), body: { dry: true } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), body: { dry: true }, repeatSafe: true }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('migrations.dryRunFailed')), err)
@@ -409,7 +409,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
           showUsernameError(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
-        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
+        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), { ...err, outcome: outcomeWords(t, 'userCreate') }))
         ctx.fail(err.message || 'users.createFailed')
       },
     }),
@@ -508,7 +508,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
-    ops.setError?.(failureDisplay(deps.t, message, err))
+    ops.setError?.(failureDisplay(deps.t, message, { ...err, ...(reassignTo === null ? { outcome: outcomeWords(deps.t, 'userDelete') } : {}) }))
     ctx.fail(messageOf(message))
   }
 })
@@ -545,7 +545,7 @@ export const referencesRebuild = defineAction<ReferencesRebuildInput, RebuildRep
   steps: [
     opsBusy<ReferencesRebuildInput, RebuildReport>(true),
     apiRequest<ReferencesRebuildInput, RebuildReport, RebuildReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildReferences') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildReferences'), repeatSafe: true }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('refs.rebuildDone', { documents: value.documents, entries: value.entries }))
@@ -566,7 +566,7 @@ export const linksRebuild = defineAction<LinksRebuildInput, RebuildReport>({
   steps: [
     opsBusy<LinksRebuildInput, RebuildReport>(true),
     apiRequest<LinksRebuildInput, RebuildReport, RebuildReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildLinks') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildLinks'), repeatSafe: true }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('references.links.rebuildDone', { documents: value.documents, entries: value.entries }))
@@ -654,7 +654,7 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
   steps: [
     opsBusy<MediaReconcileInput, MediaReconcileReport>(true),
     apiRequest<MediaReconcileInput, MediaReconcileReport, MediaReconcileReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaReport') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaReport'), repeatSafe: true }),
       onSuccess: (ctx, value) => {
         ctx.result = value
       },
@@ -739,7 +739,7 @@ const registerSizes: ActionStep<ImagesRegisterInput, ImagesJob> = defineUiStep('
 })
 
 const syncAfterRegister: ActionStep<ImagesRegisterInput, ImagesJob> = apiRequest<ImagesRegisterInput, ImagesJob, ImagesJob>('api.request:sync', {
-  call: (ctx) => ({ route: ctx.input.deps.capabilities.route('syncImages') }),
+  call: (ctx) => ({ route: ctx.input.deps.capabilities.route('syncImages'), repeatSafe: true }),
   onSuccess: (ctx, value) => {
     ctx.result = value
     ctx.input.deps.toast.success(ctx.input.deps.t('images.syncStarted'))

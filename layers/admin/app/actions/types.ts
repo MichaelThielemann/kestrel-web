@@ -28,6 +28,8 @@ export interface ApiRequestOptions {
   timeout?: number
   /** Ends the request when aborted. */
   signal?: AbortSignal
+  /** The request changes nothing or may be sent again without harm, so a missing answer leaves nothing unknown. */
+  repeatSafe?: boolean
   /** Reads the answer as a `Blob` instead of JSON, for a route that answers a file. */
   responseType?: 'blob'
 }
@@ -223,6 +225,7 @@ export interface ApiCall {
   route: ApiRoute
   body?: Record<string, unknown> | FormData
   query?: Record<string, unknown>
+  repeatSafe?: boolean
 }
 
 export interface EachItemResult<T> {

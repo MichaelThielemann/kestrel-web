@@ -37,7 +37,7 @@ export function useRedirectRuleHints(deps: Pick<ActionDeps, 'api' | 'capabilitie
 
   async function match(paths: string[], drafts: ReturnType<typeof draftRules>): Promise<RedirectsMatchAnswer | null> {
     try {
-      return await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths, rules: drafts }, quiet: true })
+      return await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths, rules: drafts }, quiet: true, repeatSafe: true })
     } catch {
       return null
     }

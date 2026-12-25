@@ -2,7 +2,7 @@ import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
 import { boundaryCast } from '#kestrel/cast'
 import { defineAction, type ActionContext, type ActionResult } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, isScopeTimeout, lacksAnswer, outcomeWords, type OutcomeWords, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
 import { partsOf, compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
@@ -109,7 +109,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const said = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(withFix(failureDisplay(t, said, err), said.fix), ...warning(isConflict(err) && !isUnworded(said)))
+        ctx.input.ops.setError?.(withFix(failureDisplay(t, said, { ...err, outcome: outcomeWords(t, 'folderCreate') }), said.fix), ...warning(isConflict(err) && !isUnworded(said)))
         ctx.fail(said.message)
       },
     }),
@@ -229,7 +229,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const said = itemMessage(t, item, t('media.remove.deleteFailed'))
         const message = withMessage(said, (reason) => (reason ? t('media.deleteBlocked', { name, reason }) : name))
-        ctx.input.ops.setError?.(failureDisplay(t, message, item))
+        ctx.input.ops.setError?.(failureDisplay(t, message, { ...item, outcome: outcomeWords(t, 'fileDelete', { name }) }))
       },
       onDone: (ctx, report) => {
         ctx.result = { files: report, folders: EMPTY_EACH_REPORT }
@@ -243,7 +243,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
+        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), { ...item, outcome: outcomeWords(t, 'folderDelete', { name: item.id }) }))
       },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
@@ -268,9 +268,9 @@ function provenanceField(p: Provenance | undefined): string {
 
 const humanizeByteCounts = (message: string, lang?: string) => message.replace(/(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n), lang))
 
-function upstreamMessage(t: Translate, e: UploadTransportError): DisplayText {
+function upstreamMessage(t: Translate, e: UploadTransportError, outcome: OutcomeWords): DisplayText {
   if (e.status === 413) return { ...partsOf(failureDisplay(t, '', e)), message: t('media.upload.rejectedTooLarge'), fix: t('media.upload.rejectedTooLarge.fix') }
-  return failureDisplay(t, '', e)
+  return failureDisplay(t, '', { ...e, outcome })
 }
 
 function tooLargeMessage(t: Translate, message: string, file: File, lang?: string): string {
@@ -360,13 +360,14 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   return { message: t('reason.unknownCause'), unworded: 'all', ...(detail ? { technical: [{ text: detail, server: true }] } : {}) }
 }
 
-export function uploadMessage(t: Translate, e: unknown, file: File, lang?: string): DisplayText {
+export function uploadMessage(t: Translate, e: unknown, file: File, lang?: string, write: 'fileUpload' | 'fileReplace' = 'fileUpload'): DisplayText {
   if (apiErrorCode(e) === 'UNAUTHENTICATED') return t('media.upload.sessionExpired')
-  if (e instanceof UploadTransportError) return upstreamMessage(t, e)
+  const outcome = outcomeWords(t, write)
+  if (e instanceof UploadTransportError) return upstreamMessage(t, e, outcome)
   const err = toApiError(e)
   const said = kestrelMessage(t, err, file, lang)
   if (err.reached && err.status === 409 && isNameTaken(err)) return said
-  return withFix(failureDisplay(t, said, err), fixOf(said))
+  return withFix(failureDisplay(t, said, { ...err, outcome }), fixOf(said))
 }
 
 function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {
@@ -423,6 +424,7 @@ const uploadRequest = defineUiStep<UploadInput, UploadItem>('upload.request', as
       return
     }
     const failure = toApiError(e)
+    item.noAnswer = lacksAnswer(failure)
     item.status = refusedByServer(e, item.code) ? 'skipped' : 'failed'
     if (refusedByServer(e, item.code)) item.shortMessage = refusalShortMessage(deps.t, failure, item.file, deps.lang?.())
     item.message = uploadMessage(deps.t, e, item.file, deps.lang?.())

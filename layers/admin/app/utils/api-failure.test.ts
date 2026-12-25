@@ -145,7 +145,7 @@ describe('failureText', () => {
 
   it('keeps what failed in front of the cause of a request without an answer', () => {
     expect(failureText(t, 'delivery.failed.', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(`${t('error.withReference', { message: t('error.withHint', { message: 'delivery.failed', hint: 'error.unreached' }), reference: id('f0e1d2c3b4a5') })} error.unreached.fix`)
+      .toBe(`${t('error.withReference', { message: t('error.detail', { lead: 'delivery.failed', detail: 'error.unavailable' }), reference: id('f0e1d2c3b4a5') })} error.unavailable.fix`)
   })
 
   it('says that the request body did not arrive in time on a 408', () => {
@@ -318,7 +318,7 @@ describe('apiErrorText', () => {
   it('keeps the lead in front of the cause when no server answered', () => {
     const err = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     expect(apiErrorText(t, err, 'list.loadError.'))
-      .toBe(`${t('error.withReference', { message: t('error.withHint', { message: 'list.loadError', hint: 'error.unreached' }), reference: reference('f0e1d2c3b4a5') })} error.unreached.fix`)
+      .toBe(`${t('error.withReference', { message: t('error.detail', { lead: 'list.loadError', detail: 'error.unavailable' }), reference: reference('f0e1d2c3b4a5') })} error.unavailable.fix`)
   })
 
   it('shows the translated text of a host server refusal, without its status and error id, instead of the text the fetch error was built with', () => {
@@ -407,7 +407,7 @@ describe('a request the server did not answer', () => {
   const t = catalogTranslate('en')
   const silent = { status: 0, reached: false, requestId: 'a1b2c3d4e5f6' }
   const cause = en['error.unreached']
-  const unknown = en['error.unreachedWrite']
+  const unknown = `${en['error.unreached']} ${en['error.outcomeUnknown']}`
   const segment = { text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }
 
   it.each([
@@ -443,14 +443,84 @@ describe('a request the server did not answer', () => {
     admin.value = true
     const parts = failureParts(t, '', { ...silent, status: 502 }, { idApart: true })
 
-    expect(parts.message).toBe(cause)
+    expect(parts.message).toBe(en['error.unavailable'])
     expect(parts.technical?.map((part) => part.text)).toContain(t('error.proxyAnswer', { status: 502 }))
   })
 
   it('has one sentence for each fact in either language', () => {
     for (const catalog of [de, en]) {
       expect(catalog['error.unreached'].match(/\./g)).toHaveLength(1)
-      expect(catalog['error.unreachedWrite'].startsWith(catalog['error.unreached'])).toBe(true)
+      expect(catalog['error.outcomeUnknown'].match(/\./g)).toHaveLength(1)
     }
+  })
+})
+
+describe('a write whose outcome nobody knows, a refusal in front of the server, a server that is away', () => {
+  const t = catalogTranslate('de')
+  const lost = { status: 0, reached: false, write: true }
+  const user = { message: 'Ob der Benutzer angelegt wurde, ist unbekannt.', fix: 'In der Benutzerliste nachsehen.' }
+
+  it.each([
+    ['no answer', lost],
+    ['a timeout of the server', { status: 504, reached: true, write: true }],
+  ])('drops the sentence that calls it failed after %s', (_case, trace) => {
+    const parts = failureParts(t, 'Speichern fehlgeschlagen.', trace)
+
+    expect(parts.message).toBe(`${de['error.unreached']} ${de['error.outcomeUnknown']}`)
+    expect(parts.fix).toBe(de['error.unreachedWrite.fix'])
+  })
+
+  it('takes the sentence and the fix of the object from the caller', () => {
+    const parts = failureParts(t, 'Der Benutzer konnte nicht angelegt werden.', { ...lost, outcome: user })
+
+    expect(parts).toEqual({ message: `${de['error.unreached']} ${user.message}`, fix: user.fix })
+  })
+
+  it('keeps the lead of a request that changes nothing', () => {
+    expect(failureParts(t, 'Nicht geladen.', { status: 0, reached: false }).message).toBe(`Nicht geladen. ${de['error.unreached']}`)
+  })
+
+  it.each([
+    [403, 'error.refusedInFront'],
+    [404, 'error.refusedInFront'],
+    [429, 'error.status.429'],
+  ] as const)('reads a %i in front of the server as the refusal it is', (status, cause) => {
+    const parts = failureParts(t, 'Der Benutzer konnte nicht angelegt werden.', { status, reached: false, write: true, outcome: user })
+
+    expect(parts.message).toBe(`Der Benutzer konnte nicht angelegt werden. ${de[cause]}`)
+    expect(parts.fix).toBe(de['error.refusedInFront.fix'])
+  })
+
+  it('asks to save again, not to reload, where a proxy refused a save', () => {
+    expect(failureParts(t, '', { status: 403, reached: false, write: true }, { save: true }).fix).toBe(de['error.refusedInFront.saveFix'])
+  })
+
+  it.each([502, 503])('says of a %i that the server is away, not the connection', (status) => {
+    const read = failureParts(t, 'Nicht geladen.', { status, reached: false })
+    const write = failureParts(t, 'Speichern fehlgeschlagen.', { status, reached: false, write: true })
+
+    expect(read).toMatchObject({ message: `Nicht geladen. ${de['error.unavailable']}`, fix: de['error.unavailable.fix'] })
+    expect(write).toMatchObject({ message: `${de['error.unavailable']} ${de['error.outcomeUnknown']}`, fix: de['error.unavailableWrite.fix'] })
+  })
+
+  it('names the proxy status to an administrator at a 504, and to nobody else', () => {
+    onTestFinished(() => { admin.value = false })
+    const trace = { status: 504, reached: false }
+    expect(failureParts(t, '', trace).technical).toBeUndefined()
+    admin.value = true
+
+    expect(failureParts(t, '', trace).technical?.map((part) => part.text)).toEqual([t('error.proxyAnswer', { status: 504 })])
+  })
+
+  it.each([
+    [{ status: 0, reached: false }, true],
+    [{ status: 0, reached: false, code: 'TIMEOUT' }, true],
+    [{ status: 500, reached: false }, true],
+    [{ status: 504, reached: true }, true],
+    [{ status: 500, reached: true }, false],
+    [{ status: 408, reached: false }, false],
+    [{ status: 403, reached: false }, false],
+  ])('counts %o as unanswered: %s', (trace, expected) => {
+    expect(apiFailureModule.lacksAnswer(trace)).toBe(expected)
   })
 })

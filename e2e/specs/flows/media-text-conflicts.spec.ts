@@ -318,7 +318,8 @@ for (const cause of ["server", "connection"] as const) {
       await page.waitForURL(/\/admin\/pages/);
       fail();
 
-      const toast = page.locator(".ui-toast").filter({ hasText: `Ihre Texte für „${name}“ konnten nicht gespeichert werden.` });
+      const heading = cause === "server" ? `Ihre Texte für „${name}“ konnten nicht gespeichert werden.` : `Ob die Texte von „${name}“ gespeichert wurden, ist unbekannt.`;
+      const toast = page.locator(".ui-toast").filter({ hasText: heading });
       await expect(toast).toContainText(cause === "server" ? "Auf dem Server ist ein Fehler aufgetreten." : "Der Server hat nicht geantwortet.");
       await expect(toast).toContainText(/Fehler.ID/);
       await expect(page.locator(".ui-toast")).toHaveCount(1);

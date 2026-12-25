@@ -208,3 +208,13 @@ describe("what a failed request says about its method", () => {
     expect(toApiError({ options: { headers: new Headers(), method: "POST" } }, { write: false }).write).toBe(false);
   });
 });
+
+describe("a caller that knows its request may be repeated", () => {
+  it("takes the write mark off an error that already is an ApiError", () => {
+    const thrown = new ApiError(502, "Request failed", "HTTP", false, undefined, undefined, undefined, { requestId: "a1", reached: false, write: true });
+
+    const taken = toApiError(thrown, { write: false });
+
+    expect(taken).toMatchObject({ status: 502, code: "HTTP", requestId: "a1", reached: false, write: false });
+  });
+});

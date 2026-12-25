@@ -274,10 +274,9 @@ describe('formMapErrors', () => {
   })
 
   it('says that saving failed and that the request did not reach the server', () => {
-    const hint = 'error.unreachedWrite'
     expect(runMapErrors({ status: 502, code: 'INTERNAL', retryable: false, message: 'Request failed', requestId: 'f0e1d2c3b4a5', reached: false }).formError).toEqual({
-      message: `error.withHint:${JSON.stringify({ message: 'editor.saveFailed', hint })}`,
-      fix: 'error.unreached.saveFix',
+      message: 'error.unavailable error.outcomeUnknown',
+      fix: 'error.unavailable.saveFix',
       technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'f0e1d2c3b4a5' })}`, errorId: 'f0e1d2c3b4a5' }],
     })
   })

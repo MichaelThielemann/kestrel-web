@@ -1,7 +1,7 @@
 import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
 import { deleteLead, isReferenced, previewDeleteAction } from './shared'
 import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
@@ -10,7 +10,7 @@ import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
-import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, statusFailedLead } from './steps/form'
+import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, sentAs, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
@@ -169,11 +169,15 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
       const lead = failedLead?.(ctx.input)
       if (form.formError()) {
         if (lead !== undefined) return
-        const notice = deps.t('editor.notSavedSeeForm')
+        const notice = deps.t(isOutcomeUnknown(failure) ? 'editor.noAnswerSeeForm' : 'editor.notSavedSeeForm')
         if (form.formErrorTone?.() === 'warning' && deps.toast.warning) deps.toast.warning(notice)
         else deps.toast.error(notice)
       }
-      else toastFailureText(deps, failureDisplay(deps.t, lead ?? deps.t('editor.saveFailed'), failure, { save: true }), failure)
+      else {
+        const { status, previousStatus } = ctx.input as Partial<SetStatusInput>
+        const sent = ctx.result.failure ? sentAs(deps.t, form, ctx.result.failure, status, previousStatus) : failure
+        toastFailureText(deps, failureDisplay(deps.t, lead ?? deps.t('editor.saveFailed'), sent, { save: true }), sent)
+      }
     }),
   ]
 }
@@ -309,7 +313,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
           ctx.fail(err.message)
           return
         }
-        toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), err)
+        toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), { ...err, outcome: outcomeWords(t, 'translationDelete') })
         ctx.fail(err.message)
       },
     }),

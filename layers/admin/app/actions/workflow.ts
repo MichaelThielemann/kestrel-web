@@ -2,7 +2,7 @@ import { defineAction } from '#kestrel-core/app/utils/actions'
 import type { Document } from '#kestrel-admin/types/api'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { routeFrom } from '../utils/capabilities'
-import { answeredMessage } from '../utils/api-failure'
+import { answeredMessage, outcomeWords } from '../utils/api-failure'
 import { isStaleConflict } from '../utils/save-conflict'
 import { apiRequest } from './steps/api'
 import { toastFailure, toastSuccess } from './steps/notify'
@@ -72,7 +72,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
           ctx.input.onStale?.()
           ctx.fail(err.message)
         }
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), sentence), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowRun', { action }) })
         ctx.fail(err.message)
       },
     }),
@@ -93,7 +93,7 @@ export const scheduleTransition = defineAction<ScheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps, action } = ctx.input
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), sentence), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowSchedule', { action }) })
         ctx.fail(err.message)
       },
     }),
@@ -114,7 +114,7 @@ export const unscheduleTransition = defineAction<UnscheduleInput, unknown>({
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps } = ctx.input
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), sentence), err)
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowUnschedule') })
         ctx.fail(err.message)
       },
     }),

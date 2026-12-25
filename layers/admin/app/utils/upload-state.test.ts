@@ -117,6 +117,21 @@ describe('uploadRunView', () => {
     expect(view.bar).toEqual({ value: 100, tone: 'success' })
   })
 
+  it('does not call a file failed whose upload got no answer', () => {
+    const view = uploadStateView({ ...base, status: 'failed', noAnswer: true }, t)
+
+    expect(view.status).toMatchObject({ text: 'media.upload.noAnswer' })
+    expect(view.progress).toMatchObject({ valueText: 'media.upload.noAnswer' })
+  })
+
+  it('counts the files without an answer apart from the failed ones', () => {
+    const items: QueueEntry[] = [{ id: 'a', status: 'failed', progress: 100, file: { size: 1 } }, { id: 'b', status: 'failed', noAnswer: true, progress: 100, file: { size: 1 } }]
+    const view = uploadRunView(summarizeUploads(items), t, items)
+
+    expect(view.countText).toBe('media.upload.summary {"done":0,"total":2}, media.upload.countFailed {"n":1}, media.upload.countNoAnswer {"n":1}')
+    expect(view.status.text).toBe('media.upload.noneUploaded\u00a0· media.upload.countFailed {"n":1}\u00a0· media.upload.countNoAnswer {"n":1}')
+  })
+
   it('calls a run with failures finished, with a failure icon and a danger bar', () => {
     const view = run('failed', 'failed')
 

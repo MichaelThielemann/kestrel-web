@@ -187,14 +187,14 @@ export function useInbox(open: Ref<boolean>) {
   function markRead(ids: string[]): Promise<boolean> {
     const chosen = new Set(ids)
     return act(
-      () => api<Changed>(capabilities.route('markInboxRead'), { body: { ids: [...chosen] } }),
+      () => api<Changed>(capabilities.route('markInboxRead'), { body: { ids: [...chosen] }, repeatSafe: true }),
       () => { items.value = items.value.map((message) => (chosen.has(message.id) ? { ...message, read: true } : message)) },
     )
   }
 
   function markAllRead(): Promise<boolean> {
     return act(
-      () => api<Changed>(capabilities.route('markInboxRead'), { body: { all: true } }),
+      () => api<Changed>(capabilities.route('markInboxRead'), { body: { all: true }, repeatSafe: true }),
       () => { items.value = items.value.map((message) => ({ ...message, read: true })) },
     )
   }
@@ -202,7 +202,7 @@ export function useInbox(open: Ref<boolean>) {
   function remove(ids: string[]): Promise<boolean> {
     const chosen = new Set(ids)
     return act(
-      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { ids: [...chosen] } }),
+      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { ids: [...chosen] }, repeatSafe: true }),
       () => {
         const kept = items.value.filter((message) => !chosen.has(message.id))
         total.value = Math.max(kept.length, total.value - (items.value.length - kept.length))
@@ -213,7 +213,7 @@ export function useInbox(open: Ref<boolean>) {
 
   function removeAll(): Promise<boolean> {
     return act(
-      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { all: true } }),
+      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { all: true }, repeatSafe: true }),
       () => {
         items.value = []
         total.value = 0

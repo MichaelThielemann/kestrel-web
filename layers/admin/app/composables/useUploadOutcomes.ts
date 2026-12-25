@@ -17,7 +17,7 @@ export interface UploadRef {
  */
 export type FieldUploadEnd =
   | { kind: 'entered', field: string }
-  | { kind: 'refused' | 'failed', field: string, said: DisplayText, goTo?: (names: readonly string[]) => void }
+  | { kind: 'refused' | 'failed', field: string, said: DisplayText, noAnswer?: boolean, goTo?: (names: readonly string[]) => void }
   | { kind: 'cancelled' | 'kept' }
   | { kind: 'gone', field: string, reason: 'block' | 'row' | 'replaced', block?: string }
 
@@ -64,7 +64,7 @@ export function useUploadOutcomes(publishStep: () => boolean) {
     const cause = refused && said && !/[.!?]$/.test(said) ? `${said}.` : said
     const lead = refused
       ? t(`field.media.uploadRefused_${counted(names)}`, { name: names.join(', ') })
-      : t('field.media.uploadFailedIn', { name: names.join(', '), field: end.field })
+      : t(end.noAnswer ? 'field.media.uploadIn' : 'field.media.uploadFailedIn', { name: names.join(', '), field: end.field })
     const message = compactText({ message: [lead, cause].filter(Boolean).join(' '), fix: fixOf(end.said), technical: technicalOf(end.said) })
     const { goTo } = end
     const action = goTo && { label: t('field.media.uploadFailedIn.go'), run: () => goTo(names) }

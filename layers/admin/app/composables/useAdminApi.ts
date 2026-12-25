@@ -39,7 +39,7 @@ export function useAdminApi(): ApiClient {
   const client = $fetch.create({ ...base, onResponseError })
   const unloading = $fetch.create(base)
   const reauth = useReauth()
-  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, ...options }: ApiRequestOptions, asAccount: AsAccount): Promise<T> => {
+  const once = async <T>(route: ApiRoute, { background, keepalive, quiet, repeatSafe, ...options }: ApiRequestOptions, asAccount: AsAccount): Promise<T> => {
     try {
       const refused = background === true ? guard.held() : null
       if (refused !== null) throw refused
@@ -67,7 +67,7 @@ export function useAdminApi(): ApiClient {
       if (route.method !== 'GET' && background !== true) noteAdminWrite()
       return answer
     } catch (e) {
-      throw toApiError(e)
+      throw toApiError(e, repeatSafe ? { write: false } : {})
     }
   }
   return <T>(route: ApiRoute, options: ApiRequestOptions = {}): Promise<T> => {

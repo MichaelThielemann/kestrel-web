@@ -84,7 +84,7 @@ export function useBulkStart(): {
     starting.value = true
     failure.value = null
     try {
-      const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) } })
+      const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) }, repeatSafe: true })
       unanswered = null
       jobs.note(job, origin)
       return true

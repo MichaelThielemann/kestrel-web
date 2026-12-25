@@ -197,7 +197,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     function onStopped(kind: 'failed' | 'refused', item: UploadItem): void {
       const upload = uploadOf(item)
       const reachable = (options.blocksField() || address.includes('#')) && placeOf(address) !== null
-      outcomes.ended([upload], { kind, field: field.name(), said: kind === 'refused' ? refusalFix(item) : item.message ?? '', goTo: reachable ? () => goTo([upload]) : undefined }, shown)
+      outcomes.ended([upload], { kind, field: field.name(), said: kind === 'refused' ? refusalFix(item) : item.message ?? '', noAnswer: item.noAnswer, goTo: reachable ? () => goTo([upload]) : undefined }, shown)
     }
 
     function settle(uploads: readonly UploadRef[], items: readonly MediaItem[]): void {

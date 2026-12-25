@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { EachItemResult } from '../actions/types'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { isTriable, resultReason } from './bulk-result'
+
+const admin = vi.hoisted(() => ({ value: false }))
+vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 const item = (over: Partial<EachItemResult<unknown>> = {}): EachItemResult<unknown> => ({ id: 'a', ok: false, status: 409, code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, reached: true, ...over })
@@ -41,7 +44,16 @@ describe('why an entry of a run failed', () => {
   })
 
   it('says that something in front of the server refused the request', () => {
-    expect(resultReason(t, item({ status: 403, code: 'INTERNAL', reached: false })).fix).toBe(de['error.unreached.fix'])
+    expect(resultReason(t, item({ status: 403, code: 'INTERNAL', reached: false })).fix).toBe(de['error.refusedInFront.fix'])
+  })
+
+  it('names the proxy status of an entry without an answer to an administrator only', () => {
+    onTestFinished(() => { admin.value = false })
+    const gateway = item({ status: 504, code: 'TIMEOUT', reached: false })
+    expect(resultReason(t, gateway).technical).toBeUndefined()
+    admin.value = true
+
+    expect(resultReason(t, gateway).technical?.map((part) => part.text)).toEqual([t('error.proxyAnswer', { status: 504 })])
   })
 
   it.each([de, en])('names the button that renders everything again by its label', (catalog) => {

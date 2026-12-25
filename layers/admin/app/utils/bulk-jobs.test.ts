@@ -30,6 +30,15 @@ describe('why a request about a job failed', () => {
   it('takes the fix of the caller where no answer came', () => {
     expect(fixOf(jobRequestFailure(t, { status: 0, reached: false }, lead, 'bulkJob.startUnreached.fix'))).toBe(de['bulkJob.startUnreached.fix'])
   })
+
+  it.each([
+    ['a body a proxy found too large', 413, de['error.tooLargeInFront.fix']],
+    ['a server that is away', 503, de['error.unavailable.fix']],
+  ])('does not advise checking the connection after %s', (_case, status, fix) => {
+    const answer = { status, reached: false }
+
+    expect(fixOf(failureDisplay(t, jobRequestFailure(t, answer, lead, 'bulkJob.startUnreached.fix'), answer))).toBe(fix)
+  })
 })
 
 describe('which way an action takes', () => {

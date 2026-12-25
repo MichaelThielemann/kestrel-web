@@ -101,7 +101,7 @@ describe('sessionStateFor', () => {
     const error = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     const shown = plainText(sessionStateFor(error, echo).error ?? '')
     expect(shown).toContain('login.backendUnreachable')
-    expect(shown).toContain('error.unreached')
+    expect(shown).toContain('error.unavailable')
     expect(shown).toContain('f0e1d2c3b4a5')
     expect(shown).not.toContain('bootFailure.sessionCheckFailed')
   })

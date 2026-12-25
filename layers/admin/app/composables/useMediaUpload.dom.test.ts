@@ -296,7 +296,7 @@ describe('useMediaUpload', () => {
     const { wrapper, api } = await mountProbe()
     await api.enqueue([file('a.png'), file('b.png')], '')
     const failed = api.queue.value[0]!
-    expect(plainText(failed.message ?? '').startsWith(en['error.unreachedWrite'])).toBe(true)
+    expect(plainText(failed.message ?? '').startsWith(en['error.unreached'])).toBe(true)
 
     expect(api.retry(failed.id)).toBe(true)
     await vi.waitFor(() => expect(statuses(api)).toEqual([['a.png', 'done'], ['b.png', 'done']]))

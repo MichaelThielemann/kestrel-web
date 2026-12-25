@@ -107,9 +107,12 @@ function timedOut(err: FetchErrorLike): boolean {
   return err.name === "TimeoutError" || cause === "TimeoutError";
 }
 
-/** The `ApiError` for anything a request threw; `trace` overrides the id and the reach the error itself shows. */
+/** The `ApiError` for anything a request threw; `trace` overrides the id and the reach the error itself shows, and `write: false` also the write mark of an `ApiError`, for a request that may be repeated. */
 export function toApiError(e: unknown, trace: ApiErrorTrace = {}): ApiError {
-  if (e instanceof ApiError) return e;
+  if (e instanceof ApiError) {
+    if (trace.write !== false || !e.write) return e;
+    return new ApiError(e.status, e.message, e.code, e.retryable, e.runId, e.step, e.details, { requestId: e.requestId, reached: e.reached, write: false });
+  }
   const err = (e ?? {}) as FetchErrorLike;
   const status = err.status ?? err.statusCode ?? 0;
   const body = typeof err.data === "object" && err.data ? err.data : undefined;

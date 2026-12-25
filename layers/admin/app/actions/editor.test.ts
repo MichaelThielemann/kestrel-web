@@ -1265,12 +1265,12 @@ describe('duplicateRecord', () => {
   })
 
   it('says that the copy may exist when the answer to the create request is lost', async () => {
-    const { deps, toast } = fakeDeps([source(), Object.assign(new Error('fetch failed'), { options: {} })])
+    const { deps, toast } = fakeDeps([source(), Object.assign(new Error('fetch failed'), { options: { method: 'POST' } })])
     const { input } = duplicateInput(deps)
 
     await runAction(duplicateRecord, input)
 
-    expect(plainText(boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host'))).toContain('duplicate.checkList')
+    expect(plainText(boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host'))).toContain('outcome.duplicate')
   })
 
   it('names the unique fields the copy leaves empty in its success toast', async () => {

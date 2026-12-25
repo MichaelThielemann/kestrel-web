@@ -2,7 +2,7 @@ import type { Document } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { ActionStep } from '#kestrel-core/app/utils/actions'
-import { failureText } from '../../utils/api-failure'
+import { failureText, outcomeWords } from '../../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, numberedSlug, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
 import { fieldErrorsFromDetails } from '../../utils/edit-form'
@@ -11,7 +11,6 @@ import { mediaTypeText } from '../../utils/media-type-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, ApiFailure, Translate, WithDeps } from '../types'
 import { toastFailure } from './notify'
-import { withFix } from '../../utils/display-text'
 
 /** What `duplicateRecord` collects on its way: the record as read and the copy as created. */
 export interface DuplicateOutcome {
@@ -62,9 +61,9 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
  */
 export function toastDuplicateFailure(deps: ActionDeps, failure: Failure, fields: Record<string, SerializedField>, creating: boolean): string {
   const lead = failureLead(deps.t, failure, fields, deps.lang?.())
-  const said = creating && failure.reached === false ? withFix(lead, deps.t('duplicate.checkList')) : lead
-  toastFailure(deps, said, failure)
-  return failureText(deps.t, said, failure)
+  const sent = creating ? { ...failure, outcome: outcomeWords(deps.t, 'duplicate') } : failure
+  toastFailure(deps, lead, sent)
+  return failureText(deps.t, lead, sent)
 }
 
 const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT' && (failure.details?.conflicts?.length ?? 0) > 0

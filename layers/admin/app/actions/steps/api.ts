@@ -72,7 +72,7 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
   return defineUiStep<I, R>(name, async (ctx) => {
     const call = opts.call(ctx)
     try {
-      const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query })
+      const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.repeatSafe ? { repeatSafe: true } : {}) })
       opts.onSuccess(ctx, value)
     } catch (e) {
       if (!opts.onError) throw e

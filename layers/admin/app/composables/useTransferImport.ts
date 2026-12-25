@@ -175,7 +175,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const check = (mode: TransferMode, omitHiddenBlocks: boolean) => run(async () => {
     if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) }, repeatSafe: true }))
     poll()
   }, t('transfer.error.check'))
 

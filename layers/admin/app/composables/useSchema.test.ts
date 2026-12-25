@@ -98,8 +98,8 @@ describe('loadSchemaInto', () => {
     const { api } = fakeApi(new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false }))
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
-    const hint = echo('error.unreached')
-    expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.withHint', { message: 'bootFailure.schemaLoadError', hint }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.unreached.fix')}`)
+    const detail = echo('error.unavailable')
+    expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.unavailable.fix')}`)
   })
 
   it('never reads a 401 or 403 that a proxy or gateway wrote in front of the server as a missing session or role', async () => {
@@ -110,8 +110,8 @@ describe('loadSchemaInto', () => {
 
       expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
       expect(state.value.forbidden).toBe(false)
-      const hint = echo('error.unreached')
-      expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.withHint', { message: 'bootFailure.schemaLoadError', hint }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.unreached.fix')}`)
+      const detail = echo('error.refusedInFront')
+      expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.refusedInFront.fix')}`)
     }
   })
 

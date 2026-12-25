@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
+import { answeredMessage, answerTimedOut, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText } from '../../utils/api-failure'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -383,7 +383,7 @@ export function formRestoreStatus<I extends WithDeps & { form: EditFormPort, sta
     form.writeField(workflow.field, previousStatus)
     const shown = form.formError()
     const lead = statusFailedLead(deps.t, form, status, previousStatus)
-    if (shown && lead && !out.led && out.failure?.details?.reason !== 'incomplete') form.setFormError(joinTexts([lead, shown]), form.formErrorTone?.())
+    if (shown && lead && !out.led && !(out.failure && isOutcomeUnknown(out.failure)) && out.failure?.details?.reason !== 'incomplete') form.setFormError(joinTexts([lead, shown]), form.formErrorTone?.())
   })
 }
 
@@ -439,6 +439,14 @@ function mapIncomplete(t: Translate, lang: string | undefined, form: EditFormPor
   showIncomplete(t, lang, form, gaps, change)
 }
 
+/** `failure` with the words for what the write did to the entry, should no answer to it have come. */
+export function sentAs(t: Translate, form: EditFormPort, failure: SaveFailure, status?: string, previous?: string): SaveFailure & { outcome?: OutcomeWords } {
+  const live = form.workflow()?.live
+  const moved = live !== undefined && status !== undefined && previous !== undefined && status !== previous
+  const name = moved && status === live ? 'publish' : moved && previous === live ? 'unpublish' : form.mode === 'multi' && form.id === 'new' ? 'entryCreate' : undefined
+  return name === undefined ? failure : { ...failure, outcome: outcomeWords(t, name) }
+}
+
 function showSaveFailure(
   deps: ActionDeps,
   form: EditFormPort,
@@ -449,6 +457,7 @@ function showSaveFailure(
   if (!failure) return
   const { code, retryable, details } = failure
   const { t } = deps
+  const sent = sentAs(t, form, failure, change.status, change.previousStatus)
   let fix: string | undefined
   const retry = statusRetry(t, form, change.status, change.previousStatus)
   const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
@@ -456,7 +465,7 @@ function showSaveFailure(
   const show = (text: DisplayText, alone: boolean, tone?: 'error' | 'warning') => {
     const own = seesServerDetail() ? text : beforeAdministrator(t, text, alone)
     const said = unsaid.length === 0 ? text : withServerText(t, own, unsaid.join('; '))
-    form.setFormError(withFix(failureDisplay(t, said, failure, { save: retry === undefined }), fix), tone)
+    form.setFormError(withFix(failureDisplay(t, said, sent, { save: retry === undefined }), fix), tone)
   }
   const setFormError: SetFormError = (text, tone) => show(text, true, tone)
   const refuse: Refuse = (text, causes) => {
@@ -554,8 +563,8 @@ function showSaveFailure(
   }
 
   const detail = answered(saveFailed)
-  if (failure.status < 500 || failure.reached === false) {
-    form.setFormError(failureDisplay(t, detail, failure, { save: form.id !== 'new' }))
+  if (failure.status < 500 || failure.reached === false || isOutcomeUnknown(failure)) {
+    form.setFormError(failureDisplay(t, detail, sent, { save: form.id !== 'new' }))
     return
   }
   const hasId = !!errorIdOf(failure)

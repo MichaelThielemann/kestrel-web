@@ -1,7 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { answerTimedOut, errorIdPart, isAnsweredRefusal, isHeldBack, unwordedAnswer } from './api-failure'
+import { errorIdPart, isAnsweredRefusal, isHeldBack, unwordedAnswer, lacksAnswer, proxyPart } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
 import { reasonText, seesServerDetail } from './reason-text'
@@ -87,8 +87,12 @@ function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailurePart
 
 /** Whether nobody knows if the server carried the request out, since no answer to it came. */
 export function isUnanswered(item: EachItemResult<unknown>): boolean {
-  const status = item.status ?? 0
-  return !isVersionUnknown(item) && ((item.reached === false && (status === 0 || status >= 500)) || answerTimedOut(item))
+  return !isVersionUnknown(item) && lacksAnswer(item)
+}
+
+function proxyLine(t: Translate, item: EachItemResult<unknown>): Pick<FailureParts, 'technical'> {
+  const part = proxyPart(t, item)
+  return part ? { technical: [part] } : {}
 }
 
 /** Whether a failure is not about the one entry but about every request: no answer came, the session or the right is gone, or the request was held back for the account. */
@@ -100,7 +104,7 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
   const refs = referrersOf(item.details)
   if (refs.length > 0) return referencedText(t, refs)
-  if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix') }
+  if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }
   const said = withoutIds(itemReason(t, item))
   if (said.fix !== undefined || said.unworded) return said
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }

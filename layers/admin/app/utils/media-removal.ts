@@ -4,7 +4,7 @@ import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, itemMessage, withDetail } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, itemMessage, outcomeWords, withDetail } from './api-failure'
 import { messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
@@ -136,7 +136,7 @@ export const PURGE_KEYS: Readonly<Record<string, { message: CatalogKey; fix: Cat
 export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
   const shown = worded(t, failure)
   const said = shown === failure ? answeredMessage(t, failure, lead) : withDetail(t, lead, shown.message)
-  const text = failureDisplay(t, withCause(t, said, failure.reached), shown, options)
+  const text = failureDisplay(t, withCause(t, said, failure.reached), { ...shown, outcome: outcomeWords(t, 'fileChange') }, options)
   const purge = PURGE_KEYS[failure.code]
   return purge === undefined ? text : withFix(text, t((seesServerDetail() ? purge.adminFix : undefined) ?? purge.fix))
 }
@@ -180,7 +180,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
       continue
     }
-    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, withCause(t, itemMessage(t, item, ''), item.reached), item), ...(item.requestId ? { requestId: item.requestId } : {}) })
+    failures.push({ id: item.id, name: nameOf(item.id), reason: failureDisplay(t, withCause(t, itemMessage(t, item, ''), item.reached), { ...item, outcome: outcomeWords(t, result.folders.results.includes(item) ? 'folderDelete' : 'fileDelete', { name: nameOf(item.id) }) }), ...(item.requestId ? { requestId: item.requestId } : {}) })
   }
   return { failures, skipped }
 }
@@ -215,7 +215,7 @@ export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string)
   const text = t(options.after && !retry.again ? following : alone, { names: namesText(t, retry.ids, named) })
   if (!retry.again) return text
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
-  return retry.failure ? failureDisplay(t, again, retry.failure) : again
+  return retry.failure ? failureDisplay(t, again, { ...retry.failure, write: false }) : again
 }
 
 const copyWarning = (t: Translate, retry: CopyRetry, nameOf: (id: string) => string): RunMessage => ({ type: 'warning', message: copyMessage(t, retry, nameOf), retry })
@@ -261,8 +261,9 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     const original = group[0]
     if (!original) return []
     const first = worded(t, original)
-    const lead = t('media.trash.restoreFailed', { names: group.map((f) => nameOf(f.id)).join(', ') })
-    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), first)
+    const names = group.map((f) => nameOf(f.id)).join(', ')
+    const lead = t('media.trash.restoreFailed', { names })
+    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), { ...first, outcome: outcomeWords(t, 'filesRestore', { names }) })
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }

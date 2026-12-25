@@ -2622,19 +2622,19 @@ journalctl -u mysite | grep 3f9a2c7b1e04
 - **A line with that `requestId`** means kestrel answered: its `status` and `reason` explain the failure. The
   `step` lines of its `runId` show what the run did before, while `KESTREL_STEP_LOG` is `all` (with `errors` only
   the failed step, with `off` none); a step that threw also has its `error` line.
-- **No line, and the admin says the request did not reach the server or was refused in front of it**: the
-  answer carried no `X-Kestrel-Run-Id` and its body was neither a kestrel error nor an error of the host
-  server, so it came from the proxy or a gateway in front of the app (`HTTP 413`, `HTTP 502`), also one
-  that writes its errors as JSON, or nothing came back at all (`no answer`: connection lost). A `HTTP 200`
-  here is a page such as an auth proxy's sign-in page, answered instead of JSON or after a redirect. Look
-  the id up in the proxy's access log.
-- **No line, and the admin says the server may still have processed the request**: the answer did not come in
-  time (`HTTP 504` from the proxy, or the browser's own upload timeout). kestrel may still finish the request
-  and log it under the same id later; search again, then look in the proxy's access log.
-- **The admin says the server or a proxy in front of it stopped waiting for the request body** (`HTTP 408`):
-  the upload did not arrive in time. When the process's own request timeout ended it, kestrel wrote a line
-  with the reason `body not received: request timeout`. Without a line, the proxy ended it
-  (`client_body_timeout` in nginx); look the id up in its access log.
+- **No line, and the admin says that the server did not answer, is not available at the moment, or that the request
+  was refused before it reached the server**: no answer with an `X-Kestrel-Run-Id`, a kestrel error body or an error of
+  the host server arrived. Either nothing came back at all (connection lost, or the browser stopped waiting), or the
+  proxy or a gateway in front of the app answered, also one that writes its errors as JSON. A `HTTP 200` here is a page
+  such as an auth proxy's sign-in page, answered instead of JSON or after a redirect. Accounts that may manage the
+  system see the status as "Answer from a proxy: HTTP …". Look the id up in the proxy's access log.
+- **No line, and the admin says it is unknown whether a change was made**: the request was a write and got no answer
+  (status 0, a 5xx from in front of the server, or a `HTTP 504`). kestrel may still finish the request and log it
+  under the same id later; search again, then look in the proxy's access log.
+- **The admin says the server did not receive the request completely** (`HTTP 408`): the upload did not arrive in
+  time. When the process's own request timeout ended it, kestrel wrote a line with the reason
+  `body not received: request timeout`. Without a line, the proxy ended it (`client_body_timeout` in nginx); look the
+  id up in its access log.
 - **A line with `status` 503 and the reason `body-budget`**: the bodies of other requests used up the memory set aside
   for them, and nothing ran. `pot` names the part without room (`files` or `json`), `bufferedBytes` and
   `bufferLimitBytes` say how full it was, and `hint` names the setting. Many such lines in ordinary use mean that

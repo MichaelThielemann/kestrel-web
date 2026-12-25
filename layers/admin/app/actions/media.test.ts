@@ -25,7 +25,7 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 })
 
 const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
-const apartNoAnswer = (message: string, id: string) => ({ ...apart(`error.withHint:${JSON.stringify({ message, hint: 'error.unreached' })}`, id), fix: 'error.unreached.fix' })
+const apartNoAnswer = (message: string, id: string) => ({ ...apart(`error.detail:${JSON.stringify({ lead: message, detail: 'error.unreached' })}`, id), fix: 'error.unreached.fix' })
 
 function fakeOps() {
   let busy = false
@@ -541,7 +541,7 @@ describe('upload', () => {
     expect(item.totalKnown).toBe(true)
   })
 
-  const unanswered = { message: 'error.unreachedWrite', fix: 'error.unreachedWrite.fix' }
+  const unanswered = { message: 'error.unreached outcome.fileUpload', fix: 'outcome.fileUpload.fix' }
   function sizedItem(size: number, type = '', name = 'a.bin') {
     const file = new File(['x'], name, { type })
     Object.defineProperty(file, 'size', { value: size })
@@ -745,7 +745,8 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('failed')
-    expect(item.message).toEqual(key === 'media.upload.rejectedTooLarge' ? { message: key, fix: 'media.upload.rejectedTooLarge.fix' } : unanswered)
+    const lost = status === 502 ? { message: 'error.unavailable outcome.fileUpload', fix: 'outcome.fileUpload.fix' } : unanswered
+    expect(item.message).toEqual(key === 'media.upload.rejectedTooLarge' ? { message: key, fix: 'media.upload.rejectedTooLarge.fix' } : lost)
   })
 
   it('gives every request a timeout that grows with the file size', async () => {
@@ -777,7 +778,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    const late = { message: 'error.unreachedWrite', fix: 'error.unreachedWrite.fix' }
+    const late = { message: 'error.unreached outcome.fileUpload', fix: 'outcome.fileUpload.fix' }
     expect(item.message).toEqual(id ? { ...apart(late.message, id), fix: late.fix } : late)
   })
 

@@ -14,6 +14,19 @@ import { languageRefusal } from './language-refusal'
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
 
+/** That the outcome of a write is unknown, named for its object, and where to look before trying again. */
+export interface OutcomeWords {
+  message: string
+  fix: string
+}
+
+/** A write the catalog has words for under `outcome.`, should its answer be missing. */
+export type OutcomeName = 'userCreate' | 'userDelete' | 'entryCreate' | 'entryDelete' | 'unnamedEntryDelete' | 'translationDelete' | 'folderCreate' | 'folderDelete' | 'fileUpload' | 'fileReplace' | 'fileChange' | 'fileDelete' | 'trashPurge' | 'filesRestore' | 'duplicate' | 'publish' | 'unpublish' | 'workflowRun' | 'workflowSchedule' | 'workflowUnschedule' | 'textsSave' | 'framingSave' | 'redirectRemove'
+
+/** The catalog's words for a write of `name` with no answer, for `FailureTrace.unknown`. */
+export const outcomeWords = (t: Translate, name: OutcomeName, params?: Record<string, unknown>): OutcomeWords =>
+  ({ message: t(`outcome.${name}`, params), fix: t(`outcome.${name}.fix`, params) })
+
 /** What a failure message names so that its request can be found in the kestrel or the proxy log. */
 export interface FailureTrace {
   status?: number
@@ -21,6 +34,8 @@ export interface FailureTrace {
   runId?: string
   reached?: boolean
   write?: boolean
+  /** The caller's words for this write, should no answer to it have come. */
+  outcome?: OutcomeWords
   /** `TIMEOUT` with status 0 marks a request the browser stopped waiting for. */
   code?: string
   /** The step that ran when the request failed. */
@@ -34,16 +49,23 @@ export function answerTimedOut(trace: FailureTrace): boolean {
   return status === 504 || (status === 0 && trace.code === 'TIMEOUT')
 }
 
+/** Whether nobody knows if the server carried the request out: no answer came from kestrel or the host server, or none came in time. */
+export function lacksAnswer(trace: FailureTrace): boolean {
+  const status = trace.status ?? 0
+  return (trace.reached === false && (status === 0 || status >= 500)) || answerTimedOut(trace)
+}
+
 /** Whether kestrel or the host server refused the request with a 4xx answer, an expected case that needs no error id. */
 export function isAnsweredRefusal(trace: FailureTrace): boolean {
   const status = trace.status ?? 0
   return trace.reached !== false && status >= 400 && status < 500
 }
 
-const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace)
-
 /** Whether kestrel rolled the request back because its atomic group ran out of time. */
 export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
+
+/** Whether nobody knows if a write took effect; an atomic group that ran out of time is known to have been rolled back. */
+export const isOutcomeUnknown = (trace: FailureTrace): boolean => trace.write === true && lacksAnswer(trace) && !isScopeTimeout(trace)
 
 /** The error id of the request behind `trace`, which a support report names: its request id, else its run id. */
 export const errorIdOf = (trace: Pick<FailureTrace, 'requestId' | 'runId'>): string | undefined => trace.requestId ?? trace.runId
@@ -91,9 +113,12 @@ function fixKey(trace: FailureTrace): CatalogKey | undefined {
 /**
  * A failure message for an editor, as its sentence and its technical segments. An answered 4xx refusal reads as its message alone, with a generic sentence when
  * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
- * support reference of an unexpected error. When no server answered the request, the message is followed by the
- * note that the request did not reach the server or was refused in front of it, after a timeout or a 504 that the
- * server may still have processed it, and after a 408 that its body did not arrive in time. A request kestrel
+ * support reference of an unexpected error. Where something in front of the server refused the request (a status below
+ * 500 with `reached: false`), the message is followed by that refusal, or by why the body was not taken (408, 413).
+ * Where no answer came (status 0, a 5xx in front of the server, or a timeout) it is followed by the one cause and fix;
+ * for a write the message is replaced, since it would claim a failure nobody knows of, by the statement that the
+ * outcome is unknown, in the words of `trace.outcome` where given. The fix stands apart, and the HTTP status of a
+ * proxy shows as a technical segment to accounts that may manage the system only. A request kestrel
  * refused because the session expired reads, without the message or the error id, as the request to sign in again
  * in another tab while unsaved changes keep the view open, and only as the expired session once the admin client
  * has left the view for the sign-in page. An atomic group that ran out of time reads as the message and the next step,
@@ -102,13 +127,13 @@ function fixKey(trace: FailureTrace): CatalogKey | undefined {
  */
 export function failureParts(t: Translate, said: DisplayText, trace: FailureTrace, options: FailureTextOptions = {}): FailureParts {
   const parts = referenceParts(t, messageOf(said), trace, options)
-  const worded = trace.reached === false || parts.fix !== undefined ? null : reasonText(t, trace)
+  const worded = isCut(trace) || parts.fix !== undefined ? null : reasonText(t, trace)
   if (worded?.fix === undefined || !parts.message.includes(withoutFinalPeriod(worded.message))) return carrying(t, parts, said, trace, options)
   return carrying(t, { ...parts, fix: worded.fix }, said, trace, options)
 }
 
 function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: FailureTrace, options: FailureTextOptions): FailureParts {
-  const fix = trace.reached === false ? fixOf(said) ?? parts.fix : parts.fix ?? fixOf(said)
+  const fix = isOutcomeUnknown(trace) ? parts.fix : trace.reached === false ? fixOf(said) ?? parts.fix : parts.fix ?? fixOf(said)
   const unworded = typeof said === 'string' ? undefined : said.unworded
   const id = unworded && options.id !== false && isAnsweredRefusal(trace) ? errorIdPart(t, trace) : undefined
   const technical = [...technicalOf(said), ...(parts.technical ?? [])]
@@ -119,10 +144,12 @@ function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: F
   return { ...parts, message, ...(lines.length ? { lines } : {}), ...(fix === undefined ? {} : { fix }), ...places, ...(technical.length ? { technical } : {}), ...(unworded ? { unworded } : {}) }
 }
 
+const isCut = (trace: FailureTrace): boolean => trace.reached === false || isOutcomeUnknown(trace)
+
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (trace.code === 'ACCOUNT_CHANGED') return { message, silent: true }
-  if (trace.reached === false) return unreachedParts(t, message, trace, options)
+  if (isCut(trace)) return unreachedParts(t, message, trace, options)
   if (isAnsweredRefusal(trace)) {
     const fix = fixKey(trace)
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
@@ -148,20 +175,42 @@ function failureSentence(t: Translate, message: string, trace: FailureTrace, opt
   return t('error.withReference', { message: lead, reference: t('error.id', { id }) })
 }
 
-function unreachedCause(t: Translate, trace: FailureTrace, options: FailureTextOptions): { cause: string, fix: string } {
+function refusedInFront(t: Translate, trace: FailureTrace, options: FailureTextOptions): { cause: string, fix: string } {
   if (trace.status === 408) return { cause: t('error.notReceived'), fix: t('error.unreached.fix') }
   if (trace.status === 413) return { cause: t('error.status.413'), fix: t('error.tooLargeInFront.fix') }
-  if (options.save) return { cause: t('error.unreachedWrite'), fix: t('error.unreached.saveFix') }
-  if (trace.write) return { cause: t('error.unreachedWrite'), fix: t('error.unreachedWrite.fix') }
+  return { cause: t(trace.status === 429 ? 'error.status.429' : 'error.refusedInFront'), fix: t(options.save ? 'error.refusedInFront.saveFix' : 'error.refusedInFront.fix') }
+}
+
+/** Whether a proxy or gateway says that the server behind it is not available. */
+export const isAway = (status: number | undefined): boolean => status === 502 || status === 503
+
+function readCause(t: Translate, trace: FailureTrace): { cause: string, fix: string } {
+  if (isAway(trace.status)) return { cause: t('error.unavailable'), fix: t('error.unavailable.fix') }
   return { cause: t('error.unreached'), fix: t('error.unreached.fix') }
 }
 
+function writeCause(t: Translate, trace: FailureTrace, options: FailureTextOptions): { cause: string, fix: string } {
+  const away = isAway(trace.status)
+  const cause = `${t(away ? 'error.unavailable' : 'error.unreached')} ${trace.outcome?.message ?? t('error.outcomeUnknown')}`
+  if (trace.outcome) return { cause, fix: trace.outcome.fix }
+  if (options.save) return { cause, fix: t(away ? 'error.unavailable.saveFix' : 'error.unreached.saveFix') }
+  return { cause, fix: t(away ? 'error.unavailableWrite.fix' : 'error.unreachedWrite.fix') }
+}
+
+/** The proxy that answered in place of the server, for accounts that may manage the system. */
+export function proxyPart(t: Translate, trace: FailureTrace): TechnicalPart | undefined {
+  const status = trace.status ?? 0
+  return trace.reached === false && status > 0 && seesServerDetail() ? { text: t('error.proxyAnswer', { status }) } : undefined
+}
+
 function unreachedParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
-  const { cause, fix } = unreachedCause(t, trace, options)
-  const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
-  const said = context ? t('error.withHint', { message: context, hint: cause }) : cause
-  const technical: TechnicalPart[] = []
-  if (answeredByProxy(trace) && seesServerDetail()) technical.push({ text: t('error.proxyAnswer', { status: trace.status! }) })
+  const unanswered = lacksAnswer(trace)
+  const write = unanswered && (trace.write === true || options.save === true)
+  const { cause, fix } = !unanswered ? refusedInFront(t, trace, options) : write ? writeCause(t, trace, options) : readCause(t, trace)
+  const context = write || message === UNREACHED_MESSAGE ? '' : message
+  const said = withDetail(t, context, cause)
+  const proxy = proxyPart(t, trace)
+  const technical: TechnicalPart[] = proxy ? [proxy] : []
   const id = options.id === false ? undefined : errorIdPart(t, trace)
   if (id && options.idApart) technical.push(id)
   const inline = id && !options.idApart ? t('error.withReference', { message: said, reference: t('error.id', { id: id.errorId! }) }) : said
@@ -369,9 +418,9 @@ export function apiErrorText(t: Translate, e: unknown, lead: string): string {
 }
 
 /** `apiErrorText` with the error id and any other technical segment kept apart, for a display that renders them. */
-export function apiErrorDisplay(t: Translate, e: unknown, lead: string): DisplayText {
+export function apiErrorDisplay(t: Translate, e: unknown, lead: string, outcome?: OutcomeWords): DisplayText {
   const err = toApiError(e)
-  return failureDisplay(t, answeredMessage(t, err, lead), err)
+  return failureDisplay(t, answeredMessage(t, err, lead), outcome ? { ...err, outcome } : err)
 }
 
 /**

@@ -84,7 +84,7 @@ const replaceRequest = defineUiStep<ReplaceMediaInput, ReplacedMediaItem>('repla
     } else if (code === 'NOT_FOUND') {
       ops.setError?.(failureDisplay(deps.t, deps.t('mediaReplace.gone'), err), 'warning')
     } else if (code !== 'UNAUTHENTICATED') {
-      ops.setError?.(uploadMessage(deps.t, e, file, deps.lang?.()), code === 'CONFLICT' || refusedByServer(e, failureCode(e)) ? 'warning' : undefined)
+      ops.setError?.(uploadMessage(deps.t, e, file, deps.lang?.(), 'fileReplace'), code === 'CONFLICT' || refusedByServer(e, failureCode(e)) ? 'warning' : undefined)
     }
     ctx.fail(err.message || 'mediaReplace.failed', { code })
   }
