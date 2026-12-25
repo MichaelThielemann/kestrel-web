@@ -54,7 +54,7 @@ for (const size of [{ width: 1440, height: 600 }, { width: 1100, height: 600 }, 
 }
 
 async function positions(page: Page): Promise<string[]> {
-  return page.locator(".editor3__fields :is(button, input, textarea, .ui-field, .ui-fieldset, .ui-sort-row, .field-media-zone, .field-source), .blocks-source, .blocks-source button").evaluateAll((all) => all.map((element) => {
+  return page.locator(".editor3__fields :is(button, input, textarea, .ui-field, .ui-fieldset, .ui-sort-row, .field-media-zone, .field-source), .blocks-source, .blocks-source button").filter({ visible: true }).evaluateAll((all) => all.map((element) => {
     const box = element.getBoundingClientRect();
     return `${String(Math.round(box.x))} ${String(Math.round(box.y))} ${String(Math.round(box.width))}x${String(Math.round(box.height))}`;
   }));
@@ -106,6 +106,32 @@ test("the rows of a repeater stay in place while the entry saves", async ({ page
   await treeBlock(page, "Zwei Listen").click();
   await page.locator(".block-fields .ui-repeater__add").first().click();
   await expectStillWhileSaving(page);
+});
+
+for (const width of [1440, 390]) {
+  test(`a reference list, a reference and a date stay in place while the entry saves at ${String(width)} px`, async ({ page, adminApi, seed }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPage(page, adminApi, [{ id: "f", type: "fields", props: { page: seed.about, pages: [seed.about, seed.team], day: Date.UTC(2026, 2, 4) } }]);
+    if (width < 641) await page.locator(".editor3__switch").getByText("Struktur").click();
+    await treeBlock(page, "Alle Feldarten").click();
+    await page.locator(".block-fields").getByRole("textbox", { name: "Text", exact: true }).fill("Start");
+    await expect(page.locator(".ui-combobox__chip")).toHaveCount(2);
+    await expectStillWhileSaving(page);
+  });
+}
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("the arrows of the chosen references stay while the entry saves", async ({ page, adminApi, seed }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openPage(page, adminApi, [{ id: "f", type: "fields", props: { pages: [seed.about, seed.team] } }]);
+    await page.locator(".editor3__switch").getByText("Struktur").click();
+    await treeBlock(page, "Alle Feldarten").click();
+    await page.locator(".block-fields").getByRole("textbox", { name: "Text", exact: true }).fill("Start");
+    await expect(page.locator(".ui-combobox__chip")).toHaveCount(2);
+    await expectStillWhileSaving(page);
+  });
 });
 
 test("an open source and the missing blocks stay in place while a translation saves", async ({ page, adminApi }) => {

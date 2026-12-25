@@ -85,21 +85,21 @@
       }
     }
     &__live { @include sr-only; }
-    &__chip:focus-within .ui-combobox__chip-move:not(:disabled, [aria-disabled='true']),
+    &__chip:focus-within .ui-combobox__chip-move:not([aria-disabled='true']),
     &__chip-move:focus {
       opacity: 1;
       max-inline-size: var(--k-h-target-min);
     }
     &__chip {
       @include hover {
-        .ui-combobox__chip-move:not(:disabled, [aria-disabled='true']) {
+        .ui-combobox__chip-move:not([aria-disabled='true']) {
           opacity: 1;
           max-inline-size: var(--k-h-target-min);
         }
       }
     }
     @media (hover: none) {
-      &__chip-move:not(:disabled, [aria-disabled='true']) {
+      &__chip-move:not([aria-disabled='true']) {
         opacity: 1;
         max-inline-size: var(--k-h-target-min);
       }

@@ -10,6 +10,7 @@ import type { FieldOption } from '../../utils/field-component'
 import type { DisplayText } from '../../utils/display-text'
 import { reorder } from '../../utils/reorder'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { noticeIcon } from '../../utils/notice-icon'
 import { useDragReorder } from '#kestrel-admin/composables/useDragReorder'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -41,6 +42,7 @@ const model = defineModel<string | string[] | null>()
 const emit = defineEmits<{ search: [term: string]; retry: [] }>()
 
 const { t } = useT()
+const viewOnly = useViewOnly()
 const { target: portalTarget } = useAdminPortal()
 
 const open = ref(false)
@@ -156,6 +158,7 @@ function moveChip(from: number, to: number) {
             @dragend="onDragEnd"
           >
             <button
+              v-if="!viewOnly"
               type="button"
               draggable="false"
               class="ui-combobox__chip-move"
@@ -167,6 +170,7 @@ function moveChip(from: number, to: number) {
             <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
             <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
             <button
+              v-if="!viewOnly"
               type="button"
               draggable="false"
               class="ui-combobox__chip-move"
@@ -176,7 +180,7 @@ function moveChip(from: number, to: number) {
               @click="moveChip(i, i + 1)"
             ><UiIcon name="chevron-right" :size="14" /></button>
             <button
-              v-if="!disabled"
+              v-if="!viewOnly"
               type="button"
               draggable="false"
               class="ui-combobox__chip-remove"
@@ -205,9 +209,10 @@ function moveChip(from: number, to: number) {
           </button>
         </PopoverTrigger>
         <button
-          v-if="clearable && !multiple && !disabled && typeof model === 'string'"
+          v-if="clearable && !multiple && !viewOnly && typeof model === 'string'"
           type="button"
           class="ui-combobox__icon"
+          :disabled="disabled"
           :aria-label="t('combobox.clear')"
           @click="clear"
         ><UiIcon name="x" :size="14" /></button>

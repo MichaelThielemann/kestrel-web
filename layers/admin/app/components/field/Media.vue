@@ -374,4 +374,5 @@ async function onConfirm(picked: string[]) {
   background: var(--k-bg-surface);
   color: var(--k-text);
 }
+.field-media__row-crop:disabled .field-media__row-crop-mark { color: var(--k-disabled-text); }
 </style>

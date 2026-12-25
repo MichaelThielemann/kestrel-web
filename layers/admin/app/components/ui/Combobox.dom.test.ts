@@ -1,17 +1,19 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import type { FieldOption } from '../../utils/field-component'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 import Combobox from './Combobox.vue'
 
 const home: FieldOption = { value: 'home', label: 'Startseite' }
 const about: FieldOption = { value: 'about', label: 'Über uns', hint: 'Entwurf' }
 const options: FieldOption[] = [home, { value: 'news', label: 'News' }, about, { value: 'imprint', label: 'Impressum' }]
 
-async function mountBox(props: Record<string, unknown> = {}) {
+async function mountBox(props: Record<string, unknown> = {}, viewOnly = false) {
   const wrapper = await mountSuspended(Combobox, {
     props: { options, selected: [], modelValue: null, ...props },
     attachTo: document.body,
+    global: { provide: { [viewOnlyKey as symbol]: ref(viewOnly) } },
   })
   onTestFinished(() => wrapper.unmount())
   return wrapper
@@ -303,14 +305,24 @@ describe('KestrelUiCombobox warning and clear button', () => {
     expect(clear(await mountBox({ modelValue: null }))).toHaveLength(0)
   })
 
-  it('offers no chip remove buttons on a disabled field', async () => {
+  it('keeps the chip remove buttons, locked, on a disabled field', async () => {
     const wrapper = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true })
-    expect(wrapper.findAll('.ui-combobox__chip-remove')).toHaveLength(0)
-    expect(wrapper.findAll('.ui-combobox__chip')).toHaveLength(2)
+    const removes = wrapper.findAll('.ui-combobox__chip-remove')
+    expect(removes).toHaveLength(2)
+    for (const remove of removes) expect(remove.attributes('disabled')).toBeDefined()
   })
 
-  it('offers no clear button on a disabled field', async () => {
-    expect(clear(await mountBox({ modelValue: 'home', selected: [home], disabled: true }))).toHaveLength(0)
+  it('keeps the clear button, locked, on a disabled field', async () => {
+    const found = clear(await mountBox({ modelValue: 'home', selected: [home], disabled: true }))
+    expect(found).toHaveLength(1)
+    expect(found[0]!.attributes('disabled')).toBeDefined()
+  })
+
+  it('offers neither removing nor clearing in the read-only view', async () => {
+    const many = await mountBox({ selected: [home, about], modelValue: ['home', 'about'], multiple: true, disabled: true }, true)
+    expect(many.findAll('.ui-combobox__chip-remove')).toHaveLength(0)
+    expect(many.findAll('.ui-combobox__chip')).toHaveLength(2)
+    expect(clear(await mountBox({ modelValue: 'home', selected: [home], disabled: true }, true))).toHaveLength(0)
   })
 
   it('does not open a disabled field', async () => {

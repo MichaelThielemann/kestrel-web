@@ -86,7 +86,7 @@ const single = computed<string | null>({
         />
       </template>
     </UiField>
-    <UiButton v-if="unreadable && !disabled && !viewOnly" type="button" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
+    <UiButton v-if="unreadable && !viewOnly" type="button" :disabled="disabled" data-test="datetime-clear-stored" size="sm" variant="secondary" icon="x" @click="clearStored">{{ t('field.datetime.clearStored') }}</UiButton>
   </div>
 </template>
 

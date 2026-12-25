@@ -94,6 +94,13 @@ describe('field/Datetime', () => {
     wrapper.unmount()
   })
 
+  it('keeps the remove button of an unreadable value, locked, while disabled', async () => {
+    const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
+    const wrapper = await mountSuspended(FieldDatetime, { props: { field, name: 'When', locale: 'en', disabled: true, modelValue: boundaryCast<number | null>('2026-03-04', 'json') } })
+    expect(wrapper.get('[data-test="datetime-clear-stored"]').attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('cuts a long stored value and moves focus to the date input after it is removed', async () => {
     const field = boundaryCast<FieldDef>({ type: 'datetime', label: 'When', options: {} }, 'json')
     const wrapper = await mountSuspended(FieldDatetime, { attachTo: document.body, props: { field, name: 'When', locale: 'en', modelValue: boundaryCast<number | null>('x'.repeat(200), 'json') } })

@@ -15,6 +15,10 @@ function compiledStyles(file: string): string {
 describe('KestrelFieldMedia styles', () => {
   const css = compiledStyles('./Media.vue')
 
+  it('greys the crop mark of a locked thumbnail', () => {
+    expect(css).toMatch(/\.field-media__row-crop:disabled \.field-media__row-crop-mark[^{]*\{[^}]*color: var\(--k-disabled-text\)/)
+  })
+
   it('draws the invalid add button in the error colour', () => {
     expect(css).toMatch(/\.field-media__pick\[aria-invalid=true\]\s*\{[^}]*border-color: var\(--k-danger\)[^}]*box-shadow/)
   })
