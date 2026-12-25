@@ -158,7 +158,7 @@ consuming guide.
 items never published, `media-variants/` the private variants, and `replica/` (with the `replication`
 feature) snapshots of the whole database with sessions and password hashes. A bucket served straight to
 visitors grants anonymous `s3:GetObject` on `site/*` alone, never on the bucket, and no anonymous
-`s3:ListBucket`:
+`s3:ListBucket` (the rights of the app's own key are in "The app's key for the bucket", §7.6):
 
 ```json
 {
@@ -201,8 +201,8 @@ const blobstore = store.use.endsWith("blobstore-filesystem") ? { use: store.use,
 ```
 
 Where a directory lets its group write, the group gets the new files in it too, and a user you add to that group can
-read them. `UMask=0007` of §5 creates such directories, so set the two data directories yourself, once, before or after
-the first start:
+read them. `UMask=0007` of §5 creates such directories, so set the two data directories yourself, once. Do it before the
+first start with the unit of §5, which does not start without its data directory.
 
 Run as root, with the user and group of the service for `mysite` (the command creates a directory that is missing and
 sets owner and mode of one that exists):
@@ -292,7 +292,8 @@ WantedBy=multi-user.target
 
 `KESTREL_ADMIN_PASSWORD_HASH` and the `KESTREL_S3_*` values go in `EnvironmentFile`, not in the unit.
 The database and its copies are for the service's user alone; "Who can read the files" (§3) says what to set on the
-data directories for this unit.
+data directories for this unit. The directory in `ReadWritePaths=` has to exist before the first start, or the unit fails
+with `status=226/NAMESPACE`. "Hardening" (§7.6) has a drop-in that limits what the service can reach on the machine.
 
 `Restart=on-failure` is the right policy: a boot failure exits with code 1 after a JSON line on stderr naming
 the failing module and the reason, followed by a multi-line banner with a hint (§11), so the unit retries
@@ -458,6 +459,9 @@ out-of-memory kill) the restart takes the instance lock at once (§10) as long a
 a lock on a network file system is not reliable, and a restart can be refused there with `instance-locked`.
 
 ## 7. Reverse proxy
+
+The examples expect the proxy on the machine of the app. For a proxy on another machine, see "TLS between the proxy and
+the server" (§7.6).
 
 The read limit for `/api/` (below) needs three definitions in the `http` context; a file in `/etc/nginx/conf.d/` is
 included there. The `geo` block lists the addresses that are exempt, such as an editorial team behind one address:
@@ -1476,6 +1480,245 @@ What to know before relying on it:
   which `proxy_cache` follows over `proxy_cache_valid`.
 - **Size.** `keys_zone=mysite:10m` holds about 80,000 keys, one per page and language; `max_size` bounds the
   files on disk.
+
+## 7.6 Hardening
+
+The settings in this section are optional. They limit what an attacker can do from inside the server process, on the
+network between the proxy and the server, or with the app's key for the bucket. They were tried on Debian 13 with systemd 257,
+Node 22 and nginx 1.26, and with MinIO as the S3-compatible store. On another distribution or with another provider, try
+them on a test system first.
+
+### Limit the service
+
+Put these lines into `/etc/systemd/system/mysite.service.d/hardening.conf`, next to the unit of §5:
+
+```ini
+[Service]
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+```
+
+Then run `systemctl daemon-reload` and `systemctl restart mysite`. `systemd-analyze security mysite` rates the unit of
+§5 at 9.2 (`UNSAFE`), and at 1.3 (`OK`) with these lines. Signing in, uploading, rendering, publishing, the replica and a
+restart work as before, also when images render in a process of their own (§5).
+
+- **Directories.** The service can write only to the directories in `ReadWritePaths=` and `StateDirectory=`, and to a
+  `/tmp` of its own. Name the data directory in `ReadWritePaths=`, and the export directory (§3) when it lies elsewhere.
+- **`/home`.** It is empty for the service, so an app installed there does not start (`status=200/CHDIR`). Move the app,
+  for example to `/srv`, or leave out `ProtectHome=yes`.
+- **`MemoryDenyWriteExecute=yes`** is not in the list because Node aborts at the start with it: it compiles JavaScript
+  to machine code while it runs.
+- **Modules of your own.** Kestrel needs nothing that these lines take away, but a package you add may. With
+  `ProcSubset=pid`, `os.cpus()` returns an empty list. Without `AF_NETLINK` in `RestrictAddressFamilies=`,
+  `os.networkInterfaces()` throws.
+
+The value of `UMask=` depends on who reads the files Kestrel writes:
+
+| Setup | `UMask=` |
+|---|---|
+| nginx reads no files of the data directory and reaches Node over a port | `0077` |
+| nginx reads the index files (§7) or the whole export (§7.5) from `<dataDir>/blobs/site` and reaches Node over a port | `0027`, with nginx's user in the group of the service |
+| nginx reaches Node over a Unix socket (§5) | `0007`, with nginx's user in the group of the service |
+
+With `0077`, nginx cannot read these files, even as a member of the group. It answers 404 for a page and 403 for
+`/robots.txt` and `/sitemap.xml`, and its error log says `Permission denied`.
+
+For `0027` and `0007`, set up the data directories as "Who can read the files" (§3) describes, and restart nginx after
+adding its user to the group. The group can then read everything in `blobs/` except the private prefixes, and that
+includes the originals in `media/`, also of files that were never published. nginx needs only `site/`, so close the
+other two as root, with the prefixes of your configuration:
+
+```sh
+install -d -o mysite -g mysite -m 700 <dataDir>/blobs/media <dataDir>/blobs/media-variants
+```
+
+The mask counts for new files and directories only. When you change it from `0077` later, open the existing files
+once with `chmod -R g+rX <dataDir>/blobs/site`. Publishing the pages again is not enough, because their directories stay
+closed.
+
+### TLS between the proxy and the server
+
+A proxy on the same machine talks to the server over loopback or a Unix socket and needs no TLS. When the two run on
+different machines, passwords and session tokens cross the network between them, so encrypt that connection. There are
+two ways. In both, the server presents a certificate for the name the proxy connects to. The examples use the name
+`app.internal`, a certificate from a CA of your own, `10.0.0.10` for the machine of the app and `10.0.0.5` for the proxy.
+
+**A second nginx on the machine of the app.** The unit of §5 stays as it is, with Node on `127.0.0.1:8080`, and nginx on
+the same machine takes the TLS connection:
+
+```nginx
+server {
+  listen 10.0.0.10:8443 ssl;
+  server_name app.internal;
+  ssl_certificate /etc/mysite/tls/app.crt;
+  ssl_certificate_key /etc/mysite/tls/app.key;
+
+  allow 10.0.0.5;
+  deny all;
+
+  client_max_body_size 6m;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $http_x_real_ip;
+    proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    proxy_read_timeout 300s;
+  }
+}
+```
+
+It passes on the client address that the proxy sends. That is safe only with the `allow` and `deny` lines, which keep
+everyone else out. A renewed certificate takes effect with `systemctl reload nginx`, and the app keeps running.
+
+**TLS in Node.** The server speaks TLS itself when `NITRO_SSL_CERT` and `NITRO_SSL_KEY` are set. Both hold the text of
+the PEM file, not its path: with a path, the start fails with `PEM routines::no start line`. This drop-in lets systemd
+read the files, so the key can belong to root with mode `0600`:
+
+```ini
+# /etc/systemd/system/mysite.service.d/tls.conf
+[Service]
+Environment=HOST=10.0.0.10
+Environment=PORT=8443
+Environment=NUXT_KESTREL_ACCESS_TRUSTED_PROXIES=10.0.0.5
+LoadCredential=tls.crt:/etc/mysite/tls/app.crt
+LoadCredential=tls.key:/etc/mysite/tls/app.key
+ExecStart=
+ExecStart=/bin/sh -c 'export NITRO_SSL_CERT NITRO_SSL_KEY; NITRO_SSL_CERT="$$(cat "$$CREDENTIALS_DIRECTORY/tls.crt")" && NITRO_SSL_KEY="$$(cat "$$CREDENTIALS_DIRECTORY/tls.key")" && exec /usr/bin/node --disable-warning=ExperimentalWarning /srv/mysite/output/server/index.mjs'
+```
+
+- **Renewal.** The server reads the certificate only at the start. It keeps the old one until `systemctl restart mysite`,
+  and a restart is a short outage (§10).
+- **Both variables or none.** When one of them is missing or empty, the server speaks plain HTTP on the same port and
+  logs no warning. With this drop-in, a missing file stops the start instead (`status=243/CREDENTIALS`).
+- **Trusted proxy.** The server ignores the client address the proxy sends until the proxy is in
+  `NUXT_KESTREL_ACCESS_TRUSTED_PROXIES` ("Client address" in §7).
+- **Health timer.** The `curl` call of §5 has to ask `https://app.internal:8443/api/health` with `--cacert` and the
+  certificate of your CA, and the machine has to resolve that name. It then comes from `10.0.0.10`, so with
+  `NUXT_KESTREL_ACCESS_SITE` set, that address has to be in the list instead of `127.0.0.1`.
+
+**On the proxy**, the change is the same for both ways. Point every `proxy_pass` of §7 at the new address and add three
+lines to the `server` block. Leave out the `location` blocks that read files of the data directory, since the files are
+on the other machine; Node serves them too.
+
+```nginx
+  proxy_ssl_verify on;
+  proxy_ssl_trusted_certificate /etc/nginx/tls/internal-ca.crt;
+  proxy_ssl_server_name on;
+
+  location / {
+    proxy_pass https://app.internal:8443;
+    # … the other lines of §7
+  }
+```
+
+Without `proxy_ssl_verify on`, nginx accepts any certificate. With it, a certificate for another name or from another CA
+ends in a 502, and nginx logs `upstream SSL certificate does not match "app.internal"` or `upstream SSL certificate
+verify error`.
+
+TLS does not stop other machines from connecting. Let only the proxy reach the port, for example with nftables on the
+machine of the app:
+
+```
+table inet mysite {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    iifname "lo" accept
+    tcp dport 8443 ip saddr != 10.0.0.5 drop
+    tcp dport 8443 meta nfproto ipv6 drop
+  }
+}
+```
+
+The `lo` line lets the machine reach its own port. Without it the health timer gets no answer and never restarts anything.
+
+Client certificates, with which the server would check the proxy in turn (mutual TLS), are not covered here.
+
+### The app's key for the bucket
+
+With `KESTREL_BLOBSTORE=s3`, give the key in `KESTREL_S3_ACCESS_KEY_ID` rights on the prefixes the app uses and on
+nothing else. With the default prefixes, this policy is enough:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::example-bucket" },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": [
+        "arn:aws:s3:::example-bucket/media/*",
+        "arn:aws:s3:::example-bucket/media-variants/*",
+        "arn:aws:s3:::example-bucket/site/*",
+        "arn:aws:s3:::example-bucket/replica/*",
+        "arn:aws:s3:::example-bucket/transfer/*"
+      ]
+    }
+  ]
+}
+```
+
+`replica/` belongs to the `replication` feature and `transfer/` to the `transfer` feature. When a right is missing, these
+functions fail, and the log names the call and the object:
+
+| Prefix | Without `s3:PutObject` | Without `s3:GetObject` | Without `s3:DeleteObject` |
+|---|---|---|---|
+| `media/` | uploading | downloading an original, rendering its sizes, `/media/…` on the Node server | deleting a file for good |
+| `media-variants/` | rendering sizes | image sizes on the Node server | deleting a file for good |
+| `site/` | publishing, uploading, rendering sizes | writing the index files, and reading them on the Node server (`/robots.txt`) | taking a page offline (it stays public), moving a file to the trash or deleting it for good |
+| `replica/` | the replica, manual snapshots, preparing a restore | preparing a restore, the start on an empty disk | removing old generations |
+| `transfer/` | exports | downloading an export | removing expired exports |
+
+Without `s3:ListBucket`, the replica, the start on an empty disk, exports and moving a file to the trash fail. Grant it
+for the whole bucket, without a condition on the prefix: when a key may not list the bucket, Amazon S3 answers a read of
+a missing object with 403 instead of 404, and Kestrel takes that for a refused access.
+
+- **One key for the whole app.** All modules share one storage access, so media and the replica, for example, cannot have
+  separate keys.
+- **A key of its own for the `kestrel` command.** It needs other rights than the app, among them those on the backup
+  location, where the app's key should have none (§9). "Permissions of the tool's credentials" in Kestrel's
+  [operations guide](https://github.com/MichaelThielemann/kestrel/blob/main/docs/operations.md) lists them.
+- **Not covered.** The policy was not tried on Amazon S3 itself. A `backup-blobstore` entry you add yourself needs rights
+  on its `key` as well, which were not tried either. If your provider has no rights per prefix, give every environment a
+  bucket and a key of its own.
+
+### Connections the server opens
+
+A firewall that filters outgoing connections has to let these through:
+
+- DNS.
+- The S3 endpoint, with `KESTREL_BLOBSTORE=s3`.
+- With the `links` feature, any public web server: the `checkLinks` job requests the external links in the content. It
+  refuses private addresses by itself. Leave the feature out when the server must not reach the web.
+- Whatever your own modules, pipelines and server routes call.
+
+Kestrel has no setting for a list of allowed hosts. Set such a limit in the firewall or in an outgoing proxy.
 
 ## 8. Health, readiness and restarts
 

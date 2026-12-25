@@ -696,6 +696,9 @@
   `KestrelUiTable` with the class `ui-table__row--marked` is the one a link led to.
 - A `KestrelUiTableScroll` that only scrolls down is a named region with a tab stop too, so the keyboard reaches its rows.
 - `KestrelUiRelativeTime` takes `now`, the time it counts from, for a view that goes on counting while nothing new comes.
+- The deployment guide has a section "Hardening" (§7.6): a systemd drop-in that limits the service, the user mask for each
+  way nginx reaches the pages, TLS between a proxy and a server on two machines, a policy for the app's S3 key per prefix,
+  and the outgoing connections a firewall has to let through.
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks
