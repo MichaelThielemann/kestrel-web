@@ -13,7 +13,7 @@ import { clearBulkJobs, useBulkJobs } from './useBulkJobs'
 import { onMediaStateRun } from './useMediaChanges'
 import { useMediaJobs } from './useMediaJobs'
 import { useMediaLibraryDrag } from './useMediaLibraryDrag'
-import type { MediaSelection } from './useMediaSelection'
+import { useMediaSelection, type MediaSelection } from './useMediaSelection'
 
 const { world } = vi.hoisted(() => ({ world: { schema: {}, api: (_route: unknown, _options?: unknown): Promise<unknown> => Promise.resolve({}) } }))
 mockNuxtImport('useSchema', () => () => ({ schema: computed(() => world.schema), error: computed(() => null), load: () => Promise.resolve('ok' as const), clear: () => {} }))
@@ -117,14 +117,14 @@ describe('dropping a selection on a folder', () => {
   const cleared = vi.fn()
   const busy = ref(false)
 
-  async function drop(dragged: LibraryItem[], dest: string) {
+  async function drop(dragged: LibraryItem[], dest: string, selection?: MediaSelection) {
     toasts.error.mockClear()
     toasts.warning.mockClear()
     cleared.mockClear()
     const drag = await setUp(() => useMediaLibraryDrag({
       deps: boundaryCast<ActionDeps>({ api: (route: unknown, options?: unknown) => world.api(route, options), t: catalogTranslate('en'), toast: toasts, capabilities: { route: (name: string, params?: { id?: string, path?: string }) => ({ method: 'PATCH', path: `${name}/${params?.id ?? params?.path ?? ''}` }) } }, 'host'),
       ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value }, refresh: () => Promise.resolve(),
-      selection: boundaryCast<MediaSelection>({ isSelected: () => true, selectedItems: ref(dragged), clear: cleared }, 'host'),
+      selection: selection ?? boundaryCast<MediaSelection>({ mode: 'library', isSelected: () => true, selectedItems: ref(dragged), clear: cleared }, 'host'),
       files: () => dragged.flatMap((item) => (item.type === 'file' ? [item.file] : [])),
       currentFolder: () => '', canMoveTargets: () => true, onDrop: () => {},
     }))
@@ -146,6 +146,16 @@ describe('dropping a selection on a folder', () => {
     expect(sent.map(({ path }) => path)).toEqual(['/admin/media/bulk/move'])
     expect(busy.value).toBe(false)
     expect(toasts.error).not.toHaveBeenCalled()
+  })
+
+  it('keeps every pick of a picker, the dragged files and those of other folders', async () => {
+    const elsewhere = ['harbour', 'market', 'station']
+    const selection = useMediaSelection({ mode: 'pick-multi', items: ref(asItems(21)), initial: [...files(21).map(({ id }) => id), ...elsewhere] })
+    await drop(asItems(21), 'reisen', selection)
+    await vi.waitFor(() => expect(busy.value).toBe(false))
+    expect(sent.map(({ path }) => path)).toEqual(['/admin/media/bulk/move'])
+    await new Promise((resolve) => { setTimeout(resolve) })
+    expect(selection.selectedFileIds.value).toHaveLength(24)
   })
 
   it('moves folders dropped along from the browser once the job is there', async () => {

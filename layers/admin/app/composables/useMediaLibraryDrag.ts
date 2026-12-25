@@ -49,7 +49,7 @@ export function useMediaLibraryDrag(opts: UseMediaLibraryDragOptions) {
     opts.ops.setBusy(true)
     const running = await started.finally(() => opts.ops.setBusy(false))
     if (running) {
-      opts.selection.clear()
+      if (opts.selection.mode === 'library') opts.selection.clear()
       if (folders.length > 0) moveHere(folders, dest)
       return
     }
