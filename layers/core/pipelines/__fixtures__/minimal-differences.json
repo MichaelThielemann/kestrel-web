@@ -101,11 +101,12 @@
     ]
   },
   "deletePage": {
-    "reason": "the trash feature keeps the deleted document before it is removed and no longer removes its revisions",
+    "reason": "the trash feature keeps the deleted document before it is removed and no longer removes its revisions; the preset compares expectedUpdatedAt when the request sends it",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "content.expect:pages?optional",
       "references.guard:pages",
       "content.trash:pages",
       "content.remove:pages",

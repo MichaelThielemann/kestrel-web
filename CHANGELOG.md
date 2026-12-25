@@ -722,6 +722,10 @@
   `preset/bulk-source-missing`, `preset/bulk-source-unrouted`, `preset/bulk-not-derivable` and
   `preset/bulk-action-name`. `create-kestrel` lists the feature; see "Actions on many entries" in
   `docs/consuming-kestrel-web.md`.
+- `DELETE /<collection>/:id` takes `?expectedUpdatedAt=`: an entry saved since that version is not deleted and the answer is
+  `409 CONFLICT` with `details.reason` `stale`. Without the parameter it deletes as before. The preset runs
+  `content.expect:<collection>?optional` first in the atomic group of every `delete<Name>`; an override of your own that leaves
+  the step out ignores the parameter.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`

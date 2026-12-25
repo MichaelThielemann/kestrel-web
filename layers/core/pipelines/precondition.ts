@@ -55,6 +55,11 @@ export function expectStep(collection: string): string {
   return `content.expect:${collection}`;
 }
 
+/** The step that refuses a delete in `collection` for another version than the stored one, where the request names one. */
+export function expectSentStep(collection: string): `content.expect:${string}?optional` {
+  return `content.expect:${collection}?optional`;
+}
+
 /** The collection a `workflow.apply:` step runs a transition of; `undefined` for any other step. */
 export function transitionTarget(step: string): string | undefined {
   return TRANSITION_WRITE.exec(step)?.[1];

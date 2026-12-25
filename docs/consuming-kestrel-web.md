@@ -2296,7 +2296,7 @@ filter; a list without `limit` answers at most 200 items with the full `total`, 
 steps when the type has a `body` field (checked before sanitizing, which needs a schema-valid structure,
 and again after it, so the stored body is schema-valid), delete is `<name>.delete`) and the matching routes
 (`GET /<name>`, `GET /admin/<name>`, `GET /admin/<name>/:id`, `GET /<name>/:id`, `POST /<name>`,
-`PATCH /<name>/:id`, `DELETE /<name>/:id`); a `single` type gets `get<Name>`/`set<Name>`
+`PATCH /<name>/:id`, `DELETE /<name>/:id`, which compares an `?expectedUpdatedAt=` it is given); a `single` type gets `get<Name>`/`set<Name>`
 (`<name>.read`/`<name>.write`, `get<Name>` also resolving internal links the same way `getSettings`
 does) and `GET /<name>` / `PUT /<name>`. A `single` type with a workflow filters `get<Name>` the same way,
 `?<workflow.field>=<workflow.live>`: while the stored document is not live, `GET /<name>` answers `404`, for every
@@ -2540,6 +2540,11 @@ use it, and that the new file must be of the same type; only then does it ask fo
   while a new name, folder or origin of the file goes without. It puts `images.expectFraming` before
   `images.setFraming`: every change of a focus or crop needs the parameter. An override of `updateMedia` or
   `setMediaFraming` written by hand runs the same step; with `media` in `lastWriteWins` the preset leaves both out.
+  A delete needs no version and compares one that is sent: `delete<Name>` runs `content.expect:<name>?optional` first in its
+  atomic group, for a collection in `lastWriteWins` too, so `DELETE /<name>/:id?expectedUpdatedAt=` for an entry saved
+  meanwhile is answered `409 CONFLICT` (`reason: "stale"`) and deletes nothing. The admin sends the version with every
+  delete, a script that sends none deletes as before. An override of `delete<Name>` written by hand puts the same step
+  before `content.remove:<name>`; without it the delete ignores the version.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor

@@ -6,6 +6,7 @@ import { isRoutedCollection } from "./capabilities";
 import { mountedTriggers } from "./paths";
 import type { CollectionVerb, MultiVerb, SingleVerb } from "./capabilities";
 import type { PresetEntry } from "./compose";
+import { expectSentStep } from "./precondition";
 import type { HtmlFields } from "../field-types";
 
 export interface CollectionModel {
@@ -123,7 +124,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
   const slugSteps: PresetStep[] = hasSlugValueSchema(name, model) ? [`validate.check:${name}.slug`] : [];
   const customSteps = customFieldChecks(name, customFields, html);
   const routed = isRoutedCollection(name, model);
-  const write = (step: PresetStep): PresetEntry<PresetStep>[] => (routed ? [{ atomic: [step, `site.indexPath:${name}`] }, "site.announcePaths"] : [{ atomic: [step] }]);
+  const write = (...steps: PresetStep[]): PresetEntry<PresetStep>[] => (routed ? [{ atomic: [...steps, `site.indexPath:${name}`] }, "site.announcePaths"] : [{ atomic: steps }]);
   const publicPaths: PresetStep[] = routed ? [`site.attachPaths:${name}?reachable`] : [];
   const adminPaths: PresetStep[] = routed ? [`site.attachPaths:${name}`] : [];
   const pipelines: Partial<Record<MultiVerb, CollectionPipeline>> = {
@@ -162,7 +163,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
       steps: [
         "authn.requireUser",
         `authz.require:${name}.delete`,
-        ...write(`content.remove:${name}`),
+        ...write(expectSentStep(name), `content.remove:${name}`),
         `events.emit:${event}.deleted`,
       ],
     },

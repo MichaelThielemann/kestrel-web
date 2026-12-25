@@ -124,6 +124,7 @@
       "authz.require:news.delete",
       {
         "atomic": [
+          "content.expect:news?optional",
           "content.remove:news"
         ]
       },
@@ -148,6 +149,7 @@
       "authz.require:pages.delete",
       {
         "atomic": [
+          "content.expect:pages?optional",
           "content.remove:pages",
           "site.indexPath:pages"
         ]

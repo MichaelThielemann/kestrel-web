@@ -28,6 +28,12 @@ describe("content writes require the stored version", () => {
     expect(writes(preset).get("deleteNewsTranslation")).toEqual(["content.removeTranslation:news?expectedUpdatedAt=required"]);
   });
 
+  it("compares the version of a delete when one is sent, before anything else in its atomic group", () => {
+    const steps = (name: string) => definePreset({ ...base, lastWriteWins: ["news"] }).pipelines.find((pipeline) => pipeline.name === name)?.steps.find((entry) => typeof entry !== "string");
+    expect(steps("deletePage")).toHaveProperty(["atomic", 0], "content.expect:pages?optional");
+    expect(steps("deleteNews")).toHaveProperty(["atomic", 0], "content.expect:news?optional");
+  });
+
   it("leaves the writes of the collections in lastWriteWins as they are, and only those", () => {
     const preset = definePreset({ ...base, lastWriteWins: ["redirects", "profile"] });
     expect(writes(preset).get("setRedirects")).toEqual(["content.set:redirects"]);

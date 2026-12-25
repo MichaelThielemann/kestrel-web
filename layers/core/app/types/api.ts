@@ -489,7 +489,7 @@ export type BulkJob = BulkJobPage['items'][number]
 export type BulkJobDetail = ResponseOf<'readBulkJob', 200>
 
 /** A failed entry of a job, with what the action on this entry alone would have answered. */
-export type BulkJobFailure = BulkJobDetail['failures']['items'][number] & { step?: string, written?: true }
+export type BulkJobFailure = BulkJobDetail['failures']['items'][number]
 
 /** The jobs of one kind that have not ended yet, oldest first, as `readRunningTransferJobs` and `readRunningTransferExports` answer them. */
 export type TransferRunning = ResponseOf<'readRunningTransferJobs', 200>

@@ -52,7 +52,7 @@ describe("path index wiring of page writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
-      { atomic: ["references.guard:pages", "content.remove:pages", "revisions.remove:pages", "references.unindex:pages", "links.unextract:pages", "site.indexPath:pages"] },
+      { atomic: ["content.expect:pages?optional", "references.guard:pages", "content.remove:pages", "revisions.remove:pages", "references.unindex:pages", "links.unextract:pages", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.emit:page.deleted",
       "events.relay",

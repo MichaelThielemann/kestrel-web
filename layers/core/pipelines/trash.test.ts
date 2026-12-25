@@ -44,7 +44,7 @@ describe("trash feature", () => {
   it("catches a delete in the same atomic group as the removal", () => {
     const preset = presetOf(["trash"]);
     expect(stepsOf(preset, "deletePage")).toEqual([
-      "authn.requireUser", "authz.requireRole", "authz.require:pages.delete", { atomic: ["content.trash:pages", "content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay",
+      "authn.requireUser", "authz.requireRole", "authz.require:pages.delete", { atomic: ["content.expect:pages?optional", "content.trash:pages", "content.remove:pages", "site.indexPath:pages"] }, "site.announcePaths", "events.emit:page.deleted", "events.relay",
     ]);
   });
 

@@ -2367,7 +2367,7 @@ export interface paths {
         get: operations["readBlog"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse deletion while blog is referenced → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse the run unless the stored blog still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while blog is referenced → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
@@ -2854,7 +2854,7 @@ export interface paths {
         get: operations["readPage"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse deletion while pages is referenced → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse the run unless the stored pages still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while pages is referenced → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deletePage"];
         options?: never;
         head?: never;
@@ -22237,6 +22237,7 @@ export interface operations {
     deleteBlog: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -22271,7 +22272,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id for a given expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -22307,7 +22308,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; still referenced; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); still referenced; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -26524,6 +26525,7 @@ export interface operations {
     deletePage: {
         parameters: {
             query?: {
+                expectedUpdatedAt?: number;
                 locale?: string;
             };
             header?: never;
@@ -26558,7 +26560,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id for a given expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26594,7 +26596,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; still referenced; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); still referenced; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;

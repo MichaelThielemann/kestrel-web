@@ -56,7 +56,7 @@ describe("preset patches", () => {
       "authz.requireRole",
       "authz.require:pages.manage",
       "authz.require:pages.delete",
-      { atomic: ["content.remove:pages", "references.check:pages", "site.indexPath:pages"] },
+      { atomic: ["content.expect:pages?optional", "content.remove:pages", "references.check:pages", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.emit:page.deleted",
       "events.relay",

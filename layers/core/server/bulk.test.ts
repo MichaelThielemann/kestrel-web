@@ -131,6 +131,29 @@ describe("the bulk feature", () => {
     expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ action: "publish", done: 2, state: "finished" });
   }, 60_000);
 
+  it("deletes no page saved elsewhere since, with a job and with a request of its own, and one without a version as before", async () => {
+    const instance = await booted();
+    const headers = await instance.login("admin", ADMIN_PASSWORD);
+    const entries = await drafts(instance, headers, 3);
+    const [saved, fresh, plain] = entries;
+    if (saved === undefined || fresh === undefined || plain === undefined) throw new Error("no pages");
+    const changed = await instance.call("updatePage", "PUT /pages/:id", { headers, params: { id: saved.id }, query: { expectedUpdatedAt: String(saved.updatedAt) }, body: { title: "Changed" } });
+    expect(changed.status, changed.error).toBe(200);
+    const remove = (id: string, query: Record<string, string> = {}) => instance.call("deletePage", "DELETE /pages/:id", { headers, params: { id }, query });
+
+    const refused = await remove(saved.id, { expectedUpdatedAt: String(saved.updatedAt) });
+    expect(refused).toMatchObject({ status: 409, code: "CONFLICT", details: { reason: "stale" } });
+    expect((await page(instance, headers, saved.id)).status).toBe(200);
+
+    const started = await start(instance, headers, "delete", [saved, fresh]);
+    expect(started.status, started.error).toBe(200);
+    const job = await ended(instance, headers, valueOf<Job>(started.result).id);
+    expect(job).toMatchObject({ done: 1, failed: 1, failures: { items: [{ id: saved.id, code: "CONFLICT", step: "content.expect:pages", details: { reason: "stale" } }] } });
+
+    expect((await remove(plain.id)).status).toBe(200);
+    expect((await page(instance, headers, plain.id)).status).toBe(404);
+  });
+
   it("refuses a start without the permission of the action", async () => {
     preset = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"], editor: ["pages.read", "pages.manage", "pages.write"] }, anonymous: ["media.read"] });
     const admin = await preset.login("admin", ADMIN_PASSWORD);

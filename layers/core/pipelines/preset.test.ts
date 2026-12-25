@@ -1154,6 +1154,7 @@ describe("definePreset revisions feature", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "content.expect:pages?optional",
       "content.remove:pages",
       "revisions.remove:pages",
       "site.indexPath:pages",
@@ -1162,7 +1163,7 @@ describe("definePreset revisions feature", () => {
       "events.relay",
     ]);
     const deletePage = preset.pipelines.find((pipeline) => pipeline.name === "deletePage");
-    expect(deletePage?.steps).toContainEqual({ atomic: ["content.remove:pages", "revisions.remove:pages", "site.indexPath:pages"] });
+    expect(deletePage?.steps).toContainEqual({ atomic: ["content.expect:pages?optional", "content.remove:pages", "revisions.remove:pages", "site.indexPath:pages"] });
     expect(stepsOf("deletePageTranslation")).toContain("revisions.removeTranslation:pages");
   });
 

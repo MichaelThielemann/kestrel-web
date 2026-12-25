@@ -231,6 +231,7 @@
       "authz.require:blog.delete",
       {
         "atomic": [
+          "content.expect:blog?optional",
           "references.guard:blog",
           "content.trash:blog",
           "content.remove:blog",
@@ -266,6 +267,7 @@
       "authz.require:departments.delete",
       {
         "atomic": [
+          "content.expect:departments?optional",
           "references.guard:departments",
           "content.trash:departments",
           "content.remove:departments",
@@ -314,6 +316,7 @@
       "authz.require:pages.delete",
       {
         "atomic": [
+          "content.expect:pages?optional",
           "references.guard:pages",
           "content.trash:pages",
           "content.remove:pages",
@@ -349,6 +352,7 @@
       "authz.require:team.delete",
       {
         "atomic": [
+          "content.expect:team?optional",
           "references.guard:team",
           "content.trash:team",
           "content.remove:team",
