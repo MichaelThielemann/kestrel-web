@@ -19,7 +19,7 @@ for (const setup of SETUPS) {
       await page.route(/\/api\/media\/[0-9a-f-]+$/, (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
         patches += 1;
-        return patches === 1 ? route.fallback() : route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } });
+        return patches === 1 ? route.fallback() : route.fulfill({ status: 409, json: { error: "file name taken", code: "CONFLICT", retryable: false, step: "media.move", details: { reason: "name-taken" } } });
       });
       try {
         await page.goto("/admin/media");
