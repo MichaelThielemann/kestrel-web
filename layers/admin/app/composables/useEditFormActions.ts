@@ -83,6 +83,8 @@ export interface UseEditFormActionsOptions {
   onTranslationCopied: () => void
   recheckSession: () => Promise<void>
   editorOpen: () => boolean
+  uploadsLeft?: () => readonly string[]
+  sayUploadsLeft?: (names: readonly string[], how: { published: boolean, merged: boolean }) => void
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
   contentLocales: () => readonly string[]
@@ -144,7 +146,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   function port(): EditFormPort {
+    const left = opts.uploadsLeft?.() ?? []
     return {
+      uploadsLeft: left,
+      sayUploadsLeft: (how) => opts.sayUploadsLeft?.(left, how),
       collection,
       id,
       statusShown: opts.statusShown,

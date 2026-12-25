@@ -441,6 +441,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const actions = useEditFormActions({
+    uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
+    sayUploadsLeft: uploads.sayLeft,
     applyingCopy: () => workingCopy.view.value.applying,
     refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,
@@ -718,9 +720,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       alone = withoutInput
       try {
         if (withoutInput) aloneVersion = await currentVersion()
+        const quiet = uploads.running().length > 0
         const result = await actions.setStatus(next)
         if (result.ok && withoutInput) await reload()
-        if (result.ok && out) deps.toast.success(deps.t('editor.unpublished'))
+        if (result.ok && out && !quiet) deps.toast.success(deps.t('editor.unpublished'))
         if (result.ok && next === workflow.value?.live) await sync().catch(() => {})
         return result
       } finally {

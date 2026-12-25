@@ -41,6 +41,7 @@ export const uiStepNames = [
   'form.revealError',
   'form.outcome',
   'toast.success',
+  'toast.uploadsLeft',
   'toast.error',
   'toast.partialFailure',
   'toast.statusOutcome',

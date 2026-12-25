@@ -17,6 +17,8 @@ export interface UseMediaFieldUploadOptions {
   snapshot: () => string
   /** Called with the stored files once every upload of a batch has settled; `unchanged` is false when the field changed meanwhile. */
   onUploaded: (items: MediaItem[], unchanged: boolean) => void
+  /** Called for each file whose upload failed. */
+  onFailed?: (item: UploadItem) => void
 }
 
 /** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry, a cancelled one leaves it. */
@@ -32,6 +34,7 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
 
   const upload = useMediaUpload({
     onReady: (item) => { if (item.result) stored.push(item.result) },
+    onError: (item) => options.onFailed?.(item),
     onSettled: ({ stopped }) => {
       if (stopped || !stored.length) return
       options.onUploaded(stored.splice(0), options.snapshot() === startedWith)
@@ -50,6 +53,11 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
   function failedText({ filename, message }: UploadItem): string {
     const said = message === undefined ? [] : [messageOf(message), fixOf(message)]
     return [t('field.media.uploadFailed', { name: filename }), ...said].filter(Boolean).join(' ')
+  }
+
+  function unhandled(): string[] {
+    const sending = upload.queue.value.filter((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed' || item.status === 'processing')
+    return sending.length ? [...stored.map((item) => item.filename), ...sending.map((item) => item.filename)] : []
   }
 
   function offer(files: File[]) {
@@ -92,5 +100,5 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, dismissRefusal, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
+  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry: upload.retry, canRetry: upload.canRetry, cancel: upload.cancelItem, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
 }

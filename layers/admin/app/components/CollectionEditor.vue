@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { goToPlace } from '../utils/go-to-place'
 import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { refusalExits } from '../utils/refusal-exits'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
@@ -36,7 +37,7 @@ import { copyQuestion } from '../utils/questions'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
-    : EditorExpose[K] extends (...args: never[]) => unknown ? EditorExpose[K]
+    : NonNullable<EditorExpose[K]> extends (...args: never[]) => unknown ? EditorExpose[K]
       : Ref<EditorExpose[K]> | ComputedRef<EditorExpose[K]>
 }
 
@@ -173,6 +174,8 @@ defineExpose({
   blocksField: f.blocksField,
   showBlock: f.showBlock,
   followRetry: f.followRetry,
+  runningUploads: f.uploads.running,
+  sayUploadsLeft: f.uploads.sayLeft,
   reload: f.reload,
   snapshotDelivery: f.snapshotDelivery,
   followDelivery: f.followDelivery,
@@ -209,6 +212,10 @@ await f.ready.catch((e: unknown) => {
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
 const { formEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
+f.uploads.onReveal((pointer) => {
+  const root = formEl.value
+  if (root) void goToPlace(root, pointer, { blocksField: f.blocksField.value, values: f.values, showBlock: f.revealLimitBlock })
+})
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 const ask = useConfirmQuestion()

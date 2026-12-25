@@ -10,6 +10,8 @@ import type { WithDeps } from './types'
 import { withMessage } from '../utils/display-text'
 
 export interface TransitionInput extends WithDeps {
+  /** No message about the new state, because another one says it. */
+  quiet?: boolean
   collection: string
   id: string
   transition: AdminTransition
@@ -74,7 +76,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
         ctx.fail(err.message)
       },
     }),
-    toastSuccess<TransitionInput, Document>((ctx) => ({ key: 'workflow.moved', params: { state: ctx.input.stateAfter } })),
+    toastSuccess<TransitionInput, Document>((ctx) => (ctx.input.quiet ? null : { key: 'workflow.moved', params: { state: ctx.input.stateAfter } })),
   ],
 })
 

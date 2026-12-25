@@ -1,4 +1,5 @@
 import { boundaryCast } from '#kestrel/cast'
+import { blockPointers } from './gap-marks'
 import { BLOCK_SCOPE_PREFIX } from './editor-form-context'
 import { findInTree, updatePropById, type BlockRow } from './block-tree'
 import { reconcileKeys } from './repeater-keys'
@@ -11,6 +12,8 @@ export interface UploadPlace {
   /** Names the write of the value to the undo history. */
   step: string
   value: unknown
+  /** The place as a JSON Pointer of the document. */
+  pointer: string
   /** The new value of `root` with `next` at the place. */
   replaced: (next: unknown) => unknown
   /** Notes `next` in the remembered rows of the lists around the place, so that they keep their keys. */
@@ -43,6 +46,7 @@ function rowOf(known: RowMemory, rows: readonly Row[], key: number): number {
 
 interface Walked {
   value: unknown
+  path: string[]
   replaced: (next: unknown) => unknown
   remember: (next: unknown) => void
 }
@@ -51,7 +55,7 @@ function walk(container: Row, at: string, steps: readonly string[], memory: Map<
   const [step = '', ...rest] = steps
   const [name = '', key] = step.split('#')
   if (key === undefined) {
-    return { value: container[name], replaced: (next) => ({ ...container, [name]: next }), remember: () => {} }
+    return { value: container[name], path: [name], replaced: (next) => ({ ...container, [name]: next }), remember: () => {} }
   }
   const list = `${at}/${name}`
   const known = memory.get(list)
@@ -65,6 +69,7 @@ function walk(container: Row, at: string, steps: readonly string[], memory: Map<
   const rowsWith = (next: unknown) => typed.map((row, i) => (i === index ? boundaryCast<Row>(inner.replaced(next), 'json') : row))
   return {
     value: inner.value,
+    path: [name, String(index), ...inner.path],
     replaced: (next) => ({ ...container, [name]: rowsWith(next) }),
     remember: (next) => {
       const after = rowsWith(next)
@@ -92,6 +97,7 @@ export function uploadPlace({ values, blocksField, address, memory, propsOf }: U
       root: blocksField,
       step: `content:prop:${id}:${first}`,
       value: walked.value,
+      pointer: ['', `${blocksField}${blockPointers(blocks, new Set([id]))[0] ?? ''}`, 'props', ...walked.path].join('/'),
       replaced: (next) => updatePropById(blocks, id, first, boundaryCast<Row>(walked.replaced(next), 'json')[first]),
       remember: walked.remember,
     }
@@ -102,6 +108,7 @@ export function uploadPlace({ values, blocksField, address, memory, propsOf }: U
     root: first,
     step: first,
     value: walked.value,
+    pointer: ['', ...walked.path].join('/'),
     replaced: (next) => boundaryCast<Row>(walked.replaced(next), 'json')[first],
     remember: walked.remember,
   }

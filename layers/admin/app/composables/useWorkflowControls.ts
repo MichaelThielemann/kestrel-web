@@ -89,6 +89,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
         }
         return editor.holdSaves<'done' | 'stale' | 'failed'>(async () => {
           let stale = false
+          const missing = transition.to === collection.workflow?.live ? editor.runningUploads?.() ?? [] : []
           await editor.snapshotDelivery()
           const result = await runAction(runTransition, {
             deps,
@@ -100,6 +101,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
             expectedUpdatedAt: (withoutInput ? await editor.currentVersion() : null) ?? opts.editor()?.pageUpdatedAt ?? null,
             stateAfter: stateLabel(collection, transition.to, t, lang.value),
             comment,
+            quiet: missing.length > 0,
             onStale: () => {
               stale = true
               void editor.checkFreshness()
@@ -107,6 +109,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           })
           toastUnexpected(deps, result)
           if (result.ok) {
+            if (missing.length) editor.sayUploadsLeft?.(missing, { published: true })
             if (withoutInput) await editor.reload()
             await refresh()
             await editor.followDelivery(result.result ?? null)

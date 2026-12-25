@@ -9,6 +9,8 @@ import { uploadPlace } from '../utils/upload-place'
 import type { BlockRow } from '../utils/block-tree'
 import { pluralRule } from '../utils/validation-text'
 import { useMediaFieldUpload } from './useMediaFieldUpload'
+import type { UploadItem } from './useMediaUpload'
+import { compactText, fixOf, messageOf, technicalOf } from '../utils/display-text'
 import { useUnsavedGuard } from './useUnsavedGuard'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -35,6 +37,12 @@ export interface FieldUploadSession {
 export interface FieldUploads {
   /** The uploads of the field at `address`, started earlier or new. */
   session: (address: string, field: UploadField) => FieldUploadSession
+  /** The names of the files that are not in the form yet because their upload still runs. */
+  running: () => string[]
+  /** Says that the record was stored without `names`, in place of the last such message; without names it only takes that down. */
+  sayLeft: (names: readonly string[], how: { published: boolean, merged?: boolean }) => void
+  /** `reveal` takes the editor to the place a JSON Pointer names, for the message about a failed upload. */
+  onReveal: (reveal: (pointer: string) => void) => void
 }
 
 export interface UseFieldUploadsOptions {
@@ -55,8 +63,24 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   const toast = useToast()
   const scope = effectScope(true)
   const sessions = new Map<string, FieldUploadSession>()
-  onScopeDispose(() => scope.stop())
-  useUnsavedGuard(() => [...sessions.values()].some((s) => s.intake.sending.value), () => uploadQuestion(t), { updateDrops: leavesContent })
+  const failureToasts = new Set<() => void>()
+  let reveal: ((pointer: string) => void) | null = null
+  let leftToast: number | null = null
+  onScopeDispose(() => {
+    scope.stop()
+    for (const dismiss of failureToasts) dismiss()
+  })
+  const running = () => [...sessions.values()].flatMap((s) => s.intake.unhandled())
+  useUnsavedGuard(() => running().length > 0, () => uploadQuestion(t), { updateDrops: leavesContent })
+
+  function sayLeft(names: readonly string[], how: { published: boolean, merged?: boolean }): void {
+    if (leftToast !== null) toast.dismiss(leftToast)
+    leftToast = null
+    if (!names.length) return
+    const kind = how.published ? 'publishedWithout' : 'savedWithout'
+    const lead = t(`toast.${kind}_${pluralRule(lang.value, names.length)}`, { name: names.join(', ') })
+    leftToast = toast.warning({ message: how.merged ? `${lead} ${t('toast.othersKept')}` : lead, fix: t(`toast.${kind}.fix`) }, 0)
+  }
 
   const placeOf = (address: string) => uploadPlace({ values: options.values, blocksField: options.blocksField(), address, memory: options.memory, propsOf: options.propsOf })
 
@@ -64,6 +88,31 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     let field = first
     let shown = false
     const left = ref('')
+    const failures = new Map<string, { id: number, names: readonly string[] }>()
+
+    function dismissFailures(): void {
+      for (const { id } of failures.values()) toast.dismiss(id)
+      failures.clear()
+    }
+    failureToasts.add(dismissFailures)
+
+    function onFailed(item: UploadItem): void {
+      if (shown) return
+      const said = item.message ?? ''
+      const cause = messageOf(said) === t('media.uploadFailedReason') ? '' : messageOf(said)
+      const fix = fixOf(said)
+      const key = `${cause}\n${fix ?? ''}`
+      const known = failures.get(key)
+      if (known) toast.dismiss(known.id)
+      const names = [...new Set([...(known?.names ?? []), item.filename])]
+      const lead = t('field.media.uploadFailedIn', { name: names.join(', '), field: field.name() })
+      const message = compactText({ message: [lead, cause].filter(Boolean).join(' '), fix, technical: technicalOf(said) })
+      const pointer = options.blocksField() || address.includes('#') ? placeOf(address)?.pointer : undefined
+      const id = pointer === undefined
+        ? toast.error(message, 0)
+        : toast.errorWithAction(message, { label: t('field.media.uploadFailedIn.go'), run: () => reveal?.(pointer) }, 0)
+      failures.set(key, { id, names })
+    }
 
     function snapshot(): string {
       return shown ? field.snapshot() : JSON.stringify(placeOf(address)?.value ?? null)
@@ -92,6 +141,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       folder: () => field.folder(),
       snapshot,
       onUploaded,
+      onFailed,
     })
 
     return {
@@ -100,6 +150,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       attach(next) {
         field = next
         shown = true
+        dismissFailures()
         return () => {
           if (field !== next) return
           shown = false
@@ -110,6 +161,11 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   }
 
   return {
+    running,
+    sayLeft,
+    onReveal(next) {
+      reveal = next
+    },
     session(address, field) {
       const known = sessions.get(address)
       if (known) return known

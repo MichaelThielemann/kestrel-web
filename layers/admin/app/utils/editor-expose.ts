@@ -1,3 +1,4 @@
+import type { FieldUploads } from '../composables/useFieldUploads'
 import type { DeliveryWait } from '../composables/useEditFormDelivery'
 import type { DisplayText } from './display-text'
 import type { DeliveryEntry, Document, EventRelayStatus } from '#kestrel-admin/types/api'
@@ -83,6 +84,9 @@ export interface EditorExpose {
   sync: () => Promise<void>
   /** Runs `work`, holding the form's saves until it is done. */
   holdSaves: <T>(work: () => Promise<T>) => Promise<T>
+  /** The uploads into the form's media fields that still run, and what says that a write left them out. */
+  runningUploads?: FieldUploads['running']
+  sayUploadsLeft?: FieldUploads['sayLeft']
   /** Whether a step into the status `next` takes a live entry offline where a working copy is kept. */
   leavesLive: (next: string) => boolean
   /** The version the entry is stored under now, read without touching the form; `null` when it cannot be read. */

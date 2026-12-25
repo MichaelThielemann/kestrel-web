@@ -3065,6 +3065,7 @@
 ### Fixed
 
 - Admin: an upload into a media field goes on when another block is chosen or its field leaves the screen, and writes
+- Admin: an upload that fails while its field is not on screen is said at once, with the file, the field, the cause as the row in the field words it and a button that leads there. Saving or publishing while an upload into the form runs says which files the record was stored without. New texts: `field.media.uploadFailedIn`, `field.media.uploadFailedIn.go`, `toast.savedWithout_one`, `toast.savedWithout_other`, `toast.savedWithout.fix`, `toast.publishedWithout_one`, `toast.publishedWithout_other`, `toast.publishedWithout.fix` and `toast.othersKept`.
   the file into the field it was started in, as one undo step. It was aborted without a word before. The block or row
   shows the running or failed upload when it is shown again; where the block or row is deleted meanwhile, a message says
   that the file is in the media library. New texts: `field.media.uploadGone_one`, `field.media.uploadGone_other` and

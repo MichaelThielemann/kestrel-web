@@ -136,8 +136,12 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
     formRebaseline<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
+    defineUiStep<I, SaveOutcome>('toast.uploadsLeft', (ctx) => {
+      if (!ctx.result || ctx.result.failed) return
+      ctx.input.form.sayUploadsLeft?.({ published: publishing?.(ctx.input) === true, merged: ctx.result.merged === true })
+    }),
     toastSuccess<I, SaveOutcome>((ctx) => {
-      if (deliveryOwed(ctx) || ctx.input.form.leavingLive?.() === true) return null
+      if (deliveryOwed(ctx) || ctx.input.form.leavingLive?.() === true || ctx.input.form.uploadsLeft?.length) return null
       if (ctx.input.recreate) return { key: 'toast.recreated' }
       if (ctx.result?.merged) return { key: 'toast.savedMerged' }
       return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
