@@ -24,8 +24,8 @@ export function cropQuestion(t: Translate): Question {
   return { title: t('ask.crop.title'), text: t('ask.crop.text'), confirm: t('ask.crop.confirm'), keep: t('ask.crop.keep') }
 }
 
-export function fileQuestion(t: Translate, name: string): Question {
-  return { title: t('ask.changes.titleNamed', { name }), text: t('ask.file.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
+export function fileQuestion(t: Translate, name: string, gone = false): Question {
+  return { title: t('ask.changes.titleNamed', { name }), text: t(gone ? 'ask.file.goneText' : 'ask.file.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
 }
 
 export function uploadQuestion(t: Translate): Question {

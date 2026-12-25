@@ -171,6 +171,7 @@ export const de: Record<CatalogKey, string> = {
   'ask.crop.confirm': 'Änderungen verwerfen',
   'ask.crop.keep': 'Weiter zuschneiden',
   'ask.file.text': 'Die Datei behält ihren gespeicherten Stand.',
+  'ask.file.goneText': 'Die Datei wurde gelöscht. Die Eingaben gehen verloren.',
   'ask.upload.title': 'Hochladen abbrechen und Seite verlassen?',
   'ask.upload.text': 'Noch nicht hochgeladene Dateien fehlen danach in der Mediathek und müssen neu ausgewählt werden.',
   'ask.upload.confirm': 'Seite verlassen',

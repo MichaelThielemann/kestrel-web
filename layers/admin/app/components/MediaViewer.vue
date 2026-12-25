@@ -169,7 +169,8 @@ const dirty = computed(() => provenanceDirty.value || metaDirty.value)
 const saveState = computed(() => saveButtonState({ saving: props.busy === true && dirty.value, dirty: dirty.value, canSave: dirty.value && !metaLoading.value, neverSaved: false, notStored: metaLocked.value, gone: gone.value }))
 const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
 const ask = useConfirmQuestion()
-const confirmDiscard = () => ask(fileQuestion(t, props.file?.filename ?? ''))
+const fileLoss = () => fileQuestion(t, props.file?.filename ?? '', gone.value)
+const confirmDiscard = () => ask(fileLoss())
 
 const typedProvenance = (): Provenance => ({
   origin: origin.value,
@@ -181,7 +182,7 @@ const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dir
   ? [{ kind: 'lost' as const, what: props.file.filename, text: unsavedText() }]
   : []))
 onUnmounted(stopReporting)
-useUnsavedGuard(() => props.open && dirty.value, () => fileQuestion(t, props.file?.filename ?? ''), { updateDrops: leavesContent })
+useUnsavedGuard(() => props.open && dirty.value, fileLoss, { updateDrops: leavesContent })
 
 async function switchLocale(value: unknown) {
   if (typeof value !== 'string' || !value || value === metaLocale.value) return

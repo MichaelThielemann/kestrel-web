@@ -25,6 +25,7 @@ import { useMediaLibraryDrag } from '#kestrel-admin/composables/useMediaLibraryD
 import { useMediaLibraryMenus } from '#kestrel-admin/composables/useMediaLibraryMenus'
 import { useMediaLibraryUploads } from '#kestrel-admin/composables/useMediaLibraryUploads'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { currentQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { uploadQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
 import { useMediaOps } from '#kestrel-admin/composables/useMediaOps'
@@ -109,6 +110,7 @@ function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 
 const mediaTexts = useMediaTextSave({ deps, ops: opsPort, refresh: mediaRefresh })
 const { question: textQuestion } = mediaTexts
+const textQuestionShown = computed(() => (currentQuestion() === null ? textQuestion.value : null))
 const { viewerOpen, viewerFile, viewerBusy, viewerError, viewerErrorTone, viewerGone, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone } = useMediaViewerState({
   deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
 })
@@ -134,7 +136,7 @@ const removalHoldsUnsaved = computed(() => {
 const detail = useMediaDetail({
   enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
 })
-useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
+useFocusAfterQuestion(() => textQuestionShown.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
 function goneFileField() {
   const view = viewerGone.value ? '.media-viewer' : detail.gone.value ? '.media-detail' : null
   const root = view === null ? null : document.querySelector(view)
@@ -332,7 +334,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       @update:draft="detail.draft.value = $event"
     />
     </div>
-    <KestrelMediaTextConflict v-if="textQuestion" :key="textQuestion.id" :question="textQuestion" />
+    <KestrelMediaTextConflict v-if="textQuestionShown" :key="textQuestionShown.id" :question="textQuestionShown" />
     <KestrelMediaDropzone v-if="dragActive && dropFolder === null && !error && mediaCaps.canUpload.value" />
   </section>
 </template>

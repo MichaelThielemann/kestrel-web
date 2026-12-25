@@ -180,7 +180,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     : []))
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
-  if (opts.enabled && import.meta.client) useUnsavedGuard(() => dirty.value, () => fileQuestion(t, file.value?.filename ?? ''), { updateDrops: leavesContent })
+  if (opts.enabled && import.meta.client) useUnsavedGuard(() => dirty.value, () => fileQuestion(t, file.value?.filename ?? '', gone.value), { updateDrops: leavesContent })
 
   return { file, selected, draft, dirty, diverged, gone, saving, error, errorTone, clearError, discard, save, forget, restored }
 }

@@ -169,6 +169,7 @@ export const en = {
   'ask.crop.confirm': 'Discard changes',
   'ask.crop.keep': 'Keep cropping',
   'ask.file.text': 'The file keeps its saved state.',
+  'ask.file.goneText': 'The file was deleted. What you typed is lost.',
   'ask.upload.title': 'Stop the upload and leave the page?',
   'ask.upload.text': 'Files that are not uploaded yet will be missing from the media library and have to be chosen again.',
   'ask.upload.confirm': 'Leave the page',

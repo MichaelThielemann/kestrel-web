@@ -326,6 +326,86 @@ describe('the draft of the detail column', () => {
   })
 })
 
+describe('a text somebody else changed while the library is about to be left', () => {
+  async function leaveWhileSaving() {
+    schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
+    let refuse: (() => void) | undefined
+    unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'GET', handler: () => ({ ...files[0]!, alt: 'Theirs', updatedAt: 2 }) }))
+    unregisterAll.push(registerEndpoint('/api/media/f1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        await new Promise<void>((resolve) => { refuse = resolve })
+        setResponseStatus(event, 409)
+        return { error: 'stale', code: 'CONFLICT', details: { reason: 'stale' } }
+      },
+    }))
+    const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' }, '/admin/media')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
+    await altField(wrapper).setValue('Mine')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(refuse).toBeDefined())
+    const moved = wrapper.vm.$router.push('/elsewhere')
+    await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+    refuse?.()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    return { wrapper, moved }
+  }
+  const comparison = () => document.body.textContent?.includes(en['mediaConflict.body'].replace('{name}', 'a.jpg')) ?? false
+
+  it('does not ask which text to keep on top of the question about leaving, and asks it after staying', async () => {
+    const { moved } = await leaveWhileSaving()
+    expect(comparison()).toBe(false)
+
+    await replyToQuestion(false)
+    await moved
+
+    await vi.waitFor(() => expect(comparison()).toBe(true))
+  })
+
+  it('asks nothing more once leaving was confirmed', async () => {
+    const { wrapper, moved } = await leaveWhileSaving()
+
+    await replyToQuestion(true)
+    await moved
+
+    await vi.waitFor(() => expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere'))
+    expect(comparison()).toBe(false)
+    expect(currentQuestion()).toBeNull()
+  })
+})
+
+describe('leaving the library after the file with unsaved input was deleted elsewhere', () => {
+  it('does not say that the file keeps a saved state', async () => {
+    schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
+    for (const method of ['GET', 'PATCH'] as const) {
+      unregisterAll.push(registerEndpoint('/api/media/f1', {
+        method,
+        handler: (event) => {
+          setResponseStatus(event, 404)
+          return { error: 'not found', code: 'NOT_FOUND' }
+        },
+      }))
+    }
+    const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' }, '/admin/media')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
+    await altField(wrapper).setValue('Mine')
+    await wrapper.get('form').trigger('submit')
+    const acknowledge = () => document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button')
+    await vi.waitFor(() => expect(acknowledge()).not.toBeNull())
+    acknowledge()?.click()
+    await vi.waitFor(() => expect(acknowledge()).toBeNull())
+
+    const moved = wrapper.vm.$router.push('/elsewhere')
+
+    expect((await replyToQuestion(false)).text).toBe(en['ask.file.goneText'])
+    await moved
+  })
+})
+
 describe('the delete dialog of a file with unsaved input', () => {
   it('says the input is lost, and says nothing for a clean file', async () => {
     const wrapper = await mountLibrary()
