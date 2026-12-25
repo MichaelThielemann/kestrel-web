@@ -156,6 +156,7 @@ describe('moving files and folders of the media library without dragging', () =>
     expect(confirm()?.textContent?.trim()).toBe('Move 2 files')
     confirm()?.click()
     await expect.poll(() => sent.map(({ path }) => path)).toEqual(['f0', 'f1'])
+    await expect.poll(() => useToast().items.map(({ message }) => message)).toEqual(['2 files moved to “press”'])
   }, 20_000)
 
   it('stays open and says why where the server does not start the job', async () => {
