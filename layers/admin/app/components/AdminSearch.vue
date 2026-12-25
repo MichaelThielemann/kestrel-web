@@ -135,11 +135,17 @@ onUnmounted(() => {
     .ui-combobox__panel {
       flex: 1 1 auto;
       min-block-size: 0;
+      padding: 0;
     }
 
     .ui-combobox__list {
       max-block-size: min(24rem, 55dvh);
-      @include fade.scroll-fade;
+      @include fade.scroll-fade(var(--k-line));
+
+      &:last-child {
+        margin-block-end: 0;
+        padding-block-end: 0;
+      }
     }
 
     &__busy,

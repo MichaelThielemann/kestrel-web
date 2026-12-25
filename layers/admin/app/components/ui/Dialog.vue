@@ -251,7 +251,7 @@ function onKeydown(e: KeyboardEvent) {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
-    @include fade.scroll-fade;
+    @include fade.scroll-fade($end: calc(var(--k-focus-width) + var(--k-focus-offset)));
   }
   .ui-dialog__stack {
     display: flex;
