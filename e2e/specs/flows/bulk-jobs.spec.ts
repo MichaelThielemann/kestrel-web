@@ -137,7 +137,7 @@ test("a running job shows on every page until it is cancelled, the rest can be r
   await expect(result.getByText("Gelöschter Eintrag")).toBeVisible();
   expect(await violations(page)).toEqual([]);
   await result.getByRole("button", { name: "Auftrag entfernen" }).click();
-  await page.getByRole("dialog", { name: "Auftrag entfernen?" }).getByRole("button", { name: "Auftrag entfernen" }).click();
+  await page.getByRole("dialog", { name: "Auftrag „Veröffentlichen“ entfernen?" }).getByRole("button", { name: "Auftrag entfernen" }).click();
   await expect(result).toHaveCount(0);
   await expect(notice).toHaveCount(0);
   await expect(page.locator("#admin-main")).toBeFocused();
