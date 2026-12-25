@@ -179,4 +179,12 @@ describe('dropping a selection on a folder', () => {
     await vi.waitFor(() => expect(sent).toHaveLength(20))
     expect(new Set(sent.map(({ path }) => path.split('/')[0]))).toEqual(new Set(['updateMedia']))
   })
+
+  it('goes on with the other files after one is refused', async () => {
+    answer = (path) => { if (path === 'updateMedia/f1') throw new ApiError(409, 'raw', 'CONFLICT', false, undefined, 'media.update', { reason: 'name-taken' }); return {} }
+    await drop(asItems(4), 'reisen')
+    await vi.waitFor(() => expect(sent.map(({ path }) => path)).toEqual(['updateMedia/f0', 'updateMedia/f1', 'updateMedia/f2', 'updateMedia/f3']), { timeout: 2000 })
+    expect(toasts.warning).not.toHaveBeenCalled()
+    expect(toasts.error).not.toHaveBeenCalled()
+  })
 })

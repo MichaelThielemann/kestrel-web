@@ -1,7 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { answerTimedOut, errorIdPart, isAnsweredRefusal, unwordedAnswer } from './api-failure'
+import { answerTimedOut, errorIdPart, isAnsweredRefusal, isHeldBack, unwordedAnswer } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
@@ -77,10 +77,14 @@ function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailurePart
   return { message: `${said.message} ${t('list.referencedMounted')}`, fix: `${said.fix} ${t('list.referencedMounted.fix')}` }
 }
 
-function isUnanswered(item: EachItemResult<unknown>): boolean {
+/** Whether nobody knows if the server carried the request out, since no answer to it came. */
+export function isUnanswered(item: EachItemResult<unknown>): boolean {
   const status = item.status ?? 0
   return !isVersionUnknown(item) && ((item.reached === false && (status === 0 || status >= 500)) || answerTimedOut(item))
 }
+
+/** Whether a failure is not about the one entry but about every request: no answer came, the session or the right is gone, or the request was held back for the account. */
+export const stopsRun = (item: EachItemResult<unknown>): boolean => !item.ok && (isUnanswered(item) || item.status === 401 || item.status === 403 || isHeldBack(item.code))
 
 function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (isJobReason(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)

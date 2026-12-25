@@ -11,6 +11,9 @@ export function itemKey(item: LibraryItem): string {
   return item.type === 'folder' ? `folder:${item.folder.path}` : `file:${item.file.id}`
 }
 
+/** Where a file opens in the media library. */
+export const fileInLibrary = (id: string): string => `/admin/media?file=${encodeURIComponent(id)}`
+
 export const MEDIA_TYPE_FILTERS = ['all', 'image', 'video', 'other'] as const
 export type MediaTypeFilter = (typeof MEDIA_TYPE_FILTERS)[number]
 

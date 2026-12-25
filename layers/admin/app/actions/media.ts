@@ -1,8 +1,8 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
 import { boundaryCast } from '#kestrel/cast'
-import { defineAction, type ActionContext, type ActionResult, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
+import { defineAction, type ActionContext, type ActionResult } from '#kestrel-core/app/utils/actions'
+import { answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
@@ -11,7 +11,6 @@ import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
-import type { OpItem } from '../utils/ops'
 import { referrersOf } from '../utils/references'
 import { pluralRule } from '../utils/validation-text'
 import type { MediaTextOrigins } from '../utils/text-origin'
@@ -19,9 +18,8 @@ import { isStaleConflict } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
-import { isAccountRefusal, opsBusy, toastError, toastSuccess, withDisplayNote } from './steps/notify'
-import { dataReload } from './steps/route'
-import type { UiStepName } from './step-names'
+import { opsBusy, toastSuccess } from './steps/notify'
+import { dataReload, reloadWhen } from './steps/route'
 import type { ActionDeps, ApiFailure, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
 
 
@@ -31,38 +29,21 @@ export interface CreateFolderInput extends WithDeps {
   refresh: RefreshPort
 }
 
-export type RenameOrMoveTarget =
+export type RenameTarget =
   | { kind: 'file-rename', id: string, filename: string, expectedUpdatedAt?: number }
   | { kind: 'folder-rename', path: string, name: string }
-  | { kind: 'move', targets: readonly OpItem[], dest: string }
 
-export interface RenameOrMoveInput extends WithDeps {
-  target: RenameOrMoveTarget
+export interface RenameInput extends WithDeps {
+  target: RenameTarget
   /** The caller settles a renamed file that is gone, see `lostVersion`; without it the error says so. */
   settlesGone?: boolean
-  notify: 'inline' | 'toast'
   ops: BusyPort
   refresh: RefreshPort
 }
 
-export interface RenameOrMoveResult {
-  moved: number
-  /** The renamed file as stored. */
+export interface RenameResult {
+  /** The renamed file as stored; a folder answers none. */
   item?: MediaItem
-  failed: boolean
-  message: DisplayText | null
-  status: number
-  code: string
-  retryable: boolean
-  runId?: string
-  step?: string
-  details?: ApiErrorDetails
-  requestId?: string
-  reached?: boolean
-  /** What had been moved before the failure, as a sentence naming the destination. */
-  note?: string
-  /** The failure is a refusal the editor resolves by changing the input; the inline error already shows it. */
-  warned?: boolean
 }
 
 export interface DeleteItemsInput extends WithDeps {
@@ -151,16 +132,10 @@ async function patchFolder(deps: ActionDeps, path: string, to: string): Promise<
   }
 }
 
-function movedNote(t: Translate, target: RenameOrMoveTarget, moved: number): string | undefined {
-  if (moved === 0 || target.kind !== 'move') return undefined
-  const dest = target.dest === '' ? '/' : target.dest
-  return moved === 1 ? t('media.movedBefore', { dest }) : t('media.movedBeforePlural', { n: moved, dest })
-}
-
-function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknown): { err: ApiError } & FailureParts {
+function renameFailure(t: Translate, e: unknown): { err: ApiError } & FailureParts {
   const folder = e instanceof FolderRequestError
   const err = toApiError(folder ? e.failure : e)
-  const lead = t(target.kind === 'move' ? 'media.moveFailed' : 'media.renameFailed')
+  const lead = t('media.renameFailed')
   if (isScopeTimeout(err)) return { err, ...asParts(answeredMessage(t, err, lead)) }
   if (err.retryable) return { err, ...asParts(retryableMessage(t, err.details, lead)) }
   if (!folder && isNameTaken(err)) return { err, message: t('media.fileConflict') }
@@ -190,81 +165,39 @@ function failLostVersion<I, R>(ctx: ActionContext<I, R>, err: Pick<ApiFailure, '
   if (lost !== null) ctx.fail(err.message, { lostVersion: lost })
 }
 
-const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.applyTargets', async (ctx) => {
+const applyRename = defineUiStep<RenameInput, RenameResult>('media.rename', async (ctx) => {
   const { deps, target, ops } = ctx.input
-  const result: RenameOrMoveResult = { moved: 0, failed: false, message: null, status: 0, code: '', retryable: false }
-  ctx.result = result
   try {
     if (target.kind === 'file-rename') {
-      result.item = await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename }, query: expecting(target.expectedUpdatedAt) })
-      result.moved = 1
-    } else if (target.kind === 'folder-rename') {
-      const parent = parentFolder(target.path) ?? ''
-      const to = joinFolder(parent, target.name)
-      const res = await patchFolder(deps, target.path, to)
-      result.moved = res.moved
+      ctx.result = { item: await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename }, query: expecting(target.expectedUpdatedAt) }) }
     } else {
-      for (const item of target.targets) {
-        if (item.type === 'file') {
-          await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: item.id }), { body: { folder: target.dest } })
-          result.moved++
-          continue
-        }
-        if (target.dest === item.path || target.dest.startsWith(`${item.path}/`)) continue
-        const name = item.path.slice(item.path.lastIndexOf('/') + 1)
-        const to = joinFolder(target.dest, name)
-        if (to === item.path) continue
-        await patchFolder(deps, item.path, to)
-        result.moved++
-      }
+      await patchFolder(deps, target.path, joinFolder(parentFolder(target.path) ?? '', target.name))
+      ctx.result = {}
     }
   } catch (e) {
-    result.failed = true
     if (target.kind === 'file-rename') failLostVersion(ctx, toApiError(e), target.expectedUpdatedAt, target.expectedUpdatedAt !== undefined || ctx.input.settlesGone === true)
-    const failure = applyFailureMessage(deps.t, target, e)
-    const { err } = failure
-    const partial = result.moved > 0 ? accountPartialText(deps.t, err.code) : undefined
-    const { err: _, ...said } = failure
-    const message = partial ?? compactText(said)
-    result.message = message
-    result.status = err.status
-    result.code = err.code
-    result.retryable = err.retryable
-    result.runId = err.runId
-    result.step = err.step
-    result.details = err.details
-    result.requestId = err.requestId
-    result.reached = err.reached
-    result.note = movedNote(deps.t, target, result.moved)
-    result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(withFix(failureDisplay(deps.t, message, err), partial === undefined ? failure.fix : undefined), result.note), ...warning(result.warned && !isUnworded(message)))
+    const { err, ...said } = renameFailure(deps.t, e)
+    const message = compactText(said)
+    const refused = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
+    ops.setError?.(withFix(failureDisplay(deps.t, message, err), said.fix), ...warning(refused && !isUnworded(message)))
     ctx.fail(messageOf(message), target.kind === 'file-rename' ? { request: err } : undefined)
   }
 })
 
-export const renameOrMove = defineAction<RenameOrMoveInput, RenameOrMoveResult>({
-  name: 'renameOrMove',
+/** Renames a file or a folder and reloads the library; why it failed goes to the error of `ops`. */
+export const renameMedia = defineAction<RenameInput, RenameResult>({
+  name: 'renameMedia',
   steps: [
-    opsBusy<RenameOrMoveInput, RenameOrMoveResult>(true),
-    applyTargets,
+    opsBusy<RenameInput, RenameResult>(true),
+    applyRename,
   ],
   always: [
-    reloadWhen<RenameOrMoveInput, RenameOrMoveResult>('data.reload:media', (ctx) => !!ctx.result && (!ctx.result.failed || ctx.result.moved > 0)),
-    opsBusy<RenameOrMoveInput, RenameOrMoveResult>(false),
-    toastError<RenameOrMoveInput, RenameOrMoveResult>((ctx) =>
-      (ctx.input.notify === 'toast' && ctx.result?.failed && ctx.result.message && !ctx.result.warned
-        ? { message: ctx.result.message, status: ctx.result.status, code: ctx.result.moved > 0 && isAccountRefusal(ctx.result) ? undefined : ctx.result.code, runId: ctx.result.runId, requestId: ctx.result.requestId, reached: ctx.result.reached, step: ctx.result.step, details: ctx.result.details, note: ctx.result.note }
-        : null)),
+    reloadWhen<RenameInput, RenameResult>('data.reload:media', (ctx) => ctx.result !== undefined),
+    opsBusy<RenameInput, RenameResult>(false),
   ],
 })
 
 const EMPTY_EACH_REPORT: EachReport<unknown> = { results: [], succeeded: 0, failed: 0, lastMessage: null, firstFailure: null }
-
-function reloadWhen<I extends { refresh: RefreshPort }, R>(name: UiStepName, hasItems: (ctx: ActionContext<I, R>) => boolean): ActionStep<I, R> {
-  return defineUiStep<I, R>(name, async (ctx) => {
-    if (hasItems(ctx)) await ctx.input.refresh()
-  })
-}
 
 const reloadIfAny = reloadWhen<DeleteItemsInput, DeleteItemsResult>('data.reload:media', (ctx) => ctx.input.files.length + ctx.input.folderPaths.length > 0)
 

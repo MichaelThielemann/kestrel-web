@@ -17,6 +17,13 @@ export function refreshStep<I extends { refresh?: RefreshPort }, R = unknown>(na
   })
 }
 
+/** Reloads only where `there` says that something may have changed. */
+export function reloadWhen<I extends { refresh: RefreshPort }, R>(name: UiStepName, there: (ctx: ActionContext<I, R>) => boolean): ActionStep<I, R> {
+  return defineUiStep<I, R>(name, async (ctx) => {
+    if (there(ctx)) await ctx.input.refresh()
+  })
+}
+
 export function listRefresh<I extends { refresh?: RefreshPort }, R = unknown>(): ActionStep<I, R> {
   return refreshStep<I, R>('list.refresh')
 }

@@ -5,7 +5,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { selectEntries, SEARCH_MAX_LISTED, SEARCH_PER_GROUP, type SearchEntry, type SearchSelection } from '../utils/admin-search'
 import { titleKeyOf } from '../utils/record-title'
 import { sharedRecordList, type ListedRecord } from '../utils/record-lists'
-import { folderOrigin } from '../utils/library'
+import { fileInLibrary, folderOrigin } from '../utils/library'
 import { pathIn } from '../utils/list-cell'
 import { humanizeFieldName } from '../utils/humanize'
 import { statusHint } from '../utils/workflow-status'
@@ -148,7 +148,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
         group,
         label: file.filename,
         detail: folderOrigin(file.folder, t('media.topLevel')),
-        to: `/admin/media?file=${encodeURIComponent(file.id)}`,
+        to: fileInLibrary(file.id),
       }))
       media.value = { query: text, status: 'done', entries, capped: page.items.length > SEARCH_PER_GROUP }
     } catch (error) {

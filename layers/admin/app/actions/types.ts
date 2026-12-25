@@ -253,6 +253,8 @@ export interface EachReport<T> {
   firstFailure: EachItemResult<T> | null
   /** The run stopped early because its signal aborted. */
   cancelled?: boolean
+  /** The items a run did not send because a failure ended it. */
+  left?: readonly string[]
 }
 
 export interface PrecheckReport {

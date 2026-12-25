@@ -204,6 +204,9 @@ const PARTIAL_ACCOUNT_KEYS: Readonly<Record<string, CatalogKey>> = {
   ACCOUNT_UNCHECKED: 'account.write.uncheckedPartial',
 }
 
+/** Whether a request was held back for the account, and with it every other one until that is settled. */
+export const isHeldBack = (code: string | undefined): boolean => code !== undefined && Object.hasOwn(PARTIAL_ACCOUNT_KEYS, code)
+
 /** Why a request was held back for the account, without saying what that left unsaved, for a run in which other items went through; undefined for any other failure. */
 export function accountPartialText(t: Translate, code: string | undefined): string | undefined {
   const key = code !== undefined && Object.hasOwn(PARTIAL_ACCOUNT_KEYS, code) ? PARTIAL_ACCOUNT_KEYS[code] : undefined

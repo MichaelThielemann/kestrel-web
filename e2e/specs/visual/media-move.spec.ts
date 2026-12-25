@@ -14,7 +14,7 @@ for (const setup of SETUPS) {
   test.describe(`moving several files, ${setup.name}`, () => {
     test.use({ storageState: ADMIN_STATE, colorScheme: setup.scheme, viewport: { width: setup.width, height: setup.height } });
 
-    test("the library shows what moved before the second file failed", async ({ page, seed, adminApi }) => {
+    test("names the file that failed over the library without the one that moved", async ({ page, seed, adminApi }) => {
       let patches = 0;
       await page.route(/\/api\/media\/[0-9a-f-]+$/, (route) => {
         if (route.request().method() !== "PATCH") return route.fallback();
@@ -26,11 +26,11 @@ for (const setup of SETUPS) {
         await page.getByRole("checkbox", { name: "Frei-eins.png auswählen" }).check();
         await page.getByRole("checkbox", { name: "Frei-zwei.png auswählen" }).check();
         await page.locator(`[data-test="file-${seed.fileFree}"]`).dragTo(page.locator('[data-test="folder-Entwuerfe"]'));
-        const toasts = page.getByRole("region", { name: "Benachrichtigungen" });
-        await expect(toasts.getByText(/1 Datei wurde bereits nach „Entwuerfe“ verschoben/)).toBeVisible();
-        await expect(page.getByRole("button", { name: /^Frei-zwei\.png/ })).toBeHidden();
-        await expect(page.getByRole("button", { name: /^Frei-eins\.png/ })).toBeVisible();
-        await expect(page).toHaveScreenshot(`library-${setup.name}.png`, { mask: [toasts, page.locator(".ui-alert--error"), page.locator(".media-detail__facts")] });
+        const result = page.getByRole("dialog", { name: /^Dateien nach „Entwuerfe“ verschieben/ });
+        await expect(result.getByRole("link", { name: "Frei-eins.png" })).toBeVisible();
+        await expect(page.locator(`[data-test="file-${seed.fileFreeToo}"]`)).toHaveCount(0);
+        await expect(page.locator(`[data-test="file-${seed.fileFree}"]`)).toHaveCount(1);
+        await expect(page).toHaveScreenshot(`library-${setup.name}.png`, { mask: [page.locator(".media-detail__facts")] });
       } finally {
         for (const id of [seed.fileFree, seed.fileFreeToo]) await adminApi.call("PATCH", `/media/${id}`, { folder: "" });
       }

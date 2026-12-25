@@ -207,7 +207,7 @@ watch([folder, lib.typeFilter], () => { intake.dismissRefusal(); intake.dismissF
 function onDismissRefusal() { intake.dismissRefusal(); focusLibrary() }
 function onDismissFolderFailure() { intake.dismissFolderFailure(); focusLibrary() }
 
-const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd } = useMediaLibraryDrag({
+const { dragActive, dropFolder, onDragEnter, onDragOver, onDragLeave, onDrop, onItemDragStart, onItemDragEnd, moving } = useMediaLibraryDrag({
   deps, ops: opsPort, refresh: mediaRefresh, selection, files: () => files.value, currentFolder: () => folder.value,
   canMoveTargets: (targets) => mediaCaps.canMoveTargets(targets), onDrop: (result) => { void intake.onDropResult(result) },
 })
@@ -328,6 +328,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :undo="removal.heldUndo.value"
       @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
     />
+    <KestrelMediaMoveDialog :outcome="moving.outcome.value" :busy="opsBusy" @retry="moving.retry" @close="moving.close" @opener-gone="(e) => { e.preventDefault(); focusReturn.settle() }" />
     <KestrelMediaRenameDialog
       :open="renameOpen" :name="renameName" :kind="renameTarget?.type" :busy="opsBusy" :error="opError" :tone="opErrorTone"
       @rename="onConfirmRename" @edit-name="opsPort.setError?.(null)" @update:open="(v) => { if (!v) closeRename() }"

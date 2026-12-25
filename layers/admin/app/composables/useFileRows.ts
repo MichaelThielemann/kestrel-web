@@ -2,6 +2,7 @@ import { computed, onUnmounted, shallowRef, watch } from 'vue'
 import { fileReason } from '../utils/bulk-files'
 import { failedItem } from '../utils/bulk-jobs'
 import { entryFailure } from '../utils/bulk-result'
+import { fileInLibrary } from '../utils/library'
 import { lookUpMedia } from '../utils/media-lookup'
 import type { JobRows, JobRowsOptions } from '#kestrel-admin/composables/useEntryRows'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -49,14 +50,13 @@ export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
     stop()
   })
 
-  const inLibrary = (id: string) => `/admin/media?file=${encodeURIComponent(id)}`
   function shown(id: string, gone = false) {
     const known = found.value.get(id)
     const own = nameOf(id)
     if (gone) return { id, name: own ?? t('bulkJob.files.deleted') }
     if (own === undefined && known === null) return { id, name: t('bulkJob.files.unnamed') }
     const trashed = known?.trashed ?? (purges() && capabilities.has('listMediaTrash'))
-    return { id, name: own ?? known?.name ?? t('bulkJob.files.unnamed'), to: trashed ? '/admin/media?trash=1' : inLibrary(id) }
+    return { id, name: own ?? known?.name ?? t('bulkJob.files.unnamed'), to: trashed ? '/admin/media?trash=1' : fileInLibrary(id) }
   }
 
   return {

@@ -1,14 +1,13 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { errorIdOf } from '../utils/api-failure'
-import { isSilent, plainText, technicalOf, type DisplayText } from '../utils/display-text'
+import { plainText, technicalOf } from '../utils/display-text'
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { createFolder, deleteItems, lostVersion, renameOrMove, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
+import { createFolder, deleteItems, lostVersion, renameMedia, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { isRetryable } from '../utils/upload-queue'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
-import { FAILURE_TOAST_MS } from './steps/notify'
 import type { UploadRequestOptions, UploadTransport } from '../composables/useUploadTransport'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import type { ApiRoute } from '../utils/capabilities'
@@ -88,13 +87,13 @@ describe('createFolder', () => {
   })
 })
 
-describe('renameOrMove', () => {
+describe('renameMedia', () => {
   it('renames a file with no status mapping', async () => {
     const { deps, calls } = fakeDeps([{ id: 'f1', filename: 'new.jpg' }])
     const ops = fakeOps()
 
-    const result = await runAction(renameOrMove, {
-      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
+    const result = await runAction(renameMedia, {
+      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh: vi.fn(() => undefined),
     })
 
     expect(result.ok).toBe(true)
@@ -105,8 +104,8 @@ describe('renameOrMove', () => {
     const { deps, toast } = fakeDeps([apiError(409, 'media/default: new.jpg already exists', { field: 'location' })])
     const ops = fakeOps()
 
-    const result = await runAction(renameOrMove, {
-      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
+    const result = await runAction(renameMedia, {
+      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh: vi.fn(() => undefined),
     })
 
     expect(result.ok).toBe(false)
@@ -118,100 +117,32 @@ describe('renameOrMove', () => {
     const { deps } = fakeDeps([apiError(409, 'media/default: a/b.png already exists', { field: 'location' })])
     const ops = fakeOps()
 
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
+    await runAction(renameMedia, {
+      deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops, refresh: vi.fn(() => undefined),
     })
 
     expect(ops.setError).toHaveBeenCalledWith('media.fileConflict', 'warning')
   })
 
-  const move = async (responses: unknown[]) => {
-    const { deps, toast } = fakeDeps(responses)
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
-    })
-    return boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
-  }
-
-  it('leaves a move another account refused outright to the dialog', async () => {
-    const shown = await move([new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
-
-    expect(isSilent(shown)).toBe(true)
-  })
-
-  it.each([
-    ['SIGNED_OUT', 'account.write.signedOutFix'],
-    ['ACCOUNT_UNCHECKED', 'account.write.uncheckedFix'],
-  ])('keeps the fix of a move refused with %s', async (code, fix) => {
-    const shown = await move([new ApiError(400, 'what happened', code)])
-
-    expect(plainText(shown)).toContain(fix)
-  })
-
-  it('says that the browser was signed out, not that nothing was saved, once a file was moved', async () => {
-    const shown = await move([{ id: 'f1' }, new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')])
-
-    expect(plainText(shown)).toContain('account.write.signedOutPartial')
-    expect(plainText(shown)).toContain('account.write.signedOutFix')
-  })
-
-  it('does not claim that nothing was saved once some of the files were moved', async () => {
-    const { deps, toast } = fakeDeps([{ id: 'f1' }, new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')])
-
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
-    })
-
-    expect(toast.error).toHaveBeenCalledTimes(1)
-    const shown = boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
-    expect(isSilent(shown)).toBe(false)
-    expect(plainText(shown)).toContain('account.write.changedPartial')
-    expect(plainText(shown)).toContain('media.movedBefore')
-  })
-
-  it('reports a failed drop once: the toast carries a server error, the inline alert stays unset', async () => {
-    const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom' } })])
-    const ops = fakeOps()
-
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }], dest: 'dst' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
-    })
-
-    expect(toast.error).toHaveBeenCalledTimes(1)
-    expect(ops.setError.mock.calls.filter(([message]) => message !== null)).toEqual([])
-  })
-
-  it('names the run id in a server error toast when the request id is unknown', async () => {
+  it('keeps the run id of a server error apart, so it can be copied, when the request id is unknown', async () => {
     const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-7' } })])
     const ops = fakeOps()
+    const refresh = vi.fn(() => undefined)
 
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, notify: 'toast', ops, refresh: vi.fn(() => undefined),
-    })
+    const result = await runAction(renameMedia, { deps, target: { kind: 'file-rename', id: 'f1', filename: 'new.jpg' }, ops, refresh })
 
-    const failure = apart('media.renameFailed', 'run-7')
-    expect(toast.error).toHaveBeenCalledWith(failure, FAILURE_TOAST_MS)
-    expect(ops.setError).not.toHaveBeenCalledWith(failure)
-  })
-
-  it.each(['inline', 'toast'] as const)('keeps the error id of a failed move apart, so it can be copied, when the report is %s', async (notify) => {
-    const { deps, toast } = fakeDeps([Object.assign(new Error('boom'), { status: 500, name: 'ApiError', data: { error: 'boom', runId: 'run-9' } })])
-    const ops = fakeOps()
-
-    await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }], dest: 'dst' }, notify, ops, refresh: vi.fn(() => undefined),
-    })
-
-    const reported: unknown[] = [...ops.setError.mock.calls, ...toast.error.mock.calls].map((call: unknown[]) => call[0]).filter((message) => message !== null)
-    expect(reported).toEqual([{ message: 'media.moveFailed', technical: [{ text: 'error.idSegment:{"id":"run-9"}', errorId: 'run-9' }] }])
+    expect(result.ok).toBe(false)
+    expect(ops.setError).toHaveBeenCalledWith(apart('media.renameFailed', 'run-7'))
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('renames a folder and maps a 409 through the shared mapper', async () => {
     const { deps, calls } = fakeDeps([apiError(409, 'exists')])
     const ops = fakeOps()
 
-    const result = await runAction(renameOrMove, {
-      deps, target: { kind: 'folder-rename', path: 'a/b', name: 'renamed' }, notify: 'inline', ops, refresh: vi.fn(() => undefined),
+    const result = await runAction(renameMedia, {
+      deps, target: { kind: 'folder-rename', path: 'a/b', name: 'renamed' }, ops, refresh: vi.fn(() => undefined),
     })
 
     expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/folders/a/b' }, body: { path: 'a/renamed' }, query: undefined }])
@@ -219,146 +150,14 @@ describe('renameOrMove', () => {
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.folderConflict', 409), 'warning')
   })
 
-  it('moves two files with one PATCH each', async () => {
-    const { deps, calls } = fakeDeps([{}, {}])
-    const ops = fakeOps()
-    const refresh = vi.fn(() => undefined)
-
-    const result = await runAction(renameOrMove, {
-      deps,
-      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' },
-      notify: 'toast',
-      ops,
-      refresh,
-    })
-
-    expect(result).toEqual({ ok: true, result: { moved: 2, failed: false, message: null, status: 0, code: '', retryable: false } })
-    expect(calls).toEqual([
-      { route: { method: 'PATCH', path: '/media/f1' }, body: { folder: 'dst' }, query: undefined },
-      { route: { method: 'PATCH', path: '/media/f2' }, body: { folder: 'dst' }, query: undefined },
-    ])
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('skips a folder moved onto itself or into its own descendant', async () => {
-    const { deps, calls } = fakeDeps([])
-    const ops = fakeOps()
-    const refresh = vi.fn(() => undefined)
-
-    const intoSelf = await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'folder', path: 'a/b' }], dest: 'a/b' }, notify: 'inline', ops, refresh,
-    })
-    const intoDescendant = await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'folder', path: 'a' }], dest: 'a/b' }, notify: 'inline', ops, refresh,
-    })
-
-    expect(calls).toEqual([])
-    expect(intoSelf).toEqual({ ok: true, result: { moved: 0, failed: false, message: null, status: 0, code: '', retryable: false } })
-    expect(intoDescendant).toEqual({ ok: true, result: { moved: 0, failed: false, message: null, status: 0, code: '', retryable: false } })
-  })
-
-  it('stops a move at the first failed target and reloads nothing when nothing moved', async () => {
-    const { deps, calls } = fakeDeps([apiError(500, 'boom')])
-    const ops = fakeOps()
-    const refresh = vi.fn(() => undefined)
-
-    const result = await runAction(renameOrMove, {
-      deps,
-      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' },
-      notify: 'inline',
-      ops,
-      refresh,
-    })
-
-    expect(result.ok).toBe(false)
-    expect(calls).toHaveLength(1)
-    expect(refresh).not.toHaveBeenCalled()
-    expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.moveFailed', 500))
-  })
-
-  it('reloads once after a move that failed on a later target, and says how many moved before', async () => {
-    const { deps, calls } = fakeDeps([null, apiError(500, 'boom')])
-    const ops = fakeOps()
-    const refresh = vi.fn(() => undefined)
-
-    const result = await runAction(renameOrMove, {
-      deps,
-      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }, { type: 'file', id: 'f3' }], dest: 'dst' },
-      notify: 'inline',
-      ops,
-      refresh,
-    })
-
-    expect(result.ok).toBe(false)
-    expect(calls).toHaveLength(2)
-    expect(refresh).toHaveBeenCalledTimes(1)
-    expect(ops.setError).toHaveBeenCalledWith('media.moveFailed. media.movedBefore:{"dest":"dst"}')
-  })
-
-  it('counts the targets that moved before a failure when there are several', async () => {
-    const { deps } = fakeDeps([null, null, apiError(500, 'boom')])
-    const ops = fakeOps()
-
-    await runAction(renameOrMove, {
-      deps,
-      target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }, { type: 'file', id: 'f3' }], dest: 'dst' },
-      notify: 'inline',
-      ops,
-      refresh: vi.fn(() => undefined),
-    })
-
-    expect(ops.setError).toHaveBeenCalledWith('media.moveFailed. media.movedBeforePlural:{"n":2,"dest":"dst"}')
-  })
-
-  it('toasts what moved after the failure, so the error id stays with the failure', async () => {
-    const { deps, toast } = fakeDeps([null, apiError(500, 'boom')])
-
-    const result = await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
-    })
-
-    expect(result).toEqual({ ok: false, error: 'media.moveFailed' })
-    expect(toast.error).toHaveBeenCalledWith('media.moveFailed. media.movedBefore:{"dest":"dst"}')
-  })
-
   it('reloads after renaming an empty folder, which moved nothing', async () => {
     const { deps } = fakeDeps([{ path: 'b', moved: 0 }])
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(renameOrMove, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops: fakeOps(), refresh })
+    const result = await runAction(renameMedia, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops: fakeOps(), refresh })
 
     expect(result.ok).toBe(true)
     expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('reloads before the busy flag drops, and a reload that throws does not change the result', async () => {
-    const { deps } = fakeDeps([null, apiError(500, 'boom')])
-    const order: string[] = []
-    let busy = false
-    const ops = { setBusy: vi.fn((on: boolean) => { order.push(on ? 'busy:on' : 'busy:off'); busy = on }), busy: () => busy, setError: vi.fn() }
-    const refresh = vi.fn(() => { order.push('reload'); throw new Error('reload failed') })
-
-    const result = await runAction(renameOrMove, {
-      deps, target: { kind: 'move', targets: [{ type: 'file', id: 'f1' }, { type: 'file', id: 'f2' }], dest: 'dst' }, notify: 'inline', ops, refresh,
-    })
-
-    expect(result.ok).toBe(false)
-    expect(JSON.stringify(result)).toContain('media.moveFailed')
-    expect(order).toEqual(['busy:on', 'reload', 'busy:off'])
-  })
-
-  it('only toasts the failure when notify is toast', async () => {
-    const { deps: inlineDeps, toast: inlineToast } = fakeDeps([apiError(500, 'boom')])
-    await runAction(renameOrMove, {
-      deps: inlineDeps, target: { kind: 'file-rename', id: 'f1', filename: 'x' }, notify: 'inline', ops: fakeOps(), refresh: vi.fn(() => undefined),
-    })
-    expect(inlineToast.error).not.toHaveBeenCalled()
-
-    const { deps: toastDeps, toast: toastToast } = fakeDeps([apiError(500, 'boom')])
-    await runAction(renameOrMove, {
-      deps: toastDeps, target: { kind: 'file-rename', id: 'f1', filename: 'x' }, notify: 'toast', ops: fakeOps(), refresh: vi.fn(() => undefined),
-    })
-    expect(toastToast.error).toHaveBeenCalledWith(referencedFailure('media.renameFailed', 500))
   })
 })
 
@@ -1148,7 +947,7 @@ describe('a file write sent for the version the editor read', () => {
   const writes = [
     ['texts', (input: Port) => runAction(setMediaMeta, { ...input, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7 })],
     ['origin', (input: Port) => runAction(setMediaProvenance, { ...input, id: 'f1', provenance: { origin: 'ai' }, expectedUpdatedAt: 7 })],
-    ['name', (input: Port) => runAction(renameOrMove, { ...input, target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 }, notify: 'inline' })],
+    ['name', (input: Port) => runAction(renameMedia, { ...input, target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 } })],
   ] as const
 
   it.each(writes)('carries it with the %s and leaves the refusal to its caller', async (_what, write) => {
@@ -1175,7 +974,7 @@ describe('a file write sent for the version the editor read', () => {
 
   it('answers the renamed file', async () => {
     const { deps } = fakeDeps([{ id: 'f1', updatedAt: 8 }])
-    const result = await runAction(renameOrMove, { deps, ops: fakeOps(), refresh: vi.fn(() => undefined), target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 }, notify: 'inline' })
+    const result = await runAction(renameMedia, { deps, ops: fakeOps(), refresh: vi.fn(() => undefined), target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 } })
     expect(result).toMatchObject({ ok: true, result: { item: { id: 'f1', updatedAt: 8 } } })
   })
 })
@@ -1232,7 +1031,7 @@ describe('a refused folder rename', () => {
     const { deps } = fakeDeps([new ApiError(409, 'x', 'CONFLICT', false, undefined, 'media.renameFolder', { reason: 'stale' })])
     const ops = fakeOps()
 
-    await runAction(renameOrMove, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, notify: 'inline', ops, refresh: vi.fn(() => undefined) })
+    await runAction(renameMedia, { deps, target: { kind: 'folder-rename', path: 'a', name: 'b' }, ops, refresh: vi.fn(() => undefined) })
 
     expect(ops.setError.mock.calls.at(-1)?.[0]).toEqual({ message: 'reason.media.stale:{"reason":"stale"}', fix: 'reason.media.stale.fix', technical: [] })
   })

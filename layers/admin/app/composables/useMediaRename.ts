@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { renameOrMove, type RenameOrMoveTarget } from '#kestrel-admin/actions/media'
+import { renameMedia, type RenameTarget } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { LibraryItem } from '../utils/library'
@@ -36,10 +36,10 @@ export function useMediaRename(opts: UseMediaRenameOptions) {
   async function onConfirmRename(name: string) {
     const target = renameTarget.value
     if (!target || !opts.canRename(target)) return
-    const rtarget: RenameOrMoveTarget = target.type === 'file'
+    const rtarget: RenameTarget = target.type === 'file'
       ? { kind: 'file-rename', id: target.file.id, filename: name }
       : { kind: 'folder-rename', path: target.folder.path, name }
-    const r = await runAction(renameOrMove, { deps: opts.deps, target: rtarget, notify: 'inline', ops: opts.ops, refresh: opts.refresh })
+    const r = await runAction(renameMedia, { deps: opts.deps, target: rtarget, ops: opts.ops, refresh: opts.refresh })
     toastUnexpected(opts.deps, r)
     if (r.ok) closeRename()
   }

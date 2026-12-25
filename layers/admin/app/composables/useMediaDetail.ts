@@ -2,7 +2,7 @@ import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type
 import { beforeAccountLeave } from '../utils/account-state'
 import { leavesContent } from '../utils/route-update'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { renameOrMove } from '#kestrel-admin/actions/media'
+import { renameMedia } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { DisplayText } from '../utils/display-text'
@@ -130,7 +130,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     errorTone.value = null
     ops.setError?.(null)
     const rename: MediaWrite | undefined = filename === undefined ? undefined : { input: { filename }, send: async (expectedUpdatedAt, reload = refresh) => {
-      const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, settlesGone: true, notify: 'inline', ops, refresh: reload })
+      const result = await runAction(renameMedia, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, settlesGone: true, ops, refresh: reload })
       if (!opts.texts.isLeft()) toastUnexpected(deps, result)
       return result.ok ? { ok: true, ...(result.result?.item ? { result: result.result.item } : {}) } : result
     } }

@@ -1,0 +1,111 @@
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { computed, defineComponent, h, ref } from 'vue'
+import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import { fakeDeps, unansweredFetchError } from '#kestrel-admin/actions/__fixtures__/fake-deps'
+import { useMediaMove, type MovedItem } from '#kestrel-admin/composables/useMediaMove'
+import { catalogTranslate } from '#kestrel-admin/i18n/__fixtures__/catalog-translate'
+import { en } from '#kestrel-admin/i18n/en'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import MediaMoveDialog from './MediaMoveDialog.vue'
+
+const file = (id: string, name: string): MovedItem => ({ item: { type: 'file', id }, name })
+const folder = (path: string, name: string): MovedItem => ({ item: { type: 'folder', path }, name })
+const photos = [file('f1', 'harbour.jpg'), file('f2', 'market.jpg'), file('f3', 'station.jpg'), file('f4', 'bridge.jpg')]
+const refusal = (status: number, code: string, step: string, details?: ApiErrorDetails) => new ApiError(status, 'raw text', code, false, undefined, step, details)
+const taken = () => refusal(409, 'CONFLICT', 'media.update', { reason: 'name-taken', field: 'location' })
+
+let wrapper: VueWrapper | undefined
+afterEach(() => { wrapper?.unmount() })
+
+async function drop(responses: unknown[], moved: readonly MovedItem[], links = true) {
+  const { deps, calls, toast } = fakeDeps(responses)
+  const busy = ref(false)
+  const held: { value?: ReturnType<typeof useMediaMove> } = {}
+  wrapper = await mountSuspended(defineComponent({
+    setup() {
+      const moving = useMediaMove({ deps: { ...deps, t: catalogTranslate('en') }, ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: () => {} }, refresh: () => undefined, links })
+      held.value = moving
+      const outcome = computed(() => moving.outcome.value)
+      return () => h(MediaMoveDialog, { outcome: outcome.value, busy: busy.value, onRetry: () => { void moving.retry() }, onClose: moving.close })
+    },
+  }), { attachTo: document.body })
+  await held.value?.move(moved, 'trips/2026')
+  return { calls, toast }
+}
+
+const dialog = () => document.body.querySelector('[role="dialog"]')
+const text = () => (dialog()?.textContent ?? '').replace(/\s+/g, ' ')
+const title = () => dialog()?.querySelector('h2')?.textContent
+const links = () => [...dialog()?.querySelectorAll('.bulk-result a') ?? []].map((link) => [link.textContent?.trim(), link.getAttribute('href')])
+const buttons = () => [...dialog()?.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button') ?? []]
+
+describe('what a move from the browser did not get done', () => {
+  it('names the refused file with its cause and fix, leads to it and offers no second try', async () => {
+    const { calls } = await drop([{}, taken(), {}, {}], photos)
+
+    await vi.waitFor(() => expect(links()).toEqual([['market.jpg', '/admin/media?file=f2']]))
+    expect(calls).toHaveLength(4)
+    expect(title()).toBe('Move files to “trips/2026”: 1 of 4 failed')
+    expect(text()).toContain(en['reason.media.name-taken'])
+    expect(text()).toContain(en['reason.media.name-taken.fix'])
+    expect(text()).not.toContain('raw text')
+    expect(buttons().map((button) => button.textContent?.trim())).toEqual([en['common.close']])
+  })
+
+  it('says how far it got where the right is gone, names the rest and goes on with it', async () => {
+    const { calls, toast } = await drop([{}, refusal(500, 'INTERNAL', 'media.update'), refusal(403, 'FORBIDDEN', 'access.requireRight')], photos)
+
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026” halted'))
+    expect(text()).toContain('1 done, 2 failed, 1 not carried out.')
+    expect(text()).toContain(en['list.forbidden.fix'])
+    expect(text()).toContain(`${en['bulkJob.heading.left']}bridge.jpg`)
+
+    calls.length = 0
+    buttons().find((button) => button.textContent?.trim() === en['bulkJob.continue'])?.click()
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 4 failed'))
+    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f2', '/media/f4'])
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('does not know where a file is after no answer, and closes once a second try got everything done', async () => {
+    const { calls, toast } = await drop([{}, unansweredFetchError('0a0b0c0d0e0f')], photos.slice(0, 3))
+
+    await vi.waitFor(() => expect(text()).toContain(en['bulkJob.files.moveUnanswered']))
+    expect(text()).toContain(en['bulkJob.files.moveUnknown.fix'])
+    buttons().at(-1)?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f1', '/media/f2', '/media/f2', '/media/f3'])
+    expect(toast.success).toHaveBeenCalledWith('3 files moved to “trips/2026”')
+  })
+
+  it('says of a folder that the target has one by its name', async () => {
+    await drop([{}, refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' })], [photos[0] ?? file('f1', ''), folder('old/summer', 'summer')])
+
+    await vi.waitFor(() => expect(title()).toBe('Move to “trips/2026”: 1 of 2 failed'))
+    expect(text()).toContain('summer')
+    expect(text()).toContain(en['media.move.folderTaken'])
+    expect(text()).toContain(en['media.move.folderTaken.fix'])
+  })
+
+  it('leads nowhere from a picker, which the link would close', async () => {
+    await drop([taken()], photos.slice(0, 1), false)
+
+    await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
+    expect(links()).toEqual([])
+  })
+
+  it('leaves a move another account refused outright to the dialog that says so', async () => {
+    const { calls } = await drop([new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')], photos)
+
+    expect(calls).toHaveLength(1)
+    expect(dialog()).toBeNull()
+  })
+
+  it('says that another account signed in once a file was moved, not that nothing was saved', async () => {
+    await drop([{}, new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')], photos)
+
+    await vi.waitFor(() => expect(text()).toContain(en['account.write.changedPartial']))
+  })
+})

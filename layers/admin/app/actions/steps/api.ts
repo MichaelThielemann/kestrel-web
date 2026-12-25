@@ -84,6 +84,8 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
   items: (ctx: ActionContext<I, R>) => readonly string[]
   call: (ctx: ActionContext<I, R>, id: string) => ApiCall
   policy: 'continue' | 'stop'
+  /** Whether a failure ends the run although `policy` goes on; the items not sent are then `left` in the report. */
+  stops?: (item: EachItemResult<T>) => boolean
   onItemError?: (ctx: ActionContext<I, R>, item: EachItemResult<T>) => void
   /** Whether a failed item is sent again after the `pending` ones; asked only while items have succeeded since its last attempt. */
   defer?: (ctx: ActionContext<I, R>, item: EachItemResult<T>, pending: readonly string[]) => boolean
@@ -102,6 +104,7 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
     let lastMessage: string | null = null
     let firstFailure: EachItemResult<T> | null = null
     let cancelled = false
+    let left: string[] = []
     const items = opts.items(ctx)
     const signal = opts.signal?.(ctx)
 
@@ -139,9 +142,13 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
       }
       opts.onProgress?.(ctx, results.length, items.length)
       if (!item.ok && opts.policy === 'stop') break
+      if (!item.ok && opts.stops?.(item) === true) {
+        left = queue
+        break
+      }
     }
 
-    opts.onDone(ctx, { results, succeeded, failed, lastMessage, firstFailure, ...(cancelled ? { cancelled } : {}) })
+    opts.onDone(ctx, { results, succeeded, failed, lastMessage, firstFailure, ...(cancelled ? { cancelled } : {}), ...(left.length > 0 ? { left } : {}) })
   })
 }
 

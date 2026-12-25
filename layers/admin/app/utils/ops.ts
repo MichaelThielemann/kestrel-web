@@ -11,6 +11,9 @@ export function toOpItem(item: LibraryItem): OpItem {
   return item.type === 'folder' ? { type: 'folder', path: item.folder.path } : { type: 'file', id: item.file.id }
 }
 
+/** The key an item goes by, the same as `itemKey` gives the listed one. */
+export const opItemKey = (item: OpItem): string => (item.type === 'file' ? `file:${item.id}` : `folder:${item.path}`)
+
 export function resolveFileTargets(targets: OpItem[], viewItems: MediaItem[]): MediaItem[] {
   const out: MediaItem[] = []
   for (const t of targets) {

@@ -1,7 +1,7 @@
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { EachItemResult, Translate } from '../actions/types'
 import type { BulkVerb } from './bulk-outcome'
-import { resultReason } from './bulk-result'
+import { isUnanswered, resultReason } from './bulk-result'
 import type { FailureParts } from './display-text'
 import { seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
@@ -20,6 +20,7 @@ function ownCause(t: Translate, item: EachItemResult<unknown>, purges: boolean):
     const key = purges ? 'bulkJob.files.purgeUnknown' : 'bulkJob.files.moveUnknown'
     return { message: t(key), fix: t(`${key}.${item.retryable === true ? 'fix' : 'lookFix'}`) }
   }
+  if (!purges && isUnanswered(item)) return { message: t('bulkJob.files.moveUnanswered'), fix: t('bulkJob.files.moveUnknown.fix') }
   if (item.written === true) return { message: t('bulkJob.files.written'), fix: t(seesServerDetail() ? 'bulkJob.files.written.adminFix' : 'bulkJob.files.written.fix') }
   if (item.code === 'NOT_FOUND') return purges ? { message: t('bulkJob.files.purgedBefore') } : { message: t('bulkJob.files.gone'), fix: t('bulkJob.files.gone.fix') }
   if (!purges && item.details?.reason === 'stale') return { message: t('bulkJob.files.stale'), fix: t('bulkJob.files.stale.fix') }
@@ -28,3 +29,14 @@ function ownCause(t: Translate, item: EachItemResult<unknown>, purges: boolean):
 
 /** Why a file of a job failed and what to do about it, as `resultReason` says it for an entry. */
 export const fileReason = (t: Translate, item: EachItemResult<unknown>, verb: BulkVerb): FailureParts => resultReason(t, item, ownCause(t, item, verb.kind === 'purge'))
+
+function folderCause(t: Translate, item: EachItemResult<unknown>): FailureParts | undefined {
+  if (isUnanswered(item)) return { message: t('media.move.folderUnanswered'), fix: t('media.move.folderUnanswered.fix') }
+  if (item.code === 'NOT_FOUND') return { message: t('media.move.folderGone'), fix: t('media.move.folderGone.fix') }
+  const reason = item.details?.reason
+  if (item.code !== 'CONFLICT' || (reason !== undefined && reason !== 'exists')) return undefined
+  return { message: t('media.move.folderTaken'), fix: t('media.move.folderTaken.fix') }
+}
+
+/** Why a folder was not moved and what to do about it. */
+export const folderReason = (t: Translate, item: EachItemResult<unknown>): FailureParts => resultReason(t, item, folderCause(t, item))
