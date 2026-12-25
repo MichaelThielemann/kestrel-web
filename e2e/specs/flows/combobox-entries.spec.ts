@@ -113,9 +113,10 @@ test("the entries of a multi select lie in rows of their own, with the chevron b
       expect.soft(moving.chevronOff, `${at}, moving`).toBeLessThanOrEqual(1.5);
 
       await anchor.evaluate((element) => {
-        element.querySelectorAll(".ui-combobox__chip-remove").forEach((button) => button.remove());
-        element.querySelector("button.ui-combobox__trigger")!.setAttribute("disabled", "");
+        element.querySelectorAll("button").forEach((button) => button.setAttribute("disabled", ""));
       });
+      const locked = await anchor.locator(".ui-combobox__chevron").evaluate((chevron) => getComputedStyle(chevron).color);
+      await expect(anchor.locator(".ui-combobox__chip > span").first(), `${at}, disabled`).toHaveCSS("color", locked);
       const disabled = await measure(page);
       expect.soft(disabled.covered, `${at}, disabled`).toBe(0);
       expect.soft(Math.abs(disabled.above - disabled.below), `${at}, disabled`).toBeLessThanOrEqual(0.5);

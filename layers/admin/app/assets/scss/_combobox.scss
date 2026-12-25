@@ -24,6 +24,7 @@
       &[data-invalid]:has(.ui-combobox__trigger:focus-visible) {
         @include field-ring;
       }
+      &:has(.ui-combobox__trigger:disabled) .ui-combobox__chip { color: var(--k-disabled-text); }
       &[data-multiple] {
         flex-wrap: wrap;
         gap: var(--k-space-4);
