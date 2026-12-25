@@ -4524,6 +4524,7 @@ export const en = {
   'trash.restoreDialog.emptyNote': 'Entries with empty required fields come back as drafts.',
   'trash.restoreDialog.alreadyPlural': '{n} other entries were already restored.',
   'workflow.alreadyDone': 'The step has already run.',
+  'workflow.alreadyDoneUnsaved': 'The step has already run. Your new changes are not saved yet.',
   'workflow.statusLocked': 'The status changes with the buttons above.',
   'workflow.state.review': 'In review',
   'workflow.transition.finish': 'Mark as finished',

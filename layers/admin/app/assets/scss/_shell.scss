@@ -108,6 +108,13 @@ $bp-phone: 640px;
       margin-block: auto;
     }
   }
+
+  @media (max-width: 40rem) {
+    .admin__main--standalone {
+      padding-block-end: calc(var(--k-space-24) + var(--ui-toasts-reserve, 0px));
+      background: none;
+    }
+  }
 }
 
 .admin.admin--rail-collapsed .admin__rail {

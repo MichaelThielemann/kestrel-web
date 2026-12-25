@@ -193,3 +193,20 @@ test("a preview that takes long says that it is loading, one that is there does 
   await page.locator(".block-preview__viewport[aria-busy=false]").waitFor();
   await expect(page.getByText("Die Vorschau wird geladen …")).toHaveCount(0);
 });
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("the sign-in page on a phone keeps one background behind a message, and its button scrolls clear of it", async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto("/admin/login");
+    const button = page.getByRole("button", { name: "Anmelden" });
+    await expect(button).toBeVisible();
+    await page.evaluate(() => document.documentElement.style.setProperty("--ui-toasts-reserve", "400px"));
+    const main = page.locator(".admin__main");
+    expect(await main.evaluate((element) => getComputedStyle(element).backgroundImage)).toBe("none");
+    await main.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    const box = await button.boundingBox();
+    expect((box?.y ?? phone.height) + (box?.height ?? 0)).toBeLessThanOrEqual(phone.height - 400);
+  });
+});

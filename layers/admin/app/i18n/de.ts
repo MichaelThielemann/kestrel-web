@@ -4526,6 +4526,7 @@ export const de: Record<CatalogKey, string> = {
   'trash.restoreDialog.emptyNote': 'Einträge mit leeren Pflichtfeldern kommen als Entwürfe zurück.',
   'trash.restoreDialog.alreadyPlural': '{n} weitere Einträge wurden bereits wiederhergestellt.',
   'workflow.alreadyDone': 'Der Schritt ist bereits ausgeführt.',
+  'workflow.alreadyDoneUnsaved': 'Der Schritt ist bereits ausgeführt. Ihre neuen Änderungen sind noch nicht gespeichert.',
   'workflow.statusLocked': 'Der Status ändert sich über die Schaltflächen oben.',
   'workflow.state.review': 'In Prüfung',
   'workflow.transition.finish': 'Als fertig markieren',

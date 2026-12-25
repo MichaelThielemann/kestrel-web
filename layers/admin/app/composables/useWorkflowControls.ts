@@ -36,7 +36,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const pending = shallowRef<{ kind: 'run' | 'schedule', name: string } | null>(null)
   const dialogBusy = ref(false)
   let failureToasts: number[] = []
-  let unanswered: string | null = null
+  let unanswered: { step: string, from: string | undefined } | null = null
 
   async function settling<R>(work: () => Promise<R>, succeeded: (result: R) => boolean): Promise<R> {
     const shown = new Set(toasts.items.map((toast) => toast.id))
@@ -81,16 +81,22 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     try {
       return await settling<'done' | 'stale' | 'failed' | 'refused'>(async () => {
         const step = `${name}:${opts.locale()}`
-        if (unanswered === step) {
+        if (unanswered?.step === step) {
           await state.reload()
-          if (state.status.value?.state === transition.to) {
+          if (state.status.value?.state === transition.to && unanswered.from !== transition.to) {
             unanswered = null
-            toasts.success(t('workflow.alreadyDone'))
-            if (withoutInput) await editor.reload()
-            await editor.sync()
+            if (editor.dirty) {
+              toasts.warning(t('workflow.alreadyDoneUnsaved'))
+              await editor.checkFreshness()
+            } else {
+              toasts.success(t('workflow.alreadyDone'))
+              if (withoutInput) await editor.reload()
+              await editor.sync()
+            }
             return 'done'
           }
         }
+        const from = unanswered?.step === step ? unanswered.from : state.status.value?.state ?? editor.savedStatus
         if (!withoutInput && editor.dirty && !(await editor.save())) {
           if (editor.leavesLive?.(transition.to) === true && request.value !== null) {
             request.value = { ...request.value, refused: editor.takeRefusal() }
@@ -115,7 +121,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
             comment,
             quiet: missing.length > 0,
             onUnanswered: () => {
-              unanswered = step
+              unanswered = { step, from }
             },
             onStale: () => {
               stale = true

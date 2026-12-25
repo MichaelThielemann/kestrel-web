@@ -29,6 +29,105 @@ const collection = boundaryCast<AdminCollection>({
 afterEach(() => useToast().clear())
 
 describe('useWorkflowControls', () => {
+  it('keeps unsaved input when the step it repeats had arrived, and says that it is not saved', async () => {
+    let runs = 0
+    registerEndpoint('/api/admin/blog/b8/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b8', locale: 'de', state: runs === 0 ? 'draft' : 'published', options: [], schedules: [] }),
+    })
+    registerEndpoint('/api/admin/blog/b8/transitions/publish', {
+      method: 'POST',
+      handler: (event) => {
+        runs += 1
+        setResponseStatus(event, 502)
+        return 'Bad gateway'
+      },
+    })
+    const calls: string[] = []
+    const editor = boundaryCast<EditorExpose>({
+      dirty: false,
+      savedStatus: 'draft',
+      pageUpdatedAt: 7,
+      workingCopy: { pending: false },
+      leavesLive: () => false,
+      snapshotDelivery: () => Promise.resolve(),
+      save: () => { calls.push('save'); return Promise.resolve(true) },
+      sync: () => { calls.push('sync'); return Promise.resolve() },
+      reload: () => { calls.push('reload'); return Promise.resolve() },
+      checkFreshness: () => { calls.push('freshness'); return Promise.resolve() },
+      holdSaves: (work: () => Promise<unknown>) => work(),
+    }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(collection), id: 'b8', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    const toasts = useToast()
+
+    controls?.run('publish')
+    await vi.waitFor(() => expect(toasts.items.map((toast) => toast.type)).toEqual(['error']))
+    await vi.waitFor(() => expect(controls?.busy.value).toBe(false))
+    editor.dirty = true
+    controls?.run('publish')
+
+    await vi.waitFor(() => expect(toasts.items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['workflow.alreadyDoneUnsaved']]]))
+    expect(calls).toEqual(['freshness'])
+    expect(runs).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('sends a step into the state it starts from again, which never says it has run', async () => {
+    let runs = 0
+    registerEndpoint('/api/admin/blog/b9/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b9', locale: 'de', state: 'published', options: [], schedules: [] }),
+    })
+    registerEndpoint('/api/admin/blog/b9/transitions/republish', {
+      method: 'POST',
+      handler: (event) => {
+        runs += 1
+        if (runs > 1) return { id: 'b9', updatedAt: 60 }
+        setResponseStatus(event, 502)
+        return 'Bad gateway'
+      },
+    })
+    const editor = boundaryCast<EditorExpose>({
+      dirty: false,
+      savedStatus: 'published',
+      pageUpdatedAt: 7,
+      workingCopy: { pending: false },
+      leavesLive: () => false,
+      snapshotDelivery: () => Promise.resolve(),
+      followDelivery: () => Promise.resolve(),
+      sync: () => Promise.resolve(),
+      holdSaves: (work: () => Promise<unknown>) => work(),
+    }, 'json')
+    const republishing = boundaryCast<AdminCollection>({ ...collection, transitions: [{ name: 'republish', from: ['published'], to: 'published', comment: 'none', run: { method: 'POST', path: '/admin/blog/:id/transitions/republish' } }] }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(republishing), id: 'b9', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    const toasts = useToast()
+
+    await vi.waitFor(() => expect(controls?.savedState.value).toBe('published'))
+    controls?.run('republish')
+    await vi.waitFor(() => expect(toasts.items.map((toast) => toast.type)).toEqual(['error']))
+    await vi.waitFor(() => expect(controls?.busy.value).toBe(false))
+    controls?.run('republish')
+
+    await vi.waitFor(() => expect(toasts.items.map((toast) => toast.type)).toEqual(['success']))
+    expect(toasts.items[0]?.message).not.toBe(en['workflow.alreadyDone'])
+    expect(runs).toBe(2)
+    wrapper.unmount()
+  })
+
   it.each([
     ['says the step has already run when the unanswered request arrived', 'b5', true, 'published', 1, [['success', en['workflow.alreadyDone']]]],
     ['sends the step again when the unanswered request did not arrive', 'b6', true, 'draft', 2, null],
