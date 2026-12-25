@@ -72,6 +72,31 @@ describe('MediaDeleteDialog before it deletes', () => {
     expect(wrapper.emitted('confirm')).toEqual([[true]])
   })
 
+  it('lets go of the tick and goes back to Cancel when it asks again, and only then', async () => {
+    const folderRows = [{ path: 'a', files: 9, refs: [] }]
+    const init = { folders: 1, folderRows, deletable: 0, deletableFolders: 1 }
+    const wrapper = await shown({ state: removalState('delete', init) })
+    const box = () => document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+    box()?.click()
+    await vi.waitFor(() => expect(confirm()?.hasAttribute('aria-disabled')).toBe(false))
+    confirm()?.focus()
+
+    await wrapper.setProps({ state: removalState('delete', { ...init, rechecking: true }) })
+    expect(confirm()?.getAttribute('aria-busy')).toBe('true')
+    expect(document.body.querySelector<HTMLButtonElement>('[data-test="remove-cancel"]')?.disabled).toBe(false)
+    expect(document.activeElement).toBe(confirm())
+    expect(box()?.checked).toBe(true)
+
+    for (const changed of [1, 2]) {
+      await wrapper.setProps({ state: removalState('delete', { ...init, changed }) })
+      await vi.waitFor(() => expect(box()?.checked).toBe(false))
+      await vi.waitFor(() => expect(document.activeElement).toBe(document.body.querySelector('[data-test="remove-cancel"]')))
+      box()?.click()
+      await vi.waitFor(() => expect(box()?.checked).toBe(true))
+    }
+  })
+
   it('brings a failure into view when it appears', async () => {
     const into: string[] = []
     const original = HTMLElement.prototype.scrollIntoView

@@ -49,12 +49,23 @@ test("a final delete of a folder names its files next to the choice, keeps them 
 
   await tick.check();
   await expect(confirm).toBeEnabled();
+  kept.push(idOf(await adminApi.upload("mappe-4.png", blankPng(20, 20), "mappe/alt")));
+  await confirm.click();
+  const changed = dialog.getByText("Der Inhalt des Ordners hat sich inzwischen geändert.");
+  await expect(changed).toBeInViewport({ ratio: 1 });
+  const again = dialog.getByRole("checkbox", { name: "Auch den Inhalt des Ordners löschen (4 Dateien)" });
+  await expect(again).not.toBeChecked();
+  await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+  expect(await violations(page)).toEqual([]);
+  expect(await status()).toEqual([200, 200, 200, 200]);
+
+  await again.check();
   await confirm.click();
   await expect(dialog).toBeHidden();
-  expect(await status()).toEqual([404, 404, 404]);
+  expect(await status()).toEqual([404, 404, 404, 404]);
 });
 
-test("without the tick a final delete counts and sends only files and empty folders, and a folder filled meanwhile stays", async ({ page, adminApi }) => {
+test("without the tick a final delete counts and sends only files and empty folders, and a folder filled at the last moment stays without an error", async ({ page, adminApi }) => {
   const loose = idOf(await adminApi.upload("lose.png", blankPng(20, 20)));
   const inside = idOf(await adminApi.upload("voll-1.png", blankPng(20, 20), "voll"));
   for (const path of ["leer", "spaet"]) await adminApi.call("POST", "/media/folders", { path });
@@ -64,18 +75,23 @@ test("without the tick a final delete counts and sends only files and empty fold
 
   const dialog = await askDelete(page, ["voll", "leer", "spaet", "lose.png"]);
   await expect(dialog.getByRole("heading", { name: "1 Datei und 2 Ordner endgültig löschen?" })).toBeVisible();
-  const tick = dialog.getByRole("checkbox", { name: "Auch den Inhalt der 3 Ordner löschen (1 Datei)" });
+  const tick = dialog.getByRole("checkbox", { name: "Auch den Inhalt des Ordners „voll“ löschen (1 Datei)" });
   await tick.check();
   await expect(dialog.getByRole("heading", { name: "1 Datei und 3 Ordner endgültig löschen?" })).toBeVisible();
   await tick.uncheck();
-  const late = idOf(await adminApi.upload("spaet-1.png", blankPng(20, 20), "spaet"));
+  const late: string[] = [];
+  await page.route("**/api/media/folders/spaet", async (route) => {
+    late.push(idOf(await adminApi.upload("spaet-1.png", blankPng(20, 20), "spaet")));
+    await route.continue();
+  });
   await dialog.getByRole("button", { name: "1 Datei und 2 Ordner endgültig löschen", exact: true }).click();
 
   await expect(dialog.getByRole("heading", { name: "2 von 4 gelöscht" })).toBeVisible();
-  await expect(dialog.getByText("Ein Ordner konnte wegen eines Fehlers nicht gelöscht werden.")).toBeVisible();
-  await expect(dialog.locator(".media-removal-list__row").filter({ hasText: "voll" })).toContainText("Behalten");
+  await expect(dialog.locator(".ui-alert")).toHaveCount(0);
+  for (const name of ["voll", "spaet"]) await expect(dialog.locator(".media-removal-list__row").filter({ hasText: name })).toContainText("Behalten");
   expect(sent.sort()).toEqual([loose, "leer", "spaet"].sort());
-  for (const id of [inside, late]) expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(200);
+  expect(late).toHaveLength(1);
+  for (const id of [inside, ...late]) expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(200);
 });
 
 test("moving a folder to the trash says that its files go along, and they can be brought back", async ({ page, adminApi }) => {

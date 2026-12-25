@@ -7,7 +7,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
 import { countMessage } from './count-message'
-import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, deleteProblems, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages } from './media-removal'
+import { bulkFailureText, copyFailedMessages, copyMessage, copyRetryMessages, deleteProblems, holdsMore, reportProblems, restoreMessages, splitByRefusal, trashOutcome, uniquePages, type RemovalFolder } from './media-removal'
 
 const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(), ...init })
 
@@ -287,6 +287,14 @@ describe('deleteProblems', () => {
     expect(texts).toEqual(['list.entryFailed', 'error.status.403'])
   })
 
+  it('keeps a folder that is not empty instead of calling it a failure', () => {
+    const conflict = (id: string, reason?: string) => ({ id, ok: false, code: 'CONFLICT', status: 409, message: 'no', reached: true, ...(reason ? { details: { reason } } : {}) }) as const
+    const problems = deleteProblems(t, { files: none, folders: each([conflict('docs', 'not-empty'), conflict('press')]) }, (id) => id)
+
+    expect(problems.skipped).toEqual([{ id: 'docs', name: 'docs', reason: 'reason.media.not-empty' }])
+    expect(problems.failures.map((f) => f.id)).toEqual(['press'])
+  })
+
   it('treats a conflict without readable pages as a failure', () => {
     const result: DeleteItemsResult = {
       files: each([{ id: 'f3', ok: false, code: 'CONFLICT', status: 409, message: 'not empty', reached: true }]),
@@ -294,6 +302,26 @@ describe('deleteProblems', () => {
     }
 
     expect(deleteProblems(t, result, nameOf).failures.map((f) => f.id)).toEqual(['f3'])
+  })
+})
+
+describe('holdsMore', () => {
+  const page = { type: 'pages', id: 'p1', fields: ['hero'] }
+  const row = (contents: string[] | undefined, init: Partial<RemovalFolder> = {}): RemovalFolder => ({ path: 'docs', files: contents?.length ?? 0, holdsFolders: false, refs: [], ...(contents ? { contents } : {}), ...init })
+
+  it.each([
+    ['the same', row(['a', 'b']), row(['b', 'a']), false],
+    ['fewer', row(['a', 'b']), row(['a']), false],
+    ['another file', row(['a']), row(['a', 'b']), true],
+    ['another file in place of one', row(['a']), row(['b']), true],
+    ['a new folder', row([], { files: 0 }), row(['docs/new'], { files: 0, holdsFolders: true }), true],
+    ['a file used by now', row(['a']), row(['a'], { refs: [page] }), true],
+    ['a file still used', row(['a'], { refs: [page] }), row(['a'], { refs: [page] }), false],
+    ['as many files as were named without being read', row(undefined, { files: 2 }), row(['a', 'b']), false],
+    ['more files than were named without being read', row(undefined, { files: 1 }), row(['a', 'b']), true],
+    ['a folder none was known of', row(undefined, { files: 1 }), row(['a', 'docs/new'], { files: 1, holdsFolders: true }), true],
+  ])('compares what the folders hold with what was counted: %s', (_case, before, now, more) => {
+    expect(holdsMore([before], [now])).toBe(more)
   })
 })
 

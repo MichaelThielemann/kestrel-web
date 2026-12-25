@@ -3,7 +3,7 @@ import type { DeleteItemsResult } from '../actions/media'
 import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE_INCOMPLETE, PURGE_NOT_TRIED } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
-import { deleteReason } from './bulk-files'
+import { deleteReason, isNotEmpty } from './bulk-files'
 import { countMessage } from './count-message'
 import { answeredMessage, errorIdOf, failureDisplay, isOutcomeUnknown, itemMessage, outcomeWords, withDetail } from './api-failure'
 import { compactText, messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
@@ -19,11 +19,22 @@ export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 /** One file the removal dialog lists; `refused` marks one whose final delete the server says it would refuse, `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
 export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; refused?: boolean; inFolder?: boolean }
 
-/** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. */
-export interface RemovalFolder { path: string; files: number; holdsFolders?: boolean; refs: ReferenceTo[] }
+/** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. `contents` has the ids of those files and the paths of those folders once they were read; without it the numbers are those of the folder tree. */
+export interface RemovalFolder { path: string; files: number; holdsFolders?: boolean; contents?: readonly string[]; refs: ReferenceTo[] }
 
 /** Whether a final delete leaves the folder where it is because it is not empty: only `recursive` takes its contents along. */
 export const staysFull = (folder: RemovalFolder, recursive: boolean): boolean => !recursive && (folder.files > 0 || folder.holdsFolders === true)
+
+/** Whether a folder in `now` holds a file or a folder that `before` did not count, or a file that a page has come to use since. */
+export function holdsMore(before: readonly RemovalFolder[], now: readonly RemovalFolder[]): boolean {
+  return now.some((folder) => {
+    const was = before.find(({ path }) => path === folder.path)
+    if (was === undefined || (folder.refs.length > 0 && was.refs.length === 0)) return true
+    if (was.contents === undefined) return folder.files > was.files || (folder.holdsFolders === true && was.holdsFolders !== true)
+    const counted = new Set(was.contents)
+    return folder.contents?.some((id) => !counted.has(id)) === true
+  })
+}
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
 export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
@@ -33,11 +44,17 @@ export interface RemovalDialogState {
   files: number
   folders: number
   entries: RemovalEntry[]
-  /** The check of the use is still running; a final delete cannot be confirmed yet. */
+  /** The contents of the chosen folders are read and the use of the files is looked up; a final delete cannot be confirmed yet. */
   checking: boolean
+  /** A confirmed final delete reads the contents of the chosen folders once more before it sends anything. */
+  rechecking: boolean
+  /** How often the dialog asked again because the folders held more than it had counted. */
+  changed: number
+  /** Why that second reading failed, so that nothing was deleted. */
+  recheckFailure: DisplayText | null
   /** The answer of the check leaves open whether the server deletes some of the files. */
   undecided: boolean
-  /** The site tracks references, but whether these files are in use could not be checked. */
+  /** Whether these files are in use, where the site tracks references, or what the folders hold could not be checked. */
   unverified: boolean
   /** How many files the check did not get to, where it failed halfway. */
   unchecked: number
@@ -71,7 +88,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */
@@ -178,7 +195,7 @@ export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: st
 /** Whether a run can say how far it got: not where nothing went through and a request had no answer, since the server may still be doing its work. */
 export const countIsKnown = (done: number, failed: readonly { reached?: boolean }[]): boolean => done > 0 || failed.every((entry) => entry.reached !== false)
 
-/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, every other failure is a failure worded by `deleteReason`. */
+/** The items a final delete did not remove: a refusal because pages use the file is skipped and names those pages, a folder that is not empty is skipped too, every other failure is a failure worded by `deleteReason`. */
 export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: (id: string) => string): Pick<RemovalDialogState, 'failures' | 'skipped'> {
   const failures: RemovalProblem[] = []
   const skipped: RemovalProblem[] = []
@@ -187,6 +204,10 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
     const refs = item.code === 'CONFLICT' ? referrersOf(item.details) : []
     if (refs.length) {
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })
+      continue
+    }
+    if (isNotEmpty(item)) {
+      skipped.push({ id: item.id, name: nameOf(item.id), reason: t('reason.media.not-empty') })
       continue
     }
     const reason = compactText(deleteReason(t, item, result.folders.results.includes(item) ? 'folder' : 'file', nameOf(item.id)))

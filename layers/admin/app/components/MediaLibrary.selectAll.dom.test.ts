@@ -42,6 +42,7 @@ describe('choosing every file of the media library', () => {
   let count = 480
   let growing = 0
   let lost = 0
+  let inFolder = 30
   let queries: Record<string, unknown>[] = []
   let sent: { path: string, body: Record<string, unknown> }[] = []
   let gates: Promise<void>[] = []
@@ -56,6 +57,7 @@ describe('choosing every file of the media library', () => {
     count = 480
     growing = 0
     lost = 0
+    inFolder = 30
     queries = []
     sent = []
     gates = []
@@ -90,7 +92,7 @@ describe('choosing every file of the media library', () => {
         setResponseStatus(event, 500)
         return boom
       }
-      const total = folder === '' ? count + (sort === 'createdAt' ? growing : 0) : 30
+      const total = folder === '' ? count + (sort === 'createdAt' ? growing : 0) : folder === 'travel' ? inFolder : 0
       return { items: Array.from({ length: Math.max(0, Math.min(Number(limit), total - (sort === 'createdAt' ? lost : 0) - Number(offset))) }, (_, n) => media(Number(offset) + n + (folder === '' ? 0 : 5000), String(folder))), total }
     } }))
     onTestFinished(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async (event) => {
@@ -406,6 +408,25 @@ describe('choosing every file of the media library', () => {
     await expect.poll(() => bar().exists()).toBe(false)
     expect(dialog()).toBeNull()
     expect(useBulkJobs().origin('j1')?.names).toMatchObject({ f0479: 'picture-479.jpg' })
+  }, 20_000)
+
+  it('starts no job where a chosen folder holds more than the dialog counted, and asks again', async () => {
+    schema.mediaTrash = undefined
+    const { tick, press, chosen, dialog, choose } = await mounted()
+    await tick('picture-0.jpg')
+    await press(all)
+    await expect.poll(chosen).toBe('480 selected, 455 not on this page')
+    await press('Add 2 folders to the selection')
+    await press('Delete')
+    const label = () => dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()
+    await expect.poll(label).toBe('Also delete the contents of the folder “travel” (30\u00a0files)')
+    inFolder = 31
+    choose('Delete 480 files and 1 folder permanently')
+    await expect.poll(label).toBe('Also delete the contents of the folder “travel” (31\u00a0files)')
+    expect(dialog()?.textContent).toContain(en['media.remove.changedPlural'])
+    expect(sent).toEqual([])
+    choose('Delete 480 files and 1 folder permanently')
+    await expect.poll(() => sent.map(({ path }) => path)).toEqual(['/admin/media/bulk/delete'])
   }, 20_000)
 
   it('says in the dialog why the server does not start the deletion, and keeps the choice', async () => {

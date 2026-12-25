@@ -42,6 +42,9 @@ function folderCause(t: Translate, item: EachItemResult<unknown>): FailureParts 
 /** Why a folder was not moved and what to do about it. */
 export const folderReason = (t: Translate, item: EachItemResult<unknown>): FailureParts => resultReason(t, item, folderCause(t, item))
 
+/** Whether a final delete left a folder where it is because it is not empty, which is no error. */
+export const isNotEmpty = (item: Pick<EachItemResult<unknown>, 'code' | 'details'>): boolean => item.code === 'CONFLICT' && item.details?.reason === 'not-empty'
+
 function deleteCause(t: Translate, item: EachItemResult<unknown>, kind: 'file' | 'folder', name: string): FailureParts | undefined {
   if (isUnanswered(item)) return partsOf(failureDisplay(t, '', { ...item, write: true, outcome: outcomeWords(t, kind === 'folder' ? 'folderDelete' : 'fileDelete', { name }) }))
   if (kind === 'file') return ownCause(t, item, true)

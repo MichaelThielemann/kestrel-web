@@ -7,7 +7,7 @@ import { partsOf, compactText, type DisplayText, fixOf, messageOf, withFix, type
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
-import { deleteFailure } from '../utils/bulk-files'
+import { deleteFailure, isNotEmpty } from '../utils/bulk-files'
 import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
 import { bySort } from '../utils/count-message'
 import { UploadTransportError } from '../utils/upload-transport-error'
@@ -239,7 +239,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
-      onItemError: (ctx, item) => ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'folder', item.id)),
+      onItemError: (ctx, item) => { if (!isNotEmpty(item)) ctx.input.ops.setError?.(deleteFailure(ctx.input.deps.t, item, 'folder', item.id)) },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
         ctx.result = result

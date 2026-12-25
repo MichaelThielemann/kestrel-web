@@ -1,5 +1,5 @@
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
-import type { DeleteRefusal, ListPage, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { DeleteRefusal, ListPage, MediaFolder, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorDisplay } from '../utils/api-failure'
@@ -21,7 +21,7 @@ export interface PreviewMediaDeleteInput extends WithDeps {
   one?: Capability
   /** Whether the site tracks references; without them there is nothing to check. */
   tracked: boolean
-  /** List the files below `folderPaths` even when nothing needs checking. */
+  /** List what is below `folderPaths`, files and folders, even when nothing needs checking. */
   listFolders?: boolean
 }
 
@@ -34,6 +34,10 @@ export interface DeletePrecheck {
   undecided: Set<string>
   /** The files below the folders being removed. */
   folderFiles: MediaItem[]
+  /** The contents of the folders being removed were read to the end. */
+  read: boolean
+  /** The paths of all folders of the library, where `listFolders` asked for what is below the removed ones; null otherwise. */
+  folders: string[] | null
   /** Every file was looked up. */
   checked: boolean
   /** How many files were not looked up because a request failed after others had answered; 0 where none or all of them were. */
@@ -80,20 +84,25 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], checked: false, unchecked: 0, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
+  const paths = ctx.input.folderPaths ?? []
   let ids: readonly string[] = []
   let answered = 0
   try {
-    for (const path of ctx.input.folderPaths ?? []) report.folderFiles.push(...await filesBelow(deps, path))
+    for (const path of paths) report.folderFiles.push(...await filesBelow(deps, path))
+    if (paths.length && ctx.input.listFolders) report.folders = (await deps.api<MediaFolder[]>(deps.capabilities.route('listMediaFolders'))).map(({ folder }) => folder)
+    report.read = true
     if (!tracked || (!ctx.input.many && !ctx.input.one)) return
     ids = [...new Set([...ctx.input.fileIds, ...report.folderFiles.map((f) => f.id)])]
     await lookup(ctx.input, ids, report, (count) => { answered += count })
     report.checked = true
   } catch (e) {
     report.unchecked = answered === 0 ? 0 : ids.length - answered
-    const failure = apiErrorDisplay(deps.t, e, answered === 0 ? deps.t('media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
+    const failure = !report.read
+      ? apiErrorDisplay(deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length))
+      : apiErrorDisplay(deps.t, e, answered === 0 ? deps.t('media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
     report.failure = withFix(failure, fixOf(failure) ?? deps.t('list.deleteRefsUnverified.fix'))
   }
 })

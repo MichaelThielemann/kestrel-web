@@ -361,9 +361,32 @@ describe('removalView on what the chosen folders hold', () => {
 
   it('names the folders and their files on the tick box of a final delete, and what stays without it', () => {
     expect(contents('delete', [folder('a', 7), folder('b', 5), folder('c', 0)])).toEqual({
-      offer: 'Also delete the contents of the 3 folders (12\u00a0files)', note: 'Without the tick, folders that are not empty stay.',
+      offer: 'Also delete the contents of the 2 folders (12\u00a0files)', note: 'Without the tick, folders that are not empty stay.',
     })
     expect(contents('delete', [folder('a', 1)])).toEqual({ offer: 'Also delete the contents of the folder (1\u00a0file)', note: 'Without the tick, the folder stays with its contents.' })
+  })
+
+  it('counts only the folders that hold something', () => {
+    expect(contents('delete', [folder('a', 3), folder('b', 0)])).toEqual({ offer: 'Also delete the contents of the folder “a” (3\u00a0files)', note: 'Without the tick, folders that are not empty stay.' })
+    expect(contents('delete', [folder('a', 3), folder('b', 0, { holdsFolders: true }), folder('c', 0)])?.offer).toBe('Also delete the contents of the 2 folders (3\u00a0files)')
+    expect(contents('trash', [folder('a', 3), folder('b', 0, { holdsFolders: true })])).toEqual({ note: 'The contents of the folder go to the trash with it (3\u00a0files).' })
+  })
+
+  it('shows no number of files while they are read', () => {
+    const rows = [folder('a', 3), folder('b', 0, { holdsFolders: true })]
+    expect(contents('delete', rows, { checking: true, deletable: null, deletableFolders: null })?.offer).toBe('Also delete the contents of the 2 folders (counting the files…)')
+    expect(contents('delete', [folder('b', 0, { holdsFolders: true })], { checking: true })?.offer).toBe('Also delete the contents of the folder (counting the files…)')
+    expect(contents('trash', rows, { checking: true })?.note).toBe('The contents of the folder go to the trash with it (counting the files…).')
+    const view = removalView(t, removalState('delete', { folders: 2, folderRows: rows, checking: true }))
+    expect(view.rows.map((row) => row.meta)).toEqual(['counting the files…', 'counting the files…'])
+    expect(view.alerts).toEqual([{ variant: 'info', text: 'Reading the contents of the folders…' }])
+    expect(removalView(t, removalState('delete', { folders: 1, folderRows: rows.slice(0, 1), checking: true }))).toMatchObject({ title: 'Delete 1 folder permanently?', nothingLeft: false, alerts: [{ variant: 'info', text: 'Reading the contents of the folder…' }] })
+  })
+
+  it('says that the contents changed when it asks again, and only why nothing was deleted when they could not be read', () => {
+    const alerts = (init: Partial<RemovalDialogState>) => removalView(t, removalState('delete', { folders: 1, folderRows: [folder('a', 3)], deletable: 0, deletableFolders: 1, ...init })).alerts
+    expect(alerts({ changed: 1 })).toEqual([{ variant: 'warning', text: 'The contents of the folder have changed in the meantime.' }])
+    expect(alerts({ changed: 2, unverified: true, checkFailure: 'No answer', recheckFailure: 'Nothing deleted.' })).toEqual([{ variant: 'error', text: 'Nothing deleted.' }])
   })
 
   it('offers the empty subfolders where the folders hold no file', () => {
@@ -376,12 +399,12 @@ describe('removalView on what the chosen folders hold', () => {
   })
 
   it('leaves out the folders a final delete does not send, as its title does', () => {
-    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 5)])?.offer).toBe('Also delete the contents of the folder (5\u00a0files)')
+    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 5)])?.offer).toBe('Also delete the contents of the folder “b” (5\u00a0files)')
     expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 0)])).toBeNull()
   })
 
   it('says that the trash takes the files in the folders along, those in use too', () => {
-    expect(contents('trash', [folder('a', 7), folder('b', 5, { refs: [page('p1')] }), folder('c', 0)])).toEqual({ note: 'The contents of the 3 folders go to the trash with them (12\u00a0files).' })
+    expect(contents('trash', [folder('a', 7), folder('b', 5, { refs: [page('p1')] }), folder('c', 0)])).toEqual({ note: 'The contents of the 2 folders go to the trash with them (12\u00a0files).' })
     expect(contents('trash', [folder('a', 1)])).toEqual({ note: 'The contents of the folder go to the trash with it (1\u00a0file).' })
   })
 

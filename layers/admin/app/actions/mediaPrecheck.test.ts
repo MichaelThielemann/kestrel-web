@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { needsWarning, previewDeleteItems, type PreviewMediaDeleteInput } from './mediaPrecheck'
 import { inBlocks } from '../utils/in-blocks'
-import { plainText } from '../utils/display-text'
+import { fixOf, messageOf, plainText } from '../utils/display-text'
 import { fakeDeps, unansweredFetchError } from './__fixtures__/fake-deps'
 
 const MANY: Capability = { method: 'GET', path: '/admin/references/to/media' }
@@ -30,10 +30,28 @@ describe('previewDeleteItems', () => {
   })
 
   it('still lists the files below a folder when asked to, without references to check', async () => {
-    const { report, calls } = await precheck([{ items: [{ id: 'd1', folder: 'docs' }], total: 1 }], { folderPaths: ['docs'], many: MANY, tracked: false, listFolders: true })
-    expect(calls.map((c) => c.query)).toEqual([{ folder: 'docs', recursive: true, limit: 100, offset: 0 }])
+    const { report, calls } = await precheck([{ items: [{ id: 'd1', folder: 'docs' }], total: 1 }, [{ folder: 'docs', count: 1 }, { folder: 'docs/old', count: 0 }]], { folderPaths: ['docs'], many: MANY, tracked: false, listFolders: true })
+    expect(calls.map((c) => [c.route.path, c.query])).toEqual([['/media', { folder: 'docs', recursive: true, limit: 100, offset: 0 }], ['/media/folders', undefined]])
     expect(report.folderFiles.map((f) => f.id)).toEqual(['d1'])
+    expect(report).toMatchObject({ read: true, folders: ['docs', 'docs/old'], failure: null })
     expect(needsWarning(report)).toBe(false)
+  })
+
+  it.each([[1, false, 'media.remove.unread:{"n":1}'], [2, false, 'media.remove.unreadPlural:{"n":2}'], [1, true, 'media.remove.unread:{"n":1}']])('says that the contents of %i folders were not read, whether their files or the folders in them failed (tracked: %s)', async (n, tracked, lead) => {
+    const folderPaths = ['docs', 'press'].slice(0, n)
+    const page = { items: [], total: 0 }
+    for (const answers of [[apiError(500, 'INTERNAL')], [...folderPaths.map(() => page), apiError(500, 'INTERNAL')]]) {
+      const { report } = await precheck(answers, { folderPaths, tracked, many: MANY, listFolders: true })
+      expect(report).toMatchObject({ read: false, folders: null, checked: false })
+      expect(messageOf(report.failure ?? '')).toContain(lead)
+      expect(fixOf(report.failure ?? '')).toBeTruthy()
+    }
+  })
+
+  it('keeps that the contents were read when only the lookup of the use fails', async () => {
+    const { report } = await precheck([{ items: [{ id: 'd1' }], total: 1 }, [], apiError(500, 'INTERNAL')], { folderPaths: ['docs'], many: MANY, listFolders: true })
+    expect(report).toMatchObject({ read: true, folders: [], checked: false })
+    expect(messageOf(report.failure ?? '')).toContain('media.remove.unverified')
   })
 
   it('asks for the referrers of 200 ids per request and keeps them per file', async () => {

@@ -51,6 +51,7 @@ function unnamed(): string[] {
 }
 
 const READS_OR_CHANGES_NOTHING = [
+  "actions/mediaPrecheck.ts: deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length)",
   'actions/mediaPrecheck.ts: media.remove.unverified',
   'actions/mediaReplace.ts: mediaReplace.unchecked',
   'actions/revisions.ts: revisions.loadFailed',

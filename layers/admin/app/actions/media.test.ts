@@ -326,6 +326,15 @@ describe('deleteItems', () => {
     expect(ops.setError).toHaveBeenCalledWith(askFailure(ledFailure('media.folderDeleteFailed:{"name":"a"}', 'list.entryFailed')))
   })
 
+  it('reports a folder that is not empty as no error while it runs', async () => {
+    const { deps } = fakeDeps([Object.assign(apiError(409, 'CONFLICT'), { data: { error: 'not empty', code: 'CONFLICT', retryable: false, details: { reason: 'not-empty' } } })])
+    const ops = fakeOps()
+    const result = await runAction(deleteItems, { deps, files: [], folderPaths: ['a'], recursive: false, confirmed: true, ops, refresh: vi.fn(() => undefined) })
+
+    expect(result.ok).toBe(false)
+    expect(ops.setError.mock.calls.flat().filter(Boolean)).toEqual([])
+  })
+
   it('deletes folders after files and only sends recursive when asked', async () => {
     const { deps, calls } = fakeDeps([null])
     const refresh = vi.fn(() => undefined)

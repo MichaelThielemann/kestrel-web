@@ -1200,13 +1200,20 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     those pages; a file the answer leaves open makes the button say "Delete up to" with a note that the
     server decides on delete. "Delete" stays disabled while the check runs. The site's own refusal after a passed check (a `409`
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
-    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. The number of files in the
-    chosen folders comes from the counts the folder tree has, until the lookup has read the files. Under the first sentence a
-    final delete offers to delete that content as well and says that a folder that is not empty stays without the tick. Title
+    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach.
+    The contents of the chosen folders are read before a final delete can be confirmed, whether or not the site tracks references; until then
+    the dialog says that the files are counted. Should that fail, it says so and names the counts of the folder tree. Once
+    confirmed, the contents are read a second time, before a job starts or a request is sent: when a folder holds a file or a
+    folder that was not counted, or a file that a page has come to use (`holdsMore()` in `utils/media-removal.ts`), nothing is
+    deleted and the dialog asks again with the new numbers and without the tick; when they cannot be read, nothing is deleted
+    either and the dialog gives the cause and the fix. What arrives between that reading and the request goes with a
+    recursive delete, since the server compares no contents.
+    Under the first sentence a final delete offers to delete that content as well and says that a folder that is not empty stays without the tick. Title
     and button follow the tick: without it such a folder is neither counted nor sent (`staysFull()` in `utils/media-removal.ts`),
     and where nothing else is chosen the button stays focusable but blocked, described by that sentence. The
-    dialog of a move to the trash says that the content goes along. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
-    stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
+    dialog of a move to the trash says that the content goes along. Real failures keep both and an error notice.
+    A folder the server refuses because it is not empty (`isNotEmpty()` in `utils/bulk-files.ts`) is reported as kept, like
+    one that was not sent. A check of the use that did not finish blocks nothing, since the server stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
     that was already open, focus moves to its "Undo", or to "Close" without one, and a status region in the
@@ -2056,7 +2063,7 @@ listed name is never registered.
 | `media.each:move` | `actions/media-move.ts` | The `api.each` factory for `moveItems`: goes on after a refused item and stops where every request would fail (`stopsRun`). |
 | `media.each:files` / `media.each:folders` | `actions/media.ts` | The `api.each` factory under batch-specific names, so `deleteItems`'s file batch and its later folder batch log as distinct steps. |
 | `references.precheck` | `steps/api.ts` | `GET /admin/references/to/{target}?ids=` in blocks of 200 ids (one `.../{id}` per id without that route): the referrers and the `refusals` of each id, to say before a delete what cannot go. |
-| `media.precheck` | `actions/mediaPrecheck.ts` | The files below the folders being removed, then their referrers and those of the files, 200 ids per `mediaReferrersMany` request (one request per id without it); keeps the referrers per file and whether the lookup finished. |
+| `media.precheck` | `actions/mediaPrecheck.ts` | The files below the folders being removed and, for `listFolders`, the paths of all folders, then their referrers and those of the files, 200 ids per `mediaReferrersMany` request (one request per id without it); keeps the referrers per file and whether the lookup finished. |
 | `media.trash` / `media.restore` / `media.purge` / `media.emptyTrash` | `actions/mediaTrash.ts` | One request per block of at most 200 ids (one per folder for `media.trash`); collects `ids`, `skipped` and `renamed` from the answers and every id of a failed block, stops between blocks once the input's `signal` aborts and reports each block to `onProgress`. |
 | `form.reset` | `steps/form.ts` | Seeds `ctx.result` and clears form, field and row errors. |
 | `form.validate` | `steps/form.ts` | Runs client field validation and, only if that passes, client block validation. An empty required field of an existing entry is a gap and no refusal while the save does not go live (see [field types](field-types.md)). |

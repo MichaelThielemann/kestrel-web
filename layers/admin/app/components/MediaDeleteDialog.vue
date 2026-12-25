@@ -34,6 +34,11 @@ function onOpenAutoFocus(e: Event) {
   e.preventDefault()
   cancelButton.value?.focus()
 }
+watch(() => props.state?.changed, (times) => {
+  if (!times) return
+  recursive.value = false
+  void nextTick(() => cancelButton.value?.focus())
+})
 watch(() => props.state, (next, prev) => {
   if (next?.finished && prev && !prev.finished) void nextTick(() => (undoButton.value ?? cancelButton.value)?.focus())
 })
@@ -45,7 +50,7 @@ watch(() => props.state, (next, prev) => {
       <p v-if="view.hint" class="media-remove__hint">{{ view.hint }}</p>
       <div v-if="view.contents?.offer" class="media-remove__contents">
         <label class="media-remove__recursive">
-          <KestrelUiCheckbox v-model="recursive" :aria-describedby="contentsId" :disabled="busy" />
+          <KestrelUiCheckbox v-model="recursive" :aria-describedby="contentsId" :disabled="busy || state.rechecking" />
           <span>{{ view.contents.offer }}</span>
         </label>
         <p :id="contentsId" class="media-remove__muted">{{ view.contents.note }}</p>
@@ -67,7 +72,7 @@ watch(() => props.state, (next, prev) => {
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
