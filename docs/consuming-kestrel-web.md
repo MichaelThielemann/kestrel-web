@@ -4249,8 +4249,10 @@ Features that need data or a service after the page has loaded, such as a search
 ### Redirects at the edge
 
 With the `redirects` feature (§9), `redirects.json` lies next to the pages: written when a rule is saved or an
-automatic redirect removed, before the answer, at the end of a publish-all, and after a moved page about one second
-later with `eventsQueue`, once for all pages moved in that second. It is an array of
+automatic redirect removed, before the answer, at the end of a publish-all, and after a moved page. With `eventsQueue`
+that last write is a job of its own, once for all pages moved within a second: about a second later in an idle queue,
+up to five minutes later behind a backlog (`docs/deployment.md` §10, "How long a moved page can answer 404"). The file
+is an array of
 `{ from, pattern, target, status }`: `from` the rule's wildcard path (`*` one segment, `**` one or
 more), `pattern` the same rule as an anchored regex, and `target` its replacement with `$1`, `$2`, … for
 the wildcards. A static host serves files; nothing there reads this list unless
@@ -5025,8 +5027,9 @@ a project changed around the export moves along:
   `preset/patch`; it takes `pipeline: "refreshRedirects"`. Its steps run once for many moves, and `ctx.payload.moves`
   is not there.
 - A `delayMs` written by hand takes `refreshRedirects: 1000`, or spreads `delaysFor(features)`.
-- Code that reads `redirects.json` right after a page moved waits for about a second. The Node server answers the
-  redirect from the database as soon as the move is recorded.
+- Code that reads `redirects.json` right after a page moved has to wait for the write: about a second in an idle queue,
+  up to five minutes behind a backlog. The Node server answers the redirect from the database as soon as the move is
+  recorded.
 
 A module of your own that requires or optionally uses `persistence@1` fails the start, with a message that names the
 `persistence@2` provider: rebuild it against `@michaelthielemann/kestrel-contracts` 7 and import

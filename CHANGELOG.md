@@ -104,12 +104,13 @@
   `preset/problem`.
 - `pathsMovedRedirects` no longer writes `redirects.json`: it is `redirects.recordMoves`, `redirects.requestRefresh`, and
   the new pipeline `refreshRedirects` writes the file, on the event `redirects.stale` and every five minutes. With
-  `eventsQueue` the file follows a moved page about one second later, once for all pages moved in that second; a rule
-  saved in the admin and a removed automatic redirect are in the file when the save is answered. An override of
-  `pathsMovedRedirects` with `redirects.export` goes on writing the file once per moved page; take the new steps for the
-  bundled export. A `patches` entry for `pathsMovedRedirects` with the anchor `redirects.export` stops the start with
-  `preset/patch`: give it `pipeline: "refreshRedirects"`. A `delayMs` written by hand needs `refreshRedirects: 1000`, as
-  `delaysFor(features)` answers it (`preset/index-export-delays`). See `docs/consuming-kestrel-web.md` §11.
+  `eventsQueue` one write follows all pages moved within a second, about a second later in an idle queue and up to five
+  minutes later behind a backlog; a rule saved in the admin and a removed automatic redirect are in the file when the
+  save is answered. An override of `pathsMovedRedirects` with `redirects.export` goes on writing the file once per moved
+  page; take the new steps for the bundled export. A `patches` entry for `pathsMovedRedirects` with the anchor
+  `redirects.export` stops the start with `preset/patch`: give it `pipeline: "refreshRedirects"`. A `delayMs` written by
+  hand needs `refreshRedirects: 1000`, as `delaysFor(features)` answers it (`preset/index-export-delays`). See
+  `docs/consuming-kestrel-web.md` §11.
   Upgrade rule: `preset/problem` for the anchor and the delay, `preset/override-drift` for the override.
 - `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
   Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what

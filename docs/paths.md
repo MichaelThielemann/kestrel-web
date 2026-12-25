@@ -122,10 +122,11 @@ pipelines handle it:
   document's current one. An old path always points at the current path, never along a chain, and a path
   another document has taken since answers that document instead. Editor rules take precedence.
   It then asks for `redirects.json`, the file an edge handler reads, and `refreshRedirects` writes it when the list
-  changed: with the `eventsQueue` feature about a second later, once for all pages moved in that second, and without
-  it at once. The Node server reads the database and needs no file. With `delivery`, `refreshRedirects` also emits
-  `redirects.autoRecorded`, and `requeueRedirectCoverage` re-renders the pages a redirect rule covers and those
-  withheld as redirected. The pipeline also runs every five minutes, which makes up for a write that failed.
+  changed: without the `eventsQueue` feature at once, with it once for all pages moved within a second, about a second
+  later in an idle queue and up to five minutes later behind a backlog (`docs/deployment.md` §10). The Node server
+  reads the database and needs no file. With `delivery`, `refreshRedirects` also emits `redirects.autoRecorded`, and
+  `requeueRedirectCoverage` re-renders the pages a redirect rule covers and those withheld as redirected. The pipeline
+  also runs every five minutes, which makes up for a write that failed.
 - `pathsMovedDelivery` (feature `delivery`) re-renders the moved pages and every page linking to one of
   them; each re-render removes the old export files.
 

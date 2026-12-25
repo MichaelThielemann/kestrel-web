@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +15,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
+import { layerBootInput } from "./utils/boot-input";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
@@ -45,7 +47,7 @@ function resolvingRenderer(kestrel: () => Kestrel, renders: Render[]): ModuleDef
   return { ...rendererNuxt, setup: () => Promise.resolve(renderer) };
 }
 
-describe("a redirect that comes and goes before redirects.json is written, with the events queue", () => {
+describe("redirects.json after moved pages, with the events queue", () => {
   let appRoot: string;
 
   beforeEach(() => {
@@ -60,11 +62,11 @@ describe("a redirect that comes and goes before redirects.json is written, with 
     rmSync(appRoot, { recursive: true, force: true });
   });
 
-  async function site() {
+  async function site(change: { add?: readonly Feature[]; drop?: readonly Feature[] } = {}) {
     const { contentModel, contentTypes, features } = await import("../../../playground/shared/model");
     const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
     const { default: fieldTypes } = await import("../../../playground/shared/field-types");
-    const activeFeatures = [...features, "eventsQueue"] as readonly Feature[];
+    const activeFeatures = [...(features as readonly Feature[]).filter((feature) => change.drop?.includes(feature) !== true), "eventsQueue", ...(change.add ?? [])] satisfies Feature[];
     const modules = presetModuleConfig({
       dataDir: appRoot,
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
@@ -82,19 +84,23 @@ describe("a redirect that comes and goes before redirects.json is written, with 
     const renders: Render[] = [];
     const booted: { kestrel?: Kestrel } = {};
     const kestrel = await boot({
-      config: { ...defineConfig({ modules, triggers: preset.triggers, http: null }), http: null },
-      modules: presetModules(modules, {
-        "@michaelthielemann/kestrel-insights": insights,
-        "@michaelthielemann/kestrel-renderer-nuxt": resolvingRenderer(() => booted.kestrel!, renders),
+      ...layerBootInput({
+        config: { ...defineConfig({ modules, triggers: preset.triggers, http: null }), http: null },
+        modules: presetModules(modules, {
+          "@michaelthielemann/kestrel-insights": insights,
+          "@michaelthielemann/kestrel-renderer-nuxt": resolvingRenderer(() => booted.kestrel!, renders),
+        }),
+        pipelines: preset.pipelines,
+        bundledSchemas: { mode: "none", schemas: {} },
       }),
-      pipelines: preset.pipelines,
       logger: silentLogger,
     });
     booted.kestrel = kestrel;
     await kestrel.start();
     const queue = kestrel.contracts.find(PERSISTENCE)!;
 
-    async function run(pipeline: string, input: { params?: Record<string, string>; query?: Record<string, string>; body?: Record<string, unknown> } = {}, headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
+    type Input = Omit<Parameters<Kestrel["run"]>[1], "trigger" | "headers">;
+    async function run(pipeline: string, input: Input = {}, headers: Record<string, string> = {}): Promise<Record<string, unknown>> {
       const done = await kestrel.run(pipeline, { trigger: { kind: "http", name: pipeline }, headers, ...input });
       if (done.status !== 200) throw new Error(`${pipeline} answered ${done.status}: ${done.error ?? ""}`);
       return boundaryCast<Record<string, unknown>>(done.result, "host");
@@ -124,12 +130,64 @@ describe("a redirect that comes and goes before redirects.json is written, with 
       renders,
       deliver,
       file,
-      run: (pipeline: string, input?: Parameters<typeof run>[1]) => run(pipeline, input, headers),
+      run: (pipeline: string, input?: Input) => run(pipeline, input, headers),
+      refreshes: async () => expectOk(await queue.findMany("events_queue", { pipeline: "refreshRedirects" })).items.length,
       publish: (slug: string, title: string) => run("createPage", { body: { locale: "de", slug, title, status: "published", body: [], accent: "#123456" } }, headers),
     };
   }
 
-  it("shows the page that took over the address on the public site", async () => {
+  it("writes one list with every address an import moved, of overwritten pages and of a page it creates", async () => {
+    const { kestrel, deliver, file, run, publish, refreshes } = await site({ add: ["transfer"], drop: ["trash"] });
+    const finish = async (pipeline: string, id: unknown, phase: string): Promise<Record<string, unknown>> => {
+      for (let round = 0; round < 50; round += 1) {
+        const job = await run(pipeline, { params: { id: String(id) } });
+        if (job.phase === phase) return job;
+        if (job.phase === "failed") throw new Error(`the job failed: ${JSON.stringify(job.failure)}`);
+        await run("advanceTransfers");
+        await deliver((name) => name !== "refreshRedirects");
+      }
+      throw new Error(`the job never reached ${phase}`);
+    };
+    const move = (page: Record<string, unknown>, slug: string) => run("updatePage", { params: { id: String(page.id) }, query: { locale: "de", expectedUpdatedAt: String(page.updatedAt) }, body: { slug } });
+    const list = (): string[] => boundaryCast<{ from: string; target: string }[]>(JSON.parse(file("redirects.json")), "host").map(({ from, target }) => `${from} -> ${target}`).sort();
+    try {
+      const courses = await publish("kurse", "Kurse");
+      const dates = await publish("termine", "Termine");
+      const rooms = await publish("raeume", "Räume");
+      await deliver();
+      const { id: exportId } = await run("startTransferExport", { body: { content: ["pages"] } });
+      await finish("readTransferExport", exportId, "finished");
+      const part = boundaryCast<{ data: Uint8Array }>(await run("downloadTransferExport", { params: { id: String(exportId) }, payload: { part: 0 }, query: { part: "0" } }), "host");
+      const archive = Buffer.from(part.data);
+
+      await move(courses, "kurse-archiv");
+      await move(dates, "termine-archiv");
+      await run("deletePage", { params: { id: String(rooms.id) } });
+      await move(await publish("raeume", "Halle"), "halle");
+      await deliver();
+      expect(list()).toEqual(["/kurse -> /kurse-archiv", "/raeume -> /halle", "/termine -> /termine-archiv"]);
+      const before = await refreshes();
+
+      const { id } = await run("createTransferUpload", { body: { size: archive.length, sha256: createHash("sha256").update(archive).digest("hex") } });
+      await run("uploadTransferPart", { params: { id: String(id) }, payload: { part: "0" }, body: { part: "0" }, files: [{ field: "file", filename: "site.zip", contentType: "application/zip", data: archive }] });
+      await run("stageTransfer", { params: { id: String(id) } });
+      await finish("readTransferJob", id, "staged");
+      await run("checkTransferJob", { params: { id: String(id) }, body: { mode: "migration" } });
+      await finish("readTransferJob", id, "checked");
+      await run("confirmTransferJob", { params: { id: String(id) }, body: { conflictMode: "overwrite" } });
+      await finish("readTransferJob", id, "finished");
+      await deliver((pipeline) => pipeline !== "refreshRedirects");
+      expect(await refreshes() - before).toBe(1);
+
+      await deliver();
+      expect(list()).toEqual(["/kurse-archiv -> /kurse", "/termine-archiv -> /termine"]);
+      expect(file("raeume/index.html")).toContain("<h1>Räume</h1>");
+    } finally {
+      await kestrel.stop();
+    }
+  }, 60_000);
+
+  it("shows the page that took over the address on the public site when a redirect comes and goes before the list is written", async () => {
     const { kestrel, renders, deliver, file, run, publish } = await site();
     try {
       const first = await publish("termine", "Termine");

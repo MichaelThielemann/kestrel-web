@@ -1751,7 +1751,7 @@ Two processes against the same `<dataDir>`, with the opt-out:
 
 - both run the whole cron set (`replicate` every minute, `checkLinks`, `scanReferences`,
   `reconcileMedia`, `resumeImages`, `pruneRevisions`, `purgeEvents`, `sweepRateLimits`,
-  `cleanupSessions`), so scheduled work runs twice;
+  `cleanupSessions`, `refreshRedirects`), so scheduled work runs twice;
 - with `events-direct` (the default delivery module) each process delivers inline, so a publish in one
   is invisible to the other's listeners. The `eventsQueue` feature swaps it for `events-queue`, which
   moves delivery into the database and is the only configuration where a second consumer is meaningful;
@@ -2146,9 +2146,20 @@ needs no edge handler.
 | host | answers a new rule |
 |---|---|
 | the Node origin | at once |
-| nginx with the njs handler | after its next poll of `redirects.json`, which holds a saved rule at once and the redirect of a moved page about a second later |
+| nginx with the njs handler | after its next poll of `redirects.json`, which holds a saved rule at once and the redirect of a moved page a little later (below) |
 | nginx with a `map` generated at deploy time, or HTML stubs | after the next deploy |
 | a plain static host or an object storage website | never |
+
+**How long a moved page can answer 404.** The re-render removes the page file at the old address, and the edge answers
+the redirect once it has read it in `redirects.json`. With `eventsQueue` three waits add up:
+
+1. `pathsMovedRedirects` records the redirect as a job of the main lane, after every job that was due before it.
+2. `refreshRedirects` writes the file. In an idle queue this is about a second later; behind a backlog it waits its turn
+   in the main lane, but at most five minutes, because the pipeline also runs every five minutes outside the queue.
+3. The edge reads the file with its next poll, 60 s apart by default (`REDIRECTS_INTERVAL_MS` of the njs example).
+
+So the old address can answer 404 for the wait of the first job plus up to five minutes plus one poll, and longer while
+the blob store cannot be reached. The Node origin answers the redirect as soon as the first job has run.
 
 **What happens to the static page of a redirected address.** When a redirect rule covers the address of a delivered
 page, static delivery records the page as redirected instead of failed: it is not retried, `sitemap.xml`, `llms.txt`

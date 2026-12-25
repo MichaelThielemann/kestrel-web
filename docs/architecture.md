@@ -2935,7 +2935,7 @@ Site URL resolution: the primary locale is never prefixed (`/kontakt`), other lo
 | `<path>/index.html`, the page; `<html>` carries `data-kestrel-delivery="static"` and `data-kestrel-build="<build id>"` | `delivery-static` through `renderer-nuxt` | per page and locale: written on publish, moved on a path change, removed on unpublish; replaced atomically on a filesystem store |
 | `_nuxt/**`, the build assets and the app manifest (`builds/`) | `renderer-nuxt` assets | written once per process, never removed |
 | `media/<id>/<name>`, `media/<id>/variants/<size>.<ext>` | `media-default`, `images-default` (`publicCopy`) | per media item, independent of page publishes; removed with the item |
-| `redirects.json` | `redirects-default` | with every saved rule, and about a second after a moved page (`refreshRedirects`); read by the edge, never by the app |
+| `redirects.json` | `redirects-default` | with every saved rule, and after moved pages by `refreshRedirects`, a second later at the earliest with `eventsQueue`; read by the edge, never by the app |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `delivery-static` (`delivery.exportIndexes`), from the database | about a second after every change that alters what they list, and at every start; read by crawlers, from the static host or from the Node server (below) |
 | `llms-full.txt` | `delivery-static` (`delivery.exportLlmsFull`), from the stored HTML | after the re-renders queued before it; read by crawlers, from the static host or from the Node server (below) |
 
