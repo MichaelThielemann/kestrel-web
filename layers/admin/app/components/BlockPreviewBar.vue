@@ -77,7 +77,7 @@ function onMode(next: string | string[] | null | undefined): void {
         <KestrelUiButton type="button" variant="quiet" size="sm" :aria-label="t('preview.setWidthNamed', { size: widthLabel })" @click="setWidthByHand">{{ widthLabel }}<KestrelUiIcon name="pencil" :size="14" /></KestrelUiButton>
         <template #content>{{ t('preview.setWidth') }}</template>
       </KestrelUiTooltip>
-      <span class="block-preview-bar__scale"><span v-if="mode !== 'free'" class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
+      <span class="block-preview-bar__scale"><span class="block-preview-bar__dot" aria-hidden="true">·</span>{{ t('preview.scaleLabel', { scale: scalePct }) }}</span>
     </div>
 
     <div class="block-preview-bar__tools">
@@ -108,7 +108,7 @@ function onMode(next: string | string[] | null | undefined): void {
     @include mixins.control-line;
     @include mixins.bar-height;
     flex: 0 0 auto;
-    padding-inline: var(--k-space-10) var(--k-space-6);
+    padding-inline: var(--k-space-8) var(--k-space-6);
     background: var(--k-bg-surface);
     container-type: inline-size;
 
@@ -119,7 +119,7 @@ function onMode(next: string | string[] | null | undefined): void {
       align-items: center;
       gap: var(--k-space-8);
 
-      @container (max-width: 34rem) {
+      @container (max-width: 34.5rem) {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
           'mode mode'
@@ -136,12 +136,16 @@ function onMode(next: string | string[] | null | undefined): void {
             'mode mode mode'
             'dims size tools';
         }
-        @container (max-width: 24rem) {
+        @container (max-width: 23rem) {
           grid-template-columns: minmax(0, 1fr) auto;
           grid-template-areas:
             'mode mode'
             'dims dims'
             'size tools';
+
+          .block-preview-bar__dot {
+            display: none;
+          }
         }
       }
     }
@@ -152,10 +156,13 @@ function onMode(next: string | string[] | null | undefined): void {
       @container (max-width: 38rem) {
         .ui-btngroup__item {
           gap: var(--k-space-4);
-          padding-inline: var(--k-space-4);
+          padding-inline: var(--k-space-4) var(--k-space-6);
         }
       }
-      @container (max-width: 18.25rem) {
+      @container (max-width: 18.75rem) {
+        .ui-btngroup__item {
+          padding-inline-start: var(--k-space-6);
+        }
         .ui-btngroup__item svg {
           display: none;
         }
@@ -174,7 +181,7 @@ function onMode(next: string | string[] | null | undefined): void {
       white-space: nowrap;
     }
     &__size > .ui-button {
-      @container (max-width: 34rem) {
+      @container (max-width: 34.5rem) {
         margin-inline-start: calc(-1 * var(--k-space-4));
       }
     }
@@ -186,9 +193,9 @@ function onMode(next: string | string[] | null | undefined): void {
       display: flex;
       align-items: center;
       gap: var(--k-space-8);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      color: var(--k-text-muted);
 
       .ui-number {
         width: 9ch;

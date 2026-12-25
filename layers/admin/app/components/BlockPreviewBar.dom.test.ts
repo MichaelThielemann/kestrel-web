@@ -132,7 +132,7 @@ describe('BlockPreviewBar', () => {
 
   it('writes only the scale beside the size fields of the free mode, which already show the size', async () => {
     const wrapper = await mountSuspended(BlockPreviewBar, { props: { ...base, mode: 'free' } })
-    expect(wrapper.get('.block-preview-bar__size').text()).toBe('54 %')
+    expect(wrapper.get('.block-preview-bar__size').text()).toBe('·54 %')
     expect(wrapper.find('.block-preview-bar__size button').exists()).toBe(false)
   })
 })
