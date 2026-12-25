@@ -30,6 +30,13 @@ const clipped = useTruncated(el, () => props.text)
     white-space: nowrap;
   }
 
+  @media (max-width: 40rem) {
+    .ui-table--stack .ui-clipped {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
   .ui-clipped--wrap {
     display: block;
     white-space: normal;

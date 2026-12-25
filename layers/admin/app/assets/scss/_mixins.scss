@@ -79,7 +79,7 @@
 
   @media (max-width: 40rem) {
     :where(.ui-table--stack tbody) {
-      padding: var(--k-space-8) var(--k-space-10);
+      padding: var(--k-space-8);
     }
   }
 }

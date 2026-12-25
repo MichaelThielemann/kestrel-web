@@ -2913,6 +2913,14 @@
 - Admin: in tabular figures comma, point, colon and semicolon have their own width instead of that of a digit, so a
   value such as "1.6 s" no longer looks spaced out. The digits stay equally wide. The two Latin font files of the layer
   changed for this.
+- Admin: no address, path, key or id gets a hyphen that is not in it, also in table cards on a phone and in dialog
+  titles. The configuration cards of a phone show every key whole.
+- Admin: every row menu draws the icons of its actions; a placeholder has one colour, muted in a field that is off;
+  a status pill keeps its edge on a selected row; the bar of the selected navigation entry is straight. The options of
+  a link are as wide as the link field, every configuration value that opens can be copied, and the preview says that
+  it is loading when it takes long and no longer leaves a grey strip beside the page.
+- Admin: on a phone the room below a notification has the colour of the page, the automatic redirects are not cut
+  into a scroll box of their own, and notices, cards and header lines sit on the lines of their neighbours.
 - Insights: the notifications and the account stay at the end of the header when the module list did not load or is
   not available. The configuration table and the trigger tables say that they scroll sideways when they do, and the
   header counts and the values of the configuration break between words, not inside them.

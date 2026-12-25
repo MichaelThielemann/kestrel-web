@@ -198,7 +198,7 @@ $bp-phone: 640px;
       gap: var(--k-space-6);
       min-height: 0;
       overflow-y: auto;
-      padding: var(--k-space-10);
+      padding: var(--k-space-10) var(--k-space-8);
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
       color: var(--k-text-secondary);

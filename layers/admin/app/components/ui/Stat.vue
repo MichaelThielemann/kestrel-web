@@ -120,8 +120,8 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       }
 
       &--plain {
-        display: flex;
-        align-items: center;
+        box-sizing: border-box;
+        padding-block: calc((var(--k-leading-xl) - var(--k-leading-md)) / 2);
         min-height: var(--k-leading-xl);
         color: var(--k-text-secondary);
         font-size: var(--k-text-md);

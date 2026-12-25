@@ -357,6 +357,10 @@
         padding-block: var(--k-space-4);
       }
 
+      &:not(:has(.admin-bar__tabs)) .admin-bar__head {
+        padding-block-end: calc(var(--k-space-4) - var(--k-line));
+      }
+
       .admin-bar__tools {
         position: absolute;
         inset-block-start: calc((var(--k-h-bar) - 28px) / 2);

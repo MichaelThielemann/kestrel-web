@@ -89,6 +89,7 @@ $bp-phone: 640px;
   @media (max-width: 40rem) {
     .admin__main {
       padding-block-end: calc(var(--k-space-6) + var(--ui-toasts-reserve, 0px));
+      background: linear-gradient(var(--k-bg-surface), var(--k-bg-surface)) bottom / 100% var(--ui-toasts-reserve, 0px) no-repeat;
     }
 
     .admin__main--flush {
@@ -241,10 +242,8 @@ $bp-phone: 640px;
           position: absolute;
           inset-inline-start: calc(-1 * var(--k-space-6));
           inset-block-start: 50%;
-          inline-size: 4px;
-          block-size: 24px;
-          border-start-end-radius: var(--k-space-2);
-          border-end-end-radius: var(--k-space-2);
+          inline-size: var(--k-space-4);
+          block-size: var(--k-space-24);
           background: var(--k-accent);
           transform: translateY(-50%);
         }

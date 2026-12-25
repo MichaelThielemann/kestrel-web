@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
-import { useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
-withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string }>(), {
+const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string; anchor?: HTMLElement }>(), {
   side: 'bottom',
   align: 'end',
   label: undefined,
   tooltip: undefined,
+  anchor: undefined,
 })
 
 const emit = defineEmits<{ openAutoFocus: [event: Event]; closeAutoFocus: [event: Event] }>()
 const open = defineModel<boolean>('open', { default: false })
 const { target: portalTarget } = useAdminPortal()
 const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
+function elementOf(instance: ComponentPublicInstance | null): HTMLElement | undefined {
+  const element: unknown = instance?.$el
+  return element instanceof HTMLElement ? element : undefined
+}
+const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? undefined : elementOf(trigger.value)))
 </script>
 
 <template>
@@ -28,7 +34,7 @@ const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :aria-label="label" :reference="tooltip === undefined ? undefined : trigger?.$el" :side="side" :align="align" :side-offset="6" :collision-padding="8" @open-auto-focus="emit('openAutoFocus', $event)" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <PopoverContent class="ui-popover u-stack" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="6" :collision-padding="8" @open-auto-focus="emit('openAutoFocus', $event)" @close-auto-focus="emit('closeAutoFocus', $event)">
         <slot />
       </PopoverContent>
     </PopoverPortal>
@@ -54,6 +60,12 @@ const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     z-index: var(--k-z-popover);
+
+    &--anchored {
+      box-sizing: border-box;
+      inline-size: max(var(--reka-popper-anchor-width), 16rem);
+      max-width: var(--reka-popover-content-available-width, 100vw);
+    }
   }
 }
 </style>

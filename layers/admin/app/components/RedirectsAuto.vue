@@ -71,7 +71,9 @@ onMounted(() => { void load() })
     border-block-start: var(--k-line) solid var(--k-border);
 
     &__scroll {
-      max-height: 20rem;
+      @media (min-width: 40.0625rem) {
+        max-height: 20rem;
+      }
     }
     &__action {
       width: 1%;

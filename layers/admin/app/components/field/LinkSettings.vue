@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import UiButton from '../ui/Button.vue'
 import UiField from '../ui/Field.vue'
 import UiTextInput from '../ui/TextInput.vue'
@@ -20,11 +20,13 @@ const label = defineModel<string>('label', { required: true })
 
 const { t } = useT()
 const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+const field = computed(() => (open.value ? root.value?.closest<HTMLElement>('.ui-combobox__anchor, .ui-link__text-wrap') ?? undefined : undefined))
 </script>
 
 <template>
-  <span class="ui-link-settings">
-    <UiPopover v-model:open="open" side="bottom" align="end">
+  <span ref="root" class="ui-link-settings">
+    <UiPopover v-model:open="open" side="bottom" align="end" :anchor="field">
       <template #trigger>
         <UiButton
           type="button"

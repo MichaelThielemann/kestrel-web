@@ -72,7 +72,7 @@ const clipped = computed(() => overflowing.value && !props.wordless)
     box-sizing: border-box;
     min-block-size: var(--k-h-status);
     padding-inline: var(--k-space-8);
-    border: var(--k-line) solid transparent;
+    border: var(--k-line) solid var(--ui-badge-edge, transparent);
     border-radius: var(--k-radius-sm);
     background: var(--_tint);
     color: var(--_text);
@@ -111,7 +111,6 @@ const clipped = computed(() => overflowing.value && !props.wordless)
       --_tint: var(--k-info-tint);
       --_text: var(--k-info-text);
       --_mark: var(--k-info);
-      border-color: var(--ui-badge-edge, transparent);
     }
 
     &[data-variant='success'] {

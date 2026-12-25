@@ -27,7 +27,7 @@ const expanded = ref(false)
 const oneLine = computed(() => props.clamp && !expanded.value)
 const clipped = useOverflowing(textEl)
 const expandable = computed(() => props.clamp && (clipped.value || expanded.value))
-const copyable = computed(() => text.value !== null && text.value.length >= COPY_MIN_LENGTH)
+const copyable = computed(() => expandable.value || (text.value !== null && text.value.length >= COPY_MIN_LENGTH))
 
 async function copy(value: string): Promise<void> {
   if (typeof navigator.clipboard?.writeText !== 'function') {
