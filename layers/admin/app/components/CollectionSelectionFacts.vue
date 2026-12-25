@@ -13,21 +13,5 @@ const said = computed(() => {
 </script>
 
 <template>
-  <KestrelUiAlert v-if="said.lines.length" variant="info" live="off" class="selection-facts">
-    <KestrelUiInfoToggle v-if="said.details.length" :label="t('list.factsMore')">
-      <template #head><p v-for="line in said.lines" :key="line" class="selection-facts__line">{{ line }}</p></template>
-      <p v-for="detail in said.details" :key="detail" class="selection-facts__line">{{ detail }}</p>
-    </KestrelUiInfoToggle>
-    <template v-else><p v-for="line in said.lines" :key="line" class="selection-facts__line">{{ line }}</p></template>
-  </KestrelUiAlert>
+  <KestrelUiFactsBox class="selection-facts" :lines="said.lines" :details="said.details" />
 </template>
-
-<style lang="scss" scoped>
-.selection-facts :deep(.ui-info-toggle__head) { margin-block: calc(-1 * var(--k-space-2)); }
-
-.selection-facts__line {
-  margin: 0;
-
-  & + & { margin-block-start: var(--k-space-4); }
-}
-</style>

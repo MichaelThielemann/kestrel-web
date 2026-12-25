@@ -232,10 +232,7 @@ await fetchRows()
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySearch">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
 
-      <KestrelUiAlert v-if="selectNotice" :variant="selectNotice.tone" band class="list__error">
-        <KestrelUiMessageLines :text="selectNotice.text" />
-        <template v-if="selectNotice.retry" #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retrySelecting">{{ t('common.retry') }}</KestrelUiButton></template>
-      </KestrelUiAlert>
+      <KestrelSelectionNotice v-if="selectNotice" :notice="selectNotice" band class="list__error" @retry="retrySelecting" />
 
       <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">
         <KestrelCollectionListTable
