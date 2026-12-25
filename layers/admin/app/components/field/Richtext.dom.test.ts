@@ -60,3 +60,19 @@ describe('field/Richtext word count', () => {
     await vi.waitFor(() => expect(wrapper.get('.ui-field__counter').text()).toBe('3 words'))
   })
 })
+
+describe('field/Richtext note about a paste', () => {
+  it('describes the editor and is spoken with the name of the field', async () => {
+    const wrapper = await mountField({ type: 'richtext' })
+    const editor = wrapper.get('.ProseMirror')
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    const data: Record<string, string> = { 'text/html': '<img src="https://example.test/a.png">' }
+    Object.defineProperty(event, 'clipboardData', { value: { getData: (type: string) => data[type] ?? '', files: [] } })
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
+    editor.element.dispatchEvent(event)
+    await vi.waitFor(() => expect(wrapper.get('.ui-note-line').text()).toContain('Not inserted: 1 image.'))
+    expect(editor.attributes('aria-describedby')?.split(' ')).toContain('body-note')
+    await vi.waitFor(() => expect(wrapper.get('.ui-live-status').text()).toContain('Body: Not inserted: 1 image.'))
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+})

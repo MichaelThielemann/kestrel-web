@@ -32,6 +32,9 @@ const NODE_KEYS: Record<string, string> = {
   horizontalRule: 'richtext.horizontalRule',
 }
 
+/** The i18n keys of the formats that carry structure or an address and not only a look. */
+export const STRUCTURE_FORMATS: ReadonlySet<string> = new Set([...[1, 2, 3, 4, 5, 6].map((level) => `richtext.heading${level}`), ...Object.values(NODE_KEYS), 'richtext.link'])
+
 let fullSchema: Schema | undefined
 
 function permissiveSchema(): Schema {

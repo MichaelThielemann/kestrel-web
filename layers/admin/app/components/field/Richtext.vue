@@ -4,6 +4,7 @@ import UiTextarea from '../ui/Textarea.vue'
 import UiField from '../ui/Field.vue'
 import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import type { DisplayText } from '../../utils/display-text'
 import { contentLang } from '../../utils/field-lang'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import { editorFormContextKey } from '../../utils/editor-form-context'
@@ -17,6 +18,7 @@ const form = inject(editorFormContextKey, null)
 const model = defineModel<string | null>()
 const viewOnly = useViewOnly()
 const words = ref<number | null>(null)
+const note = ref<DisplayText | null>(null)
 const counter = computed(() => (words.value === null ? undefined : t(words.value === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words.value })))
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
@@ -32,13 +34,14 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter" :note="viewOnly ? undefined : note">
     <template #default="f">
       <UiTextarea v-if="viewOnly && (!model || model === '<p></p>')" model-value="" readonly v-bind="f" />
       <UiRichtext
         v-else
         ref="richtext"
         v-model="model"
+        v-model:note="note"
         :disabled="disabled"
         :readonly="viewOnly"
         :locale="locale"

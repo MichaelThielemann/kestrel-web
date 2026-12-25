@@ -2870,14 +2870,23 @@ the block type menu). `formats` lists what else it offers: `bold`, `italic`, `un
 `bulletList`, `orderedList`, `blockquote`, `codeBlock` and `horizontalRule`; `formats: []` offers none of them. A
 collection field of the storage type `richtext` takes the same two options through
 `fieldOverrides.<field>.options` in `collectionsUi`. An unknown format or heading level (a typo such as `'Bold'`) stops the start
-(collection field) or the build of the block, with the field and the entry named; `RICHTEXT_FORMATS` lists the valid formats. The editor also refuses what the set leaves out: a pasted heading or
-a list is dropped. That applies to stored content as well. The editor drops every element the set does not allow when
+(collection field) or the build of the block, with the field and the entry named; `RICHTEXT_FORMATS` lists the valid formats. The editor also refuses what the set leaves out: of a pasted heading or
+list only the text stays, and the field says so. That applies to stored content as well. The editor drops every element the set does not allow when
 it loads a value, so a field that already holds an H1 loses it (it becomes a paragraph) the next time the field
 is saved after you limit it. The limit is the editor's only; the backend still accepts any HTML its allowlist
 allows. The editor has no alignment buttons or shortcuts: the sanitizer removes the inline style an alignment is
 stored in, so it never survived saving. An alignment already stored in a collection field is kept when the field is
 saved, and "Clear formatting" removes it. The starter project of `create-kestrel` limits its Prose block to
 `headings: [2, 3, 4]` and bold, italic, lists, links and quotes, so editors do not add a second H1 below the page's own.
+
+**Pasting into rich text.** Pasted plain text gives the same document as the same text typed: a line break starts a
+new paragraph (or list item), empty lines and all spaces stay. Pasted HTML keeps its paragraphs and the formats the
+field offers, and runs of spaces count as one, as in every HTML page. A pasted table becomes one paragraph per row
+with ` | ` between the cells, for example `Monday | 9 to 5`; an empty cell keeps its place. A picture, an embedded
+video or map and a file cannot stand in rich text and are left out. A note at the field names what was left out, that
+a table was converted, and which headings, lists, quotes, code blocks, lines or links the field does not offer; it goes
+away with the next change of the text. Missing colours, fonts, sizes, bold or italic, comments and scripts are not
+mentioned. Text copied in the editor has one line per paragraph as plain text.
 
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the

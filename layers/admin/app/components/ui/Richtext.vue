@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch, watchEffect } from 'vue'
+import { computed, nextTick, ref, useId, watch, watchEffect } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import type { Editor } from '@tiptap/vue-3'
 import type { Schema } from '@tiptap/pm/model'
@@ -12,6 +12,10 @@ import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { valueHtml } from '../../utils/richtext/after-last-block'
 import { withoutSourceBreaks } from '../../utils/richtext/source-breaks'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
+import { CopyAsLines, PasteAsEntered } from '../../utils/richtext/paste-as-entered'
+import { pasteNote } from '../../utils/richtext/paste-note'
+import type { PasteLoss } from '../../utils/richtext/pasted-html'
+import type { DisplayText } from '../../utils/display-text'
 import { useRichtextFullscreen, type PanelHandle } from '#kestrel-admin/composables/useRichtextFullscreen'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -32,6 +36,7 @@ const props = withDefaults(
   { disabled: false },
 )
 const model = defineModel<string | null>()
+const note = defineModel<DisplayText | null>('note', { default: null })
 const emit = defineEmits<{ words: [count: number] }>()
 
 const PARSE = { preserveWhitespace: true }
@@ -59,12 +64,21 @@ function forgetHistory(e: Editor): void {
   lastDoc = e.state.doc
 }
 
+let lastLost: PasteLoss | null = null
+async function notePaste(lost: PasteLoss | null): Promise<void> {
+  lastLost = lost
+  note.value = null
+  if (!lost) return
+  await nextTick()
+  if (lastLost === lost) note.value = pasteNote(t, lost)
+}
+
 const editor = useEditor({
   content: withoutSourceBreaks(model.value ?? ''),
   parseOptions: PARSE,
   editable: !props.disabled && !props.readonly,
 
-  extensions: buildRichtextExtensions(resolved),
+  extensions: [...buildRichtextExtensions(resolved), CopyAsLines, PasteAsEntered.configure({ onLoss: (lost) => { void notePaste(lost) } })],
   onCreate: ({ editor }) => {
     lastDoc = editor.state.doc
     refreshLoss(editor, model.value)
@@ -161,6 +175,7 @@ watchEffect(() => {
     >
       <template v-if="$slots.fullscreenStatus" #status><slot name="fullscreenStatus" /></template>
       <div ref="host" class="ui-richtext__host" @keydown.esc="onHostEscape" />
+      <KestrelUiField class="ui-richtext__note" :note="note" />
     </KestrelUiDialog>
   </div>
 </template>
@@ -244,6 +259,8 @@ watchEffect(() => {
         box-sizing: content-box;
       }
     }
+
+    &__note .ui-note-line { margin-block-start: var(--k-space-8); }
 
     &__loss {
       margin: var(--k-space-6);

@@ -3260,6 +3260,12 @@
   content as long as it has not read the stored copy again, also when that read fails.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
+- Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line
+  becomes an entry. A pasted table becomes one paragraph per row with ` | ` between the cells instead of running the
+  words together. The field says in a note when a paste loses a picture, embedded content, a table or a format it does
+  not offer, such as a heading; the note goes away with the next change. A picture pasted alone no longer deletes the
+  selected text. Text copied from the editor as plain text has one line per paragraph, without an empty line between
+  them. New text keys `richtext.paste.*`.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
 - A block drag begun before a save no longer changes the content while the save runs.
 - The publication state no longer moves when the delivery badge appears after publishing.

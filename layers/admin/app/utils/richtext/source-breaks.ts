@@ -1,4 +1,5 @@
-const BLOCKS = new Set([
+/** The elements the editor's HTML parser starts a new text block for; the words around every other element run on. */
+export const PARSED_BLOCKS: ReadonlySet<string> = new Set([
   'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BR', 'CANVAS', 'DD', 'DIV', 'DL', 'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER',
   'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HGROUP', 'HR', 'LI', 'NOSCRIPT', 'OL', 'OUTPUT', 'P', 'PRE', 'SECTION',
   'TABLE', 'TFOOT', 'UL',
@@ -11,7 +12,7 @@ function textRuns(node: Node, runs: Text[][]): Text[][] {
       continue
     }
     if (!(child instanceof Element)) continue
-    const block = BLOCKS.has(child.tagName)
+    const block = PARSED_BLOCKS.has(child.tagName)
     if (block) runs.push([])
     if (child.tagName !== 'PRE') textRuns(child, runs)
     if (block) runs.push([])
@@ -36,6 +37,14 @@ function collapse(nodes: Text[]): void {
   }
 }
 
+/** The HTML of `body`, which reads back as it is: a line break at the start of a `<pre>` is not dropped. */
+export function sourceOf(body: HTMLElement): string {
+  for (const pre of body.querySelectorAll('pre')) {
+    if (pre.firstChild instanceof Text && pre.firstChild.data.startsWith('\n')) pre.prepend('\n')
+  }
+  return body.innerHTML
+}
+
 /**
  * The HTML without the line breaks of its source: outside `<pre>` a run of white space holding one counts as one
  * space, and as nothing at the start or end of a block or beside a `<br>`. Every other space stays as it is.
@@ -44,8 +53,5 @@ export function withoutSourceBreaks(html: string): string {
   if (!/[\r\n]/.test(html) || typeof DOMParser === 'undefined') return html
   const body = new DOMParser().parseFromString(html, 'text/html').body
   for (const run of textRuns(body, [[]])) collapse(run)
-  for (const pre of body.querySelectorAll('pre')) {
-    if (pre.firstChild instanceof Text && pre.firstChild.data.startsWith('\n')) pre.prepend('\n')
-  }
-  return body.innerHTML
+  return sourceOf(body)
 }
