@@ -3,6 +3,7 @@ import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka
 import { computed, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
+import { elementOf } from '../../utils/element-of'
 
 const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string; anchor?: HTMLElement }>(), {
   side: 'bottom',
@@ -16,10 +17,6 @@ const emit = defineEmits<{ openAutoFocus: [event: Event]; closeAutoFocus: [event
 const open = defineModel<boolean>('open', { default: false })
 const { target: portalTarget } = useAdminPortal()
 const trigger = useTemplateRef<ComponentPublicInstance>('trigger')
-function elementOf(instance: ComponentPublicInstance | null): HTMLElement | undefined {
-  const element: unknown = instance?.$el
-  return element instanceof HTMLElement ? element : undefined
-}
 const content = shallowRef<HTMLElement | null>(null)
 const more = useMoreBelow(content)
 watch(open, (value) => { if (!value) content.value = null })
@@ -28,7 +25,7 @@ function onOpenAutoFocus(event: Event) {
   if (opened instanceof HTMLElement) content.value = opened.matches('.ui-popover') ? opened : opened.querySelector<HTMLElement>('.ui-popover')
   emit('openAutoFocus', event)
 }
-const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? undefined : elementOf(trigger.value)))
+const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? undefined : elementOf(trigger.value) ?? undefined))
 </script>
 
 <template>

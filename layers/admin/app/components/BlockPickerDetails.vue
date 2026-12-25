@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { fieldTypeLabel } from '../utils/field-type-label'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { blockDetails } from '../utils/block-details'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ type: SerializedBlock; lang: string }>()
@@ -15,27 +16,8 @@ const details = computed(() => blockDetails(props.type, props.lang))
 
 const blockLabel = computed(() => resolveLocalized(props.type.label, props.lang) ?? humanizeFieldName(props.type.name))
 
-const root = ref<HTMLElement | null>(null)
-const content = ref<HTMLElement | null>(null)
-const moreBelow = ref(false)
-let observer: ResizeObserver | null = null
-
-function measure(): void {
-  const el = root.value
-  moreBelow.value = !!el && el.scrollHeight - el.clientHeight - el.scrollTop > 1
-}
-
-onMounted(() => {
-  measure()
-  if (!root.value || typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(measure)
-  observer.observe(root.value)
-  if (content.value) observer.observe(content.value)
-})
-onUnmounted(() => {
-  observer?.disconnect()
-  observer = null
-})
+const root = useTemplateRef<HTMLElement>('root')
+const more = useMoreBelow(root)
 
 function sizeLabel(size: { width: number; height?: number }): string {
   return size.height !== undefined ? `${size.width}×${size.height}` : `${size.width}px`
@@ -46,13 +28,12 @@ function sizeLabel(size: { width: number; height?: number }): string {
   <div
     ref="root"
     class="block-picker-details"
-    :class="{ 'block-picker-details--more': moreBelow }"
+    :data-more="more || undefined"
     role="region"
     tabindex="0"
     :aria-label="t('blocks.pickerDetailsFor', { type: blockLabel })"
-    @scroll.passive="measure"
   >
-    <div ref="content" class="block-picker-details__content">
+    <div class="block-picker-details__content">
     <p v-if="details.description" class="block-picker-details__desc">{{ details.description }}</p>
 
     <section class="block-picker-details__section">
@@ -94,6 +75,7 @@ function sizeLabel(size: { width: number; height?: number }): string {
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 @use '../assets/scss/mixins';
+@use '../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .block-picker-details {
@@ -104,14 +86,12 @@ function sizeLabel(size: { width: number; height?: number }): string {
     line-height: var(--k-leading-md);
 
     @include mixins.focus-ring;
+    @include fade.scroll-fade($end: var(--k-space-4));
   }
   .block-picker-details__content {
     display: flex;
     flex-direction: column;
     gap: var(--k-space-8);
-  }
-  .block-picker-details--more {
-    mask-image: linear-gradient(to bottom, black calc(100% - 2 * var(--k-space-24)), transparent);
   }
   .block-picker-details td:not(:first-child),
   .block-picker-details th:not(:first-child) {

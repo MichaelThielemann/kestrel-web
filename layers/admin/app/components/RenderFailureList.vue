@@ -2,6 +2,7 @@
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import type { ComponentPublicInstance } from 'vue'
+import { elementOf } from '../utils/element-of'
 import { noticeIcon } from '../utils/notice-icon'
 import type { RenderFailureView } from '../utils/render-failure'
 
@@ -9,10 +10,7 @@ const props = defineProps<{ failure: RenderFailureView }>()
 const emit = defineEmits<{ jump: [id: string] }>()
 
 const list = useTemplateRef<ComponentPublicInstance>('list')
-const more = useMoreBelow(computed(() => {
-  const element: unknown = list.value?.$el
-  return element instanceof HTMLElement ? element : null
-}))
+const more = useMoreBelow(computed(() => elementOf(list.value)))
 
 const capabilities = useCapabilities()
 const looksUp = computed(() => capabilities.has('eventsDeliveryStatus'))

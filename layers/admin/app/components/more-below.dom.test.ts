@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
+import BlockPickerDetails from './BlockPickerDetails.vue'
 import Dialog from './ui/Dialog.vue'
 import Popover from './ui/Popover.vue'
 import RenderFailureList from './RenderFailureList.vue'
@@ -34,6 +35,12 @@ describe('a scrolling window says that there is more below, until its end', () =
   it('in a popover', async () => {
     const wrapper = await hosted(() => h(Popover, { open: true }, { trigger: () => h('button', 'Open'), default: () => h('p', 'long') }))
     expect(await marks('.ui-popover')).toEqual([true, false])
+    wrapper.unmount()
+  })
+
+  it('in the details of the block picker', async () => {
+    const wrapper = await mountSuspended(BlockPickerDetails, { props: { type: { name: 'hero', label: 'Hero', fields: {}, slots: [] }, lang: 'en' }, attachTo: document.body })
+    expect(await marks('.block-picker-details')).toEqual([true, false])
     wrapper.unmount()
   })
 

@@ -124,7 +124,6 @@ defineExpose({ focusTitle: () => title.value?.focus({ preventScroll: true }) })
       flex-direction: column;
       max-block-size: min(60vh, 28rem);
       overflow-y: auto;
-      scroll-padding-block-end: var(--k-space-24);
       border-block-start: 1px solid var(--k-border);
 
       @include fade.scroll-fade;
