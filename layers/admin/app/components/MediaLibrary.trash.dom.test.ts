@@ -153,7 +153,7 @@ describe('MediaLibrary with the trash', () => {
     expect(delays()).toContain(8000)
     await vi.waitFor(() => expect(wrapper.find('[data-test="media-trash-entry"]').text()).toBe(text('media.trash.entry', { n: 2 })))
 
-    toast?.action?.run()
+    void toast?.action?.run()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(posted[1]).toEqual({ path: '/media/trash/restore', body: { ids: ['f1', 'f2'] } })
   })
@@ -214,7 +214,7 @@ describe('MediaLibrary with the trash', () => {
     expect(JSON.stringify(retry?.message)).toContain('a.jpg')
     expect(delays().filter((delay) => delay === 8000)).toHaveLength(1)
 
-    retry?.action?.run()
+    void retry?.action?.run()
     await vi.waitFor(() => expect(posted.filter((p) => p.path === '/media/trash')).toHaveLength(2))
     expect(posted[1]).toEqual({ path: '/media/trash', body: { ids: ['f1'] } })
     await vi.waitFor(() => expect(useToast().items.some((item) => item.message === en['media.trash.copyDone'])).toBe(true))
@@ -575,7 +575,7 @@ describe('MediaLibrary copy retry offer', () => {
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     expect(retryToasts()[0]?.type).toBe('warning')
 
-    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     expect(retryToasts()).toHaveLength(0)
@@ -620,7 +620,7 @@ describe('MediaLibrary copy retry offer', () => {
       },
     }))
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
-    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     trashed.add('f1')
@@ -696,7 +696,7 @@ describe('MediaLibrary copy retry offer', () => {
     await vi.waitFor(() => expect(retryToasts()).toHaveLength(1))
     const retry = retryToasts()[0]?.id ?? 0
 
-    useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
+    void useToast().items.find((item) => item.action?.label === en['media.trash.undo'])?.action?.run()
     useToast().runAction(retry)
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(trashPosts()).toHaveLength(1)
