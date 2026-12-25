@@ -86,6 +86,13 @@ describe('removalView before a final delete', () => {
     expect(view('delete', [entry('a'), entry('b')]).file).toBeUndefined()
   })
 
+  it('says of a file that stayed that it was not deleted, as the title does', () => {
+    for (const key of ['media.remove.someNotMoved', 'media.remove.someNotMovedPlural', 'media.remove.someItemsNotMoved', 'media.remove.someItemsNotMovedPlural', 'media.remove.cancelledTrash'] as const) {
+      expect(en[key]).toContain('deleted')
+      expect(en[key]).not.toContain('trash')
+    }
+  })
+
   it('words the trash hint for one file in the singular and for several in the plural', () => {
     const trash = (entries: RemovalEntry[]) => removalState('trash', { files: entries.length, entries, deletable: null, deletableFolders: null })
     expect(removalView(t, trash([entry('a')])).hint).toBe(en['media.remove.trashHint'])
