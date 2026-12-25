@@ -1490,7 +1490,20 @@ them on a test system first.
 
 ### Limit the service
 
-Put these lines into `/etc/systemd/system/mysite.service.d/hardening.conf`, next to the unit of §5:
+First choose the value of `UMask=`. It depends on how nginx reaches the server and its files:
+
+| Setup | `UMask=` |
+|---|---|
+| nginx reads no files of the data directory and reaches Node over a port | `0077` |
+| nginx reads the index files (§7) or the whole export (§7.5) from `<dataDir>/blobs/site` and reaches Node over a port | `0027`, with nginx's user in the group of the service |
+| nginx reaches Node over a Unix socket (§5) | `0007`, with nginx's user in the group of the service |
+
+A mask that is too strict takes the site down. With `0077` in the second setup, nginx answers 404 for a page and 403 for
+`/robots.txt` and `/sitemap.xml`. With `0077` or `0027` in the third, it cannot open the socket and answers 502. Its
+error log says `Permission denied` in both cases.
+
+Then put these lines into `/etc/systemd/system/mysite.service.d/hardening.conf`, next to the unit of §5, with your value in
+the last one. It replaces the `UMask=` of the unit:
 
 ```ini
 [Service]
@@ -1522,12 +1535,13 @@ SystemCallErrorNumber=EPERM
 UMask=0077
 ```
 
-Then run `systemctl daemon-reload` and `systemctl restart mysite`. `systemd-analyze security mysite` rates the unit of
+Run `systemctl daemon-reload` and `systemctl restart mysite`. `systemd-analyze security mysite` rates the unit of
 §5 at 9.2 (`UNSAFE`), and at 1.3 (`OK`) with these lines. Signing in, uploading, rendering, publishing, the replica and a
 restart work as before, also when images render in a process of their own (§5).
 
 - **Directories.** The service can write only to the directories in `ReadWritePaths=` and `StateDirectory=`, and to a
-  `/tmp` of its own. Name the data directory in `ReadWritePaths=`, and the export directory (§3) when it lies elsewhere.
+  `/tmp` of its own. Name the data directory in `ReadWritePaths=`, and what lies elsewhere: the export directory (§3), the
+  directory in `KESTREL_BLOBS_DIR` and the one that holds the file in `KESTREL_DATABASE_FILE`.
 - **`/home`.** It is empty for the service, so an app installed there does not start (`status=200/CHDIR`). Move the app,
   for example to `/srv`, or leave out `ProtectHome=yes`.
 - **`MemoryDenyWriteExecute=yes`** is not in the list because Node aborts at the start with it: it compiles JavaScript
@@ -1535,17 +1549,6 @@ restart work as before, also when images render in a process of their own (§5).
 - **Modules of your own.** Kestrel needs nothing that these lines take away, but a package you add may. With
   `ProcSubset=pid`, `os.cpus()` returns an empty list. Without `AF_NETLINK` in `RestrictAddressFamilies=`,
   `os.networkInterfaces()` throws.
-
-The value of `UMask=` depends on who reads the files Kestrel writes:
-
-| Setup | `UMask=` |
-|---|---|
-| nginx reads no files of the data directory and reaches Node over a port | `0077` |
-| nginx reads the index files (§7) or the whole export (§7.5) from `<dataDir>/blobs/site` and reaches Node over a port | `0027`, with nginx's user in the group of the service |
-| nginx reaches Node over a Unix socket (§5) | `0007`, with nginx's user in the group of the service |
-
-With `0077`, nginx cannot read these files, even as a member of the group. It answers 404 for a page and 403 for
-`/robots.txt` and `/sitemap.xml`, and its error log says `Permission denied`.
 
 For `0027` and `0007`, set up the data directories as "Who can read the files" (§3) describes, and restart nginx after
 adding its user to the group. The group can then read everything in `blobs/` except the private prefixes, and that
@@ -1555,6 +1558,8 @@ other two as root, with the prefixes of your configuration:
 ```sh
 install -d -o mysite -g mysite -m 700 <dataDir>/blobs/media <dataDir>/blobs/media-variants
 ```
+
+Kestrel keeps the two directories and their permissions, also when the last file in them is deleted.
 
 The mask counts for new files and directories only. When you change it from `0077` later, open the existing files
 once with `chmod -R g+rX <dataDir>/blobs/site`. Publishing the pages again is not enough, because their directories stay
@@ -1594,7 +1599,8 @@ server {
 ```
 
 It passes on the client address that the proxy sends. That is safe only with the `allow` and `deny` lines, which keep
-everyone else out. A renewed certificate takes effect with `systemctl reload nginx`, and the app keeps running.
+everyone else out. When you raise `media.maxBytes`, raise `client_max_body_size` here as well as on the proxy (§7). A
+renewed certificate takes effect with `systemctl reload nginx`, and the app keeps running.
 
 **TLS in Node.** The server speaks TLS itself when `NITRO_SSL_CERT` and `NITRO_SSL_KEY` are set. Both hold the text of
 the PEM file, not its path: with a path, the start fails with `PEM routines::no start line`. This drop-in lets systemd
@@ -1640,6 +1646,10 @@ on the other machine; Node serves them too.
 Without `proxy_ssl_verify on`, nginx accepts any certificate. With it, a certificate for another name or from another CA
 ends in a 502, and nginx logs `upstream SSL certificate does not match "app.internal"` or `upstream SSL certificate
 verify error`.
+
+When your CA signs through intermediate CAs, `app.crt` holds the certificate of the server and after it the intermediate
+ones, and `internal-ca.crt` holds the root. One intermediate CA needs nothing else. For two, add
+`proxy_ssl_verify_depth 2;`, since the default of 1 ends in the same `verify error`.
 
 TLS does not stop other machines from connecting. Let only the proxy reach the port, for example with nftables on the
 machine of the app:
@@ -1689,15 +1699,16 @@ functions fail, and the log names the call and the object:
 
 | Prefix | Without `s3:PutObject` | Without `s3:GetObject` | Without `s3:DeleteObject` |
 |---|---|---|---|
-| `media/` | uploading | downloading an original, rendering its sizes, `/media/…` on the Node server | deleting a file for good |
-| `media-variants/` | rendering sizes | image sizes on the Node server | deleting a file for good |
-| `site/` | publishing, uploading, rendering sizes | writing the index files, and reading them on the Node server (`/robots.txt`) | taking a page offline (it stays public), moving a file to the trash or deleting it for good |
-| `replica/` | the replica, manual snapshots, preparing a restore | preparing a restore, the start on an empty disk | removing old generations |
-| `transfer/` | exports | downloading an export | removing expired exports |
+| `media/` | uploading, replacing and importing files | downloading an original, rendering its sizes, `/media/…` on the Node server, replacing a file, restoring it from the trash, exporting it | deleting a file for good |
+| `media-variants/` | rendering sizes | image sizes on the Node server, rendering a size again, restoring a file from the trash | deleting a file for good, removing a size or changing its format |
+| `site/` | publishing, redirects, uploading, rendering sizes, restoring a file from the trash | writing the index files, and reading them on the Node server (`/robots.txt`); replacing a file; the regular check of the redirects | taking a page offline (it stays public), moving a file to the trash or deleting it for good |
+| `replica/` | the first start, the replica, manual snapshots, preparing a restore | every start, preparing a restore | removing old generations |
+| `transfer/` | exports and imports | downloading an export, exports with media, imports | imports, removing expired exports |
 
-Without `s3:ListBucket`, the replica, the start on an empty disk, exports and moving a file to the trash fail. Grant it
-for the whole bucket, without a condition on the prefix: when a key may not list the bucket, Amazon S3 answers a read of
-a missing object with 403 instead of 404, and Kestrel takes that for a refused access.
+Without `s3:ListBucket`, these fail: the replica, the first start and one on an empty disk, exports and imports, the data
+files of collections, moving a file to the trash or deleting it for good, and the checks under **System → Images**. Grant
+it for the whole bucket, without a condition on the prefix: when a key may not list the bucket, Amazon S3 answers a read
+of a missing object with 403 instead of 404, and Kestrel takes that for a refused access.
 
 - **One key for the whole app.** All modules share one storage access, so media and the replica, for example, cannot have
   separate keys.
@@ -1718,7 +1729,8 @@ A firewall that filters outgoing connections has to let these through:
   refuses private addresses by itself. Leave the feature out when the server must not reach the web.
 - Whatever your own modules, pipelines and server routes call.
 
-Kestrel has no setting for a list of allowed hosts. Set such a limit in the firewall or in an outgoing proxy.
+Kestrel has no setting for a list of allowed hosts and none for an outgoing proxy. Set such a limit in the firewall or in
+a transparent proxy.
 
 ## 8. Health, readiness and restarts
 
