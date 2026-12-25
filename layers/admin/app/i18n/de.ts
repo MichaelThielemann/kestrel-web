@@ -2082,6 +2082,7 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.entry': 'Papierkorb ({n})',
   'media.trash.title': 'Papierkorb',
   'media.trash.back': 'Mediathek',
+  'media.trash.help': 'Bis dahin bleiben die Dateien mit ihren Texten und ihrem Ordner erhalten und lassen sich wiederherstellen.',
   'media.trash.lede': 'Nach Ablauf der Löschfrist werden Dateien endgültig gelöscht, außer sie werden noch verwendet.',
   'media.trash.empty': 'Der Papierkorb ist leer',
   'media.trash.emptyAll': 'Papierkorb leeren',

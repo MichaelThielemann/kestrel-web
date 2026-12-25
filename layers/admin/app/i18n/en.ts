@@ -2080,6 +2080,7 @@ export const en = {
   'media.trash.entry': 'Trash ({n})',
   'media.trash.title': 'Trash',
   'media.trash.back': 'Media library',
+  'media.trash.help': 'Until then the files stay with their texts and folder, and you can restore them.',
   'media.trash.lede': 'Files are deleted for good when their time runs out, unless still in use.',
   'media.trash.empty': 'The trash is empty',
   'media.trash.emptyAll': 'Empty trash',

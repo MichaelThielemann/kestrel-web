@@ -63,7 +63,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       </template>
     </KestrelAdminBar>
     <KestrelTrashBar
-      class="media-trash__bar" :name="t('media.trash.title')" :text="t('media.trash.lede')"
+      class="media-trash__bar" :name="t('media.trash.title')" :text="t('media.trash.lede')" :help="t('media.trash.help')"
       :empty-label="t('media.trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" @empty="trash.askEmpty()"
     />
     <KestrelUiAlert v-if="error" variant="error" band>
