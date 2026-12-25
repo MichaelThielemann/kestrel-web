@@ -266,7 +266,8 @@
 
     &[data-wrapped] {
       @include second-row;
-      padding-block-start: var(--k-space-6);
+      row-gap: var(--k-space-6);
+      padding-block: var(--k-space-6);
     }
   }
 

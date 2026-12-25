@@ -289,3 +289,14 @@ test("the media bar keeps its height and line in a folder with a long name", asy
     await expect(page.getByRole("tooltip")).toContainText(ARCHIVE);
   });
 });
+
+test("the head of the library on a phone is as high as a head with tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const height = async (url: string, ready: string) => {
+    await page.goto(url);
+    await expect(page.locator(ready)).toBeVisible();
+    return (await box(page.locator(".admin-bar").first())).height;
+  };
+  const tabbed = await height("/admin/system?tab=events", ".admin-bar__tabs");
+  await expect.poll(async () => height("/admin/media", ".admin-bar[data-wrapped]")).toBe(tabbed);
+});
