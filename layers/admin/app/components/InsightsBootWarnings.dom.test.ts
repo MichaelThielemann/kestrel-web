@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
 import { holdSystemManager } from '../utils/reason-text'
 import InsightsBootWarnings from './InsightsBootWarnings.vue'
@@ -38,6 +38,18 @@ describe('InsightsBootWarnings', () => {
     const warnings: InsightsBootWarning[] = [{ code: 'module-warning', message: 'm', module: 'site/default', check: 'routes' }]
     const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings } })
     expect(wrapper.findAll('dt').map((term) => term.text())).toEqual(['Module', 'Check'])
+  })
+
+  it('gives two warnings of one check keys of their own', async () => {
+    const complaints = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const media = (message: string): InsightsBootWarning => ({ code: 'host-warning', check: 'preset/media-accept-legacy', message })
+    const other = (check: string): InsightsBootWarning => ({ code: 'host-warning', check, message: check })
+    const wrapper = await mountSuspended(InsightsBootWarnings, { props: { warnings: [other('first'), media('a'), media('b'), other('last')] } })
+    await wrapper.setProps({ warnings: [other('last'), media('a'), media('b'), other('first')] })
+
+    expect(wrapper.findAll('.insights-warnings__message').map((item) => item.text())).toEqual(['last', 'a', 'b', 'first'])
+    expect(complaints.mock.calls.filter(([text]) => String(text).includes('Duplicate keys'))).toEqual([])
+    complaints.mockRestore()
   })
 
   it('renders a warning of an unknown code with its message and raw field labels', async () => {

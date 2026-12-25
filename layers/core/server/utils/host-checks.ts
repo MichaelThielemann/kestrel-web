@@ -37,7 +37,7 @@ export interface LayerHostCheckInput {
   /** The lock file is behind the blocks, which only a newer migration file holds up. */
   blockLockWarnings?: readonly string[];
   presetProblems: readonly { code: string; pipeline?: string; message: string }[];
-  /** The preset's warnings, which `definePreset()` logs at boot without stopping it. */
+  /** The preset's warnings, which `definePreset()` keeps as boot warnings without stopping. */
   presetWarnings?: readonly { code: string; pipeline?: string; message: string; hint?: string }[];
   bootErrors: readonly BootProblem[];
   /** The checked engine's manifest; absent when the boot check stopped before it resolved the modules. */

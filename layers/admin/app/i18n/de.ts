@@ -3031,7 +3031,7 @@ export const de: Record<CatalogKey, string> = {
   'insights.bootWarnings.title_one': '{count} Boot-Warnung',
   'insights.bootWarnings.title_other': '{count} Boot-Warnungen',
   'insights.bootWarnings.hint': 'Beim Start gefunden, meist ein Konfigurationsfehler.',
-  'insights.bootWarnings.help': 'Die Website läuft trotzdem. Die Warnungen kommen aus der Konfiguration der Website und aus ihren Modulen, zum Beispiel eine fehlende Adresse der Website oder ein Event, das nichts auslöst.',
+  'insights.bootWarnings.help': 'Die Website läuft trotzdem. Die Warnungen kommen aus der Konfiguration der Website und aus ihren Modulen, zum Beispiel eine fehlende Adresse der Website oder ein Event, das keine Pipeline sendet.',
   'insights.bootWarnings.field.module': 'Modul',
   'insights.bootWarnings.field.check': 'Prüfung',
   'insights.bootWarnings.field.pipeline': 'Pipeline',

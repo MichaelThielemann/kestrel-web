@@ -10,7 +10,7 @@ const { t } = useT()
 const title = computed(() => t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }))
 
 function keyOf(warning: InsightsBootWarning): string {
-  return [warning.code, ...contextFields(warning).map((field) => field.value)].join(':')
+  return [warning.code, ...contextFields(warning).map((field) => field.value), warning.message].join(':')
 }
 </script>
 
@@ -75,6 +75,7 @@ function keyOf(warning: InsightsBootWarning): string {
 
     &__scroll {
       @include mixins.focus-ring;
+      @include mixins.scroll-shadow;
       display: flex;
       flex-direction: column;
       gap: var(--k-space-12);

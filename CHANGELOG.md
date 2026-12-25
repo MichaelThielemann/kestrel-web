@@ -3744,7 +3744,9 @@
 
 - `kestrel check --fail-on warning` can fail where it passed: it reports the boot warnings of the preset and of the
   config helpers, among them a `robots.policy` or `NUXT_PUBLIC_SITE_URL` that is not set and a fallback key outside
-  production. Set what the `hint` names, or set the variables in the environment the check runs in. Scripts that read
+  production. Set what the `hint` names in the environment the check runs in. For a secret such as
+  `KESTREL_ADMIN_PASSWORD_HASH` use a well-formed throwaway hash, never the production one: a placeholder fails with
+  `invalid_format`, and `.env` is not read. Scripts that read
   the server log for the former `console.warn` lines, or match the text of a preset warning, have to follow the new
   texts: the fix is in `hint`, no longer in the message.
 - The notice "The form sent a field the server does not know" needs `kestrel` 7: the admin reads `details.unknownProperties`

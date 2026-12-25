@@ -2507,8 +2507,10 @@ before, and a `siteUrl` of `delivery-static` that differs from `NUXT_PUBLIC_SITE
 logs each once with the fix as `hint`, still starts, and lists them under Insights and in
 `GET /admin/insights/manifest` as `host-warning` with their `check`. `kestrel check` reports them as warnings (§7),
 so `kestrel check --fail-on warning` fails on each, with one exception: it does not compare the two site URLs, which
-only the running server knows. `kestrel upgrade check` reports none of them. When the start fails before the boot, the
-log carries them. `definePreset()` and `presetModuleConfig()` print nothing for them themselves; a `definePreset()`
+only the running server knows. `kestrel upgrade check` reports none of them. Where the check asks for a secret such as
+`KESTREL_ADMIN_PASSWORD_HASH`, give it a well-formed throwaway hash, never the production one: a placeholder fails
+with `invalid_format`, and `.env` is not read. When the start fails before the boot, the log carries them, except when
+`presetModuleConfig()` itself throws: then the log has its error alone. `definePreset()` and `presetModuleConfig()` print nothing for them themselves; a `definePreset()`
 that throws first prints all of them that were kept until then, with their fix, with `console.warn`.
 
 ### Consumer-side prerequisites the preset cannot check
