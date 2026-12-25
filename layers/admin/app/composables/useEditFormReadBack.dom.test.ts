@@ -300,4 +300,43 @@ describe('reads that overlap a save or each other', () => {
     expect(form.values.title).toBe('saved since')
     expect(form.dirty.value).toBe(false)
   })
+
+  it('does not put an older answer over a newer version taken by a look for one', async () => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const done = form.sync()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.pass()
+    server.store({ note: 'newer' })
+    await form.checkFreshness()
+    expect(form.values.note).toBe('newer')
+    server.release(0)
+    await done
+
+    expect(form.values.note).toBe('newer')
+  })
+
+  it('still loads the stored version when two saves overtook the loading', async () => {
+    const server = backend('draft')
+    const form = await open()
+    const saveWhileReading = async (title: string) => {
+      server.pass()
+      form.setField('title', title)
+      expect((await form.submit()).ok).toBe(true)
+    }
+    server.hold()
+    const done = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    await saveWhileReading('first')
+    server.hold()
+    server.release(0)
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    await saveWhileReading('second')
+    server.store({ note: 'stored since' })
+    server.release(0)
+    await done
+
+    expect(form.values).toMatchObject({ title: 'second', note: 'stored since' })
+  })
 })

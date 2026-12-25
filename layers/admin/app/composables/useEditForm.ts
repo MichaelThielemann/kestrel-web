@@ -244,23 +244,24 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
   })
 
-  let saves = 0
   let readsStarted = 0
   let readsApplied = 0
 
   async function readBack(keepUnsaved: boolean, beforeApply?: () => void, before = snapshotValues(values), again = true): Promise<void> {
-    const savedAtStart = saves
+    const takenAtStart = newestTaken()
     const turn = ++readsStarted
     let outdated = false
     await readAgain((row) => {
-      outdated = saves !== savedAtStart || turn < readsApplied
+      outdated = newestTaken() !== takenAtStart || turn < readsApplied
       if (outdated) return
       readsApplied = turn
       beforeApply?.()
       takeRead(row, keepUnsaved ? baseline.value : before)
     })
-    if (outdated && again) await readBack(keepUnsaved, beforeApply, before, false)
+    if (outdated && (again || !keepUnsaved)) await readBack(keepUnsaved, beforeApply, before, false)
   }
+
+  const newestTaken = (): string => `${baselineGeneration.value}:${loadedUpdatedAt.value}`
 
   function takeRead(row: Document | null, from: Record<string, unknown>): void {
     if (row === null || typeof row.updatedAt !== 'number') {
@@ -509,7 +510,6 @@ export function useEditForm(opts: UseEditFormOptions) {
   let inFlight: Record<string, unknown> | null = null
 
   function applySaved(saved: Document) {
-    saves += 1
     const adopted = workingCopy.adopt(saved)
     const record = adopted ?? saved
     setTranslations(record)
