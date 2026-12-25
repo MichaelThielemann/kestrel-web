@@ -204,6 +204,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
 
       &--none {
         color: var(--k-text-muted);
+        display: block;
       }
     }
   }
