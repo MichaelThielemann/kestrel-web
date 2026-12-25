@@ -81,7 +81,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     min-width: 0;
     max-width: 100%;
     min-block-size: var(--k-h-target-min);
-    padding: 0 var(--k-space-6);
+    padding: var(--k-space-2) var(--k-space-6);
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-sm);
     background: var(--k-bg-surface);

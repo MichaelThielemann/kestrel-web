@@ -31,7 +31,7 @@ function keyOf(warning: InsightsBootWarning): string {
         <ul class="insights-warnings__list">
           <li v-for="warning in props.warnings" :key="keyOf(warning)" class="insights-warnings__item">
             <KestrelUiBadge variant="outline" tone="warning" wrap class="insights-badge">{{ warning.code }}</KestrelUiBadge>
-            <span class="insights-warnings__message" lang="en">{{ warning.message }}</span>
+            <span class="insights-warnings__message" lang="en"><KestrelUiBreakableText :text="warning.message" /></span>
             <KestrelUiFixLine v-if="warning.hint" :fix="warning.hint" lang="en" />
             <KestrelUiFactList v-if="contextFields(warning).length">
               <template v-for="field in contextFields(warning)" :key="field.key">
@@ -107,7 +107,9 @@ function keyOf(warning: InsightsBootWarning): string {
     }
 
     &__message {
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
+      min-width: 0;
+      max-width: 100%;
     }
   }
 }
