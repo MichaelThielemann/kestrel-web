@@ -5,7 +5,7 @@ import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { deleteReason, isNotEmpty } from './bulk-files'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, withDetail } from './api-failure'
+import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, unwordedAnswer, withDetail } from './api-failure'
 import { compactText, messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
@@ -177,7 +177,9 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
 function withStatement(t: Translate, said: DisplayText, failure: BulkFailure): DisplayText {
   if (failure.code === MOVE_FAILED) return withFix(said, t('media.trash.moveFailed.fix'))
   if (messageOf(said) !== '' || failure.reached === false || isAnsweredRefusal(failure) || lacksAnswer(failure) || isScopeTimeout(failure)) return said
-  return withFix(withMessage(said, () => t('error.requestFailed')), t(seesServerDetail() ? 'error.serverLog.fix' : 'reason.details.editor'))
+  if (!failure.status) return withFix(withMessage(said, () => t('error.requestFailed')), t(seesServerDetail() ? 'error.serverLog.fix' : 'reason.details.editor'))
+  const unexpected = unwordedAnswer(t, failure.message, t('list.entryFailed'))
+  return { ...unexpected, fix: unexpected.fix ?? t('error.serverLog.fix') }
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */

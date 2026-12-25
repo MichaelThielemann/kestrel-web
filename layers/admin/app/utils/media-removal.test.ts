@@ -172,8 +172,8 @@ describe('reportProblems', () => {
     const problems = reportProblems(t, report({ failed: [failure('a', 'disk full', 507, 'abcdefabcdef'), failure('docs', '', 500)] }), (id) => (id === 'a' ? 'a.jpg' : id))
 
     expect(problems.failures).toEqual([
-      { id: 'a', name: 'a.jpg', reason: { ...apart('error.requestFailed', 'abcdefabcdef'), fix: 'reason.details.editor' }, requestId: 'abcdefabcdef' },
-      { id: 'docs', name: 'docs', reason: { message: 'error.requestFailed', fix: 'reason.details.editor' } },
+      { id: 'a', name: 'a.jpg', reason: { ...apart('list.entryFailed', 'abcdefabcdef'), fix: 'reason.details.editor', unworded: 'all' }, requestId: 'abcdefabcdef' },
+      { id: 'docs', name: 'docs', reason: { message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' } },
     ])
   })
 
@@ -468,21 +468,22 @@ describe('the text of a failed bulk request without words of its own', () => {
   const failed = (init: Partial<BulkFailure>): BulkFailure => ({ id: 'a', message: '', status: 500, code: 'INTERNAL', reached: true, write: true, ...init })
   const said = (init: Partial<BulkFailure>) => bulkFailureText(t, failed(init), '')
 
-  it.each([
-    ['a server error', { status: 500 }],
-    ['an unknown code of an answer about several items', { status: 0, code: 'MYSTERY' }],
-  ])('says for %s that the request failed, and whom to ask', (_name, init) => {
-    expect(said(init)).toEqual({ message: 'error.requestFailed', fix: 'reason.details.editor' })
+  it('words a server error like an entry that failed for no known reason, and says whom to ask', () => {
+    expect(said({ message: 'boom' })).toEqual({ message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' })
   })
 
-  it('sends an account that may manage the system to the server log', () => {
+  it('sends an account that may manage the system to the server log, with the text of the server apart', () => {
     account.manages = true
     try {
-      expect(said({})).toEqual({ message: 'error.requestFailed', fix: 'error.serverLog.fix' })
+      expect(said({ message: 'boom' })).toMatchObject({ message: 'list.entryFailed', fix: 'error.serverLog.fix', technical: [{ text: 'boom', server: true }] })
     }
     finally {
       account.manages = false
     }
+  })
+
+  it('says only that the request failed where the answer has no status', () => {
+    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'error.requestFailed', fix: 'reason.details.editor' })
   })
 
   it('says of a refusal without words that it was refused', () => {
