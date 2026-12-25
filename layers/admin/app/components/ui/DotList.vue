@@ -1,5 +1,9 @@
+<script setup lang="ts">
+defineProps<{ inline?: boolean }>()
+</script>
+
 <template>
-  <span class="ui-dot-list"><span class="ui-dot-list__row"><slot /></span></span>
+  <span class="ui-dot-list" :class="{ 'ui-dot-list--inline': inline }"><span class="ui-dot-list__row"><slot /></span></span>
 </template>
 
 <style lang="scss">
@@ -31,20 +35,18 @@
     }
   }
 
-  .admin-bar__context--end {
-    .ui-dot-list,
-    .ui-dot-list__row {
-      display: inline;
-      margin: 0;
-      clip-path: none;
-    }
+  .ui-dot-list--inline,
+  .ui-dot-list--inline .ui-dot-list__row {
+    display: inline;
+    margin: 0;
+    clip-path: none;
+  }
 
-    .ui-dot-list__row > :first-child {
-      padding: 0;
+  .ui-dot-list--inline .ui-dot-list__row > :first-child {
+    padding: 0;
 
-      &::before {
-        content: none;
-      }
+    &::before {
+      content: none;
     }
   }
 }

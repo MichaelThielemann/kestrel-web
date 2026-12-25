@@ -30,15 +30,18 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
     <KestrelServerMessage v-for="(part, i) in server" :key="i" :text="part.text" :label="subject" />
     <span v-if="technical.length" class="ui-message-lines__technical">
-      <template v-for="(part, i) in technical" :key="i">
-        <template v-if="i > 0">{{ ' ' }}</template>
-        <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
-      </template>
+      <KestrelUiDotList>
+        <template v-for="(part, i) in technical" :key="i">
+          <template v-if="i > 0">{{ ' ' }}</template>
+          <span class="ui-message-lines__part" :class="{ 'ui-message-lines__part--id': part.errorId }"><span v-if="i > 0" class="ui-message-lines__sep">·&nbsp;</span>{{ part.text }}<KestrelErrorIdCopy v-if="part.errorId && copyId" :id="part.errorId" variant="ghost" size="sm" class="ui-message-lines__copy" /></span>
+        </template>
+      </KestrelUiDotList>
     </span>
   </component>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -62,6 +65,10 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 
   .server-message + .ui-message-lines__technical {
     margin-block-start: var(--k-space-4);
+  }
+
+  .ui-message-lines__sep {
+    @include mixins.sr-only;
   }
 
   .ui-message-lines__part {

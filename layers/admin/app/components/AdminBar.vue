@@ -202,7 +202,7 @@ onUnmounted(stopFit)
         <slot name="title">
           <h1 v-if="title" class="admin-bar__title">{{ title }}</h1>
         </slot>
-        <p v-if="$slots.context && !fitting" class="admin-bar__context"><slot name="context" /></p>
+        <p v-if="$slots.context && !fitting" class="admin-bar__context"><slot name="context" :end="false" /></p>
       </div>
       <template v-else-if="section === 'tabs'">
         <div v-if="$slots.tabs" class="admin-bar__tabs">
@@ -212,7 +212,7 @@ onUnmounted(stopFit)
       <div v-else class="admin-bar__end">
         <template v-for="part in endParts" :key="part">
           <template v-if="part === 'context'">
-            <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" /></p>
+            <p v-if="$slots.context && fitting" class="admin-bar__context admin-bar__context--end"><slot name="context" :end="true" /></p>
             <div v-if="$slots.reserve && fitting" :ref="setReserve" class="admin-bar__reserve" aria-hidden="true" inert>
               <slot name="reserve" />
             </div>

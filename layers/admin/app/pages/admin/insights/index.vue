@@ -58,7 +58,7 @@ function onTabSelect(id: string) {
 <template>
   <section class="insights">
     <KestrelAdminBar tabbed :title="t('insights.title')">
-      <template v-if="manifest" #context><KestrelUiDotList><span v-for="(fact, n) in facts" :key="n" class="insights__fact">{{ fact }}</span></KestrelUiDotList></template>
+      <template v-if="manifest" #context="{ end }"><KestrelUiDotList :inline="end"><span v-for="(fact, n) in facts" :key="n" class="insights__fact">{{ fact }}</span></KestrelUiDotList></template>
       <template v-if="view === 'ready'" #tabs>
         <KestrelUiTabList
           class="insights__tablist"

@@ -108,6 +108,7 @@ async function looseDots(container: Locator): Promise<string[]> {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if ((node.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue;
       const text = node.textContent ?? "";
       for (let i = 0; i < text.length; i += 1) {
         if (!text[i]?.trim()) continue;
@@ -144,3 +145,14 @@ for (const width of [1440, 1100, 390]) {
     }
   });
 }
+
+test("the error id of a message starts no line with its separator at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const error = { code: "INTERNAL", message: "x", errorId: "f507634f9855" };
+  await page.route("**/api/admin/insights/manifest", (route) => route.fulfill({ status: 500, json: { error } }));
+  await page.goto("/admin/insights");
+  const technical = page.locator(".ui-message-lines__technical");
+  await expect(technical.first()).toBeVisible();
+  await quiet(page);
+  expect(await looseDots(technical)).toEqual([]);
+});
