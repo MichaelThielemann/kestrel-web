@@ -6,7 +6,7 @@ import type { ActionDeps, BusyPort, EachItemResult, RefreshPort } from '../actio
 import { fileReason, folderReason } from '../utils/bulk-files'
 import { bulkJobText, jobStateText, jobTitle, retryLabel } from '../utils/bulk-jobs'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
-import { entryFailure, isTriable, type ResultRow } from '../utils/bulk-result'
+import { entryFailure, isTriable, stopsRun, type ResultRow } from '../utils/bulk-result'
 import type { FailureParts } from '../utils/display-text'
 import { fileInLibrary } from '../utils/library'
 import { opItemKey, type OpItem } from '../utils/ops'
@@ -25,11 +25,13 @@ export interface MoveOutcome {
   state?: FailureParts
   rows: readonly ResultRow[]
   left: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[]
-  /** The button that sends again what can go through, and what was left. */
+  /** The button that sends again what can go through, what ended the run and what was left. */
   retry?: string
   /** What screen readers hear. */
   spoken: string
 }
+
+const goesAgain = (item: EachItemResult<unknown>): boolean => isTriable(item) || stopsRun(item)
 
 interface Run {
   moved: readonly MovedItem[]
@@ -63,7 +65,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
   function jobOf({ dest, done, failed, left }: Run): BulkJob {
     return {
       id: '', action: 'move', collection: 'media', body: { folder: dest }, query: {},
-      total: done + failed.length + left.length, done, failed: failed.length, open: left.length, retryable: failed.filter(isTriable).length, state: left.length > 0 ? 'stopped' : 'finished',
+      total: done + failed.length + left.length, done, failed: failed.length, open: left.length, retryable: failed.filter(goesAgain).length, state: left.length > 0 ? 'stopped' : 'finished',
     }
   }
 
@@ -97,7 +99,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
         const item = now.failed.find((entry) => entry.id === opItemKey(moved.item))
         if (item === undefined) return []
         const failure = entryFailure(item, moved.item.type === 'file' ? fileReason(t, item, verb) : folderReason(t, item))
-        return [{ ...failure, ...named(moved, failure.gone) }]
+        return [{ ...failure, triable: goesAgain(item), ...named(moved, failure.gone) }]
       }),
       left: now.moved.filter(({ item }) => now.left.includes(opItemKey(item))).map((moved) => named(moved)),
       ...(retry === undefined ? {} : { retry }),
@@ -107,7 +109,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
 
   return {
     move: (moved, dest) => send({ moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
-    retry: async () => (run.value === null ? [] : send(run.value, [...run.value.failed.filter(isTriable).map((item) => item.id), ...run.value.left])),
+    retry: async () => (run.value === null ? [] : send(run.value, [...run.value.failed.filter(goesAgain).map((item) => item.id), ...run.value.left])),
     close: () => { run.value = null },
     outcome,
   }

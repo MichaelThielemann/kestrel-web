@@ -40,6 +40,8 @@ const text = () => (dialog()?.textContent ?? '').replace(/\s+/g, ' ')
 const title = () => dialog()?.querySelector('h2')?.textContent
 const links = () => [...dialog()?.querySelectorAll('.bulk-result a') ?? []].map((link) => [link.textContent?.trim(), link.getAttribute('href')])
 const buttons = () => [...dialog()?.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button') ?? []]
+const headings = () => [...dialog()?.querySelectorAll('.bulk-result__group') ?? []].map((group) => [group.querySelector('h3'), ...group.querySelectorAll('a')].map((part) => part?.textContent?.trim()))
+const buttonNamed = (name: string) => buttons().find((button) => button.textContent?.trim() === name)
 
 describe('what a move from the browser did not get done', () => {
   it('names the refused file with its cause and fix, leads to it and offers no second try', async () => {
@@ -63,10 +65,29 @@ describe('what a move from the browser did not get done', () => {
     expect(text()).toContain(`${en['bulkJob.heading.left']}bridge.jpg`)
 
     calls.length = 0
-    buttons().find((button) => button.textContent?.trim() === en['bulkJob.continue'])?.click()
+    buttonNamed(en['bulkJob.continue'])?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f2', '/media/f3', '/media/f4'])
+    expect(toast.success).toHaveBeenCalledWith('4 files moved to “trips/2026”')
+  })
+
+  it('sends the file it ended on again with the rest, and not the one that was refused', async () => {
+    const { calls } = await drop([taken(), new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')], photos)
+
+    await vi.waitFor(() => expect(headings()).toEqual([[en['bulkJob.heading.retry'], 'market.jpg'], [en['list.publishRefusedHeading'], 'harbour.jpg'], [en['bulkJob.heading.left'], 'station.jpg', 'bridge.jpg']]))
+    calls.length = 0
+    buttonNamed(en['bulkJob.continue'])?.click()
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 4 with errors'))
-    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f2', '/media/f4'])
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f2', '/media/f3', '/media/f4'])
+  })
+
+  it('offers a second try for a single file held back for the account', async () => {
+    const { calls } = await drop([new ApiError(400, 'account.write.unchecked', 'ACCOUNT_UNCHECKED')], photos.slice(0, 1))
+
+    await vi.waitFor(() => expect(buttons()).toHaveLength(2))
+    buttons().at(-1)?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(calls.map(({ route }) => route.path)).toEqual(['/media/f1', '/media/f1'])
   })
 
   it('does not know where a file is after no answer, and closes once a second try got everything done', async () => {
