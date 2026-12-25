@@ -201,8 +201,9 @@ pages: {
 },
 ```
 
-An index never changes a result, only what a read costs, and none exists unless declared. A localized field in an
-index is built once per locale, each time with that locale's column. `presetModuleConfig()` hands the lists to
+An index never changes which entries a read finds, only what it costs. Every collection has one on `updatedAt`; any
+other exists only when declared. A localized field in an index is built once per locale, each time with that locale's
+column. `presetModuleConfig()` hands the lists to
 `content-default` as its `indexes` and keeps them out of the stored types; a name that is not a field of the collection
 fails the start naming the collection, and a list that is empty or holds anything but field names fails
 `presetModuleConfig()`. Removing an entry drops its index at the next start. The indexes of the preset's own

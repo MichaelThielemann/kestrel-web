@@ -8,11 +8,11 @@ import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
 
-function indexNames(file: string, table: string): string[] {
+function indexedColumns(file: string, table: string): string[] {
   const db = new DatabaseSync(file, { readOnly: true });
   try {
-    const rows = db.prepare(`PRAGMA index_list(${table})`).all();
-    return rows.flatMap((row) => (typeof row.name === "string" ? [row.name] : []));
+    const names = db.prepare(`PRAGMA index_list(${table})`).all().flatMap((row) => (typeof row.name === "string" && row.name.startsWith(`${table}_idx_`) ? [row.name] : []));
+    return names.map((name) => db.prepare(`PRAGMA index_info(${name})`).all().map((row) => String(row.name)).join(" ")).sort();
   } finally {
     db.close();
   }
@@ -36,15 +36,14 @@ describe("the indexes a collection of the content model declares", () => {
     rmSync(appRoot, { recursive: true, force: true });
   });
 
-  it("are built on the table of the collection at the start, one per locale of a localized field, and none without a declaration", async () => {
+  it("are built on the table of the collection at the start, one per locale of a localized field, beside the one on updatedAt that every collection has", async () => {
     preset = await bootPlaygroundPreset(appRoot, undefined, { indexes: { pages: [["slug"], ["accent", "updatedAt"]] } });
-    const declared = indexNames(join(appRoot, "kestrel.db"), "pages").filter((name) => name.startsWith("pages_idx_"));
-    expect(declared).toHaveLength(3);
-    expect(indexNames(join(appRoot, "kestrel.db"), "blog").filter((name) => name.includes("_idx_"))).toEqual([]);
+    expect(indexedColumns(join(appRoot, "kestrel.db"), "pages")).toEqual(["accent updatedAt", "slug__de", "slug__en", "updatedAt"]);
+    expect(indexedColumns(join(appRoot, "kestrel.db"), "blog")).toEqual(["updatedAt"]);
   }, 60_000);
 
-  it("leaves a collection without a declaration with no index of its own", async () => {
+  it("leaves a collection without a declaration with the index on updatedAt alone", async () => {
     preset = await bootPlaygroundPreset(appRoot);
-    expect(indexNames(join(appRoot, "kestrel.db"), "pages").filter((name) => name.includes("_idx_"))).toEqual([]);
+    expect(indexedColumns(join(appRoot, "kestrel.db"), "pages")).toEqual(["updatedAt"]);
   }, 60_000);
 });
