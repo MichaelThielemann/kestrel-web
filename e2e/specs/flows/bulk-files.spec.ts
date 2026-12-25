@@ -39,12 +39,12 @@ test("moving more than 20 files starts one job that names the folder, and says w
     await page.locator(`[data-test="file-${ids[0]}"]`).dragTo(page.locator('[data-test="folder-umzug/ziel"]'));
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText(`${COUNT - 1} Dateien nach „umzug/ziel“ verschoben, 1 fehlgeschlagen.`)).toBeVisible({ timeout: 60_000 });
+    await expect(notice.getByText(`${COUNT - 1} Dateien nach „umzug/ziel“ verschoben, 1 mit Fehlern.`)).toBeVisible({ timeout: 60_000 });
     expect(sent).toEqual(["POST /admin/media/bulk/move"]);
     await expect(tiles).toHaveCount(1);
 
     await notice.getByRole("button", { name: "Ergebnis ansehen" }).click();
-    const result = page.getByRole("dialog", { name: `Dateien nach „umzug/ziel“ verschieben: 1 von ${COUNT} fehlgeschlagen` });
+    const result = page.getByRole("dialog", { name: `Dateien nach „umzug/ziel“ verschieben: 1 von ${COUNT} mit Fehlern` });
     await expect(result.getByRole("link", { name: "umzug-07.png" })).toHaveAttribute("href", `/admin/media?file=${ids[7]}`);
     await expect(result.getByText("Lösung:")).toBeVisible();
     expect(await violations(page)).toEqual([]);

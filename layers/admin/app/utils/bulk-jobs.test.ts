@@ -130,7 +130,7 @@ describe('the line of a job', () => {
   })
 
   it('counts a finished one like the list does', () => {
-    expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 fehlgeschlagen.' } })
+    expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 mit Fehlern.' } })
   })
 
   it('says of one without a failure only what it did', () => {
@@ -163,7 +163,7 @@ describe('the result of a job', () => {
   })
 
   it('counts a change that is stored and failed afterwards as failed, not as not made', () => {
-    expect(jobTitle(t, job({ state: 'finished', done: 24, failed: 1, open: 0 }), { kind: 'delete' })).toBe('Löschen: 1 von 25 fehlgeschlagen')
+    expect(jobTitle(t, job({ state: 'finished', done: 24, failed: 1, open: 0 }), { kind: 'delete' })).toBe('Löschen: 1 von 25 mit Fehlern')
   })
 })
 

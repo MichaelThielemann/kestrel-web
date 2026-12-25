@@ -26,7 +26,7 @@ describe('inboxText', () => {
 
   it('words a job message by its kind, with the failed entries as a detail', () => {
     expect(inboxText(english, message('transfer.finished', { kind: 'import', jobId: 'j', failed: 0 }))).toEqual({ text: 'Your import has finished.' })
-    expect(inboxText(english, message('transfer.finished', { kind: 'export', jobId: 'j', failed: 3 }))).toEqual({ text: 'Your export is ready.', detail: 'Entries that failed: 3' })
+    expect(inboxText(english, message('transfer.finished', { kind: 'export', jobId: 'j', failed: 3 }))).toEqual({ text: 'Your export is ready.', detail: 'Entries with errors: 3' })
     expect(inboxText(german, message('transfer.failed', { kind: 'export', jobId: 'j' }))).toEqual({ text: 'Ihr Export ist fehlgeschlagen.' })
   })
 

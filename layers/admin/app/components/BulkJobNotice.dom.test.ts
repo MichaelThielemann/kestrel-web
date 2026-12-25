@@ -109,10 +109,10 @@ describe('the notice of a job', () => {
     expect(spoken()).toBe('Publish: 0 of 200. You can close the tab.')
     server.jobs = [job({ done: 40, failed: 1, open: 159 })]
     await later(2000)
-    expect(spoken()).toBe('1 failed')
+    expect(spoken()).toBe('1 with errors')
     server.jobs = [job({ state: 'finished', done: 198, failed: 2, open: 0, expiresAt: 5 })]
     await later(2000)
-    expect(spoken()).toBe('198 published, 2 failed.')
+    expect(spoken()).toBe('198 published, 2 with errors.')
   })
 
   it('tells a job that went through in a toast, removes it and is gone, also on a page opened later', async () => {
@@ -177,7 +177,7 @@ describe('the result of a job', () => {
 
   it('lists each entry by its title with cause and fix, and what can be tried again first', async () => {
     await opened()
-    expect(textOf(dialog()?.querySelector('h2'))).toBe('Publish: 2 of 25 failed')
+    expect(textOf(dialog()?.querySelector('h2'))).toBe('Publish: 2 of 25 with errors')
     expect([...dialog()?.querySelectorAll('h3') ?? []].map(textOf)).toEqual(['Can be tried again', 'Not possible'])
     const rows = [...dialog()?.querySelectorAll('.bulk-result__row') ?? []].map(textOf)
     expect(rows[0]).toContain('Page b')

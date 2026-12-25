@@ -12,8 +12,8 @@ const textOf = (params: InboxMessage['params']) => {
 
 describe('the message about a job that did not get everything done', () => {
   it('says which job it was and how many entries failed', () => {
-    expect(textOf({})).toEqual({ text: 'The job “Publish” in “Pages” has ended, but not everything is done.', detail: 'Entries that failed: 3' })
-    expect(textOf({ state: 'cancelled' })).toEqual({ text: 'The job “Publish” in “Pages” was cancelled.', detail: 'Entries that failed: 3' })
+    expect(textOf({})).toEqual({ text: 'The job “Publish” in “Pages” has ended, but not everything is done.', detail: 'Entries with errors: 3' })
+    expect(textOf({ state: 'cancelled' })).toEqual({ text: 'The job “Publish” in “Pages” was cancelled.', detail: 'Entries with errors: 3' })
   })
 
   it('says of a halted job without a failure that part of it was not carried out', () => {
@@ -21,7 +21,7 @@ describe('the message about a job that did not get everything done', () => {
   })
 
   it('counts files as files, and takes a state it does not know for an end', () => {
-    expect(textOf({ collection: 'media', state: 'faded' })).toEqual({ text: 'The job “Publish” in “Pages” has ended, but not everything is done.', detail: 'Files that failed: 3' })
+    expect(textOf({ collection: 'media', state: 'faded' })).toEqual({ text: 'The job “Publish” in “Pages” has ended, but not everything is done.', detail: 'Files with errors: 3' })
   })
 
   it('leads to the result of the job in the list it ran in', () => {

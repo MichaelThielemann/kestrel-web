@@ -416,8 +416,8 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     const body = document.body
-    expect(body.querySelector('.ui-dialog__title')?.textContent).toBe('Delete: 2 of 5 failed')
-    expect(body.querySelector('.ui-dialog__content .ui-live-status')?.textContent).toBe('3 deleted, 2 failed.')
+    expect(body.querySelector('.ui-dialog__title')?.textContent).toBe('Delete: 2 of 5 with errors')
+    expect(body.querySelector('.ui-dialog__content .ui-live-status')?.textContent).toBe('3 deleted, 2 with errors.')
     const rows = Array.from(body.querySelectorAll('.bulk-result__row'))
     expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/admin/pages/b', '/admin/pages/a'])
     expect(Array.from(rows[1]?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'))).toEqual(['/admin/pages/a', '/admin/pages/p1'])

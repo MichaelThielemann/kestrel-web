@@ -203,7 +203,7 @@ describe('CollectionList bulk bar', () => {
       await vi.waitFor(() => expect(dialog()).not.toBeNull())
       ;[...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === `${en['list.bulkPublish']} (2)`)?.click()
 
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Publish: 2 of 2 failed'))
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Publish: 2 of 2 with errors'))
       const row = dialog()?.querySelector('.bulk-result__row')
       expect(row?.textContent).toContain('One')
       expect(row?.querySelector('.bulk-result__reason')?.textContent).toContain(en['error.status.403'])
@@ -295,7 +295,7 @@ describe('CollectionList bulk bar', () => {
       expect(rowNames()).toEqual(['Two', 'Three'])
       expect(dialog()?.textContent).not.toContain(en['list.publishIntro'])
       expect(dialog()?.textContent).not.toContain(en['list.publishChangedLead'])
-      expect(document.body.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe('Publish: 2 of 3 failed')
+      expect(document.body.querySelector('.ui-dialog__title')?.textContent?.trim()).toBe('Publish: 2 of 3 with errors')
       expect([...(dialog()?.querySelectorAll('.bulk-result__heading') ?? [])].map((heading) => heading.textContent)).toEqual([en['bulkJob.heading.retry'], en['list.publishRefusedHeading']])
       expect([...(dialog()?.querySelectorAll('.bulk-result__reason') ?? [])].map((reason) => reason.getAttribute('data-tone'))).toEqual(['error', 'warning'])
       expect(useToast().items).toEqual([])

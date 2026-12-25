@@ -47,7 +47,7 @@ describe('what a move from the browser did not get done', () => {
 
     await vi.waitFor(() => expect(links()).toEqual([['market.jpg', '/admin/media?file=f2']]))
     expect(calls).toHaveLength(4)
-    expect(title()).toBe('Move files to “trips/2026”: 1 of 4 failed')
+    expect(title()).toBe('Move files to “trips/2026”: 1 of 4 with errors')
     expect(text()).toContain(en['reason.media.name-taken'])
     expect(text()).toContain(en['reason.media.name-taken.fix'])
     expect(text()).not.toContain('raw text')
@@ -58,13 +58,13 @@ describe('what a move from the browser did not get done', () => {
     const { calls, toast } = await drop([{}, refusal(500, 'INTERNAL', 'media.update'), refusal(403, 'FORBIDDEN', 'access.requireRight')], photos)
 
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026” halted'))
-    expect(text()).toContain('1 done, 2 failed, 1 not carried out.')
+    expect(text()).toContain('1 done, 2 with errors, 1 not carried out.')
     expect(text()).toContain(en['list.forbidden.fix'])
     expect(text()).toContain(`${en['bulkJob.heading.left']}bridge.jpg`)
 
     calls.length = 0
     buttons().find((button) => button.textContent?.trim() === en['bulkJob.continue'])?.click()
-    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 4 failed'))
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 4 with errors'))
     expect(calls.map(({ route }) => route.path)).toEqual(['/media/f2', '/media/f4'])
     expect(toast.success).not.toHaveBeenCalled()
   })
@@ -83,7 +83,7 @@ describe('what a move from the browser did not get done', () => {
   it('says of a folder that the target has one by its name', async () => {
     await drop([{}, refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' })], [photos[0] ?? file('f1', ''), folder('old/summer', 'summer')])
 
-    await vi.waitFor(() => expect(title()).toBe('Move to “trips/2026”: 1 of 2 failed'))
+    await vi.waitFor(() => expect(title()).toBe('Move to “trips/2026”: 1 of 2 with errors'))
     expect(text()).toContain('summer')
     expect(text()).toContain(en['media.move.folderTaken'])
     expect(text()).toContain(en['media.move.folderTaken.fix'])

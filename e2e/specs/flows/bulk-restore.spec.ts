@@ -36,7 +36,7 @@ test("restoring more than 20 entries asks before pages are public again, says wh
     await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText(`${COUNT - 1} wiederhergestellt, 1 fehlgeschlagen.`)).toBeVisible({ timeout: 60_000 });
+    await expect(notice.getByText(`${COUNT - 1} wiederhergestellt, 1 mit Fehlern.`)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("row", { name: /Rückkehr/ })).toHaveCount(1);
     await expect.poll(async () => (await visitor.get("/rueckkehr-0")).status()).toBe(200);
 
@@ -44,7 +44,7 @@ test("restoring more than 20 entries asks before pages are public again, says wh
     await page.getByRole("button", { name: /^Benachrichtigungen/ }).click();
     await page.getByText("Auftrag „Wiederherstellen“ in „Seiten“ ist beendet, aber nicht alles ist erledigt.").first().click();
     await expect(page).toHaveURL(/\/admin\/pages$/);
-    const result = page.getByRole("dialog", { name: `Wiederherstellen: 1 von ${COUNT} fehlgeschlagen` });
+    const result = page.getByRole("dialog", { name: `Wiederherstellen: 1 von ${COUNT} mit Fehlern` });
     await expect(result.getByRole("link", { name: "Rückkehr 05" })).toHaveAttribute("href", "/admin/pages?trash=1");
     await expect(result.getByText(/gehört jetzt einem anderen Eintrag\./)).toBeVisible();
     await expect(result.getByText("Dem anderen Eintrag eine andere Adresse geben, dann diesen wiederherstellen.")).toBeVisible();

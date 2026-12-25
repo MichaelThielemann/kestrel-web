@@ -30,7 +30,7 @@ describe('a job that works on files', () => {
   it('says in its line which files go where', () => {
     expect(bulkJobText(t, job(), move).text.message).toBe('Dateien nach „reisen“ verschieben: 10 von 25. Sie können den Tab schließen.')
     expect(bulkJobText(t, job({ state: 'cancelling' }), move).text.message).toBe('Dateien nach „reisen“ verschieben wird abgebrochen: 10 von 25. Was gerade läuft, endet noch.')
-    expect(bulkJobText(t, job({ action: 'delete', state: 'finished', done: 24, failed: 1, open: 0 }), purge)).toEqual({ tone: 'warning', text: { message: '24 Dateien endgültig gelöscht, 1 fehlgeschlagen.' } })
+    expect(bulkJobText(t, job({ action: 'delete', state: 'finished', done: 24, failed: 1, open: 0 }), purge)).toEqual({ tone: 'warning', text: { message: '24 Dateien endgültig gelöscht, 1 mit Fehlern.' } })
   })
 })
 
