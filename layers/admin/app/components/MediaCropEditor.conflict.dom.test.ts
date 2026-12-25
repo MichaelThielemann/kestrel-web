@@ -93,6 +93,7 @@ const button = (label: string) => qa('button').find((b) => b.textContent?.trim()
 
 
 const rect = (x: number) => ({ x, y: 0, w: 0.5, h: 0.75 })
+const toasts = () => useToast().items.map((item) => plainText(item.message)).join(' ')
 const versionOf = (query: unknown): unknown => (typeof query === 'object' && query !== null && 'expectedUpdatedAt' in query ? query.expectedUpdatedAt : undefined)
 const stale = () => new ApiError(409, 'the framing changed', 'CONFLICT', false, undefined, undefined, { reason: 'stale' })
 
@@ -279,7 +280,6 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
 
   const square = { x: 0, y: 0, w: 2 / 3, h: 1 }
   const own = (over: Partial<MediaItem['framing']> = {}) => photo({ updatedAt: 3, crops: { '1:1': square }, ...over })
-  const toasts = () => useToast().items.map((item) => plainText(item.message)).join(' ')
 
   async function zoom() {
     const loaded = () => api.calls.some((call) => call.method === 'GET' && call.path === '/media/m1')
@@ -464,6 +464,29 @@ describe('MediaCropEditor left around a save of a framing changed elsewhere', ()
     expect(currentQuestion()).toBeNull()
     expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere')
     release()
+  })
+
+  it('tells after leaving that the crop was not saved, with the name of the file, when the framing was changed elsewhere', async () => {
+    const { wrapper, release } = await saving()
+    await wrapper.vm.$router.push('/elsewhere')
+
+    release()
+
+    await vi.waitFor(() => expect(toasts()).toContain(en['mediaCrop.conflict.left'].replace('{name}', 'harbour.jpg')))
+    expect(toasts()).toContain(en['mediaCrop.conflict.leftFix'])
+    expect(currentQuestion()).toBeNull()
+  })
+
+  it('tells after leaving that the crop could not be saved, with the name of the file, when the server fails', async () => {
+    const { wrapper, release } = await saving()
+    const answer = api.answer
+    api.answer = (call) => answer(call).catch(() => Promise.reject(new ApiError(500, 'broken', 'INTERNAL')))
+    await wrapper.vm.$router.push('/elsewhere')
+
+    release()
+
+    await vi.waitFor(() => expect(toasts()).toContain('harbour.jpg'))
+    expect(toasts()).toContain(en['mediaCrop.conflict.leftFix'])
   })
 
   it('asks about leaving while the comparison is open, without showing both, and shows it again after staying', async () => {

@@ -177,7 +177,7 @@ export const de: Record<CatalogKey, string> = {
   'ask.upload.confirm': 'Seite verlassen',
   'ask.upload.keep': 'Weiter hochladen',
   'ask.replace.title': 'Ersetzen abbrechen und Seite verlassen?',
-  'ask.replace.text': 'Die bisherige Datei bleibt, wie sie ist.',
+  'ask.replace.text': 'Die bisherige Datei bleibt, außer die neue ist schon ganz hochgeladen.',
   'ask.importUpload.title': 'Hochladen anhalten und Seite verlassen?',
   'ask.importUpload.text': 'Es geht später mit derselben Datei weiter.',
   'ask.pickerUpload.title': 'Hochladen abbrechen?',

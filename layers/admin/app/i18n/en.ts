@@ -175,7 +175,7 @@ export const en = {
   'ask.upload.confirm': 'Leave the page',
   'ask.upload.keep': 'Keep uploading',
   'ask.replace.title': 'Stop replacing and leave the page?',
-  'ask.replace.text': 'The current file stays as it is.',
+  'ask.replace.text': 'The current file stays, unless the new one has already been uploaded in full.',
   'ask.importUpload.title': 'Stop the upload and leave the page?',
   'ask.importUpload.text': 'It continues later with the same file.',
   'ask.pickerUpload.title': 'Stop the upload?',
