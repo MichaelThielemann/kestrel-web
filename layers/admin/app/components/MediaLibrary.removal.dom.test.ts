@@ -202,7 +202,7 @@ describe('MediaLibrary undo after a move to the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(toast(text('media.trash.movedPlural', { n: 2 }))?.action).toBeDefined())
 
-    toast(text('media.trash.movedPlural', { n: 2 }))?.action?.run()
+    void toast(text('media.trash.movedPlural', { n: 2 }))?.action?.run()
     await vi.waitFor(() => expect(posted.at(-1)).toEqual({ path: '/media/trash/restore', body: { ids: ['f1'] } }))
   })
 
@@ -236,7 +236,7 @@ describe('MediaLibrary undo after a move to the trash', () => {
     onTestFinished(() => trashView.unmount())
     await vi.waitFor(() => expect(trashView.findAll('tbody tr')).toHaveLength(1))
 
-    toast(en['media.trash.moved'])?.action?.run()
+    void toast(en['media.trash.moved'])?.action?.run()
     await vi.waitFor(() => expect(trashView.findAll('tbody tr')).toHaveLength(0))
   })
 
@@ -249,7 +249,7 @@ describe('MediaLibrary undo after a move to the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
     await vi.waitFor(() => expect(toast(en['media.trash.moved'])?.action).toBeDefined())
 
-    toast(en['media.trash.moved'])?.action?.run()
+    void toast(en['media.trash.moved'])?.action?.run()
 
     const skipped = text('media.trash.notRestored', { names: `a.jpg (${en['media.trash.reason.notFound']})` })
     await vi.waitFor(() => expect(toast(skipped)).toBeDefined())
@@ -373,7 +373,7 @@ describe('MediaLibrary focus after a removal', () => {
     await vi.waitFor(() => expect(toast(en['media.trash.moved'])?.action).toBeDefined())
 
     boundaryCast<HTMLElement>(wrapper.get('[data-test="media-trash-entry"]').element, 'dom').focus()
-    toast(en['media.trash.moved'])?.action?.run()
+    void toast(en['media.trash.moved'])?.action?.run()
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('[data-test="file-f1"]').element))

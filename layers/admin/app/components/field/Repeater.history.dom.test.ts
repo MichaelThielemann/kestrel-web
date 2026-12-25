@@ -98,7 +98,7 @@ describe('every row action is an undo step of its own', () => {
     const { labels, type, press, undo } = await form()
     await press(button('remove_label', 2, 'Two'))
     await type('Typed')
-    useToast().items[0]!.action!.run()
+    void useToast().items[0]!.action!.run()
     await flushPromises()
     expect(labels()).toEqual(['Typed', 'Two'])
     await undo()
