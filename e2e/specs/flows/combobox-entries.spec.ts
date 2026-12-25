@@ -125,3 +125,34 @@ test("the entries of a multi select lie in rows of their own, with the chevron b
   }
   for (const id of made.reverse()) await adminApi.call("DELETE", `/pages/${id}`);
 });
+
+test("at 800 px the standing head of a block stays above its entries and its alias help", async ({ page, adminApi }) => {
+  const long = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "entry-head-long", title: LONG, status: "draft", body: [] }));
+  const editor = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "entry-head", title: "Kopf", status: "draft", body: [{ id: "f1", type: "fields", props: { pages: [long] } }] }));
+  try {
+    await page.setViewportSize({ width: 800, height: 600 });
+    await page.goto(`/admin/pages/${editor}?locale=de`);
+    await page.locator(".block-tree__node-label").filter({ hasText: "Alle Feldarten" }).click();
+    const remove = page.locator(".ui-combobox__chip-remove").first();
+    const size = (await remove.boundingBox())!;
+    expect({ width: size.width, height: size.height }).toEqual({ width: 24, height: 24 });
+    for (const selector of [".ui-combobox__chip-remove", ".block-alias-row__help button"]) {
+      const headWins = await page.locator(selector).first().evaluate((element) => {
+        const head = document.querySelector(".block-fields__top")!;
+        let scroller = element.parentElement;
+        while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+        const target = scroller ?? document.scrollingElement!;
+        element.scrollIntoView({ block: "center" });
+        const middle = () => head.getBoundingClientRect().top + head.getBoundingClientRect().height / 2;
+        const box = element.getBoundingClientRect();
+        target.scrollTop += box.top + box.height / 2 - middle();
+        const after = element.getBoundingClientRect();
+        if (Math.abs(after.top + after.height / 2 - middle()) > 2) return `not scrolled under the head (${String(after.top)})`;
+        return document.elementFromPoint(after.left + after.width / 2, middle())?.closest(".block-fields__top") === head ? "head" : "entry";
+      });
+      expect(headWins, selector).toBe("head");
+    }
+  } finally {
+    for (const id of [editor, long]) await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});

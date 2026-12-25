@@ -9,6 +9,7 @@
       align-items: center;
       gap: 0;
       position: relative;
+      isolation: isolate;
       padding-block: var(--k-space-2);
       padding-inline: var(--k-space-8) calc(var(--k-space-24) + var(--k-space-2));
 
@@ -75,6 +76,7 @@
     &__chip-remove,
     &__chip-move {
       @include focus-ring;
+      flex: none;
       inline-size: var(--k-h-target-min);
       display: inline-flex;
       align-items: center;

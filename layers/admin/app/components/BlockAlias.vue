@@ -51,6 +51,7 @@ watch(() => props.error, (error) => {
 #{$root} {
   .block-alias-row {
     display: grid;
+    isolation: isolate;
     grid-template-columns: max-content max-content minmax(0, 1fr);
     column-gap: var(--k-space-2);
     min-inline-size: 0;
