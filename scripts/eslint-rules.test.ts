@@ -245,16 +245,16 @@ const raw = "<b>x</b>"
   });
 
   it("kestrel/explicit-layer-imports: reports a name used only in a template", async () => {
-    const code = '<script setup lang="ts">\nconst id = "x";\n</script>\n<template>\n  <p :title="id">{{ apiErrorText(id) }}</p>\n</template>\n';
+    const code = '<script setup lang="ts">\nconst id = "x";\n</script>\n<template>\n  <p :title="id">{{ apiErrorDisplay(id) }}</p>\n</template>\n';
     const messages = await lintVirtual(code, "layers/admin/app/components/Probe.vue");
-    expectMessage(messages, "kestrel/explicit-layer-imports", "`apiErrorText` is used through auto-import");
+    expectMessage(messages, "kestrel/explicit-layer-imports", "`apiErrorDisplay` is used through auto-import");
   });
 
   it("kestrel/explicit-layer-imports: stays silent for an import, a local binding, a property, a template alias, a prop and other layers", async () => {
     const imported = await lintVirtual("import { useT } from '#kestrel-admin/composables/useT';\nexport const labels = useT();\n", "layers/admin/app/probe.ts");
     const local = await lintVirtual("export function f(useT: () => number) {\n  return useT();\n}\n", "layers/admin/app/probe.ts");
     const property = await lintVirtual("export const labels = { useT: 1 }.useT;\n", "layers/admin/app/probe.ts");
-    const slot = await lintVirtual('<script setup lang="ts">\nimport { apiErrorText } from "#kestrel-core/app/utils/api-error";\nconst rows = [1];\n</script>\n<template>\n  <p v-for="useT in rows" :key="useT">{{ apiErrorText(useT) }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
+    const slot = await lintVirtual('<script setup lang="ts">\nimport { toApiError } from "#kestrel-core/app/utils/api-error";\nconst rows = [1];\n</script>\n<template>\n  <p v-for="useT in rows" :key="useT">{{ toApiError(useT) }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
     const core = await lintVirtual("export const labels = useT();\n", "layers/core/app/probe.ts");
     const inline = await lintVirtual('<script setup lang="ts">\ndefineProps<{ field: string }>();\n</script>\n<template>\n  <p>{{ field }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");
     const named = await lintVirtual('<script setup lang="ts">\ninterface Shape { field: string }\ndefineProps<Shape>();\n</script>\n<template>\n  <p>{{ field }}</p>\n</template>\n', "layers/admin/app/components/Probe.vue");

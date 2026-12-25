@@ -50,6 +50,7 @@ function save(failure: SaveFailure, change: { status?: string, previousStatus?: 
   return { fieldErrors, formError: formError as DisplayText }
 }
 
+const step = 'editor.fixPageField.fix'
 const adminFix = 'reason.details.editor'
 
 describe('a value the installed validator refuses at a field that may be empty', () => {
@@ -58,14 +59,14 @@ describe('a value the installed validator refuses at a field that may be empty',
 
     expect(shown.fieldErrors).toEqual({ cta: 'validation.required' })
     expect(messageOf(shown.formError)).toBe('editor.fixPageField')
-    expect(fixOf(shown.formError)).toBeUndefined()
+    expect(fixOf(shown.formError)).toBe(step)
   })
 
   it('says once what is wrong with two entries of a list and asks nobody', () => {
     const shown = save(refused('tags', [1, 2]))
 
     expect(shown.fieldErrors).toEqual({ tags: 'validation.required' })
-    expect(fixOf(shown.formError)).toBeUndefined()
+    expect(fixOf(shown.formError)).toBe(step)
   })
 
   it('shows every cause it has words for at the field and asks about the others', () => {
@@ -73,7 +74,7 @@ describe('a value the installed validator refuses at a field that may be empty',
     const shown = save({ ...failure, details: { problems: [...failure.details?.problems ?? [], { path: '/url', message: 'must match pattern "^https"' }, { path: '/hash', message: 'is reserved' }] } })
 
     expect(shown.fieldErrors.cta).toBe('validation.required validation.invalidFormat')
-    expect(fixOf(shown.formError)).toBe(adminFix)
+    expect(fixOf(shown.formError)).toBe(`${step} ${adminFix}`)
   })
 
   it('leads the form notice of a status change like a refusal at a row does', () => {
