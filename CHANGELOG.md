@@ -655,6 +655,8 @@
 
 ### Added
 
+- `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,
+  so that derived settings and upgrade rules do not reach it. `kestrel check --fail-on warning` fails on it.
 - What the preset, `presetModuleConfig()`, the config helpers and the layer's own checks have to say at start are boot
   warnings: each is logged once with the fix as `hint`, listed under Insights and in `GET /admin/insights/manifest`
   as `host-warning` with its `check`, and reported by `kestrel check`. Needs `kestrel` 7. The messages state cause and

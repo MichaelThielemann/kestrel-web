@@ -171,8 +171,8 @@ describe("a hand-written module list with the references feature", () => {
     clearHostWarnings();
     const preset = definePreset({ ...presetOptions, modules: targetsOnly });
     expect([...preset.pipelines.map((pipeline) => pipeline.name)].sort()).toEqual([...kestrel.pipelines.keys()].sort());
-    const said = collectedHostWarnings();
-    expect(said).toHaveLength(1);
+    expect(collectedHostWarnings().map((warning) => warning.check).sort()).toEqual(["preset/hand-written-modules", "preset/references-needs-schemas"]);
+    const said = collectedHostWarnings().filter((warning) => warning.check === "preset/references-needs-schemas");
     expect(said[0]?.message).toMatch(/feature "references" needs schemas .*"pages\.body".* in references-default config/);
     expect(said[0]?.hint).toMatch(/^set schemas: referenceSchemas\(/);
   });

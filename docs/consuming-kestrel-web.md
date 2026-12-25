@@ -574,6 +574,10 @@ can only report a hand-written entry and leave the edit to you. The notes below 
 begin with "a hand-written entry" or "a hand-written module list" say what such a list has to carry; they are
 not a recommendation to write one.
 
+A list whose `kestrel-persistence-sqlite` entry does not come from the builder is reported at start with
+`preset/hand-written-modules`. To move to the builder, replace the list with the result of `presetModuleConfig()`,
+put the values that differ into its `overrides` and append modules of your own to what it returns.
+
 ```ts
 const modules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(dataDir, "blobs"), privatePrefixes: ["replica/"] } },
@@ -2463,6 +2467,9 @@ stay checked alongside your addition.
 - An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
   `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) → throws
   `preset/override-drops-write-companion`, naming the pipeline and the step.
+- A list whose `kestrel-persistence-sqlite` entry was not built by `presetModuleConfig()` →
+  `preset/hand-written-modules`, a warning (§4, "What the builder expands to"). A list without that module is not
+  judged.
 - A module list without `kestrel-ratelimit-memory` → throws `preset/missing-ratelimit`; `presetModuleConfig()`
   always adds it.
 - A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:`,

@@ -147,7 +147,7 @@ export type PresetPatch<C extends Record<string, CollectionModel> = Record<strin
   | { pipeline: PresetPipelineName<C>; steps: readonly NoInfer<S>[]; at: "start" | "end" };
 
 export interface PresetOptions<C extends Record<string, CollectionModel> = Record<string, CollectionModel>, S extends string = PresetStep> {
-  modules: readonly { use: string; config?: unknown }[];
+  modules: readonly { use: string; config?: unknown; defaults?: { from: string; values: Record<string, unknown> } }[];
   features: readonly Feature[];
   collections?: C;
   collectionsUi?: Record<string, { workflow?: Workflow; fieldOverrides?: Record<string, { type?: string }>; editor?: "fields" | "blocks"; hiddenBlocks?: boolean }>;
@@ -490,6 +490,18 @@ function auditSwitchesOf(audit: unknown, enabledFeatures: ReadonlySet<Feature>, 
 function notComposedNote(name: string): string {
   const hint = CONDITIONAL_PIPELINE_HINTS[name];
   return hint === undefined ? "" : ` – ${hint}`;
+}
+
+const SQLITE_MODULE = "@michaelthielemann/kestrel-persistence-sqlite";
+
+function warnHandWrittenModules(modules: PresetOptions["modules"], sink: PresetSink): void {
+  const database = modules.find((entry) => entry.use === SQLITE_MODULE);
+  if (database === undefined || database.defaults?.from === "preset") return;
+  sink.warn({
+    code: "preset/hand-written-modules",
+    message: "preset: the module list does not come from presetModuleConfig(), so the settings it derives and the upgrade rules that rewrite its output do not reach the list",
+    hint: 'build the list with presetModuleConfig(), put differences into overrides and append modules of your own; see "What the builder expands to" in docs/consuming-kestrel-web.md',
+  });
 }
 
 function validatePrivatePrefixes(modules: readonly { use: string; config?: unknown }[], sink: PresetSink): void {
@@ -871,6 +883,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   validateMounts(collections, options.modules, sink);
   validateHomeSlug(options.homeSlug, options.modules, sink);
   validatePrivatePrefixes(options.modules, sink);
+  warnHandWrittenModules(options.modules, sink);
   for (const message of conditionPatternProblems(options.collectionsUi)) sink.report({ code: "preset/field-condition-invalid", message: `preset: ${message}` });
   for (const { collection, field } of requiredConditionFields(collections, options.collectionsUi)) sink.warn({ code: "preset/field-condition-required", message: `preset: collectionsUi "${collection}" field "${field}" has a condition and is required, so saving is refused while the field is empty and hidden`, hint: "make the field optional, or drop the condition" });
   validatePixelLimits(options.modules, sink);

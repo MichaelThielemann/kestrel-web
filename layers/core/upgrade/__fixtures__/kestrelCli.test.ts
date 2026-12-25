@@ -141,6 +141,18 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(result.host.find((problem) => problem.code === "preset/references-needs-schemas")?.hint).toMatch(/^set schemas: referenceSchemas\(/);
   }, 180_000);
 
+  it("warns once about a module list that does not come from presetModuleConfig()", async () => {
+    const byHand = [
+      "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-persistence-sqlite\" ? { use: entry.use, config: entry.defaults?.values } : entry));",
+      "export const preset = definePreset({ modules: listed,",
+    ].join("\n");
+    const root = playgroundProject((config) => config.replace("export const preset = definePreset({ modules,", byHand).replace("defineConfig({ modules,", "defineConfig({ modules: listed,"));
+    const result = await checkLikeTheCli(root);
+    expect(result.bootCheck?.errors).toEqual([]);
+    expect(result.host.filter((problem) => problem.code === "preset/hand-written-modules")).toEqual([expect.objectContaining({ severity: "warning", owner: "kestrel-web" })]);
+    expect((result.bootCheck?.warnings ?? []).filter((warning) => warning.message.includes("module list does not come from"))).toEqual([]);
+  }, 180_000);
+
   it("boots a references-default entry with targets alone and reports the missing schemas as a host warning naming the fix", async () => {
     const targetsOnly = [
       "const listed = modules.map((entry) => (entry.use === \"@michaelthielemann/kestrel-references-default\"",

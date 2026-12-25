@@ -16,7 +16,7 @@ const footer: CollectionModel = { kind: "single", fields: { body: { type: "json"
 const settings: CollectionModel = { kind: "single", fields: { title: { type: "text" } } };
 
 const modules = [
-  { use: "@michaelthielemann/kestrel-persistence-sqlite" },
+  { use: "@michaelthielemann/kestrel-persistence-sqlite", defaults: { from: "preset", values: {} } },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
   { use: "@michaelthielemann/kestrel-content-default" },
