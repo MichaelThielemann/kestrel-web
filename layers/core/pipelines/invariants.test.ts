@@ -35,7 +35,8 @@ const allFeaturesRecord = {
   bulk: 1,
 } satisfies Record<Feature, 1>;
 
-const bulkRoutes = presetBulkConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS });
+const mediaModule = { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } };
+const bulkRoutes = presetBulkConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS, modules: [mediaModule] });
 const bulkLane = bulkQueueConfig(bulkRoutes).lanes;
 
 const allModules = [
@@ -43,7 +44,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } },
+  mediaModule,
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi", config: { idleTimeoutSeconds: 900 } },
   { use: "@michaelthielemann/kestrel-authz-roles" },

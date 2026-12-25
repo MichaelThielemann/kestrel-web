@@ -9,12 +9,14 @@ import fieldTypes from "../../../playground/shared/field-types";
 
 const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "workflow" && feature !== "transfer");
 
+const mediaModule = { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } };
+
 const playgroundModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } },
+  mediaModule,
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
@@ -34,7 +36,7 @@ const playgroundModules = [
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory", config: { peek: true } },
   { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "bulk.finished"] } },
-  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features: allFeatures, collections: contentTypes }) },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features: allFeatures, collections: contentTypes, modules: [mediaModule] }) },
 ];
 
 const syntheticModules = [

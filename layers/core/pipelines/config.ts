@@ -841,7 +841,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const workflowDefinitions = workflowEntry === firstEntry ? firstDefinitions : workflowEntry === undefined ? undefined : workflowDefinitionsOf(workflowEntry, types);
   const workflowLive = workflowDefinitions === undefined ? {} : workflowLiveValues(workflowDefinitions);
   const bulk = bulked
-    ? presetBulkConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), modules: workflowEntry === undefined ? [] : [workflowEntry] })
+    ? presetBulkConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), modules: [{ use: MEDIA_MODULE, config: { ...trashRetention(options.media), ...options.overrides?.[MEDIA_MODULE] } }, ...(workflowEntry === undefined ? [] : [workflowEntry])] })
     : undefined;
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };

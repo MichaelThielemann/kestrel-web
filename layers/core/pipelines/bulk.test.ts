@@ -8,7 +8,7 @@ import fieldTypes from "../../../playground/shared/field-types";
 import { BULK_LANE, bulkActions, bulkQueueConfig, checkPreset, definePreset, presetBulkConfig, presetModuleConfig } from "./index";
 import type { CollectionModel, Feature, ModuleEntry, PresetEntry, WorkflowEntry } from "./index";
 import type { PresetStep } from "../module-registry";
-import { configuredBulkRoutes, withBulkPipelines } from "./bulk";
+import { bulkMediaActions, configuredBulkRoutes, withBulkPipelines } from "./bulk";
 
 const BULK = "@michaelthielemann/kestrel-bulk-default";
 const QUEUE = "@michaelthielemann/kestrel-events-queue";
@@ -21,6 +21,7 @@ interface ModulesExtra {
   overrides?: Partial<Record<string, Record<string, unknown>>>;
   workflow?: Record<string, WorkflowEntry>;
   types?: Record<string, CollectionModel>;
+  media?: { trashRetentionDays: number };
 }
 
 function modulesFor(features: readonly Feature[], extra: ModulesExtra = {}): ModuleEntry[] {
@@ -35,6 +36,7 @@ function modulesFor(features: readonly Feature[], extra: ModulesExtra = {}): Mod
     ...(extra.eventsQueue === undefined ? {} : { eventsQueue: extra.eventsQueue }),
     ...(extra.overrides === undefined ? {} : { overrides: extra.overrides }),
     ...(extra.workflow === undefined ? {} : { workflow: extra.workflow }),
+    ...(extra.media === undefined ? {} : { media: extra.media }),
   });
 }
 
@@ -71,7 +73,16 @@ describe("bulkActions", () => {
       { collection: "pages", action: "unpublish", permission: "pages.write", start: "startBulkPageUnpublish", route: { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" }, set: { status: "draft" } },
       { collection: "pages", action: "delete", permission: "pages.delete", start: "startBulkPageDelete", route: { pipeline: "bulkDeletePage", source: "deletePage", kind: "delete", collection: "pages" } },
       { collection: "team", action: "delete", permission: "team.delete", start: "startBulkTeamDelete", route: { pipeline: "bulkDeleteTeam", source: "deleteTeam", kind: "delete", collection: "team" } },
+      ...bulkMediaActions(false),
     ]);
+  });
+
+  const MOVE = { collection: "media", action: "move", permission: "media.write", start: "startBulkMediaMove", route: { pipeline: "bulkUpdateMedia", source: "updateMedia", kind: "moveMedia" } };
+
+  it("offers moving files and deleting them for good, from the trash where the site has one", () => {
+    const media = (modules: ModuleEntry[]) => bulkActions({ features: FEATURES, collections: {}, modules });
+    expect(media(modulesFor(FEATURES))).toEqual([MOVE, { collection: "media", action: "delete", permission: "media.delete", start: "startBulkMediaDelete", route: { pipeline: "bulkPurgeMediaItem", source: "purgeMediaItem", kind: "deleteMedia" } }]);
+    expect(media(modulesFor(FEATURES, { media: { trashRetentionDays: 0 } }))).toEqual([MOVE, { collection: "media", action: "delete", permission: "media.delete", start: "startBulkMediaDelete", route: { pipeline: "bulkDeleteMedia", source: "deleteMedia", kind: "deleteMedia" } }]);
   });
 
   it("offers every transition of a workflow behind the permission of the transition", () => {
@@ -97,7 +108,7 @@ describe("bulkActions", () => {
   it("sets the state the action stands for in the start step, as the collection's workflow names it", () => {
     const collections = { news: { kind: "multi" as const, fields: { phase: { type: "enum", options: ["in work", "live & seen"] } } } };
     const collectionsUi = { news: { workflow: { field: "phase", live: "live & seen", draft: "in work" } } };
-    expect(bulkActions({ features: ["bulk"], collections, collectionsUi }).map(({ action, set }) => ({ action, set }))).toEqual([{ action: "publish", set: { phase: "live & seen" } }, { action: "unpublish", set: { phase: "in work" } }, { action: "delete", set: undefined }]);
+    expect(bulkActions({ features: ["bulk"], collections, collectionsUi }).filter(({ collection }) => collection === "news").map(({ action, set }) => ({ action, set }))).toEqual([{ action: "publish", set: { phase: "live & seen" } }, { action: "unpublish", set: { phase: "in work" } }, { action: "delete", set: undefined }]);
     const { preset } = wired(FEATURES);
     const startOf = (name: string) => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps.at(-1);
     expect(startOf("startBulkPagePublish")).toBe("bulk.start:bulkUpdatePage?action=publish&set.status=published");
@@ -209,7 +220,7 @@ describe("checkPreset with the bulk feature", () => {
   });
 
   it("accepts the lane of a hand-written queue entry that takes it from bulkQueueConfig()", () => {
-    const { routes } = presetBulkConfig({ features: FEATURES, collections: contentTypes });
+    const { routes } = presetBulkConfig({ features: FEATURES, collections: contentTypes, modules: modulesFor(FEATURES) });
     const modules = modulesFor(FEATURES).map((entry) => (entry.use === QUEUE ? { use: QUEUE, config: { ...bulkQueueConfig({ routes }) } } : entry));
     expect(codes(FEATURES, modules).problems).toEqual([]);
   });
@@ -301,6 +312,22 @@ describe("withBulkPipelines", () => {
     const { preset } = wired(FEATURES);
     const own = preset.pipelines.map((pipeline) => (pipeline.name === "deletePage" ? definePipeline({ name: "deletePage", steps: ["authn.requireUser", "events.relay", { atomic: ["content.remove:pages", "events.emit:page.deleted"] }, "project.purge"] }) : pipeline));
     expect(madeUpFor(withBulkPipelines({ modules: modulesFor(FEATURES), triggers: preset.triggers, pipelines: own }))).toMatchObject({ bulkDeletePage: undefined });
+  });
+
+  it("runs a file through the pipelines of the single action, and lets the queue make up for the relay alone", () => {
+    const result = wired(FEATURES);
+    const stepsOf = (name: string) => result.pipelines.find((pipeline) => pipeline.name === name)?.steps;
+    expect(stepsOf("bulkUpdateMedia")).toEqual(["bulk.loadEntry:bulkUpdateMedia", "authn.identifyActor", "authz.requireRole", "authz.require:media.write", "media.expectTexts", "media.update", "events.emit:media.updated", "bulk.recordWrite", "events.relay"]);
+    expect(stepsOf("bulkPurgeMediaItem")).toEqual(["bulk.loadEntry:bulkPurgeMediaItem", "authn.identifyActor", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "events.emit:media.deleted", "bulk.recordWrite", "events.relay"]);
+    expect(madeUpFor(result)).toMatchObject({ bulkUpdateMedia: ["events.relay"], bulkPurgeMediaItem: ["events.relay"] });
+    expect(madeUpFor(wired(["bulk"]))).toMatchObject({ bulkUpdateMedia: undefined, bulkPurgeMediaItem: undefined });
+  });
+
+  it("follows an override of the trash of the files, which presetModuleConfig applies last", () => {
+    const modules = modulesFor(FEATURES, { overrides: { "@michaelthielemann/kestrel-media-default": { trashRetentionDays: 7 } }, media: { trashRetentionDays: 0 } });
+    const result = wired(FEATURES, {}, modules);
+    expect(names(result.pipelines)).toEqual(expect.arrayContaining(["startBulkMediaDelete", "bulkPurgeMediaItem"]));
+    expect(names(result.pipelines)).not.toContain("bulkDeleteMedia");
   });
 
   it("does not count the paths of a page as made up for when no schedule resumes them", () => {

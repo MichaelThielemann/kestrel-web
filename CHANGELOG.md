@@ -733,11 +733,18 @@
   which reach only the caller's own jobs, `advanceBulkJobs` (every minute), `removeUserBulkJobs` (on `user.deleted`) and,
   with `eventsQueue`, the lane `bulk`. With `inbox`, a job that ended with failed entries or was stopped sends
   `bulk.finished` to the person who started it. `GET /admin/schema` names the start routes per collection in `bulk`.
+  Moving files into a folder and deleting them for good, with the media trash only those in it, run as jobs too
+  (`POST /admin/media/bulk/move` and `/delete`, `mediaBulk` in `GET /admin/schema`).
   `presetBulkConfig()`, `bulkQueueConfig()` and `bulkActions()` (`#kestrel/pipelines`) serve a hand-written module list,
   and the preset reports `preset/bulk-lane`, `preset/bulk-attempts`, `preset/bulk-no-routes`,
   `preset/bulk-source-missing`, `preset/bulk-source-unrouted`, `preset/bulk-not-derivable` and
   `preset/bulk-action-name`. `create-kestrel` lists the feature; see "Actions on many entries" in
   `docs/consuming-kestrel-web.md`.
+- `DELETE /media/trash/:id` (`purgeMediaItem`, `media.delete`) deletes one file from the media trash for good. It answers `409
+  CONFLICT` for a file that is not in the trash (`details.reason` `not-trashed`) and for one a page still uses. Upgrade rule:
+  none; a project that restricts `purgeMedia` with an override of its own does the same for `purgeMediaItem`.
+- Admin: German and English texts for a file name the folder already holds (`reason.media.name-taken`) and a file that is no
+  longer in the trash (`reason.media.not-trashed`).
 - `DELETE /<collection>/:id` takes `?expectedUpdatedAt=`: an entry saved since that version is not deleted and the answer is
   `409 CONFLICT` with `details.reason` `stale`. Without the parameter it deletes as before. The preset runs
   `content.expect:<collection>?optional` first in the atomic group of every `delete<Name>`; an override of your own that leaves

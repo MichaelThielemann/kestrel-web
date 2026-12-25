@@ -23,7 +23,7 @@ function modulesFor(features: readonly Feature[], media: { use: string; config?:
   return modules;
 }
 
-const TRASH_PIPELINES = ["trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia"];
+const TRASH_PIPELINES = ["trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "purgeMediaItem", "emptyMediaTrash", "purgeExpiredMedia"];
 
 function stepsOf(preset: Preset, name: string): unknown {
   return preset.pipelines.find((pipeline) => pipeline.name === name)?.steps;
@@ -41,6 +41,7 @@ describe("media trash pipelines", () => {
     expect(stepsOf(preset, "restoreMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.restore", "events.emit:media.restored", "events.relay"]);
     expect(stepsOf(preset, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.listTrash"]);
     expect(stepsOf(preset, "purgeMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.selectTrash", "media.purge", "events.emit:media.deleted", "events.relay"]);
+    expect(stepsOf(preset, "purgeMediaItem")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.removeTrashed", "events.emit:media.deleted", "events.relay"]);
     expect(stepsOf(preset, "emptyMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.selectAllTrash", "media.purge", "events.emit:media.deleted", "events.relay"]);
     expect(stepsOf(preset, "purgeExpiredMedia")).toEqual(["media.selectExpiredTrash", "media.purge", "events.emit:media.deleted", "events.relay"]);
   });
@@ -52,6 +53,7 @@ describe("media trash pipelines", () => {
     expect(triggersOf(preset, "trashMediaFolder")).toEqual([{ http: "POST /media/trash/folders/*path", pipeline: "trashMediaFolder" }]);
     expect(triggersOf(preset, "restoreMedia")).toEqual([{ http: "POST /media/trash/restore", pipeline: "restoreMedia" }]);
     expect(triggersOf(preset, "purgeMedia")).toEqual([{ http: "POST /media/trash/purge", pipeline: "purgeMedia" }]);
+    expect(triggersOf(preset, "purgeMediaItem")).toEqual([{ http: "DELETE /media/trash/:id", pipeline: "purgeMediaItem" }]);
     expect(triggersOf(preset, "emptyMediaTrash")).toEqual([{ http: "POST /media/trash/empty", pipeline: "emptyMediaTrash" }]);
     expect(triggersOf(preset, "purgeExpiredMedia")).toEqual([{ cron: "50 4 * * *", pipeline: "purgeExpiredMedia" }]);
   });
@@ -109,6 +111,11 @@ describe("media trash pipelines", () => {
     expect(stepsOf(preset, "trashMedia")).not.toContain("references.guard:media");
     expect(stepsOf(preset, "trashMediaFolder")).not.toContain("references.guardAll:media");
     expect(stepsOf(preset, "deleteMedia")).toContain("references.guard:media");
+  });
+
+  it("refuses to delete one referenced item from the trash, as the delete of a file does, and removes the variants of a deleted one", () => {
+    const preset = definePreset({ modules: modulesFor(["references", "images"]), features: ["references", "images"] });
+    expect(stepsOf(preset, "purgeMediaItem")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "images.remove", "events.emit:media.deleted", "events.relay"]);
   });
 
   it("reschedules the expiry run, and explains a schedule while the trash is off", () => {

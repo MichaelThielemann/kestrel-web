@@ -75,6 +75,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "POST /media/trash/folders/*path", pipeline: "trashMediaFolder" }, mediaTrash: true },
   { trigger: { http: "POST /media/trash/restore", pipeline: "restoreMedia" }, mediaTrash: true },
   { trigger: { http: "POST /media/trash/purge", pipeline: "purgeMedia" }, mediaTrash: true },
+  { trigger: { http: "DELETE /media/trash/:id", pipeline: "purgeMediaItem" }, mediaTrash: true },
   { trigger: { http: "POST /media/trash/empty", pipeline: "emptyMediaTrash" }, mediaTrash: true },
   { trigger: { http: "GET /media", pipeline: "listMedia" } },
   { trigger: { http: "GET /media/:id", pipeline: "getMedia" } },

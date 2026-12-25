@@ -958,6 +958,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/media/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Store the action delete on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkPurgeMediaItem in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkMediaDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/media/bulk/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Store the action move on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkUpdateMedia in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkMediaMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/media/export": {
         parameters: {
             query?: never;
@@ -2752,6 +2786,23 @@ export interface paths {
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMedia"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced → Delete one trashed item for good, as media.remove does, and finish a delete that stopped halfway; an item that is not in the trash, such as one restored meanwhile, is refused and stays as it is, and one that is gone counts as deleted → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        delete: operations["purgeMediaItem"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7843,8 +7894,10 @@ export interface operations {
                                 runId?: string;
                                 /** @description The step that refused the entry, as the error answer of a single request names it, without its argument ?optional for the version check of a delete; absent when no step did, such as for a lost run */
                                 step?: string;
-                                /** @description true when the change is stored although the entry failed, since a later step failed or its run was lost behind the change; absent when nothing was written, and for a medium also when that is not known: a step between the action and its event failed, or every run was lost */
+                                /** @description true when the change is stored although the entry failed, since a later step failed or its run was lost behind the change; absent when nothing was written, and when writtenUnknown is set */
                                 written?: boolean;
+                                /** @description true for a medium of which nobody knows whether the change is stored, since the step that makes it failed halfway or every run was lost; bulk.retry recognises what is done already */
+                                writtenUnknown?: boolean;
                             }[];
                             total: number;
                         };
@@ -10900,6 +10953,284 @@ export interface operations {
                 };
             };
             /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkMediaDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkMediaMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        body: {
+                            [key: string]: unknown;
+                        };
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description The query every entry runs with, such as the locale of a transition, as the start was sent it; empty when there is none */
+                        query: {
+                            [key: string]: string;
+                        };
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -24209,7 +24540,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name, `details.field: "location"` (per-file for a multi-file request); the same bytes again are idempotent, not a conflict */
+            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name (`details.reason` `name-taken`, `details.field: "location"`) (per-file for a multi-file request); the same bytes again are idempotent, not a conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24614,7 +24945,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name, `details.field: "location"`; or expectedUpdatedAt is stale (`details.reason` `stale`, `details.updatedAt`) */
+            /** @description the session belongs to another account than the one the request names; the folder already has a file with that name (`details.reason` `name-taken`, `details.field: "location"`); or expectedUpdatedAt is stale (`details.reason` `stale`, `details.updatedAt`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -25851,6 +26182,99 @@ export interface operations {
                 };
             };
             /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    purgeMediaItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        _events: {
+                            pipelines: {
+                                attempts: number;
+                                dead: boolean;
+                                error: string | null;
+                                event: string;
+                                pipeline: string;
+                                /** @enum {string} */
+                                status: "done" | "error" | "pending" | "queued";
+                            }[];
+                            /** @enum {string} */
+                            status: "done" | "error" | "pending" | "queued";
+                        };
+                        ok: boolean;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.delete */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; still referenced; the item is not in the trash (`details.reason` `not-trashed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */

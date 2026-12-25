@@ -605,6 +605,8 @@ export interface AdminSchema {
   maxCascade?: number
   /** The site composes the media trash, whether or not the caller may reach its pipelines; a delete in the admin then moves media to the trash and never deletes for good. */
   mediaTrash?: boolean
+  /** The route that starts each action on many files as a job the server runs: `move` (`{ folder }` in `body`) and `delete`, which deletes for good, from the trash where the site has one. An action the caller may not start is left out; absent without the `bulk` feature. */
+  mediaBulk?: Record<string, Capability>
   /** Whether lists and the overview show who is editing an entry. */
   presenceInLists?: boolean
   /** The served `updateMedia` names `textOrigin` in its input; the admin sends the origin of a text only then, since an earlier server answers a request that carries one with `400`. */

@@ -41,7 +41,7 @@ describe("derivedPipelineName", () => {
     const { routes, exports } = presetTransferConfig(options);
     expect(routes.filter((route) => route.collection !== undefined).map((route) => route.pipeline)).toEqual(["importCreateCaseStudies", "importUpdateCaseStudies", "importSetSiteFacts"]);
     expect(exports.filter((route) => route.collection !== undefined).map((route) => route.pipeline)).toEqual(["exportCaseStudies", "exportSiteFacts"]);
-    expect(presetBulkConfig(options).routes.map((route) => route.pipeline)).toEqual(["bulkDeleteCaseStudies"]);
+    expect(presetBulkConfig(options).routes.filter((route) => route.collection !== undefined).map((route) => route.pipeline)).toEqual(["bulkDeleteCaseStudies"]);
   });
 });
 

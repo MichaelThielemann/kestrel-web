@@ -185,7 +185,7 @@ describe("presetModuleConfig with the playground inputs", () => {
       { use: "@michaelthielemann/kestrel-insights", config: {} },
       { use: "@michaelthielemann/kestrel-presence-memory", config: {} },
       { use: "@michaelthielemann/kestrel-inbox-default", ...preset({ types: ["account.passwordSet", "account.updated", "bulk.finished"] }) },
-      { use: "@michaelthielemann/kestrel-bulk-default", ...preset(presetBulkConfig({ features, collections: contentTypes })) },
+      { use: "@michaelthielemann/kestrel-bulk-default", ...preset(presetBulkConfig({ features, collections: contentTypes, modules: [{ use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30 } }] })) },
     ]);
   });
 });

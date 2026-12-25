@@ -1123,6 +1123,16 @@
       "events.emit:media.deleted",
       "events.relay"
     ],
+    "purgeMediaItem": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "references.guard:media",
+      "media.removeTrashed",
+      "images.remove",
+      "events.emit:media.deleted",
+      "events.relay"
+    ],
     "purgePagesTrash": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1994,6 +2004,18 @@
       "authz.require:departments.delete",
       "bulk.start:bulkDeleteDepartments?action=delete"
     ],
+    "startBulkMediaDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.delete",
+      "bulk.start:bulkPurgeMediaItem?action=delete"
+    ],
+    "startBulkMediaMove": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "bulk.start:bulkUpdateMedia?action=move"
+    ],
     "startBulkPageDelete": [
       "authn.requireUser",
       "authz.requireRole",
@@ -2689,6 +2711,10 @@
     {
       "http": "POST /media/trash/purge",
       "pipeline": "purgeMedia"
+    },
+    {
+      "http": "DELETE /media/trash/:id",
+      "pipeline": "purgeMediaItem"
     },
     {
       "http": "POST /media/trash/empty",
@@ -3785,6 +3811,14 @@
     {
       "http": "POST /admin/departments/bulk/delete",
       "pipeline": "startBulkDepartmentsDelete"
+    },
+    {
+      "http": "POST /admin/media/bulk/move",
+      "pipeline": "startBulkMediaMove"
+    },
+    {
+      "http": "POST /admin/media/bulk/delete",
+      "pipeline": "startBulkMediaDelete"
     }
   ]
 }

@@ -42,6 +42,8 @@ const REASONS = {
     unreadable: { cause: 'reason.media.unreadable', fix: 'reason.media.unreadable.fix' },
     'copy-write': { cause: 'reason.media.copy-write', fix: 'reason.media.copy-write.fix' },
     exists: { cause: 'reason.media.exists', fix: 'reason.media.exists.fix' },
+    'name-taken': { cause: 'reason.media.name-taken', fix: 'reason.media.name-taken.fix' },
+    'not-trashed': { cause: 'reason.media.not-trashed', fix: 'reason.media.not-trashed.fix' },
     'into-itself': { cause: 'reason.media.into-itself', fix: 'reason.media.into-itself.fix' },
     'not-empty': { cause: 'reason.media.not-empty', fix: 'reason.media.not-empty.fix' },
     unknown: { cause: 'reason.media.unknown' },

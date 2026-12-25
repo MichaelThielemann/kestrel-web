@@ -1955,6 +1955,10 @@
       "method": "POST",
       "path": "/media/trash/purge"
     },
+    "purgeMediaItem": {
+      "method": "DELETE",
+      "path": "/media/trash/:id"
+    },
     "emptyMediaTrash": {
       "method": "POST",
       "path": "/media/trash/empty"
@@ -2128,5 +2132,15 @@
       "path": "/admin/bulk-jobs/:id/remove"
     }
   },
-  "mediaTrash": true
+  "mediaTrash": true,
+  "mediaBulk": {
+    "move": {
+      "method": "POST",
+      "path": "/admin/media/bulk/move"
+    },
+    "delete": {
+      "method": "POST",
+      "path": "/admin/media/bulk/delete"
+    }
+  }
 }

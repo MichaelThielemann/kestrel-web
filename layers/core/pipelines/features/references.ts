@@ -8,7 +8,7 @@ import { ATOMIC_END } from "../compose";
 import type { PresetEntry } from "../compose";
 import { routedPipelineNames } from "../delivery-names";
 import type { FeatureModule } from "../index";
-import { MEDIA_PURGE_PIPELINES } from "../media-trash";
+import { MEDIA_PURGE_PIPELINES, MEDIA_TRASH_PIPELINES } from "../media-trash";
 
 function collectionReferences(collections: Record<string, CollectionModel>): { pipelines: Record<string, PresetEntry<PresetStep>[]>; patches: FeatureModule["patches"][number][]; triggers: TriggerConfig[] } {
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {};
@@ -90,6 +90,13 @@ export function withDeleteRefusals(
   return result;
 }
 
+function trashPatches(): FeatureModule["patches"] {
+  return [
+    ...MEDIA_PURGE_PIPELINES.map((pipeline): FeatureModule["patches"][number] => ({ pipeline, steps: ["references.dropReferenced:media"], at: "before", anchor: "media.purge" })),
+    { pipeline: MEDIA_TRASH_PIPELINES.purgeItem, steps: ["references.guard:media"], at: "before", anchor: "media.removeTrashed" },
+  ];
+}
+
 export default function references(context: PresetContext): FeatureModule {
   const translationPatches: FeatureModule["patches"] = context.pagesTranslatable
     ? [{ pipeline: "deletePageTranslation", steps: ["references.index:pages"], at: "before", anchor: ATOMIC_END }]
@@ -118,7 +125,7 @@ export default function references(context: PresetContext): FeatureModule {
       { pipeline: "deletePage", steps: ["references.unindex:pages"], at: "before", anchor: ATOMIC_END },
       { pipeline: "deleteMedia", steps: ["references.guard:media"], at: "before", anchor: "media.remove" },
       { pipeline: "deleteMediaFolder", steps: ["references.guardAll:media"], at: "before", anchor: "media.removeFolder" },
-      ...(context.mediaTrash === true ? MEDIA_PURGE_PIPELINES.map((pipeline): FeatureModule["patches"][number] => ({ pipeline, steps: ["references.dropReferenced:media"], at: "before", anchor: "media.purge" })) : []),
+      ...(context.mediaTrash === true ? trashPatches() : []),
       ...translationPatches,
       ...mounted.patches,
     ],

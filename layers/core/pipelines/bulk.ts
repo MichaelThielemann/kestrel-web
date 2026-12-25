@@ -9,6 +9,7 @@ import { collectionNames, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import { derivedPipelineName, type DerivedPipeline } from "./derived-names";
+import { MEDIA_TRASH_PIPELINES, mediaTrashEnabled } from "./media-trash";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
 import { describeRequestBound } from "./request-bound";
 import { resolveWorkflowDefinitions, transitionPipelineNames } from "./workflow";
@@ -31,6 +32,7 @@ export const BULK_FINISHED_EVENT = "bulk.finished";
 /** The module's `maxAttempts` when its config names none. */
 export const BULK_DEFAULT_MAX_ATTEMPTS = 3;
 
+const MEDIA_COLLECTION = "media";
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const START_STEP = "bulk.start:";
 const START_PREFIX = "startBulk";
@@ -43,12 +45,13 @@ export interface PresetBulkOptions {
   features: readonly Feature[];
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, WorkflowUi>;
-  /** The module list; with the `workflow` feature its `workflow-default` entry names the transitions. */
+  /** The module list; its media entry says whether files have a trash, and with the `workflow` feature its `workflow-default` entry names the transitions. */
   modules?: readonly { use: string; config?: unknown }[];
 }
 
-/** One action the `bulk` feature runs on many entries of a collection. */
+/** One action the `bulk` feature runs on many entries of a collection or on many files. */
 export interface BulkAction {
+  /** The collection, `media` for files. */
   collection: string;
   /** The last segment of the start route, and the name the job carries. */
   action: string;
@@ -94,6 +97,12 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
   return actions;
 }
 
+/** The actions the `bulk` feature offers on files: `move`, and `delete`, which deletes for good, from the trash where `trash` says that the site has one. */
+export function bulkMediaActions(trash: boolean): BulkAction[] {
+  const of = (action: string, permission: string, source: string, kind: BulkRoute["kind"]): BulkAction => ({ collection: MEDIA_COLLECTION, action, permission, start: `${START_PREFIX}Media${capitalize(action)}`, route: { pipeline: derivedPipelineName("bulk", source), source, kind } });
+  return [of("move", "media.write", "updateMedia", "moveMedia"), of(BULK_DELETE_ACTION, "media.delete", trash ? MEDIA_TRASH_PIPELINES.purgeItem : "deleteMedia", "deleteMedia")];
+}
+
 function definitionsOf({ features, collections, modules }: PresetBulkOptions): WorkflowDefinitions {
   const resolved = features.includes("workflow") ? resolveWorkflowDefinitions(modules ?? [], collections ?? DEFAULT_COLLECTIONS) : undefined;
   return resolved !== undefined && "definitions" in resolved ? resolved.definitions : {};
@@ -102,11 +111,12 @@ function definitionsOf({ features, collections, modules }: PresetBulkOptions): W
 /**
  * The actions the `bulk` feature offers per collection with several entries: every transition of its workflow, or, where
  * the status is a plain field, `publish` and `unpublish` through the pipeline that saves an entry, and `delete`. A
- * transition named `delete` has no action of its own.
+ * transition named `delete` has no action of its own. The {@link bulkMediaActions} follow, for the trash the media entry of
+ * `modules` configures.
  */
 export function bulkActions(options: PresetBulkOptions): BulkAction[] {
   const collections = options.collections ?? DEFAULT_COLLECTIONS;
-  return bulkActionsWith(definitionsOf(options), collections, options.collectionsUi);
+  return [...bulkActionsWith(definitionsOf(options), collections, options.collectionsUi), ...bulkMediaActions(mediaTrashEnabled(options.modules))];
 }
 
 /** The {@link bulkActions} of `collections` with the workflow definitions already resolved. */
@@ -117,7 +127,7 @@ export function bulkActionsWith(definitions: WorkflowDefinitions, collections: R
 /** The pipelines that run the {@link bulkActions} the `bulk-default` entry in `modules` has a route for, with the collection each belongs to. */
 export function bulkPipelines(options: PresetBulkOptions): DerivedPipeline[] {
   const configured = new Set(configuredBulkRoutes(options.modules ?? []).map((route) => route.pipeline));
-  return bulkActions(options).filter(({ route }) => configured.has(route.pipeline)).map(({ collection, route }) => ({ pipeline: route.pipeline, source: route.source, owner: `collection "${collection}"` }));
+  return bulkActions(options).filter(({ route }) => configured.has(route.pipeline)).map(({ collection, route }) => ({ pipeline: route.pipeline, source: route.source, owner: collection === MEDIA_COLLECTION ? "the media library" : `collection "${collection}"` }));
 }
 
 /** The `routes` of the `bulk-default` entry `presetModuleConfig()` composes: one per pipeline the {@link bulkActions} run. A hand-written entry takes them from here. */

@@ -9,6 +9,7 @@ function trashPatches(): FeatureModule["patches"] {
     { pipeline: MEDIA_TRASH_PIPELINES.trash, steps: ["images.hideMany"], at: "after", anchor: "media.trash" },
     { pipeline: MEDIA_TRASH_PIPELINES.trashFolder, steps: ["images.hideMany"], at: "after", anchor: "media.trashFolder" },
     { pipeline: MEDIA_TRASH_PIPELINES.restore, steps: ["images.showMany"], at: "after", anchor: "media.restore" },
+    { pipeline: MEDIA_TRASH_PIPELINES.purgeItem, steps: ["images.remove"], at: "after", anchor: "media.removeTrashed" },
     ...MEDIA_PURGE_PIPELINES.map((pipeline): FeatureModule["patches"][number] => ({ pipeline, steps: ["images.removeMany"], at: "after", anchor: "media.purge" })),
   ];
 }

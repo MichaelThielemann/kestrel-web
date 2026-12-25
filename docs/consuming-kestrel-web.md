@@ -1989,6 +1989,8 @@ No entry is written twice: one whose run a restart cut off behind the write coun
 | `POST /admin/<c>/bulk/<t>` for every transition `<t>` of the collection's workflow | `startBulk<Name><T>` | the transition's |
 | `POST /admin/<c>/bulk/publish` and `…/unpublish`, without a workflow and with a status field | `startBulk<Name>Publish`, `startBulk<Name>Unpublish` | `<c>.write` |
 | `POST /admin/<c>/bulk/delete` | `startBulk<Name>Delete` | `<c>.delete` |
+| `POST /admin/media/bulk/move`, with the target folder as `folder` in `body` (`""` for the root) | `startBulkMediaMove` | `media.write` |
+| `POST /admin/media/bulk/delete`: deletes files for good, with the media trash only those in it | `startBulkMediaDelete` | `media.delete` |
 | `GET /admin/bulk-jobs`, `GET /admin/bulk-jobs/:id` | `listBulkJobs`, `readBulkJob` | a signed-in account with a role |
 | `POST /admin/bulk-jobs/:id/cancel`, `/retry`, `/remove` | `cancelBulkJob`, `retryBulkJob`, `removeBulkJob` | a signed-in account with a role |
 
@@ -2001,11 +2003,19 @@ entry as they would reach the route of a single one, such as the comment of a tr
 `collectionsUi`): leave it out of `body`. A body that names another status is refused with 400 and `details.reason`
 `body-fixed`.
 
+**Files.** A move compares `updatedAt` as a change of an entry does; a delete takes entries without it. A move runs `updateMedia`
+per file, and a file whose name the folder already holds is reported with the reason `name-taken` while the others go on. A delete
+runs `purgeMediaItem`, or `deleteMedia` without the media trash; a file somebody restored meanwhile (`not-trashed`) or a page still
+uses stays. Moving files to the trash and back stays one request (`trashMedia`, `restoreMedia`). Files are in no transaction, so
+what a restart cut off is looked up before it runs again: a file that is gone, or lies in the target folder, is not deleted or
+moved a second time and raises no second event and no second audit entry. A failed file says with `written: true` that the change
+is stored all the same, with `writtenUnknown: true` that nobody knows, and with neither that it is as it was.
+
 **Same checks as a single action.** Each entry runs the pipeline that serves a single one, with your overrides in the preset
 and your own version in `pipelines/index.ts`. The server derives `bulk<Pipeline>` from the pipelines it boots, such as
 `bulkTransitionPagePublish` from `transitionPagePublish` and `bulkDeletePressReleases` from `deletePress_releases`, and
 compares both at every start. Every entry is checked against the account as it is at that moment and emits the same events. The
-audit log gets one entry per document, with the person who started the job, as for a single action but without a client address,
+audit log gets one entry per document or file, with the person who started the job, as for a single action but without a client address,
 since no request runs the entry; the job itself gets none. A right taken away while a job runs stops it.
 
 **When an action has no job.** The start then has no route, and a boot warning names the cause and the fix:
@@ -2051,7 +2061,8 @@ modules })` (`#kestrel/pipelines`); an entry without routes starts and offers no
 
 **In the admin schema.** Each collection has `bulk` with the start route per action the caller may run, taken from the
 routes the server booted, and `capabilities` holds the routes of the jobs. An action without an entry in `bulk` runs from the
-browser, one request per entry; without the feature no collection has `bulk`.
+browser, one request per entry; without the feature no collection has `bulk`. `mediaBulk` beside `collections` holds the same for
+files (`move`, `delete`).
 
 **In the admin.** From 21 entries on, publishing, withdrawing, a workflow step and deleting a selection start a job; up to 20
 the browser sends one request per entry. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
@@ -2342,7 +2353,7 @@ entirely — their pipelines and routes are hand-written in the preset.
 #### The media trash
 
 While `media-default` carries `trashRetentionDays` (what `presetModuleConfig()` writes
-unless `media.trashRetentionDays` is `0`), the preset composes seven more media pipelines next to the final
+unless `media.trashRetentionDays` is `0`), the preset composes eight more media pipelines next to the final
 `deleteMedia` and `deleteMediaFolder`, which stay unchanged:
 
 | pipeline | trigger | permission | does |
@@ -2352,6 +2363,7 @@ unless `media.trashRetentionDays` is `0`), the preset composes seven more media 
 | `restoreMedia` | `POST /media/trash/restore` (`{ ids }`) | `media.write` | brings the items back to their folders, emits `media.restored`; a name taken meanwhile comes back as `<stem>-<n>.<ext>`, listed in `renamed` |
 | `listMediaTrash` | `GET /media/trash` (`q`, `limit`, `offset`, `locale`) | `media.write` | the trashed items, most recently trashed first, with `trashedAt`, `expiresAt` and `path: null` |
 | `purgeMedia` | `POST /media/trash/purge` (`{ ids }`) | `media.delete` | deletes the given trashed items for good, emits `media.deleted` |
+| `purgeMediaItem` | `DELETE /media/trash/:id` | `media.delete` | deletes one trashed item for good, emits `media.deleted`; answers 409 for an item that is not in the trash (`details.reason` `not-trashed`) or still referenced |
 | `emptyMediaTrash` | `POST /media/trash/empty` | `media.delete` | deletes every trashed item for good, emits `media.deleted` |
 | `purgeExpiredMedia` | cron `50 4 * * *` | — | deletes the items trashed at least `trashRetentionDays` ago, emits `media.deleted` |
 

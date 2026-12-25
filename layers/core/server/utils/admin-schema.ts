@@ -1,5 +1,5 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { bulkActionsWith, type BulkAction } from "../../pipelines/bulk";
+import { bulkActionsWith, bulkMediaActions, type BulkAction } from "../../pipelines/bulk";
 import { presencePipelineNames } from "../../pipelines/features/presence";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
@@ -128,13 +128,17 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
 }
 
+function startRoutes(actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Record<string, Capability> | undefined {
+  const routes = actions.flatMap(({ action, start }) => {
+    const route = of(start);
+    return route === undefined ? [] : [[action, route] as const];
+  });
+  return routes.length === 0 ? undefined : Object.fromEntries(routes);
+}
+
 function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "bulk"> {
-  const routes: Record<string, Capability> = {};
-  for (const action of actions) {
-    const route = action.collection === collection ? of(action.start) : undefined;
-    if (route !== undefined) routes[action.action] = route;
-  }
-  return Object.keys(routes).length === 0 ? {} : { bulk: routes };
+  const bulk = startRoutes(actions.filter((action) => action.collection === collection), of);
+  return bulk === undefined ? {} : { bulk };
 }
 
 export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
@@ -153,10 +157,13 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   }
 
   const actions = bulkActionsWith(workflows ?? {}, models, collectionsUi);
+  const mediaTrash = triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash);
+  const mediaActions = bulkMediaActions(mediaTrash);
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});
-  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []), claimed: [...workflowPipelines(workflows), ...actions.map((action) => action.start)] });
+  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []), claimed: [...workflowPipelines(workflows), ...[...actions, ...mediaActions].map((action) => action.start)] });
   const booted = Object.fromEntries((pipelines ?? []).map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
   const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
+  const mediaBulk = startRoutes(mediaActions, capabilities.of);
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
     ...blockFlags(collection.blocks, verdicts[collection.name]),
@@ -173,7 +180,8 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     features: [...features],
     capabilities: capabilities.global,
     ...(maxCascade === undefined ? {} : { maxCascade }),
-    ...(triggers.some((trigger) => trigger.pipeline === MEDIA_TRASH_PIPELINES.trash) ? { mediaTrash: true } : {}),
+    ...(mediaTrash ? { mediaTrash: true } : {}),
+    ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
     ...([...Object.keys(model.types), "redirects"].some((name) => triggers.some((trigger) => trigger.pipeline === presencePipelineNames(name).peek)) ? { presenceInLists: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),

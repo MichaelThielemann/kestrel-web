@@ -105,7 +105,7 @@ export const staticPipelineNames = [
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete", "stripStoredMedia",
   "serveMediaFile", "repairPublicMedia", "syncPublicMedia",
-  "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "emptyMediaTrash", "purgeExpiredMedia", "replaceMedia",
+  "trashMedia", "trashMediaFolder", "restoreMedia", "listMediaTrash", "purgeMedia", "purgeMediaItem", "emptyMediaTrash", "purgeExpiredMedia", "replaceMedia",
   "eventsDeliveryStatus", "probeDetails",
   "sweepRateLimits",
   "brokenReferences", "pageReferrers", "pageReferrersMany", "mediaReferrers", "mediaReferrersMany", "rebuildReferences", "scanReferences", "referencesReportScope",
@@ -130,7 +130,7 @@ export const staticPipelineNames = [
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
   "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
   "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed", "inboxBulkFinished",
-  "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete",
+  "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkMediaMove", "startBulkMediaDelete", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];

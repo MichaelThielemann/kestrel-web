@@ -15,11 +15,12 @@ export const MEDIA_TRASH_PIPELINES = {
   restore: "restoreMedia",
   list: "listMediaTrash",
   purge: "purgeMedia",
+  purgeItem: "purgeMediaItem",
   empty: "emptyMediaTrash",
   purgeExpired: "purgeExpiredMedia",
 } as const;
 
-/** The trash pipelines that delete for good, each a selection step followed by `media.purge`. */
+/** The trash pipelines that delete many items for good, each a selection step followed by `media.purge`. */
 export const MEDIA_PURGE_PIPELINES = [MEDIA_TRASH_PIPELINES.purge, MEDIA_TRASH_PIPELINES.empty, MEDIA_TRASH_PIPELINES.purgeExpired] as const;
 
 /** Whether `modules` configure media-default with `trashRetentionDays`, which is what composes the trash pipelines. */
@@ -31,7 +32,7 @@ export function mediaTrashEnabled(modules: readonly { use: string; config?: unkn
   return typeof value === "number";
 }
 
-/** The trash pipelines before any feature adds its steps: moving into and out of the trash, listing it, and the three ways of deleting from it for good. */
+/** The trash pipelines before any feature adds its steps: moving into and out of the trash, listing it, and the four ways of deleting from it for good. */
 export function mediaTrashPipelines(): Record<string, PresetEntry<PresetStep>[]> {
   return {
     [MEDIA_TRASH_PIPELINES.trash]: ["authn.requireUser", "authz.require:media.delete", "media.trash", "events.emit:media.trashed"],
@@ -39,6 +40,7 @@ export function mediaTrashPipelines(): Record<string, PresetEntry<PresetStep>[]>
     [MEDIA_TRASH_PIPELINES.restore]: ["authn.requireUser", "authz.require:media.write", "media.restore", "events.emit:media.restored"],
     [MEDIA_TRASH_PIPELINES.list]: ["authn.requireUser", "authz.require:media.write", "media.listTrash"],
     [MEDIA_TRASH_PIPELINES.purge]: ["authn.requireUser", "authz.require:media.delete", "media.selectTrash", "media.purge", "events.emit:media.deleted"],
+    [MEDIA_TRASH_PIPELINES.purgeItem]: ["authn.requireUser", "authz.require:media.delete", "media.removeTrashed", "events.emit:media.deleted"],
     [MEDIA_TRASH_PIPELINES.empty]: ["authn.requireUser", "authz.require:media.delete", "media.selectAllTrash", "media.purge", "events.emit:media.deleted"],
     [MEDIA_TRASH_PIPELINES.purgeExpired]: ["media.selectExpiredTrash", "media.purge", "events.emit:media.deleted"],
   };

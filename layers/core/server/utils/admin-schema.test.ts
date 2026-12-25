@@ -21,12 +21,14 @@ function readJson<T>(url: URL): T {
   return boundaryCast<T>(parsed, "json");
 }
 
+const mediaModule = { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } };
+
 const allModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
   { use: "@michaelthielemann/kestrel-persistence-sqlite" },
   { use: "@michaelthielemann/kestrel-sanitize-svg" },
-  { use: "@michaelthielemann/kestrel-media-default", config: { trashRetentionDays: 30, replaceOriginals: true } },
+  mediaModule,
   { use: "@michaelthielemann/kestrel-images-default" },
   { use: "@michaelthielemann/kestrel-authn-multi" },
   { use: "@michaelthielemann/kestrel-authz-roles" },
@@ -46,7 +48,7 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
   { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "workflow.missed", "bulk.finished"] } },
-  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features, collections: contentTypes, collectionsUi }) },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features, collections: contentTypes, collectionsUi, modules: [mediaModule] }) },
 ];
 
 function fullAccessTriggers(): HttpTriggerEntry[] {
@@ -413,7 +415,7 @@ describe("buildAdminSchema with the workflow feature", () => {
   };
   const workflowUi = { ...collectionsUi, blog: { ...collectionsUi.blog, fieldOverrides: {}, workflow: { field: "status", live: "published", draft: "draft" } } };
   const workflowModules = [
-    ...allModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-bulk-default" ? { ...entry, config: presetBulkConfig({ features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, modules: [workflowEntry] }) } : entry)),
+    ...allModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-bulk-default" ? { ...entry, config: presetBulkConfig({ features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, modules: [mediaModule, workflowEntry] }) } : entry)),
     workflowEntry,
   ];
   const preset = definePreset({ modules: workflowModules, features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, fieldTypes });
@@ -495,6 +497,14 @@ describe("the admin schema and actions on many entries", () => {
 
   it("has no such map without the feature", () => {
     expect(bulkOf("pages", { triggers: triggers.filter((trigger) => !trigger.pipeline.startsWith("startBulk")) })).toBeUndefined();
+  });
+
+  it("names the route that starts each action on files as a job beside the collections, and only what the caller may start", () => {
+    const mediaBulk = (overrides: Partial<Parameters<typeof buildAdminSchema>[0]> = {}) => buildAdminSchema({ ...sources, ...overrides }).mediaBulk;
+    expect(mediaBulk()).toEqual({ move: { method: "POST", path: "/admin/media/bulk/move" }, delete: { method: "POST", path: "/admin/media/bulk/delete" } });
+    expect(Object.keys(mediaBulk({ access: { startBulkMediaDelete: "denied" } }) ?? {})).toEqual(["move"]);
+    expect(mediaBulk({ access: { startBulkMediaDelete: "denied", startBulkMediaMove: "denied" } })).toBeUndefined();
+    expect(mediaBulk({ triggers: triggers.filter((trigger) => !trigger.pipeline.startsWith("startBulk")) })).toBeUndefined();
   });
 
   it("keeps the start routes out of the global capabilities, which hold the routes of the jobs", () => {
