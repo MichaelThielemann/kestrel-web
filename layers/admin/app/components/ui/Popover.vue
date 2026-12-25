@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
-import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 
 const props = withDefaults(defineProps<{ side?: 'top' | 'right' | 'bottom' | 'left'; align?: 'start' | 'center' | 'end'; label?: string; tooltip?: string; anchor?: HTMLElement }>(), {
   side: 'bottom',
@@ -19,6 +20,14 @@ function elementOf(instance: ComponentPublicInstance | null): HTMLElement | unde
   const element: unknown = instance?.$el
   return element instanceof HTMLElement ? element : undefined
 }
+const content = shallowRef<HTMLElement | null>(null)
+const more = useMoreBelow(content)
+watch(open, (value) => { if (!value) content.value = null })
+function onOpenAutoFocus(event: Event) {
+  const opened = event.target
+  if (opened instanceof HTMLElement) content.value = opened.matches('.ui-popover') ? opened : opened.querySelector<HTMLElement>('.ui-popover')
+  emit('openAutoFocus', event)
+}
 const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? undefined : elementOf(trigger.value)))
 </script>
 
@@ -34,7 +43,7 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="6" :collision-padding="8" @open-auto-focus="emit('openAutoFocus', $event)" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="6" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
         <slot />
       </PopoverContent>
     </PopoverPortal>
@@ -42,8 +51,8 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
 </template>
 
 <style lang="scss">
-@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
+@use '../../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .ui-popover {
@@ -53,13 +62,14 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
     overflow-y: auto;
     overflow-wrap: anywhere;
     padding: var(--k-space-8);
-    @include mixins.scroll-shadow;
     background-color: var(--k-bg-surface);
     color: var(--k-text);
     border: var(--k-line) solid var(--k-border-strong);
     border-radius: var(--k-radius-md);
     box-shadow: var(--k-shadow-popover);
     z-index: var(--k-z-popover);
+
+    @include fade.scroll-fade($gap: var(--k-space-8), $end: var(--k-space-8));
 
     &--anchored {
       box-sizing: border-box;

@@ -1,13 +1,20 @@
-@mixin scroll-fade($gap: 0px) {
+@mixin scroll-fade($gap: 0px, $end: 0px) {
+  scroll-padding-block-end: var(--k-space-24);
+
   &[data-more]::after {
     content: '';
     display: block;
     position: sticky;
-    inset-block-end: 0;
+    inset-block-end: calc(-1 * #{$end});
     flex: none;
     block-size: var(--k-space-24);
     margin-block-start: calc(-1 * (var(--k-space-24) + #{$gap}));
     background: linear-gradient(to bottom, transparent, var(--k-bg-surface));
     pointer-events: none;
+
+    @media (forced-colors: active) {
+      background: none;
+      border-block-end: var(--k-line) solid CanvasText;
+    }
   }
 }

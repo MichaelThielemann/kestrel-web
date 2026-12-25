@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import type { ComponentPublicInstance } from 'vue'
 import { noticeIcon } from '../utils/notice-icon'
 import type { RenderFailureView } from '../utils/render-failure'
 
 const props = defineProps<{ failure: RenderFailureView }>()
 const emit = defineEmits<{ jump: [id: string] }>()
+
+const list = useTemplateRef<ComponentPublicInstance>('list')
+const more = useMoreBelow(computed(() => {
+  const element: unknown = list.value?.$el
+  return element instanceof HTMLElement ? element : null
+}))
 
 const capabilities = useCapabilities()
 const looksUp = computed(() => capabilities.has('eventsDeliveryStatus'))
@@ -17,7 +25,7 @@ const closing = computed(() => {
 
 <template>
   <div class="render-failure">
-    <KestrelUiRowList v-if="failure.rows.length" class="render-failure__list">
+    <KestrelUiRowList v-if="failure.rows.length" ref="list" class="render-failure__list" :data-more="more || undefined">
       <li v-for="row in failure.rows" :key="row.key" class="render-failure__row" :class="{ 'render-failure__row--jump': row.id }">
         <KestrelUiIcon :name="noticeIcon.error" :size="14" class="render-failure__icon" />
         <div class="render-failure__text">
@@ -36,6 +44,7 @@ const closing = computed(() => {
 <style lang="scss">
 @use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
+@use '../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .render-failure {
@@ -48,7 +57,7 @@ const closing = computed(() => {
       margin: 0 calc(-1 * var(--k-space-4));
       padding-inline: var(--k-space-4);
       overflow-y: auto;
-      @include mixins.scroll-shadow;
+      @include fade.scroll-fade;
     }
 
     &__row {

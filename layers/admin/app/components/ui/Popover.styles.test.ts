@@ -19,7 +19,7 @@ describe('a popover taller than the room beside its trigger', () => {
   it('scrolls within the viewport and shows that there is more', () => {
     expect(popover).toContain('max-block-size: var(--reka-popover-content-available-height')
     expect(popover).toContain('overflow-y: auto')
-    expect(popover).toContain('background-attachment: local, local, scroll, scroll')
+    expect(rule('./Popover.vue', '.ui-popover[data-more]::after')).toContain('position: sticky')
     expect(popover).toContain('background-color: var(--k-bg-surface)')
   })
 
@@ -28,6 +28,6 @@ describe('a popover taller than the room beside its trigger', () => {
   })
 
   it('shows at the list of failed blocks that it goes on', () => {
-    expect(rule('../RenderFailureList.vue', '.render-failure__list')).toContain('background-attachment: local, local, scroll, scroll')
+    expect(rule('../RenderFailureList.vue', '.render-failure__list[data-more]::after')).toContain('position: sticky')
   })
 })

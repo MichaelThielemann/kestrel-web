@@ -15,6 +15,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
@@ -85,6 +86,7 @@ const lockId = useId()
 const textLock = computed(() => (versionUnknown.value ? { 'readonly': true, 'aria-describedby': lockId } : gone.value ? { readonly: true } : {}))
 const unsaved = (changed: boolean) => (gone.value && changed ? { 'data-unsaved': '' } : {})
 const details = ref<HTMLElement | null>(null)
+const detailsMore = useMoreBelow(details)
 const FOCUS_SELECTORS = { request: '[data-test="suggest-request"]', confirm: '[data-test="suggest-confirm-go"]', cancel: '[data-test="suggest-cancel"]' } as const
 
 function focusSuggest(target: SuggestionFocus, byEditor: boolean) {
@@ -226,7 +228,7 @@ function save() {
             <KestrelUiButton v-if="canCrop" size="sm" icon="crop" class="media-viewer__crop" :disabled="busy" data-test="viewer-crop" @click="cropOpen = true">{{ t('mediaCrop.open') }}</KestrelUiButton>
           </div>
         </div>
-        <aside ref="details" class="media-viewer__details" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
+        <aside ref="details" class="media-viewer__details" :data-more="detailsMore || undefined" tabindex="0" :aria-label="t('mediaViewer.detailsRegionLabel')">
           <KestrelMediaViewerFacts :file="file" />
           <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
@@ -312,7 +314,7 @@ function save() {
 </template>
 
 <style lang="scss" scoped>
-@use '../assets/scss/mixins';
+@use '../assets/scss/scroll-fade' as fade;
 
 .media-viewer__frame {
   display: flex;
@@ -372,7 +374,7 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   margin-inline: calc(-1 * var(--k-space-4));
 
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
-  @include mixins.scroll-shadow;
+  @include fade.scroll-fade(var(--k-space-10));
 }
 .media-viewer__details > * { min-width: 0; }
 .media-viewer__delete { white-space: nowrap; }
