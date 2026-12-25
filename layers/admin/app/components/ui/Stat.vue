@@ -61,7 +61,7 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
   .ui-stat {
     position: relative;
     display: flex;
-    flex: 1 1 9rem;
+    flex: 1 1 max(9rem, calc(100% / var(--ui-stat-columns, 100)));
     min-width: 0;
     border-inline-end: var(--k-line) solid var(--k-border);
     border-block-end: var(--k-line) solid var(--k-border);

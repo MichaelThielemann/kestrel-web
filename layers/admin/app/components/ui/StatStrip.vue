@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useEvenColumns } from '#kestrel-admin/composables/useEvenColumns'
 
 const props = defineProps<{ label?: string, busy?: boolean, busyLabel?: string, doneLabel?: string }>()
 const wasBusy = ref(props.busy === true)
 watch(() => props.busy, (busy) => { if (busy) wasBusy.value = true })
+const list = useTemplateRef<HTMLElement>('list')
+const columns = useEvenColumns(list, '9rem')
 const status = computed(() => (props.busy ? props.busyLabel : wasBusy.value ? props.doneLabel : '') ?? '')
 </script>
 
 <template>
   <div class="ui-stat-strip">
     <p class="ui-stat-strip__busy" role="status">{{ status }}</p>
-    <ul class="ui-stat-strip__list" :aria-label="label" :aria-busy="busy ? 'true' : undefined">
+    <ul ref="list" class="ui-stat-strip__list" :style="columns ? { '--ui-stat-columns': columns } : undefined" :aria-label="label" :aria-busy="busy ? 'true' : undefined">
       <slot />
     </ul>
   </div>
