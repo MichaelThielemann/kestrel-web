@@ -25,6 +25,15 @@ describe('WorkflowDialog', () => {
     expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(en['workflow.runTitleOf'].replace('{action}', 'Unpublish').replace('{name}', 'Summer party'))
   })
 
+  it.each([
+    ['says that the entry is no longer public after a step that takes it offline', true],
+    ['says nothing about that after any other step', false],
+  ])('%s', async (_title, takesOffline) => {
+    await open({ kind: 'run', action: 'Unpublish', comment: 'optional', ...(takesOffline ? { takesOffline } : {}) })
+
+    expect(document.querySelector('.ui-dialog__content')?.textContent?.includes(en['workflow.goesOffline'])).toBe(takesOffline)
+  })
+
   it('asks for a comment before it runs a step and sends it trimmed', async () => {
     const wrapper = await open({ kind: 'run', action: 'Approve', comment: 'optional' })
 

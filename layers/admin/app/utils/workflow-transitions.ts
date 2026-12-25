@@ -34,6 +34,8 @@ export interface WorkflowDialogRequest {
   comment: 'none' | 'optional' | 'required'
   /** The unsaved input is saved into the working copy before the step. */
   savesToCopy?: boolean
+  /** The entry is publicly reachable before the step and no longer after it. */
+  takesOffline?: boolean
   /** The step takes the entry offline and keeps its working copy. */
   keepsCopy?: boolean
   /** Why the input could not be saved; the step then only runs without it. */

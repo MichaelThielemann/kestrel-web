@@ -1959,6 +1959,8 @@
 - Admin: the titles of the delete, reset, load, import, maintenance and workflow dialogs and of the question about
   unsaved changes ask a question that names the object and, for several, their number.
 - Admin: in a question before something is lost the focus is on the button that loses nothing.
+- Admin: the dialog of a step that takes an entry offline says that the entry is no longer publicly reachable
+  afterwards (`workflow.goesOffline`).
 - Admin: a dialog with a button that destroys something opens on its field, or on Cancel where it has none, not on
   the close button.
 - Admin: a file name in the title of a dialog breaks after `-`, `_`, `.`, `/` and `@` and gets no added hyphen.

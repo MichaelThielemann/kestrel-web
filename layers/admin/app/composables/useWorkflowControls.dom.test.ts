@@ -223,4 +223,29 @@ describe('useWorkflowControls', () => {
     await vi.waitFor(() => expect(reads).toBe(1))
     wrapper.unmount()
   })
+
+  it.each([
+    ['marks a step out of the public state as one that takes the entry offline', 'published', true],
+    ['leaves that mark off a step that starts elsewhere', 'draft', undefined],
+  ])('%s', async (_title, state, expected) => {
+    const withdraw = { name: 'withdraw', from: ['published', 'draft'], to: 'archived', comment: 'required', run: { method: 'POST', path: '/admin/blog/:id/transitions/withdraw' } }
+    registerEndpoint('/api/admin/blog/b4/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b4', locale: 'de', state, options: [], schedules: [] }),
+    })
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(boundaryCast<AdminCollection>({ ...collection, transitions: [withdraw] }, 'json')), id: 'b4', locale: () => 'de', editor: () => null })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    await controls?.reload()
+
+    controls?.run('withdraw')
+
+    expect(controls?.request.value?.takesOffline).toBe(expected)
+    wrapper.unmount()
+  })
 })

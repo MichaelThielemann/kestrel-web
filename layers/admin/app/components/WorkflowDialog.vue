@@ -128,6 +128,7 @@ async function close(): Promise<void> {
         <KestrelUiAlert v-else-if="dirty && request.savesToCopy" variant="info">{{ t('workflow.saveToCopyFirst') }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
+        <p v-if="request.takesOffline" class="workflow-dialog__result">{{ t('workflow.goesOffline') }}</p>
         <KestrelUiField v-if="request.comment !== 'none'" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')" hint-visible :error="commentProblem" :required="request.comment === 'required'">
           <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="4" />
         </KestrelUiField>

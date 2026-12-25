@@ -4222,6 +4222,7 @@ export const en = {
   'workflow.commentRequired': 'Required. The comment appears in the status history.',
   'workflow.commentMissing': 'Please write a comment.',
   'workflow.runTitle': '{action}?',
+  'workflow.goesOffline': 'The entry is no longer publicly reachable afterwards.',
   'workflow.runTitleOf': '{action} “{name}”?',
   'workflow.scheduleItem': 'Schedule: {action}…',
   'workflow.scheduleTitle': 'Schedule: {action}',

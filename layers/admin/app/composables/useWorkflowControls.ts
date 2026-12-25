@@ -127,6 +127,8 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const leaving = kind === 'run' && editor?.leavesLive?.(transition.to) === true
     const savesToCopy = leaving && editor?.dirty === true
     const keepsCopy = leaving && editor?.workingCopy.pending === true
+    const live = opts.collection.value?.workflow?.live
+    const takesOffline = kind === 'run' && live !== undefined && transition.to !== live && (state.status.value?.state ?? editor?.savedStatus) === live
     if (kind === 'run' && transition.comment === 'none' && !keepsCopy && !savesToCopy) {
       void execute(name, '')
       return
@@ -134,7 +136,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
     pending.value = { kind, name }
     blocked.value = null
-    request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
+    request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), ...(takesOffline ? { takesOffline } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
     if (kind === 'schedule') void explainBlock(name, request.value)
   }
 

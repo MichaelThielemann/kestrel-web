@@ -4224,6 +4224,7 @@ export const de: Record<CatalogKey, string> = {
   'workflow.commentRequired': 'Pflichtangabe. Der Kommentar steht im Statusverlauf.',
   'workflow.commentMissing': 'Bitte schreiben Sie einen Kommentar.',
   'workflow.runTitle': '{action}?',
+  'workflow.goesOffline': 'Der Eintrag ist danach nicht mehr öffentlich erreichbar.',
   'workflow.runTitleOf': '{action}: „{name}“?',
   'workflow.scheduleItem': 'Planen: {action}\u00a0…',
   'workflow.scheduleTitle': 'Planen: {action}',
