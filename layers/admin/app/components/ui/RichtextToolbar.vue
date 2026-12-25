@@ -369,21 +369,6 @@ function onMenuClosed(event: Event) {
       flex: 1 1 100%;
       margin: 0;
     }
-
-    &__strip .ui-button.rt-on:not(.ui-button--disabled),
-    &__more.ui-button.rt-on:not(:disabled),
-    &__fullscreen.ui-button.rt-on:not(:disabled) {
-      background: var(--k-accent-tint);
-      box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
-      color: var(--k-accent);
-
-      @include mixins.hover {
-        background: var(--k-accent-tint-hover);
-      }
-      .ui-icon {
-        color: var(--k-accent);
-      }
-    }
   }
 }
 </style>

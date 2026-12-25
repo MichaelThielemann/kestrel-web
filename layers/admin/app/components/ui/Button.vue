@@ -131,7 +131,7 @@ defineExpose({ focus })
 
 $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
 $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
-$pressed: ".ui-button[aria-pressed='true']";
+$pressed: ".ui-button:is([aria-pressed='true'], .rt-on)";
 
 #{$root-where} {
   .ui-button {

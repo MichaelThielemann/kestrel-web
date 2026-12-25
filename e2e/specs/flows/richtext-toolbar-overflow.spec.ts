@@ -66,3 +66,16 @@ test("while the internal link panel is open behind Mehr, the menu button shows a
   await expect(more).not.toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("group", { name: "Interner Link" })).toBeVisible();
 });
+
+test("a pressed format has the same two pixel frame as every pressed button", async ({ page, seed }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/admin/pages/${seed.about}?locale=de`);
+  await treeBlock(page, "Fließtext").click();
+  await page.locator(".ProseMirror").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  const bold = page.locator(".ui-rt-toolbar").getByRole("button", { name: "Fett" });
+  await bold.click();
+  await expect(bold).toHaveAttribute("aria-pressed", "true");
+  const frame = await bold.evaluate((node) => { const style = getComputedStyle(node); return { border: style.borderTopWidth, inset: /(\d+)px inset/.exec(style.boxShadow)?.[1] }; });
+  expect(frame).toEqual({ border: "1px", inset: "1" });
+});

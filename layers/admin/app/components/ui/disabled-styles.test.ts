@@ -58,11 +58,10 @@ describe('disabled button styles', () => {
     expect(rule).toContain('color: var(--k-disabled-text)')
   })
 
-  it('keeps the active look of a pressed rich text toolbar button out of the disabled state', () => {
-    const toolbar = compiledStyles('./RichtextToolbar.vue')
-    const pressed = rulesFor(toolbar, '.rt-on').filter((rule) => !rule.includes(':hover'))
+  it('keeps the pressed look of a button out of the disabled state', () => {
+    const pressed = rulesFor(button, '.rt-on')
     expect(pressed.length).toBeGreaterThan(0)
-    for (const rule of pressed) expect(rule).toContain(':not(.ui-button--disabled)')
+    for (const rule of pressed) expect(rule).toContain(':not(:disabled')
   })
 })
 
