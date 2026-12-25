@@ -136,7 +136,7 @@ const value = computed<number>({
       }
       &::-webkit-slider-thumb {
         @include slider-thumb;
-        margin-top: -6px;
+        margin-top: -7px;
         appearance: none;
       }
       &::-moz-range-thumb {

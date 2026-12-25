@@ -194,7 +194,7 @@ function step(dir: -1 | 1) {
       display: flex;
       align-items: center;
       gap: var(--k-space-2);
-      min-height: var(--k-h-row-lg);
+      min-height: calc(var(--k-h-row-lg) - 2 * var(--k-line));
       padding: var(--k-space-2) var(--k-space-2) var(--k-space-2) 0;
     }
 

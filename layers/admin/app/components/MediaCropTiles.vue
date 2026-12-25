@@ -148,6 +148,9 @@ onUnmounted(stopReveal)
 .media-crop-tiles__key { font-weight: var(--k-weight-medium); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
 .media-crop-tiles__uses { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); overflow-wrap: anywhere; }
 .media-crop-tiles__state { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
+[aria-selected='true'] .media-crop-tiles__key { font-weight: var(--k-weight-semibold); }
+.media-crop-tiles__uses,
+.media-crop-tiles__state { font-weight: var(--k-weight-regular); }
 .media-crop-tiles__state[data-state='manual'],
 .media-crop-tiles__state[data-state='set'] { color: var(--k-accent); font-weight: var(--k-weight-medium); }
 .media-crop-tiles__warn {

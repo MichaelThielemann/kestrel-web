@@ -13,8 +13,9 @@ const props = withDefaults(
     disabled?: boolean
     checkmark?: boolean
     iconOnly?: boolean
+    block?: boolean
   }>(),
-  { multiple: false, disabled: false, checkmark: false, iconOnly: false },
+  { multiple: false, disabled: false, checkmark: false, iconOnly: false, block: false },
 )
 
 const model = defineModel<string | string[] | null>()
@@ -39,7 +40,7 @@ function onUpdate(v: unknown) {
     :type="multiple ? 'multiple' : 'single'"
     :disabled="disabled"
     class="ui-btngroup"
-    :class="{ 'ui-btngroup--pills': multiple, 'ui-btngroup--icons': iconOnly }"
+    :class="{ 'ui-btngroup--pills': multiple, 'ui-btngroup--icons': iconOnly, 'ui-btngroup--block': block }"
     @update:model-value="onUpdate"
   >
     <component :is="iconOnly ? UiTooltip : Primitive" v-for="o in options" :key="o.value" v-bind="iconOnly ? {} : { asChild: true }">
@@ -117,6 +118,10 @@ function onUpdate(v: unknown) {
       &[data-disabled][aria-pressed='true'] {
         box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-disabled-text);
       }
+    }
+
+    &--block {
+      width: 100%;
     }
 
     &--icons .ui-btngroup__item {

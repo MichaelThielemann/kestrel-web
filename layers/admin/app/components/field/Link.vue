@@ -65,6 +65,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
         v-if="typeOptions.length > 1 && !viewOnly"
         v-model="typeModel"
         class="ui-link__type"
+        block
         :options="typeOptions"
         :disabled="disabled"
         :aria-label="t('field.link.link_type')"
@@ -204,10 +205,6 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .ui-link__type {
-    inline-size: max-content;
-    max-inline-size: 100%;
-  }
   .ui-link__row {
     display: flex;
   }

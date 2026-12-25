@@ -30,7 +30,7 @@ const shown = computed(() => (model.value === true ? t('field.boolean.yes') : mo
   <UiFieldset :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly :aria-label="name" v-bind="f" />
-      <UiButtonGroup v-else v-model="proxy" :options="boolOptions" :disabled="disabled" v-bind="f" />
+      <UiButtonGroup v-else v-model="proxy" block :options="boolOptions" :disabled="disabled" v-bind="f" />
     </template>
   </UiFieldset>
 </template>

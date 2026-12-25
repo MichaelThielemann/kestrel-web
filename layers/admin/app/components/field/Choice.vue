@@ -135,6 +135,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
         v-model="model"
         :options="pickable"
         :multiple="cfg.multiple"
+        :block="!cfg.multiple"
         :disabled="disabled"
         v-bind="f"
       />
