@@ -221,7 +221,7 @@ const libraryEmpty = computed(() =>
 )
 const showList = computed(() => items.value.length > 0 || parentPath.value != null || (view.value === 'grid' && gridTileUploads.value.length > 0))
 const { besideFolders: pathBesideFolders, pathProps, trashEntry } = useMediaPathPlacement({
-  folder, folders: allFolderPaths, foldersAvailable: lib.foldersAvailable, navigate: lib.navigate, error: () => !!error.value, trashCount: () => (mode === 'library' && !props.title ? trashCount.count.value : null),
+  folder, folders: allFolderPaths, foldersAvailable: lib.foldersAvailable, navigate: (path) => void lib.navigate(path), error: () => !!error.value, trashCount: () => (mode === 'library' && !props.title ? trashCount.count.value : null),
 })
 
 defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUploads.sending.value })
