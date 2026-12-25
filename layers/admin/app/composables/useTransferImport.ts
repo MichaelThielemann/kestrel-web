@@ -147,6 +147,12 @@ export function useTransferImport(areaOf: (area: string) => string) {
     error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
   }
 
+  async function endedBy(e: unknown): Promise<boolean> {
+    if (apiErrorDetails(e)?.reason !== 'file-missing') return false
+    await read(true).catch(() => undefined)
+    return job.value?.phase === 'failed'
+  }
+
   async function run(action: () => Promise<void>, lead: string) {
     if (busy.value) return
     busy.value = true
@@ -155,7 +161,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     try {
       await action()
     } catch (e) {
-      fail(e, lead)
+      if (!await endedBy(e)) fail(e, lead)
     } finally {
       busy.value = false
     }

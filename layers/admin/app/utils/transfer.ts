@@ -220,7 +220,7 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   return t(unknown)
 }
 
-const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'model', 'plan'])
+const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'model', 'plan', 'file-missing'])
 
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
@@ -271,6 +271,8 @@ export function transferFailureText(
 ): { message: string, fix?: string } {
   const limit = refusal.reason === 'limit' ? limitText(t, refusal, areaOf) : null
   if (limit !== null) return limit
+  const missing = refusal.reason === 'file-missing' ? reasonText(t, { step: 'transfer', details: { reason: refusal.reason } }) : null
+  if (missing !== null) return missing
   const cause = refusal.cause === 'scope-timeout'
     ? { message: t('transfer.cause.scopeTimeout'), fix: t('transfer.cause.scopeTimeout.fix') }
     : refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })

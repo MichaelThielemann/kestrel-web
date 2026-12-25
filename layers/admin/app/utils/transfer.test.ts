@@ -160,6 +160,16 @@ describe('transferRefusalText on an import', () => {
   })
 })
 
+describe('an import whose prepared files are gone', () => {
+  it('says so and what to do, as the refused request that found it does', () => {
+    const failure = { reason: 'file-missing', message: 'the staged files of 2 of 3 media items are missing from the blobstore, so nothing was imported' }
+
+    expect(transferFailureText(failure, t, (area) => area, 'import')).toEqual({ message: en['reason.transfer.file-missing'], fix: en['reason.transfer.file-missing.fix'] })
+    expect(transferRequestText('file-missing', t, (area) => area, 'import')).toEqual(transferFailureText(failure, t, (area) => area, 'import'))
+    expect(isExpectedRefusal(failure)).toBe(true)
+  })
+})
+
 describe('exportRefusalFix', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params?.area ? `${key}:${String(params.area)}` : key)
   const area = (name: string) => `[${name}]`

@@ -34,6 +34,8 @@ const schema: AdminSchema = {
     uploadTransferPart: { method: 'POST', path: '/admin/transfer/uploads/:id/parts' },
     readTransferJob: { method: 'GET', path: '/admin/transfer/jobs/:id' },
     cancelTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/cancel' },
+    checkTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/check' },
+    confirmTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/confirm' },
   },
 }
 
@@ -223,6 +225,41 @@ describe('TransferImport with too many open uploads', () => {
     expect(spoken(wrapper)).toContain(en['transfer.openUploads.discarded'])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start']))
     expect(wrapper.text()).toContain('site.zip')
+    wrapper.unmount()
+  })
+})
+
+describe('TransferImport whose prepared files are gone', () => {
+  it.each([
+    ['check', 'staged', en['transfer.staged.check']],
+    ['confirm', 'checked', en['transfer.checked.import']],
+  ] as const)('shows the end of the import with a way to a new one after the %s, and moves the focus to the title', async (step, phase, label) => {
+    unregister.push(registerEndpoint(`/api/admin/transfer/jobs/job-1/${step}`, {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 409)
+        return { error: 'transfer/default: the staged files are missing', code: 'CONFLICT', retryable: false, details: { reason: 'file-missing' } }
+      },
+    }))
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = { ...opened, phase }
+    const wrapper = await mountImport(undefined, { ...opened, phase: 'failed', failure: { reason: 'file-missing', message: 'the staged files are missing' } })
+
+    const start = button(wrapper, label)
+    start?.element.focus()
+    await start?.trigger('click')
+    if (step === 'confirm') {
+      await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+      const buttons = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+      buttons.at(-1)?.click()
+    }
+
+    await vi.waitFor(() => expect(button(wrapper, en['transfer.import.again'])).toBeDefined())
+    expect(wrapper.text()).toContain(en['reason.transfer.file-missing.fix'])
+    expect(button(wrapper, label)).toBeUndefined()
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.import.title']))
     wrapper.unmount()
   })
 })

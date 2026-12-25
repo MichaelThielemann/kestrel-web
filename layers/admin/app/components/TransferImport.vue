@@ -122,9 +122,21 @@ async function discardUpload(id: string) {
   startButton.value?.focus()
 }
 
+async function focusEnded() {
+  if (step.value !== 'failed') return
+  await nextTick()
+  panel.value?.focusTitle()
+}
+
+async function check() {
+  await transfer.check(mode.value, offersOmit.value && omitHiddenBlocks.value)
+  await focusEnded()
+}
+
 async function confirm() {
   await transfer.confirm({ ...choice })
   if (error.value === null) confirming.value = false
+  await focusEnded()
 }
 
 function closeConfirm() {
@@ -202,7 +214,7 @@ async function downloadReport() {
       <KestrelUiSwitch v-if="offersOmit" v-model="omitHiddenBlocks" :label="t('transfer.staged.omitHiddenBlocks')" :disabled="busy" />
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-import__actions">
-        <KestrelUiButton variant="primary" icon="check" :loading="busy" @click="transfer.check(mode, offersOmit && omitHiddenBlocks)">{{ t('transfer.staged.check') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" icon="check" :loading="busy" @click="check">{{ t('transfer.staged.check') }}</KestrelUiButton>
         <KestrelUiButton variant="ghost" :disabled="busy" @click="transfer.reset">{{ t('transfer.again') }}</KestrelUiButton>
       </div>
     </template>

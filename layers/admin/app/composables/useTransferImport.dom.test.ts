@@ -28,6 +28,8 @@ const schema: AdminSchema = {
     readTransferJob: { method: 'GET', path: '/admin/transfer/jobs/:id' },
     readTransferReport: { method: 'GET', path: '/admin/transfer/jobs/:id/report' },
     cancelTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/cancel' },
+    checkTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/check' },
+    confirmTransferJob: { method: 'POST', path: '/admin/transfer/jobs/:id/confirm' },
   },
 }
 
@@ -624,6 +626,56 @@ describe('useTransferImport upload refused as too large', () => {
     await api.upload()
 
     expect(api.error.value).toBe(en['transfer.error.tooLarge'])
+    wrapper.unmount()
+  })
+})
+
+describe('useTransferImport whose prepared files are gone', () => {
+  const failure = { reason: 'file-missing', message: 'the staged files are missing' }
+  const refuse = (step: 'check' | 'confirm') => unregister.push(registerEndpoint(`/api/admin/transfer/jobs/job-1/${step}`, {
+    method: 'POST',
+    handler: (event) => {
+      setResponseStatus(event, 409)
+      return { error: 'transfer/default: the staged files are missing', code: 'CONFLICT', retryable: false, details: { reason: 'file-missing' } }
+    },
+  }))
+  const answerRead = (answer: (event: H3Event) => unknown) => unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: answer }))
+  const steps = {
+    check: { phase: 'staged', act: (api: ReturnType<typeof useTransferImport>) => api.check('migration', false) },
+    confirm: { phase: 'checked', act: (api: ReturnType<typeof useTransferImport>) => api.confirm({ conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false }) },
+  } as const
+
+  async function mountedIn(phase: TransferJob['phase']) {
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/report', { method: 'GET', handler: () => ({ items: [], total: 0 }) }))
+    useTransferTracker().track('job-1')
+    useTransferTracker().job.value = job({ phase })
+    return mountImport()
+  }
+
+  it.each(['check', 'confirm'] as const)('shows the import as failed at once when the %s finds it, and says the cause once', async (step) => {
+    refuse(step)
+    answerRead(() => job({ phase: 'failed', failure }))
+    const { wrapper, api } = await mountedIn(steps[step].phase)
+
+    await steps[step].act(api)
+
+    expect(api.step.value).toBe('failed')
+    expect(api.refusal.value).toEqual({ message: en['reason.transfer.file-missing'], technical: [], fix: en['reason.transfer.file-missing.fix'] })
+    expect(api.error.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it.each(['check', 'confirm'] as const)('says why the %s was refused when the import cannot be read again', async (step) => {
+    refuse(step)
+    answerRead((event) => {
+      setResponseStatus(event, 503)
+      return { error: 'down', code: 'TRANSIENT', retryable: true }
+    })
+    const { wrapper, api } = await mountedIn(steps[step].phase)
+
+    await steps[step].act(api)
+
+    expect(plainText(api.error.value ?? '')).toContain(en['reason.transfer.file-missing'])
     wrapper.unmount()
   })
 })
