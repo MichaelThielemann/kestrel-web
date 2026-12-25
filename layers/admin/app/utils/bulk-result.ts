@@ -1,10 +1,10 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
-import { errorIdPart, isAnsweredRefusal, isHeldBack, unwordedAnswer, lacksAnswer, proxyPart } from './api-failure'
+import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
 import type { IconName } from './icons'
-import { reasonText, seesServerDetail } from './reason-text'
+import { hasReasonText, reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
 import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
 import { isVersionUnknown } from './save-conflict'
@@ -117,7 +117,10 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (said.fix !== undefined || said.unworded) return said
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }
   if (isAnsweredRefusal(item) && item.retryable !== true) return said
-  if (item.retryable === true) return { ...said, message: t('list.entryBusy'), fix: t('list.entryBusy.fix') }
+  if (item.retryable === true) {
+    const cause = isScopeTimeout(item) ? said : hasReasonText(item) ? reasonText(t, item) : null
+    return { ...said, message: cause?.message ?? t('list.entryBusy'), fix: cause?.fix ?? t('list.entryBusy.fix') }
+  }
   return unexpected(t, item)
 }
 

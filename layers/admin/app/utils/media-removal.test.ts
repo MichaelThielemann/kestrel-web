@@ -160,6 +160,18 @@ describe('a repeated copy run that got no answer', () => {
     expect(said).not.toContain('media.trash.copyFailed')
   })
 
+  it.each([
+    ['a missing right', { status: 403, code: 'FORBIDDEN' }, ['error.status.403', 'list.forbidden.fix'] as const],
+    ['a storage that cannot be reached', { status: 503, code: 'TRANSIENT', retryable: true, step: 'media.trash', details: { reason: 'storage-unreachable' } }, ['reason.storage.storage-unreachable', 'reason.askAdministrator'] as const],
+    ['a busy server', { status: 503, code: 'TRANSIENT', retryable: true }, ['list.entryBusy', 'list.entryBusy.fix'] as const],
+  ])('gives %s as the cause of an answered run without success, with what to do', (_name, answer, words) => {
+    const english = catalogTranslate('en')
+    const said = plainText(copyMessage(english, { kind: 'trash', ids: ['a'], again: true, failure: { ...lost, reached: true, ...answer } }, () => 'a.jpg'))
+
+    expect(said).toContain(en['media.trash.copyRetryAgain'])
+    for (const word of words) expect(said).toContain(en[word])
+  })
+
   it('still says it was without success when the run was answered', () => {
     const said = JSON.stringify(copyMessage(t, { kind: 'trash', ids: ['a'], again: true, failure: { ...lost, status: 403 } }, () => 'a.jpg'))
 
@@ -277,6 +289,18 @@ describe('deleteProblems', () => {
     finally {
       account.manages = false
     }
+  })
+
+  it.each([
+    ['the storage that cannot be reached', 'storage-unreachable', { message: 'reason.storage.storage-unreachable', fix: 'reason.askAdministrator' }],
+    ['the change that took too long', 'scope-timeout', { message: 'error.reason.scopeTimeout', fix: 'list.entryBusy.fix' }],
+    ['nothing it knows', 'mystery', { message: 'list.entryBusy', fix: 'list.entryBusy.fix' }],
+  ])('names for a failure worth retrying %s as the cause', (_name, reason, said) => {
+    const item = { id: 'f7', ok: false, code: 'TRANSIENT', status: 503, message: 'x', retryable: true, step: 'media.purge', details: { reason }, reached: true }
+
+    const [problem] = deleteProblems(t, { files: each([item]), folders: none }, nameOf).failures
+
+    expect(problem?.reason).toMatchObject(said)
   })
 
   it('keeps a real failure as a failure with its error id', () => {

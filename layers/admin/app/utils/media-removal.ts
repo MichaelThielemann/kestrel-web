@@ -259,7 +259,7 @@ export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string)
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
   if (!retry.failure) return again
   const outcome = outcomeWords(t, retry.kind === 'trash' ? 'copyRemove' : 'copyWrite', { names: namesText(t, retry.ids, named) })
-  return failureDisplay(t, isOutcomeUnknown(retry.failure) ? text : again, { ...retry.failure, outcome })
+  return bulkFailureText(t, retry.failure, isOutcomeUnknown(retry.failure) ? text : again, { outcome })
 }
 
 const copyWarning = (t: Translate, retry: CopyRetry, nameOf: (id: string) => string): RunMessage => ({ type: 'warning', message: copyMessage(t, retry, nameOf), retry })
