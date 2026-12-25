@@ -1,3 +1,5 @@
+import { withoutSourceBreaks } from './richtext/source-breaks'
+
 export type WordOpKind = 'same' | 'added' | 'removed'
 
 export interface WordOp {
@@ -152,9 +154,9 @@ const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', g
 
 /** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends. */
 export function richtextPlainText(html: string): string {
-  return html
+  return withoutSourceBreaks(html)
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|blockquote|pre|tr)>|<(?=(ul|ol)\b)/gi, (tag) => (tag === '<' ? '\n<' : '\n'))
     .replace(/<[^>]*>/g, '')
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
       if (name.startsWith('#')) {

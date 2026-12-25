@@ -1,5 +1,5 @@
 import { Extension, getHTMLFromFragment } from '@tiptap/vue-3'
-import { Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
+import { Plugin, Selection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 
@@ -11,6 +11,18 @@ function openedEmpty(state: EditorState): { from: number, to: number } | null {
   const last = state.doc.lastChild
   if (!last || !isOpenedEmpty(last)) return null
   return { from: state.doc.content.size - last.nodeSize, to: state.doc.content.size }
+}
+
+function movedIn(state: EditorState): Transaction | null {
+  let found: { from: number, to: number } | undefined
+  state.doc.descendants((node, pos) => {
+    if (!isOpenedEmpty(node)) return
+    const at = state.doc.resolve(pos)
+    if (at.depth > 0 && at.index() > 0) found = { from: pos, to: pos + node.nodeSize }
+  })
+  if (!found) return null
+  const tr = state.tr.delete(found.from, found.to)
+  return tr.setSelection(Selection.near(tr.doc.resolve(found.from), -1)).setMeta('preventUpdate', true)
 }
 
 function keepWritten(state: EditorState): Transaction | null {
@@ -46,6 +58,7 @@ export function valueHtml(editor: { state: EditorState }): string {
  */
 export const WriteAfterLastBlock = Extension.create({
   name: 'writeAfterLastBlock',
+  priority: 1000,
   addGlobalAttributes() {
     return [{ types: ['paragraph'], attributes: { opened: { default: false, rendered: false, keepOnSplit: false, parseHTML: () => false } } }]
   },
@@ -75,10 +88,19 @@ export const WriteAfterLastBlock = Extension.create({
       if (tr) view.dispatch(tr)
       return false
     }
+    const takeBack = (view: EditorView, event: KeyboardEvent): boolean => {
+      if (event.key !== 'Backspace' && event.key !== 'Delete' && event.key !== 'Tab') return false
+      const opened = openedEmpty(view.state)
+      const tr = opened && view.state.selection.from > opened.from ? remove(view.state) : null
+      if (!tr) return false
+      view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)))
+      if (event.key !== 'Tab') event.preventDefault()
+      return true
+    }
     return [new Plugin({
       appendTransaction(transactions, _before, state) {
         if (transactions.some((tr) => tr.docChanged)) {
-          const used = keepWritten(state)
+          const used = movedIn(state) ?? keepWritten(state)
           if (used) return used
         }
         const opened = openedEmpty(state)
@@ -86,7 +108,7 @@ export const WriteAfterLastBlock = Extension.create({
         if (!opened || (from > opened.from && to < opened.to)) return null
         return remove(state)
       },
-      props: { handleDOMEvents: { mousedown: open, blur: close } },
+      props: { handleKeyDown: takeBack, handleDOMEvents: { mousedown: open, keydown: takeBack, blur: close } },
     })]
   },
 })

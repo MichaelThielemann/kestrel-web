@@ -209,4 +209,65 @@ describe('ui/Richtext after the last block', () => {
     expect(lastValue(wrapper)).toEqual([stored.replace(/<(p|h2)>/, '<$1>x')])
     wrapper.unmount()
   })
+
+  const key = (editor: Editor, name: string, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init })
+    editor.view.dom.dispatchEvent(event)
+    return event
+  }
+  const ends = [LIST, '<ul><li><p>Point</p></li></ul><h2>Head</h2>', '<p>a</p><blockquote><p>Point</p></blockquote>']
+
+  it.each(['Backspace', 'Delete', 'Tab'].flatMap((name) => ends.map((end) => [name, end] as const)))('only takes the opened paragraph away on %s after %s', async (name, stored) => {
+    const wrapper = await mountWith(stored)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    press(editor)
+    const event = key(editor, name)
+    await nextTick()
+    expect(editor.getHTML()).toBe(stored)
+    expect(editor.state.selection.from).toBe(Selection.atEnd(editor.state.doc).from)
+    expect(event.defaultPrevented).toBe(name !== 'Tab')
+    expect(editor.can().undo()).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('takes it away on a Backspace that only reaches the key handlers, as a touch keyboard sends it', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    press(editor)
+    editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, new KeyboardEvent('keydown', { key: 'Backspace' })))
+    await nextTick()
+    expect(editor.getHTML()).toBe(LIST)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('stores nothing when a command moves the untouched paragraph into the block before it', async () => {
+    const stored = '<p>a</p><blockquote><p>Point</p></blockquote>'
+    const wrapper = await mountWith(stored)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    press(editor)
+    editor.commands.joinBackward()
+    await nextTick()
+    expect(editor.getHTML()).toBe(stored)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['toggleBulletList', '<h2>Head</h2><ul><li><p>Point</p></li><li><p></p></li></ul>'],
+    ['toggleBlockquote', `${LIST}<blockquote><p></p></blockquote>`],
+  ] as const)('stores the block the editor chose for it with %s', async (command, stored) => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    press(editor)
+    editor.commands[command]()
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([stored])
+    wrapper.unmount()
+  })
 })

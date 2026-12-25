@@ -10,6 +10,7 @@ import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext
 import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { valueHtml } from '../../utils/richtext/after-last-block'
+import { withoutSourceBreaks } from '../../utils/richtext/source-breaks'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
 import { useRichtextFullscreen, type PanelHandle } from '#kestrel-admin/composables/useRichtextFullscreen'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -59,7 +60,7 @@ function forgetHistory(e: Editor): void {
 }
 
 const editor = useEditor({
-  content: model.value ?? '',
+  content: withoutSourceBreaks(model.value ?? ''),
   parseOptions: PARSE,
   editable: !props.disabled && !props.readonly,
 
@@ -86,7 +87,7 @@ watch(model, (value) => {
 
   if (next !== valueHtml(e)) {
     refreshLoss(e, next)
-    e.commands.setContent(next, { emitUpdate: false, parseOptions: PARSE })
+    e.commands.setContent(withoutSourceBreaks(next), { emitUpdate: false, parseOptions: PARSE })
     forgetHistory(e)
     syncWords(e)
   }

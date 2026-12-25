@@ -3,6 +3,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { flattenBlockTree } from './block-flatten'
 import { isEmptyValue } from './kestrel/empty-value'
 import { dropEmpty, hasDefault, stable } from './revision-normalize'
+import { withoutSourceBreaks } from './richtext/source-breaks'
 import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
 
 export interface DiffSides {
@@ -124,6 +125,7 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
   if (stable(dropEmpty({ value: before })) === stable(dropEmpty({ value: after }))) return null
 
   if (field?.type === 'repeater') return diffRows(field, before, after)
+  if (field?.type === 'richtext' && typeof before === 'string' && typeof after === 'string' && withoutSourceBreaks(before) === withoutSourceBreaks(after)) return null
 
   const isRichtext = field?.type === 'richtext'
   const textual = isRichtext || field === undefined || field.type === 'text' || field.type === 'slug'
