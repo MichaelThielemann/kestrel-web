@@ -56,6 +56,9 @@ test("repeating a step whose answer was lost keeps what was typed since, and say
   expect(isRecord(stored) ? [stored.status, stored.title] : null).toEqual(["published", "Entwurf"]);
 
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  const choice = page.getByRole("dialog", { name: "Inzwischen geändert" });
+  await choice.getByRole("button", { name: "Veröffentlicht", exact: true }).click();
+  await choice.getByRole("button", { name: "Übernehmen und speichern" }).click();
   await expect.poll(async () => {
     const after = await admin.call("GET", `/admin/blog/${id}?locale=de`);
     return isRecord(after) ? [after.status, after.title] : null;
