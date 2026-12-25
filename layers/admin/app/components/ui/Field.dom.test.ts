@@ -32,6 +32,55 @@ describe('KestrelUiField messages', () => {
   })
 })
 
+describe('KestrelUiField note', () => {
+  const described = (wrapper: { get: (selector: string) => { attributes: (name: string) => string | undefined } }) => (wrapper.get('input').attributes('aria-describedby') ?? '').split(' ').filter(Boolean)
+  const mount = (props: Record<string, unknown>) => mountSuspended(Field, { props: { label: 'Benutzername', id: 'user', ...props }, slots: { default: (f: Record<string, unknown>) => h('input', f) } })
+
+  it('draws the note as an info line, describes the control with it and says it once with the label', async () => {
+    const wrapper = await mount({ note: null })
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
+    expect(described(wrapper)).toEqual([])
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+
+    await wrapper.setProps({ note: 'Leerzeichen am Rand entfernt.' })
+    const line = wrapper.get('.ui-note-line')
+    expect(line.attributes('data-tone')).toBe('info')
+    expect(line.text()).toBe('Leerzeichen am Rand entfernt.')
+    expect(described(wrapper)).toEqual([line.attributes('id')])
+    expect(wrapper.findAll('[role="status"]').map((region) => region.text())).toEqual(['Benutzername: Leerzeichen am Rand entfernt.'])
+    expect(wrapper.get('input').classes()).not.toContain('is-warning')
+
+    await wrapper.setProps({ note: null })
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
+    expect(described(wrapper)).toEqual([])
+    expect(wrapper.get('[role="status"]').text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it.each([['error', '.ui-field__error'], ['warning', '.ui-field__warning']])('stands after the %s, which stays', async (kind, selector) => {
+    const wrapper = await mount({ hint: 'Ohne Leerzeichen.', note: 'Leerzeichen am Rand entfernt.', [kind]: 'Schon vergeben.' })
+    const other = wrapper.get(selector)
+    const line = wrapper.get('.ui-note-line')
+    expect(other.element.compareDocumentPosition(line.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(described(wrapper)).toEqual([wrapper.get('.ui-field__hint').attributes('id'), other.attributes('id'), line.attributes('id')])
+    wrapper.unmount()
+  })
+
+  it('shows and says what to do about it after the sentence', async () => {
+    const wrapper = await mount({ note: null })
+    await wrapper.setProps({ note: { message: 'Nicht übernommen: Bild.', fix: 'Ein Bildfeld verwenden.' } })
+    expect(wrapper.get('.ui-note-line .fix-line').text()).toBe(`${en['fix.label']}: Ein Bildfeld verwenden.`)
+    expect(wrapper.get('[role="status"]').text()).toBe('Benutzername: Nicht übernommen: Bild. Ein Bildfeld verwenden.')
+    wrapper.unmount()
+  })
+
+  it('has no live region in a field that never gives a note', async () => {
+    const wrapper = await mount({})
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 class ResizeObserverStub implements ResizeObserver {
   observe(): void {}
   unobserve(): void {}

@@ -520,9 +520,12 @@ everything that changes the value (buttons, pickers, keyboard shortcuts). An emp
 
 `KestrelUiField` owns the label, the required marker, the error or warning line and the
 `id`/`aria-describedby`/`aria-invalid` wiring, which it passes to its default slot; bind them onto the
-control with `v-bind="f"` rather than setting them yourself. A `hint` becomes the info button in the label row, and
-the `counter` prop (or slot) puts a figure such as "17 / 60" at the end of that row; set `counterWarning` while the `warning`
-is about that figure, which gives it the colour of the warning. The built-in field components
+control with `v-bind="f"` rather than setting them yourself. When your component changes what was entered, such as
+spaces removed at the edges, name it in `note`: an info line under the field that a screen reader reads out once. Pass
+`null` while there is nothing to say, and leave the prop out in a field that never says anything. A `hint` becomes the
+info button in the label row, and the `counter` prop (or slot) puts a figure such as "17 / 60" at the end of that row;
+set `counterWarning` while the `warning` is about that figure, which gives it the colour of the warning. The built-in
+field components
 (`layers/admin/app/components/field/Text.vue` and its siblings) are the reference for this shape.
 
 A Nuxt plugin registers it. The registries are reactive, so a late registration is picked up, but a

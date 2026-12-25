@@ -2,7 +2,11 @@
 import { computed } from 'vue'
 import UiIcon from './Icon.vue'
 import UiFieldHelp from './FieldHelp.vue'
+import UiNoteLine from './NoteLine.vue'
+import UiMessageLines from './MessageLines.vue'
+import UiLiveStatus from './LiveStatus.vue'
 import { noticeIcon } from '../../utils/notice-icon'
+import { spokenText, type DisplayText } from '../../utils/display-text'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -15,6 +19,7 @@ const props = defineProps<{
   counterWarning?: boolean
   error?: string | null
   warning?: string | null
+  note?: DisplayText | null
   required?: boolean
   id?: string
 }>()
@@ -27,7 +32,9 @@ const hintBehindHelp = computed(() => !!props.hint && (!!props.label || !!props.
 
 const warnId = computed(() => `${fieldId.value}-warning`)
 const showWarning = computed(() => !!props.warning && !props.error)
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined].filter(Boolean).join(' ') || undefined)
+const noteId = computed(() => `${fieldId.value}-note`)
+const spokenNote = computed(() => (props.note ? [props.label, spokenText(props.note)].filter(Boolean).join(': ') : ''))
+const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, props.note ? noteId.value : undefined].filter(Boolean).join(' ') || undefined)
 
 const slotProps = computed(() => ({
   'id': fieldId.value,
@@ -52,6 +59,8 @@ const slotProps = computed(() => ({
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
     <p v-if="error" :id="errId" class="ui-field__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
     <p v-else-if="showWarning" :id="warnId" class="ui-field__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
+    <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="note" /></UiNoteLine>
+    <UiLiveStatus v-if="note !== undefined" :message="spokenNote" />
   </div>
 </template>
 

@@ -1495,7 +1495,10 @@ Kit inventory:
   tinted surface needs.
 - `Field.vue` / `Fieldset.vue` — label, hint, error and warning wrappers that hand `id` and `aria-*` to the control slot. A `warning` (shown while
   there is no `error`) also hands `class="is-warning"` to the slot, which the text controls draw as a warning frame;
-  `Combobox`, `DatePicker`, `DateRangePicker` and `Richtext` take a `warning` flag for it.
+  `Combobox`, `DatePicker`, `DateRangePicker` and `Richtext` take a `warning` flag for it. A `note` on `Field.vue` says
+  what the admin did with an entry that is valid: an info line under the field, beside an error or a warning, part of
+  the control's description and said once with the label. It takes a `DisplayText`, so a fix stands on its own line.
+  A field that may give one passes `null` while it has none; the live region is there from the start then.
 - `FileInput.vue` — hidden file picker; `open()` opens it, `select` emits the chosen `File[]`.
 - `Icon.vue` — sanitized inline SVG icon, `aria-hidden` unless it carries a name.
 - `InsertDivider.vue` — the button between two entries of a list that inserts one there, on a line: `label` names

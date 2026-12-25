@@ -3240,6 +3240,9 @@
   `media.upload.unavailable` and `media.upload.unreached`. A request without an answer reads through `error.unreached`,
   `error.unavailable`, `error.refusedInFront`, `error.notReceived`, `error.outcomeUnknown` and `outcome.*`; an override
   of a removed key no longer applies, move it to the new one.
+- `KestrelUiField` takes `note`: an info line under the field for what the admin did with a valid entry, shown beside an
+  error or a warning, part of the description of the control and read out once with the label. It takes a text or a
+  `DisplayText` with a fix; a field that may give one passes `null` while it has none.
 
 ### Fixed
 
