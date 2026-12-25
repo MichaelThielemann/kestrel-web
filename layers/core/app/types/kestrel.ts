@@ -234,6 +234,8 @@ export interface AdminCollection extends SerializedCollection {
   workflowHistory?: Capability
   /** Present for a collection that keeps working copies: `fourEyes` is true when the person who saved into a copy cannot apply it. */
   workingCopy?: { fourEyes: boolean }
+  /** The route that starts each action on many entries as a job the server runs, by action (a transition, `publish`, `unpublish` or `delete`); an action without one runs entry by entry. Absent without the `bulk` feature, or when the caller may start none. */
+  bulk?: Record<string, Capability>
 }
 
 export interface SerializedBlock {

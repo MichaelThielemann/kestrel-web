@@ -695,6 +695,19 @@
 
 ### Added
 
+- New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
+  the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
+  pipeline of the single action, a project's own version included, with the rights the person who started the job has at
+  that moment, and with the same events and audit entries. The feature sets up `@michaelthielemann/kestrel-bulk-default`
+  and adds a start route per action (`POST /admin/<collection>/bulk/<action>`, the permission of the action), the routes
+  `GET /admin/bulk-jobs`, `GET /admin/bulk-jobs/:id` and `POST /admin/bulk-jobs/:id/cancel`, `/retry` and `/remove`,
+  which reach only the caller's own jobs, `advanceBulkJobs` (every minute), `removeUserBulkJobs` (on `user.deleted`) and,
+  with `eventsQueue`, the lane `bulk`. With `inbox`, a job that ended with failed entries or was stopped sends
+  `bulk.finished` to the person who started it. `GET /admin/schema` names the start routes per collection in `bulk`.
+  `presetBulkConfig()`, `bulkQueueConfig()` and `bulkActions()` (`#kestrel/pipelines`) serve a hand-written module list,
+  and the preset reports `preset/bulk-lane`, `preset/bulk-attempts`, `preset/bulk-no-routes`,
+  `preset/bulk-source-missing`, `preset/bulk-not-derivable` and `preset/bulk-action-name`. `create-kestrel` lists the
+  feature; see "Actions on many entries" in `docs/consuming-kestrel-web.md`.
 - The boot warnings under Insights label the module and the check of a warning, and their help text names the
   configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).
 - `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,

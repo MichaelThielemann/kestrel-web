@@ -52,6 +52,8 @@ import presence, { PRESENCE_MODULE, presencePeekAllowed, presencePipelineNames }
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
 import { checkTransfer, withSettingsExport } from "./transfer";
+import bulk from "./features/bulk";
+import { bulkActions, checkBulk } from "./bulk";
 import { REFERENCES_MODULE, requiredReferenceSchemaKeys, schemasOf, unmarkedMountPages } from "./reference-schemas";
 import { dateRangeSchemaMismatches } from "./date-range-schemas";
 import { unjudgedWrites, withLiveWritesJudged } from "./live-writes";
@@ -76,7 +78,7 @@ export type { CollectionModel } from "./collections";
  * A part of the preset a project switches on in `features`. `ratelimit` is part of every preset, whether it is listed
  * or not, and needs module `@michaelthielemann/kestrel-ratelimit-memory`.
  */
-export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "workflow" | "revisions" | "mfa" | "presence" | "inbox" | "transfer" | "trash";
+export type Feature = "ratelimit" | "sanitizeSvg" | "references" | "links" | "delivery" | "redirects" | "images" | "replication" | "migrations" | "audit" | "insights" | "eventsQueue" | "workflow" | "revisions" | "mfa" | "presence" | "inbox" | "transfer" | "trash" | "bulk";
 
 export interface FeatureModule {
   modules: string[];
@@ -126,7 +128,8 @@ export const staticPipelineNames = [
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "refreshRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
   "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
-  "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed",
+  "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed", "inboxBulkFinished",
+  "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete",
 ] as const;
 
 export type StaticPipelineName = (typeof staticPipelineNames)[number];
@@ -135,7 +138,7 @@ export type PresetPipelineName<C extends Record<string, CollectionModel> = Recor
   | StaticPipelineName
   | CollectionPipelineName<C>;
 
-export type CronPipelineName = "resumePaths" | "refreshRedirects" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions";
+export type CronPipelineName = "resumePaths" | "refreshRedirects" | "cleanupSessions" | "sweepRateLimits" | "scanReferences" | "checkLinks" | "resumeImages" | "replicate" | "reconcileMedia" | "syncPublicMedia" | "purgeExpiredMedia" | "purgeExpiredTrash" | "resumeStalePages" | "purgeEvents" | "pruneRevisions" | "pruneAudit" | "pruneInbox" | "advanceTransfers" | "sweepTransfers" | "emitDueTransitions" | "advanceBulkJobs";
 
 /**
  * One insertion into a composed pipeline, given to `definePreset()` as `patches`: `steps` go `before` or `after` the
@@ -341,6 +344,7 @@ const featureFactories: Record<Feature, (context: PresetContext) => FeatureModul
   presence,
   inbox,
   transfer,
+  bulk,
 };
 
 function featureKeys(factories: Record<Feature, unknown>): readonly Feature[] {
@@ -366,6 +370,7 @@ const PUBLISH_PAGE_PIPELINE = "publishPage";
 /** The events the standard modules raise on their own, outside any `events.emit` step, keyed by module. */
 export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-authn-multi": ["user.passwordSet"],
+  "@michaelthielemann/kestrel-bulk-default": ["bulk.finished"],
   "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale", "delivery.dataStale"],
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
   "@michaelthielemann/kestrel-mfa-totp": ["user.secondFactorReset"],
@@ -986,6 +991,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
       for (const pipeline of [trashNames.list, trashNames.restore, trashNames.restoreTranslation, trashNames.purge, trashNames.empty]) composablePipelineNames.add(pipeline);
     }
   }
+
+  for (const { start } of bulkActions({ features: options.features, collections, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) })) composablePipelineNames.add(start);
 
   if (enabledFeatures.has("trash")) {
     if (trashedCollections(collections).length === 0) {
@@ -1644,6 +1651,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   if (enabledFeatures.has("delivery")) checkExportPaths(options.modules, sink);
 
   checkTransfer(enabledFeatures, options.modules, pipelines, sink, overrideNames);
+  checkBulk({ features: options.features, collections, modules: options.modules, pipelines, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }, sink);
 
   const pipelineDefs = Object.keys(pipelines)
     .sort()

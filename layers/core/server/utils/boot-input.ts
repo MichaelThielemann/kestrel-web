@@ -1,6 +1,8 @@
-import { consoleLogger, type BootInput, type KestrelConfigInput, type Logger } from "@michaelthielemann/kestrel";
+import { consoleLogger, type BootInput, type HostWarningInput, type KestrelConfigInput, type Logger } from "@michaelthielemann/kestrel";
 import { withLayerBuckets } from "../../pipelines/ratelimit-buckets";
+import { leftBulkRouteWarning, withBulkPipelines, type LeftBulkRoute } from "../../pipelines/bulk";
 import { withTransferPipelines } from "../../pipelines/transfer";
+import { declaredStepDescriptions } from "../../pipelines/step-descriptions";
 import { listedModules } from "./modules";
 import { isKnownTimeZone } from "../../time-zone";
 import { applyBundledSchemas, type SchemaBundle } from "./bundled-schemas";
@@ -19,6 +21,8 @@ export interface LayerBootInputSource {
   logger?: Logger;
   /** The site time zone. The cron triggers are read in it unless the config names a zone itself. */
   timeZone?: string;
+  /** What the preset, the config helpers and the layer's checks found before the boot. Default none. */
+  warnings?: readonly HostWarningInput[];
 }
 
 /** Whether the server checks step results against their declared output: under `nuxt dev` unless `KESTREL_VALIDATE_OUTPUT` is `"0"`, never in a production build. */
@@ -45,16 +49,24 @@ function cronSettings(cron: KestrelConfigInput["cron"], siteZone: string | undef
   return { cron: { timezone: siteZone } };
 }
 
-/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the import, check and export pipelines a `transfer-default` entry derives from the final pipeline list with their event triggers, whether step results are validated against their declared output, the logger and the site time zone for the cron triggers. */
-export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> {
+function withLeftRoutes(found: readonly HostWarningInput[], left: readonly LeftBulkRoute[]): HostWarningInput[] {
+  const added = left.map(leftBulkRouteWarning).map(({ code: check, ...warning }): HostWarningInput => ({ check, ...warning }));
+  return [...found, ...added.filter((warning) => !found.some((known) => known.check === warning.check && known.pipeline === warning.pipeline))];
+}
+
+/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the pipelines a `transfer-default` and a `bulk-default` entry derive from the final pipeline list with their event triggers, whether step results are validated against their declared output, the logger, the site time zone for the cron triggers and the warnings found so far, with one for each action the `bulk` feature leaves to the browser. */
+export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> & { warnings: HostWarningInput[] } {
   const triggers = source.config.triggers ?? [];
   const migrated = withLayerMigrations({ modules: source.config.modules, definitions: source.modules, pipelines: source.pipelines }, source.layerMigrations);
-  const transfer = withTransferPipelines({ modules: migrated.modules, triggers, pipelines: migrated.pipelines }, listedModules(migrated.definitions, migrated.modules));
+  const definitions = listedModules(migrated.definitions, migrated.modules);
+  const transfer = withTransferPipelines({ modules: migrated.modules, triggers, pipelines: migrated.pipelines }, definitions);
+  const bulk = withBulkPipelines(transfer, declaredStepDescriptions(definitions));
   return {
-    config: { ...source.config, ...cronSettings(source.config.cron, source.timeZone), modules: withLayerBuckets(applyBundledSchemas(transfer.modules, source.bundledSchemas), transfer.pipelines), ...(transfer.triggers === triggers ? {} : { triggers: [...transfer.triggers] }) },
+    config: { ...source.config, ...cronSettings(source.config.cron, source.timeZone), modules: withLayerBuckets(applyBundledSchemas(bulk.modules, source.bundledSchemas), bulk.pipelines), ...(bulk.triggers === triggers ? {} : { triggers: [...bulk.triggers] }) },
     modules: migrated.definitions,
-    pipelines: transfer.pipelines,
+    pipelines: bulk.pipelines,
     validateOutput: source.validateOutput === true,
     logger: checkedLogger(source.logger),
+    warnings: withLeftRoutes(source.warnings ?? [], bulk.left),
   };
 }

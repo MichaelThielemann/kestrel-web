@@ -14,6 +14,7 @@ import { customFieldTypes } from "../collections-ui";
 import { buildCapabilities } from "./utils/admin-capabilities";
 import { schemaFromRun } from "./utils/admin-schema";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const customTypes = customFieldTypes(contentTypes, fieldTypes);
 
@@ -47,7 +48,7 @@ describe("adminSchemaModel run to admin schema", () => {
       "@michaelthielemann/kestrel-replication-sqlite": replicationSqlite,
       "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
     });
-    kestrel = await boot({ config: { ...config, http: null }, modules, pipelines: preset.pipelines });
+    kestrel = await boot(servedInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines }));
     await kestrel.start();
 
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
@@ -217,7 +218,7 @@ describe("kestrel.describe() on a real boot with a customized trigger table", ()
       "@michaelthielemann/kestrel-replication-sqlite": replicationSqlite,
       "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
     });
-    kestrel = await boot({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines });
+    kestrel = await boot(servedInput({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines }));
     await kestrel.start();
 
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });

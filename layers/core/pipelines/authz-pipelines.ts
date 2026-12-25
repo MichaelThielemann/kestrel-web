@@ -1,4 +1,5 @@
 import { ROLELESS_PIPELINES } from "./checkPreset";
+import { BULK_JOB_ROUTES } from "./bulk";
 import { INBOX_ROUTES } from "./features/inbox";
 import type { Feature } from "./checkPreset";
 import type { PipelineChanges } from "./field-grants";
@@ -20,7 +21,7 @@ const PUBLIC_WRITES: readonly (readonly [string, Feature | undefined])[] = [
 
 const OWN_ACCOUNT_PIPELINES = ["changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions"];
 
-const FEATURE_PIPELINES: readonly (readonly [Feature, readonly string[]])[] = [["inbox", INBOX_ROUTES]];
+const FEATURE_PIPELINES: readonly (readonly [Feature, readonly string[]])[] = [["inbox", INBOX_ROUTES], ["bulk", BULK_JOB_ROUTES]];
 
 /**
  * The `publicWrites`, `permissionlessPipelines` and `unlimitedPublicWrites` of `authz-roles` for the preset's

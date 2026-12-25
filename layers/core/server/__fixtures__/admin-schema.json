@@ -824,6 +824,20 @@
           "method": "POST",
           "path": "/admin/pages/trash/empty"
         }
+      },
+      "bulk": {
+        "publish": {
+          "method": "POST",
+          "path": "/admin/pages/bulk/publish"
+        },
+        "unpublish": {
+          "method": "POST",
+          "path": "/admin/pages/bulk/unpublish"
+        },
+        "delete": {
+          "method": "POST",
+          "path": "/admin/pages/bulk/delete"
+        }
       }
     },
     {
@@ -1230,6 +1244,20 @@
           "method": "POST",
           "path": "/admin/blog/trash/empty"
         }
+      },
+      "bulk": {
+        "publish": {
+          "method": "POST",
+          "path": "/admin/blog/bulk/publish"
+        },
+        "unpublish": {
+          "method": "POST",
+          "path": "/admin/blog/bulk/unpublish"
+        },
+        "delete": {
+          "method": "POST",
+          "path": "/admin/blog/bulk/delete"
+        }
       }
     },
     {
@@ -1542,6 +1570,20 @@
           "method": "POST",
           "path": "/admin/team/trash/empty"
         }
+      },
+      "bulk": {
+        "publish": {
+          "method": "POST",
+          "path": "/admin/team/bulk/publish"
+        },
+        "unpublish": {
+          "method": "POST",
+          "path": "/admin/team/bulk/unpublish"
+        },
+        "delete": {
+          "method": "POST",
+          "path": "/admin/team/bulk/delete"
+        }
       }
     },
     {
@@ -1709,6 +1751,12 @@
           "method": "POST",
           "path": "/admin/departments/trash/empty"
         }
+      },
+      "bulk": {
+        "delete": {
+          "method": "POST",
+          "path": "/admin/departments/bulk/delete"
+        }
       }
     }
   ],
@@ -1727,7 +1775,8 @@
     "revisions",
     "trash",
     "presence",
-    "inbox"
+    "inbox",
+    "bulk"
   ],
   "capabilities": {
     "login": {
@@ -2057,6 +2106,26 @@
     "removeInboxMessages": {
       "method": "POST",
       "path": "/admin/inbox/remove"
+    },
+    "listBulkJobs": {
+      "method": "GET",
+      "path": "/admin/bulk-jobs"
+    },
+    "readBulkJob": {
+      "method": "GET",
+      "path": "/admin/bulk-jobs/:id"
+    },
+    "cancelBulkJob": {
+      "method": "POST",
+      "path": "/admin/bulk-jobs/:id/cancel"
+    },
+    "retryBulkJob": {
+      "method": "POST",
+      "path": "/admin/bulk-jobs/:id/retry"
+    },
+    "removeBulkJob": {
+      "method": "POST",
+      "path": "/admin/bulk-jobs/:id/remove"
     }
   },
   "mediaTrash": true

@@ -1464,6 +1464,7 @@ or a retry actually runs.
 | `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the notice in every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/<c>/presence`, `<c>.write`) — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
 | `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
+| `bulk` | kestrel-bulk-default | One action on many entries as a job the server runs: a start route per action of every `multi` collection (`POST /admin/<c>/bulk/<action>`, the permission of the action), `listBulkJobs`, `readBulkJob`, `cancelBulkJob`, `retryBulkJob`, `removeBulkJob` under `/admin/bulk-jobs` (any signed-in account with a role, only its own jobs), `advanceBulkJobs` (cron), `removeUserBulkJobs` (on `user.deleted`), and a pipeline per action that runs one entry, derived at boot — see "Actions on many entries (`bulk`)" |
 
 **`sanitizeSvg` with `delivery`:** `delivery` publishes every uploaded file under `/media/` on the site
 origin, so `presetModuleConfig()` refuses a configuration in which `media-default` has `publicCopy` (which
@@ -1915,7 +1916,9 @@ Only changes by other people produce messages: `account.passwordSet` (`user.pass
 (`user.updated`) and, with `mfa`, `account.secondFactorReset` (`user.secondFactorReset`) reach the account concerned,
 never the person who made the change, and signing in or changing one's own password makes none. With `transfer`, the
 person who started an import or an export gets `transfer.finished` (kind, job and the number of failed entries) and
-`transfer.failed` (kind, job). A message stores the type and a few parameters, never the wording; the admin words each
+`transfer.failed` (kind, job). With `bulk`, the person who started a job gets `bulk.finished` (action, collection, job,
+state and the number of failed entries) when it ended with failed entries or was stopped, and nothing when every entry went
+through. A message stores the type and a few parameters, never the wording; the admin words each
 type in the language of the reader. Persistent system notices stay in the system page's insights; the bell holds only
 what a person can dismiss.
 
@@ -1929,7 +1932,7 @@ read or whose language is no longer configured it names only the collection and 
 reason above its fields until somebody removes the notice.
 
 Each message type has an event pipeline of its own (`inboxPasswordSet`, `inboxAccountUpdated`,
-`inboxSecondFactorReset`, `inboxTransferFinished`, `inboxTransferFailed`, and `inbox<Name>Missed` for each collection
+`inboxSecondFactorReset`, `inboxTransferFinished`, `inboxTransferFailed`, `inboxBulkFinished`, and `inbox<Name>Missed` for each collection
 with a workflow, which the step `workflow.emitMissed` of `emitDueTransitions` feeds); a project that wants another
 message adds a pipeline with an `inbox.deliver:<type>?to=<path>` step and lists the type in the module's `types`. A
 message is kept for `retentionDays` and removed with its account (`removeUserInbox`); the `pruneInbox` cron job
@@ -1940,6 +1943,65 @@ argument to leave out `workflow.missed` while the `workflow` feature is off; `de
 The bell loads 100 messages at a time and offers the rest with "Show more"; a failed import or export reaches the person who started it as a message whether or not `audit: { recordTransferFailures }` records it.
 The messages concern a person's own account, jobs and planned steps and the record is per user, so settle who may know
 about it, such as a staff representation or a data-protection officer, before turning it on.
+
+#### Actions on many entries (`bulk`)
+
+Turn it on by adding `"bulk"` to `features` and `@michaelthielemann/kestrel-bulk-default` to your dependencies;
+`presetModuleConfig()` adds the module, its routes and, with `eventsQueue`, the lane. The feature is off unless you add
+it: without it the project has no route, no table, no lane and no cron run of it. An existing installation gets the two
+tables `bulk_jobs` and `bulk_entries` at the next start; nothing stored changes.
+
+One request starts the job and answers at once. The server then runs the entries one after the other, also after the
+browser was closed and after a restart. What was done stays when a later entry fails; there is no transaction over the job.
+No entry is written twice: one whose run a restart cut off behind the write counts as failed with the reason
+`written-before-lost-outcome`, names the steps of which nobody knows whether they ran, and is not offered for a retry.
+
+| route | pipeline | permission |
+|---|---|---|
+| `POST /admin/<c>/bulk/<t>` for every transition `<t>` of the collection's workflow | `startBulk<Name><T>` | the transition's |
+| `POST /admin/<c>/bulk/publish` and `…/unpublish`, without a workflow and with a status field | `startBulk<Name>Publish`, `startBulk<Name>Unpublish` | `<c>.write` |
+| `POST /admin/<c>/bulk/delete` | `startBulk<Name>Delete` | `<c>.delete` |
+| `GET /admin/bulk-jobs`, `GET /admin/bulk-jobs/:id` | `listBulkJobs`, `readBulkJob` | a signed-in account with a role |
+| `POST /admin/bulk-jobs/:id/cancel`, `/retry`, `/remove` | `cancelBulkJob`, `retryBulkJob`, `removeBulkJob` | a signed-in account with a role |
+
+The body of a start is `{ requestKey, selection: { kind: "entries", entries: [{ id, updatedAt }] }, body?, query? }`.
+`requestKey` is a value the client makes up per start: a second request with the same key gets the same job. `updatedAt` is
+the version the entry was read in; an entry that changed since is left as it is and reported. `body` and `query` reach every
+entry as they would reach the route of a single one: the comment of a transition, the status and the locale without a
+workflow (`{ "status": "published" }` for `publish`, since both actions run the pipeline that saves an entry).
+
+**Same checks as a single action.** Each entry runs the pipeline that serves a single one, with your overrides in the preset
+and your own version in `pipelines/index.ts`. The server derives `bulk<Pipeline>` from the pipelines it boots, such as
+`bulkTransitionPagePublish` from `transitionPagePublish` and `bulkDeletePressReleases` from `deletePress_releases`, and
+compares both at every start. Every entry is checked against the account as it is at that moment, emits the same events and
+gets the same audit entry, with the person who started the job; the job itself gets none. A right taken away while a job runs
+stops it. A pipeline that cannot run for an entry of a job, for example one that asks for a recent password check
+(`authn.requireRecentAuth`), leaves that action out: the start has no route, and a boot warning
+(`preset/bulk-not-derivable`) names the step. Excluding a `startBulk…` pipeline turns one action off, and excluding the
+pipeline of the single action takes the job with it.
+
+**Who sees a job.** Only the account that started it. For everybody else, administrators included, the answer is 404, and no
+list names it. A job carries no duration, neither in an answer nor in the log, and no time per entry is stored. It is removed 7
+days after its end (`retentionDays`), by hand at any time after it, and with the account. The rights are read from the account
+for every entry: the job stores no session, and it goes on when the session ends. A client that polls a job sends the header
+`x-kestrel-background: 1`, as the admin does with `useAdminApi()` and `{ background: true }`; without it every request
+counts as activity and keeps an idle session alive.
+
+**The queue.** With `eventsQueue` the entries run in a lane of their own, `bulk`, so a long job does not hold up a save,
+and the queue makes at least one attempt more than the module (`preset/bulk-lane` and `preset/bulk-attempts` refuse a
+hand-written entry that misses either; `bulkQueueConfig()` returns both). Without it they run in the process that answered, and
+`advanceBulkJobs`, every minute, goes on with what a restart left. Publishing many pages renders each of them, see
+"Re-rendering in the background" in the deployment guide.
+
+**Limits.** 1000 entries per job and 5 jobs under way per account. Change them with
+`overrides["@michaelthielemann/kestrel-bulk-default"]` in `presetModuleConfig()` (`maxEntries`, `maxOpenJobs`,
+`retentionDays`). A hand-written module list takes the routes from `presetBulkConfig({ features, collections, collectionsUi,
+modules })` (`#kestrel/pipelines`); an entry without routes starts and offers no action (`preset/bulk-no-routes`).
+
+**In the admin schema.** Each collection has `bulk` with the start route per action the caller may run, taken from the
+routes the server booted, and `capabilities` holds the routes of the jobs. An action without an entry in `bulk` runs from the
+browser, one request per entry; without the feature no collection has `bulk`. The admin itself starts no jobs.
+
 #### Transitions, schedules and history (`workflow`)
 Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your
 dependencies; `presetModuleConfig()` adds the module. The feature is off unless you add it: without it every
@@ -2104,6 +2166,7 @@ What is personal is the *reference*: who wrote something, and who was logged in 
 | the audit log (`audit` feature) | who acted per login, logout and account change, the client address, the route params, and the username tried in a failed sign-in; with `audit: { recordChanges: true }` also which account deleted or changed what (deployment guide, "Security events"), the ids of the objects concerned and the roles an account got; with `audit: { recordTransferFailures: true }` also which account's import or export failed. In an organisation with employee representation, clear that recording with it before switching the option on | the same event runs `anonymizeAuditUser`, which drops the identity and every param naming that user and keeps event, time and client address; `pruneAudit` deletes entries older than `retentionDays` (the module's default is 90 days, but the preset adds `pruneAudit` only once `retentionDays` is set, so without it nothing is pruned); every stored entry is also written as an `audit` info line to the process output, which neither `anonymizeAuditUser` nor `retentionDays` reaches, so how long it stays is the operator's to decide, and with `recordChanges` on it names the acting account, the deleted ids and the roles |
 | second factors (`mfa` feature) | the user id, the sealed secret and the digests of the recovery codes | `user.deleted` runs `forgetSecondFactor`, which removes the row |
 | the event queue (`eventsQueue` feature) | the whole event envelope of every event that has a subscriber, with the acting identity (id, username, roles) and the client address; with `audit: { recordChanges: true }` `user.updated` also carries the step result, so its rows name the edited account's username | `retentionDays` (7 by default) deletes delivered events; a dead letter stays until it is delivered again |
+| bulk jobs (`bulk` feature) | the account id of the person who started the job, the action, the collection and the ids of the entries with the result of each; when the job was started, last moved on and ended, and no time per entry. Only the person who started it can read it | `retentionDays` (7 by default) after its end, "remove" at any time after it; `user.deleted` runs `removeUserBulkJobs`, which ends and removes every job of the account |
 | replica generations (`replication` feature) | a copy of the whole database, password hashes and second factors included | a generation goes after `retentionSeconds` (48 hours by default) |
 | backups (§9 of the deployment guide) | the whole database, password hashes and second factors included | the retention of the backup tool, see the deployment guide; a deleted account lives on in every backup taken before |
 | the browser's local backup of an editor (admin) | in the editor's browser, IndexedDB `kestrel-admin-drafts`: the account id and the unsaved form values of one record and language, with the base URL of the site | a successful save or "Discard" in the editor removes it; signing out, a session that ended and deleting the user do not, because the backup lives on the editor's machine and is offered again only to the same account |
@@ -2114,7 +2177,7 @@ no user id.
 **Access requests.** A copy of the data is `kestrel restore --to local <dir> --backup <id>` (through
 the `ops` access; without it, read the SQLite file directly). The rows of one person are in the user
 table (`id`, `username`), `audit_entries.identityId`, `revisions_entries.authorId`, with `trash` and
-`recordActor` `content_trash.deletedById` and, with `mfa`, `mfa_factors.userId`; a row of the event queue names the person inside its `payload`.
+`recordActor` `content_trash.deletedById` with `mfa` `mfa_factors.userId` and, with `bulk`, `bulk_jobs.userId`; a row of the event queue names the person inside its `payload`.
 
 Deleting a user in **System → Users** asks what happens to what they wrote: anonymise the author
 reference (the default) or transfer it to another active user. Either way the content and the whole

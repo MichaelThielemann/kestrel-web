@@ -11,6 +11,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98";
 
@@ -63,7 +64,7 @@ describe("reassignRevisionAuthor and retryReassignRevisionAuthor verify the targ
     const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes });
     const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
     const bootedModules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines });
+    const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines }));
     await kestrel.start();
 
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });

@@ -8,6 +8,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type PresetPipelineChanges } from "#kestrel/pipelines";
 import { ADMIN_PASSWORD_HASH } from "./__fixtures__/boot-preset";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 describe("an override of a public resolve pipeline", () => {
   let appRoot: string;
@@ -55,7 +56,7 @@ describe("an override of a public resolve pipeline", () => {
     });
     const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...pipelines });
     const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
-    const kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
+    const kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.stop();
   }
 

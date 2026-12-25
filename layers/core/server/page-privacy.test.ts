@@ -9,6 +9,7 @@ import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const ALIAS_DE = "Startseiten-Teaser";
 const ALIAS_EN = "Homepage teaser";
@@ -52,7 +53,7 @@ describe("a block's alias never reaches an anonymous caller, on any pipeline tha
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
     const modules = presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights });
-    kestrel = await boot({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     const app = createApp();
     use(app, defineEventHandler(createKestrelHandler(kestrel, { mountPath: "/api" })));

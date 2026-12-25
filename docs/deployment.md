@@ -2049,7 +2049,7 @@ Two processes against the same `<dataDir>`, with the opt-out:
 
 - both run the whole cron set (`replicate` every minute, `checkLinks`, `scanReferences`,
   `reconcileMedia`, `resumeImages`, `pruneRevisions`, `purgeEvents`, `sweepRateLimits`,
-  `cleanupSessions`, `refreshRedirects`), so scheduled work runs twice;
+  `cleanupSessions`, `refreshRedirects`, with `bulk` `advanceBulkJobs` every minute), so scheduled work runs twice;
 - with `events-direct` (the default delivery module) each process delivers inline, so a publish in one
   is invisible to the other's listeners. The `eventsQueue` feature swaps it for `events-queue`, which
   moves delivery into the database and is the only configuration where a second consumer is meaningful;
@@ -2367,7 +2367,8 @@ request:
   `llms-full.txt` is written by a job in the same lane after the renders queued before it. `sitemap.xml`,
   `robots.txt` and `llms.txt` are written by a job in the `indexes` lane about one second after a save,
   also during a site-wide re-render. Image variants render in the `variants` lane and everything else (an
-  upload's placeholders, relayed publishes, the login audit, marking) in the main lane. A lane's loop never runs another lane's jobs, so a site-wide re-render
+  upload's placeholders, relayed publishes, the login audit, marking) in the main lane. With `bulk`, the entries of a job run in
+  the `bulk` lane, one after the other, each with the render of its own page, as a single save has it. A lane's loop never runs another lane's jobs, so a site-wide re-render
   does not delay any of them; the lanes share the process's CPU, and each lane runs one job per process at
   a time.
 - **Every deploy re-renders the site.** At start, a production server compares the running build and the

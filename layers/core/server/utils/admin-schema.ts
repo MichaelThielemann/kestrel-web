@@ -1,4 +1,5 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { bulkActionsWith, type BulkAction } from "../../pipelines/bulk";
 import { presencePipelineNames } from "../../pipelines/features/presence";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { ConfigDefaults, RunResult } from "@michaelthielemann/kestrel";
@@ -127,6 +128,15 @@ function transitionsOf(collection: string, workflows: WorkflowDefinitions | unde
   return { transitions, ...(status === undefined ? {} : { workflowStatus: status }), ...(history === undefined ? {} : { workflowHistory: history }) };
 }
 
+function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipeline: string) => Capability | undefined): Pick<AdminCollection, "bulk"> {
+  const routes: Record<string, Capability> = {};
+  for (const action of actions) {
+    const route = action.collection === collection ? of(action.start) : undefined;
+    if (route !== undefined) routes[action.action] = route;
+  }
+  return Object.keys(routes).length === 0 ? {} : { bulk: routes };
+}
+
 export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
@@ -142,8 +152,9 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     routing[name] = { routed: isRoutedCollection(name, collection), published };
   }
 
+  const actions = bulkActionsWith(workflows ?? {}, models, collectionsUi);
   const serialized = serializeCollections(model.types, collectionsUi, routing, customTypes ?? {});
-  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []), claimed: workflowPipelines(workflows) });
+  const capabilities = buildCapabilities({ triggers, access, verbs, limits: listLimitsOf(pipelines ?? []), claimed: [...workflowPipelines(workflows), ...actions.map((action) => action.start)] });
   const booted = Object.fromEntries((pipelines ?? []).map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
   const verdicts = pipelines === undefined ? {} : hiddenBlockVerdicts(booted, { collections: models, collectionsUi });
   const collections: AdminCollection[] = serialized.map((collection) => ({
@@ -152,6 +163,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     capabilities: capabilities.collections[collection.name] ?? {},
     ...transitionsOf(collection.name, workflows, capabilities.of),
     ...(workingCopies?.[collection.name] === undefined ? {} : { workingCopy: workingCopies[collection.name] }),
+    ...bulkOf(collection.name, actions, capabilities.of),
   }));
 
   return {

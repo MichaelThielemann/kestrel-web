@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -88,6 +88,35 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
       if (previous === undefined) delete process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE;
       else process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE = previous;
     }
+  }, 180_000);
+
+  it("derives the pipelines that run the entries of a job as the server does, from a project's own pipelines, and names the action none can run", async () => {
+    vi.stubEnv("KESTREL_PLAYGROUND_EVENTS_QUEUE", "1");
+    const root = playgroundProject();
+    mkdirSync(join(root, "pipelines"));
+    writeFileSync(
+      join(root, "pipelines", "index.ts"),
+      [
+        'import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";',
+        'import { preset } from "~~/kestrel.config";',
+        'const own: Record<string, string> = { deletePage: "authn.requireRecentAuth:900", deleteBlog: "authz.require:blog.publish" };',
+        "export const pipelines = preset.pipelines.map((pipeline) => {",
+        "  const step = own[pipeline.name];",
+        "  return step === undefined ? pipeline : definePipeline({ name: pipeline.name, steps: [...pipeline.steps.slice(0, 2), step, ...pipeline.steps.slice(2)] });",
+        "});",
+        "",
+      ].join("\n"),
+    );
+    const result = await checkLikeTheCli(root);
+    expect(result.issues).toEqual([]);
+    expect(result.bootCheck?.errors).toEqual([]);
+    const pipelines = new Map(result.bootCheck?.manifest?.pipelines.map((pipeline) => [pipeline.name, pipeline.steps.map((step) => step.spec)]));
+    expect(pipelines.get("bulkDeleteBlog")).toContain("authz.require:blog.publish");
+    expect(pipelines.has("bulkDeletePage")).toBe(false);
+    expect(pipelines.has("startBulkPageDelete")).toBe(false);
+    const said = [...(result.bootCheck?.warnings ?? []), ...result.host].filter((warning) => /bulk/i.test(JSON.stringify(warning)));
+    expect(said).toEqual([expect.objectContaining({ code: "host-warning", check: "preset/bulk-not-derivable", pipeline: "bulkDeletePage" })]);
+    expect(JSON.stringify(said)).toContain("authn.requireRecentAuth");
   }, 180_000);
 
   it("reports a preset problem the layer's server would refuse to boot with as a host error", async () => {

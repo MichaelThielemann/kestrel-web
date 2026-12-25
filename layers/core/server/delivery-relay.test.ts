@@ -15,6 +15,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
 import { readinessFromHealth } from "./utils/readiness";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 interface RelayPipelineReport {
   event: string;
@@ -99,7 +100,7 @@ describe("delivery is an event pipeline, delivered by events.relay", () => {
       "@michaelthielemann/kestrel-delivery-static": deliveryStaticWithAlwaysFailingPublish(),
       "@michaelthielemann/kestrel-renderer-nuxt": rendererNuxtAlwaysSucceeding,
     });
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines });
+    const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines }));
     await kestrel.start();
 
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
@@ -348,7 +349,7 @@ describe("a delete is not served after the response, with a working relay", () =
       "@michaelthielemann/kestrel-insights": insights,
       "@michaelthielemann/kestrel-renderer-nuxt": rendererNuxtAlwaysSucceeding,
     });
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines });
+    const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines }));
 
     try {
       await kestrel.start();
@@ -461,7 +462,7 @@ describe("publishInLane answers a save before the page is rendered", () => {
       "@michaelthielemann/kestrel-insights": insights,
       "@michaelthielemann/kestrel-renderer-nuxt": gatedRenderer,
     });
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines });
+    const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines }));
     await kestrel.start();
     const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
     const token = String(boundaryCast<{ token: string }>(login.result, "host").token);

@@ -3,6 +3,7 @@ import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
 import { DEFAULT_COLLECTIONS } from "../collections";
 import type { FeatureModule } from "../index";
+import { BULK_FINISHED_EVENT, BULK_MODULE } from "../bulk";
 import { MFA_MODULE, SECOND_FACTOR_RESET_EVENT } from "./mfa";
 import { TRANSFER_FAILED_EVENT, TRANSFER_FINISHED_EVENT, TRANSFER_MODULE } from "../transfer";
 import { EMIT_DUE_PIPELINE, resolveWorkflowDefinitions, WORKFLOW_MISSED_EVENT, WORKFLOW_MODULE, workflowPipelineNames } from "../workflow";
@@ -27,13 +28,14 @@ export type InboxSource = {
   module?: string;
 };
 
-/** Every event the feature turns into a message: only changes by others to the user's own account, and the user's own finished or failed jobs. */
+/** Every event the feature turns into a message: only changes by others to the user's own account, the user's own finished or failed transfers, and the user's own bulk jobs that failed in part or were stopped. */
 export const INBOX_SOURCES: readonly InboxSource[] = [
   { type: "account.passwordSet", event: "user.passwordSet", pipeline: "inboxPasswordSet", step: "inbox.deliver:account.passwordSet?to=id&unlessActor=true" },
   { type: "account.updated", event: "user.updated", pipeline: "inboxAccountUpdated", step: "inbox.deliver:account.updated?to=id&unlessActor=true" },
   { type: "account.secondFactorReset", event: SECOND_FACTOR_RESET_EVENT, pipeline: "inboxSecondFactorReset", step: "inbox.deliver:account.secondFactorReset?to=id&unlessActor=true", module: MFA_MODULE },
   { type: "transfer.finished", event: TRANSFER_FINISHED_EVENT, pipeline: "inboxTransferFinished", step: "inbox.deliver:transfer.finished?to=userId&params=kind,jobId,failed", module: TRANSFER_MODULE },
   { type: "transfer.failed", event: TRANSFER_FAILED_EVENT, pipeline: "inboxTransferFailed", step: "inbox.deliver:transfer.failed?to=userId&params=kind,jobId", module: TRANSFER_MODULE },
+  { type: "bulk.finished", event: BULK_FINISHED_EVENT, pipeline: "inboxBulkFinished", step: "inbox.deliver:bulk.finished?to=userId&params=action,collection,jobId,state,failed", module: BULK_MODULE },
 ];
 
 /** The sources composed when `modules` holds the modules they need. */

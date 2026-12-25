@@ -4,7 +4,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPreset, definePreset, resolveWorkflowDefinitions } from "#kestrel/pipelines";
+import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions } from "#kestrel/pipelines";
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
@@ -45,7 +45,8 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
-  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "workflow.missed"] } },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "workflow.missed", "bulk.finished"] } },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features, collections: contentTypes, collectionsUi }) },
 ];
 
 function fullAccessTriggers(): HttpTriggerEntry[] {
@@ -405,12 +406,16 @@ describe("robotsPolicyOf", () => {
 
 describe("buildAdminSchema with the workflow feature", () => {
   const withWorkflow: readonly Feature[] = [...features, "workflow"];
-  const workflowModules = [...allModules, { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "review" } } }];
+  const workflowEntry = { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "review" } } };
   const workflowTypes: Record<string, ContentType> = {
     ...describedTypes,
     blog: { ...describedTypes.blog, fields: { ...describedTypes.blog.fields, status: { type: "enum", options: ["draft", "finished", "review", "published"], required: true, localized: true } } },
   };
   const workflowUi = { ...collectionsUi, blog: { ...collectionsUi.blog, fieldOverrides: {}, workflow: { field: "status", live: "published", draft: "draft" } } };
+  const workflowModules = [
+    ...allModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-bulk-default" ? { ...entry, config: presetBulkConfig({ features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, modules: [workflowEntry] }) } : entry)),
+    workflowEntry,
+  ];
   const preset = definePreset({ modules: workflowModules, features: withWorkflow, collections: workflowTypes, collectionsUi: workflowUi, fieldTypes });
   const workflowTriggers: HttpTriggerEntry[] = preset.triggers
     .filter((trigger): trigger is { http: string; pipeline: string } => "http" in trigger)
@@ -454,6 +459,11 @@ describe("buildAdminSchema with the workflow feature", () => {
     expect(pages?.transitions?.find((transition) => transition.name === "unpublish")?.run).toBeDefined();
   });
 
+  it("names the start route of every transition for many entries", () => {
+    const blog = build().collections.find((collection) => collection.name === "blog");
+    expect(Object.keys(blog?.bulk ?? {})).toEqual([...(blog?.transitions ?? []).map((transition) => transition.name), "delete"]);
+  });
+
   it("keeps the pipelines of a collection's workflow out of the global capabilities", () => {
     const globals = Object.keys(build().capabilities);
     expect(globals.filter((name) => /Transition|^(page|blog)Workflow/.test(name))).toEqual([]);
@@ -463,6 +473,33 @@ describe("buildAdminSchema with the workflow feature", () => {
     const plain = buildAdminSchema({ ...sources, workflows: undefined });
     expect(plain.collections.every((collection) => collection.transitions === undefined)).toBe(true);
     expect(build().collections.find((collection) => collection.name === "settings")?.transitions).toBeUndefined();
+  });
+});
+
+describe("the admin schema and actions on many entries", () => {
+  const bulkOf = (name: string, overrides: Partial<Parameters<typeof buildAdminSchema>[0]> = {}) => buildAdminSchema({ ...sources, ...overrides }).collections.find((collection) => collection.name === name)?.bulk;
+
+  it("names per collection the route that starts each action as a job", () => {
+    expect(bulkOf("pages")).toEqual({
+      publish: { method: "POST", path: "/admin/pages/bulk/publish" },
+      unpublish: { method: "POST", path: "/admin/pages/bulk/unpublish" },
+      delete: { method: "POST", path: "/admin/pages/bulk/delete" },
+    });
+    expect(bulkOf("settings")).toBeUndefined();
+  });
+
+  it("leaves out an action the caller may not start, and the whole map when none is left", () => {
+    expect(Object.keys(bulkOf("pages", { access: { startBulkPageDelete: "denied" } }) ?? {})).toEqual(["publish", "unpublish"]);
+    expect(bulkOf("pages", { access: { startBulkPagePublish: "denied", startBulkPageUnpublish: "denied", startBulkPageDelete: "denied" } })).toBeUndefined();
+  });
+
+  it("has no such map without the feature", () => {
+    expect(bulkOf("pages", { triggers: triggers.filter((trigger) => !trigger.pipeline.startsWith("startBulk")) })).toBeUndefined();
+  });
+
+  it("keeps the start routes out of the global capabilities, which hold the routes of the jobs", () => {
+    const globals = Object.keys(schema.capabilities).filter((name) => /bulk/i.test(name));
+    expect(globals.sort()).toEqual(["cancelBulkJob", "listBulkJobs", "readBulkJob", "removeBulkJob", "retryBulkJob"]);
   });
 });
 

@@ -10,7 +10,7 @@ import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import { anonymousHolds } from "./field-grants";
 import { isRecord, parsedConfigOf, valueOf } from "./module-config";
-import { REQUEST_BOUND_STEPS } from "./request-bound";
+import { describeRequestBound } from "./request-bound";
 import type { Feature, PresetSink } from "./checkPreset";
 
 export type { ExportRoute, TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
@@ -265,11 +265,6 @@ function numberOf(modules: readonly { use: string; config?: unknown }[], use: ty
   const config = parsedConfigOf(modules, use);
   const value = config === undefined ? undefined : valueOf(config, key);
   return typeof value === "number" ? value : undefined;
-}
-
-function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
-  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
-  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
 }
 
 function kindOf(pipeline: string): "import" | "export" | undefined {

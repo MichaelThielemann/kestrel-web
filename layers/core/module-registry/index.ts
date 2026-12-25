@@ -8,6 +8,7 @@ import authzRoles from "@michaelthielemann/kestrel-authz-roles";
 import backupBlobstore from "@michaelthielemann/kestrel-backup-blobstore";
 import blobstoreFilesystem from "@michaelthielemann/kestrel-blobstore-filesystem";
 import blobstoreS3 from "@michaelthielemann/kestrel-blobstore-s3";
+import bulkDefault from "@michaelthielemann/kestrel-bulk-default";
 import contentDefault from "@michaelthielemann/kestrel-content-default";
 import deliveryStatic from "@michaelthielemann/kestrel-delivery-static";
 import eventsDirect from "@michaelthielemann/kestrel-events-direct";
@@ -41,6 +42,7 @@ export const moduleRegistry = {
   "@michaelthielemann/kestrel-backup-blobstore": backupBlobstore,
   "@michaelthielemann/kestrel-blobstore-filesystem": blobstoreFilesystem,
   "@michaelthielemann/kestrel-blobstore-s3": blobstoreS3,
+  "@michaelthielemann/kestrel-bulk-default": bulkDefault,
   "@michaelthielemann/kestrel-content-default": contentDefault,
   "@michaelthielemann/kestrel-delivery-static": deliveryStatic,
   "@michaelthielemann/kestrel-events-direct": eventsDirect,

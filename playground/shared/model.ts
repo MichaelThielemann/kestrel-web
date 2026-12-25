@@ -89,4 +89,4 @@ export type ContentTypeName = keyof typeof contentTypes;
 
 export const contentModel = { locales: [...locales], defaultLocale, types: contentTypes };
 
-export const features = ["references", "links", "delivery", "redirects", "images", "replication", "ratelimit", "audit", "sanitizeSvg", "insights", "revisions", "trash", "presence", "inbox"] as const satisfies readonly Feature[];
+export const features = ["references", "links", "delivery", "redirects", "images", "replication", "ratelimit", "audit", "sanitizeSvg", "insights", "revisions", "trash", "presence", "inbox", "bulk"] as const satisfies readonly Feature[];

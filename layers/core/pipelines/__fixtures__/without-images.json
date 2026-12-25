@@ -15,6 +15,9 @@
       "content.describeModel",
       "authz.describePipelineAccess"
     ],
+    "advanceBulkJobs": [
+      "bulk.advance"
+    ],
     "anonymizeAuditUser": [
       "audit.anonymize"
     ],
@@ -84,6 +87,11 @@
       "authz.requireRole",
       "authz.require:pages.manage",
       "references.report"
+    ],
+    "cancelBulkJob": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "bulk.cancel"
     ],
     "changePassword": [
       "authn.requireUser",
@@ -532,6 +540,9 @@
     "inboxAccountUpdated": [
       "inbox.deliver:account.updated?to=id&unlessActor=true"
     ],
+    "inboxBulkFinished": [
+      "inbox.deliver:bulk.finished?to=userId&params=action,collection,jobId,state,failed"
+    ],
     "inboxMessages": [
       "authn.requireUser",
       "authz.requireRole",
@@ -688,6 +699,11 @@
       "authz.requireRole",
       "authz.require:blog.write",
       "content.listTrash:blog"
+    ],
+    "listBulkJobs": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "bulk.list"
     ],
     "listDepartments": [
       "authn.identifyUser",
@@ -1090,6 +1106,11 @@
       "authz.require:blog.manage",
       "content.translationState:blog"
     ],
+    "readBulkJob": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "bulk.job"
+    ],
     "readDepartments": [
       "authn.identifyUser",
       "authz.require:departments.read",
@@ -1197,10 +1218,18 @@
       "events.emit:redirects.autoRemoved",
       "events.relay"
     ],
+    "removeBulkJob": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "bulk.remove"
+    ],
     "removeInboxMessages": [
       "authn.requireUser",
       "authz.requireRole",
       "inbox.remove"
+    ],
+    "removeUserBulkJobs": [
+      "bulk.removeUser"
     ],
     "removeUserInbox": [
       "inbox.removeUser"
@@ -1623,6 +1652,11 @@
       "events.emit:user.auditAnonymizeRetried",
       "events.relay"
     ],
+    "retryBulkJob": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "bulk.retry"
+    ],
     "retryReassignRevisionAuthor": [
       "authn.requireUser",
       "authz.requireRole",
@@ -1735,6 +1769,66 @@
       "ratelimit.check:login",
       "ratelimit.check:loginAccount",
       "mfa.startSetup"
+    ],
+    "startBulkBlogDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.delete",
+      "bulk.start:bulkDeleteBlog?action=delete"
+    ],
+    "startBulkBlogPublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "bulk.start:bulkUpdateBlog?action=publish"
+    ],
+    "startBulkBlogUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:blog.write",
+      "bulk.start:bulkUpdateBlog?action=unpublish"
+    ],
+    "startBulkDepartmentsDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:departments.delete",
+      "bulk.start:bulkDeleteDepartments?action=delete"
+    ],
+    "startBulkPageDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.delete",
+      "bulk.start:bulkDeletePage?action=delete"
+    ],
+    "startBulkPagePublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "bulk.start:bulkUpdatePage?action=publish"
+    ],
+    "startBulkPageUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "bulk.start:bulkUpdatePage?action=unpublish"
+    ],
+    "startBulkTeamDelete": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.delete",
+      "bulk.start:bulkDeleteTeam?action=delete"
+    ],
+    "startBulkTeamPublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "bulk.start:bulkUpdateTeam?action=publish"
+    ],
+    "startBulkTeamUnpublish": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:team.write",
+      "bulk.start:bulkUpdateTeam?action=unpublish"
     ],
     "stripStoredMedia": [
       "authn.requireUser",
@@ -2336,6 +2430,34 @@
     {
       "cron": "15 4 * * *",
       "pipeline": "pruneRevisions"
+    },
+    {
+      "http": "GET /admin/bulk-jobs",
+      "pipeline": "listBulkJobs"
+    },
+    {
+      "http": "GET /admin/bulk-jobs/:id",
+      "pipeline": "readBulkJob"
+    },
+    {
+      "http": "POST /admin/bulk-jobs/:id/cancel",
+      "pipeline": "cancelBulkJob"
+    },
+    {
+      "http": "POST /admin/bulk-jobs/:id/retry",
+      "pipeline": "retryBulkJob"
+    },
+    {
+      "http": "POST /admin/bulk-jobs/:id/remove",
+      "pipeline": "removeBulkJob"
+    },
+    {
+      "cron": "* * * * *",
+      "pipeline": "advanceBulkJobs"
+    },
+    {
+      "event": "user.deleted",
+      "pipeline": "removeUserBulkJobs"
     },
     {
       "event": "auth.loggedIn",
@@ -3072,6 +3194,50 @@
     {
       "event": "user.secondFactorReset",
       "pipeline": "inboxSecondFactorReset"
+    },
+    {
+      "event": "bulk.finished",
+      "pipeline": "inboxBulkFinished"
+    },
+    {
+      "http": "POST /admin/pages/bulk/publish",
+      "pipeline": "startBulkPagePublish"
+    },
+    {
+      "http": "POST /admin/pages/bulk/unpublish",
+      "pipeline": "startBulkPageUnpublish"
+    },
+    {
+      "http": "POST /admin/pages/bulk/delete",
+      "pipeline": "startBulkPageDelete"
+    },
+    {
+      "http": "POST /admin/blog/bulk/publish",
+      "pipeline": "startBulkBlogPublish"
+    },
+    {
+      "http": "POST /admin/blog/bulk/unpublish",
+      "pipeline": "startBulkBlogUnpublish"
+    },
+    {
+      "http": "POST /admin/blog/bulk/delete",
+      "pipeline": "startBulkBlogDelete"
+    },
+    {
+      "http": "POST /admin/team/bulk/publish",
+      "pipeline": "startBulkTeamPublish"
+    },
+    {
+      "http": "POST /admin/team/bulk/unpublish",
+      "pipeline": "startBulkTeamUnpublish"
+    },
+    {
+      "http": "POST /admin/team/bulk/delete",
+      "pipeline": "startBulkTeamDelete"
+    },
+    {
+      "http": "POST /admin/departments/bulk/delete",
+      "pipeline": "startBulkDepartmentsDelete"
     }
   ]
 }

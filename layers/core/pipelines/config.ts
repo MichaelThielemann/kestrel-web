@@ -33,6 +33,7 @@ import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 import { presetTransferConfig, TRANSFER_DEFAULT_MAX_ATTEMPTS, TRANSFER_MODULE, transferQueueConfig, withTransferRights } from "./transfer";
 import { withPrivatePrefixes } from "./private-prefixes";
 import { INBOX_MODULE, inboxTypes } from "./features/inbox";
+import { BULK_DEFAULT_MAX_ATTEMPTS, BULK_MODULE, bulkQueueConfig, presetBulkConfig } from "./bulk";
 import { MFA_MODULE } from "./features/mfa";
 import type { Feature } from "./index";
 import { resolveWorkflowDefinitions, unlockedLiveStates, WORKFLOW_MODULE, workflowCollections, workflowLiveValues } from "./workflow";
@@ -708,13 +709,12 @@ function applyModuleOverrides(modules: ModuleEntry[], overrides: Partial<Record<
   });
 }
 
-function overriddenAttempts(override: Record<string, unknown> | undefined): number {
+function overriddenAttempts(override: Record<string, unknown> | undefined, preset: number): number {
   const attempts = override?.maxAttempts;
-  return typeof attempts === "number" ? attempts : TRANSFER_DEFAULT_MAX_ATTEMPTS;
+  return typeof attempts === "number" ? attempts : preset;
 }
 
-function withQueueAttempts(queue: PresetEventsQueue | undefined, transferAttempts: number): PresetEventsQueue | undefined {
-  const least = transferQueueConfig({ routes: [], maxAttempts: transferAttempts }).maxAttempts;
+function withQueueAttempts(queue: PresetEventsQueue | undefined, least: number): PresetEventsQueue | undefined {
   return (queue?.maxAttempts ?? QUEUE_DEFAULT_MAX_ATTEMPTS) >= least ? queue : { ...queue, maxAttempts: least };
 }
 
@@ -820,8 +820,12 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const buildAssetsPath = options.buildAssetsPath === undefined ? envBuildAssetsPath() : requireBuildAssetsPath(options.buildAssetsPath);
   const enabled = new Set<Feature>([...features, "ratelimit"]);
   const transferred = enabled.has("transfer");
-  const transferAttempts = transferred ? overriddenAttempts(options.overrides?.[TRANSFER_MODULE]) : undefined;
-  const eventsQueue = transferAttempts === undefined ? options.eventsQueue : withQueueAttempts(options.eventsQueue, transferAttempts);
+  const bulked = enabled.has("bulk");
+  const leastAttempts = Math.max(
+    transferred ? transferQueueConfig({ routes: [], maxAttempts: overriddenAttempts(options.overrides?.[TRANSFER_MODULE], TRANSFER_DEFAULT_MAX_ATTEMPTS) }).maxAttempts : 0,
+    bulked ? bulkQueueConfig({ routes: [], maxAttempts: overriddenAttempts(options.overrides?.[BULK_MODULE], BULK_DEFAULT_MAX_ATTEMPTS) }).maxAttempts : 0,
+  );
+  const eventsQueue = withQueueAttempts(options.eventsQueue, leastAttempts);
   const { publishInLane, ...queueConfig } = eventsQueue ?? {};
   if (publishInLane === true && (!enabled.has("eventsQueue") || !enabled.has("delivery"))) {
     throw new Error('presetModuleConfig: eventsQueue.publishInLane needs the "eventsQueue" and "delivery" features');
@@ -836,6 +840,9 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const workflowEntry = Object.keys(unlocked).length === 0 ? firstEntry : preset(WORKFLOW_MODULE, { collections: { ...workflowCollections(types, options.collectionsUi, options.workflow), ...unlocked } });
   const workflowDefinitions = workflowEntry === firstEntry ? firstDefinitions : workflowEntry === undefined ? undefined : workflowDefinitionsOf(workflowEntry, types);
   const workflowLive = workflowDefinitions === undefined ? {} : workflowLiveValues(workflowDefinitions);
+  const bulk = bulked
+    ? presetBulkConfig({ features, collections: types, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }), modules: workflowEntry === undefined ? [] : [workflowEntry] })
+    : undefined;
   const databaseFile = presetDatabaseFile(dataDir);
   const session = { ...DEFAULT_SESSION, ...options.session };
   assertNoLlmsSiteUrl(options.llms);
@@ -989,7 +996,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
       ? preset("@michaelthielemann/kestrel-events-queue", {
           ...queueConfig,
           relayPipelines: relayPipelinesFor(features, { publishInLane }),
-          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined, data: data !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes) },
+          lanes: { ...lanesFor(features, { publishInLane, replaceOriginals: options.media?.replaceOriginals === true, search: search !== undefined, data: data !== undefined }), ...(transfer === undefined ? {} : transferQueueConfig(transfer).lanes), ...(bulk === undefined ? {} : bulkQueueConfig(bulk).lanes) },
           delayMs: delaysFor(features, { search: search !== undefined, data: data !== undefined, pages: "pages" in options.model.types }),
         }, { ...queueConfig })
       : { use: "@michaelthielemann/kestrel-events-direct", config: {} },
@@ -1033,7 +1040,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   if (enabled.has("presence")) modules.push({ use: "@michaelthielemann/kestrel-presence-memory", config: inLists ? { peek: true } : {} });
   if (enabled.has("inbox")) {
     modules.push(preset(INBOX_MODULE, {
-      types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : []), ...(enabled.has("workflow") ? [{ use: WORKFLOW_MODULE }] : [])]),
+      types: inboxTypes([...(mfaKeys === undefined ? [] : [{ use: MFA_MODULE }]), ...(transferred ? [{ use: TRANSFER_MODULE }] : []), ...(bulked ? [{ use: BULK_MODULE }] : []), ...(enabled.has("workflow") ? [{ use: WORKFLOW_MODULE }] : [])]),
       ...(options.inbox?.retentionDays === undefined ? {} : { retentionDays: options.inbox.retentionDays }),
       ...(options.inbox?.maxPerUser === undefined ? {} : { maxPerUser: options.inbox.maxPerUser }),
     }, { ...options.inbox }));
@@ -1048,6 +1055,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (transfer !== undefined) modules.push(preset(TRANSFER_MODULE, { ...transfer }));
+  if (bulk !== undefined) modules.push(preset(BULK_MODULE, { ...bulk }));
 
   const merged = withPrivatePrefixes(applyModuleOverrides(modules, options.overrides), PRESET_SOURCE);
   assertSvgSanitized(merged);

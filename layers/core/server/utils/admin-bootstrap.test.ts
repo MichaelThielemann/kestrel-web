@@ -13,6 +13,7 @@ import fieldTypes from "../../../../playground/shared/field-types";
 import data from "../../../../playground/shared/data";
 import { adminBootstrapProblem, assertAdminBootstrapRoutes, bootWithAdminBootstrapCheck } from "./admin-bootstrap";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
+import { servedInput } from "../__fixtures__/served-input";
 
 const booted = vi.hoisted(() => ({ stops: [] as { mock: { calls: unknown[][] } }[] }));
 
@@ -83,7 +84,7 @@ describe("assertAdminBootstrapRoutes against a real boot", () => {
       "@michaelthielemann/kestrel-replication-sqlite": replicationSqlite,
       "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
     });
-    kestrel = await boot({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines });
+    kestrel = await boot(servedInput({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines }));
     await kestrel.start();
   });
 
@@ -129,7 +130,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
     });
 
     await expect(
-      bootWithAdminBootstrapCheck({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines }),
+      bootWithAdminBootstrapCheck(servedInput({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines })),
     ).rejects.toThrow(
       'admin: pipeline "login" must be reachable at "POST /login" (found: "POST /signin") – the admin calls it before it can read its capabilities',
     );
@@ -145,7 +146,7 @@ describe("bootWithAdminBootstrapCheck, the call getKestrel() makes", () => {
       "@michaelthielemann/kestrel-replication-sqlite": replicationSqlite,
       "@michaelthielemann/kestrel-persistence-sqlite": persistenceSqlite,
     });
-    const input = { config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines };
+    const input = servedInput({ config: defineConfig({ modules: config.modules, triggers: rerouted, http: null }), modules, pipelines: preset.pipelines });
 
     booted.stops.length = 0;
     await expect(bootWithAdminBootstrapCheck(input)).rejects.toThrow(/must be reachable at "POST \/login"/);

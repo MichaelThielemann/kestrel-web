@@ -141,6 +141,13 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { cron: "* * * * *", pipeline: "emitDueTransitions" }, feature: "workflow" },
   { trigger: { cron: "* * * * *", pipeline: "advanceTransfers" }, feature: "transfer" },
   { trigger: { cron: "20 * * * *", pipeline: "sweepTransfers" }, feature: "transfer" },
+  { trigger: { http: "GET /admin/bulk-jobs", pipeline: "listBulkJobs" }, feature: "bulk" },
+  { trigger: { http: "GET /admin/bulk-jobs/:id", pipeline: "readBulkJob" }, feature: "bulk" },
+  { trigger: { http: "POST /admin/bulk-jobs/:id/cancel", pipeline: "cancelBulkJob" }, feature: "bulk" },
+  { trigger: { http: "POST /admin/bulk-jobs/:id/retry", pipeline: "retryBulkJob" }, feature: "bulk" },
+  { trigger: { http: "POST /admin/bulk-jobs/:id/remove", pipeline: "removeBulkJob" }, feature: "bulk" },
+  { trigger: { cron: "* * * * *", pipeline: "advanceBulkJobs" }, feature: "bulk" },
+  { trigger: { event: "user.deleted", pipeline: "removeUserBulkJobs" }, feature: "bulk" },
   { trigger: { event: "auth.loggedIn", pipeline: "auditAuth" }, feature: "audit" },
   { trigger: { event: "auth.loggedOut", pipeline: "auditAuth" }, feature: "audit" },
 ];

@@ -12,6 +12,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { generateOpenApi } from "@michaelthielemann/kestrel-openapi";
 import { presetModules } from "#kestrel/modules";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const SENTINELS = ["SENTINEL-EN-DRAFT", "SENTINEL-DRAFT-PAGE", "sentinel-folder", "sentinel-editor", "SENTINEL-ALIAS-PAGE", "SENTINEL-ALIAS-POST"];
 const CORE_FILE_HEADERS = new Set([
@@ -256,7 +257,7 @@ describe("the playground preset: what a caller without a session receives", () =
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
     const modules = presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights });
-    kestrel = await boot({ config: { ...playground, modules: playground.modules.map(withoutBackgroundIndexExport), http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, validateOutput: true, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: { ...playground, modules: playground.modules.map(withoutBackgroundIndexExport), http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, validateOutput: true, logger: silentLogger }));
     const started = await kestrel.start();
     base = `http://127.0.0.1:${started.http?.port ?? 0}`;
     manifest = kestrel.describe();

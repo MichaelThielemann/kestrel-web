@@ -10,6 +10,7 @@ import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import type { Feature } from "#kestrel/pipelines";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const RESTORE_PATH = "/admin/pages/{id}/revisions/{revisionId}/restore";
 
@@ -65,7 +66,7 @@ describe("the restore response keeps `restore` in both delivery modes", () => {
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
     const bootedModules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
 
-    const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger: silentLogger });
+    const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger: silentLogger }));
     try {
       const doc = generateOpenApi(kestrel, { title: "test", version: "0.0.0" });
       return restoreResponseSchema(doc);

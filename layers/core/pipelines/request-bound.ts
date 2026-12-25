@@ -1,4 +1,4 @@
-/** The parts of a request an import, check or export run does not have: it is started by an event. */
+/** The parts of a request a run that an event starts for one entry of a job does not have. */
 export const REQUEST_BOUND_READS: ReadonlySet<string> = new Set(["token", "headers", "ip"]);
 
 /**
@@ -18,3 +18,9 @@ export const REQUEST_BOUND_STEPS: ReadonlyMap<string, string> = new Map<string, 
   ["mfa.check", "token"],
   ["ratelimit.check", "ip?"],
 ]);
+
+/** The description a derivation reads of a step spec: what it reads of the request, `undefined` for a step that reads none of it. */
+export function describeRequestBound(spec: string): { summary: string; reads: string[]; writes: string[] } | undefined {
+  const read = REQUEST_BOUND_STEPS.get(spec.split(/[:?]/, 1)[0] ?? spec);
+  return read === undefined ? undefined : { summary: "", reads: [read], writes: [] };
+}

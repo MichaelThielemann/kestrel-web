@@ -9,6 +9,7 @@ import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 describe("a translation needs a slug of its own to be published, over HTTP", () => {
   let appRoot = "";
@@ -32,7 +33,7 @@ describe("a translation needs a slug of its own to be published, over HTTP", () 
     process.env.KESTREL_APP_ROOT = appRoot;
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
-    kestrel = await boot({ config: playground, modules: presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: playground, modules: presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     const app = createApp();
     use(app, defineEventHandler(createKestrelHandler(kestrel, { mountPath: "/api" })));

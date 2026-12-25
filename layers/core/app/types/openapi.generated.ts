@@ -260,6 +260,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/blog/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Store the action delete on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkDeleteBlog in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogFinish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogPublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogPublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Store the action reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/blog/bulk/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Store the action unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionBlogUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkBlogUnpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/blog/path-preview": {
         parameters: {
             query?: never;
@@ -356,6 +441,91 @@ export interface paths {
         put?: never;
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select the blog trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["purgeBlogTrash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bulk-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The jobs the caller started, the newest first, with their counts and, for a stopped one, the reason. Only the user who started the job reaches it; for everyone else it does not exist */
+        get: operations["listBulkJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bulk-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, and one page of the entries without an outcome; limit and offset hold for both. Only the user who started the job reaches it; for everyone else it does not exist */
+        get: operations["readBulkJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bulk-jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Start no further entry of the caller's job params.id; the one under way ends, and what was done stays. Only the user who started the job reaches it; for everyone else it does not exist */
+        post: operations["cancelBulkJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bulk-jobs/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Delete the caller's ended job params.id with its results; the entries themselves stay as they are. Only the user who started the job reaches it; for everyone else it does not exist */
+        post: operations["removeBulkJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bulk-jobs/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Let the caller's ended job params.id go on in the background: with its failed entries that may be tried again and with those left over by a cancel or a stop. Only the user who started the job reaches it; for everyone else it does not exist */
+        post: operations["retryBulkJob"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1125,6 +1295,91 @@ export interface paths {
         get: operations["pageWorkflowHistory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Store the action delete on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkDeletePage in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action finish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageFinish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageFinish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action publish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPagePublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPagePublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Store the action reopen on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageReopen in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pages/bulk/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Store the action unpublish on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkTransitionPageUnpublish in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        post: operations["startBulkPageUnpublish"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6013,6 +6268,661 @@ export interface operations {
             };
         };
     };
+    startBulkBlogDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogFinish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogPublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkBlogUnpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     previewBlogPath: {
         parameters: {
             query?: never;
@@ -6709,6 +7619,577 @@ export interface operations {
                 };
             };
             /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listBulkJobs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @description The action as the start route names it; an open list */
+                            action: string;
+                            /** @description The collection of the entries, media for media */
+                            collection: string;
+                            done: number;
+                            /** @description When an ended job is removed */
+                            expiresAt?: number;
+                            failed: number;
+                            id: string;
+                            /** @description The entries without an outcome */
+                            open: number;
+                            /** @description Why no entry of a job under way is started: local-start; an open list */
+                            rests?: {
+                                code: string;
+                                fix: string;
+                                message: string;
+                            };
+                            /** @description How many of the failed entries bulk.retry tries again */
+                            retryable: number;
+                            /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                            state: string;
+                            /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                            stop?: {
+                                code: string;
+                                fix: string;
+                                message: string;
+                            };
+                            total: number;
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description an invalid limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readBulkJob: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        failures: {
+                            items: {
+                                code: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                                fix?: string;
+                                id: string;
+                                message: string;
+                                retryable: boolean;
+                                /** @description The run to look for in the log, for a failure with status 500 or above */
+                                runId?: string;
+                            }[];
+                            total: number;
+                        };
+                        id: string;
+                        /** @description The ids of the entries without an outcome */
+                        left: {
+                            items: string[];
+                            total: number;
+                        };
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description missing id, or an invalid limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller has no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    cancelBulkJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller has no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the job has ended (`details.reason` `ended`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeBulkJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller has no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the job is under way (`details.reason` `under-way`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    retryBulkJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the caller has no such job */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the job is under way (`details.reason` `under-way`), has nothing to try again (`nothing-to-retry`), or the caller has maxOpenJobs jobs under way (`too-many-jobs`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11818,6 +13299,661 @@ export interface operations {
                 };
             };
             /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageFinish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPagePublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startBulkPageUnpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The body the run of each entry gets */
+                    body?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The query the run of each entry gets */
+                    query?: {
+                        [key: string]: string;
+                    };
+                    /** @description A value the client makes up per start; a repeated request with it gets the same job */
+                    requestKey: string;
+                    selection: {
+                        entries?: {
+                            id: string;
+                            /** @description The version the entry was read in */
+                            updatedAt?: number;
+                        }[];
+                        /** @description entries; an open list */
+                        kind: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The action as the start route names it; an open list */
+                        action: string;
+                        /** @description The collection of the entries, media for media */
+                        collection: string;
+                        done: number;
+                        /** @description When an ended job is removed */
+                        expiresAt?: number;
+                        failed: number;
+                        id: string;
+                        /** @description The entries without an outcome */
+                        open: number;
+                        /** @description Why no entry of a job under way is started: local-start; an open list */
+                        rests?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        /** @description How many of the failed entries bulk.retry tries again */
+                        retryable: number;
+                        /** @description running, cancelling, finished, cancelled or stopped; an open list */
+                        state: string;
+                        /** @description Why a stopped job stopped: account-blocked, right-withdrawn or action-gone; an open list */
+                        stop?: {
+                            code: string;
+                            fix: string;
+                            message: string;
+                        };
+                        total: number;
+                    };
+                };
+            };
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names; the caller has maxOpenJobs jobs under way (`details.reason` `too-many-jobs`), used the requestKey for another job (`request-key-used`), or the job was removed while it was being stored, as when the account is deleted (`removed-meanwhile`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */

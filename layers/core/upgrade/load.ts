@@ -378,7 +378,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     };
 
     const project: LoadedProject = {
-      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas, timeZone: siteTimeZone }), root: scratch, warnings: hostWarnings.collectedHostWarnings() },
+      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas, timeZone: siteTimeZone, warnings: hostWarnings.collectedHostWarnings() }), root: scratch },
       kind: "kestrel-web",
       configFile,
       moduleFiles,

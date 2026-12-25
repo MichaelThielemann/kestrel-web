@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { customFieldTypes } from "../field-types";
 import { contentTypes } from "../../../playground/shared/model";
 import fieldTypes from "../../../playground/shared/field-types";
-import { definePreset, featureOrder, presetTransferConfig, staticPipelineNames, transferQueueConfig, lanesFor } from "./index";
+import { bulkQueueConfig, definePreset, featureOrder, presetBulkConfig, presetTransferConfig, staticPipelineNames, transferQueueConfig, lanesFor } from "./index";
 import type { CollectionModel, Feature, PresetPipelineChanges } from "./index";
 import { DEFAULT_COLLECTIONS, collectionPipelines, isGenericCollection, pipelinesByName } from "./collections";
 
@@ -32,7 +32,11 @@ const allFeaturesRecord = {
   inbox: 1,
   transfer: 1,
   trash: 1,
+  bulk: 1,
 } satisfies Record<Feature, 1>;
+
+const bulkRoutes = presetBulkConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS });
+const bulkLane = bulkQueueConfig(bulkRoutes).lanes;
 
 const allModules = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
@@ -52,14 +56,15 @@ const allModules = [
   { use: "@michaelthielemann/kestrel-redirects-default" },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: { retentionDays: 365 } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
-  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"], ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } },
+  { use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"], ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes, ...bulkLane } } },
   { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-migrations-default" },
   { use: "@michaelthielemann/kestrel-insights" },
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory", config: { peek: true } },
-  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed", "workflow.missed"] } },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "transfer.finished", "transfer.failed", "workflow.missed", "bulk.finished"] } },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: bulkRoutes },
   { use: "@michaelthielemann/kestrel-transfer-default" },
   { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: {} } },
 ];
@@ -77,7 +82,7 @@ const searchingModules = allModules.map((entry) => {
   if (RESERVING.includes(entry.use)) return { ...entry, config: { ...entry.config, reservedPaths: ["/_search", "/_data"] } };
   if (entry.use === "@michaelthielemann/kestrel-delivery-static") return { ...entry, config: { search: { enabled: true }, data: { collections: { pages: { liveWhen: { status: "published" }, fields: ["title"] } } }, dependencies: { render: "events" } } };
   if (entry.use !== "@michaelthielemann/kestrel-events-queue") return entry;
-  return { ...entry, config: { lanes: { ...lanesFor(featureOrder, { search: true, data: true, replaceOriginals: true }), ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes } } };
+  return { ...entry, config: { lanes: { ...lanesFor(featureOrder, { search: true, data: true, replaceOriginals: true }), ...transferQueueConfig(presetTransferConfig({ features: featureOrder, collections: DEFAULT_COLLECTIONS })).lanes, ...bulkLane } } };
 });
 
 describe("staticPipelineNames", () => {
@@ -113,7 +118,7 @@ describe("HTTP triggers", () => {
 });
 
 describe("permission gates", () => {
-  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "linksReportScope", "referencesReportScope"];
+  const WITHOUT_PERMISSION = ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "sessionTimes", "adminSchemaModel", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "linksReportScope", "referencesReportScope", "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob"];
 
   it("gives every pipeline that runs authn.requireUser an authz.require step, except the listed ones", () => {
     const preset = definePreset({ modules: searchingModules, features: featureOrder, collections: DEFAULT_COLLECTIONS });

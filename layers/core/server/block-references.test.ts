@@ -11,6 +11,7 @@ import { presetModules } from "#kestrel/modules";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra });
 
@@ -90,7 +91,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
     const modules = presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights });
 
-    kestrel = await boot({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     await serve(kestrel);
     legacyFile = await upload("legacy.pdf");
@@ -99,7 +100,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
     await stop();
 
     writeFileSync(schemaFile, marked);
-    kestrel = await boot({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: playground, modules, pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     await serve(kestrel);
   }, 60_000);

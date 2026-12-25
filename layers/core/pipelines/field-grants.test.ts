@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
-import { anonymousFieldGrants, definePreset, featureOrder, presetModuleConfig } from "./index";
+import { anonymousFieldGrants, bulkQueueConfig, definePreset, featureOrder, presetBulkConfig, presetModuleConfig } from "./index";
 import type { CollectionModel, Feature, ModuleEntry, PresetContentModel, PresetPipelineChanges } from "./index";
 import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentModel, contentTypes } from "../../../playground/shared/model";
@@ -10,6 +10,7 @@ import fieldTypes from "../../../playground/shared/field-types";
 
 const EXPORT_DIR = "<exportDir>";
 
+const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "workflow" && feature !== "transfer");
 const allModules: { use: string; config?: unknown }[] = [
   { use: "@michaelthielemann/kestrel-blobstore-filesystem" },
   { use: "@michaelthielemann/kestrel-replication-sqlite", config: { siteId: "test-site" } },
@@ -34,13 +35,13 @@ const allModules: { use: string; config?: unknown }[] = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
-  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset"] } },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "bulk.finished"] } },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features: allFeatures, collections: contentTypes }) },
 ];
-const allFeatures: readonly Feature[] = featureOrder.filter((feature) => feature !== "migrations" && feature !== "eventsQueue" && feature !== "workflow" && feature !== "transfer");
 const queuedModules = allModules
   .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
   .map((entry) => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
-  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"] } } }]);
+  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"], ...bulkQueueConfig(presetBulkConfig({ features: allFeatures, collections: contentTypes })).lanes } } }]);
 
 const PUBLIC_READS_WITH_IMAGES: Record<string, string> = {
   resolvePage: "authz.fields:pages?shape=item",

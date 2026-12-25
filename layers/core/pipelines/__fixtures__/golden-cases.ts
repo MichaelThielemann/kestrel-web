@@ -1,5 +1,5 @@
 import type { PresetEntry, Feature } from "../index";
-import { definePreset, featureOrder } from "../index";
+import { bulkQueueConfig, definePreset, featureOrder, presetBulkConfig } from "../index";
 import { defineFieldTypes } from "../../field-types";
 import { contentTypes } from "../../../../playground/shared/model";
 import { syntheticContentTypes } from "./synthetic-collections";
@@ -36,8 +36,12 @@ export const allModules = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory" },
-  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "workflow.missed"] } },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "workflow.missed", "bulk.finished"] } },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features: allFeatures, collections: contentTypes }) },
 ];
+
+const workflowModule = { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "default" } } };
+const workflowFeatures: readonly Feature[] = [...allFeatures, "workflow"];
 
 export const syntheticModules = [
   { use: "@michaelthielemann/kestrel-redirects-default" },
@@ -52,7 +56,7 @@ export const syntheticFeatures: readonly Feature[] = ["redirects", "migrations"]
 export const queuedModules: { use: string; config?: unknown }[] = allModules
   .filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-direct")
   .map((entry): { use: string; config?: unknown } => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
-  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"] } } }]);
+  .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants", "refreshImageVariants"], ...bulkQueueConfig(presetBulkConfig({ features: allFeatures, collections: contentTypes })).lanes } } }]);
 export const queuedFeatures: readonly Feature[] = [...allFeatures, "eventsQueue"];
 
 export type GoldenPreset = ReturnType<typeof definePreset>;
@@ -88,8 +92,11 @@ export const goldenCases: readonly GoldenCase[] = [
     file: "workflow.json",
     preset: () =>
       definePreset({
-        modules: [...allModules, { use: "@michaelthielemann/kestrel-workflow-default", config: { collections: { pages: "default", blog: "default" } } }],
-        features: [...allFeatures, "workflow"],
+        modules: [
+          ...allModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-bulk-default" ? { ...entry, config: presetBulkConfig({ features: workflowFeatures, collections: contentTypes, modules: [workflowModule] }) } : entry)),
+          workflowModule,
+        ],
+        features: workflowFeatures,
         collections: contentTypes,
         fieldTypes,
         exportDir: EXPORT_DIR,

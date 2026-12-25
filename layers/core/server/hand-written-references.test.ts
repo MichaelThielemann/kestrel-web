@@ -14,6 +14,7 @@ import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
+import { servedInput } from "./__fixtures__/served-input";
 
 const REFERENCES = "@michaelthielemann/kestrel-references-default";
 
@@ -88,7 +89,7 @@ describe("a hand-written module list with the references feature", () => {
     });
     const preset = definePreset({ ...presetOptions, modules });
     const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-    kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     const app = createApp();
     app.use(createKestrelHandler(kestrel, { mountPath: "/api" }));
@@ -170,7 +171,7 @@ describe("a hand-written module list with the references feature", () => {
     if (presetOptions === undefined || kestrel === undefined) throw new Error("the hand-written list was not set up");
     clearHostWarnings();
     const preset = definePreset({ ...presetOptions, modules: targetsOnly });
-    expect([...preset.pipelines.map((pipeline) => pipeline.name)].sort()).toEqual([...kestrel.pipelines.keys()].sort());
+    expect([...preset.pipelines.map((pipeline) => pipeline.name)].sort()).toEqual([...kestrel.pipelines.keys()].filter((name) => !/^bulk[A-Z]/.test(name)).sort());
     expect(collectedHostWarnings().map((warning) => warning.check).sort()).toEqual(["preset/hand-written-modules", "preset/references-needs-schemas"]);
     const said = collectedHostWarnings().filter((warning) => warning.check === "preset/references-needs-schemas");
     expect(said[0]?.message).toMatch(/feature "references" needs schemas .*"pages\.body".* in references-default config/);

@@ -275,6 +275,8 @@ export type WorkflowPipelineName<K extends string> =
   | `scheduleTransition${Capitalized<K>}${string}`
   | `unscheduleTransition${Capitalized<K>}${string}`;
 
+export type BulkPipelineName<K extends string> = `startBulk${Capitalized<K>}${string}`;
+
 export type PresencePipelineName<K extends string> = `touch${Capitalized<K>}Presence` | `leave${Capitalized<K>}Presence` | `peek${Capitalized<K>}Presence`;
 
 export type MultiCollectionPipelineName<K extends string> =
@@ -299,7 +301,8 @@ export type MultiCollectionPipelineName<K extends string> =
   | RevisionPipelineName<K>
   | WorkflowPipelineName<K>
   | PresencePipelineName<K>
-  | TrashPipelineName<K>;
+  | TrashPipelineName<K>
+  | BulkPipelineName<K>;
 
 export type SingleCollectionPipelineName<K extends string> = `get${Capitalized<K>}` | `set${Capitalized<K>}` | `${K}Dependents` | PresencePipelineName<K>;
 

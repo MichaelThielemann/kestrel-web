@@ -7,7 +7,7 @@ import { DELIVERY_MAX_AGE_SECONDS, presetModuleConfig } from "./config";
 import type { ModuleEntry, PresetModuleConfigOptions } from "./config";
 import { DEFAULT_LIMIT_INPUT_PIXELS } from "@michaelthielemann/kestrel-images-default/impl";
 import eventsQueueModule from "@michaelthielemann/kestrel-events-queue";
-import { checkPreset, delaysFor, lanesFor, presetSchemas, referenceSchemas } from "./index";
+import { checkPreset, delaysFor, lanesFor, presetBulkConfig, presetSchemas, referenceSchemas } from "./index";
 import type { Feature } from "./index";
 import type { CollectionModel } from "./collections";
 import { deviceKeys, envReplication } from "../config";
@@ -131,7 +131,7 @@ describe("presetModuleConfig with the playground inputs", () => {
             indexFile: ["headers.cache-control", "headers.etag"],
           },
           publicWrites: ["login"],
-          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages"],
+          permissionlessPipelines: ["me", "logout", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob"],
           unlimitedPublicWrites: [],
         }),
       },
@@ -184,7 +184,8 @@ describe("presetModuleConfig with the playground inputs", () => {
       { use: "@michaelthielemann/kestrel-ratelimit-memory", ...preset({ buckets: { login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900, key: "username", field: "username", counts: "failures", knownDevices: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900, key: "identity", counts: "failures" } }, deviceCookies: { secretKey: deviceKeys().secretKey, secure: true } }) },
       { use: "@michaelthielemann/kestrel-insights", config: {} },
       { use: "@michaelthielemann/kestrel-presence-memory", config: {} },
-      { use: "@michaelthielemann/kestrel-inbox-default", ...preset({ types: ["account.passwordSet", "account.updated"] }) },
+      { use: "@michaelthielemann/kestrel-inbox-default", ...preset({ types: ["account.passwordSet", "account.updated", "bulk.finished"] }) },
+      { use: "@michaelthielemann/kestrel-bulk-default", ...preset(presetBulkConfig({ features, collections: contentTypes })) },
     ]);
   });
 });
@@ -885,6 +886,7 @@ describe("feature gating", () => {
       trash: [],
       presence: ["@michaelthielemann/kestrel-presence-memory"],
       inbox: ["@michaelthielemann/kestrel-inbox-default"],
+      bulk: ["@michaelthielemann/kestrel-bulk-default"],
     });
   });
 

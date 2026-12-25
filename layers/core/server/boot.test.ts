@@ -27,6 +27,7 @@ import { bootWithAdminBootstrapCheck } from "./utils/admin-bootstrap";
 import { withFieldGrantHint } from "./utils/field-grant-hint";
 import { layerBootInput } from "./utils/boot-input";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 interface CollectedLog {
   level: "info" | "warn" | "error";
@@ -152,9 +153,11 @@ describe("boot", () => {
         });
         const logger = collectingLogger();
 
-        const kestrel = await boot({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, logger });
+        const input = servedInput({ config: { ...config, http: null }, modules, pipelines: preset.pipelines, logger });
+        const kestrel = await boot(input);
         try {
-          expect(kestrel.pipelines.size).toBe(preset.pipelines.length);
+          expect(kestrel.pipelines.size).toBe(input.pipelines.length);
+          expect([...kestrel.pipelines.keys()]).toEqual(expect.arrayContaining(preset.pipelines.map((pipeline) => pipeline.name)));
           expect(notInfo(logger.entries)).toEqual([SOLE_ADMIN]);
           expect(kestrel.warnings, `unexpected boot warnings: ${JSON.stringify(kestrel.warnings)}`).toEqual([]);
 
@@ -236,7 +239,7 @@ describe("boot", () => {
       const bootedModules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });
       const logger = collectingLogger();
 
-      const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger });
+      const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger }));
       try {
         expect(config.modules.some((m) => m.use === "@michaelthielemann/kestrel-events-queue")).toBe(true);
         expect(config.modules.some((m) => m.use === "@michaelthielemann/kestrel-events-inmemory")).toBe(true);
@@ -625,7 +628,7 @@ describe("boot", () => {
       });
       const logger = collectingLogger();
 
-      const kestrel = await boot({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger });
+      const kestrel = await boot(servedInput({ config: { ...config, http: null }, modules: bootedModules, pipelines: preset.pipelines, logger }));
 
       try {
         await kestrel.start();
@@ -741,7 +744,7 @@ describe("boot", () => {
       });
       const preset = definePreset({ modules, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.overrides === undefined ? {} : { overrides: options.overrides }) });
       const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-      const kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: collectingLogger() });
+      const kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: collectingLogger() }));
       await kestrel.stop();
     }
 

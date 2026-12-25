@@ -31,6 +31,8 @@ export { anonymousFieldGrants, fieldCutSteps } from "./field-grants";
 export { presetAuthzPipelines } from "./authz-pipelines";
 export { hiddenBlockFields } from "./hidden-blocks";
 export { inboxTypes } from "./features/inbox";
+export { bulkActions, bulkQueueConfig, presetBulkConfig, BULK_LANE } from "./bulk";
+export type { BulkAction, BulkQueueConfig, BulkRoute, PresetBulkOptions } from "./bulk";
 export { PRECONDITION_REQUIRED, requirePrecondition } from "./precondition";
 export { liveWriteRule, resolveWorkflowDefinitions, transitionPipelineNames, workflowLiveValues, workflowPipelineNames } from "./workflow";
 export type { WorkflowDefinitions, WorkflowEntry } from "./workflow";

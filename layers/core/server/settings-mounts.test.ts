@@ -6,6 +6,7 @@ import { boot, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 describe("the playground's settings.mounts across locales", () => {
   let appRoot = "";
@@ -27,7 +28,7 @@ describe("the playground's settings.mounts across locales", () => {
     process.env.KESTREL_BLOCK_SCHEMA = fileURLToPath(new URL("../pipelines/__fixtures__/pages.body.json", import.meta.url));
     const { default: playground, preset } = await import("../../../playground/kestrel.config");
     const modules = presetModules(playground.modules, { "@michaelthielemann/kestrel-insights": insights });
-    kestrel = await boot({ config: { ...playground, http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: { ...playground, http: { port: 0, host: "127.0.0.1" } }, modules, pipelines: preset.pipelines, logger: silentLogger }));
     const started = await kestrel.start();
     base = `http://127.0.0.1:${started.http?.port ?? 0}`;
     const login: unknown = await (await fetch(`${base}/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "admin", password: "change-me" }) })).json();

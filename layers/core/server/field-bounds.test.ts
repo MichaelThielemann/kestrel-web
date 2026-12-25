@@ -12,6 +12,7 @@ import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -85,7 +86,7 @@ async function startRunning(appRoot: string, limited: boolean): Promise<Running>
   });
   const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes });
   const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-  const kestrel = await boot({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger });
+  const kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }));
   await kestrel.start();
   const app = createApp();
   app.use(createKestrelHandler(kestrel, { mountPath: "/api" }));

@@ -9,6 +9,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { redactingConflictLabels, withoutHiddenLabels, withoutHiddenPreviewLabels } from "./utils/conflict-labels";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
+import { servedInput } from "./__fixtures__/served-input";
 
 const HOLDER = "Unreleased launch plan";
 
@@ -41,7 +42,7 @@ describe("path conflicts over HTTP", () => {
       return { ...entry, config: { roles: { pageWriter: ["pages.write"] } } };
     });
     const modules = presetModules(withWriter, { "@michaelthielemann/kestrel-insights": insights });
-    kestrel = await boot({ config: { ...playground, modules: withWriter }, modules, pipelines: preset.pipelines, logger: silentLogger });
+    kestrel = await boot(servedInput({ config: { ...playground, modules: withWriter }, modules, pipelines: preset.pipelines, logger: silentLogger }));
     await kestrel.start();
     const app = createApp();
     use(app, defineEventHandler(redactingConflictLabels(kestrel, createKestrelHandler(kestrel, { mountPath: "/api" }))));

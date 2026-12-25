@@ -143,7 +143,7 @@ export function getKestrel(): Promise<Kestrel> {
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
-      const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger, timeZone: timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone) }), localStart: localStartRequested(), warnings: foundBeforeBoot() };
+      const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger, timeZone: timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone), warnings: foundBeforeBoot() }), localStart: localStartRequested() };
       booted = true;
       kestrel = await bootWithAdminBootstrapCheck(input);
       writeBootReport(kestrel);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { collectionVerbs } from "./capabilities";
 import { collectionPipelines, collectionTriggers } from "./collections";
-import { definePreset, featureOrder } from "./index";
+import { definePreset, featureOrder, presetBulkConfig } from "./index";
 import type { Feature } from "./index";
 import { syntheticContentTypes } from "./__fixtures__/synthetic-collections";
 import { contentTypes } from "../../../playground/shared/model";
@@ -33,7 +33,8 @@ const playgroundModules = [
   { use: "@michaelthielemann/kestrel-revisions-default" },
   { use: "@michaelthielemann/kestrel-mfa-totp", config: { secretKey: "5a".repeat(32) } },
   { use: "@michaelthielemann/kestrel-presence-memory", config: { peek: true } },
-  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset"] } },
+  { use: "@michaelthielemann/kestrel-inbox-default", config: { types: ["account.passwordSet", "account.updated", "account.secondFactorReset", "bulk.finished"] } },
+  { use: "@michaelthielemann/kestrel-bulk-default", config: presetBulkConfig({ features: allFeatures, collections: contentTypes }) },
 ];
 
 const syntheticModules = [
