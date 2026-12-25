@@ -212,20 +212,92 @@ describe('reads that overlap a save or each other', () => {
     expect(form.values.note).toBe('uploaded')
   })
 
-  it.each([['the first answers first', 0], ['the second answers first', 1]])('keeps what was typed during the first of two reads when %s', async (_name, first) => {
+  it.each([['the first answers first', 0], ['the second answers first', 1]])('keeps what was typed during the first of two reads back when %s', async (_name, first) => {
     const server = backend('draft')
     const form = await open()
     server.hold()
-    const one = form.reload()
+    const one = form.sync()
     await vi.waitFor(() => expect(server.asked).toHaveLength(1))
     form.setField('title', 'typed meanwhile')
-    const two = form.reload()
+    const two = form.sync()
     await vi.waitFor(() => expect(server.asked).toHaveLength(2))
     server.release(first)
     await (first === 0 ? one : two)
+    server.pass()
     server.release(0)
     await Promise.all([one, two])
 
     expect(form.values.title).toBe('typed meanwhile')
+  })
+
+  it.each([['the first answers first', 0], ['the second answers first', 1]])('discards what was typed before a discard although an earlier read is open, when %s', async (_name, first) => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const one = form.sync()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    form.setField('title', 'discarded')
+    const two = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(2))
+    server.release(first)
+    await (first === 0 ? one : two)
+    server.pass()
+    server.release(0)
+    await Promise.all([one, two])
+
+    expect(form.values.title).toBe('Fair')
+    expect(form.conflict.value).toBeNull()
+  })
+
+  it('still discards when a read that began later answers first', async () => {
+    const server = backend('draft')
+    const form = await open()
+    form.setField('title', 'discarded')
+    server.hold()
+    const one = form.reload()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    const two = form.sync()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(2))
+    server.release(1)
+    await two
+    server.pass()
+    server.release(0)
+    await one
+
+    expect(form.values.title).toBe('Fair')
+  })
+
+  it('does not put an older answer over the one a later read brought', async () => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const one = form.sync()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.store({ note: 'newer' })
+    const two = form.sync()
+    await vi.waitFor(() => expect(server.asked).toHaveLength(2))
+    server.release(1)
+    await two
+    server.pass()
+    server.release(0)
+    await one
+
+    expect(form.values.note).toBe('newer')
+  })
+
+  it.each([...discarding, routes[0]!])('does not show the text from before a save again when $name began before it and answers after it', async ({ read }) => {
+    const server = backend('draft')
+    const form = await open()
+    server.hold()
+    const done = read(form)
+    await vi.waitFor(() => expect(server.asked).toHaveLength(1))
+    server.pass()
+    form.setField('title', 'saved since')
+    expect((await form.submit()).ok).toBe(true)
+    server.release(0)
+    await done
+
+    expect(form.values.title).toBe('saved since')
+    expect(form.dirty.value).toBe(false)
   })
 })

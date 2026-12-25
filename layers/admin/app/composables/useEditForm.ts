@@ -244,22 +244,22 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
   })
 
-  let pendingReads = 0
-  let beforeReads: Record<string, unknown> = {}
+  let saves = 0
+  let readsStarted = 0
+  let readsApplied = 0
 
-  async function readBack(keepUnsaved: boolean, beforeApply?: () => void): Promise<void> {
-    const generation = baselineGeneration.value
-    if (pendingReads++ === 0) beforeReads = snapshotValues(values)
-    const before = beforeReads
-    try {
-      await readAgain((row) => {
-        beforeApply?.()
-        const typedSinceTheCall = !keepUnsaved && generation === baselineGeneration.value
-        takeRead(row, typedSinceTheCall ? before : baseline.value)
-      })
-    } finally {
-      pendingReads -= 1
-    }
+  async function readBack(keepUnsaved: boolean, beforeApply?: () => void, before = snapshotValues(values), again = true): Promise<void> {
+    const savedAtStart = saves
+    const turn = ++readsStarted
+    let outdated = false
+    await readAgain((row) => {
+      outdated = saves !== savedAtStart || turn < readsApplied
+      if (outdated) return
+      readsApplied = turn
+      beforeApply?.()
+      takeRead(row, keepUnsaved ? baseline.value : before)
+    })
+    if (outdated && again) await readBack(keepUnsaved, beforeApply, before, false)
   }
 
   function takeRead(row: Document | null, from: Record<string, unknown>): void {
@@ -509,6 +509,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   let inFlight: Record<string, unknown> | null = null
 
   function applySaved(saved: Document) {
+    saves += 1
     const adopted = workingCopy.adopt(saved)
     const record = adopted ?? saved
     setTranslations(record)
