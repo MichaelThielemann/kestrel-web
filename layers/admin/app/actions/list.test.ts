@@ -9,7 +9,7 @@ import type { ApiRoute } from '../utils/capabilities'
 import { boundaryCast } from '#kestrel/cast'
 import { buildDeleteReport } from '../utils/collection-ops'
 import { bulkDelete, bulkSetStatus, previewBulkDelete } from './list'
-import { isSilent, messageOf, technicalOf, type DisplayText, plainText } from '../utils/display-text'
+import { isSilent, messageOf, technicalOf, type DisplayText, plainText, fixOf } from '../utils/display-text'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { itemReason } from './steps/notify'
@@ -105,7 +105,7 @@ describe('bulkSetStatus', () => {
     await runAction(bulkSetStatus, { updatedAtOf: (id) => listed[id] ?? null, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     expect(calls.map((c) => c.query)).toEqual([{ expectedUpdatedAt: 11 }, { expectedUpdatedAt: 22 }])
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 with errors – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith({ message: `1 unpublished, 1 with errors – “Page b”: ${en['list.statusStale']}`, fix: en['list.statusStale.fix'] })
   })
 
   it('offers to open the one entry saved elsewhere meanwhile on the toast that names it', async () => {
@@ -121,7 +121,7 @@ describe('bulkSetStatus', () => {
     expect(warning).not.toHaveBeenCalled()
     expect(withAction).toHaveBeenCalledOnce()
     const [message, action, timeout] = withAction.mock.calls[0] ?? []
-    expect([message, action?.label, timeout]).toEqual([`1 unpublished, 1 with errors – “Page b”: ${en['list.statusStale']} ${en['list.statusStale.fix']}`, en['list.openEntry'], 10_000])
+    expect([message, action?.label, timeout]).toEqual([{ message: `1 unpublished, 1 with errors – “Page b”: ${en['list.statusStale']}`, fix: en['list.statusStale.fix'] }, en['list.openEntry'], 10_000])
     action?.run()
     expect(open).toHaveBeenCalledExactlyOnceWith('b')
   })
@@ -136,7 +136,7 @@ describe('bulkSetStatus', () => {
 
     expect(calls.map((c) => [c.route.path, c.query])).toEqual([['/pages/a', { expectedUpdatedAt: 11 }]])
     expect(result.ok && result.result?.results[1]).toMatchObject({ id: 'b', ok: false, code: 'VERSION_UNKNOWN', reached: false })
-    expect(warning).toHaveBeenCalledExactlyOnceWith(`1 unpublished, 1 with errors – “Page b”: ${en['list.statusVersionUnknown']} ${en['list.statusVersionUnknown.fix']}`)
+    expect(warning).toHaveBeenCalledExactlyOnceWith({ message: `1 unpublished, 1 with errors – “Page b”: ${en['list.statusVersionUnknown']}`, fix: en['list.statusVersionUnknown.fix'] })
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -180,7 +180,7 @@ describe('bulkSetStatus', () => {
 
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b', 'c', 'd'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith({ message: '1 unpublished, 3 with errors – “Page a”, “Page c”: You do not have permission for this. “Page b”: The service is temporarily unavailable. Try again.', technical: [{ text: 'Error ID\u00a0a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }, 0)
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith({ message: '1 unpublished, 3 with errors – “Page a”, “Page c”: You do not have permission for this. “Page b”: The service is temporarily unavailable.', fix: 'Try again.', blocks: [{ message: '1 unpublished, 3 with errors – “Page a”, “Page c”: You do not have permission for this.' }, { message: '“Page b”: The service is temporarily unavailable.', fix: 'Try again.' }], technical: [{ text: 'Error ID\u00a0a1b2c3d4e5f6', errorId: 'a1b2c3d4e5f6' }] }, 0)
   })
 
   it('toasts a run that only met refusals as a warning, naming at most three entries', async () => {
@@ -209,7 +209,7 @@ describe('bulkSetStatus', () => {
   it('reads an entry without a title as untitled', async () => {
     const { deps, toast } = englishDeps([apiError(400, 'invalid', { fields: [{ field: 'slug', message: 'invalid' }] })])
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: () => undefined, ops: fakeOps(), refresh: vi.fn() })
-    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 with errors – “Untitled”: Cause unknown. An administrator can check this.', unworded: 'all' })
+    expect(toast.error).toHaveBeenCalledWith({ message: '0 published, 1 with errors – “Untitled”: Cause unknown.', fix: 'An administrator can check this.', unworded: 'all' })
   })
 
   it('writes the field and values of a custom workflow', async () => {
@@ -271,7 +271,8 @@ describe('bulkSetStatus while the server cannot be reached', () => {
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     const shown = boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
-    expect(messageOf(shown).endsWith(en['error.unreachedWrite.fix']) || messageOf(shown).endsWith(en['error.unreached.fix'])).toBe(true)
+    expect([en['error.unreachedWrite.fix'], en['error.unreached.fix']]).toContain(fixOf(shown))
+    expect(messageOf(shown).endsWith('.')).toBe(true)
     expect(messageOf(shown).split(en['error.unreached'])).toHaveLength(2)
     expect(technicalOf(shown)[0]?.errorId).toBe('a1b2c3d4e5f6')
   })

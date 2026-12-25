@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactText, isSilent, isUnworded, joinTexts, linesOf, plainText, shownErrorId, withFix, withMessage } from './display-text'
+import { compactText, isSilent, isUnworded, joinTexts, linesOf, partsOf, plainText, shownErrorId, stackTexts, withFix, withMessage } from './display-text'
 
 const timeout = { message: 'Rolled back.', technical: [{ text: 'pipeline updatePage' }, { text: 'error ID a1b2', errorId: 'a1b2' }] }
 
@@ -74,5 +74,25 @@ describe('a failure that names things line by line', () => {
     expect(plainText({ message: '', lines: text.lines })).toBe('Title: required.')
     expect(linesOf(withFix(text, 'Fill it in.'))).toEqual(text.lines)
     expect(linesOf(joinTexts(['Not published.', text]))).toEqual(text.lines)
+  })
+})
+
+describe('stackTexts', () => {
+  const first = { message: 'A is live.', fix: 'Unpublish A.' }
+  const second = { message: 'B has pages below.', fix: 'Move the pages.' }
+
+  it('keeps each cause with its own fix', () => {
+    const stacked = stackTexts([first, second, 'C cannot be removed.'])
+    expect(partsOf(stacked).blocks).toEqual([first, second, { message: 'C cannot be removed.' }])
+    expect(plainText(stacked)).toBe('A is live. Unpublish A. B has pages below. Move the pages. C cannot be removed.')
+  })
+
+  it('leaves a single text, and texts without a fix, as joinTexts does', () => {
+    expect(stackTexts([first])).toEqual({ ...first, technical: [] })
+    expect(stackTexts(['A.', 'B.'])).toBe('A. B.')
+  })
+
+  it('drops the blocks once the sentence is changed, which they would not show', () => {
+    expect(partsOf(withMessage(stackTexts([first, second]), (message) => `Not saved. ${message}`)).blocks).toBeUndefined()
   })
 })

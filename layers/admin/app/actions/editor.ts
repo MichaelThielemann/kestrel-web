@@ -2,7 +2,7 @@ import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-a
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
-import { joinTexts } from '../utils/display-text'
+import { stackTexts } from '../utils/display-text'
 import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
 import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
@@ -305,7 +305,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
         if (!below && named.length > 0) {
           const removed = ctx.input.locale
           const refusals = named.map(({ reason, locale }) => ({ reason, step: '', type: ctx.input.collection, locale }))
-          ctx.input.ops.setError?.(joinTexts(translationRefusalTexts(t, refusals, removed, () => null)), 'warning')
+          ctx.input.ops.setError?.(stackTexts(translationRefusalTexts(t, refusals, removed, () => null)), 'warning')
           ctx.fail(err.message)
           return
         }

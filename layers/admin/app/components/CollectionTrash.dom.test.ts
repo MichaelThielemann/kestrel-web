@@ -545,7 +545,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed'], `Fix: ${en['trash.problems.stay.fix']}`])
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > .ui-failure-lines > *')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed'], `Fix: ${en['trash.problems.stay.fix']}`])
     expect(dialog()?.querySelector('.ui-progress-row__status')).toBeNull()
   })
 
@@ -556,7 +556,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed']])
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > .ui-failure-lines > *')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed']])
   })
 
   it('shows a refusal without any known reason as an error and not as a warning', async () => {

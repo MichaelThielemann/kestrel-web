@@ -8,7 +8,7 @@ const { t } = useT()
 const ended = useIdleSessionEnded()
 const text = computed(() => {
   const expired = sessionExpiredParts(t)
-  return { ...expired, message: `${expired.message} ${t('session.idle.endedNotice')}` }
+  return { ...expired, message: `${expired.message} ${t('session.idle.endedNotice')}`, fix: t('session.idle.endedFix') }
 })
 </script>
 

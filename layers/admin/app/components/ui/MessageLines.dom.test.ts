@@ -110,3 +110,15 @@ describe('KestrelUiMessageLines with the text of the server', () => {
     expect(wrapper.find('.ui-message-lines__message').exists()).toBe(false)
   })
 })
+
+describe('KestrelUiMessageLines with several causes', () => {
+  it('sets each cause above its own fix', async () => {
+    const text = { message: 'A. B.', fix: 'Fix A. Fix B.', blocks: [{ message: 'A.', fix: 'Fix A.' }, { message: 'B.', fix: 'Fix B.' }] }
+    const wrapper = await mountSuspended(MessageLines, { props: { text } })
+    const blocks = wrapper.findAll('.ui-message-lines__block')
+    expect(blocks.map((block) => block.find('.ui-message-lines__message').text())).toEqual(['A.', 'B.'])
+    expect(blocks[0]!.text()).toContain('Fix A.')
+    expect(blocks[0]!.text()).not.toContain('B.')
+    expect(wrapper.findAll('.fix-line')).toHaveLength(2)
+  })
+})

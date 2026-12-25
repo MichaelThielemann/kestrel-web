@@ -86,15 +86,14 @@
   type `InsightsRatelimitBucket`, `InsightsStats.ratelimit` and the text keys `insights.rateLimitTitle`,
   `insights.noRateLimitBuckets`, `insights.colKey`, `insights.colRemaining` and `insights.colResetAt` are removed.
   Upgrade rule: none, by hand; delete an override of one of the keys and every import of the type.
-- The admin strings `editor.discardConfirm`, `editor.duplicateDiscardConfirm`, `editor.copyOverwriteConfirm`,
+- The admin strings `editor.discardConfirm`, `editor.copyOverwriteConfirm`,
   `mediaCrop.discardConfirm`, `mediaDetail.dirtyLeave`, `transfer.upload.leave` and
   `secondFactor.recoveryLeaveConfirm` are removed: each of these questions now has the keys `title`, `text` and
   `confirm` under `ask.changes`, `ask.input`, `ask.duplicate`, `ask.copy`, `ask.crop`, `ask.file`, `ask.upload`, `ask.replace`, `ask.importUpload` or
   `ask.codes`. A text of your own for a removed key is not shown any more. Upgrade rule: none, by hand.
   The question about a changed file and the one about a changed record take their title from
   `ask.changes.titleNamed`.
-- The admin strings `users.enrollmentCodeLossWarning`, `users.enrollmentCodeBack`,
-  `users.enrollmentCodeCloseWithout` and `users.delete` are removed: closing the dialog with an uncopied enrollment
+- The admin strings `users.delete` is removed: closing the dialog with an uncopied enrollment
   code asks the question of `ask.enrollmentCode`, as leaving the page does. A text of your own for a removed key is not
   shown any more. Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
@@ -428,7 +427,7 @@
   shows the empty, loading and failed lines, with a retry. A multiple selection shows a checkbox per option and a
   footer with the count and "Clear all"; the chips stay reorderable. The input is gone: `inputId` names a button with
   `role="combobox"` (new prop `ariaLabel` names it), the search input lives in the popover, and the admin string
-  `combobox.toggle_options` is no longer used. Upgrade rule: drive the field in tests through the role `combobox` and
+  `combobox.toggle_options` is removed. Upgrade rule: drive the field in tests through the role `combobox` and
   the role `option`, and fill the search in the popover.
 - The editor refuses to publish, and to save content that is live, while a block has an empty required field (no
   value and no default, `null`, `''` or an empty list), the same as for the fields of the page. A draft or a working
@@ -1105,7 +1104,7 @@
   Admin strings `media.trash.copyFailedTrash`, `media.trash.copyFailedRestore`, `media.trash.copyRetry`,
   `media.trash.copyRetryAgain`, `media.trash.copyRetryStale`, `media.trash.copyDone`, `media.trash.namesMore`,
   `media.trash.copyStillOnline`, `media.trash.copyStillUnwritten`, `media.trash.unnamedFile`, `media.trash.movedItems`,
-  `media.trash.movedItemsPlural`, `media.remove.title.noneMoved`, `media.remove.title.partlyMoved`,
+  `media.trash.movedItemsPlural`, `media.remove.title.partlyMoved`,
   `media.remove.someNotMoved`, `media.remove.someNotMovedPlural`, `media.remove.someItemsNotMoved` and
   `media.remove.someItemsNotMovedPlural`.
 - An upload refused because the image's metadata cannot be removed (AVIF, HEIC, TIFF, JPEG XL, an unreadable JPEG or
@@ -1756,7 +1755,7 @@
   the slug numbered `-2`, `-3`, … until the path is free, the same parent, new block ids and the block aliases of
   that language moved to them; unique fields other than the slug are left empty and subpages are not copied. The
   editor then opens the copy. The editor header asks first when it holds unsaved edits, because opening the copy
-  leaves them behind. New catalogue keys: `editor.duplicate`, `editor.duplicateDiscardConfirm`, `duplicate.*`;
+  leaves them behind. New catalogue keys: `editor.duplicate`, `duplicate.*`;
   `list.rowDuplicate` and `toast.duplicated` are now used.
 - `KESTREL_VALIDATE_OUTPUT=1` switches on the backend's output validation in the dev server: after every step that
   writes `result`, the backend checks the result against the output the pipeline's steps declare up to that step, and
@@ -1809,16 +1808,15 @@
 - The block tree tells blocks of one type apart: under the type label each row shows the block's alias or, without one,
   the start of its first non-empty `text` or `richtext` prop (tags removed, about 40 characters). A block without text
   shows only the type label. The text is part of the accessible names of the row and of its move and more-actions buttons.
-  The catalog texts `blocks.moveUp`, `blocks.moveDown` and `blocks.more` take a `{name}` placeholder next to `{n}`
-  (overrides without it keep working), and `blocks.aliasHint` now says that the alias appears in the block tree and in
+  The catalog text `blocks.more` takes a `{name}`
+  placeholder next to `{n}` (an override without it keeps working), and `blocks.aliasHint` now says that the alias appears in the block tree and in
   search, never on the website.
 - `KestrelUiDialog` takes `persistent`: a press outside the dialog no longer closes it, while Escape, the close button and
   the dialog's own buttons still do. The dialog that shows a second factor's one-time enrollment code uses it while the
   code is on screen, so a click next to the dialog does not lose the code, and offers a button that copies the code.
   Until the code has been copied, Escape, the close button and **Done** show a warning step in the same dialog (go back
   to the code or close without it); after a copy they close directly. New keys: `users.enrollmentCodeCopy`,
-  `users.enrollmentCodeCopied`, `users.enrollmentCodeCopyFailed`, `users.enrollmentCodeLossWarning`,
-  `users.enrollmentCodeBack` and `users.enrollmentCodeCloseWithout`.
+  `users.enrollmentCodeCopied` and `users.enrollmentCodeCopyFailed`.
 - `richtextField` takes `headings` (the heading levels the editor offers, `[]` for the paragraph only) and `formats`
   (`bold`, `italic`, `underline`, `strike`, `code`, `highlight`, `subscript`, `superscript`, `link`, `bulletList`,
   `orderedList`, `blockquote`, `codeBlock`, `horizontalRule`). A collection field of the storage type `richtext` takes
@@ -2078,7 +2076,7 @@
   and `users.passwordOptionalHintPending` are new. `KestrelUiBadge` takes `variant="warning"`, and an option of
   `KestrelUiCheckboxGroup` may carry a `badge` text; Edit user marks a role the account holds that the project no
   longer configures with it. The keys `users.roleAdmin`, `users.roleEditor`,
-  `users.roleName` and `users.roleAdd` stay in the catalogue but no dialog uses them.
+  `users.roleName` and `users.roleAdd` are removed: delete the override.
 - The build warns when a composable or util of the project, or one that a module registers, has the name of a helper the
   guide offers for your own calls (`useSitePage`, `defineBlock`, the field factories and the others it lists): Nuxt's
   auto-import prefers it, so your own call sites would run it instead of the helper. The layers import their helpers
@@ -2092,8 +2090,8 @@
 
 - A failure because the service is temporarily unavailable says first what failed, and the same sentence everywhere.
   More admin texts keep their step in a `.fix` string of its own (`translationRefusal.*`, `editor.translationDeleteBelow`,
-  `media.upload.tooManyPixels`, `transfer.failure.TRANSIENT`, `transfer.refused.checksum`), `events.retrySkipped.fix`
-  is now `events.retrySkipped.fix_one` and `events.retrySkipped.fix_other`, German asks in the infinitive, and the
+  `media.upload.tooManyPixels`, `transfer.failure.TRANSIENT`, `transfer.refused.checksum`,
+  `trash.tree.homeHasNoChildren`, and the new `session.idle.endedFix`), German asks in the infinitive, and the
   delivery reference reads "Error ID". Check texts of your own for these keys.
 - Admin, German and English: every failure names what failed and its cause, and the step follows apart. Dashes between
   two parts of a sentence are en dashes, and a whole sentence ends with a period.
@@ -2148,8 +2146,7 @@
 - Admin: the question before files go to the trash says "Delete", says in its text that they go to the trash and, like
   the question before a final delete, names a single file in its title (`media.remove.title.named`,
   `media.remove.title.purgeNamed`). The button that deletes one file from the trash reads as the one of an entry
-  (`trash.purge`). Changed defaults: `media.remove.title.trash`, `media.remove.title.noneMoved`,
-  `media.remove.title.partlyMoved`, `media.remove.trashHint`, `media.remove.trashHintPlural`.
+  (`trash.purge`). Changed defaults: `media.remove.title.partlyMoved`, `media.remove.trashHint`, `media.remove.trashHintPlural`.
 - Admin: the dialog of a step that takes an entry offline says that the entry is no longer publicly reachable
   afterwards (`workflow.goesOffline`).
 - Admin: a dialog with a button that destroys something opens on its field, or on Cancel where it has none, not on
@@ -2490,7 +2487,8 @@
   last rendered. `docs/deployment.md` says which host answers a rule and when.
 - The delete dialog of a collection refuses up front when the server says it would refuse every chosen entry, and
   offers only Close. When only some entries are refused, it sends the delete for the others and leaves those. Admin
-  strings `list.deleteBlockedTitle`, `list.deleteBlockedOne` and `list.deleteBlockedAll` are new,
+  strings `list.deleteBlockedTitle` and
+  `list.deleteBlockedAll` are new,
   `list.deleteReferrersWarn` and `list.deleteReferrersWarnOne` say that the refused entries stay,
   `refs.referencedBy_one` and `refs.referencedBy_other` are gone.
 - The restore dialog and the editor word a path conflict from the structured values of the answer (`details.conflicts`
@@ -2539,13 +2537,13 @@
   page and the modules without config stay. The explanation of the statuses sits behind an info button; the status
   hints that were a tooltip on the status are gone, the source of a default stays in the status ("Default active ·
   Preset"). The admin strings `insights.config.*`, `insights.expandValue` and `insights.collapseValue` are new,
-  `insights.configFilterPlaceholder` is no longer used. The module page keeps its table.
+  `insights.configFilterPlaceholder` is removed. The module page keeps its table.
 - The preview toolbar switches the size with a text switch, Desktop, Tablet, Mobile and Free, and writes the shown
   width and the scale beside it ("1280 px · 54 %"; Free writes the scale only, its fields show the size). Desktop is
   always 1280 px, so a stored size of 1440 px without the fit now opens as Free; while the preview fits the pane, no
   size is pressed and only the fit button is. The width and height fields appear only for Free, which stays chosen
   when its size equals a preset. Fit to width, reload and open in a new tab are icon buttons at the right; the word
-  "Preview" no longer heads the bar (the region keeps its name, and `preview.label` stays in the catalogue). The bar is
+  "Preview" no longer heads the bar (the region keeps its name, and `preview.label` is removed: delete the override). The bar is
   now `KestrelBlockPreviewBar` with `.block-preview-bar__*` classes in place of the former `.block-preview__*` bar
   classes. The block name tab sits inside the top left corner of the selection frame, and outside of it where the
   block is too low to hold it.
@@ -2661,8 +2659,8 @@
   the field; `KestrelUiField` and `KestrelUiFieldset` take `hintVisible` for the latter. A figure such as "17 / 60" or
   "0 to 10" sits right-aligned in the label row: `counter` prop or `counter` slot (the `aside` slot of
   `KestrelUiField` is the same place). Text fields with a maximum length, number fields with a range and multiple
-  choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help`
-  stays in the catalogue but no admin view uses it any more. A hint without a label is still printed. The date fields
+  choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help` is removed: delete the
+  override. A hint without a label is still printed. The date fields
   show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
   appending it to the hint. The block visibility switch keeps its confidentiality note behind the info button; the
   note on a block that cannot be hidden again stays printed.
@@ -2867,7 +2865,7 @@
   Ctrl+Z in it can no longer take back the loaded content.
   The header buttons name their shortcut in a tooltip ("Undo Ctrl/⌘ Z") and in `aria-keyshortcuts`, and a singleton
   editor on a phone moves them into a "More actions" menu, as the record editor does. The keys `history.keyUndo` and
-  `history.keyRedo` are new; `richtext.undo` and `richtext.redo` stay in the catalogue but no longer appear anywhere.
+  `history.keyRedo` are new; `richtext.undo` and `richtext.redo` are removed: delete the override.
   A custom field that changes its content by code and has an undo of its own calls `preventDefault()` on the keys it
   handles; `docs/field-types.md` describes it.
 - A field component writes by assigning a new value to its model, never into the object or array it received. The
@@ -2984,8 +2982,7 @@
   the table: the tree shows the matching pages with their parent pages opened and muted, by title or by the last
   segment of their path, counts the matches under the tree, and branches opened or closed during a search leave the
   branches the tree remembers untouched. Screen readers hear the count once the input has settled. A path in the page
-  tree wraps after a slash. New keys: `list.noSearchMatch.anyPage`, `list.searchLoading`, `list.searchResult`,
-  `list.searchResults`, `list.searchPageOnly`, `tree.noSearchMatch.desc`, `tree.searchResult` and
+  tree wraps after a slash. New keys: `list.noSearchMatch.anyPage`, `list.searchLoading`, `list.searchResult`, `list.searchPageOnly`, `tree.noSearchMatch.desc`, `tree.searchResult` and
   `tree.searchResults`; `list.noSearchMatch.desc` keeps its wording and appears only
   when one page was searched. `usePageTree()` takes an optional filter and returns `openIds`, `filtering`, `matchCount` and
   `matchIds`; `useListSearch()`, `useSettledText()`, `matchesWithAncestors()`, `normalizeSearch()` and
@@ -4259,12 +4256,11 @@
   without it a publish stops at `dialog.confirm`. A list screen of your own that called
   `useListBatchActions().setStatus(ids, true)` renders `CollectionPublishDialog` with `publishOpen` and
   `confirmPublish`, as `CollectionList.vue` does.
-- Admin string: `tree.empty` no longer applies; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
+- Admin string: `tree.empty` is gone; the empty page tree reads `list.empty.title` and `list.empty.desc`, so move an
   override of it to those keys.
 - Admin string: `media.remove.trashHint` now applies to exactly one file; an override of it must also set
   `media.remove.trashHintPlural` for several files or folders.
-- Admin strings: `field.media.select` and `field.media.replace` are no longer used; an override of either does not
-  apply. The media field reads `field.media.library`, `field.media.upload`, `field.media.add`,
+- Admin strings: `field.media.select` and `field.media.replace` are gone; delete an override of either. The media field reads `field.media.library`, `field.media.upload`, `field.media.add`,
   `field.media.replaceName`, `field.media.drop`, `field.media.dropMany`, `field.media.oneFile` and
   `field.media.uploadKept`.
 - Admin strings: `blocks.moveUp`, `blocks.moveDown` and `blocks.moveHint` are gone; moving lives in the row menu
@@ -4292,8 +4288,7 @@
 - A stylesheet that places or styles `KestrelUiTabList` through its parent or a child selector targets
   `.ui-tabs-frame` instead of `.ui-tabs`; a `class` or `style` on the component needs no change.
 - Admin strings: `dash.replicationNote` is gone; the replication notice on the dashboard uses
-  `replication.noteTitle_one` / `replication.noteTitle_other` and `replication.noteAction`. `nav.systemDead` became `nav.systemDead_one` /
-  `nav.systemDead_other`, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
+  `replication.noteTitle_one` / `replication.noteTitle_other` and `replication.noteAction`. `nav.systemDead` is gone, `events.dashDead` became `events.dashDead_one` / `events.dashDead_other`,
   `events.dashFailedInline` became `events.dashFailedInline_one` / `events.dashFailedInline_other`.
   `events.confirmRetryAll` is gone: the question before all failed deliveries are retried is its title
   (`events.retryAllTitle_one` / `events.retryAllTitle_other`) and its button (`events.retryAllAction_one` /
@@ -4317,15 +4312,15 @@
   `images.orphanedSummary` and `images.retryFailedDone` became `images.retryFailedQueued`; both take whole phrases
   (built from `images.orphanedSizes_one` / `_other`, `images.variantFiles_one` / `_other`, `images.variantCount_one` /
   `_other` and `images.mediaCount_one` / `_other`) in their placeholders instead of numbers. These keys became
-  `_one` / `_other` pairs, chosen by the caller with `pluralRule`: `refs.dashAlert`, `media.conflicts.desc`,
-  `media.conflictItems`, `media.deleted`, `users.unknownRoles`, `images.pruneConfirm`, `images.registryMissing`,
+  `_one` / `_other` pairs, chosen by the caller with `pluralRule`: `refs.dashAlert`, `media.deleted`, `users.unknownRoles`, `images.pruneConfirm`, `images.registryMissing`,
   `images.registryConflict`, `images.failedCount`, `migrations.applyDone`, `migrations.confirmApply` and
   `events.retriedAll`, `list.result` (formerly `list.result` / `list.results`), `list.searchResult` (formerly `list.searchResult` / `list.searchResults`),
-  `list.quarantined` (formerly `list.quarantinedOne` / `list.quarantinedCount`) and `editor.blocksHaveProblems`
+  and `editor.blocksHaveProblems`
   (now `_one` / `_other`; the bare key is gone). The list footer has `list.pageHits_one` / `_other` and `list.pageHitsOnPage_one` / `_other`
   for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
   `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
-  `images.retryFailedDone` no longer takes effect.
+  `images.retryFailedDone` no longer takes effect. `media.conflicts.desc`, `media.conflictItems` and `list.quarantined` (with
+  `list.quarantinedOne` and `list.quarantinedCount`) are removed: delete the override.
 - Admin strings, shorter wording: no key of an earlier release was renamed or removed for it, and an override in
   `shared/admin-i18n.ts` still applies, but some texts moved to a key of their own. The dialogs keep `users.edit`,
   `paths.rebuild`, `images.retryFailed` and `replication.restoreToTime`; the row menu, the two panel buttons and the

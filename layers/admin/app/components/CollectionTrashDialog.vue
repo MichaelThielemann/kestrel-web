@@ -73,8 +73,7 @@ const confirmLabel = computed(() => {
         <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
         <KestrelUiNoteLine v-else-if="state.offline" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.offline.message" :fix="state.offline.fix" /></KestrelUiNoteLine>
         <KestrelCollectionTrashRows :rows="problemRows" />
-        <p>{{ t('trash.problems.stayNamed') }}</p>
-        <KestrelUiFixLine v-if="stayFix" :fix="t(stayFix)" />
+        <KestrelUiFailureLines :cause="t('trash.problems.stayNamed')" :fix="stayFix ? t(stayFix) : undefined" />
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">

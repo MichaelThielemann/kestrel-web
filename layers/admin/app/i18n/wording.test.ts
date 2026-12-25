@@ -41,7 +41,7 @@ describe('german admin wording', () => {
   })
 
   const CONFIRM_BODY = /\.(confirm[A-Z]\w*|\w*Confirm(In)?)(_(one|other))?$/
-  const ASKS_UNDER_A_PLAIN_TITLE = ['list.actionConfirm', 'replication.confirmRestore', 'session.idle.discardConfirm']
+  const ASKS_UNDER_A_PLAIN_TITLE = ['replication.confirmRestore', 'session.idle.discardConfirm']
 
   it.each([['German', de], ['English', en]])('leaves the asking to the title of a dialog in %s and states the consequence below it', (_language, catalog) => {
     const asking = entries(catalog).filter(([key, text]) => CONFIRM_BODY.test(key) && !key.includes('Title') && text.includes('?')).map(([key]) => key)

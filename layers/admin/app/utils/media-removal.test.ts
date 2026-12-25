@@ -613,8 +613,8 @@ describe('a failed bulk request the server or a proxy answered without words', (
     expect(plainText(text)).not.toContain('list.forbidden.fix')
   })
 
-  it.each([['', 'list.entryBusy'], ['lead', led('list.entryBusy')]])('says of a busy server what a final delete says, after the lead "%s"', (lead, message) => {
-    expect(bulkFailureText(t, failed({ retryable: true }), lead)).toEqual({ message, fix: 'list.entryBusy.fix' })
+  it.each([['', 'editor.retryable'], ['lead', led('editor.retryable')]])('says of a busy server what a save says, after the lead "%s"', (lead, message) => {
+    expect(bulkFailureText(t, failed({ retryable: true }), lead)).toEqual({ message, fix: 'editor.retryable.fix' })
   })
 
   it('says of a refusal without words that it was refused also after a lead', () => {

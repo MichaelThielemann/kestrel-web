@@ -128,7 +128,7 @@ export function withNote(text: string, note: string | undefined): string {
 }
 
 /** `withNote` for a text that may carry a technical line, which stays after the note. */
-export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => withMessage(text, (message) => withNote(message, note))
+export const withDisplayNote = (text: DisplayText, note: string | undefined): DisplayText => (note ? withMessage(text, (message) => withNote(message, note)) : text)
 
 /** Toasts `message` as `failureDisplay` words it for the failed request, with `note` after it; an answered 4xx refusal toasts as a warning. */
 export function toastFailure(deps: ToastDeps, message: DisplayText, trace: FailureTrace, note?: string, fix?: string): void {

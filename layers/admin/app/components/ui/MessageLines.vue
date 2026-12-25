@@ -11,6 +11,7 @@ const emit = defineEmits<{ place: [pointer: string] }>()
 useSpokenText(() => props.text)
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
+const blocks = computed(() => (typeof props.text === 'string' ? [] : props.text?.blocks ?? []))
 const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
 const lines = computed(() => (props.text ? linesOf(props.text) : []))
 const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
@@ -21,13 +22,21 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
 
 <template>
   <component :is="server.length ? 'div' : 'span'" class="ui-message-lines">
-    <span v-if="message || !lines.length" class="ui-message-lines__message">
-      <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
-      <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
-      <template v-else>{{ message }}</template>
-    </span>
-    <span v-for="line in lines" :key="line" class="ui-message-lines__line">{{ line }}</span>
-    <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
+    <template v-if="blocks.length">
+      <span v-for="(block, i) in blocks" :key="i" class="ui-message-lines__block">
+        <span class="ui-message-lines__message">{{ block.message }}</span>
+        <KestrelUiFixLine v-if="block.fix" as="span" :fix="block.fix" />
+      </span>
+    </template>
+    <template v-else>
+      <span v-if="message || !lines.length" class="ui-message-lines__message">
+        <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
+        <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
+        <template v-else>{{ message }}</template>
+      </span>
+      <span v-for="line in lines" :key="line" class="ui-message-lines__line">{{ line }}</span>
+      <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
+    </template>
     <KestrelServerMessage v-for="(part, i) in server" :key="i" :text="part.text" :label="subject" />
     <span v-if="technical.length" class="ui-message-lines__technical">
       <KestrelUiDotList>
@@ -51,8 +60,13 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
     overflow-wrap: anywhere;
   }
 
-  .ui-message-lines__line {
+  .ui-message-lines__line,
+  .ui-message-lines__block {
     display: block;
+  }
+
+  .ui-message-lines__block + .ui-message-lines__block {
+    margin-block-start: var(--k-space-8);
   }
 
   .ui-message-lines__technical {

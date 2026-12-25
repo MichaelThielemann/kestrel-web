@@ -80,7 +80,9 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
   if (texts.length === 0) return { details, text: '', texts, rest }
   const readable = (conflict: ApiPathConflict) => deps.capabilities.hasVerb(conflict.type, 'readAny')
   const cascade = (details.fields ?? []).some((field) => field.reason === 'cascadeTooLarge')
+  const unhomed = record !== undefined && (details.fields ?? []).some((field) => field.reason === 'homeHasNoChildren')
   return {
+    ...(unhomed ? { fix: deps.t('trash.tree.homeHasNoChildren.fix') } : {}),
     ...(cascade ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') } : {}),
     ...(language ? { languageFix: language.fix } : {}),
     details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },

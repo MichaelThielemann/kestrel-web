@@ -49,8 +49,8 @@ describe('the sentences for a save that would make the page tree invalid', () =>
   })
 
   it.each([
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', '„Über uns“ ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Der übergeordneten Seite zuerst eine andere Adresse geben.'],
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Der übergeordneten Seite zuerst eine andere Adresse geben.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', '„Über uns“ ist jetzt die Startseite, darunter dürfen keine Seiten liegen.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen.'],
     [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Zuerst „Über uns“ weiter nach oben verschieben.'],
     [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 1 }, 'Über uns', 'Solange nur eine Ebene erlaubt ist, lässt sich diese Seite nicht unter einer anderen wiederherstellen.'],
     [{ field: 'parent', reason: 'homeHasNoParent' }, 'Über uns', 'Nicht wiederherstellbar: Die Startseite darf unter keiner anderen Seite liegen.'],

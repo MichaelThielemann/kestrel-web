@@ -13,6 +13,8 @@ export interface FailureParts {
   /** One thing the failure names each, such as a field with what is wrong with it, shown after the sentence. */
   lines?: readonly string[]
   fix?: string
+  /** Several causes that each have their own fix, shown in place of `message` and `fix`, which join them for a place that takes one text. */
+  blocks?: readonly FailureParts[]
   /** Said elsewhere already, such as in a dialog: no toast repeats it. */
   silent?: boolean
   /** The places `message` names by these labels, which an editor leads to. */
@@ -55,12 +57,12 @@ export const isUnworded = (text: DisplayText): boolean => typeof text !== 'strin
 const unwordedOf = (text: DisplayText): FailureParts['unworded'] => (typeof text === 'string' ? undefined : text.unworded)
 
 /** `parts` as a plain string when it says nothing beside its sentence, so that a plain failure stays plain. */
-export const compactText = (parts: FailureParts): DisplayText => (parts.lines?.length || parts.technical?.length || parts.fix || parts.silent || parts.places?.length || parts.unworded ? parts : parts.message)
+export const compactText = (parts: FailureParts): DisplayText => (parts.lines?.length || parts.blocks?.length || parts.technical?.length || parts.fix || parts.silent || parts.places?.length || parts.unworded ? parts : parts.message)
 
 /** `text` with its sentence changed by `change` and its technical line kept; one that then says something else is no longer silent. */
 export function withMessage(text: DisplayText, change: (message: string) => string): DisplayText {
   if (typeof text === 'string') return change(text)
-  const { silent, ...rest } = text
+  const { silent, blocks: _blocks, ...rest } = text
   const message = change(text.message)
   return { ...rest, message, ...(silent === true && message === text.message ? { silent } : {}) }
 }
@@ -85,10 +87,23 @@ export function joinTexts(texts: readonly DisplayText[]): DisplayText {
   return compactText({ message: texts.map(messageOf).filter(Boolean).join(' '), ...(lines.length ? { lines } : {}), technical, ...(fixes.length ? { fix: fixes.join(' ') } : {}), ...(texts.length > 0 && texts.every(isSilent) ? { silent: true } : {}), ...placesOf(...texts), ...(unworded ? { unworded } : {}) })
 }
 
+/** Like `joinTexts`, but where there are several texts and any names a fix, each stays a block of its own cause and fix. */
+export function stackTexts(texts: readonly DisplayText[]): DisplayText {
+  const joined = joinTexts(texts)
+  if (texts.length < 2 || !texts.some((text) => fixOf(text) !== undefined)) return joined
+  return { ...partsOf(joined), blocks: texts.map((text) => compactParts(text)) }
+}
+
+const compactParts = (text: DisplayText): FailureParts => {
+  const fix = fixOf(text)
+  return { message: messageOf(text), ...(fix === undefined ? {} : { fix }) }
+}
+
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the fix and the technical segments. */
 export function plainText(text: DisplayText): string {
   const technical = technicalOf(text)
-  const said = [messageOf(text), ...linesOf(text), fixOf(text)].filter(Boolean).join(' ')
+  const blocks = typeof text === 'string' ? undefined : text.blocks
+  const said = blocks ? blocks.map(plainText).join(' ') : [messageOf(text), ...linesOf(text), fixOf(text)].filter(Boolean).join(' ')
   return technical.length ? `${said} ${technical.map((part) => part.text).join(' · ')}` : said
 }
 

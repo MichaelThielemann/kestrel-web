@@ -296,6 +296,10 @@ describe('apiErrorDisplay', () => {
 describe('answeredMessage', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
+  it('says whom to ask after the lead for an error that no request threw', () => {
+    expect(apiErrorDisplay(t, new Error('boom'), 'list.loadError')).toEqual({ message: 'list.loadError', fix: 'reason.details.editor', unworded: 'all' })
+  })
+
   it('keeps the lead in front of the cause when no server answered', () => {
     const err = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     expect(plainText(apiErrorDisplay(t, err, 'list.loadError.'))).toContain(t('error.detail', { lead: 'list.loadError', detail: 'error.unavailable' }))
@@ -502,5 +506,14 @@ describe('a write whose outcome nobody knows, a refusal in front of the server, 
     [{ status: 403, reached: false }, false],
   ])('counts %o as unanswered: %s', (trace, expected) => {
     expect(apiFailureModule.lacksAnswer(trace)).toBe(expected)
+  })
+})
+
+describe('answeredMessage on a retryable server error', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+
+  it('names the cause a save names', () => {
+    const details = { retryAfterSeconds: 12 }
+    expect(answeredMessage(t, { status: 503, message: 'busy', reached: true, retryable: true, details }, 'lead')).toEqual(retryableMessage(t, details, 'lead'))
   })
 })

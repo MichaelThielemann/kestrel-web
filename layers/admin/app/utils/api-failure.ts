@@ -163,7 +163,8 @@ function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: F
   const lines = linesOf(said)
   const message = lines.length && !messageOf(said) ? '' : parts.message
   const places = placesOf(said)
-  return { ...parts, message, ...(lines.length ? { lines } : {}), ...(fix === undefined ? {} : { fix }), ...places, ...(technical.length ? { technical } : {}), ...(unworded ? { unworded } : {}) }
+  const blocks = typeof said !== 'string' && message === said.message && fix === said.fix ? said.blocks : undefined
+  return { ...parts, message, ...(blocks ? { blocks } : {}), ...(lines.length ? { lines } : {}), ...(fix === undefined ? {} : { fix }), ...places, ...(technical.length ? { technical } : {}), ...(unworded ? { unworded } : {}) }
 }
 
 const isCut = (trace: FailureTrace): boolean => trace.reached === false || isOutcomeUnknown(trace)
@@ -424,6 +425,7 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   const sentence = statusSentence(t, status)
   if (sentence !== undefined) return withMessage(sentence, (message) => withDetail(t, lead, message))
   if (status >= 500) {
+    if (err.retryable === true && !err.details?.reason) return retryableMessage(t, err.details, lead)
     if (!isUnexpectedServerError(err)) return withDetail(t, lead, '')
     const block = unexpectedServerError(t)
     const message = withDetail(t, lead, block.message)
