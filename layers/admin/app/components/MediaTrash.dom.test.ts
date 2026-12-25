@@ -497,7 +497,7 @@ describe('MediaTrash', () => {
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.restore'])?.trigger('click')
 
-    const expected = () => ({ message: text('media.trash.restoreFailed', { names: 'a.png' }), technical: [{ text: text('error.idSegment', { id: sent }), errorId: sent }] })
+    const expected = () => ({ message: text('error.detail', { lead: text('media.trash.restoreFailed', { names: 'a.png' }), detail: en['list.entryFailed'] }), fix: en['reason.details.editor'], unworded: 'all', technical: [{ text: text('error.idSegment', { id: sent }), errorId: sent }] })
     await vi.waitFor(() => expect(useToast().items.map((item) => item.message)).toContainEqual(expected()))
     vi.advanceTimersByTime(60_000)
     expect(useToast().items.map((item) => item.message)).toContainEqual(expected())

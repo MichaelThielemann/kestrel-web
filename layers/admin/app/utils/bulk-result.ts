@@ -56,7 +56,11 @@ export const isJobReason = (item: EachItemResult<unknown>): boolean => {
   return item.step === undefined && reason !== undefined && serverReasonKeys('bulkEntry', reason).cause !== 'reason.unrecognised'
 }
 
-const unexpected = (t: Translate, item: EachItemResult<unknown>): FailureParts => unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
+/** A failure nothing words: that it was unexpected, the text of the server for accounts that may manage the system, and what to do. */
+export function unexpected(t: Translate, item: { message?: string }): FailureParts {
+  const said = unwordedAnswer(t, item.message ?? '', t('list.entryFailed'))
+  return { ...said, fix: said.fix ?? t('error.serverLog.fix') }
+}
 
 function withoutIds(text: DisplayText): FailureParts {
   const { technical: _, ...parts } = partsOf(text)

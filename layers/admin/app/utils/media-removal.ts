@@ -4,9 +4,10 @@ import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
 import type { Translate } from '../actions/types'
 import { deleteReason, isNotEmpty } from './bulk-files'
+import { unexpected } from './bulk-result'
 import { countMessage } from './count-message'
-import { answeredMessage, errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, unwordedAnswer, withDetail } from './api-failure'
-import { compactText, messageOf, shownErrorId, type DisplayText, withFix, withMessage } from './display-text'
+import { errorIdOf, failureDisplay, isAnsweredRefusal, isOutcomeUnknown, isScopeTimeout, itemMessage, lacksAnswer, outcomeWords, type OutcomeWords, withDetail } from './api-failure'
+import { compactText, fixOf, messageOf, shownErrorId, type DisplayText, withFix } from './display-text'
 import { emptyFoldersBelow } from './library'
 import type { OpItem } from './ops'
 import { referrersOf } from './references'
@@ -159,11 +160,11 @@ export const PURGE_KEYS: Readonly<Record<string, { message: CatalogKey; fix: Cat
   [PURGE_INCOMPLETE]: { message: 'media.trash.deleteIncomplete', fix: 'media.trash.deleteUnfinished.fix', adminFix: 'media.trash.deleteUnfinished.adminFix' },
 }
 
-/** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. */
-export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean } = {}): DisplayText {
+/** The text of a failed bulk request: `lead` and the message of the answer; an unexpected failure adds the error id, see `failureParts`. `outcome` words the write should no answer to it have come. */
+export function bulkFailureText(t: Translate, failure: BulkFailure, lead: string, options: { id?: boolean; outcome?: OutcomeWords } = {}): DisplayText {
   const shown = worded(t, failure)
-  const said = shown === failure ? answeredMessage(t, failure, lead) : withDetail(t, lead, shown.message)
-  const text = failureDisplay(t, withStatement(t, said, failure), { ...shown, outcome: outcomeWords(t, 'fileChange') }, options)
+  const said = shown === failure ? itemMessage(t, failure, lead) : withDetail(t, lead, shown.message)
+  const text = failureDisplay(t, withStatement(t, said, failure, lead), { ...shown, outcome: options.outcome ?? outcomeWords(t, 'fileChange') }, options.id === false ? { id: false } : {})
   const purge = PURGE_KEYS[failure.code]
   return purge === undefined ? text : withFix(text, t((seesServerDetail() ? purge.adminFix : undefined) ?? purge.fix))
 }
@@ -174,12 +175,12 @@ function worded(t: Translate, failure: BulkFailure): BulkFailure {
   return failure.code === MOVE_FAILED ? { ...failure, message: mediaFailureReason(t, undefined) } : failure
 }
 
-function withStatement(t: Translate, said: DisplayText, failure: BulkFailure): DisplayText {
+function withStatement(t: Translate, said: DisplayText, failure: BulkFailure, lead: string): DisplayText {
   if (failure.code === MOVE_FAILED) return withFix(said, t('media.trash.moveFailed.fix'))
-  if (messageOf(said) !== '' || failure.reached === false || isAnsweredRefusal(failure) || lacksAnswer(failure) || isScopeTimeout(failure)) return said
-  if (!failure.status) return withFix(withMessage(said, () => t('error.requestFailed')), t(seesServerDetail() ? 'error.serverLog.fix' : 'reason.details.editor'))
-  const unexpected = unwordedAnswer(t, failure.message, t('list.entryFailed'))
-  return { ...unexpected, fix: unexpected.fix ?? t('error.serverLog.fix') }
+  if (failure.status === 403 && fixOf(said) === undefined) return withFix(said, t('list.forbidden.fix'))
+  if (messageOf(said) !== withDetail(t, lead, '') || failure.reached === false || isAnsweredRefusal(failure) || lacksAnswer(failure) || isScopeTimeout(failure)) return said
+  const parts = unexpected(t, failure)
+  return { ...parts, message: withDetail(t, lead, parts.message) }
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */
@@ -278,11 +279,18 @@ function restoreSkips(t: Translate, skipped: BulkReport['skipped'], nameOf: (id:
   const begun = leftOut + (byReason.get('delete_started')?.length ?? 0)
   byReason.delete('delete_started')
   const messages = [...byReason].map(([code, ids]): RunMessage => {
-    const reason = t(SKIP_REASON_KEYS[code] ?? 'reason.unknownCause').replace(/\.$/, '')
+    const key = SKIP_REASON_KEYS[code]
     const [only, ...rest] = ids
-    const message = only !== undefined && rest.length === 0
-      ? t('media.trash.notRestored', { names: `${nameOf(only)} (${reason})` })
-      : t('media.trash.notRestoredMany', { n: ids.length, reason, names: namesText(t, ids, nameOf) })
+    const one = only !== undefined && rest.length === 0 ? only : undefined
+    if (key === undefined) {
+      const cause = unknownCause(t)
+      const lead = t('media.trash.notRestored', { names: one === undefined ? namesText(t, ids, nameOf) : nameOf(one) })
+      return { type: 'warning', message: { ...cause, message: withDetail(t, lead, cause.message) }, timeout: 0 }
+    }
+    const reason = t(key).replace(/\.$/, '')
+    const message = one === undefined
+      ? t('media.trash.notRestoredMany', { n: ids.length, reason, names: namesText(t, ids, nameOf) })
+      : t('media.trash.notRestored', { names: `${nameOf(one)} (${reason})` })
     return { type: 'warning', message, timeout: 0 }
   })
   if (begun > 0) messages.push({ type: 'warning', message: countMessage(t, 'media.trash.leftOut', begun) })
@@ -296,12 +304,11 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     byRequest.set(key, [...(byRequest.get(key) ?? []), f])
   }
   return [...byRequest.values()].flatMap((group) => {
-    const original = group[0]
-    if (!original) return []
-    const first = worded(t, original)
+    const first = group[0]
+    if (!first) return []
     const names = group.map((f) => nameOf(f.id)).join(', ')
-    const lead = t('media.trash.restoreFailed', { names })
-    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), { ...first, outcome: outcomeWords(t, group.length === 1 ? 'filesRestore_one' : 'filesRestore_other', { names }) })
+    const outcome = outcomeWords(t, group.length === 1 ? 'filesRestore_one' : 'filesRestore_other', { names })
+    const message = bulkFailureText(t, first, t('media.trash.restoreFailed', { names }), { outcome })
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }

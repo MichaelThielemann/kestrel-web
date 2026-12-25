@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { messageOf, plainText } from './display-text'
 import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
-import { noAnswerFailure, referencedFailure, askFailure } from '../actions/__fixtures__/fake-deps'
+import { noAnswerFailure, askFailure } from '../actions/__fixtures__/fake-deps'
 import type { DeleteItemsResult } from '../actions/media'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { en } from '../i18n/en'
@@ -17,6 +17,8 @@ const report = (init: Partial<BulkReport>): BulkReport => ({ ...emptyBulkReport(
 const failure = (id: string, message: string, status: number, requestId?: string): BulkFailure => ({
   id, message, status, code: 'INTERNAL', reached: true, ...(requestId ? { requestId } : {}),
 })
+
+const unworded = (lead: string) => ({ message: `error.detail:${JSON.stringify({ lead, detail: 'list.entryFailed' })}`, unworded: 'all' })
 
 const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
 
@@ -72,7 +74,7 @@ describe('restoreMessages', () => {
 
     expect(messages).toEqual([
       { type: 'warning', timeout: 0, message: 'media.trash.notRestored:{"names":"a.jpg (media.trash.reason.notFound)"}' },
-      { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"b.jpg"}', 500) },
+      { type: 'error', message: { ...unworded('media.trash.restoreFailed:{"names":"b.jpg"}'), fix: 'reason.details.editor' } },
     ])
   })
 
@@ -82,7 +84,7 @@ describe('restoreMessages', () => {
     }), nameOf)
 
     expect(messages).toEqual([
-      { type: 'error', message: referencedFailure('media.trash.restoreFailed:{"names":"a.jpg, b.jpg"}', 500, 'aaaaaaaaaaaa'), timeout: FAILURE_TOAST_MS },
+      { type: 'error', message: { ...unworded('media.trash.restoreFailed:{"names":"a.jpg, b.jpg"}'), fix: 'reason.details.editor', technical: apart('', 'aaaaaaaaaaaa').technical }, timeout: FAILURE_TOAST_MS },
       { type: 'error', message: noAnswerFailure('media.trash.restoreFailed:{"names":"c.jpg"}', 'cccccccccccc'), timeout: FAILURE_TOAST_MS },
     ])
   })
@@ -263,6 +265,18 @@ describe('deleteProblems', () => {
       id: 'f1', name: 'f1.png', reason: 'media.trash.reason.referenced',
       refs: [{ type: 'pages', id: 'p1', fields: ['hero'] }, { type: 'pages', id: 'p2', fields: ['hero'] }],
     }])
+  })
+
+  it('sends an account that may manage the system to the server log, as after a delete from the trash', () => {
+    account.manages = true
+    try {
+      const [problem] = deleteProblems(t, { files: each([{ id: 'f6', ok: false, code: 'INTERNAL', status: 500, message: 'boom', reached: true }]), folders: none }, nameOf).failures
+
+      expect(problem?.reason).toMatchObject({ message: 'list.entryFailed', fix: 'error.serverLog.fix' })
+    }
+    finally {
+      account.manages = false
+    }
   })
 
   it('keeps a real failure as a failure with its error id', () => {
@@ -482,8 +496,12 @@ describe('the text of a failed bulk request without words of its own', () => {
     }
   })
 
-  it('says only that the request failed where the answer has no status', () => {
-    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'error.requestFailed', fix: 'reason.details.editor' })
+  it('words an unknown code of an answer about several items like any unexpected failure', () => {
+    expect(said({ status: 0, code: 'MYSTERY' })).toEqual({ message: 'list.entryFailed', fix: 'reason.details.editor', unworded: 'all' })
+  })
+
+  it('names who can give the missing right', () => {
+    expect(said({ status: 403, code: 'FORBIDDEN' })).toEqual({ message: 'error.status.403', fix: 'list.forbidden.fix' })
   })
 
   it('says of a refusal without words that it was refused', () => {
@@ -499,5 +517,39 @@ describe('the text of a failed bulk request without words of its own', () => {
 
   it('names what to do about a file that could not be moved', () => {
     expect(said({ status: 0, code: 'MOVE_FAILED' })).toEqual({ message: 'media.failureReason.generic', fix: 'media.trash.moveFailed.fix' })
+  })
+})
+
+describe('the reason of a failed or skipped restore', () => {
+  const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
+  const lead = 'media.trash.restoreFailed:{"names":"a.jpg"}'
+  const restored = (init: Partial<BulkReport>) => restoreMessages(t, report(init), () => 'a.jpg')[0]?.message
+  const failed = (init: Partial<BulkFailure>) => restored({ failed: [{ id: 'a', message: 'boom', status: 500, code: 'INTERNAL', reached: true, ...init }] })
+
+  it('sends an account that may manage the system to the server log after a server error', () => {
+    account.manages = true
+    try {
+      expect(failed({})).toMatchObject({ fix: 'error.serverLog.fix', technical: [{ text: 'boom', server: true }] })
+    }
+    finally {
+      account.manages = false
+    }
+  })
+
+  it('names what to do about a file that could not be moved back', () => {
+    expect(failed({ status: 0, code: 'MOVE_FAILED' })).toEqual({ message: `error.detail:${JSON.stringify({ lead, detail: 'media.failureReason.generic' })}`, fix: 'media.trash.moveFailed.fix' })
+  })
+
+  it('leaves it open whether the restore happened where no answer came', () => {
+    expect(plainText(failed({ status: 0, code: 'NETWORK', reached: false, write: true })!)).toContain('outcome.filesRestore_one')
+  })
+
+  it.each([
+    ['one file', ['a'], 'a.jpg'],
+    ['several files', ['a', 'b'], 'a.jpg, a.jpg'],
+  ])('says whom to ask about %s skipped for a reason it does not know', (_name, ids, names) => {
+    const message = restored({ skipped: ids.map((id) => ({ id, reason: 'mystery' })) })
+
+    expect(message).toEqual({ message: `error.detail:${JSON.stringify({ lead: `media.trash.notRestored:${JSON.stringify({ names })}`, detail: 'reason.unknownCause' })}`, fix: 'reason.details.editor' })
   })
 })
