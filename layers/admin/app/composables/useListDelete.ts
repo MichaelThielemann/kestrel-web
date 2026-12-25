@@ -2,11 +2,13 @@ import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, previewBulkDelete } from '../actions/list'
-import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
+import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort, RefreshPort } from '../actions/types'
+import type { ListedEntries } from './useListBatchActions'
 import { entryFailure, type EntryFailure } from '../utils/bulk-result'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import type { BatchDeleteReport } from '../utils/collection-ops'
+import type { SelectionFacts } from '../utils/selection-facts'
 import { liveProbe } from '../utils/live-probe'
 import { readVersions, type RecordVersions } from '../utils/record-versions'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -23,11 +25,9 @@ interface ListDeleteOptions {
   name: ComputedRef<string>
   ops: BusyPort
   refresh: RefreshPort
-  names?: ItemNames | undefined
-  updatedAtOf: (id: string) => number | null
-  stateOf: (id: string) => string | undefined
-  entries: () => number | undefined
+  listed: Required<Pick<ListedEntries, 'updatedAtOf' | 'stateOf' | 'shownFacts'>> & ListedEntries
   bulk: ReturnType<typeof useBulkStart>
+  mostInTab: () => number
   onStarted: () => void
 }
 
@@ -39,6 +39,7 @@ export function useListDelete(opts: ListDeleteOptions) {
 
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
+  const deleteFacts = shallowRef<SelectionFacts | null>(null)
   const deleteIds = ref<string[]>([])
   const deleteConflicts = ref<DeleteConflict[]>([])
   const deleteFailures = shallowRef<EntryFailure[]>([])
@@ -62,7 +63,7 @@ export function useListDelete(opts: ListDeleteOptions) {
     if (!ids.length || opts.ops.busy()) return
     deleteIds.value = ids
     listedIn = locale
-    names.value = new Map(ids.map((id) => [id, opts.names?.(id)]))
+    names.value = new Map(ids.map((id) => [id, opts.listed.nameOf?.(id)]))
     deleteConflicts.value = []
     deleteFailures.value = []
     deleteDone.value = 0
@@ -76,13 +77,17 @@ export function useListDelete(opts: ListDeleteOptions) {
         runAction(previewBulkDelete, {
           deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
           live, locales: schema.value?.locales.all, shown: locale,
-          shownState: opts.stateOf, entries: opts.entries(),
+          shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
+          copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
         }),
-        readVersions(deps, opts.name.value, ids, opts.updatedAtOf),
+        readVersions(deps, opts.name.value, ids, opts.listed.updatedAtOf),
       ])
       toastUnexpected(deps, r)
       versions.value = read
-      deleteReport.value = r.ok ? (r.result ?? null) : null
+      const report = r.ok ? (r.result ?? null) : null
+      deleteReport.value = report
+      const going = remaining()
+      deleteFacts.value = report === null ? null : { ...opts.listed.shownFacts(going), copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: opts.bulk.staysInTab(def?.bulk?.delete, going.length) }
       deleteOpen.value = true
     } finally {
       opts.ops.setBusy(false)
@@ -97,7 +102,7 @@ export function useListDelete(opts: ListDeleteOptions) {
   }
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
-    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
+    const job = { route: opts.collection.value?.bulk?.delete, mostInTab: opts.mostInTab(), entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: originOf(ids, nameOf, listedIn) }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false
@@ -127,5 +132,5 @@ export function useListDelete(opts: ListDeleteOptions) {
     if (deleteFailures.value.length === 0) deleteOpen.value = false
   }
 
-  return { deleteOpen, deleteReport, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, confirmDelete }
+  return { deleteOpen, deleteReport, deleteFacts, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, confirmDelete }
 }

@@ -78,6 +78,8 @@ describe('usePresenceMarks', () => {
     expect(marks.enabled('pages')).toBe(true)
     expect(marks.of('pages', 'p1')).toEqual(['Ada p1'])
     expect(marks.of('pages', 'p3')).toEqual([])
+    expect(marks.countOpen('pages', ['p1', 'p2', 'p3', 'p4'])).toEqual({ seen: 2, unasked: 2 })
+    expect(setup.calls).toHaveLength(1)
     wrapper.unmount()
   })
 
@@ -94,6 +96,7 @@ describe('usePresenceMarks', () => {
     const { marks, wrapper } = await mountProbe(setup, () => [{ collection: 'pages', ids: ['p1'] }, { collection: 'news', ids: ['n1'] }])
     expect(setup.calls.map((call) => call.path)).toEqual(['/admin/news/presence'])
     expect(marks.enabled('pages')).toBe(false)
+    expect(marks.countOpen('pages', ['p1'])).toBeUndefined()
     wrapper.unmount()
   })
 

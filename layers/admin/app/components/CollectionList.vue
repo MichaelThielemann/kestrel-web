@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EntryFailure } from '../utils/bulk-result'
+import type { ShownFacts } from '../utils/selection-facts'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { listedEntry } from '../utils/listed-entry'
@@ -95,7 +96,9 @@ const { scope: selectionScope, notice: selectNotice, said: selectSaid, reading: 
   total: () => total.value, shown: () => rows.value.length, paged: () => !showTree.value && searchScope.value === 'none', maxLimit: () => maxLimit.value,
 })
 
-const treeRef = ref<{ load: (background?: boolean) => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
+type Marks = { countOpen: (ids: readonly string[]) => ShownFacts['open'] }
+const tableRef = ref<Marks | null>(null)
+const treeRef = ref<Marks & { load: (background?: boolean) => Promise<void>; rowIds: () => string[]; rowElement: (id: string) => HTMLElement | undefined } | null>(null)
 async function refresh() {
   invalidateSearch()
   await fetchRows()
@@ -112,8 +115,11 @@ const liveLabel = computed(() => {
 const rowName = (id: string) => entryOf(id)?.name ?? (treeNames.value[id] || undefined)
 const {
   busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
-  steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
-} = useListBatchActions(collection, refresh, workflow, rowName, (id) => entryOf(id)?.updatedAt ?? null, (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), (id) => entryOf(id)?.state, () => clearSelection(), () => entries.value)
+  deleteFacts, publishFacts, steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
+} = useListBatchActions(collection, refresh, workflow, {
+  nameOf: rowName, updatedAtOf: (id) => entryOf(id)?.updatedAt ?? null, stateOf: (id) => entryOf(id)?.state, copyOf: (id) => entryOf(id)?.workingCopy, total: () => entries.value,
+  shownFacts: (ids) => ({ elsewhere: ids.filter((id) => !selection.shows(id)).length, open: (showTree.value ? treeRef : tableRef).value?.countOpen(ids) }),
+}, { open: (id) => void navigateTo(`/admin/${collection.value}/${id}${localeQuery.value}`), onStarted: () => clearSelection() })
 const { markers: scheduleMarkers } = useListSchedules(() => collection.value, () => filteredRows.value.map((row) => String(row.id)), () => props.locale)
 const treeNames = ref<Record<string, string>>({})
 const linkTo = (id: string, failures: readonly EntryFailure[]) => (failures.some((failure) => failure.id === id && failure.gone) ? {} : { to: `/admin/${collection.value}/${id}${localeQuery.value}` })
@@ -232,6 +238,7 @@ await fetchRows()
       <KestrelUiTableScroll v-if="!showTree" :label="pluralLabel">
         <KestrelCollectionListTable
           v-if="filteredRows.length > 0"
+          ref="tableRef"
           :rows="filteredRows"
           :columns="columns"
           :collection="collection"
@@ -312,6 +319,8 @@ await fetchRows()
         :open="deleteOpen"
         :report="deleteReport"
         :name="deleteName"
+        :name-of="deleteNameOf"
+        :facts="deleteFacts"
         :busy="opsBusy"
         :error="opsError"
         :error-tone="opsErrorTone"
@@ -333,6 +342,7 @@ await fetchRows()
         :step="bulkStep ? { action: bulkStep.label, toLive: bulkStep.toLive, offLive: bulkStep.offLive, verb: bulkStep.verb, comment: bulkStep.transition.comment } : undefined"
         :live="publishLive"
         :notes="bulkNotes"
+        :facts="publishFacts"
         :offline="bulkOffline"
         :start-failure="startError"
         @update:open="publishOpen = $event"

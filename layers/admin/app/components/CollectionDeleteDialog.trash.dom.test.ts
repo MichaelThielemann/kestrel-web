@@ -40,7 +40,8 @@ describe('CollectionDeleteDialog with a trash', () => {
 
   it('names the number of entries that move to the trash', async () => {
     const dialog = await open('pages', { count: 3 })
-    expect(dialog?.textContent).toContain(en['list.trashSummaryPlural'].replace('{n}', '3'))
+    expect(dialog?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 3 entries?')
+    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPlural'])
   })
 
   it('keeps the irreversible wording where no trash catches the entry', async () => {
@@ -48,9 +49,10 @@ describe('CollectionDeleteDialog with a trash', () => {
     expect(dialog?.textContent).toContain(en['list.deleteSummaryIrreversible'])
     expect(dialog?.textContent).not.toContain(en['list.trashSummary'])
   })
+
   it('counts only the entries that move when others refer to the rest', async () => {
     const dialog = await open('pages', { count: 3, blocked: [{ id: 'a', links: [], children: [], mounts: [], other: false, others: [] }] })
-    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
+    expect(dialog?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 2 entries?')
   })
 })
 

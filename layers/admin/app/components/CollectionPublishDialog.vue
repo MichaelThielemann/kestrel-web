@@ -5,6 +5,8 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useT } from '#kestrel-admin/composables/useT'
+import { formatCount } from '../utils/count-format'
+import type { SelectionAction, SelectionFacts } from '../utils/selection-facts'
 import { stepIcon } from '../utils/workflow-transitions'
 import { leavesContent } from '../utils/route-update'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
@@ -29,8 +31,9 @@ const props = withDefaults(defineProps<{
   live?: boolean
   notes?: readonly string[]
   offline?: number
+  facts?: SelectionFacts | null
   startFailure?: StartFailure | null
-}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0, startFailure: null })
+}>(), { busy: false, failures: () => [], done: 0, step: undefined, live: true, notes: () => [], offline: 0, facts: null, startFailure: null })
 const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] }>()
 const comment = ref('')
 const attempted = ref(false)
@@ -42,7 +45,10 @@ function confirm(): void {
   emit('confirm', comment.value.trim())
 }
 
-const { t } = useT()
+const { t, lang } = useT()
+
+const MOST_LISTED = 100
+const count = computed(() => formatCount(props.entries.length, lang.value))
 
 const QUESTIONS: Readonly<Record<string, readonly [string, string]>> = {
   publish: ['list.publishTitle', 'list.publishTitlePlural'],
@@ -63,16 +69,16 @@ const title = computed(() => {
   if (props.entries.length === 0) return t(`list.nothing.${step === undefined ? (props.live ? 'publish' : 'unpublish') : (step.verb ?? 'other')}`, { action: action.value })
   const question = step === undefined ? QUESTIONS[props.live ? 'publish' : 'unpublish'] : QUESTIONS[step.verb ?? '']
   const single = props.entries.length === 1 && first.value !== undefined
-  const params = { name: first.value?.name ?? '', n: props.entries.length, action: action.value }
+  const params = { name: first.value?.name ?? '', n: count.value, action: action.value }
   if (question !== undefined) return t(question[single ? 0 : 1], params)
   return t(single ? 'list.stepTitleOne' : 'list.stepTitle', params)
 })
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
 const icon = computed(() => stepIcon(props.step ?? { toLive: props.live, offLive: !props.live }))
-const confirmLabel = computed(() => (props.step !== undefined && props.entries.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: props.entries.length })))
+const confirmLabel = computed(() => (props.step !== undefined && props.entries.length === 1 && !props.notes.length ? action.value : t('list.confirmCount', { action: action.value, n: count.value })))
 const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, { done: props.done, failed: props.failures.length })}.` : ''))
-const items = computed(() => props.entries.map((entry) => ({
+const items = computed(() => props.entries.slice(0, MOST_LISTED).map((entry) => ({
   key: entry.id,
   label: entry.name,
   to: entry.to,
@@ -88,6 +94,8 @@ const closeOnly = computed(() => props.entries.length === 0 || (props.failures.l
 
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
+const unseen = computed(() => below.value + props.entries.length - items.value.length)
+const factsAction = computed((): SelectionAction => (goesLive.value ? 'publish' : (props.step?.offLive ?? !props.live) ? 'unpublish' : 'step'))
 
 const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '', { guard: true, updateDrops: leavesContent })
 async function close(): Promise<void> {
@@ -101,9 +109,7 @@ async function close(): Promise<void> {
       <p v-if="!failures.length && goesLive && entries.length">{{ t('list.publishIntro') }}</p>
       <KestrelCollectionOfflineWarning v-if="!failures.length" :count="offline" :single="entries.length === 1" />
       <p v-if="locale">{{ t('list.publishLocale', { locale: locale.toUpperCase() }) }}</p>
-      <KestrelUiAlert v-if="notes.length && !failures.length" variant="info">
-        <p v-for="note in notes" :key="note" class="collection-publish__note">{{ note }}</p>
-      </KestrelUiAlert>
+      <KestrelCollectionSelectionFacts v-if="!failures.length" :facts="facts" :action="factsAction" :count="entries.length" :single="entries.length === 1 && !notes.length" :notes="notes" />
       <p v-if="step && entries.length === 0">{{ t('list.stepNone') }}</p>
       <KestrelBulkResult v-if="failures.length" :rows="rows" />
       <div v-else-if="entries.length">
@@ -111,7 +117,7 @@ async function close(): Promise<void> {
         <div ref="listEl" class="collection-publish__list">
           <KestrelUiReferenceList :items="items" />
         </div>
-        <p v-if="below > 0" class="collection-publish__more">{{ t('list.publishMore', { n: below }) }}</p>
+        <p v-if="unseen > 0" class="collection-publish__more">{{ t(below > 0 ? 'list.publishMore' : 'list.publishMoreUnloaded', { n: formatCount(unseen, lang) }) }}</p>
       </div>
       <KestrelUiField v-if="step && step.comment !== 'none' && !failures.length && entries.length" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="step.comment === 'required' ? t('workflow.commentRequired') : t('list.stepCommentHint')" hint-visible :error="commentProblem" :required="step.comment === 'required'">
         <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="3" />
@@ -128,12 +134,6 @@ async function close(): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
-.collection-publish__note {
-  margin: 0;
-
-  & + & { margin-block-start: var(--k-space-4); }
-}
-
 .collection-publish__lead {
   margin: 0 0 var(--k-space-6);
   color: var(--k-text-secondary);

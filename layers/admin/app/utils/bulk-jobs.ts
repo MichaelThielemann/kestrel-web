@@ -17,17 +17,18 @@ import { transitionLabel } from './workflow-transitions'
 /** How many entries an action handles from the browser, one request each, before it becomes a job of the server. */
 export const BULK_THRESHOLD = 20
 
-function thresholdOf(setting: unknown): number {
+/**
+ * Whether `count` entries are more than an action handles from the browser without further ado: the limit of
+ * `runtimeConfig.public.kestrelBulkThreshold` (`setting`; `BULK_THRESHOLD` for anything but a whole number above 0).
+ */
+export function isMany(count: number, setting: unknown): boolean {
   const value = typeof setting === 'string' && setting.trim() !== '' ? Number(setting) : setting
-  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : BULK_THRESHOLD
+  return count > (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : BULK_THRESHOLD)
 }
 
-/**
- * Whether an action on `count` entries runs as a job: above the limit of `runtimeConfig.public.kestrelBulkThreshold`
- * (`setting`; `BULK_THRESHOLD` for anything but a whole number above 0), where the schema names a `route` that starts it.
- */
+/** Whether an action on `count` entries runs as a job: for more than `isMany` allows, where the schema names a `route` that starts it. */
 export function runsAsJob(route: Capability | undefined, count: number, setting: unknown): boolean {
-  return route !== undefined && count > thresholdOf(setting)
+  return route !== undefined && isMany(count, setting)
 }
 
 /** Whether an action on chosen entries of a list can run as a job. `restore` starts from the trash and does not count. */

@@ -4,6 +4,7 @@ import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { readField } from '../utils/entry-field'
+import { readEntries } from '../utils/list-reader'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
@@ -28,6 +29,14 @@ export interface PreviewDeleteInput extends WithDeps {
   shownState?: ((id: string) => string | undefined) | undefined
   /** How many entries the collection has, where the view knows it. */
   entries?: number | undefined
+  /** Which working copies to count, for a view that says what happens to them. */
+  copies?: CopyProbe | undefined
+}
+
+/** The languages an entry can have a working copy in, and what the view already shows of it in the one it lists. */
+export interface CopyProbe {
+  locales: readonly (string | undefined)[]
+  listed: (id: string) => boolean | undefined
 }
 
 type Visibility = { here: boolean, locales: readonly string[] } | 'unknown' | null
@@ -102,6 +111,26 @@ function countOffline(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
   })
 }
 
+function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
+  return defineUiStep<PreviewDeleteInput, BatchDeleteReport>('delete.copies', async (ctx) => {
+    const { deps, collection, copies, shown } = ctx.input
+    const report = ctx.result
+    if (copies === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'listWorkingCopies')) return
+    const staying = new Set(report.blocked.map((entry) => entry.id))
+    const going = ctx.input.ids.filter((id) => !staying.has(id))
+    const having = new Set(going.filter((id) => copies.listed(id) === true))
+    const listed = going.every((id) => copies.listed(id) !== undefined)
+    const unread = copies.locales.filter((locale) => !(listed && (locale === undefined || locale === shown)))
+    const read = await Promise.all(unread.map(async (locale) => {
+      const answer = await readEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
+      for (const row of answer?.rows ?? []) if (!staying.has(String(row.id))) having.add(String(row.id))
+      return answer !== null
+    }))
+    const found = going.filter((id) => having.has(id)).length
+    ctx.result = { ...report, copies: found, copiesUnknown: read.every(Boolean) ? 0 : going.length - found }
+  })
+}
+
 export function previewDeleteAction(name: string): ActionDefinition<PreviewDeleteInput, BatchDeleteReport> {
   return defineAction<PreviewDeleteInput, BatchDeleteReport>({
     name,
@@ -120,6 +149,7 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         },
       }),
       countOffline(),
+      countCopies(),
     ],
   })
 }

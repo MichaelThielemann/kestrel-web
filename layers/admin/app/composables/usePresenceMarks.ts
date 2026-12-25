@@ -188,8 +188,16 @@ export function usePresenceMarks(targets: () => readonly PresenceTarget[], optio
     document.removeEventListener('visibilitychange', onVisibility)
   })
 
+  const namesOf = (collection: string, id: string): string[] | undefined => entries.value.get(keyOf(collection, id))?.names
+
   return {
     enabled,
-    of: (collection: string, id = ''): string[] => entries.value.get(keyOf(collection, id))?.names ?? [],
+    of: (collection: string, id = ''): string[] => namesOf(collection, id) ?? [],
+    /** Of `ids`, how many the marks show as open and how many they know nothing of, such as those the view does not show; `undefined` for a collection without marks. */
+    countOpen: (collection: string, ids: readonly string[]): { seen: number, unasked: number } | undefined => {
+      if (!enabled(collection)) return undefined
+      const known = ids.map((id) => namesOf(collection, id))
+      return { seen: known.filter((names) => names !== undefined && names.length > 0).length, unasked: known.filter((names) => names === undefined).length }
+    },
   }
 }

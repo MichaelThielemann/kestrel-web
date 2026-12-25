@@ -32,6 +32,9 @@ const linked = (id: string, ...links: Entry['links']) => entry(id, { links })
 const mounted = (id: string) => entry(id, { mounts: [{ collection: 'blog', type: 'settings' }] })
 const link = (id: string, type = 'pages') => ({ type, id, fields: ['body'] })
 
+const titleShown = () => document.body.querySelector('.ui-dialog__title')?.textContent
+const buttonsShown = () => Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())
+
 describe('CollectionDeleteDialog', () => {
   const offlineText = (n: number) => (n === 1 ? en['list.offline_one'] : en['list.offline_other']).replace('{n}', String(n))
 
@@ -345,7 +348,7 @@ describe('CollectionDeleteDialog', () => {
   it('shows the pages that use the records as link chips, with the rest counted, and no bare list', async () => {
     const references = Array.from({ length: 7 }, (_, i) => ({ type: 'pages', id: `p${i}`, fields: ['hero'] }))
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
-      props: { open: true, report: reportOf({ count: 3, broken: references }) },
+      props: { open: true, report: reportOf({ broken: references }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
@@ -359,6 +362,17 @@ describe('CollectionDeleteDialog', () => {
     expect(warn?.querySelectorAll('ul')).toHaveLength(1)
     const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
     expect(deleteButton?.disabled).toBe(false)
+  })
+
+  it('counts the pages that link to several records and lists them on request', async () => {
+    const references = Array.from({ length: 7 }, (_, i) => ({ type: 'pages', id: `p${i}`, fields: ['hero'] }))
+    await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
+
+    const warn = document.body.querySelector('.delete-reasons')
+    expect(warn?.querySelector('p')?.textContent).toBe('7 entries link to what you delete. Their links to it will break.')
+    expect(warn?.querySelectorAll('a')).toHaveLength(0)
+    warn?.querySelector('details')?.setAttribute('open', '')
+    await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
   })
 
   it('says of one refused record which pages use it, without a delete button', async () => {
@@ -424,8 +438,8 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => some.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteSummaryPart'].replace('{n}', '2').replace('{total}', '3'))
-    expect(document.body.textContent).not.toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
+    expect(titleShown()).toBe('Delete 2 entries?')
+    expect(buttonsShown()).toEqual([en['common.cancel'], 'Delete (2)'])
     some.unmount()
 
     const one = await mountSuspended(CollectionDeleteDialog, {
@@ -433,7 +447,7 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => one.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
+    expect(titleShown()).toBe('Delete 1 entry?')
   })
 
   it('does not promise a broken link for unchecked references, for one entry or several', async () => {
@@ -445,7 +459,12 @@ describe('CollectionDeleteDialog', () => {
 
     const many = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ checked: false, count: 2 }) }, attachTo: document.body })
     onTestFinished(() => many.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteRefsUnverifiedPlural'])
+    expect(document.body.textContent).toContain('The references of 2 entries could not be checked.')
+    many.unmount()
+
+    await render({ report: reportOf({ checked: false, count: 500, unverified: 300 }) })
+    expect(document.body.textContent).toContain('The references of 300 entries could not be checked.')
+    expect(document.body.textContent).toContain(`Fix: ${en['list.deleteRefsUnverified.fix']}`)
   })
 
   it('names how many pages of a batch a mount blocks', async () => {
@@ -456,7 +475,7 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => one.unmount())
     expect(document.body.textContent).toContain(en['list.deleteReferrersWarnOne'])
     expect(document.body.textContent).toContain(en['list.deleteReasonMount'].replace('{names}', 'Blog'))
-    expect(document.body.textContent).toContain(en['list.deleteSummaryPartOne'].replace('{total}', '2'))
+    expect(titleShown()).toBe('Delete 1 entry?')
     one.unmount()
 
     const many = await mountSuspended(CollectionDeleteDialog, {
@@ -490,7 +509,7 @@ describe('CollectionDeleteDialog', () => {
     const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
     expect(sections).toEqual(['mount', 'link', 'child'])
     expect(document.body.textContent).toContain(en['list.deleteReferrersWarn'].replace('{n}', '2'))
-    expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
+    expect(buttonsShown()).toContain('Delete (1)')
   })
 
   it('announces the lead sentence alone, with the lists outside the alert', async () => {
@@ -533,10 +552,10 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.textContent).not.toContain(en['list.deleteLastTranslationNote'])
   })
 
-  it.each([[1, 'list.deleteSummary', 'list.deleteUndecided'], [3, 'list.deleteSummaryUpTo', 'list.deleteUndecidedPlural']] as const)('promises no number and says it is undecided without a refusal answer for %i', async (count, summary, caution) => {
+  it.each([[1, 'Delete 1 entry?', 'list.deleteUndecided'], [3, 'Delete up to 3 entries?', 'list.deleteUndecidedPlural']] as const)('promises no number and says it is undecided without a refusal answer for %i', async (count, title, caution) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count, undecided: true }) }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    expect(document.body.textContent).toContain(en[summary].replace('{n}', String(count)))
+    expect(titleShown()).toBe(title)
     expect(document.body.textContent).toContain(en[caution])
   })
 
@@ -550,13 +569,13 @@ describe('CollectionDeleteDialog', () => {
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitle'])
   })
 
-  it.each([['broken', 'list.deleteBrokenLinks'], ['unknown', 'list.deleteRefsUndecided']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
+  it.each([['broken', 'list.deleteBrokenLinks_one'], ['unknown', 'list.deleteRefsUndecided_one']] as const)('keeps the delete button for %s links and says what they mean', async (kind, key) => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, {
       props: { open: true, report: reportOf({ [kind]: [link('p1')] }) },
       attachTo: document.body,
     })
     onTestFinished(() => wrapper.unmount())
-    expect(document.body.textContent).toContain(en[key])
+    expect(document.body.textContent).toContain(en[key].replace('{n}', '1'))
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toContain(en['common.delete'])
   })
 
@@ -647,8 +666,8 @@ describe('CollectionDeleteDialog', () => {
   it('promises no number while the reference check is incomplete', async () => {
     const several = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false }) }, attachTo: document.body })
     onTestFinished(() => several.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteSummaryUpTo'].replace('{n}', '3'))
-    expect(document.body.textContent).not.toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
+    expect(titleShown()).toBe('Delete up to 3 entries?')
+    expect(buttonsShown()).toContain('Delete (up to 3)')
     several.unmount()
 
     const rest = await mountSuspended(CollectionDeleteDialog, {
@@ -656,13 +675,13 @@ describe('CollectionDeleteDialog', () => {
       attachTo: document.body,
     })
     onTestFinished(() => rest.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteSummaryUpToOne'])
+    expect(titleShown()).toBe('Delete at most 1 entry?')
   })
 
   it('keeps the number where the collection has no reference check at all', async () => {
     const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false, verifiable: false }) }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
-    expect(document.body.textContent).toContain(en['list.deleteSummaryPlural'].replace('{n}', '3'))
+    expect(titleShown()).toBe('Delete 3 entries?')
   })
 })
 

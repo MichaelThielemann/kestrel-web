@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vit
 import type { AdminSchema, BulkJob, ListPage } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
-import { clearBulkJobs } from '../composables/useBulkJobs'
+import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
 import { holdSystemManager } from '../utils/reason-text'
 import CollectionList from './CollectionList.vue'
 
@@ -353,11 +353,12 @@ describe('choosing every entry of a list', () => {
     await press('Select all 480')
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     await press('Publish')
-    await expect.poll(() => document.querySelector('[role="dialog"]')?.textContent ?? '').toContain('Note 300')
+    await expect.poll(() => document.querySelector('[role="dialog"]')?.textContent ?? '').toContain('Note 99')
     const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((node) => node.textContent?.trim().startsWith('Publish'))
     confirm?.click()
     await expect.poll(() => sent?.selection.entries.length).toBe(480)
     expect(sent?.selection.entries[300]).toEqual({ id: 'n0300', updatedAt: 1300 })
+    expect(useBulkJobs().origin('j1')?.names).toMatchObject({ n0300: 'Note 300' })
     await expect.poll(() => bar().exists()).toBe(false)
   }, 20_000)
 })

@@ -86,10 +86,11 @@ test("a job that failed on some entries says which and why until the notice is c
     await openList(page);
     await choose(page, "Teilweise", 24);
     await page.getByRole("button", { name: LABEL.delete, exact: true }).first().click();
-    await expect(page.getByRole("dialog").getByText(/^24 Einträge kommen/)).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "24 Einträge löschen?" });
+    await expect(dialog).toBeVisible();
     await adminApi.write("PATCH", `/pages/${saved}?locale=de`, { locale: "de", title: "Teilweise 01 neu" });
     ids.push(idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "verweist", title: "Verweist darauf", parent: held, status: "draft" })));
-    await page.getByRole("dialog").getByRole("button", { name: LABEL.delete, exact: true }).click();
+    await dialog.getByRole("button", { name: `${LABEL.delete} (24)` }).click();
 
     const notice = page.locator(".bulk-notice");
     await expect(notice.getByText("22 in den Papierkorb verschoben, 2 fehlgeschlagen.")).toBeVisible({ timeout: 30_000 });
@@ -158,7 +159,9 @@ test("without the start route of the action the browser sends one request per en
     await choose(page, "Einzeln", 22);
     await adminApi.write("PATCH", `/pages/${ids[0]}?locale=de`, { locale: "de", title: "Einzeln 00 neu" });
     await page.getByRole("button", { name: LABEL.delete, exact: true }).first().click();
-    await page.getByRole("dialog").getByRole("button", { name: LABEL.delete, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "22 Einträge löschen?" });
+    await expect(dialog.getByText("Das läuft in diesem Tab. Lassen Sie ihn offen, bis das Ergebnis hier steht.")).toBeVisible();
+    await dialog.getByRole("button", { name: `${LABEL.delete} (22)` }).click();
 
     const result = page.getByRole("dialog", { name: "Löschen: 1 von 22 fehlgeschlagen" });
     await expect(result.getByText("Inzwischen an anderer Stelle gespeichert.")).toBeVisible();

@@ -12,9 +12,12 @@ export function perPageOptionsFor(maxLimit: number | undefined = FALLBACK_MAX_LI
   return fitting.length > 0 ? fitting : [Math.max(1, Math.floor(maxLimit))]
 }
 
+/** The largest page size a list offers, which is also the most entries an action without a job takes. */
+export const largestPerPage = (maxLimit?: number): number => Math.max(...perPageOptionsFor(maxLimit))
+
 /** Keeps a whole page size from 1 up to the largest offered size, reduces a larger one to it and gives the default for a value that is no number from 1 up. */
 export function clampPerPage(n: unknown, maxLimit: number | undefined = FALLBACK_MAX_LIMIT): number {
-  const largest = Math.max(...perPageOptionsFor(maxLimit))
+  const largest = largestPerPage(maxLimit)
   const v = Number(n)
   if (!Number.isFinite(v) || v < 1) return Math.min(DEFAULT_PER_PAGE, largest)
   return Math.min(largest, Math.floor(v))

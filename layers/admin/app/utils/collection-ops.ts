@@ -25,6 +25,8 @@ export interface BatchDeleteReport {
   /** Some id has no refusal answer, so how many can go is not known. */
   undecided: boolean
   checked: boolean
+  /** How many entries the check did not reach; absent when it reached all. */
+  unverified?: number
   verifiable: boolean
   /** The ids in the order to delete them: every record after the selected ones it waits for, and those that stay last. */
   order: string[]
@@ -40,6 +42,10 @@ export interface BatchDeleteReport {
   offlineLocales?: string[]
   /** Whether an entry is public in the shown language. */
   shownLive?: boolean
+  /** How many of the entries that can go have a working copy, in any language; absent where that was not asked. */
+  copies?: number
+  /** Of how many that is not known, because the working copies of a language could not be read. */
+  copiesUnknown?: number
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])
@@ -111,5 +117,6 @@ export function buildDeleteReport(
     }
     blocked.push(entry)
   }
-  return { count: ids.length, blocked, broken, unknown, undecided: ids.some((id) => !refusalsById.has(id)), checked, verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
+  const unverified = verifiable && !checked ? ids.filter((id) => !referencesById.has(id)).length : 0
+  return { count: ids.length, blocked, broken, unknown, undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
 }

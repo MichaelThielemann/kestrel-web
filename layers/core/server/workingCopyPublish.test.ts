@@ -101,3 +101,41 @@ describe.each([
     });
   }, 30000);
 });
+
+describe("the working copy of a deleted page", () => {
+  async function saveAndDelete(kestrel: Kestrel) {
+    const login = await kestrel.run("login", { trigger: { kind: "http", name: "POST /login" }, body: { username: "admin", password: "change-me" } });
+    const headers = { authorization: `Bearer ${isRecord(login.result) ? String(login.result.token) : ""}` };
+    let id = "";
+    const run = async (pipeline: string, body: Record<string, unknown> = {}, query: Record<string, string> = {}, entry = "") => {
+      const answer = await kestrel.run(pipeline, { trigger: { kind: "http", name: pipeline }, headers, params: { id, entry }, query: { locale: "de", ...query }, body });
+      return { status: answer.status, result: isRecord(answer.result) ? answer.result : {} };
+    };
+    const created = await run("createPage", { locale: "de", slug: "preise", title: "Published", status: "draft", body: [] });
+    id = String(created.result.id);
+    const published = await run("updatePage", { locale: "de", status: "published" }, { expectedUpdatedAt: String(created.result.updatedAt) });
+    expect((await run("savePageWorkingCopy", { locale: "de", slug: "preise", title: "In the copy", body: [] }, { expectedUpdatedAt: String(published.result.updatedAt) })).status).toBe(200);
+    expect((await run("listPagesWorkingCopies")).result.total).toBe(1);
+    expect((await run("deletePage")).status).toBe(200);
+    return { run };
+  }
+
+  it("comes back with the page from the trash", async () => {
+    const { features } = await import("../../../playground/shared/model");
+    await withPlayground([...features], async (kestrel) => {
+      const { run } = await saveAndDelete(kestrel);
+      const trash = (await run("listPagesTrash")).result.items;
+      const entry = Array.isArray(trash) && isRecord(trash[0]) ? String(trash[0].id) : "";
+      expect((await run("restorePageFromTrash", {}, { confirmed: "true" }, entry)).status).toBe(200);
+      expect((await run("pageWorkingCopy")).result).toMatchObject({ snapshot: { title: "In the copy" } });
+    });
+  }, 30000);
+
+  it("goes with the page where no trash keeps it", async () => {
+    const { features } = await import("../../../playground/shared/model");
+    await withPlayground(features.filter((feature) => feature !== "trash"), async (kestrel) => {
+      const { run } = await saveAndDelete(kestrel);
+      expect((await run("listPagesWorkingCopies")).result.total).toBe(0);
+    });
+  }, 30000);
+});

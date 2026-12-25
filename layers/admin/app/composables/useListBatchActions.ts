@@ -5,6 +5,9 @@ import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
 import type { EachReport } from '../actions/types'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { entryFailure, type EntryFailure } from '../utils/bulk-result'
+import { formatCount } from '../utils/count-format'
+import { largestPerPage } from '../utils/kestrel/list-limits'
+import type { SelectionFacts, ShownFacts } from '../utils/selection-facts'
 import { bulkSteps, stateLabel, type BulkStep } from '../utils/workflow-transitions'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -16,17 +19,26 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
+/** What a list knows of its entries, for the actions on them. */
+export interface ListedEntries {
+  nameOf?: ItemNames
+  updatedAtOf?: (id: string) => number | null
+  stateOf?: (id: string) => string | undefined
+  /** Whether the entry has a working copy in the listed language. */
+  copyOf?: (id: string) => boolean | undefined
+  /** How many entries the collection has. */
+  total?: () => number | undefined
+  shownFacts?: (ids: readonly string[]) => ShownFacts
+}
+
 export function useListBatchActions(
   collection: ComputedRef<string>,
   refetch: () => void | Promise<void>,
   workflow: ComputedRef<Workflow | undefined>,
-  names?: ItemNames,
-  updatedAtOf: (id: string) => number | null = () => null,
-  open?: (id: string) => void,
-  stateOf: (id: string) => string | undefined = () => undefined,
-  onStarted: () => void = () => {},
-  entries: () => number | undefined = () => undefined,
+  listed: ListedEntries = {},
+  { open, onStarted = () => {} }: { open?: (id: string) => void, onStarted?: () => void } = {},
 ) {
+  const { nameOf: names, updatedAtOf = () => null, stateOf = () => undefined, shownFacts = () => ({ elsewhere: 0 }) } = listed
   const deps = useActionDeps()
   const { t, lang } = useT()
   const { schema } = useSchema()
@@ -47,13 +59,15 @@ export function useListBatchActions(
   }
 
   const bulk = useBulkStart()
-  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, names, updatedAtOf, stateOf, entries, bulk, onStarted })
+  const mostInTab = () => largestPerPage(deps.capabilities.verbMaxLimit(collection.value, 'listAll'))
+  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, listed: { ...listed, updatedAtOf, stateOf, shownFacts }, bulk, mostInTab, onStarted })
 
   const publishOpen = ref(false)
   const publishIds = ref<string[]>([])
   const publishLocale = ref<string | undefined>(undefined)
   const publishFailures = shallowRef<EntryFailure[]>([])
   const publishDone = ref(0)
+  const publishFacts = shallowRef<SelectionFacts | null>(null)
   const publishVersions = ref<Record<string, number | null>>({})
   const publishUpdatedAt = (id: string): number | null => publishVersions.value[id] ?? null
 
@@ -66,6 +80,8 @@ export function useListBatchActions(
 
   const publishLive = ref(true)
   const publishVerb = computed((): BulkVerb => (step.value === null ? { kind: publishLive.value ? 'publish' : 'unpublish' } : { kind: 'step', label: step.value.label }))
+
+  const startRoute = computed(() => (step.value === null ? def.value?.bulk?.[publishLive.value ? 'publish' : 'unpublish'] : step.value.transition.bulk))
 
   const publishNames = ref<Record<string, string | undefined>>({})
   const publishName = (id: string): string | undefined => publishNames.value[id]
@@ -91,14 +107,14 @@ export function useListBatchActions(
     const staying = [...counts]
       .sort(([a], [b]) => Number(b === target) - Number(a === target))
       .map(([state, n]) => {
-        const params = { n, state: label(state) }
+        const params = { n: formatCount(n, lang.value), state: label(state) }
         if (chosen === null || state === target) return t(`list.stepAlready_${pluralRule(lang.value, n)}`, params)
         return t(`list.stepElsewhere_${pluralRule(lang.value, n)}`, { ...params, action: chosen.label, from })
       })
     return [
       ...staying,
-      ...(hidden > 0 ? [t(`list.notPublic_${pluralRule(lang.value, hidden)}`, { n: hidden, state: label(target) })] : []),
-      ...(unknown > 0 ? [t(publishIds.value.length === 1 ? 'list.stateUnknown_single' : `list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: unknown })] : []),
+      ...(hidden > 0 ? [t(`list.notPublic_${pluralRule(lang.value, hidden)}`, { n: formatCount(hidden, lang.value), state: label(target) })] : []),
+      ...(unknown > 0 ? [t(publishIds.value.length === 1 ? 'list.stateUnknown_single' : `list.stateUnknown_${pluralRule(lang.value, unknown)}`, { n: formatCount(unknown, lang.value) })] : []),
     ]
   })
 
@@ -114,13 +130,18 @@ export function useListBatchActions(
     return r.ok ? (r.result ?? null) : null
   }
 
-  function openDialog(ids: string[], locale: string | undefined) {
+  function openDialog(chosen: readonly string[], ids: string[], locale: string | undefined) {
     publishIds.value = ids
     publishVersions.value = Object.fromEntries(ids.map((id) => [id, updatedAtOf(id)]))
     publishNames.value = Object.fromEntries(ids.map((id) => [id, names?.(id)]))
     publishLocale.value = locale
     publishFailures.value = []
     publishDone.value = 0
+    publishFacts.value = {
+      ...shownFacts(ids),
+      copies: publishLive.value ? chosen.filter((id) => listed.copyOf?.(id) === true).length : undefined,
+      inTab: bulk.staysInTab(startRoute.value, ids.length),
+    }
     bulk.failure.value = null
     publishOpen.value = true
   }
@@ -147,7 +168,7 @@ export function useListBatchActions(
       await runSetStatus(changeable, chosen.toLive, locale, false)
       return
     }
-    openDialog(changeable, locale)
+    openDialog(ids, changeable, locale)
   }
 
   async function setStatus(ids: string[], live: boolean, locale?: string) {
@@ -160,14 +181,15 @@ export function useListBatchActions(
       await runSetStatus(changeable, live, locale, false)
       return
     }
-    openDialog(changeable, locale)
+    openDialog(ids, changeable, locale)
   }
 
   async function startJob(ids: readonly string[], comment: string): Promise<boolean> {
     const locale = publishLocale.value
     const spoken = locale === undefined ? {} : { locale }
     const job = {
-      route: step.value === null ? def.value?.bulk?.[publishLive.value ? 'publish' : 'unpublish'] : step.value.transition.bulk,
+      route: startRoute.value,
+      mostInTab: mostInTab(),
       entries: ids.map((id) => ({ id, updatedAt: publishUpdatedAt(id) })),
       origin: originOf(ids, publishName),
       ...(step.value === null ? { body: spoken } : { query: spoken, ...(comment ? { body: { comment } } : {}) }),
@@ -197,6 +219,6 @@ export function useListBatchActions(
 
   return {
     busy: computed(() => busy.value || bulk.starting.value), error, errorTone, startError: bulk.failure, deleteOpen, ...deletion,
-    steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
+    steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishFacts, publishUpdatedAt, publishName, confirmPublish,
   }
 }

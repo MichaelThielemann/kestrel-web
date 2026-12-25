@@ -37,7 +37,7 @@ for (const [name, view, confirm] of [["list", LIST, "Löschen"], ["trash", TRASH
       await page.keyboard.press("Tab");
       const [gone, after] = [await boxes.nth(1).getAttribute("aria-label"), await boxes.nth(2).getAttribute("aria-label")];
       await page.locator(BAR).getByRole("button", { name: confirm }).click();
-      await page.getByRole("dialog").getByRole("button", { name: /löschen$/i }).click();
+      await page.getByRole("dialog").getByRole("button", { name: /löschen( \(2\))?$/i }).click();
       await expect(page.getByRole("checkbox", { name: gone ?? "", exact: true })).toHaveCount(0);
       await expect(page.getByRole("checkbox", { name: after ?? "", exact: true })).toBeFocused();
     });

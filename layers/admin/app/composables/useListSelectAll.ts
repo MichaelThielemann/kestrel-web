@@ -5,7 +5,7 @@ import { startsFromList } from '../utils/bulk-jobs'
 import { countMessage } from '../utils/count-message'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 import { readField } from '../utils/entry-field'
-import { perPageOptionsFor } from '../utils/kestrel/list-limits'
+import { largestPerPage } from '../utils/kestrel/list-limits'
 import type { ListedEntry } from '../utils/listed-entry'
 import { readEntries, type ListVerb } from '../utils/list-reader'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -76,7 +76,7 @@ export function useListSelectAll(opts: SelectAllOptions): {
   const most = computed(() => (startable.value !== undefined && startsFromList(startable.value) ? schema.value?.bulkMaxEntries : undefined))
   const runsHere = (action: string | AdminTransition) => startable.value === undefined || (typeof action === 'string' ? startable.value.bulk?.[action] : action.bulk) === undefined
   const hits = computed(() => (counted.value?.total === opts.total() ? counted.value.hits : opts.total()))
-  const mostHere = computed(() => Math.max(...perPageOptionsFor(opts.maxLimit())))
+  const mostHere = computed(() => largestPerPage(opts.maxLimit()))
 
   const scope = computed<SelectionScope>(() => {
     const limit = opts.paged() && hits.value > opts.shown() ? most.value : undefined

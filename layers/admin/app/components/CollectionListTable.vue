@@ -114,6 +114,8 @@ function ariaSort(field: string): 'ascending' | 'descending' | 'none' {
   const dir = sortDirection(props.sort, field)
   return dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'
 }
+
+defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.collection, ids) })
 </script>
 
 <template>

@@ -50,6 +50,7 @@ export function useListSelection<T = undefined>(rows: Ref<Row[]>, describe?: (ro
 
   return {
     selected, allSelected, headerIndeterminate, toggleRow, toggleAll, clear, choose, entryOf,
+    shows: (id: string): boolean => shown.value.has(id),
     /** How many chosen entries the list does not show. */
     elsewhere: computed(() => selected.size - chosenHere.value),
   }

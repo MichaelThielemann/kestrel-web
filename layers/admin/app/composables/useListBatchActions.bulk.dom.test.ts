@@ -77,7 +77,7 @@ async function list(collection: string, state = 'draft', updatedAt: (id: string)
   let actions: ReturnType<typeof useListBatchActions> | undefined
   const wrapper = await mountSuspended(defineComponent({
     setup() {
-      actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), (id) => `Entry ${id}`, updatedAt, undefined, () => state, started)
+      actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { nameOf: (id) => `Entry ${id}`, updatedAtOf: updatedAt, stateOf: () => state }, { onStarted: started })
       return () => h('div')
     },
   }))
@@ -129,6 +129,13 @@ describe('an action on more than twenty entries', () => {
     expect(bodyOf(sent[0]).selection.entries).toHaveLength(21)
     expect(actions.deleteOpen.value).toBe(false)
     expect(useBulkJobs().origin('j1')).toMatchObject({ locale: 'en', names: { e20: 'Entry e20' } })
+  })
+
+  it('starts a job for more than the browser takes, also where the version of one is unknown', async () => {
+    const actions = await list('pages', 'draft', (id) => (id === 'e3' ? null : 7))
+    await actions.setStatus(ids(201), true)
+    await actions.confirmPublish()
+    expect(sent.map((call) => call.path)).toEqual(['/admin/pages/bulk/publish'])
   })
 
   it.each([

@@ -43,7 +43,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), undefined, () => 1)
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), { updatedAtOf: () => 1 })
         return () => h('div')
       },
     }))
@@ -61,7 +61,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1)
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1 })
         return () => h('div')
       },
     }))
@@ -81,7 +81,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), undefined, () => 1, undefined, (id) => states[id])
+        actions = useListBatchActions(computed(() => collection), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: (id) => states[id] })
         return () => h('div')
       },
     }))
@@ -180,7 +180,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => { delete names.a }, computed(() => workflow), (id) => names[id], () => 1, undefined, () => 'draft')
+        actions = useListBatchActions(computed(() => 'pages'), () => { delete names.a }, computed(() => workflow), { nameOf: (id) => names[id], updatedAtOf: () => 1, stateOf: () => 'draft' })
         return () => h('div')
       },
     }))
@@ -199,7 +199,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1)
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1 })
         return () => h('div')
       },
     }))
@@ -219,7 +219,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1, undefined, () => 'draft')
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: () => 'draft' })
         return () => h('div')
       },
     }))
@@ -240,7 +240,7 @@ describe('useListBatchActions', () => {
     let actions: ReturnType<typeof useListBatchActions> | undefined
     const wrapper = await mountSuspended(defineComponent({
       setup() {
-        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), undefined, () => 1, undefined, () => 'draft')
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => workflow), { updatedAtOf: () => 1, stateOf: () => 'draft' })
         return () => h('div')
       },
     }))

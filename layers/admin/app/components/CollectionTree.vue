@@ -144,6 +144,7 @@ onUnmounted(() => { items.clear() })
 defineExpose({
   load: (background = false) => Promise.all([load(background), loadTitles(background)]).then(() => undefined),
   rowIds: () => nodeIds.value,
+  countOpen: (ids: readonly string[]) => presence.countOpen(props.collection, ids),
   rowElement: (id: string) => items.get(id),
 })
 </script>
