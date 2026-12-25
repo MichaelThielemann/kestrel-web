@@ -21,6 +21,7 @@ describe('hyphenation', () => {
       'components/TransferEntryList.vue',
       'components/ui/Field.vue',
       'components/ui/Fieldset.vue',
+      'components/ui/ReferenceList.vue',
     ])
   })
 })

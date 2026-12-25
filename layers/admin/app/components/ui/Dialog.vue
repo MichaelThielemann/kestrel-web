@@ -25,6 +25,7 @@ const emit = defineEmits<{
   'update:open': [boolean]
   'openAutoFocus': [Event]
   'escapeKeyDown': [KeyboardEvent]
+  'openerGone': [Event]
 }>()
 const { t } = useT()
 const { target: portalTarget } = useAdminPortal()
@@ -70,7 +71,10 @@ function onCloseAutoFocus(e: Event) {
     e.preventDefault()
     return
   }
-  if (!target?.isConnected) return
+  if (!target?.isConnected) {
+    emit('openerGone', e)
+    return
+  }
   e.preventDefault()
   target.focus()
 }

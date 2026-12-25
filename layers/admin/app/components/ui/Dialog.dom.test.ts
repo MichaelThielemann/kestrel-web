@@ -362,4 +362,26 @@ describe('Dialog focus return', () => {
     await vi.waitFor(() => expect(open.value).toBe(false))
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('opener'))
   })
+
+  it('lets the caller choose where focus goes when that button is gone', async () => {
+    const open = ref(false)
+    const Host = defineComponent({
+      setup() {
+        const focusNext = (event: Event) => { event.preventDefault(); document.getElementById('next')?.focus() }
+        return () => h('div', [
+          open.value ? undefined : h('button', { id: 'opener', type: 'button' }, 'Open'),
+          h('button', { id: 'next', type: 'button' }, 'Next'),
+          h(Dialog, { 'open': open.value, 'title': 'Edit', 'onUpdate:open': (v: boolean) => { open.value = v }, 'onOpenerGone': focusNext }, () => h('p', 'body')),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    document.getElementById('opener')?.focus()
+    open.value = true
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-dialog__content')).toBeTruthy())
+
+    escape()
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('next'))
+  })
 })

@@ -201,6 +201,30 @@ describe('Toasts', () => {
     wrapper.unmount()
   })
 
+  it('stands above bars on top of each other, and above one that appears while a toast shows', async () => {
+    const bottom = window.innerHeight
+    const bar = (top: number, height: number) => {
+      const el = document.createElement('div')
+      el.setAttribute('data-toast-clear', '')
+      el.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: bottom - top, width: 390, height })
+      return el
+    }
+    const main = document.createElement('main')
+    main.id = 'admin-main'
+    main.append(bar(196, 56))
+    document.body.append(main)
+    onTestFinished(() => main.remove())
+    const wrapper = await mountSuspended(Toasts, { attachTo: document.body })
+    const lift = () => document.body.querySelector<HTMLElement>('.ui-toasts')?.style.getPropertyValue('--ui-toasts-lift')
+
+    useToast().success('Saved.')
+    await nextTick()
+    expect(lift()).toBe('')
+    main.append(bar(140, 140))
+    await vi.waitFor(() => expect(lift()).toBe('196px'))
+    wrapper.unmount()
+  })
+
   it('does not stand above a bar that a dialog covers, so it stays off the fields of the dialog', async () => {
     const page = document.createElement('div')
     page.setAttribute('aria-hidden', 'true')

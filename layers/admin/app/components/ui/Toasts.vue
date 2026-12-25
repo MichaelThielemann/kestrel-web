@@ -60,16 +60,19 @@ function setReserve(px: number): void {
   else style.removeProperty(RESERVE_VAR)
 }
 
+function barsFromBelow(): { top: number, bottom: number }[] {
+  return [...document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')].flatMap((el) => {
+    const box = el.getBoundingClientRect()
+    const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
+    return el.closest('[aria-hidden="true"]') || box.height === 0 ? [] : [{ top: box.top + shifted, bottom: box.bottom + shifted }]
+  }).sort((a, b) => b.bottom - a.bottom)
+}
+
 function measureLift(): void {
   if (!import.meta.client) return
   const bottom = window.innerHeight
   let covered = 0
-  for (const el of document.querySelectorAll<HTMLElement>('.ui-dialog__footer, [data-toast-clear]')) {
-    const box = el.getBoundingClientRect()
-    const shifted = el.matches('[data-toast-clear]') ? reserve.value : 0
-    if (el.closest('[aria-hidden="true"]') || box.height === 0 || box.bottom + shifted < bottom - BAND_PX) continue
-    covered = Math.max(covered, bottom - (box.top + shifted))
-  }
+  for (const bar of barsFromBelow()) if (bar.bottom >= bottom - covered - BAND_PX) covered = Math.max(covered, bottom - bar.top)
   lift.value = Math.min(covered, bottom / 2)
   const box = region.value?.getBoundingClientRect()
   const phone = window.matchMedia(PHONE).matches
@@ -116,10 +119,9 @@ function measureSoon(): void {
 let portalObserver: MutationObserver | null = null
 function observePortal(target: string | HTMLElement): void {
   portalObserver?.disconnect()
-  const host = typeof target === 'string' ? document.querySelector(target) : target
-  if (!host) return
   portalObserver = new MutationObserver(measureSoon)
-  portalObserver.observe(host, { childList: true })
+  const portal = typeof target === 'string' ? document.querySelector(target) : target
+  for (const host of [portal, document.getElementById('admin-main')]) if (host) portalObserver.observe(host, { childList: true })
 }
 
 const stopLift = watch(() => toasts.items.length, measureLift, { flush: 'post' })

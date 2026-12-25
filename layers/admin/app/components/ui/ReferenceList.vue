@@ -124,6 +124,7 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
   }
 
   .ui-reference-list__label {
+    hyphens: auto;
     overflow-wrap: anywhere;
   }
 

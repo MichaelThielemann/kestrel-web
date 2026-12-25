@@ -13,15 +13,19 @@ const root = ref<HTMLElement | null>(null)
 const inLayout = ref(false)
 watch([() => props.wanted, held], () => { if (!held.value) inLayout.value = props.wanted }, { immediate: true })
 
+function focus(): void {
+  const button = props.wanted ? root.value?.querySelector<HTMLElement>('button:not([disabled]), a[href]') : null
+  ;(button ?? document.getElementById('admin-main'))?.focus({ preventScroll: true })
+}
+defineExpose({ focus })
+
 let hadFocus = false
 onBeforeUpdate(() => { hadFocus = root.value?.contains(document.activeElement) === true })
 onUpdated(() => {
   if (!hadFocus) return
   hadFocus = false
   const active = document.activeElement
-  if (active !== null && active !== document.body && active.closest('[inert]') === null) return
-  const button = props.wanted ? root.value?.querySelector<HTMLElement>('button:not([disabled]), a[href]') : null
-  ;(button ?? document.getElementById('admin-main'))?.focus({ preventScroll: true })
+  if (active === null || active === document.body || active.closest('[inert]') !== null) focus()
 })
 
 function dismiss(): void {
@@ -31,7 +35,7 @@ function dismiss(): void {
 </script>
 
 <template>
-  <div v-if="inLayout" ref="root" class="admin-notice" :class="{ 'admin-notice--blank': !wanted }" :inert="!wanted">
+  <div v-if="inLayout" ref="root" class="admin-notice" :class="{ 'admin-notice--blank': !wanted }" :inert="!wanted" data-toast-clear>
     <KestrelUiIcon :name="noticeIcon[tone]" class="admin-notice__icon" :class="`admin-notice__icon--${tone}`" />
     <div class="admin-notice__content">
       <div class="admin-notice__text"><slot /></div>
@@ -49,11 +53,11 @@ function dismiss(): void {
     order: 1;
     flex: 0 0 auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--k-space-8);
     min-height: var(--k-h-panel-head);
     margin: var(--k-space-6) calc(-1 * var(--k-space-6)) calc(-1 * var(--k-space-6));
-    padding: var(--k-space-4) var(--k-space-8);
+    padding: var(--k-space-6) var(--k-space-8) calc(var(--k-h-panel-head) - var(--k-line) - var(--k-h-control-sm) - var(--k-space-6));
     border-block-start: var(--k-line) solid var(--k-border);
     background: var(--k-bg-surface);
 
@@ -74,6 +78,7 @@ function dismiss(): void {
 
   .admin-notice__icon {
     flex: 0 0 auto;
+    block-size: var(--k-h-control-sm);
     color: var(--k-accent);
   }
 
@@ -86,13 +91,14 @@ function dismiss(): void {
     min-width: 0;
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--k-space-4) var(--k-space-8);
   }
 
   .admin-notice__text {
     flex: 1 1 16rem;
     min-width: 0;
+    padding-block: calc((var(--k-h-control-sm) - var(--k-leading-md)) / 2);
   }
 
   .admin-notice__actions {

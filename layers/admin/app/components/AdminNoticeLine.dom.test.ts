@@ -48,6 +48,11 @@ describe('a notice line of the admin', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe(en['transfer.notice.dismiss'])
   })
 
+  it('is kept clear of toasts', async () => {
+    await page()
+    expect(line()?.hasAttribute('data-toast-clear')).toBe(true)
+  })
+
   it('takes no focus that was elsewhere', async () => {
     await page()
     state.wanted = false
