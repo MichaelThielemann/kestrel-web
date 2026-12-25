@@ -217,7 +217,7 @@ export interface TransitionLayout {
 
 /** The icon of a step, on its button, in a menu and in its dialog: going live, leaving the live state, reopening, or neither. */
 export function stepIcon(step: Pick<BulkStep, 'toLive' | 'offLive'> & { name?: string }): IconName {
-  if (step.name === 'reopen') return 'undo'
+  if (step.name === 'reopen') return 'pencil'
   if (step.toLive) return 'upload'
   return step.offLive === true ? 'globe-off' : 'check'
 }

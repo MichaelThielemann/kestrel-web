@@ -103,7 +103,7 @@ describe('transitionIcon', () => {
   })
 
   it('gives reopening an icon of its own, apart from marking as done', () => {
-    expect(transitionIcon({ ...step(['done'], 'draft'), name: 'reopen' }, 'published')).toBe('undo')
+    expect(transitionIcon({ ...step(['done'], 'draft'), name: 'reopen' }, 'published')).toBe('pencil')
     expect(transitionIcon({ ...step(['draft'], 'done'), name: 'finish' }, 'published')).toBe('check')
   })
 })
