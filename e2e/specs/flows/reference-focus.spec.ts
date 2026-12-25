@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -104,6 +105,6 @@ test("the refusal to restore a page shows the whole focus ring of the entry that
     await expectWholeRings(page, refusal.locator("a.ui-reference-list__chip"), "trash refusal");
   } finally {
     if (second !== "") await adminApi.raw("DELETE", `/pages/${second}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [first, second].filter((id) => id !== "") });
+    await purgeTrashed(adminApi, [first, second]);
   }
 });

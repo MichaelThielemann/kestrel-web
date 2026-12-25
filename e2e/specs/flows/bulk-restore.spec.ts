@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
 import { idOf, type Api } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
-import { dropJobs, purgeTrashed } from "../../support/bulk-jobs.ts";
+import { dropJobs } from "../../support/bulk-jobs.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 

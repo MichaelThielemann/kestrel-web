@@ -4,6 +4,7 @@ import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
 import { quiet } from "../../support/quiet.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -93,7 +94,7 @@ test("ticking a row moves nothing, and the last row stays reachable and uncovere
     }
   } finally {
     for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: trashed });
+    await purgeTrashed(adminApi, trashed);
   }
 });
 
@@ -147,7 +148,7 @@ test("the mark of a selected row is a straight stripe over its full height", asy
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
     await adminApi.raw("DELETE", `/blog/${post}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [gone] });
+    await purgeTrashed(adminApi, [gone]);
   }
 });
 
@@ -243,6 +244,6 @@ test("the selection bar takes two lines at most, keeps the way out in the first 
     }
   } finally {
     await adminApi.raw("DELETE", `/blog/${post}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: [gone] });
+    await purgeTrashed(adminApi, [gone]);
   }
 });

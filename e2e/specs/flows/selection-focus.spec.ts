@@ -4,6 +4,7 @@ import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
 import { BAR, LIST, TRASH, tick, withRows } from "../../support/selection.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -66,7 +67,7 @@ for (const width of [1440, 390]) {
       await expect(next === undefined ? page.locator(".admin-bar__title") : rows.filter({ hasText: next })).toBeFocused();
     } finally {
       for (const id of made) await adminApi.raw("DELETE", `/pages/${id}`);
-      await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: made });
+      await purgeTrashed(adminApi, made);
     }
   });
 }

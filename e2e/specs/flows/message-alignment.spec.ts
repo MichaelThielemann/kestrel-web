@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -44,7 +45,7 @@ test("the error id and a short server message share the centre line of their cop
   const box = dialog.locator(".ui-copy-box");
   await expect(box).toBeVisible();
   expect(Math.abs(await lineCentre(box.locator(".ui-copy-box__text")) - await centre(box.getByRole("button")))).toBeLessThanOrEqual(0.5);
-  await adminApi.raw("DELETE", `/pages/${id}/trash`);
+  await purgeTrashed(adminApi, [id]);
 });
 
 async function refusedUpload(page: Page): Promise<Locator> {

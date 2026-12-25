@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { blankPng } from "../../support/png.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -109,7 +110,7 @@ test("ticking files moves nothing in the library, its trash and the picker, and 
     }
   } finally {
     await adminApi.raw("DELETE", `/pages/${gallery}`);
-    await adminApi.raw("POST", "/pages/trash/purge", { ids: [gallery] });
+    await purgeTrashed(adminApi, [gallery]);
     await adminApi.raw("POST", "/media/trash", { ids: kept });
     await adminApi.raw("POST", "/media/trash/purge", { ids: [...kept, ...trashed] });
   }

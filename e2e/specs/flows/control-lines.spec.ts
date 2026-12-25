@@ -6,6 +6,7 @@ import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
 import { quiet } from "../../support/quiet.ts";
 import type { Seed } from "../../support/seed.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -158,7 +159,7 @@ test("controls in one row share their edges, and what stands beside them shares 
   } finally {
     await adminApi.raw("DELETE", `/pages/${pages[0] ?? ""}`);
     for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: pages });
+    await purgeTrashed(adminApi, pages);
     await adminApi.raw("POST", "/media/trash/purge", { ids: media });
   }
 });

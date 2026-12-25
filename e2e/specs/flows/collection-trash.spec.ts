@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { headerAction } from "../../support/header.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -100,6 +101,6 @@ test("a trash with more entries than fit keeps the way back, the actions, the co
       await expect(page.locator(".list__pager")).toBeInViewport({ ratio: 1 });
     }
   } finally {
-    if (ids.length > 0) await adminApi.call("POST", "/admin/pages/trash/purge", { ids });
+    await purgeTrashed(adminApi, ids);
   }
 });

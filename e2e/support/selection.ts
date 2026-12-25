@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { idOf, isRecord, type Api } from "./api.ts";
 import { expect } from "./fixtures.ts";
+import { purgeTrashed } from "./trash.ts";
 
 export const BAR = ".ui-bulkbar";
 export const LIST = { url: "/admin/blog?locale=de", rows: ".list-table tbody tr" };
@@ -38,7 +39,7 @@ export async function withRows(api: Api, run: () => Promise<void>): Promise<void
     await run();
   } finally {
     for (const id of posts) await api.raw("DELETE", `/blog/${id}`);
-    if (pages.length) await api.call("POST", "/admin/pages/trash/purge", { ids: pages });
+    await purgeTrashed(api, pages);
   }
 }
 

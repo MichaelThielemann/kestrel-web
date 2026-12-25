@@ -4,6 +4,7 @@ import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
 import { quiet } from "../../support/quiet.ts";
+import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -99,7 +100,7 @@ test("the cells of a table row share one middle line, and folded rows keep their
     expect(found).toEqual([]);
   } finally {
     for (const id of posts) await adminApi.raw("DELETE", `/blog/${id}`);
-    await adminApi.raw("POST", "/admin/pages/trash/purge", { ids: trashed });
+    await purgeTrashed(adminApi, trashed);
     await adminApi.raw("POST", "/media/trash", { ids: media });
     await adminApi.raw("POST", "/media/trash/purge", { ids: media });
   }
