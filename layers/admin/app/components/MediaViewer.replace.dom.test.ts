@@ -9,6 +9,8 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import MediaViewer from './MediaViewer.vue'
 import { collectLeaveItems } from '../utils/account-state'
 import type { BusyRetry } from '../utils/busy-retry'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 function stubMatchMedia() {
   const base: MediaQueryList = {
@@ -380,5 +382,29 @@ describe('MediaViewer replace entry', () => {
     const sameSecond = await mountSuspended(MediaViewer, { props: { open: true, file: photo({ createdAt: 1_700_000_000_000, updatedAt: 1_700_000_000_400 }), canSave: true, canDelete: false }, attachTo: document.body })
     expect(document.body.querySelector('[data-test="viewer-updated"]')).toBeNull()
     sameSecond.unmount()
+  })
+})
+
+describe('MediaViewer while a replacement is sent', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    stubMatchMedia()
+    schema.capabilities = { replaceMedia: { method: 'PUT', path: '/media/:id/file' }, getMedia: { method: 'GET', path: '/media/:id' } }
+    reread.item = () => photo()
+  })
+
+  it('asks before a navigation stops it', async () => {
+    transport.answer = () => new Promise(() => {})
+    const wrapper = await mountOnPage(MediaViewer, { open: true, file: photo(), canSave: true, canDelete: false })
+    await vi.waitFor(() => expect(byText(en['mediaReplace.open'])).toBeDefined())
+    openReplace()
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(2))
+    await choose('new.png')
+    expect(tabCloseWarns()).toBe(false)
+    confirmButton().click()
+    await nextTick()
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.upload.title'])
   })
 })

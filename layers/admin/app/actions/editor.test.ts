@@ -658,7 +658,7 @@ describe('setStatus', () => {
 describe('discardRecord', () => {
   it('navigates once the discard is confirmed', async () => {
     const navigate = vi.fn(() => Promise.resolve(undefined))
-    const result = await runAction(discardRecord, { t: (k: string) => k, confirm: () => true, navigate, to: '/admin/pages' })
+    const result = await runAction(discardRecord, { t: (k: string) => k, confirm: () => Promise.resolve(true), navigate, to: '/admin/pages' })
 
     expect(result.ok).toBe(true)
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages' })
@@ -666,7 +666,7 @@ describe('discardRecord', () => {
 
   it('stays put when the discard is rejected', async () => {
     const navigate = vi.fn(() => Promise.resolve(undefined))
-    const result = await runAction(discardRecord, { t: (k: string) => k, confirm: () => false, navigate, to: '/admin/pages' })
+    const result = await runAction(discardRecord, { t: (k: string) => k, confirm: () => Promise.resolve(false), navigate, to: '/admin/pages' })
 
     expect(result).toEqual({ ok: false, error: 'guard.unsaved' })
     expect(navigate).not.toHaveBeenCalled()
@@ -1106,7 +1106,7 @@ describe('copyTranslation', () => {
 describe('switchSystemTab', () => {
   const tabs = ['settings', 'users', 'delivery']
 
-  function tabInput(tab: string, activeTab = 'settings', confirm = () => true) {
+  function tabInput(tab: string, activeTab = 'settings', confirm = () => Promise.resolve(true)) {
     const navigate = vi.fn(() => Promise.resolve(undefined))
     const confirmSpy = vi.fn(confirm)
     return { input: { t: (k: string) => k, confirm: confirmSpy, navigate, tabs, activeTab, tab, query: { locale: 'de' } }, navigate, confirmSpy }
@@ -1130,7 +1130,7 @@ describe('switchSystemTab', () => {
   })
 
   it('stays on the tab when the discard is rejected', async () => {
-    const { input, navigate } = tabInput('users', 'settings', () => false)
+    const { input, navigate } = tabInput('users', 'settings', () => Promise.resolve(false))
     const result = await runAction(switchSystemTab, input)
 
     expect(result).toEqual({ ok: false, error: 'guard.unsaved' })
@@ -1158,7 +1158,7 @@ describe('duplicateRecord', () => {
     const ops = { setBusy: vi.fn((on: boolean) => { busy = on }), busy: () => busy }
     const navigate = vi.fn(() => Promise.resolve(undefined))
     const bypassGuard = vi.fn()
-    const confirm = vi.fn(() => true)
+    const confirm = vi.fn(() => Promise.resolve(true))
     let n = 0
     const input = {
       deps, collection: 'pages', id: 'p1', locale: 'de', translatable: true, fields: pages.fields, workflow: pages.workflow,
@@ -1332,13 +1332,13 @@ describe('duplicateRecord', () => {
   })
 
   it('asks before anything is read and stops without a request when the editor holds unsaved edits and the answer is no', async () => {
-    const { deps, calls, t } = fakeDeps([source(), { id: 'p2' }])
-    const { input, navigate, bypassGuard, ops } = duplicateInput(deps, { confirm: vi.fn(() => false) })
+    const { deps, calls } = fakeDeps([source(), { id: 'p2' }])
+    const { input, navigate, bypassGuard, ops } = duplicateInput(deps, { confirm: vi.fn(() => Promise.resolve(false)) })
 
     const result = await runAction(duplicateRecord, input)
 
     expect(result).toEqual({ ok: false, error: 'guard.unsaved' })
-    expect(t).toHaveBeenCalledWith('editor.duplicateDiscardConfirm')
+    expect(input.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'ask.duplicate.title' }))
     expect(calls).toEqual([])
     expect(navigate).not.toHaveBeenCalled()
     expect(bypassGuard).not.toHaveBeenCalled()

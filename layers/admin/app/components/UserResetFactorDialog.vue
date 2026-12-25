@@ -2,11 +2,13 @@
 import type { User } from '#kestrel-admin/types/api'
 import { userErrorMessage } from '../utils/user-errors'
 import { beforeAccountLeave } from '../utils/account-state'
+import { enrollmentCodeQuestion } from '../utils/questions'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { failureDisplay } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
-import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -20,8 +22,7 @@ const error = ref<DisplayText | null>(null)
 const enrollmentCode = ref<string | null>(null)
 const { copy } = useClipboardCopy('users.enrollmentCodeCopied', 'users.enrollmentCodeCopyFailed')
 const copied = ref(false)
-const lossWarning = ref(false)
-const { field: backButton, focus: focusBack } = useFieldFocus('button')
+const ask = useConfirmQuestion()
 const open = computed(() => props.user !== null)
 const resetsFactor = ref(props.enrolled)
 watch(() => props.user, (user) => { if (user !== null) resetsFactor.value = props.enrolled })
@@ -33,26 +34,17 @@ const stopReporting = beforeAccountLeave(() => Promise.resolve(enrollmentCode.va
   ? []
   : [{ kind: 'lost' as const, what: t('account.change.enrollmentCode', { name: props.user?.username ?? '' }), text: enrollmentCode.value }]))
 onUnmounted(stopReporting)
+useUnsavedGuard(() => enrollmentCode.value !== null && !copied.value, () => enrollmentCodeQuestion(t))
 
 function close() {
   error.value = null
   enrollmentCode.value = null
   copied.value = false
-  lossWarning.value = false
   emit('update:user', null)
 }
 
-function requestClose() {
-  if (enrollmentCode.value === null || copied.value) {
-    close()
-    return
-  }
-  lossWarning.value = true
-  focusBack()
-}
-
-function backToCode() {
-  lossWarning.value = false
+async function requestClose() {
+  if (enrollmentCode.value === null || copied.value || await ask(enrollmentCodeQuestion(t))) close()
 }
 
 async function copyCode(code: string) {
@@ -78,12 +70,11 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(text.title)" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
+  <KestrelUiDialog :open="open" :title="enrollmentCode === null ? t(text.title, { name: user?.username ?? '' }) : t(text.action)" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
     <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <template v-if="enrollmentCode === null">
       <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
     </template>
-    <KestrelUiAlert v-else-if="lossWarning" variant="warning">{{ t('users.enrollmentCodeLossWarning') }}</KestrelUiAlert>
     <template v-else>
       <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
       <p class="user-reset-factor__code-row">
@@ -98,10 +89,6 @@ async function confirm() {
       <template v-if="enrollmentCode === null">
         <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="confirm">{{ t(text.action) }}</KestrelUiButton>
-      </template>
-      <template v-else-if="lossWarning">
-        <KestrelUiButton variant="danger-ghost" @click="close">{{ t('users.enrollmentCodeCloseWithout') }}</KestrelUiButton>
-        <KestrelUiButton ref="backButton" variant="primary" @click="backToCode">{{ t('users.enrollmentCodeBack') }}</KestrelUiButton>
       </template>
       <KestrelUiButton v-else variant="primary" @click="requestClose">{{ t('users.enrollmentCodeDone') }}</KestrelUiButton>
     </template>

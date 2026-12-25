@@ -75,6 +75,7 @@ useHead(() => ({
 
 <template>
   <KestrelUiPortalHost />
+  <KestrelConfirmQuestionDialog />
   <KestrelReauthDialog v-if="authenticated" />
   <KestrelIdleSessionDialog v-if="authenticated" />
   <KestrelAccountChangeDialog v-if="authenticated" />

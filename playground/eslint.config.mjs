@@ -123,6 +123,18 @@ export default withNuxt(
     },
   },
   {
+    name: 'kestrel/shared-confirm-dialog',
+    files: ['layers/**/*.{ts,vue}', 'playground/**/*.{ts,vue}'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' },
+        { object: 'globalThis', property: 'confirm', message: 'Ask through the shared confirm dialog (useConfirmQuestion).' },
+      ],
+    },
+  },
+  {
     name: 'kestrel/explicit-layer-imports',
     files: ['layers/admin/app/**/*.{ts,vue}', 'layers/public/app/**/*.{ts,vue}'],
     ignores: ['**/__fixtures__/**'],

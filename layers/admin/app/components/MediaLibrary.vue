@@ -24,6 +24,9 @@ import { useMediaLibrary } from '#kestrel-admin/composables/useMediaLibrary'
 import { useMediaLibraryDrag } from '#kestrel-admin/composables/useMediaLibraryDrag'
 import { useMediaLibraryMenus } from '#kestrel-admin/composables/useMediaLibraryMenus'
 import { useMediaLibraryUploads } from '#kestrel-admin/composables/useMediaLibraryUploads'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { uploadQuestion } from '../utils/questions'
+import { leavesContent } from '../utils/route-update'
 import { useMediaOps } from '#kestrel-admin/composables/useMediaOps'
 import { useMediaPick } from '#kestrel-admin/composables/useMediaPick'
 import { useMediaRename } from '#kestrel-admin/composables/useMediaRename'
@@ -68,6 +71,7 @@ const itemsRef = ref<HTMLElement | null>(null)
 const listedIds = computed<ReadonlySet<string>>(() => new Set(files.value.map((f) => f.id)))
 const mediaUploads = useMediaLibraryUploads({ folder, view, files, listedIds, fetchLibrary: lib.fetchLibrary, t, root: mediaLibraryRef })
 const { gridTileUploads, onDismissUpload: dismissUpload, previewFor, variantResults, stalledIds, limitError, track } = mediaUploads
+useUnsavedGuard(() => mediaUploads.sending.value, () => uploadQuestion(t), { updateDrops: leavesContent })
 
 const mode = !props.pick ? 'library' : props.multiple ? 'pick-multi' : 'pick-single'
 const acceptPatterns = mode === 'library' ? null : lib.acceptPatterns
@@ -128,7 +132,7 @@ const removalHoldsUnsaved = computed(() => {
   return detail.dirty.value && id !== undefined && (removal.state.value?.entries.some((entry) => entry.id === id) ?? false)
 })
 const detail = useMediaDetail({
-  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
+  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'),
 })
 useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true, fallback: goneFileField })
 function goneFileField() {
@@ -223,7 +227,7 @@ const libraryEmpty = computed(() =>
 const showList = computed(() => items.value.length > 0 || parentPath.value != null || (view.value === 'grid' && gridTileUploads.value.length > 0))
 const trashEntry = computed(() => `/admin/media?trash=1${folder.value ? `&folder=${encodeURIComponent(folder.value)}` : ''}`)
 
-defineExpose({ clearSelection: selection.clearListed })
+defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUploads.sending.value })
 </script>
 
 <template>

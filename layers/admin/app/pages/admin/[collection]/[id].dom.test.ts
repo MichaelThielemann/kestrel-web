@@ -1,4 +1,4 @@
-import { computed, reactive } from 'vue'
+import { computed, defineComponent, h, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readBody } from 'h3'
@@ -8,6 +8,8 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { useAuth, useSigningOut } from '#kestrel-admin/composables/useAuth'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { replyToQuestion } from '../../../utils/__fixtures__/answer-question'
 import RecordPage from './[id].vue'
 
 beforeEach(() => {
@@ -123,6 +125,24 @@ describe('the record page delete gate', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
     schemaState.collection = { ...schemaState.collection, capabilities: widgetsCapabilities(false), workflow: undefined }
     schemaState.locales = ['en']
+  })
+
+  it('asks on cancel about the input that would be lost, not about unchanged fields', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    const upload = await mountSuspended(defineComponent({
+      setup() {
+        useUnsavedGuard(() => true, () => ({ title: 'upload', text: '', confirm: 'leave', keep: 'stay' }))
+        return () => h('div')
+      },
+    }))
+    const wrapper = await mountSuspended(RecordPage)
+    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
+
+    await wrapper.findAll('button').find((button) => button.text() === en['common.cancel'])?.trigger('click')
+
+    expect((await replyToQuestion(false)).title).toBe('upload')
+    wrapper.unmount()
+    upload.unmount()
   })
 
   it('offers no delete without the delete capability', async () => {

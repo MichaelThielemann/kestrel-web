@@ -389,7 +389,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
 
     await load(wrapper)
     expect(dialogText()).toContain(en['workingCopy.loadDirty'])
-    await press(en['common.cancel'])
+    await press(en['ask.changes.keep'])
     expect(shown('subtitle')).toBe('Typed')
 
     await load(wrapper)

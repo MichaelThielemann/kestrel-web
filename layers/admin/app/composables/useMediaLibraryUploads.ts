@@ -88,6 +88,7 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   return {
     queue: upload.queue,
     active: upload.active,
+    sending: upload.sending,
     summary: upload.summary,
     enqueueUploads: upload.enqueueUploads,
     retry: upload.retry,

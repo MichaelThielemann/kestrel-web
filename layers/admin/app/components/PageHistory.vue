@@ -73,7 +73,16 @@ watch(confirmOpen, history.clearRestoreFailure)
 
 const refused = computed(() => history.restoreRefused.value || (history.restoreWarning.value && !!history.restoreError.value))
 
+const confirmVariant = computed(() => {
+  if (props.dirty) return 'danger-primary'
+  return offlineChange.value && !props.intoCopy ? 'danger' : 'primary'
+})
+
 const cancelId = useId()
+function focusCancel(e: Event) {
+  e.preventDefault()
+  document.getElementById(cancelId)?.focus()
+}
 watch(() => refused.value && !history.busy.value, async (settled) => {
   if (!settled) return
   await nextTick()
@@ -259,9 +268,10 @@ async function onLabel(label: string | null): Promise<void> {
     <KestrelUiDialog
       :open="confirmOpen"
       nested
-      :title="refused ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.confirmTitle')"
+      :title="refused ? t('revisions.restoreRefusedTitle') : t(intoCopy ? 'workingCopy.loadRevisionTitle' : 'revisions.confirmTitle')"
       :locked="history.busy.value"
       @update:open="confirmOpen = $event"
+      @open-auto-focus="focusCancel"
     >
       <KestrelUiAlert v-if="refused" :variant="history.restoreError.value && isUnworded(history.restoreError.value) ? 'error' : 'warning'"><KestrelUiMessageLines :text="history.restoreError.value" /></KestrelUiAlert>
       <div v-else class="ui-dialog__stack">
@@ -278,8 +288,8 @@ async function onLabel(label: string | null): Promise<void> {
       <template #footer>
         <KestrelUiButton v-if="refused" :id="cancelId" variant="secondary" @click="confirmOpen = false">{{ t('common.close') }}</KestrelUiButton>
         <template v-else>
-          <KestrelUiDialogCancel :id="cancelId" :disabled="history.busy.value" @cancel="confirmOpen = false" />
-          <KestrelUiButton :variant="offlineChange && !intoCopy ? 'danger' : 'primary'" :loading="history.busy.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
+          <KestrelUiDialogCancel :id="cancelId" :label="dirty ? t('ask.changes.keep') : undefined" :disabled="history.busy.value" @cancel="confirmOpen = false" />
+          <KestrelUiButton :variant="confirmVariant" :loading="history.busy.value" @click="onRestore">{{ t(intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction') }}</KestrelUiButton>
         </template>
       </template>
     </KestrelUiDialog>

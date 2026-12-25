@@ -6,6 +6,7 @@ import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useT } from '#kestrel-admin/composables/useT'
 import { stepIcon } from '../utils/workflow-transitions'
+import { leavesContent } from '../utils/route-update'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 import { outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
 import type { EntryFailure, ResultRow } from '../utils/bulk-result'
@@ -88,9 +89,9 @@ const closeOnly = computed(() => props.entries.length === 0 || (props.failures.l
 const listEl = ref<HTMLElement | null>(null)
 const below = useHiddenBelow(listEl, '.ui-reference-list__item', () => [props.entries, props.failures])
 
-const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '')
-function close(): void {
-  if (mayClose()) emit('update:open', false)
+const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '', { guard: true, updateDrops: leavesContent })
+async function close(): Promise<void> {
+  if (await mayClose()) emit('update:open', false)
 }
 </script>
 

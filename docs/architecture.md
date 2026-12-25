@@ -1036,6 +1036,12 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   gating goes through `useCapabilities()` (`has(pipeline)`/`hasVerb(collection, verb)`; `hasPipeline(name)`/`pipelineRoute(name, params?)` for a consumer's own pipelines), not a role
   table.
 - `app/utils/admin-client.ts` (`installAdminClient()`, a deprecated no-op that stays exported until the next major release; the admin layout no longer calls it). The reauth interceptor (403 refetches the schema; 401 redirects to login and clears the session once the redirect went through, and does neither while an editor holds unsaved changes) lives in `useAdminApi()` itself, not here — see below.
+- `app/composables/useUnsavedGuard.ts` — refuses a navigation that would drop input, asks in the shared dialog and
+  makes the navigation again on a yes; closing the tab gets the browser's warning. Every form that holds more than one
+  short value registers a guard, directly or with `useUnsavedInput(isUnsaved, { guard: true })`. An update of the
+  current route counts as leaving: the record page is keyed by its whole address, a list by its language, and a
+  system tab unmounts. Only the media library keeps its input across a change of its query (`updateDrops`,
+  `utils/route-update.ts`), unless the trash takes its place.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
   browser's IndexedDB, one draft per account (`Identity.id`, taken when the editor opens), collection, id and
   language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write
@@ -1085,7 +1091,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   same content opens in a dialog from "Details" in the selection bar. Without a file, or with more than one selected, the
   column shows an `EmptyState` with the hint or the number. `useMediaDetail()` holds the shown file and the
   save (rename first, then the alt text, both for the version the input began on). While the column holds unsaved input it stays on that file when the
-  selection moves and says so, so nothing is dropped silently; leaving the route asks first. From 64 rem on a plain
+  selection moves or another folder is opened and says so, so nothing is dropped silently; leaving the library,
+  for another page or for its trash, asks first. From 64 rem on a plain
   click on a file selects only that file, so the column follows it; Ctrl or Cmd, Shift and the checkboxes extend.
 - Selection in `MediaLibrary.vue`, the same in the media library and in the media picker.
   - Model. `useMediaSelection()` is the one selection of the listing, the multi-pick and the context menu.
@@ -1933,7 +1940,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 | `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. The error, like `EditFormPort.setFormError` and every message of the `ToastPort` (`success`, `error`, `info` and `warning`), takes a `DisplayText`: a plain string, or the parts `failureDisplay` gives, whose technical segments `KestrelUiMessageLines` sets apart. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
-| `ConfirmPort` | `confirmDiscard` from `useUnsavedGuard`. |
+| `ConfirmPort` | Takes a `Question` (title, text and the words of the two buttons) and resolves to whether it was confirmed. The pages pass `confirmDiscard` from `useUnsavedGuard` around the shared dialog of `useConfirmQuestion`, which asks only while something is unsaved. |
 | `RefreshPort` | Whatever the screen does to refetch (`list.refresh` / `data.reload`). |
 
 A step takes its collaborators as input, never a composable, so it is testable without Nuxt. Inside
@@ -1971,7 +1978,7 @@ listed name is never registered.
 
 | step | file | what it does |
 |---|---|---|
-| `guard.unsaved` | `steps/guard.ts` | Asks `confirm(t(messageKey))` and fails when the user declines. |
+| `guard.unsaved` | `steps/guard.ts` | Awaits `confirm(changesQuestion(t))` and fails when the person declines. |
 | `guard.bypass` | `steps/guard.ts` | Calls `bypassGuard()`, the page's own skip flag for the router guard. |
 | `guard.selection` | `steps/guard.ts` | Fails on an empty selection. |
 | `delete.offline` | `shared.ts` | Adds to the report what the delete takes off the public site. With a publishing step: reads each entry that can be deleted (`readAny`, every language with a state of its own, except the shown one where the view already shows it as public). Without one, for a collection with `previewPath`: every entry with an address, read from `tree` where there is one. An entry that cannot be read is counted as unknown. |

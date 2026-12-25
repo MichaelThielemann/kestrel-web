@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { refusalExits } from '../utils/refusal-exits'
-import { isLeavingForAccount } from '../utils/account-state'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { rowMemoryKey } from '../utils/row-memory'
 import type { ComputedRef, Ref } from 'vue'
@@ -31,6 +30,9 @@ import { useFocusAfterQuestion } from '../composables/useFocusAfterQuestion'
 import type { DisplayText } from '../utils/display-text'
 import { useRenderRights } from '../composables/useRenderRights'
 import { failedBlockTexts, repairStep, unmarkedFailures } from '../utils/render-failure'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { confirmBeforeWrite } from '#kestrel-admin/composables/useUnsavedGuard'
+import { copyQuestion } from '../utils/questions'
 
 type EditorExposeSource = {
   [K in keyof EditorExpose]-?: K extends 'values' ? EditorExpose[K]
@@ -209,23 +211,32 @@ const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 const { formEl, showLimit, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock })
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
+const ask = useConfirmQuestion()
+
 async function settle(r: Awaited<ReturnType<typeof submit>>) {
   if (r.ok) return emit('saved', r.record)
   await leaveForRefusal()
   await focusFirstInvalid()
 }
 
-async function onSave(): Promise<boolean> {
-  const held = f.heldSaves()
-  if (held) await held
-  if (!canSave.value || saving.value) return false
-  const r = await submit()
+async function writeRecord(write: () => ReturnType<typeof submit>): Promise<boolean> {
+  const release = props.id === 'new' || f.gone.value ? await confirmBeforeWrite(ask) : () => {}
+  if (!release) return false
+  const r = await write()
+  if (!r.ok) release()
   await settle(r)
   return r.ok
 }
 
+async function onSave(): Promise<boolean> {
+  const held = f.heldSaves()
+  if (held) await held
+  if (!canSave.value || saving.value) return false
+  return writeRecord(submit)
+}
+
 async function setStatus(next: string) {
-  await settle(await f.setStatus(next))
+  await writeRecord(() => f.setStatus(next))
 }
 
 async function applyWorkingCopy() {
@@ -241,22 +252,13 @@ async function onSaveMine() {
 }
 
 async function onRecreate() {
-  await settle(await f.recreate())
+  await writeRecord(f.recreate)
 }
 
 async function onCopyTranslation(source: string) {
-  const confirmed = !dirty.value || confirm(t('editor.copyOverwriteConfirm', { locale: source.toUpperCase() }))
+  const confirmed = !dirty.value || await ask(copyQuestion(t, source.toUpperCase()))
   if (confirmed) await f.copyTranslation(source, confirmed)
 }
-
-function onBeforeUnload(e: BeforeUnloadEvent) {
-  if (dirty.value && !isLeavingForAccount()) {
-    e.preventDefault()
-    e.returnValue = ''
-  }
-}
-onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 </script>
 
 <template>
@@ -305,6 +307,7 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
       :state="f.workingCopy.value"
       :dirty="dirty"
       :step="f.question.value?.request ?? null"
+      :name="heading || undefined"
       :load-asked="f.copyLoad.asking.value !== null"
       :load-conflict="f.copyLoad.conflict.value"
       :load-values="f.copyLoad.copyValues.value"

@@ -1,12 +1,13 @@
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { defineUiStep } from '../define'
 import { isUnworded } from '../../utils/display-text'
+import { changesQuestion } from '../../utils/questions'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, Translate, WithDeps } from '../types'
 import { lastFailureRefused, lastFailureText, type ItemLead } from './notify'
 
-export function guardUnsaved<I extends { t: Translate, confirm: ConfirmPort }, R = unknown>(messageKey = 'editor.discardConfirm'): ActionStep<I, R> {
-  return defineUiStep<I, R>('guard.unsaved', (ctx) => {
-    if (!ctx.input.confirm(ctx.input.t(messageKey))) ctx.fail('guard.unsaved')
+export function guardUnsaved<I extends { t: Translate, confirm: ConfirmPort }, R = unknown>(): ActionStep<I, R> {
+  return defineUiStep<I, R>('guard.unsaved', async (ctx) => {
+    if (!await ctx.input.confirm(changesQuestion(ctx.input.t))) ctx.fail('guard.unsaved')
   })
 }
 

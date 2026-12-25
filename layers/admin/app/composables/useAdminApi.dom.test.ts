@@ -53,7 +53,7 @@ async function mountProbe(options: { dirty?: () => boolean } = {}) {
   let plainCall: ((path: string) => Promise<unknown>) | undefined
   const Probe = defineComponent({
     setup() {
-      if (options.dirty) useUnsavedGuard(options.dirty, () => 'Discard?')
+      if (options.dirty) useUnsavedGuard(options.dirty, () => ({ title: 'Discard?', text: '', confirm: 'Discard' }))
       const api = useAdminApi()
       const plain = useApi()
       call = (route, callOptions) => api(route, callOptions)

@@ -5,6 +5,7 @@ import type { AdminSchema, MediaItem, MediaVariantCounts } from '#kestrel-admin/
 import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '../composables/useToast'
 import MediaCropEditor from './MediaCropEditor.vue'
+import { currentQuestion } from '../composables/useConfirmQuestion'
 
 function stubMatchMedia(matches: boolean) {
   const base: MediaQueryList = {
@@ -173,14 +174,13 @@ describe('MediaCropEditor while variants render', () => {
     const saved = photo(counts(0, 2), FOCUS)
     api.answer = (call) => Promise.resolve(call.method === 'PUT' ? saved : { items: [saved] })
     const wrapper = await mountEditor(photo(counts(2, 0)))
-    const confirmed = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     await saveFocus()
     await vi.waitFor(() => expect(rendering()).toBe('Crop saved. Generating variants (0 of 2)'))
     button(en['common.close'])?.click()
 
     await vi.waitFor(() => expect(wrapper.emitted('update:open')).toContainEqual([false]))
-    expect(confirmed).not.toHaveBeenCalled()
+    expect(currentQuestion()).toBeNull()
     wrapper.unmount()
   })
 

@@ -8,6 +8,9 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import UserNewDialog from './UserNewDialog.vue'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -313,5 +316,21 @@ describe('UserNewDialog', () => {
     setInputValue(name, 'carla2')
     await nextTick()
     expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
+  })
+})
+
+describe('UserNewDialog and leaving', () => {
+  it('asks before a navigation or its own cancel drops what was typed', async () => {
+    const wrapper = await mountOnPage(UserNewDialog, { open: true })
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new input')).not.toBeNull())
+    expect(tabCloseWarns()).toBe(false)
+    setInputValue(document.body.querySelector<HTMLInputElement>('form.user-new input')!, 'carla')
+    await nextTick()
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!.click()
+    expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
+    expect(wrapper.findComponent(UserNewDialog).emitted('update:open')).toBeUndefined()
   })
 })

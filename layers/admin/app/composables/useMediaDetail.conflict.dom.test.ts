@@ -38,7 +38,7 @@ async function setup(server: MediaServer) {
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
       detail = useMediaDetail({
         enabled: true, selection: { selectedItems }, files, deps, ops: ops.port,
-        refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed', leaveMessage: () => 'leave',
+        refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed',
       })
       return () => h('div')
     },

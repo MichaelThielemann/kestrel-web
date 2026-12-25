@@ -5,6 +5,10 @@ import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
 import { collectLeaveItems } from '../utils/account-state'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -99,14 +103,12 @@ describe('MediaViewer unsaved texts', () => {
 
   describe('switching the content language', () => {
     it('asks before a typed text is dropped and keeps language, text and dialog when declined', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(altInput(), 'Hafen im Nebel')
       localeButton('DE')?.click()
-      await nextTick()
 
-      expect(ask).toHaveBeenCalledWith(en['editor.discardConfirm'])
+      expect((await replyToQuestion(false)).title).toContain('f1.pdf')
       expect(api.calls).toEqual([])
       expect(altInput()?.value).toBe('Hafen im Nebel')
       expect(localeButton('EN')?.getAttribute('data-state')).toBe('on')
@@ -116,11 +118,11 @@ describe('MediaViewer unsaved texts', () => {
     })
 
     it('loads the other language when the dropped text is confirmed', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(altInput(), 'Hafen im Nebel')
       localeButton('DE')?.click()
+      await replyToQuestion(true)
 
       await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
       expect(api.calls).toEqual([{ path: '/media/f1', locale: 'de' }])
@@ -128,25 +130,23 @@ describe('MediaViewer unsaved texts', () => {
     })
 
     it('does not ask without a changed text', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       localeButton('DE')?.click()
 
       await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
-      expect(ask).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       wrapper.unmount()
     })
 
     it('does not ask when only the provenance changed', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(toolInput(), 'Midjourney')
       localeButton('DE')?.click()
 
       await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
-      expect(ask).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       expect(toolInput()?.value).toBe('Midjourney')
       wrapper.unmount()
     })
@@ -154,13 +154,13 @@ describe('MediaViewer unsaved texts', () => {
 
   describe('while another language loads', () => {
     it('clears the fields and cannot save the previous language under the new one', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       api.answer = () => new Promise(() => {})
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(altInput(), 'Hafen im Nebel')
       await type(toolInput(), 'Midjourney')
       localeButton('DE')?.click()
+      await replyToQuestion(true)
       await vi.waitFor(() => expect(altInput()?.disabled).toBe(true))
 
       expect(altInput()?.value).toBe('')
@@ -176,12 +176,12 @@ describe('MediaViewer unsaved texts', () => {
 
   describe('when the other language cannot be loaded', () => {
     it('shows no text of another language and keeps the fields locked until a language loads', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       api.answer = () => Promise.reject(new Error('unavailable'))
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(altInput(), 'Hafen im Nebel')
       localeButton('DE')?.click()
+      await replyToQuestion(true)
       await vi.waitFor(() => expect(q('.media-viewer__meta .ui-alert')).not.toBeNull())
 
       expect(localeButton('DE')?.getAttribute('data-state')).toBe('on')
@@ -205,52 +205,47 @@ describe('MediaViewer unsaved texts', () => {
       ['the Close button', () => closeButton()?.click()],
       ['the title bar close', () => q<HTMLButtonElement>('[data-test="dialog-close"]')?.click()],
     ])('asks before %s drops a typed text and stays open when declined', async (_name, close) => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(titleInput(), 'Harbour')
       titleInput()?.focus()
       close()
-      await nextTick()
 
-      expect(ask).toHaveBeenCalledWith(en['editor.discardConfirm'])
+      expect((await replyToQuestion(false)).title).toContain('f1.pdf')
       expect(wrapper.emitted('update:open')).toBeUndefined()
       expect(titleInput()?.value).toBe('Harbour')
       expect(q('[role="dialog"]')?.contains(document.activeElement)).toBe(true)
 
-      ask.mockReturnValue(true)
       close()
+      await replyToQuestion(true)
       await vi.waitFor(() => expect(wrapper.emitted('update:open')).toEqual([[false]]))
       wrapper.unmount()
     })
 
     it('asks when only the provenance changed', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(toolInput(), 'Midjourney')
       closeButton()?.click()
-      await nextTick()
+      await replyToQuestion(false)
 
-      expect(ask).toHaveBeenCalledTimes(1)
       expect(wrapper.emitted('update:open')).toBeUndefined()
+      expect(currentQuestion()).toBeNull()
       wrapper.unmount()
     })
 
     it('closes without asking when nothing changed', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       closeButton()?.click()
       await nextTick()
 
-      expect(ask).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       expect(wrapper.emitted('update:open')).toEqual([[false]])
       wrapper.unmount()
     })
 
     it('lets the parent close the dialog after a save without asking', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
 
       await type(titleInput(), 'Harbour')
@@ -260,7 +255,7 @@ describe('MediaViewer unsaved texts', () => {
       await wrapper.setProps({ open: false })
       await nextTick()
 
-      expect(ask).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       expect(wrapper.emitted('update:open')).toBeUndefined()
       wrapper.unmount()
     })
@@ -355,5 +350,26 @@ describe('MediaViewer unsaved texts', () => {
       expect(altInput()?.disabled).toBe(false)
       wrapper.unmount()
     })
+  })
+})
+
+describe('MediaViewer and leaving the page', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    api.answer = () => Promise.resolve(file('f1'))
+  })
+
+  it('asks before a navigation drops a typed text and warns before the tab is closed', async () => {
+    const wrapper = await mountOnPage(MediaViewer, props(file('f1')))
+    const from = wrapper.vm.$route.fullPath
+    expect(tabCloseWarns()).toBe(false)
+
+    await type(altInput(), 'Hafen im Nebel')
+    expect(tabCloseWarns()).toBe(true)
+
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.changes.titleNamed'].replace('{name}', 'f1.pdf'))
+    expect(wrapper.vm.$route.fullPath).toBe(from)
+    expect(altInput()?.value).toBe('Hafen im Nebel')
+    expect(wrapper.findComponent(MediaViewer).emitted('update:open')).toBeUndefined()
   })
 })

@@ -7,6 +7,9 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import ChangePasswordDialog from './ChangePasswordDialog.vue'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -203,5 +206,21 @@ describe('ChangePasswordDialog', () => {
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')).not.toBeNull())
     expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
+  })
+})
+
+describe('ChangePasswordDialog and leaving', () => {
+  it('asks before a navigation or its own cancel drops a typed password', async () => {
+    const wrapper = await mountOnPage(ChangePasswordDialog, { open: true })
+    await vi.waitFor(() => expect(document.body.querySelector('input[type="password"]')).not.toBeNull())
+    expect(tabCloseWarns()).toBe(false)
+    setInputValue(document.body.querySelector<HTMLInputElement>('input[type="password"]')!, 'typed')
+    await nextTick()
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
+    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!.click()
+    expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
+    expect(wrapper.findComponent(ChangePasswordDialog).emitted('update:open')).toBeUndefined()
   })
 })

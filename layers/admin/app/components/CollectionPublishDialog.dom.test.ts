@@ -3,6 +3,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import CollectionPublishDialog from './CollectionPublishDialog.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { flushPromises } from '@vue/test-utils'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const entry = (id: string) => ({ id, name: `Entry ${id}`, updatedAt: 0, to: `/admin/blog/${id}` })
 
@@ -98,24 +103,32 @@ describe('CollectionPublishDialog', () => {
     ['the close button', () => document.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
     ['Escape', () => document.querySelector('.ui-dialog__content textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
   ])('asks before %s drops a typed comment', async (_case, close) => {
-    const confirm = vi.fn(() => false)
-    vi.stubGlobal('confirm', confirm)
     const wrapper = await open({ step, live: false })
     await type('because')
 
     close()
-    await nextTick()
 
-    expect(confirm).toHaveBeenCalledWith(en['editor.discardConfirm'])
+    expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
     expect(wrapper.emitted('update:open')).toBeUndefined()
   })
 
   it('closes without a question while nothing is typed', async () => {
-    const confirm = vi.fn(() => false)
-    vi.stubGlobal('confirm', confirm)
     const wrapper = await open({ step, live: false })
     button(en['common.cancel'])!.click()
-    expect(confirm).not.toHaveBeenCalled()
+    await flushPromises()
+    expect(currentQuestion()).toBeNull()
     expect(wrapper.emitted('update:open')).toEqual([[false]])
+  })
+})
+
+describe('CollectionPublishDialog and leaving', () => {
+  it('asks before a navigation drops a typed comment', async () => {
+    const wrapper = await mountOnPage(CollectionPublishDialog, { open: true, entries: [entry('a'), entry('b')], step, live: false })
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content textarea')).not.toBeNull())
+    expect(tabCloseWarns()).toBe(false)
+    await type('because')
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
   })
 })

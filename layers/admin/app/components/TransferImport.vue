@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { isLeavingForAccount } from '../utils/account-state'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useTransferImport, type ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { TransferMode } from '#kestrel-admin/types/api'
 import { fileContents, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { importUploadQuestion, replaceUploadQuestion } from '../utils/questions'
 
 const { t, lang } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
@@ -81,18 +82,20 @@ const outcomeTitle = computed(() => {
 const refusedVariant = computed(() => (job.value?.failure && isExpectedRefusal(job.value.failure) ? 'warning' : 'error'))
 const uploadPercent = computed(() => (file.value === null || file.value.size === 0 ? 0 : (sent.value / file.value.size) * 100))
 
-useUnsavedGuard(() => uploading.value, () => t('transfer.upload.leave'))
-function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (uploading.value && !isLeavingForAccount()) event.preventDefault()
-}
-onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
+useUnsavedGuard(() => uploading.value, () => importUploadQuestion(t))
 
 const openText = computed(() => {
   const open = replacing.value ?? kept.value
   if (open === null) return ''
   const amounts = { sent: formatSize(open.received), size: formatSize(open.size) }
   return keptName.value === null ? t('transfer.upload.open', amounts) : t('transfer.upload.openNamed', { name: keptName.value, ...amounts })
+})
+
+const ask = useConfirmQuestion()
+watch(replacing, async (other) => {
+  if (other === null) return
+  if (await ask(replaceUploadQuestion(t, openText.value, file.value?.name ?? ''))) await transfer.replaceUpload()
+  else transfer.keepUpload()
 })
 
 const ended = ref<'discarded' | 'completed' | null>(null)
@@ -187,7 +190,6 @@ async function downloadReport() {
       <div class="transfer-import__actions">
         <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" :loading="comparing" @click="startUpload">{{ t('transfer.upload.start') }}</KestrelUiButton>
       </div>
-      <KestrelTransferReplaceUpload :open="replacing !== null" :upload="openText" :chosen="file?.name ?? ''" @keep="transfer.keepUpload" @replace="transfer.replaceUpload" />
     </template>
 
     <template v-else-if="step === 'uploading'">

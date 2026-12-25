@@ -17,6 +17,10 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { fileQuestion } from '../utils/questions'
+import { leavesContent } from '../utils/route-update'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
 const props = defineProps<{ open: boolean; file: MediaItem | null; canSave: boolean; canDelete: boolean; busy?: boolean; error?: DisplayText | null; errorTone?: 'warning' | null; fileGone?: boolean }>()
 const emit = defineEmits<{ 'update:open': [boolean]; save: [MediaViewerSave]; delete: []; framed: [MediaItem]; replaced: [MediaItem]; gone: [] }>()
@@ -164,7 +168,8 @@ watch(metaLocale, (loc) => { if (props.open) void loadMeta(loc) })
 const dirty = computed(() => provenanceDirty.value || metaDirty.value)
 const saveState = computed(() => saveButtonState({ saving: props.busy === true && dirty.value, dirty: dirty.value, canSave: dirty.value && !metaLoading.value, neverSaved: false, notStored: metaLocked.value, gone: gone.value }))
 const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
-const confirmDiscard = () => confirm(t('editor.discardConfirm'))
+const ask = useConfirmQuestion()
+const confirmDiscard = () => ask(fileQuestion(t, props.file?.filename ?? ''))
 
 const typedProvenance = (): Provenance => ({
   origin: origin.value,
@@ -176,15 +181,16 @@ const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dir
   ? [{ kind: 'lost' as const, what: props.file.filename, text: unsavedText() }]
   : []))
 onUnmounted(stopReporting)
+useUnsavedGuard(() => props.open && dirty.value, () => fileQuestion(t, props.file?.filename ?? ''), { updateDrops: leavesContent })
 
-function switchLocale(value: unknown) {
+async function switchLocale(value: unknown) {
   if (typeof value !== 'string' || !value || value === metaLocale.value) return
-  if (metaDirty.value && !confirmDiscard()) return
+  if (metaDirty.value && !await confirmDiscard()) return
   metaLocale.value = value
 }
 
-function onOpenChange(value: boolean) {
-  if (!value && dirty.value && !confirmDiscard()) return
+async function onOpenChange(value: boolean) {
+  if (!value && dirty.value && !await confirmDiscard()) return
   emit('update:open', value)
 }
 

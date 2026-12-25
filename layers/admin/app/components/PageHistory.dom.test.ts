@@ -56,7 +56,7 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
-async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = [], intoCopy = false) {
+async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[] = [], intoCopy = false, dirty = false) {
   const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
   const wrapper = await mountSuspended(PageHistory, {
     props: {
@@ -66,7 +66,7 @@ async function openConfirm(over: Partial<RestoreBaseline> = {}, present: string[
       locale: 'de',
       canLabel: false,
       canRestore: true,
-      dirty: false,
+      dirty,
       values: SAVED,
       restoreBaseline: baseline(over),
       fieldKeys: FIELD_KEYS,
@@ -99,6 +99,19 @@ describe('PageHistory loading a version into the editor', () => {
     const load = [...document.querySelectorAll('button')].filter((button) => button.textContent?.includes(en['workingCopy.loadRevision'])).at(-1)
     expect(load?.className).toContain('ui-button--primary')
     expect(load?.className).not.toContain('danger')
+  })
+})
+
+describe('PageHistory replacing unsaved changes with a version', () => {
+  it.each([true, false])('offers to keep editing first and marks the loss in red (into the editor: %s)', async (intoCopy) => {
+    serveHistory({ ...SAVED, status: 'draft' })
+    await openConfirm({}, [], intoCopy, true)
+    const action = en[intoCopy ? 'workingCopy.loadRevision' : 'revisions.restoreAction']
+    const buttons = [...document.querySelectorAll('button')]
+    const keep = buttons.find((button) => button.textContent?.trim() === en['ask.changes.keep'])
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(keep))
+    expect(buttons.filter((button) => button.textContent?.includes(action)).at(-1)?.className).toContain('ui-button--danger-primary')
   })
 })
 

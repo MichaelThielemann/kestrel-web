@@ -41,7 +41,7 @@ function button(name: string): HTMLButtonElement {
 async function mountDialog(options: { dirty?: boolean } = {}) {
   const Host = defineComponent({
     setup() {
-      if (options.dirty) useUnsavedGuard(() => true, () => 'Discard?')
+      if (options.dirty) useUnsavedGuard(() => true, () => ({ title: 'Discard?', text: '', confirm: 'Discard' }))
       return () => h(IdleSessionDialog)
     },
   })

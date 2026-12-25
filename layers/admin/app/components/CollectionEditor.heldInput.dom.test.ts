@@ -6,6 +6,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import CollectionEditor from './CollectionEditor.vue'
+import SingletonEditor from './SingletonEditor.vue'
 
 const { schema } = vi.hoisted(() => {
   const meta: SerializedField = { type: 'json', required: false, unique: false, localized: false, label: 'Meta' }
@@ -52,13 +53,15 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-async function mountStored() {
+async function mountStored(page = false) {
   const written = vi.fn()
   unregisterAll.push(
     registerEndpoint('/api/heldHome', { method: 'GET', handler: (): Document => ({ id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 5 }) }),
     registerEndpoint('/api/heldHome', { method: 'PUT', handler: () => { written(); return { id: 'single', meta: { a: 1 }, createdAt: 0, updatedAt: 6 } } }),
   )
-  const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'heldHome', id: 'single' }, attachTo: document.body })
+  const wrapper = page
+    ? await mountSuspended(SingletonEditor, { props: { collection: 'heldHome', title: 'Home' }, attachTo: document.body })
+    : await mountSuspended(CollectionEditor, { props: { collection: 'heldHome', id: 'single' }, attachTo: document.body })
   await vi.waitFor(() => expect(wrapper.find('textarea').exists()).toBe(true))
   return { wrapper, written }
 }
@@ -67,8 +70,8 @@ const leave = (): boolean => !window.dispatchEvent(new Event('beforeunload', { c
 
 describe('CollectionEditor with input a field cannot take', () => {
   it('counts it as a change, so the page warns before it is left', async () => {
-    const { wrapper } = await mountStored()
-    const editor = () => boundaryCast<{ dirty: boolean, canSave: boolean }>(wrapper.vm, 'host')
+    const { wrapper } = await mountStored(true)
+    const editor = () => boundaryCast<{ dirty: boolean, canSave: boolean }>(wrapper.findComponent(CollectionEditor).vm, 'host')
     expect(editor().dirty).toBe(false)
     expect(leave()).toBe(false)
 
@@ -93,11 +96,11 @@ describe('CollectionEditor with input a field cannot take', () => {
   })
 
   it('holds nothing once the input is taken back', async () => {
-    const { wrapper } = await mountStored()
+    const { wrapper } = await mountStored(true)
     await wrapper.get('textarea').setValue('{ "a": ')
     await wrapper.get('textarea').setValue('{ "a": 1 }')
 
-    const editor = boundaryCast<{ dirty: boolean }>(wrapper.vm, 'host')
+    const editor = boundaryCast<{ dirty: boolean }>(wrapper.findComponent(CollectionEditor).vm, 'host')
     expect(editor.dirty).toBe(false)
     expect(leave()).toBe(false)
     wrapper.unmount()

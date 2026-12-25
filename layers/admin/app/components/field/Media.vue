@@ -21,6 +21,9 @@ import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
 import { useUploadRowFocus } from '#kestrel-admin/composables/useUploadRowFocus'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { uploadQuestion } from '../../utils/questions'
+import { leavesContent } from '../../utils/route-update'
 import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
 import { mediaTypeText } from '#kestrel-admin/utils/media-type-text'
 
@@ -154,6 +157,8 @@ const intake = useMediaFieldUpload({
 })
 const root = ref<HTMLElement | null>(null)
 useUploadRowFocus(root, () => intake.queue.value.map((item) => `${item.id}:${item.status}`).join())
+useUnsavedGuard(() => intake.sending.value, () => uploadQuestion(t), { updateDrops: leavesContent })
+
 function onFiles(files: File[]) {
   uploadNotice.value = ''
   intake.offer(files)

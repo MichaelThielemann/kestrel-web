@@ -4,6 +4,7 @@ import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
+import { currentQuestion } from '../composables/useConfirmQuestion'
 
 const { schema, api } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -112,7 +113,6 @@ describe('MediaViewer footer', () => {
 
   describe('while saving', () => {
     it('shows the loading state on the save button and locks every way out', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
       const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
       await type(titleInput(), 'Harbour')
       await wrapper.setProps({ busy: true })
@@ -131,7 +131,7 @@ describe('MediaViewer footer', () => {
       pressEscape()
       await nextTick()
       expect(wrapper.emitted('update:open')).toBeUndefined()
-      expect(ask).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       wrapper.unmount()
     })
 

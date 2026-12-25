@@ -48,7 +48,7 @@ async function setup(initial: MediaItem[], api?: (route: unknown, options?: { bo
       const refresh = () => Promise.resolve()
       detail = useMediaDetail({
         enabled: true, selection: { selectedItems: computed(() => selected.value) }, files, deps, ops: ops.port,
-        refresh, texts: useMediaTextSave({ deps, ops: ops.port, refresh }), opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed', leaveMessage: () => 'leave',
+        refresh, texts: useMediaTextSave({ deps, ops: ops.port, refresh }), opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed',
       })
       return () => h('div')
     },

@@ -70,12 +70,15 @@ const submit = guard(async () => {
   close()
 })
 
-useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}` !== ''
-  || username.value !== snapshot.value.username || active.value !== snapshot.value.active || roles.value.join() !== snapshot.value.roles.join()))
+const mayClose = useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}` !== ''
+  || username.value !== snapshot.value.username || active.value !== snapshot.value.active || roles.value.join() !== snapshot.value.roles.join()), { guard: true })
+async function requestClose(): Promise<void> {
+  if (await mayClose()) close()
+}
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.edit')" :locked="busy" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t('users.edit')" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
     <form :id="formId" class="user-edit" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
 
@@ -107,7 +110,7 @@ useUnsavedInput(() => open.value && (`${password.value}${passwordConfirm.value}`
       </template>
     </form>
     <template #footer>
-      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
+      <KestrelUiDialogCancel :disabled="busy" @cancel="requestClose" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

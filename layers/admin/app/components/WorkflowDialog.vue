@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isUnworded } from '../utils/display-text'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
+import { leavesContent } from '../utils/route-update'
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
 import type { ScheduleReason, WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -11,6 +12,7 @@ const props = defineProps<{
   busy: boolean
   dirty: boolean
   blocked?: ScheduleReason | null
+  name?: string
 }>()
 const emit = defineEmits<{
   run: [comment: string]
@@ -58,7 +60,8 @@ const existingWords = computed(() => (props.request?.existingAt === undefined ? 
 
 const title = computed(() => {
   const action = props.request?.action ?? ''
-  return scheduling.value ? t('workflow.scheduleTitle', { action }) : t('workflow.runTitle', { action })
+  if (scheduling.value) return t('workflow.scheduleTitle', { action })
+  return props.name ? t('workflow.runTitleOf', { action, name: props.name }) : t('workflow.runTitle', { action })
 })
 
 watch(() => props.request, (next, previous) => {
@@ -87,9 +90,9 @@ function confirm(): void {
 }
 
 
-const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null))
-function close(): void {
-  if (!props.busy && mayClose()) emit('cancel')
+const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null), { guard: true, updateDrops: leavesContent })
+async function close(): Promise<void> {
+  if (!props.busy && await mayClose()) emit('cancel')
 }
 </script>
 

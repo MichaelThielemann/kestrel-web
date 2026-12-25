@@ -71,11 +71,14 @@ const submit = guard(async () => {
   if (r.ok) open.value = false
 })
 
-useUnsavedInput(() => `${username.value}${password.value}${passwordConfirm.value}` !== '' || roles.value.length > 0)
+const mayClose = useUnsavedInput(() => open.value && (`${username.value}${password.value}${passwordConfirm.value}` !== '' || roles.value.length > 0), { guard: true })
+async function close(): Promise<void> {
+  if (await mayClose()) open.value = false
+}
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (open = v)">
+  <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (v ? (open = v) : close())">
     <form :id="formId" class="user-new" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError">
@@ -96,7 +99,7 @@ useUnsavedInput(() => `${username.value}${password.value}${passwordConfirm.value
       <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
     </form>
     <template #footer>
-      <KestrelUiDialogCancel :disabled="busy" @cancel="open = false" />
+      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
       <KestrelUiButton variant="primary" type="submit" :form="formId" :loading="busy">{{ t('common.create') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

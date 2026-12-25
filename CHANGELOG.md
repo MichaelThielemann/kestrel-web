@@ -33,6 +33,17 @@
   type `InsightsRatelimitBucket`, `InsightsStats.ratelimit` and the text keys `insights.rateLimitTitle`,
   `insights.noRateLimitBuckets`, `insights.colKey`, `insights.colRemaining` and `insights.colResetAt` are removed.
   Upgrade rule: none, by hand; delete an override of one of the keys and every import of the type.
+- The admin strings `editor.discardConfirm`, `editor.duplicateDiscardConfirm`, `editor.copyOverwriteConfirm`,
+  `mediaCrop.discardConfirm`, `mediaDetail.dirtyLeave`, `transfer.upload.leave` and
+  `secondFactor.recoveryLeaveConfirm` are removed: each of these questions now has the keys `title`, `text` and
+  `confirm` under `ask.changes`, `ask.input`, `ask.duplicate`, `ask.copy`, `ask.crop`, `ask.file`, `ask.upload`, `ask.importUpload` or
+  `ask.codes`. A text of your own for a removed key is not shown any more. Upgrade rule: none, by hand.
+  The question about a changed file and the one about a changed record take their title from
+  `ask.changes.titleNamed`.
+- The admin strings `users.enrollmentCodeLossWarning`, `users.enrollmentCodeBack`,
+  `users.enrollmentCodeCloseWithout` and `users.delete` are removed: closing the dialog with an uncopied enrollment
+  code asks the question of `ask.enrollmentCode`, as leaving the page does. A text of your own for a removed key is not
+  shown any more. Upgrade rule: none, by hand.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
@@ -1937,6 +1948,15 @@
 
 - A failure in the admin says what failed and why in two sentences, such as "Saving failed. The entry does not exist any
   more.", where a dash joined them. Changed default: `error.detail`.
+- Admin: the questions about unsaved changes (leaving a page, duplicating, taking over from another language,
+  discarding a crop or the changes to a file, running uploads, recovery codes) come in the admin's own dialog with
+  buttons that say what happens, not in a window of the browser. Closing or reloading the tab still asks the browser.
+- Admin: browser back, a link and closing the tab ask before they drop what a dialog or the file view holds (typed
+  text, a comment, a date, a crop, chosen files), before they stop a running upload or replacement, leave an export
+  that was not downloaded, or lose an enrollment code that was not copied. Closing the file picker over a running
+  upload asks too.
+- Admin: creating, duplicating or deleting a record while a file is still uploading asks before anything is written.
+- Admin: in a question before something is lost the focus is on the button that loses nothing.
 - The admin asks for the required fields of blocks and repeater rows only when a save goes live; a draft or a working
   copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
   with a gap says at its mark which fields are missing, and on a narrow screen such a row shows its delete button beside

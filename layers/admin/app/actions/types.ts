@@ -9,6 +9,7 @@ import type { BlockRow } from '../utils/block-tree'
 import type { DisplayText } from '../utils/display-text'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
+import type { Question } from '../composables/useConfirmQuestion'
 
 /** The HTTP method of an `ApiRoute`, re-exported for code that builds routes for the action dependencies. @public */
 export type { HttpMethod }
@@ -49,7 +50,7 @@ export interface ToastPort {
   dismiss?: (id: number) => void
 }
 
-export type ConfirmPort = (message: string) => boolean
+export type ConfirmPort = (question: Question) => Promise<boolean>
 
 export type QueryValue = string | number | null | undefined | (string | number | null | undefined)[]
 

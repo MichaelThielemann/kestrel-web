@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hasUnsavedChanges } from '../../composables/useUnsavedGuard'
 import LoginPage from './login.vue'
 import type { DisplayText } from '../../utils/display-text'
+import { replyToQuestion } from '../../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../../composables/useConfirmQuestion'
 
 const auth = vi.hoisted(() => ({
   login: vi.fn(),
@@ -167,26 +169,38 @@ describe('the sign-in page focus', () => {
     }
 
     it('asks before a navigation away and stays when the editor declines', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await showRecoveryCodes()
 
       await wrapper.vm.$router.push('/elsewhere')
+      expect((await replyToQuestion(false)).confirm).toBe('Leave without codes')
       await settle()
 
-      expect(confirmSpy).toHaveBeenCalledTimes(1)
+      expect(currentQuestion()).toBeNull()
       expect(wrapper.vm.$route.path).toBe('/admin/login')
       wrapper.unmount()
     })
 
+    it('leaves for the address asked for once the question is confirmed', async () => {
+      const wrapper = await showRecoveryCodes()
+
+      await wrapper.vm.$router.push('/elsewhere')
+      const reached = vi.fn()
+      const stop = wrapper.vm.$router.afterEach((to, _from, failure) => { if (!failure) reached(to.path) })
+      await replyToQuestion(true)
+
+      await vi.waitFor(() => expect(reached).toHaveBeenCalledWith('/elsewhere'))
+      stop()
+      wrapper.unmount()
+    })
+
     it('leaves without asking once the codes are confirmed as stored', async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const wrapper = await showRecoveryCodes()
 
       await wrapper.get('input[type="checkbox"], [role="checkbox"]').trigger('click')
       await wrapper.vm.$router.push('/elsewhere')
       await settle()
 
-      expect(confirmSpy).not.toHaveBeenCalled()
+      expect(currentQuestion()).toBeNull()
       wrapper.unmount()
     })
 

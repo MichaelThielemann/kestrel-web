@@ -19,6 +19,7 @@ import { isSingletonActionsEditor } from '../../utils/editor-expose'
 import { CREATE_PANEL, type CreatePanel } from '../../utils/system-bar'
 import { useSystemBarMenu } from '../../composables/useSystemBarMenu'
 import { useSystemAttention } from '../../composables/useSystemAttention'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth' })
 
@@ -103,6 +104,8 @@ watch(activeTab, (next, previous) => {
 
 const navigate: NavigatePort = async (d) => (d.kind === 'path' ? navigateTo(d.to) : router.replace({ query: d.query }))
 
+const ask = useConfirmQuestion()
+
 async function setTab(value: unknown) {
   const id = String(value)
   if (id === pendingTab) return
@@ -110,7 +113,7 @@ async function setTab(value: unknown) {
   try {
     const result = await runAction(switchSystemTab, {
       t,
-      confirm: confirmDiscard,
+      confirm: () => confirmDiscard(ask),
       navigate,
       tabs: TAB_IDS.value,
       activeTab: activeTab.value,

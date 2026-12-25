@@ -3,6 +3,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'v
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { useMediaReplace } from '../composables/useMediaReplace'
 import { typeLabel } from '../utils/library'
+import { uploadQuestion } from '../utils/questions'
+import { leavesContent } from '../utils/route-update'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -23,6 +26,7 @@ const replace = useMediaReplace(toRef(props, 'file'), toRef(props, 'open'), type
   emit('update:open', false)
 }, () => emit('gone'), (item) => emit('changed', item))
 const { chosen, busy, percent, repeat, error, tone, signedOut, gone, canSubmit } = replace
+useUnsavedGuard(() => props.open && busy.value, () => uploadQuestion(t), { updateDrops: leavesContent })
 
 function onReturn(): void {
   if (document.visibilityState === 'visible') void replace.recheckSession()

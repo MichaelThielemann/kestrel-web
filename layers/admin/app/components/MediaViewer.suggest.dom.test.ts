@@ -7,6 +7,7 @@ import { clearTextSuggestionProviders, registerTextSuggestionProvider, TextSugge
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { metaOf } from '../utils/media-meta'
 import MediaViewer from './MediaViewer.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 
 const { schema } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -471,7 +472,6 @@ describe('MediaViewer text suggestions', () => {
 
   describe('with the unsaved-changes guard', () => {
     it('asks before closing over a suggestion that filled a field', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const calls = fakeProvider()
       const wrapper = await mountViewer()
       await click('[data-test="suggest-request"]')
@@ -480,14 +480,12 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(altInput()?.value).toBe('A boat at the pier'))
 
       q<HTMLButtonElement>('[data-test="dialog-close"]')?.click()
-      await nextTick()
-      expect(ask).toHaveBeenCalledWith(en['editor.discardConfirm'])
+      expect((await replyToQuestion(false)).title).toContain('.png')
       expect(wrapper.emitted('update:open')).toBeUndefined()
       wrapper.unmount()
     })
 
     it('forgets the suggestion marks when the content language changes', async () => {
-      vi.spyOn(window, 'confirm').mockReturnValue(true)
       const calls = fakeProvider({ locales: ['en', 'de'] })
       const wrapper = await mountViewer()
       await click('[data-test="suggest-request"]')
@@ -496,6 +494,7 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(qa('[data-origin="ai"]')).toHaveLength(1))
 
       localeButton('DE')?.click()
+      await replyToQuestion(true)
       await vi.waitFor(() => expect(altInput()?.value).toBe('de de'))
       expect(qa('[data-origin]')).toHaveLength(0)
       expect(q('[data-test="suggest-note"]')).toBeNull()

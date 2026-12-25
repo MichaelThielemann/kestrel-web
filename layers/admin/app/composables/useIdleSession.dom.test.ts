@@ -58,7 +58,7 @@ async function mountProbe(options: { dirty?: boolean } = {}) {
   let idle: ReturnType<typeof useIdleSession> | undefined
   const Probe = defineComponent({
     setup() {
-      if (options.dirty) useUnsavedGuard(() => true, () => 'Discard?')
+      if (options.dirty) useUnsavedGuard(() => true, () => ({ title: 'Discard?', text: '', confirm: 'Discard' }))
       idle = useIdleSession()
       return () => h('div')
     },

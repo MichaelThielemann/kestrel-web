@@ -6,6 +6,8 @@ import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferExport, type ExportChoice } from '#kestrel-admin/composables/useTransferExport'
+import { exportQuestion } from '../utils/questions'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferFailureText } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
@@ -15,7 +17,7 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, error, omittable } = exporter
+const { job, busy, downloaded, saved, error, omittable } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
 const media = ref(capabilities.has('listMedia'))
@@ -48,6 +50,8 @@ async function start() {
   await exporter.settled()
   await exporter.start(choice(offersHiddenBlocks.value && omitHiddenBlocks.value))
 }
+
+useUnsavedGuard(() => running.value || (job.value?.phase === 'finished' && !saved.value), () => exportQuestion(t))
 
 const offered = JSON.stringify(choice(false))
 useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlocks.value)

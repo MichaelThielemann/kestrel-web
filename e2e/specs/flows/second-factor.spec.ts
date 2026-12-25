@@ -93,29 +93,31 @@ test("an administrator resets another account's factor, which signs it out, and 
     await expect(row.getByRole("cell", { name: "Eingerichtet" })).toBeVisible();
     await page.getByRole("button", { name: "Aktionen für second-factor-probe" }).click();
     await page.getByRole("menuitem", { name: "Zweiten Faktor zurücksetzen" }).click();
-    const confirm = page.getByRole("dialog", { name: "Zweiten Faktor zurücksetzen" });
+    await expect(page.getByRole("dialog", { name: "Zweiten Faktor von „second-factor-probe“ zurücksetzen?" })).toBeVisible();
+    const confirm = page.getByRole("dialog", { name: /^Zweiten Faktor (von „second-factor-probe“ zurücksetzen\?|zurücksetzen)$/ });
     await confirm.getByRole("button", { name: "Zweiten Faktor zurücksetzen" }).click();
     const enrollmentCode = (await confirm.locator(".user-reset-factor__code").textContent())?.trim() ?? "";
     expect(enrollmentCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     await confirm.getByRole("button", { name: "Fertig" }).click();
-    await expect(confirm.getByText("Der Code wird danach nicht mehr angezeigt")).toBeVisible();
-    await confirm.getByRole("button", { name: "Zurück zum Code" }).click();
+    const discard = page.getByRole("dialog", { name: "Einrichtungscode verwerfen?" });
+    await discard.getByRole("button", { name: "Zurück zum Code" }).click();
     await expect(confirm.locator(".user-reset-factor__code")).toHaveText(enrollmentCode);
     await confirm.getByRole("button", { name: "Fertig" }).click();
-    await confirm.getByRole("button", { name: "Ohne Code schließen" }).click();
+    await discard.getByRole("button", { name: "Code verwerfen" }).click();
     await expect(confirm).toBeHidden();
     await expect(row.getByRole("cell", { name: "Eingerichtet", exact: true })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Aktionen für second-factor-probe" }).click();
     await expect(page.getByRole("menuitem", { name: "Zweiten Faktor zurücksetzen" })).toHaveCount(0);
     await page.getByRole("menuitem", { name: "Einrichtungscode ausstellen" }).click();
-    const issue = page.getByRole("dialog", { name: "Einrichtungscode ausstellen" });
+    await expect(page.getByRole("dialog", { name: "Einrichtungscode für „second-factor-probe“ ausstellen?" })).toBeVisible();
+    const issue = page.getByRole("dialog", { name: /^Einrichtungscode (für „second-factor-probe“ ausstellen\?|ausstellen)$/ });
     await issue.getByRole("button", { name: "Einrichtungscode ausstellen" }).click();
     const issuedCode = (await issue.locator(".user-reset-factor__code").textContent())?.trim() ?? "";
     expect(issuedCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     expect(issuedCode).not.toBe(enrollmentCode);
     await issue.getByRole("button", { name: "Fertig" }).click();
-    await issue.getByRole("button", { name: "Ohne Code schließen" }).click();
+    await discard.getByRole("button", { name: "Code verwerfen" }).click();
     await expect(issue).toBeHidden();
 
     expect((await probe.request.get("/api/me", { headers: { cookie: `__Host-kestrel_token=${token}` } })).status()).toBe(401);

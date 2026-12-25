@@ -10,6 +10,7 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { recoveryCodesQuestion } from '#kestrel-admin/utils/questions'
 
 definePageMeta({ layout: 'admin' })
 
@@ -30,15 +31,7 @@ const root = ref<HTMLElement | null>(null)
 const recoveryKept = ref(false)
 const recoveryUnsaved = computed(() => stage.value.kind === 'recovery' && !recoveryKept.value)
 
-useUnsavedGuard(() => recoveryUnsaved.value, () => t('secondFactor.recoveryLeaveConfirm'))
-
-function warnBeforeUnload(e: BeforeUnloadEvent) {
-  if (!recoveryUnsaved.value) return
-  e.preventDefault()
-  e.returnValue = ''
-}
-onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
-onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+useUnsavedGuard(() => recoveryUnsaved.value, () => recoveryCodesQuestion(t))
 
 watch(() => stage.value.kind, async () => {
   await nextTick()

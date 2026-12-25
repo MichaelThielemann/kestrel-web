@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { inputQuestion } from '../utils/questions'
+import { leavesContent } from '../utils/route-update'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
@@ -92,7 +95,13 @@ function confirm() {
   emit('confirm', p)
 }
 
-useUnsavedInput(() => props.open && props.uploads.length > 0)
+useUnsavedInput(() => props.open && props.uploads.length > 0, { guard: true, updateDrops: leavesContent })
+
+const ask = useConfirmQuestion()
+async function close(): Promise<void> {
+  if (`${tool.value}${model.value}`.trim() !== '' && !await ask(inputQuestion(t))) return
+  emit('update:open', false)
+}
 </script>
 
 <template>
@@ -102,7 +111,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
     :title="t('media.upload.title')"
     :description="description"
     :locked="busy"
-    @update:open="(v) => emit('update:open', v)"
+    @update:open="(v) => (v ? emit('update:open', v) : close())"
   >
     <div v-if="renames.length" class="media-upload__renamed">
       <p>{{ t('media.upload.foldersRenamed') }}</p>
@@ -146,7 +155,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0)
       </KestrelUiField>
     </template>
     <template #footer>
-      <KestrelUiDialogCancel :disabled="busy" @cancel="emit('update:open', false)" />
+      <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
       <KestrelUiButton variant="primary" :disabled="busy || (!reading && !sendable)" :loading="reading || busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

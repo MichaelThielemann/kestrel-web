@@ -9,6 +9,7 @@ defineProps<{
   state: WorkingCopyState
   dirty: boolean
   step: WorkflowDialogRequest | null
+  name?: string
   loadAsked: boolean
   loadConflict: SaveConflict | null
   loadValues: Record<string, unknown>
@@ -31,7 +32,7 @@ const emit = defineEmits<{
 
 <template>
   <KestrelWorkingCopyDiscardDialog :open="discardOpen" :busy="state.discarding" :error="state.discardError" :dirty="dirty" :offline="!state.live" @confirm="emit('discard')" @cancel="emit('keep')" />
-  <KestrelWorkflowDialog :request="step" :busy="false" :dirty="dirty" @run="emit('step', 'run')" @without-input="emit('step', 'without')" @cancel="emit('step', 'cancel')" />
+  <KestrelWorkflowDialog :request="step" :name="name" :busy="false" :dirty="dirty" @run="emit('step', 'run')" @without-input="emit('step', 'without')" @cancel="emit('step', 'cancel')" />
   <KestrelWorkingCopyLoadDialog :open="loadAsked" @confirm="emit('drop', true)" @cancel="emit('drop', false)" />
   <KestrelEditorConflictDialog
     v-if="loadConflict"

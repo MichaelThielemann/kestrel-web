@@ -6,6 +6,9 @@ import type { VueWrapper } from '@vue/test-utils'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const schema: AdminSchema = {
@@ -224,6 +227,50 @@ describe('the draft of the detail column', () => {
     await vi.waitFor(() => expect(wrapper.find('.media-detail-column').exists()).toBe(true))
     expect(altField(wrapper).element.value).toBe('Something else')
     expect(wrapper.get<HTMLButtonElement>('[data-test="media-detail-save"]').element.disabled).toBe(false)
+  })
+
+  it('keeps the draft without a question while another folder is opened, and asks only when the library goes away', async () => {
+    schema.capabilities = { ...schema.capabilities, listMediaTrash: { method: 'GET', path: '/media/trash' } }
+    const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' }, '/admin/media')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    const router = wrapper.vm.$router
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
+    await altField(wrapper).setValue('Something else')
+
+    await router.push({ query: { folder: 'team' } })
+    expect(currentQuestion()).toBeNull()
+    expect(router.currentRoute.value.query.folder).toBe('team')
+    expect(altField(wrapper).element.value).toBe('Something else')
+
+    const moved = router.push({ query: { trash: '1' } })
+    expect((await replyToQuestion(false)).title).toBe(en['ask.changes.titleNamed'].replace('{name}', 'a.jpg'))
+    await moved
+    expect(router.currentRoute.value.query.trash).toBeUndefined()
+    expect(altField(wrapper).element.value).toBe('Something else')
+  })
+
+  it('asks once for each of two drafts before the library is left, and then leaves', async () => {
+    const wrapper = await mountOnPage(MediaLibrary, { title: 'Media' })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+    await wrapper.get('[data-test="file-f1"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
+    await altField(wrapper).setValue('Draft in the column')
+    await wrapper.get('[data-test="media-detail-all"]').trigger('click')
+    await vi.waitFor(() => expect(document.body.querySelector('.media-viewer__meta input')).not.toBeNull())
+    const alt = document.body.querySelector<HTMLInputElement>('.media-viewer__meta input')!
+    alt.value = 'Draft in the viewer'
+    alt.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+
+    const router = wrapper.vm.$router
+    const moved = router.push('/elsewhere')
+    await replyToQuestion(true)
+    await replyToQuestion(true)
+    await moved
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/elsewhere'))
+    expect(currentQuestion()).toBeNull()
   })
 
   it('makes the browser ask before the page unloads while input is unsaved, and stops once it is not', async () => {

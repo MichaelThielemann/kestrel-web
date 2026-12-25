@@ -4,6 +4,8 @@ import type { MediaDetailDraft } from '../utils/media-detail'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { countMessage } from '../utils/count-message'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { fileQuestion } from '../utils/questions'
 
 const props = defineProps<{
   file: MediaItem | null
@@ -23,21 +25,23 @@ const props = defineProps<{
 const emit = defineEmits<{ save: []; discard: []; delete: []; 'open-viewer': []; 'update:open': [boolean]; 'update:draft': [MediaDetailDraft] }>()
 const { t } = useT()
 
-function discardForClose(): boolean {
+const ask = useConfirmQuestion()
+
+async function discardForClose(): Promise<boolean> {
   if (!props.dirty) return true
-  if (!confirm(t('mediaDetail.dirtyLeave'))) return false
+  if (!await ask(fileQuestion(t, props.file?.filename ?? ''))) return false
   emit('discard')
   return true
 }
 
-function onOpenChange(value: boolean) {
-  if (!value && !discardForClose()) return
+async function onOpenChange(value: boolean) {
+  if (!value && !await discardForClose()) return
   emit('update:open', value)
 }
 
-function onOpenViewer() {
+async function onOpenViewer() {
   if (!props.wide) {
-    if (!discardForClose()) return
+    if (!await discardForClose()) return
     emit('update:open', false)
   }
   emit('open-viewer')

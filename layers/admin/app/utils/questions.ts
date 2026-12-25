@@ -1,0 +1,58 @@
+import type { Translate } from '../actions/types'
+import type { Question } from '../composables/useConfirmQuestion'
+
+/** Unsaved changes of a record or a setting that would be dropped. */
+export function changesQuestion(t: Translate, name?: string): Question {
+  const title = name ? t('ask.changes.titleNamed', { name }) : t('ask.changes.title')
+  return { title, text: t('ask.changes.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
+}
+
+/** Input of a form dialog that nothing keeps. */
+export function inputQuestion(t: Translate): Question {
+  return { title: t('ask.input.title'), text: t('ask.input.text'), confirm: t('ask.input.confirm'), keep: t('ask.changes.keep') }
+}
+
+export function duplicateQuestion(t: Translate): Question {
+  return { title: t('ask.duplicate.title'), text: t('ask.duplicate.text'), confirm: t('ask.duplicate.confirm'), keep: t('ask.changes.keep') }
+}
+
+export function copyQuestion(t: Translate, locale: string): Question {
+  return { title: t('ask.copy.title', { locale }), text: t('ask.copy.text'), confirm: t('ask.copy.confirm'), keep: t('ask.changes.keep') }
+}
+
+export function cropQuestion(t: Translate): Question {
+  return { title: t('ask.crop.title'), text: t('ask.crop.text'), confirm: t('ask.crop.confirm'), keep: t('ask.crop.keep') }
+}
+
+export function fileQuestion(t: Translate, name: string): Question {
+  return { title: t('ask.changes.titleNamed', { name }), text: t('ask.file.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
+}
+
+export function uploadQuestion(t: Translate): Question {
+  return { title: t('ask.upload.title'), text: t('ask.upload.text'), confirm: t('ask.upload.confirm'), keep: t('ask.upload.keep') }
+}
+
+export function importUploadQuestion(t: Translate): Question {
+  return { ...uploadQuestion(t), title: t('ask.importUpload.title'), text: t('ask.importUpload.text') }
+}
+
+/** A file other than the one of the open upload, `open`, was started: uploading it discards that upload. */
+export function replaceUploadQuestion(t: Translate, open: string, name: string): Question {
+  return { title: t('transfer.replaceUpload.title'), text: `${open} ${t('transfer.replaceUpload.text', { name })}`, confirm: t('transfer.replaceUpload.confirm'), keep: t('transfer.replaceUpload.keep') }
+}
+
+export function recoveryCodesQuestion(t: Translate): Question {
+  return { title: t('ask.codes.title'), text: t('ask.codes.text'), confirm: t('ask.codes.confirm'), keep: t('ask.codes.keep') }
+}
+
+export function enrollmentCodeQuestion(t: Translate): Question {
+  return { title: t('ask.enrollmentCode.title'), text: t('ask.enrollmentCode.text'), confirm: t('ask.enrollmentCode.confirm'), keep: t('ask.enrollmentCode.keep') }
+}
+
+export function exportQuestion(t: Translate): Question {
+  return { title: t('ask.export.title'), text: t('ask.export.text'), confirm: t('ask.export.confirm'), keep: t('ask.codes.keep') }
+}
+
+export function pickerUploadQuestion(t: Translate): Question {
+  return { title: t('ask.pickerUpload.title'), text: t('ask.pickerUpload.text'), confirm: t('ask.pickerUpload.confirm'), keep: t('ask.upload.keep') }
+}

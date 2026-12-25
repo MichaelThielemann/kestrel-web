@@ -45,6 +45,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const job = ref<TransferExportJob | null>(null)
   const busy = ref(false)
   const downloaded = ref(0)
+  const saved = ref(false)
   const error = ref<DisplayText | null>(null)
   const omittable = ref<TransferExportDescription['omittableBlockFields']>({})
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -129,6 +130,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
         downloaded.value = part + 1
       }
       saveBlob(new Blob(parts, { type: 'application/zip' }), `kestrel-export-${new Date().toISOString().slice(0, 10)}.zip`)
+      saved.value = true
     } catch (e) {
       fail(e, t('transfer.error.download'))
     } finally {
@@ -178,6 +180,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     job.value = null
     error.value = null
     downloaded.value = 0
+    saved.value = false
   }
 
   onUnmounted(() => {
@@ -187,5 +190,5 @@ export function useTransferExport(areaOf: (area: string) => string) {
     described += 1
   })
 
-  return { job, busy, downloaded, error, omittable, start, cancel, download, reset, describe, settled, saveBlob }
+  return { job, busy, downloaded, saved, error, omittable, start, cancel, download, reset, describe, settled, saveBlob }
 }

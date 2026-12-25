@@ -2,6 +2,8 @@
 import { ref, watch } from 'vue'
 import { getLastMediaFolder } from '#kestrel-admin/composables/useMediaLibrary'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { pickerUploadQuestion } from '../utils/questions'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 
 const props = defineProps<{ open: boolean; multiple?: boolean; accept?: MediaAccept; initialFolder?: string; initialSelected?: string[] }>()
@@ -12,7 +14,18 @@ const startFolder = ref('')
 watch(() => props.open, (open) => {
   if (open) startFolder.value = props.initialFolder ?? getLastMediaFolder()
 }, { immediate: true })
-const library = ref<{ clearSelection: () => boolean } | null>(null)
+const library = ref<{ clearSelection: () => boolean, sending: () => boolean } | null>(null)
+
+const ask = useConfirmQuestion()
+const mayClose = async () => !library.value?.sending() || ask(pickerUploadQuestion(t))
+async function close(): Promise<void> {
+  if (await mayClose()) emit('update:open', false)
+}
+async function confirm(ids: string[]): Promise<void> {
+  if (!await mayClose()) return
+  emit('confirm', ids)
+  emit('update:open', false)
+}
 
 function onEscape(e: KeyboardEvent) {
   if (library.value?.clearSelection()) e.preventDefault()
@@ -20,7 +33,7 @@ function onEscape(e: KeyboardEvent) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="screen" :title="multiple ? t('media.picker.titleMultiple') : t('media.picker.titleSingle')" @update:open="(v) => emit('update:open', v)" @escape-key-down="onEscape">
+  <KestrelUiDialog :open="open" size="screen" :title="multiple ? t('media.picker.titleMultiple') : t('media.picker.titleSingle')" @update:open="(v) => (v ? emit('update:open', v) : close())" @escape-key-down="onEscape">
     <KestrelMediaLibrary
       ref="library"
       pick
@@ -28,8 +41,8 @@ function onEscape(e: KeyboardEvent) {
       :accept="accept ?? 'any'"
       :initial-folder="startFolder"
       :initial-selected="initialSelected"
-      @confirm="(ids) => { emit('confirm', ids); emit('update:open', false) }"
-      @cancel="emit('update:open', false)"
+      @confirm="confirm"
+      @cancel="close"
     />
   </KestrelUiDialog>
 </template>

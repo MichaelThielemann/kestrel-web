@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,8 @@ import type { TransferJob, TransferReportItem } from '../types/api'
 import SystemTransfer from './SystemTransfer.vue'
 import TransferImportConfirm from './TransferImportConfirm.vue'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const routes = {
   startTransferExport: { method: 'POST', path: '/admin/transfer/exports' },
@@ -640,6 +643,76 @@ describe('SystemTransfer offers what the server says', () => {
     expect(started).toHaveLength(1)
     expect(started[0]).toMatchObject({ omitHiddenBlocks: true })
     wrapper.unmount()
+  })
+
+  it.each(['exporting', 'finished'] as const)('asks before a navigation leaves an export that is %s behind', async (phase) => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => exportSchema() }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase }), kind: 'export', id: 'exp-1' }) }))
+    await useSchema().load()
+    const wrapper = await mountOnPage(SystemTransfer)
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.export.start']))
+    expect(tabCloseWarns()).toBe(false)
+
+    await wrapper.findAll('button').find((button) => button.text() === en['transfer.export.start'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(en['transfer.export.lead']))
+
+    expect(tabCloseWarns()).toBe(true)
+    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.export.title'], keep: en['ask.codes.keep'] })
+  })
+
+  it('asks about the chosen file when a navigation would stop an import upload', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema(['createTransferUpload', 'readTransferJob']) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: () => new Promise(() => {}) }))
+    await useSchema().load()
+    const wrapper = await mountOnPage(SystemTransfer)
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.upload.start']))
+
+    const input = wrapper.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'site.zip')], configurable: true })
+    await input.trigger('change')
+    await wrapper.findAll('button').find((button) => button.text() === en['transfer.upload.start'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.upload.stay']))
+
+    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.importUpload.title'], text: en['ask.importUpload.text'], confirm: en['ask.upload.confirm'] })
+    wrapper.unmount()
+  })
+
+  it('keeps asking while a download in parts has not saved the file, and stops once it has', async () => {
+    let broken = true
+    const saved = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:saved')
+    const base = exportSchema()
+    const withDownload = { ...base, capabilities: { ...base.capabilities, downloadTransferExport: { method: 'GET', path: '/admin/transfer/exports/:id/download' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => withDownload }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/describe', { method: 'POST', handler: () => ({ omittableBlockFields: {} }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports', { method: 'POST', handler: () => ({ ...job({ phase: 'finished', parts: 2 }), kind: 'export', id: 'exp-1' }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/transfer/exports/exp-1/download', {
+      method: 'GET',
+      handler: (event) => {
+        if (broken && event.path.endsWith('part=1')) throw createError({ statusCode: 500 })
+        return 'part'
+      },
+    }))
+    await useSchema().load()
+    const wrapper = await mountOnPage(SystemTransfer)
+    const press = async (label: string) => {
+      await vi.waitFor(() => expect(wrapper.findAll('button').some((button) => button.text() === label)).toBe(true))
+      await wrapper.findAll('button').find((button) => button.text() === label)?.trigger('click')
+    }
+    await press(en['transfer.export.start'])
+    await press(en['transfer.export.download'])
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.error.download']))
+
+    expect(tabCloseWarns()).toBe(true)
+    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.export.title'] })
+
+    broken = false
+    await press(en['transfer.export.download'])
+    await vi.waitFor(() => expect(saved).toHaveBeenCalled())
+    await flushPromises()
+
+    expect(tabCloseWarns()).toBe(false)
+    saved.mockRestore()
   })
 
   it('withdraws the offer as soon as the export choice changes and sends no stale omitHiddenBlocks', async () => {

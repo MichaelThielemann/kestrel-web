@@ -1,6 +1,6 @@
-import { computed, getCurrentScope, onMounted, onScopeDispose, onUnmounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { beforeAccountLeave, isLeavingForAccount } from '../utils/account-state'
-import { onBeforeRouteLeave } from 'vue-router'
+import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { beforeAccountLeave } from '../utils/account-state'
+import { leavesContent } from '../utils/route-update'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { renameOrMove } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
@@ -14,6 +14,8 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
+import { fileQuestion } from '../utils/questions'
 import { originsForSave, storedOriginsOf } from '../utils/text-origin'
 
 export interface UseMediaDetailOptions {
@@ -31,7 +33,6 @@ export interface UseMediaDetailOptions {
   /** `warning` while the last refusal is an expected one, such as a name that is taken. */
   opErrorTone: Ref<'warning' | null>
   saveFailed: () => string
-  leaveMessage: () => string
 }
 
 interface ReadVersion extends MediaDetailDraft {
@@ -179,16 +180,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     : []))
   if (getCurrentScope()) onScopeDispose(stopReporting)
 
-  function onBeforeUnload(e: BeforeUnloadEvent) {
-    if (!dirty.value || isLeavingForAccount()) return
-    e.preventDefault()
-    e.returnValue = ''
-  }
-  if (opts.enabled && import.meta.client) {
-    onBeforeRouteLeave(() => (!dirty.value || confirm(opts.leaveMessage())))
-    onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
-    onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
-  }
+  if (opts.enabled && import.meta.client) useUnsavedGuard(() => dirty.value, () => fileQuestion(t, file.value?.filename ?? ''), { updateDrops: leavesContent })
 
   return { file, selected, draft, dirty, diverged, gone, saving, error, errorTone, clearError, discard, save, forget, restored }
 }

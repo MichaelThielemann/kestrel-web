@@ -4,6 +4,9 @@ import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import WorkflowDialog from './WorkflowDialog.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 async function open(request: WorkflowDialogRequest, extra: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(WorkflowDialog, { props: { request, busy: false, dirty: false, ...extra }, attachTo: document.body })
@@ -16,6 +19,12 @@ const buttons = () => Array.from(document.querySelectorAll<HTMLButtonElement>('.
 const button = (text: string) => buttons().find((el) => el.textContent?.trim() === text)
 
 describe('WorkflowDialog', () => {
+  it('names the entry the step is run on', async () => {
+    await open({ kind: 'run', action: 'Unpublish', comment: 'none' }, { name: 'Summer party' })
+
+    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(en['workflow.runTitleOf'].replace('{action}', 'Unpublish').replace('{name}', 'Summer party'))
+  })
+
   it('asks for a comment before it runs a step and sends it trimmed', async () => {
     const wrapper = await open({ kind: 'run', action: 'Approve', comment: 'optional' })
 
@@ -120,9 +129,6 @@ describe('WorkflowDialog', () => {
   })
 
   it.each([false, true])('asks before closing drops a typed comment (discard: %s)', async (discard) => {
-    const confirm = vi.fn(() => discard)
-    vi.stubGlobal('confirm', confirm)
-    onTestFinished(() => { vi.unstubAllGlobals() })
     const wrapper = await open({ kind: 'run', action: 'Approve', comment: 'optional' })
     const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
     area.value = 'why'
@@ -130,9 +136,8 @@ describe('WorkflowDialog', () => {
     await nextTick()
 
     button(en['common.cancel'])?.click()
-    await nextTick()
 
-    expect(confirm).toHaveBeenCalledWith(en['editor.discardConfirm'])
+    expect((await replyToQuestion(discard)).title).toBe(en['ask.input.title'])
     expect(wrapper.emitted('cancel')).toEqual(discard ? [[]] : undefined)
   })
 
@@ -143,5 +148,21 @@ describe('WorkflowDialog', () => {
     expect(alert?.textContent).toContain('Would not go live as it is.')
     expect(alert?.textContent).toContain(`${en['fix.label']}: Fill in the fields.`)
     expect(button(en['workflow.scheduleConfirm'])?.disabled).toBe(false)
+  })
+})
+
+describe('WorkflowDialog and leaving', () => {
+  it('asks before a navigation drops a typed comment', async () => {
+    const wrapper = await mountOnPage(WorkflowDialog, { request: { kind: 'run', action: 'Approve', comment: 'optional' }, busy: false, dirty: false })
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content textarea')).not.toBeNull())
+    expect(tabCloseWarns()).toBe(false)
+    const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
+    area.value = 'why'
+    area.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
+    expect(wrapper.findComponent(WorkflowDialog).emitted('cancel')).toBeUndefined()
   })
 })

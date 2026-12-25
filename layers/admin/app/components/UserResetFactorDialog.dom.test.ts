@@ -8,6 +8,10 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import { collectLeaveItems } from '../utils/account-state'
 import UserResetFactorDialog from './UserResetFactorDialog.vue'
+import { answerQuestion, currentQuestion } from '../composables/useConfirmQuestion'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const bob: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0 }
 
@@ -36,6 +40,7 @@ describe('UserResetFactorDialog', () => {
   })
 
   afterEach(() => {
+    answerQuestion(false)
     unregisterAll.splice(0).forEach((unregister) => unregister())
     useSchema().clear()
   })
@@ -44,15 +49,16 @@ describe('UserResetFactorDialog', () => {
     const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    expect(document.body.textContent).toContain(en['users.resetSecondFactorTitle'])
+    expect(document.body.textContent).toContain(en['users.resetSecondFactorTitle'].replace('{name}', 'bob'))
     expect(document.body.textContent).toContain(en['users.resetSecondFactorConfirm'].replace('{username}', 'bob'))
     button(en['users.resetSecondFactor']).click()
     await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'))
     expect(wrapper.emitted('reset')).toHaveLength(1)
 
     await wrapper.setProps({ enrolled: false })
-    expect(document.body.textContent).toContain(en['users.resetSecondFactorTitle'])
-    expect(document.body.textContent).not.toContain(en['users.issueEnrollmentCodeTitle'])
+    expect(document.body.textContent).toContain(en['users.resetSecondFactor'])
+    expect(document.body.textContent).not.toContain(en['users.issueEnrollmentCode'])
+    expect(document.body.textContent).not.toContain('?')
   })
 
   it('offers the enrollment code to copy before the page is left for another account', async () => {
@@ -68,7 +74,7 @@ describe('UserResetFactorDialog', () => {
     const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: false }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
 
-    expect(document.body.textContent).toContain(en['users.issueEnrollmentCodeTitle'])
+    expect(document.body.textContent).toContain(en['users.issueEnrollmentCodeTitle'].replace('{name}', 'bob'))
     expect(document.body.textContent).toContain(en['users.issueEnrollmentCodeConfirm'].replaceAll('{username}', 'bob'))
     expect(document.body.textContent).not.toContain(en['users.resetSecondFactorConfirm'].replace('{username}', 'bob'))
     button(en['users.issueEnrollmentCode']).click()
@@ -139,12 +145,11 @@ describe('UserResetFactorDialog', () => {
       return found
     }
 
-    async function expectWarning(wrapper: Awaited<ReturnType<typeof showCode>>) {
-      await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.enrollmentCodeLossWarning']))
+    async function expectQuestion(wrapper: Awaited<ReturnType<typeof showCode>>) {
+      await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+      expect(currentQuestion()?.question).toMatchObject({ title: en['ask.enrollmentCode.title'], confirm: en['ask.enrollmentCode.confirm'], keep: en['ask.enrollmentCode.keep'] })
       expect(wrapper.emitted('update:user')).toBeUndefined()
-      expect(document.body.querySelector('.user-reset-factor__code')).toBeNull()
-      expect(document.body.querySelectorAll('[role="dialog"]')).toHaveLength(1)
-      await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['users.enrollmentCodeBack']))
+      expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull()
     }
 
     it('stays open on a press outside while the code is shown, and closes on one before it exists', async () => {
@@ -177,36 +182,31 @@ describe('UserResetFactorDialog', () => {
       ['Escape', () => escape()],
       ['the close button', () => document.body.querySelector<HTMLButtonElement>('[data-test="dialog-close"]')!.click()],
       ['Done', () => button(en['users.enrollmentCodeDone']).click()],
-    ])('warns instead of closing on %s while the code has not been copied, and goes back to the code', async (_name, act) => {
+    ])('asks instead of closing on %s while the code has not been copied, and stays with the code', async (_name, act) => {
       const wrapper = await showCodeOnScreen()
 
       act()
 
-      await expectWarning(wrapper)
-      expect(document.body.querySelector('.ui-alert--warning')?.textContent).toBe(en['users.enrollmentCodeLossWarning'])
-      button(en['users.enrollmentCodeBack']).click()
-      await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE'))
+      await expectQuestion(wrapper)
+      await replyToQuestion(false)
+      expect(document.body.querySelector('.user-reset-factor__code')?.textContent).toBe('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')
       expect(wrapper.emitted('update:user')).toBeUndefined()
     })
 
-    it('stays on the warning when Escape is pressed again, and closes on "Close without the code"', async () => {
+    it('closes once the loss is confirmed', async () => {
       const wrapper = await showCodeOnScreen()
       escape()
-      await expectWarning(wrapper)
+      await expectQuestion(wrapper)
 
-      escape()
-      await nextTick()
-      await expectWarning(wrapper)
+      await replyToQuestion(true)
 
-      button(en['users.enrollmentCodeCloseWithout']).click()
       await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
     })
 
-    it('warns afresh for the next code after one was closed without being copied', async () => {
+    it('asks afresh for the next code after one was closed without being copied', async () => {
       const wrapper = await showCodeOnScreen()
       escape()
-      await expectWarning(wrapper)
-      button(en['users.enrollmentCodeCloseWithout']).click()
+      await replyToQuestion(true)
       await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
       await wrapper.setProps({ user: null })
       await wrapper.setProps({ user: bob })
@@ -216,7 +216,7 @@ describe('UserResetFactorDialog', () => {
 
       escape()
 
-      await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.enrollmentCodeLossWarning']))
+      await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
       expect(wrapper.emitted('update:user')).toEqual([[null]])
     })
 
@@ -233,7 +233,7 @@ describe('UserResetFactorDialog', () => {
       act()
 
       await vi.waitFor(() => expect(wrapper.emitted('update:user')).toEqual([[null]]))
-      expect(document.body.textContent).not.toContain(en['users.enrollmentCodeLossWarning'])
+      expect(currentQuestion()).toBeNull()
     })
 
     it('still warns after a copy that failed', async () => {
@@ -244,7 +244,7 @@ describe('UserResetFactorDialog', () => {
 
       escape()
 
-      await expectWarning(wrapper)
+      await expectQuestion(wrapper)
     })
 
     it('copies exactly the code and confirms it with a toast', async () => {
@@ -270,5 +270,39 @@ describe('UserResetFactorDialog', () => {
 
       await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']))
     })
+  })
+})
+
+describe('UserResetFactorDialog and leaving', () => {
+  const unregisterAll: (() => void)[] = []
+
+  beforeEach(async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: () => ({ ok: true, enrollmentCode: 'AAAAA-BBBBB-CCCCC-DDDDD-EEEEE' }) }))
+    await useSchema().load()
+  })
+
+  afterEach(() => {
+    answerQuestion(false)
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+    vi.unstubAllGlobals()
+  })
+
+  it('asks before a navigation loses a code that was not copied, and not once it was', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true })
+    onTestFinished(() => { Reflect.deleteProperty(navigator, 'clipboard') })
+    const wrapper = await mountOnPage(UserResetFactorDialog, { user: bob, enrolled: true })
+    expect(tabCloseWarns()).toBe(false)
+    await vi.waitFor(() => expect(button(en['users.resetSecondFactor'])).toBeDefined())
+    button(en['users.resetSecondFactor']).click()
+    await vi.waitFor(() => expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull())
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.enrollmentCode.title'])
+    expect(document.body.querySelector('.user-reset-factor__code')).not.toBeNull()
+
+    document.body.querySelector<HTMLButtonElement>(`[aria-label="${en['users.enrollmentCodeCopy']}"]`)!.click()
+    await vi.waitFor(() => expect(tabCloseWarns()).toBe(false))
   })
 })

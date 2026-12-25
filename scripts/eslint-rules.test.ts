@@ -50,6 +50,14 @@ describe("project-specific eslint rules have a violating fixture", () => {
     fixtureEslint = new ESLint({ cwd: repoRoot, overrideConfigFile: true, overrideConfig: fixtureConfig });
   });
 
+  it.each([
+    ["confirm('lost?');\n", "no-restricted-globals"],
+    ["window.confirm('lost?');\n", "no-restricted-properties"],
+    ["globalThis.confirm('lost?');\n", "no-restricted-properties"],
+  ])("kestrel/shared-confirm-dialog: bans the browser's question %j", async (code, rule) => {
+    expectMessage(await lintVirtual(code, "layers/admin/app/probe.ts"), rule, "shared confirm dialog");
+  });
+
   it("kestrel/layer-boundaries: bans `as unknown as T`", async () => {
     const messages = await lintVirtual("const x = 1 as unknown as string;\n", "layers/admin/app/probe.ts");
     expectMessage(messages, "no-restricted-syntax", "as unknown as T` is banned");

@@ -5,8 +5,9 @@ import { fakeDeps } from '../actions/__fixtures__/fake-deps'
 import type { EditorExpose } from '../utils/editor-expose'
 import { useRecordDelete } from './useRecordDelete'
 
-const { current } = vi.hoisted((): { current: { deps: unknown } } => ({ current: { deps: null } }))
+const { current, person } = vi.hoisted((): { current: { deps: unknown }, person: { stays: boolean } } => ({ current: { deps: null }, person: { stays: false } }))
 
+vi.mock('./useUnsavedGuard', () => ({ confirmBeforeWrite: () => Promise.resolve(person.stays ? null : () => {}) }))
 vi.mock('./useActionDeps', () => ({ useActionDeps: () => current.deps }))
 vi.mock('./useSchema', () => ({
   useSchema: () => ({
@@ -112,5 +113,22 @@ describe('useRecordDelete of an entry saved elsewhere since it was opened', () =
     expect(navigate).not.toHaveBeenCalled()
     expect(checkFreshness).toHaveBeenCalledOnce()
     expect(JSON.stringify([form.deleteError.value, toast.error.mock.calls])).toContain('editor.deleteStale.fix')
+  })
+})
+
+describe('useRecordDelete while leaving the page would drop other input', () => {
+  it.each(['confirmDelete', 'confirmDeleteTranslation'] as const)('%s writes nothing when the person stays', async (action) => {
+    const { deps, calls } = fakeDeps([])
+    current.deps = deps
+    person.stays = true
+    const form = useRecordDelete({
+      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => null, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => ['en'], navigate: () => Promise.resolve(), bypassGuard: () => {},
+    })
+
+    await form[action]()
+    person.stays = false
+
+    expect(calls).toEqual([])
   })
 })

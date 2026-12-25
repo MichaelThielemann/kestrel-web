@@ -47,7 +47,7 @@ export interface UseEditFormFreshnessOptions {
   changed?: (stored: StoredRecord) => void
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
-  confirmDiscard: () => boolean
+  confirmDiscard: () => Promise<boolean>
   /** The name of whoever wrote the newest version; `null` when the record keeps no versions. */
   author: () => Promise<string | null>
 }
@@ -118,7 +118,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   }
 
   async function reload(): Promise<void> {
-    if (!opts.confirmDiscard()) return
+    if (!await opts.confirmDiscard() || disposed) return
     change.value = null
     await opts.reload()
   }

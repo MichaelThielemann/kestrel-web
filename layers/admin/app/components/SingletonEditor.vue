@@ -8,6 +8,7 @@ import { useActionDeps } from '../composables/useActionDeps'
 import { useRedirectRuleHints } from '../composables/useRedirectRuleHints'
 import { rowNotesKey } from '../utils/row-notes'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { changesQuestion } from '../utils/questions'
 
 const props = withDefaults(defineProps<{
   collection: string
@@ -31,7 +32,7 @@ if (props.collection === 'redirects') {
 
 defineExpose({ editor: editorRef })
 
-useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'))
+useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, props.title))
 </script>
 
 <template>

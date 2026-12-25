@@ -3,6 +3,11 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaUploadDialog from './MediaUploadDialog.vue'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
+import UiSelect from './ui/Select.vue'
 
 const MiB = 1024 * 1024
 
@@ -204,5 +209,41 @@ describe('MediaUploadDialog, dropped folders that already exist', () => {
   it('says nothing when every dropped folder is new', async () => {
     await mountWith([])
     expect(dialog().querySelector('[data-test="upload-existing-folders"]')).toBeNull()
+  })
+})
+
+describe('MediaUploadDialog and leaving', () => {
+  const cancel = () => Array.from(dialog().querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!
+
+  it('asks before a navigation drops the chosen files', async () => {
+    const wrapper = await mountOnPage(MediaUploadDialog, { open: true, uploads: [{ file: sized('a.jpg', 1024), folder: '' }], folder: '', maxBytes: null })
+    await vi.waitFor(() => expect(dialog().textContent).toContain('a.jpg'))
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.input.title'])
+  })
+
+  it('cancels without a question while nothing was typed about the files', async () => {
+    const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
+
+    cancel().click()
+    await nextTick()
+
+    expect(currentQuestion()).toBeNull()
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+  })
+
+  it('asks before its own cancel drops what was typed about the files', async () => {
+    const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
+    await wrapper.findComponent(UiSelect).setValue('ai')
+    const tool = dialog().querySelector<HTMLInputElement>('input[type="text"]')!
+    tool.value = 'Midjourney'
+    tool.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+
+    cancel().click()
+
+    expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
+    expect(wrapper.emitted('update:open')).toBeUndefined()
   })
 })

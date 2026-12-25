@@ -57,6 +57,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
 
   const summary = computed(() => summarizeUploads(queue.value))
   const active = computed(() => summary.value.queued + summary.value.active > 0)
+  const sending = computed(() => queue.value.some((item) => item.status === 'queued' || item.status === 'uploading' || item.status === 'postponed'))
   const counts = computed(() => ({ total: summary.value.total, done: summary.value.done, failed: summary.value.failed }))
 
   function notifySettled(item: UploadItem) {
@@ -147,7 +148,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   }
 
   return {
-    queue, active, counts, summary, limitError, maxUploadBytes, maxPixels, ensureUploadLimit,
+    queue, active, sending, counts, summary, limitError, maxUploadBytes, maxPixels, ensureUploadLimit,
     enqueue, enqueueUploads, reset, dismiss, clearFinished,
     retry: runner.retry, retryFailed: runner.retryFailed, cancel: runner.cancel, cancelItem: runner.cancelItem, canRetry: isRetryable,
   }

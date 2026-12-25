@@ -7,6 +7,10 @@ import { CROP_HELP_KEY, useCropHelpPreference } from '../composables/useCropHelp
 import { useToast } from '../composables/useToast'
 import { messageOf } from '../utils/display-text'
 import MediaCropEditor from './MediaCropEditor.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from '../composables/useConfirmQuestion'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const broken = vi.hoisted(() => ({ on: false }))
 
@@ -360,12 +364,11 @@ describe('MediaCropEditor', () => {
   })
 
   it('asks before Escape drops unsaved changes and stays open when declined', async () => {
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = await mountEditor(photo())
 
     key(document.activeElement, 'Escape')
     await nextTick()
-    expect(ask).not.toHaveBeenCalled()
+    expect(currentQuestion()).toBeNull()
     expect(wrapper.emitted('update:open')).toEqual([[false]])
 
     await wrapper.setProps({ open: true })
@@ -373,20 +376,17 @@ describe('MediaCropEditor', () => {
     key(q('.ui-rect-select__surface'), 'Enter')
     await nextTick()
     key(q('.ui-rect-select__surface'), 'Escape')
-    await nextTick()
-    expect(ask).toHaveBeenCalledWith(en['mediaCrop.discardConfirm'])
+    expect((await replyToQuestion(false)).title).toBe(en['ask.crop.title'])
     expect(wrapper.emitted('update:open')).toHaveLength(1)
     expect(q('[role="dialog"]')).not.toBeNull()
 
-    ask.mockReturnValue(true)
     key(q('.ui-rect-select__surface'), 'Escape')
-    await nextTick()
+    await replyToQuestion(true)
     expect(wrapper.emitted('update:open')).toEqual([[false], [false]])
     wrapper.unmount()
   })
 
   it('ignores Escape while the save runs, with unsaved changes, without asking and stays open', async () => {
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
     let release: (item: MediaItem) => void = () => {}
     api.answer = (call) => (call.method === 'PUT' ? new Promise<MediaItem>((resolve) => { release = resolve }) : Promise.resolve([]))
     const wrapper = await mountEditor(photo())
@@ -399,7 +399,7 @@ describe('MediaCropEditor', () => {
     key(document.activeElement, 'Escape')
     await nextTick()
 
-    expect(ask).not.toHaveBeenCalled()
+    expect(currentQuestion()).toBeNull()
     expect(wrapper.emitted('update:open')).toBeUndefined()
     expect(q('[role="dialog"]')).not.toBeNull()
     release(photo({ focus: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 } }))
@@ -408,7 +408,6 @@ describe('MediaCropEditor', () => {
   })
 
   it('asks before Escape drops a typed crop number that is not committed yet', async () => {
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = await mountEditor(photo())
 
     tabs()[1]?.click()
@@ -419,14 +418,12 @@ describe('MediaCropEditor', () => {
     zoom?.dispatchEvent(new Event('input', { bubbles: true }))
     await nextTick()
     key(zoom, 'Escape')
-    await nextTick()
-    expect(ask).toHaveBeenCalledWith(en['mediaCrop.discardConfirm'])
+    expect((await replyToQuestion(false)).title).toBe(en['ask.crop.title'])
     expect(wrapper.emitted('update:open')).toBeUndefined()
     expect(q('[role="dialog"]')).not.toBeNull()
 
-    ask.mockReturnValue(true)
     key(zoom, 'Escape')
-    await nextTick()
+    await replyToQuestion(true)
     expect(wrapper.emitted('update:open')).toEqual([[false]])
     wrapper.unmount()
   })
@@ -784,5 +781,18 @@ describe('MediaCropEditor', () => {
       expect(q('[role="tabpanel"] .ui-rect-select__surface')).not.toBeNull()
       wrapper.unmount()
     })
+  })
+})
+
+describe('MediaCropEditor and leaving the page', () => {
+  it('asks before a navigation drops a moved focus', async () => {
+    const wrapper = await mountOnPage(MediaCropEditor, { open: true, item: photo() })
+    await vi.waitFor(() => expect(q('.ui-rect-select__surface')).not.toBeNull())
+    expect(tabCloseWarns()).toBe(false)
+    key(q('.ui-rect-select__surface'), 'Enter')
+    await nextTick()
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.crop.title'])
   })
 })

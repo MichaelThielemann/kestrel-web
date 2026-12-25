@@ -17,6 +17,7 @@ import { hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailu
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
+import { duplicateQuestion } from '../utils/questions'
 
 export type { SaveOutcome } from './types'
 
@@ -376,9 +377,9 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
   name: 'duplicateRecord',
   exclusive: true,
   steps: [
-    defineUiStep<DuplicateRecordInput, DuplicateOutcome>('guard.unsaved', (ctx) => {
+    defineUiStep<DuplicateRecordInput, DuplicateOutcome>('guard.unsaved', async (ctx) => {
       const { deps, confirm } = ctx.input
-      if (!confirm(deps.t('editor.duplicateDiscardConfirm'))) ctx.fail('guard.unsaved')
+      if (!await confirm(duplicateQuestion(deps.t))) ctx.fail('guard.unsaved')
     }),
     opsBusy<DuplicateRecordInput, DuplicateOutcome>(true),
     apiRequest<DuplicateRecordInput, DuplicateOutcome, Record<string, unknown>>('api.request', {

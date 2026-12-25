@@ -11,6 +11,8 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import type { DeleteConflict } from '#kestrel-admin/composables/useListDelete'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { confirmBeforeWrite } from './useUnsavedGuard'
 
 export interface RecordDeleteInput {
   collection: string
@@ -31,6 +33,7 @@ export interface RecordDeleteInput {
 export function useRecordDelete(input: RecordDeleteInput) {
   const deps = useActionDeps()
   const { schema } = useSchema()
+  const ask = useConfirmQuestion()
   const deleting = ref(false)
   const deleteError = ref<DisplayText | null>(null)
   const deleteErrorTone = ref<'warning' | null>(null)
@@ -68,6 +71,8 @@ export function useRecordDelete(input: RecordDeleteInput) {
   }
 
   async function confirmDelete() {
+    const release = await confirmBeforeWrite(ask)
+    if (!release) return
     const r = await runAction(deleteRecord, {
       deps,
       collection: input.collection,
@@ -84,6 +89,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       bypassGuard: input.bypassGuard,
       to: input.listPath(),
     })
+    release()
     toastUnexpected(deps, r)
     if (r.ok) deleteOpen.value = false
   }
@@ -92,6 +98,8 @@ export function useRecordDelete(input: RecordDeleteInput) {
     const others = input.others()
     const target = others.includes(input.primary()) ? input.primary() : others[0]
     if (!target) return
+    const release = await confirmBeforeWrite(ask)
+    if (!release) return
     const r = await runAction(deleteTranslation, {
       deps,
       collection: input.collection,
@@ -105,6 +113,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       onStale: () => input.editor()?.checkFreshness(),
       to: `/admin/${input.collection}/${input.id}?locale=${target}`,
     })
+    release()
     toastUnexpected(deps, r)
     if (r.ok) deleteOpen.value = false
   }

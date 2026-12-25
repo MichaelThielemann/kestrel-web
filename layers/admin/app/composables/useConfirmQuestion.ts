@@ -1,0 +1,60 @@
+import { getCurrentScope, onScopeDispose, shallowRef } from 'vue'
+
+/** A question before something is lost: what is asked, what follows, and what the two buttons do. */
+export interface Question {
+  title: string
+  text: string
+  confirm: string
+  keep?: string
+}
+
+interface OpenQuestion {
+  question: Question
+  settle: (yes: boolean) => void
+}
+
+const open = shallowRef<OpenQuestion | null>(null)
+let asked = 0
+
+/** The question on screen and a number that changes with each new one, for the one dialog that shows it. */
+export function currentQuestion(): { question: Question, number: number } | null {
+  return open.value === null ? null : { question: open.value.question, number: asked }
+}
+
+/** Answers the question on screen; does nothing when none is open. */
+export function answerQuestion(yes: boolean): void {
+  const pending = open.value
+  if (pending === null) return
+  open.value = null
+  pending.settle(yes)
+}
+
+/**
+ * Asks a question and says whether it was confirmed. Only one question is open at a time: another one asked
+ * meanwhile is answered with no, so that nothing it guards is lost.
+ */
+export function askQuestion(question: Question): Promise<boolean> {
+  if (open.value !== null) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    asked += 1
+    open.value = { question, settle: resolve }
+  })
+}
+
+/** Asks through `askQuestion` for one component or composable; its open question is answered with no once that is gone. */
+export function useConfirmQuestion(): (question: Question) => Promise<boolean> {
+  const own = new Set<Question>()
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      if (open.value !== null && own.has(open.value.question)) answerQuestion(false)
+    })
+  }
+  return async (question) => {
+    own.add(question)
+    try {
+      return await askQuestion(question)
+    } finally {
+      own.delete(question)
+    }
+  }
+}

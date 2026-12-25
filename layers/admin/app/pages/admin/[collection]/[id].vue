@@ -22,6 +22,8 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useWorkflowControls } from '#kestrel-admin/composables/useWorkflowControls'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { changesQuestion } from '#kestrel-admin/utils/questions'
 
 definePageMeta({ layout: 'admin', middleware: 'admin-auth', flush: true, foldRail: true, key: (route) => route.fullPath })
 
@@ -98,6 +100,8 @@ watch(() => [editorRef.value?.locale, def.value?.name, editorRef.value?.workflow
 
 const skipGuard = ref(false)
 const bypassGuard = () => { skipGuard.value = true }
+const stopSkipping = router.afterEach(() => { skipGuard.value = false })
+onUnmounted(stopSkipping)
 
 const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, confirmDelete, confirmDeleteTranslation } = useRecordDelete({
   collection, id, navigate, bypassGuard,
@@ -161,10 +165,12 @@ async function onSaved(record: unknown) {
   toastUnexpected(deps, result)
 }
 
-useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => t('editor.discardConfirm'), () => skipGuard.value)
+useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, recordName.value || undefined), { skip: () => skipGuard.value, written: true })
+
+const ask = useConfirmQuestion()
 
 async function toList() {
-  const result = await runAction(discardRecord, { t, confirm: confirmDiscard, navigate, to: listPath.value })
+  const result = await runAction(discardRecord, { t, confirm: () => confirmDiscard(ask), navigate, to: listPath.value })
   toastUnexpected(deps, result)
 }
 
@@ -258,6 +264,7 @@ async function toList() {
     </Suspense>
     <KestrelWorkflowDialog
       :request="steps.request.value"
+      :name="recordName || undefined"
       :blocked="steps.blocked.value"
       :busy="steps.dialogBusy.value"
       :dirty="editorRef?.dirty ?? false"

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSchema, TransferJob } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { setResponseStatus, type H3Event } from 'h3'
+import { defineComponent, h } from 'vue'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
 import { ADMIN_DATE_TIME } from '../utils/date-format'
@@ -10,6 +11,7 @@ import { humanizeSize } from '../utils/library'
 import { useSchema } from '../composables/useSchema'
 import { useTransferTracker } from '../composables/useTransferTracker'
 import type { UploadRequestOptions } from '../composables/useUploadTransport'
+import ConfirmQuestionDialog from './ConfirmQuestionDialog.vue'
 import TransferImport from './TransferImport.vue'
 
 const { transport } = vi.hoisted(() => {
@@ -68,7 +70,8 @@ async function mountImport(open: (event: H3Event) => unknown = () => opened, sto
   unregister.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: open }))
   unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: typeof stored === 'function' ? stored : () => stored }))
   await useSchema().load()
-  const wrapper = await mountSuspended(TransferImport, { attachTo: document.body })
+  const Page = defineComponent({ render: () => [h(TransferImport), h(ConfirmQuestionDialog)] })
+  const wrapper = await mountSuspended(Page, { attachTo: document.body })
   return wrapper
 }
 
@@ -176,7 +179,11 @@ describe('TransferImport while a file is uploaded', () => {
     expect(dialog.textContent).toContain('other.zip')
     expect(transport.sent).toEqual([])
 
-    Array.from(dialog.querySelectorAll('button')).find((found) => found.textContent?.trim() === en['transfer.replaceUpload.keep'])?.click()
+    const keep = dialog.querySelector<HTMLButtonElement>('[data-test="question-keep"]')
+    expect(keep?.textContent?.trim()).toBe(en['transfer.replaceUpload.keep'])
+    expect(dialog.querySelector('[data-test="question-confirm"]')?.textContent?.trim()).toBe(en['transfer.replaceUpload.confirm'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(keep))
+    keep?.click()
     await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull())
     expect(wrapper.find('[data-test="upload-kept"]').exists()).toBe(true)
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start']))

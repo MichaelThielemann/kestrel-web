@@ -10,6 +10,10 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 import { plainText } from '#kestrel-admin/utils/display-text'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { cropQuestion } from '../utils/questions'
+import { leavesContent } from '../utils/route-update'
+import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
 const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
@@ -110,24 +114,13 @@ const stopMeasured = watch(measured, (isMeasured) => {
 onUnmounted(stopMeasured)
 
 const saveButton = ref<{ focus: () => void } | null>(null)
-let discardConfirmed = false
-const confirmDiscard = () => confirm(t('mediaCrop.discardConfirm'))
+const ask = useConfirmQuestion()
 const unsaved = () => dirty.value || pending.value
+useUnsavedGuard(() => props.open && unsaved(), () => cropQuestion(t), { updateDrops: leavesContent })
 
-function onEscape(event: KeyboardEvent): void {
-  if (event.defaultPrevented || !unsaved()) return
-  if (confirmDiscard()) discardConfirmed = true
-  else event.preventDefault()
-}
-
-function onOpenChange(value: boolean): void {
-  if (value) {
-    emit('update:open', true)
-    return
-  }
-  if (unsaved() && !discardConfirmed && !confirmDiscard()) return
-  discardConfirmed = false
-  emit('update:open', false)
+async function onOpenChange(value: boolean): Promise<void> {
+  if (!value && unsaved() && !await ask(cropQuestion(t))) return
+  emit('update:open', value)
 }
 
 async function keepFocus(): Promise<void> {
@@ -174,7 +167,6 @@ async function onSave(): Promise<void> {
     :locked="saving || busy"
     @update:open="onOpenChange"
     @open-auto-focus="onOpenAutoFocus"
-    @escape-key-down="onEscape"
   >
     <KestrelMediaVersionLocked v-if="item && versionUnknown" :id="lockId" class="media-crop__locked" :reason="framingVersionUnknownText(t)" data-test="crop-locked" />
     <div v-if="item" ref="root" class="media-crop" :class="{ 'media-crop--single': !hasCover }">

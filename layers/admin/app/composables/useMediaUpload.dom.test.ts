@@ -4,19 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { BusyRetry } from '../utils/busy-retry'
 import { useMediaUpload } from './useMediaUpload'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { plainText } from '../utils/display-text'
 
 const transportControl = vi.hoisted(() => {
   interface Progress { loaded: number, total: number, percent: number }
-  interface Call { name: string, signal?: AbortSignal, onProgress?: (progress: Progress) => void, resolve: (value: unknown) => void, reject: (error: unknown) => void }
+  interface Call { name: string, signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void, resolve: (value: unknown) => void, reject: (error: unknown) => void }
   const state: { calls: Call[], hold: boolean, outcomes: Map<string, unknown[]> } = { calls: [], hold: false, outcomes: new Map() }
   const abortedError = () => Object.assign(new Error('Upload aborted'), { name: 'ApiError', status: 0, data: { error: 'Upload aborted', code: 'ABORTED' } })
-  const transport = (_route: unknown, body: FormData, options?: { signal?: AbortSignal, onProgress?: (progress: Progress) => void }) => new Promise((resolve, reject) => {
+  const transport = (_route: unknown, body: FormData, options?: { signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void }) => new Promise((resolve, reject) => {
     const file = body.get('file')
     const name = file instanceof File ? file.name : ''
-    const call: Call = { name, signal: options?.signal, onProgress: options?.onProgress, resolve, reject }
+    const call: Call = { name, signal: options?.signal, onProgress: options?.onProgress, onBusy: options?.onBusy, resolve, reject }
     state.calls.push(call)
     options?.signal?.addEventListener('abort', () => reject(abortedError()))
     const scripted = state.outcomes.get(name)?.shift()
@@ -313,6 +314,20 @@ describe('useMediaUpload', () => {
     expect(api.retry(api.queue.value[0]!.id)).toBe(false)
     expect(api.retryFailed()).toBe(0)
     expect(runningNames()).toEqual([])
+    wrapper.unmount()
+  })
+
+  it('counts an upload that waits for room on the server as one that is still being sent', async () => {
+    limits(() => ({ maxUploadBytes: null }))
+    transportControl.state.hold = true
+    const { wrapper, api } = await mountProbe()
+
+    void api.enqueue([file('a.png')], '')
+    await vi.waitFor(() => expect(runningNames()).toEqual(['a.png']))
+    transportControl.state.calls[0]?.onBusy?.({ attempt: 1, attempts: 5, waiting: true })
+
+    expect(statuses(api)).toEqual([['a.png', 'postponed']])
+    expect(api.sending.value).toBe(true)
     wrapper.unmount()
   })
 

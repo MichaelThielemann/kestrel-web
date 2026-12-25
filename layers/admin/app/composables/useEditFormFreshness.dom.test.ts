@@ -26,7 +26,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
     apply,
     adopt,
     reload,
-    confirmDiscard: () => true,
+    confirmDiscard: () => Promise.resolve(true),
     author: () => Promise.resolve('Alex'),
     ...over,
   }
@@ -115,7 +115,7 @@ describe('useEditFormFreshness', () => {
   })
 
   it('keeps the edits of a changed form and offers to load the stored record only after asking', async () => {
-    const confirmDiscard = vi.fn(() => false)
+    const confirmDiscard = vi.fn(() => Promise.resolve(false))
     const { api, apply, adopt, reload } = await mountProbe({ dirty: () => true, confirmDiscard })
 
     await returnToTab()
@@ -127,7 +127,7 @@ describe('useEditFormFreshness', () => {
     expect(confirmDiscard).toHaveBeenCalledOnce()
     expect(reload).not.toHaveBeenCalled()
 
-    confirmDiscard.mockReturnValue(true)
+    confirmDiscard.mockResolvedValue(true)
     await api.reload()
     expect(reload).toHaveBeenCalledOnce()
     expect(api.change.value).toBeNull()

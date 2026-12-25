@@ -50,6 +50,8 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
+import { changesQuestion } from '../utils/questions'
 
 export interface UseEditFormOptions {
   collection: string
@@ -63,6 +65,7 @@ export interface UseEditFormOptions {
 export function useEditForm(opts: UseEditFormOptions) {
   const { collection, id } = opts
   const deps = useActionDeps()
+  const askDiscard = useConfirmQuestion()
   const { capabilities } = deps
   const schemaStore = useSchema()
   const { schema } = schemaStore
@@ -825,7 +828,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = ''
       await discardAndReload()
     },
-    confirmDiscard: () => confirmDiscard(deps.t('editor.discardConfirm')),
+    confirmDiscard: () => confirmDiscard(() => askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined))),
     author: () => headAuthor(deps, collection, id, locale.value),
   })
   watch(conflict, (open) => {

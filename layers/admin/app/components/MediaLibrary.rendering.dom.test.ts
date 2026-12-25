@@ -7,6 +7,11 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
+import MediaPicker from './MediaPicker.vue'
+import UiDialog from './ui/Dialog.vue'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -64,6 +69,8 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
   })
 
+  const closed = vi.fn()
+
   async function library(props: { pick?: boolean } = {}) {
     const wrapper = await mountSuspended(MediaLibrary, { props, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
@@ -78,7 +85,7 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 
-  async function uploadPicture(wrapper: VueWrapper) {
+  async function startUpload(wrapper: Pick<VueWrapper, 'get'>) {
     const input = boundaryCast<HTMLInputElement>(wrapper.get('input[type="file"]').element, 'dom')
     Object.defineProperty(input, 'files', { value: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })], configurable: true })
     input.dispatchEvent(new Event('change'))
@@ -86,9 +93,40 @@ describe('MediaLibrary with a newer list while variants are followed', () => {
     await vi.waitFor(() => expect(confirm()).toBeTruthy())
     boundaryCast<HTMLButtonElement>(confirm(), 'dom').click()
     await vi.waitFor(() => expect(upload.deliver).not.toBeNull())
+  }
+
+  async function uploadPicture(wrapper: VueWrapper) {
+    await startUpload(wrapper)
     server.listed = [picture(0)]
     upload.deliver?.(picture(13))
   }
+
+  it('asks before the picker is closed over a running upload', async () => {
+    const wrapper = await mountOnPage(MediaPicker, { open: true, 'onUpdate:open': closed })
+    const inPicker = () => wrapper.findComponent(MediaLibrary)
+    await vi.waitFor(() => expect(inPicker().find('input[type="file"]').exists()).toBe(true))
+    await startUpload(inPicker())
+
+    await wrapper.findComponent(UiDialog).setValue(false, 'open')
+
+    expect((await replyToQuestion(false)).title).toBe(en['ask.pickerUpload.title'])
+    expect(closed).not.toHaveBeenCalled()
+    await wrapper.findComponent(UiDialog).setValue(false, 'open')
+    await replyToQuestion(true)
+    expect(closed).toHaveBeenCalledWith(false)
+  })
+
+  it('asks before a navigation stops a running upload, and not once it is through', async () => {
+    const wrapper = await mountOnPage(MediaLibrary)
+    await vi.waitFor(() => expect(server.lists).toBeGreaterThan(0))
+    await startUpload(wrapper)
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.upload.title'])
+
+    upload.deliver?.(picture(0))
+    await vi.waitFor(() => expect(tabCloseWarns()).toBe(false))
+  })
 
   function countAnnouncements() {
     const seen = { times: 0, shown: false }

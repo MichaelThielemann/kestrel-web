@@ -5,7 +5,9 @@ import { toastUnexpected } from '../actions/steps/notify'
 import { randomId } from '../utils/random-id'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { confirmBeforeWrite } from '#kestrel-admin/composables/useUnsavedGuard'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -26,6 +28,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
   const { schema } = useSchema()
   const { primary } = useContentLocales()
   const { t } = useT()
+  const ask = useConfirmQuestion()
 
   const duplicating = ref(false)
   const duplicatingId = ref<string>()
@@ -37,6 +40,8 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
   async function duplicate(id: string): Promise<boolean> {
     const current = def.value
     if (!current || duplicating.value) return false
+    const release = await confirmBeforeWrite(ask)
+    if (!release) return false
     let gone = false
     const locale = options.locale() || primary.value
     const result = await runAction(duplicateRecord, {
@@ -50,7 +55,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
       blocksEnabled: current.blocks.enabled,
       titleSuffix: t('duplicate.suffix'),
       genId: randomId,
-      confirm: (message) => !options.dirty?.() || confirm(message),
+      confirm: async (question) => !options.dirty?.() || ask(question),
       ops: {
         setBusy: (on) => {
           duplicating.value = on
@@ -63,6 +68,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
       bypassGuard: () => options.bypassGuard?.(),
       to: (copyId) => `/admin/${current.name}/${copyId}${current.translatable ? `?locale=${locale}` : ''}`,
     })
+    release()
     toastUnexpected(deps, result)
     if (gone) await options.onGone?.()
     return result.ok

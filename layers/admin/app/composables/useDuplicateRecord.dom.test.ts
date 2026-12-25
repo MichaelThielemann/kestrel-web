@@ -6,6 +6,9 @@ import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from './useSchema'
 import { useDuplicateRecord, type UseDuplicateRecordOptions } from './useDuplicateRecord'
+import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { currentQuestion } from './useConfirmQuestion'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 const opened: unknown[] = []
 mockNuxtImport('navigateTo', () => (to: unknown) => { opened.push(to); return Promise.resolve() })
@@ -80,15 +83,33 @@ describe('useDuplicateRecord', () => {
     wrapper.unmount()
   })
 
+  it('asks before anything is written about input that opening the copy would drop', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    const { api, wrapper } = await mounted({ locale: () => 'de' })
+    const field = await mountSuspended(defineComponent({
+      setup() {
+        useUnsavedGuard(() => true, () => ({ title: 'upload', text: '', confirm: 'leave', keep: 'stay' }))
+        return () => h('div')
+      },
+    }))
+
+    const duplicated = api.duplicate('p1')
+    expect((await replyToQuestion(false)).title).toBe('upload')
+
+    await expect(duplicated).resolves.toBe(false)
+    expect(created).toEqual([])
+    field.unmount()
+    wrapper.unmount()
+  })
+
   it('warns before unsaved edits are left behind, and does nothing when the editor declines', async () => {
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const bypassGuard = vi.fn()
     const { api, wrapper } = await mounted({ locale: () => 'de', dirty: () => true, bypassGuard })
 
-    await expect(api.duplicate('p1')).resolves.toBe(false)
+    const duplicated = api.duplicate('p1')
+    expect((await replyToQuestion(false)).title).toBe(en['ask.duplicate.title'])
 
-    expect(ask).toHaveBeenCalledTimes(1)
-    expect(ask.mock.calls[0]![0]).toBe(en['editor.duplicateDiscardConfirm'])
+    await expect(duplicated).resolves.toBe(false)
     expect(created).toEqual([])
     expect(opened).toEqual([])
     expect(bypassGuard).not.toHaveBeenCalled()
@@ -96,10 +117,12 @@ describe('useDuplicateRecord', () => {
   })
 
   it('goes on once the editor accepts to leave unsaved edits behind', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { api, wrapper } = await mounted({ locale: () => 'de', dirty: () => true })
 
-    await expect(api.duplicate('p1')).resolves.toBe(true)
+    const duplicated = api.duplicate('p1')
+    await replyToQuestion(true)
+
+    await expect(duplicated).resolves.toBe(true)
 
     expect(created).toHaveLength(1)
     expect(opened).toEqual(['/admin/pages/p2?locale=de'])
@@ -107,12 +130,11 @@ describe('useDuplicateRecord', () => {
   })
 
   it('does not ask when the editor holds no unsaved edits', async () => {
-    const ask = vi.spyOn(window, 'confirm')
     const { api, wrapper } = await mounted({ locale: () => 'de', dirty: () => false })
 
-    await api.duplicate('p1')
+    await expect(api.duplicate('p1')).resolves.toBe(true)
 
-    expect(ask).not.toHaveBeenCalled()
+    expect(currentQuestion()).toBeNull()
     wrapper.unmount()
   })
 

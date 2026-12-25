@@ -10,6 +10,8 @@ import type { ApiRoute } from '../../utils/capabilities'
 import type { BusyRetry } from '../../utils/busy-retry'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import FieldMedia from './Media.vue'
+import { leaveAndStay, tabCloseWarns } from '../../utils/__fixtures__/leave-page'
+import { mountOnPage } from '../../utils/__fixtures__/mount-on-page'
 
 function stubMatchMedia() {
   const base: MediaQueryList = {
@@ -247,6 +249,21 @@ describe('field/Media direct upload', () => {
     uploads.resolve?.(stored('n1', 'hero.png'))
     await vi.waitFor(() => expect(wrapper.get('[data-test="media-upload-kept"]').text()).toBe(interpolate(en['field.media.uploadFull'], { max: 2 })))
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['x', 'y']])
+    wrapper.unmount()
+  })
+})
+
+describe('field/Media while a file is sent', () => {
+  it('asks before a navigation stops the upload', async () => {
+    const wrapper = await mountOnPage(FieldMedia, { field: single, name: 'Image', locale: 'en', modelValue: null })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(true))
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+
+    expect(tabCloseWarns()).toBe(true)
+    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.upload.title'])
     wrapper.unmount()
   })
 })

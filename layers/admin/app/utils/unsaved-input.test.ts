@@ -62,3 +62,25 @@ describe('input that a reload would lose', () => {
     expect(unregistered).toEqual(Object.keys(NOTHING_TO_LOSE).sort())
   })
 })
+
+const ONE_VALUE_AT_MOST: Readonly<Record<string, string>> = {
+  'components/MediaNewFolderDialog.vue': 'one short name',
+  'components/MediaRenameDialog.vue': 'one short name',
+  'components/PageHistoryDetails.vue': 'one short name of a version',
+  'components/SystemReplication.vue': 'one moment in time',
+  'components/TransferExport.vue': 'choices that are made again in a few clicks',
+}
+
+describe('input that leaving the page would lose', () => {
+  it('is kept by every form that takes more than one short value', () => {
+    const unguarded = vueFiles(ROOT)
+      .filter((path) => {
+        const text = readFileSync(path, 'utf8')
+        return /\buseUnsavedInput\(/.test(text) && !text.includes('guard: true')
+      })
+      .map((path) => relative(ROOT, path))
+      .sort()
+
+    expect(unguarded).toEqual(Object.keys(ONE_VALUE_AT_MOST).sort())
+  })
+})
