@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OpsFacts } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -72,6 +72,36 @@ describe("the areas of the blob store", () => {
     expect(await factsOf(root)).toMatchObject({ blobAreas: [{ prefix: "invoices/", role: "invoices", module: "./modules/shop.ts" }] });
   });
 
+  it("are asked of a module only the layer depends on, in an install that gives the project its own dependencies alone", async () => {
+    const root = project({ "kestrel.config.ts": config(`[{ use: "${MEDIA}" }, { use: "@michaelthielemann/kestrel-redirects-default" }]`) });
+    const scope = join(root, "node_modules/@michaelthielemann");
+    for (const name of readdirSync(scope)) if (name !== "kestrel-web") rmSync(join(scope, name));
+    const facts = await factsOf(root);
+    expect(facts.blobAreasProblem).toBeUndefined();
+    expect(facts.blobAreas).toEqual([
+      { prefix: "media/", role: "originals", module: MEDIA },
+      { prefix: "redirects.json", role: "delivery", module: "@michaelthielemann/kestrel-redirects-default" },
+    ]);
+  });
+
+  it("come with a reason that names every module no file is found for, unless the project names its areas", async () => {
+    const files = { "kestrel.config.ts": config(`[{ use: "${MEDIA}" }, { use: "shop-basket" }, { use: "shop-orders" }]`) };
+    const facts = await factsOf(project(files));
+    expect(facts.blobAreas).toEqual([{ prefix: "media/", role: "originals", module: MEDIA }]);
+    expect(facts.blobAreasProblem).toBe("kestrel.config.ts: neither the project nor the layer finds the module shop-basket or shop-orders, and no entry of blobAreas names it");
+    const named = 'export const blobAreas = [{ prefix: "orders/", role: "stored", module: "shop-orders" }, { prefix: "baskets/", role: "derived", module: "shop-basket" }];\n';
+    expect((await factsOf(project({ ...files, "shared/model.ts": named }))).blobAreasProblem).toBeUndefined();
+  });
+
+  it("carry the pattern that tells the files of a module from others whose names begin alike", async () => {
+    const versions: unknown = expect.stringContaining("-sha256");
+    const { blobAreas = [] } = await factsOf(project({ "kestrel.config.ts": config('[{ use: "@michaelthielemann/kestrel-backup-blobstore", config: { key: "copies/site.db" } }]'), "shared/model.ts": 'export const blobAreas = [{ prefix: "feed", rest: "-[a-z]+\\\\.xml", role: "delivery" }];\n' }));
+    expect(blobAreas).toEqual([
+      { prefix: "copies/site.db", rest: versions, role: "derived", module: "@michaelthielemann/kestrel-backup-blobstore" },
+      { prefix: "feed", rest: "-[a-z]+\\.xml", role: "delivery", module: "shared/model.ts" },
+    ]);
+  });
+
   it("include those kestrel.config.ts and shared/model.ts export in blobAreas", async () => {
     const root = project({
       "kestrel.config.ts": `import { base } from "./shared/model";\n${config("[]")}export const blobAreas = [{ prefix: \`\${base}basket/\`, role: "derived" }];\n`,
@@ -89,6 +119,7 @@ describe("the areas of the blob store", () => {
     ["a module that refuses its settings", { "kestrel.config.ts": config(`[{ use: "${MEDIA}", config: { prefix: "" } }]`) }, `${MEDIA}: `],
     ["a module that does not load", { "kestrel.config.ts": config('[{ use: "./modules/shop.ts" }]'), "modules/shop.ts": 'throw new Error("no shop today");\n' }, "./modules/shop.ts: no shop today"],
     ["an export that is no list of areas", { "kestrel.config.ts": `${config("[]")}export const blobAreas = ["basket/"];\n` }, "kestrel.config.ts: blobAreas must be a list of { prefix, role } with a text in each"],
+    ["an area whose pattern is no text", { "kestrel.config.ts": `${config("[]")}export const blobAreas = [{ prefix: "feed", rest: 1, role: "derived" }];\n` }, "kestrel.config.ts: blobAreas must be a list of { prefix, role } with a text in each"],
     ["an area over the whole store", { "kestrel.config.ts": config("[]"), "shared/model.ts": 'export const blobAreas = [{ prefix: "", role: "derived" }];\n' }, "shared/model.ts: blobAreas must be a list of { prefix, role } with a text in each"],
   ])("give way to the reason for %s, and the other facts stay", async (_, files, reason) => {
     const facts = await factsOf(project(files));

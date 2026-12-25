@@ -716,7 +716,8 @@
   `export const blobAreas` in `kestrel.config.ts` or `shared/model.ts` for modules of the project.
   `app.replicaPrefix`, `app.mediaPrefix`, `app.deliveryPrefix` and `app.derivedPrefixes` in `kestrel.environments.json` are
   not needed any more. When the configuration does not load on the machine that runs the command, the hook answers the
-  reason in `blobAreasProblem`, and those prefixes apply.
+  reason in `blobAreasProblem`, and those prefixes apply. A listed module without a file the project or the layer finds is
+  named there too, beside the areas of the others.
 - An import whose prepared media files are gone, as after a restore, ends as failed, and the admin says so and what to do.
 - The boot warnings under Insights label the module and the check of a warning, and their help text names the
   configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).

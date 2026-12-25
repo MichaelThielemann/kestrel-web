@@ -149,14 +149,22 @@ export function detectLayerProject(root: string): Promise<boolean> {
   }
 }
 
-/** The file of the module `use` names for the project at `root`: one of its own by relative path, or the main entry of a package; `undefined` for a package that is not installed. */
-export function resolveModuleFile(root: string, use: string): string | undefined {
-  if (use.startsWith("./") || use.startsWith("../")) return resolve(root, use);
+function mainEntryFrom(base: string, use: string): string | undefined {
   try {
-    return createRequire(pathToFileURL(resolve(root, "package.json")).href).resolve(use);
+    return createRequire(base).resolve(use);
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The file of the module `use` names for the project at `root`: one of its own by relative path, or the main entry of a
+ * package the project finds or, in an install that gives the project only its own dependencies, the layer; `undefined`
+ * for a name neither finds.
+ */
+export function resolveModuleFile(root: string, use: string): string | undefined {
+  if (use.startsWith("./") || use.startsWith("../")) return resolve(root, use);
+  return mainEntryFrom(pathToFileURL(resolve(root, "package.json")).href, use) ?? mainEntryFrom(import.meta.url, use);
 }
 
 function snapshotDir(dir: string): Map<string, Buffer> {

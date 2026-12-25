@@ -762,6 +762,13 @@ export const blobAreas = [
 `derived` is for files the module writes again on its own, which a backup only lists; `delivery` for files of the public
 site, which a restore sets back exactly; `transient` for files of running work, which a backup leaves out. Files under
 any other role, and files in no area at all, are backed up, put back when they are missing and never deleted.
+A `prefix` that ends with `/` stands for every file under it, any other one for exactly the file of that name. `rest`, a
+regular expression, names what may follow the prefix instead: `{ prefix: "feed-", rest: "[a-z]+\\.xml", role: "derived" }`
+stands for `feed-news.xml` and not for `feed-news.xml.bak`, and `rest: ".*"` for every file that begins with the prefix.
+When neither the project nor the layer finds a file for the `use` of an entry, as with a module registered under a name of
+its own, the areas of the other modules apply, and every command that writes warns with that name. Put the path of the
+module's file into the entry, or name its areas with that name as `module`:
+`{ prefix: "orders/", role: "stored", module: "shop-orders" }`.
 The release's content migrations are the ids of the migration files, `migrations/*.ts` or the directory
 `kestrel.migrationsDir` of `nuxt.config.ts` names, when the `features` in `shared/model.ts` or `kestrel.config.ts`
 include `migrations` or cannot be read statically: a value that is no array literal, or an element that is neither

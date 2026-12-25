@@ -1951,7 +1951,8 @@ commands load no plugin. The hook answers:
   running transfers, which a backup leaves out. The hook reads `kestrel.config.ts` on the machine that runs the command
   and asks every module it lists; the project adds the areas of its own modules (`docs/consuming-kestrel-web.md`). When
   the configuration does not load there, for example because it needs a variable only the server has, the hook answers
-  the reason instead, and the prefixes of `kestrel.environments.json` apply.
+  the reason instead, and the prefixes of `kestrel.environments.json` apply. A listed module neither the project nor the
+  layer finds a file for is named as a reason beside the areas of the others.
 
 It also answers a readiness route, an export check and the migration switches, which `kestrel update` does not
 read.
