@@ -186,7 +186,7 @@ test("while a dialog is busy, Tab stays in it, and a failure puts focus back on 
     });
     await page.locator(BAR).getByRole("button", { name: "Löschen" }).click();
     const dialog = page.getByRole("dialog");
-    const confirm = dialog.getByRole("button", { name: "Löschen", exact: true });
+    const confirm = dialog.getByRole("button", { name: /^(Löschen|Löscht …)$/ });
     await confirm.focus();
     await page.keyboard.press("Enter");
     await expect(confirm).toBeDisabled();

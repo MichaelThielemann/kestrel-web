@@ -273,10 +273,10 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
     </template>
 
     <KestrelUiDialog :open="retryConfirmOpen" :title="t(pluralRule(lang, failedVariants) === 'one' ? 'images.retryFailedTitle_one' : 'images.retryFailedTitle_other', { n: failedVariants })" :locked="retryBusy" @update:open="(v) => { if (!v) closeRetry() }">
-      <p>{{ t('images.retryFailedConfirm', { variants: failedVariants }) }}</p>
+      <p>{{ t('images.retryFailedConfirm') }}</p>
       <template #footer>
         <KestrelUiDialogCancel :disabled="retryBusy" @cancel="closeRetry" />
-        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t('images.retryFailed') }}</KestrelUiButton>
+        <KestrelUiButton variant="primary" :loading="retryBusy" @click="onConfirmRetryFailed">{{ t('images.retryFailedAction') }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>
 

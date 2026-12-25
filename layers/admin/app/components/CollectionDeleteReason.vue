@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { uniquePages } from '../utils/media-removal'
 import { useT } from '#kestrel-admin/composables/useT'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
-const props = defineProps<{ text: string, refs: ReferenceTo[], folded?: boolean, spoken?: boolean }>()
+const props = defineProps<{ text: DisplayText, refs: ReferenceTo[], folded?: boolean, spoken?: boolean }>()
 
 const PREVIEW = 5
 const { t } = useT()
@@ -14,7 +15,7 @@ const folds = computed(() => props.folded === true && uniquePages(props.refs).le
 
 <template>
   <div class="delete-reasons__section">
-    <p :role="spoken ? 'alert' : undefined">{{ text }}</p>
+    <div :role="spoken ? 'alert' : undefined"><KestrelUiMessageLines :text="text" /></div>
     <KestrelUiDisclosure v-if="folds" v-model:open="open">
       <template #summary>{{ t('list.deleteShowEntries') }}</template>
       <KestrelReferrerList v-if="open" :refs="refs" />
@@ -31,7 +32,5 @@ const folds = computed(() => props.folded === true && uniquePages(props.refs).le
   margin-block-start: var(--k-space-8);
 
   &:first-child { margin-block-start: 0; }
-
-  p { margin: 0; }
 }
 </style>

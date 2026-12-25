@@ -73,7 +73,7 @@ test("an administrator resets another account's factor, which signs it out, and 
   await page.getByRole("button", { name: "Benutzer anlegen" }).click();
   const create = page.getByRole("dialog", { name: "Benutzer anlegen" });
   await create.getByLabel("Benutzername").fill("second-factor-probe");
-  await create.getByLabel("Passwort", { exact: true }).fill("second factor probe passphrase");
+  await create.getByLabel(/^Passwort\*?$/).fill("second factor probe passphrase");
   await create.getByLabel("Passwort bestätigen").fill("second factor probe passphrase");
   await create.getByRole("group", { name: "Rollen" }).getByLabel("editor", { exact: true }).check();
   await create.getByRole("button", { name: "Anlegen", exact: true }).click();
@@ -94,16 +94,16 @@ test("an administrator resets another account's factor, which signs it out, and 
     await page.getByRole("button", { name: "Aktionen für second-factor-probe" }).click();
     await page.getByRole("menuitem", { name: "Zweiten Faktor zurücksetzen" }).click();
     await expect(page.getByRole("dialog", { name: "Zweiten Faktor von „second-factor-probe“ zurücksetzen?" })).toBeVisible();
-    const confirm = page.getByRole("dialog", { name: /^Zweiten Faktor (von „second-factor-probe“ zurücksetzen\?|zurücksetzen)$/ });
+    const confirm = page.getByRole("dialog", { name: /^(Zweiten Faktor (von „second-factor-probe“ zurücksetzen\?|zurücksetzen)|Einrichtungscode für „second-factor-probe“)$/ });
     await confirm.getByRole("button", { name: "Zweiten Faktor zurücksetzen" }).click();
     const enrollmentCode = (await confirm.locator(".user-reset-factor__code").textContent())?.trim() ?? "";
     expect(enrollmentCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     await confirm.getByRole("button", { name: "Fertig" }).click();
-    const discard = page.getByRole("dialog", { name: "Einrichtungscode verwerfen?" });
+    const discard = page.getByRole("dialog", { name: "Ohne Code schließen?" });
     await discard.getByRole("button", { name: "Zurück zum Code" }).click();
     await expect(confirm.locator(".user-reset-factor__code")).toHaveText(enrollmentCode);
     await confirm.getByRole("button", { name: "Fertig" }).click();
-    await discard.getByRole("button", { name: "Code verwerfen" }).click();
+    await discard.getByRole("button", { name: "Ohne Code schließen" }).click();
     await expect(confirm).toBeHidden();
     await expect(row.getByRole("cell", { name: "Eingerichtet", exact: true })).toHaveCount(0);
 
@@ -111,13 +111,13 @@ test("an administrator resets another account's factor, which signs it out, and 
     await expect(page.getByRole("menuitem", { name: "Zweiten Faktor zurücksetzen" })).toHaveCount(0);
     await page.getByRole("menuitem", { name: "Einrichtungscode ausstellen" }).click();
     await expect(page.getByRole("dialog", { name: "Einrichtungscode für „second-factor-probe“ ausstellen?" })).toBeVisible();
-    const issue = page.getByRole("dialog", { name: /^Einrichtungscode (für „second-factor-probe“ ausstellen\?|ausstellen)$/ });
+    const issue = page.getByRole("dialog", { name: /^Einrichtungscode (für „second-factor-probe“( ausstellen\?)?|ausstellen)$/ });
     await issue.getByRole("button", { name: "Einrichtungscode ausstellen" }).click();
     const issuedCode = (await issue.locator(".user-reset-factor__code").textContent())?.trim() ?? "";
     expect(issuedCode).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}$/);
     expect(issuedCode).not.toBe(enrollmentCode);
     await issue.getByRole("button", { name: "Fertig" }).click();
-    await discard.getByRole("button", { name: "Code verwerfen" }).click();
+    await discard.getByRole("button", { name: "Ohne Code schließen" }).click();
     await expect(issue).toBeHidden();
 
     expect((await probe.request.get("/api/me", { headers: { cookie: `__Host-kestrel_token=${token}` } })).status()).toBe(401);

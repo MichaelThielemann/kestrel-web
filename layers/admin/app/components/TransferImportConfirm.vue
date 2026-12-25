@@ -41,7 +41,7 @@ function onOpenChange(open: boolean) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('transfer.confirm.title')" :description="t('transfer.confirm.description')" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog :open="open" :title="t('transfer.confirm.title')" :locked="busy" @update:open="onOpenChange">
     <div class="ui-dialog__stack">
       <KestrelUiAlert v-if="overwrites" variant="warning" live="off">
         <template #title>{{ plural('transfer.confirm.replaced', replaced) }}</template>

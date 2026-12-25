@@ -183,7 +183,7 @@ describe('MediaTrash', () => {
 
     dialogButton(text('media.remove.confirm.purge', { what: text('media.remove.filesPlural', { n: 2 }) }))?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     expect(posted).toEqual([{ path: '/media/trash/purge', body: { ids: ['f1', 'f2'] } }])
     expect(dialog()?.textContent).toContain('b.png')
     expect(dialog()?.textContent).toContain(en['media.trash.reason.referenced'])
@@ -381,7 +381,7 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.none']))
     const titles = Array.from(dialog()?.querySelectorAll('.media-remove__problems .ui-progress-row__title') ?? []).map((el) => el.textContent?.trim())
     expect(titles).toEqual([en['media.trash.title']])
     expect(dialog()?.querySelector('.media-remove__problems .ui-progress-row__leading svg')?.getAttribute('data-icon')).toBe('trash')
@@ -419,7 +419,7 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
     dialogButton(en['trash.purge'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.notDeletedNamed'].replace('{name}', 'a.png')))
     const problems = dialog()?.querySelector('.media-remove__problems')
     expect(problems?.textContent).toContain('a.png')
     expect(problems?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
@@ -449,8 +449,8 @@ describe('MediaTrash', () => {
     }
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')).not.toBeNull())
-    expect(dialog()?.textContent).toContain(en['media.remove.title.partial'])
-    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noFile'])
+    expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.none'])
   })
 
   it('marks the file a delete for good failed on where the other one went', async () => {
@@ -478,7 +478,7 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.none']))
     expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`)
   })
 
@@ -529,7 +529,7 @@ describe('MediaTrash', () => {
     await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
     dialogButton(en['media.remove.confirm.empty'])?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partial']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved']))
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('t29.png'))
   })
 
@@ -589,7 +589,7 @@ describe('MediaTrash final delete with files in use', () => {
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blocked']))
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blockedNamed'].replace('{name}', 'a.png')))
     expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
     expect(dialog()?.querySelector('[data-test="remove-confirm"]')).toBeNull()
   })

@@ -21,9 +21,8 @@ test("the media viewer replaces a file after a warning, keeps its URL, refuses a
   await page.getByRole("button", { name: /^ersetzen\.png/ }).dblclick();
   const viewer = page.getByRole("dialog", { name: "ersetzen.png" });
   await viewer.getByRole("button", { name: "Datei ersetzen" }).click();
-  const dialog = page.getByRole("dialog", { name: "Datei ersetzen" }).last();
+  const dialog = page.getByRole("dialog", { name: /^„.+“ ersetzen\?$/ }).last();
   await expect(dialog.getByText("endgültig überschrieben")).toBeVisible();
-  await expect(dialog.getByText("Die alte Datei wird aus dem Medienspeicher gelöscht.")).toBeVisible();
   await expect(dialog.getByText("Die neue Datei muss denselben Dateityp haben (PNG).")).toBeVisible();
   const confirm = dialog.getByRole("button", { name: "Datei ersetzen" });
   await expect(confirm).toBeDisabled();

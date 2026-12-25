@@ -78,24 +78,35 @@ function deleteQuestion(): string {
   if (props.name) return t('list.deleteTitleNamed', { name: props.name })
   return t(props.report?.count === 1 ? 'list.deleteTitleOne' : 'list.deleteTitlePending')
 }
+function refusedTitle(): string {
+  if (props.done > 0) return t('media.remove.title.partlyMoved')
+  const one = (props.conflicts?.length ?? 1) <= 1 && !several.value
+  return props.name && one ? t('list.deleteRefusedTitleNamed', { name: props.name }) : t('list.deleteRefusedTitle')
+}
+const running = computed(() => props.busy === true && !closeOnly.value && !props.failures.length && !props.startFailure)
 const title = computed(() => {
+  if (running.value) return t('list.deleteRunningTitle')
   if (props.failures.length) return outcomeTitle(t, verb.value, counts.value)
   if ((blocked.value || nothingLeft.value || nothingKnown.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
-  if (declined.value) return t('list.deleteRefusedTitle')
-  if (!refused.value) return deleteQuestion()
-  return t('list.deleteRefusedTitle')
+  if (!declined.value && !refused.value) return deleteQuestion()
+  return refusedTitle()
 })
 
-const refusedText = computed(() => {
+const refusedText = computed((): DisplayText => {
   const refs = props.conflicts?.flatMap((conflict) => conflict.refs) ?? []
-  if (refs.every(isMountOnlyReferrer)) return t('list.deleteRefusedMounted')
-  return refs.some(isMountReferrer) ? `${t('list.deleteRefused')} ${t('list.deleteRefusedMountedAlso')}` : t('list.deleteRefused')
+  if (refs.every(isMountOnlyReferrer)) return { message: t('list.deleteRefusedMounted'), fix: t('list.deleteRefusedMounted.fix') }
+  if (!refs.some(isMountReferrer)) return { message: t('list.deleteRefused'), fix: t('list.deleteRefused.fix') }
+  return { message: `${t('list.deleteRefused')} ${t('list.deleteRefusedMountedAlso')}`, fix: `${t('list.deleteRefused.fix')} ${t('list.deleteRefusedMounted.fix')}` }
 })
 
 const uncertain = computed(() => props.report !== null && props.report.verifiable && (!props.report.checked || props.report.undecided))
 const several = computed(() => (props.report?.count ?? 0) > 1)
 const going = computed(() => (props.report?.count ?? 0) - blockedCount.value)
-const confirmLabel = computed(() => (several.value ? t(uncertain.value ? 'list.confirmCountUpTo' : 'list.confirmCount', { action: t('common.delete'), n: formatCount(going.value, lang.value) }) : t('common.delete')))
+const confirmLabel = computed(() => {
+  if (running.value) return t('list.deleteRunning')
+  if (!several.value || going.value === 1) return t('common.delete')
+  return t(uncertain.value ? 'list.confirmDeleteUpTo' : 'list.confirmDeleteEntries', { n: formatCount(going.value, lang.value) })
+})
 const summary = computed(() => {
   if (several.value) return t(trash.value ? 'list.trashSummaryPlural' : 'list.deleteSummaryIrreversible')
   if (trash.value) return t(props.translation?.others.length === 0 || siteLocales.value.length === 1 ? 'list.trashSummaryOnly' : 'list.trashSummary')
@@ -149,7 +160,7 @@ onUnmounted(() => {
     <KestrelBulkResult v-if="failures.length" :rows="failures" />
     <div v-else-if="refused && collection && conflicts" class="ui-dialog__stack">
       <KestrelUiAlert variant="warning" class="collection-delete__warn">
-        {{ refusedText }}
+        <KestrelUiMessageLines :text="refusedText" />
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </div>
@@ -198,7 +209,7 @@ onUnmounted(() => {
     <KestrelUiLiveStatus :message="outcome" />
     <template #footer>
       <KestrelUiDialogCancel :alone="failures.length ? triable === 0 : closeOnly" :disabled="busy" :label="failures.length || closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
-      <KestrelUiButton v-if="triable" variant="primary" icon="rotate-cw" :loading="busy" @click="emit('confirm')">{{ t('list.publishRetryCount', { n: triable }) }}</KestrelUiButton>
+      <KestrelUiButton v-if="triable" variant="primary" :loading="busy" @click="emit('confirm')">{{ triable === 1 ? t('common.retry') : t('list.retryEntries', { n: triable }) }}</KestrelUiButton>
       <template v-else-if="failures.length || closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
         <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">

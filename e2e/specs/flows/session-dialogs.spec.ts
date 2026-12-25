@@ -102,7 +102,7 @@ const UNDERNEATH: { name: string; origin: string; open: (page: Page, origin: str
     name: "the replace file dialog", origin: BASE_URL, open: async (page, origin, run) => {
       await openViewer(page, origin, `replace-${run}.png`);
       await page.getByRole("button", { name: "Datei ersetzen" }).click();
-      return page.getByRole("dialog", { name: "Datei ersetzen" });
+      return page.getByRole("dialog", { name: /^„.+“ ersetzen\?$/ });
     },
   },
   {

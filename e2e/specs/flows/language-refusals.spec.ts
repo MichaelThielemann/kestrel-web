@@ -124,7 +124,7 @@ test("a refused publish of several entries names the empty places and the missin
     for (const title of ["Reihe Felder", "Reihe Slug"]) await page.getByRole("checkbox", { name: `${title} auswählen` }).check();
     await page.getByRole("button", { name: "Veröffentlichen" }).click();
     const dialog = page.getByRole("dialog", { name: "2 Einträge veröffentlichen?" });
-    await dialog.getByRole("button", { name: "Veröffentlichen (2)" }).click();
+    await dialog.getByRole("button", { name: "2 Einträge veröffentlichen" }).click();
     const result = page.getByRole("dialog", { name: "Veröffentlichen: 2 von 2 mit Fehlern" });
     await expect(result).toContainText("Pflichtfelder sind leer: Titel, Titel (EN).");
     await expect(result).toContainText("In DE fehlt die Adresse.");

@@ -33,10 +33,10 @@ const step = { action: 'Unpublish', toLive: false, offLive: true, comment: 'opti
 afterEach(() => vi.restoreAllMocks())
 
 describe('CollectionPublishDialog', () => {
-  it('asks a step with one of the admin\'s own verbs as it asks without steps, with its icon', async () => {
+  it('asks a step with one of the admin\'s own verbs as it asks without steps, with number and noun on a button without an icon', async () => {
     await open({ step, live: false })
     expect(title()).toBe(en['list.unpublishTitlePlural'].replace('{n}', '2'))
-    expect(button('Unpublish (2)')?.querySelector('svg')?.getAttribute('data-icon')).toBe('globe-off')
+    expect(button('Unpublish 2 entries')?.querySelector('svg')).toBeNull()
   })
 
   it('keeps the form of a label of the project', async () => {

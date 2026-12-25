@@ -57,7 +57,7 @@ describe('undoQuestion', () => {
 
   it('names how many come back and how many of them are public again', () => {
     expect(undoQuestion(t, deleted(), 24, pages(), 3)).toEqual({
-      title: 'Restore 24 entries?', confirm: 'Restore', harmless: true,
+      title: 'Restore 24 entries?', confirm: 'Restore 24 entries', harmless: true,
       warning: ['3 of the 24 entries were public. They come back with the status they had, so they are public again right after the restore.', drafts],
     })
     expect(undoQuestion(t, deleted(), 24, pages(), 1).warning?.[0]).toMatch(/^1 of the 24 entries was public\. It comes back/)

@@ -103,7 +103,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
     await ask('Publish')
 
     expect(title()).toBe('Publish 450 entries?')
-    expect(buttons()).toEqual(['Cancel', 'Publish (450)'])
+    expect(buttons()).toEqual(['Cancel', 'Publish 450 entries'])
     expect(facts()).toEqual([
       '427 of the 450 are not on the page shown.',
       '30 are already published and stay as they are.',
@@ -145,7 +145,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
     await ask('Delete')
 
     expect(title()).toBe('Delete 468 entries?')
-    expect(buttons()).toEqual(['Cancel', 'Delete (468)'])
+    expect(buttons()).toEqual(['Cancel', 'Delete 468 entries'])
     expect(text()).toContain(en['list.trashSummaryPlural'])
     expect(text()).toContain('12 of the 480 selected entries cannot be deleted and stay.')
     expect(text()).toContain('8 entries link to what you delete. Their links to it will break.')
@@ -171,7 +171,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
     await ask('Delete')
 
     expect(title()).toBe('Delete 480 entries?')
-    expect(buttons()).toEqual(['Cancel', 'Delete (480)'])
+    expect(buttons()).toEqual(['Cancel', 'Delete 480 entries'])
     expect(text()).toContain(en['list.deleteSummaryIrreversible'])
     expect(warnings()).toContain('The working copies of 7 entries are deleted too.')
     expect(facts().join(' ')).not.toContain('working cop')
@@ -198,7 +198,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
     await ask('Delete')
 
     expect(title()).toBe('Delete up to 480 entries?')
-    expect(buttons()).toEqual(['Cancel', 'Delete (up to 480)'])
+    expect(buttons()).toEqual(['Cancel', 'Delete up to 480 entries'])
     expect(text()).toContain('The references of 280 entries could not be checked.')
     expect(text()).toContain(`Fix: ${en['list.deleteRefsUnverified.fix']}`)
     expect(text().indexOf('could not be checked')).toBeLessThan(text().indexOf('not on the page shown'))

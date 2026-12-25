@@ -51,6 +51,6 @@ describe('plural forms of the admin texts', () => {
     expect(interpolate(de['media.deleted_other'], { n: 3 })).toBe('3 Dateien gelöscht.')
     expect(interpolate(en['media.deleted_one'], { n: 1 })).toBe('1 file deleted.')
     expect(interpolate(en['events.retriedAll_other'], { count: 3 })).toBe('3 events retried.')
-    expect(interpolate(de['images.pruneConfirm_one'], { variants: 4 })).toBe('Die verwaiste Größe und ihre Variantendateien werden entfernt. Variantendateien insgesamt:\u00a04.')
+    expect(interpolate(de['images.pruneConfirm_one'], { variants: 4 })).toBe('Die verwaiste Größe und ihre Dateien werden gelöscht. Dateien insgesamt:\u00a04.')
   })
 })

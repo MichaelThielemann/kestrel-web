@@ -106,7 +106,7 @@ async function confirm() {
     </div>
     <template #footer>
       <KestrelUiDialogCancel ref="cancel" :disabled="busy" @cancel="close" />
-      <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="busy || self || !canConfirm" @click="confirm">{{ t('common.delete') }}</KestrelUiButton>
+      <KestrelUiButton variant="danger-primary" :loading="busy" :disabled="busy || self || !canConfirm" @click="confirm">{{ t('trash.purge') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

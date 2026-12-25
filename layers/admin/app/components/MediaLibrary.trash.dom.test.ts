@@ -309,8 +309,8 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))).toBeDefined())
-    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])).toBeDefined())
+    dialogButton(en['trash.purge'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain(`${en['list.entryFailed']}${en['fix.label']}: ${en['reason.details.editor']}${text('error.idSegment', { id: sent })}`))
   })
@@ -328,7 +328,7 @@ describe('MediaLibrary with the trash', () => {
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('a.jpg'))
     expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved'])
-    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noneMoved'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.none'])
   })
 
   it('does not say that no file was deleted where a proxy timed out on a delete without the trash', async () => {
@@ -340,12 +340,12 @@ describe('MediaLibrary with the trash', () => {
 
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
-    await vi.waitFor(() => expect(dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))).toBeDefined())
-    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])).toBeDefined())
+    dialogButton(en['trash.purge'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('a.jpg'))
-    expect(dialog()?.textContent).toContain(en['media.remove.title.partial'])
-    expect(dialog()?.textContent).not.toContain(en['media.remove.title.noFile'])
+    expect(dialog()?.textContent).toContain(en['media.remove.title.partlyMoved'])
+    expect(dialog()?.textContent).not.toContain(en['media.remove.title.none'])
   })
 
   it('lists an item whose move failed and keeps it selected while the rest leaves', async () => {
@@ -396,7 +396,7 @@ describe('MediaLibrary with the trash', () => {
     await select(wrapper, 'b.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noneMoved']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.none']))
     expect(dialog()?.textContent).toContain(en['media.trash.reason.notFound'])
     expect(dialog()?.textContent).not.toContain(en['media.remove.kept'])
   })

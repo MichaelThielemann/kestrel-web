@@ -90,8 +90,8 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await expect(page).toHaveURL(/trash=1/);
   await page.getByRole("checkbox", { name: "teaser.png auswählen" }).check();
   await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
-  const refused = page.getByRole("dialog", { name: "Nicht gelöscht" });
-  await expect(refused.getByText("Diese Datei wird noch verwendet und lässt sich nicht löschen.")).toBeVisible();
+  const refused = page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ });
+  await expect(refused.getByText("Diese Datei wird noch verwendet.")).toBeVisible();
   await expect(refused.getByRole("link", { name: "Aktuelles" })).toBeVisible();
   await refused.getByRole("button", { name: "Schließen" }).last().click();
   expect((await adminApi.call("POST", "/media/trash/purge", { ids: [id] })).skipped).toEqual([{ id, reason: "referenced" }]);

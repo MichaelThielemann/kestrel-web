@@ -41,5 +41,5 @@ export function undoQuestion(t: Translate, job: Pick<BulkJob, 'total'>, n: numbe
     live !== undefined && n === job.total ? publicAgain(t, comesBack, live, n) : t(`bulkJob.undo.${comesBack}`),
     ...(collection.workflow !== undefined && comesBack !== 'draft' ? [t('trash.restoreDialog.emptyNote')] : []),
   ]
-  return { title: t('trash.restoreDialog.title', { n }), warning, confirm: t('trash.restore'), harmless: true }
+  return { title: t('trash.restoreDialog.title', { n }), warning, confirm: n === 1 ? t('trash.restore') : t('trash.restoreEntries', { n }), harmless: true }
 }

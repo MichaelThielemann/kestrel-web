@@ -38,7 +38,7 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     const takeBack = page.getByRole("dialog", { name: "2 Einträge zurückziehen?" });
     await expect(takeBack.getByText("2 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
     expect(await status("sammel-alpha")).toBe(200);
-    await takeBack.getByRole("button", { name: "Zurückziehen (2)" }).click();
+    await takeBack.getByRole("button", { name: "2 Einträge zurückziehen" }).click();
     await withdrawn;
     await expect.poll(() => status("sammel-alpha")).toBe(404);
     await expect.poll(() => status("sammel-beta")).toBe(404);
@@ -52,7 +52,7 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     await expect(confirm.getByRole("link", { name: /Sammel Alpha/ })).toBeVisible();
     await expect(confirm.getByRole("link", { name: /Sammel Beta/ })).toBeVisible();
     expect(await status("sammel-alpha")).toBe(404);
-    await confirm.getByRole("button", { name: "Veröffentlichen (2)" }).click();
+    await confirm.getByRole("button", { name: "2 Einträge veröffentlichen" }).click();
     await expect(confirm).toBeHidden();
     await expect.poll(() => status("sammel-alpha")).toBe(200);
     await expect.poll(() => status("sammel-beta")).toBe(200);
@@ -62,7 +62,7 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "2 Einträge löschen?" });
     await expect(dialog.getByText(/^Die Einträge kommen in allen vorhandenen Sprachen und mit ihren Versionen in den Papierkorb/)).toBeVisible();
-    await dialog.getByRole("button", { name: "Löschen (2)" }).click();
+    await dialog.getByRole("button", { name: "2 Einträge löschen" }).click();
     await expect(page.getByRole("row", { name: /Sammel Alpha/ })).toHaveCount(0);
     await expect(page.getByRole("row", { name: /Sammel Beta/ })).toHaveCount(0);
     await expect(page.getByRole("row", { name: /Sammel Gamma/ })).toBeVisible();

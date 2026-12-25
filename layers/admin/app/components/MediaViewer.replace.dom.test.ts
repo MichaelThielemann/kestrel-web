@@ -102,7 +102,6 @@ describe('MediaViewer replace entry', () => {
 
     const text = document.body.textContent ?? ''
     expect(text).toContain('overwritten for good')
-    expect(text).toContain(en['mediaReplace.effectOld'])
     expect(text).toContain(en['mediaReplace.effectReferences'])
     expect(text).toContain(en['mediaReplace.effectVariants'])
     expect(text).toContain(en['mediaReplace.effectType'].replace('{type}', 'PNG'))

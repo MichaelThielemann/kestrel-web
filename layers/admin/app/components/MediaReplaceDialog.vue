@@ -60,11 +60,10 @@ function onOpenAutoFocus(event: Event): void {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" nested :title="t('mediaReplace.title')" @update:open="onOpenChange" @open-auto-focus="onOpenAutoFocus">
+  <KestrelUiDialog :open="open" nested :title="t('mediaReplace.title', { name: file?.filename ?? '' })" :title-file="file?.filename" @update:open="onOpenChange" @open-auto-focus="onOpenAutoFocus">
     <div v-if="file" ref="body" class="media-replace" data-test="media-replace">
-      <KestrelUiAlert variant="warning" data-test="media-replace-warning">{{ t('mediaReplace.warning', { name: file.filename }) }}</KestrelUiAlert>
+      <p class="media-replace__warning" data-test="media-replace-warning">{{ t('mediaReplace.warning') }}</p>
       <KestrelUiRowList class="media-replace__effects">
-        <li>{{ t('mediaReplace.effectOld') }}</li>
         <li>{{ t('mediaReplace.effectReferences') }}</li>
         <li v-if="isImage">{{ t('mediaReplace.effectVariants') }}</li>
         <li>{{ t('mediaReplace.effectType', { type }) }}</li>
@@ -106,6 +105,7 @@ function onOpenAutoFocus(event: Event): void {
   line-height: var(--k-leading-md);
   color: var(--k-text-secondary);
 }
+.media-replace__warning { margin: 0; }
 .media-replace__effects li { padding-block: var(--k-space-6); }
 .media-replace__progress { display: flex; flex-direction: column; gap: var(--k-space-4); }
 .media-replace__muted { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); color: var(--k-text-secondary); }

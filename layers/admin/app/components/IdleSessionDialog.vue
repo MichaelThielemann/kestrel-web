@@ -103,7 +103,7 @@ function onOpenAutoFocus(e: Event) {
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="leave">{{ t('session.idle.discardSignOut') }}</KestrelUiButton>
       </template>
       <template v-else-if="warning">
-        <KestrelUiButton variant="secondary" :disabled="busy" @click="signOut">{{ t('session.idle.signOut') }}</KestrelUiButton>
+        <KestrelUiButton variant="ghost" :disabled="busy" @click="signOut">{{ t('session.idle.signOut') }}</KestrelUiButton>
         <KestrelUiButton variant="primary" class="idle-session-focus" :loading="busy" @click="extend">{{ t('session.idle.extend') }}</KestrelUiButton>
       </template>
       <template v-else>

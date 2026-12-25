@@ -55,12 +55,12 @@ test("an import upload that was stopped goes on after a reload, with the part th
   hold = false;
   await page.reload();
   const open = page.locator('[data-test="upload-kept"]');
-  await expect(open).toHaveText(/Offener Upload „website\.zip“: 4,0\sMB von 9,0\sMB hochgeladen\. Der Server behält ihn bis /);
+  await expect(open).toHaveText(/Offenes Hochladen „website\.zip“: 4,0\sMB von 9,0\sMB hochgeladen\. Der Server behält ihn bis /);
   await upload(page, file("other.zip", MIB, "o"));
-  const question = page.getByRole("dialog", { name: "Offenen Upload verwerfen?" });
+  const question = page.getByRole("dialog", { name: "Offenes Hochladen verwerfen?" });
   await expect(question).toContainText("„website.zip“");
   await expect(question).toContainText("„other.zip“ ist eine andere Datei");
-  await question.getByRole("button", { name: "Upload behalten" }).click();
+  await question.getByRole("button", { name: "Hochladen behalten" }).click();
   await expect(page.getByRole("button", { name: "Hochladen", exact: true })).toBeFocused();
   await expect(open).toBeVisible();
   expect(parts).toEqual(["0", "1"]);

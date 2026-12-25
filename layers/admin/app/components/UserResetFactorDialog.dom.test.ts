@@ -56,7 +56,7 @@ describe('UserResetFactorDialog', () => {
     expect(wrapper.emitted('reset')).toHaveLength(1)
 
     await wrapper.setProps({ enrolled: false })
-    expect(document.body.textContent).toContain(en['users.resetSecondFactor'])
+    expect(document.body.textContent).toContain(en['users.enrollmentCodeTitle'].replace('{name}', 'bob'))
     expect(document.body.textContent).not.toContain(en['users.issueEnrollmentCode'])
     expect(document.body.textContent).not.toContain('?')
   })

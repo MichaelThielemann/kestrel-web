@@ -70,21 +70,23 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="enrollmentCode === null ? t(text.title, { name: user?.username ?? '' }) : t(text.action)" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
-    <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-    <template v-if="enrollmentCode === null">
-      <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
-    </template>
-    <template v-else>
-      <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
-      <p class="user-reset-factor__code-row">
-        <KestrelUiCode class="user-reset-factor__code" plain>{{ enrollmentCode }}</KestrelUiCode>
-        <KestrelUiTooltip>
-          <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copyCode(enrollmentCode)" />
-          <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
-        </KestrelUiTooltip>
-      </p>
-    </template>
+  <KestrelUiDialog :open="open" :title="t(enrollmentCode === null ? text.title : 'users.enrollmentCodeTitle', { name: user?.username ?? '' })" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
+    <div class="ui-dialog__stack">
+      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <template v-if="enrollmentCode === null">
+        <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
+      </template>
+      <template v-else>
+        <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
+        <p class="user-reset-factor__code-row">
+          <KestrelUiCode class="user-reset-factor__code" plain>{{ enrollmentCode }}</KestrelUiCode>
+          <KestrelUiTooltip>
+            <KestrelUiButton variant="icon" icon="copy" :aria-label="t('users.enrollmentCodeCopy')" @click="copyCode(enrollmentCode)" />
+            <template #content>{{ t('users.enrollmentCodeCopy') }}</template>
+          </KestrelUiTooltip>
+        </p>
+      </template>
+    </div>
     <template #footer>
       <template v-if="enrollmentCode === null">
         <KestrelUiDialogCancel :disabled="busy" @cancel="close" />
@@ -101,6 +103,7 @@ async function confirm() {
 #{$root} {
   .user-reset-factor__code-row {
     display: flex;
+    margin: 0;
     align-items: center;
     gap: var(--k-space-6);
   }

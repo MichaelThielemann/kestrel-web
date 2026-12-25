@@ -42,7 +42,7 @@ test("closing the second-factor reset after its code returns focus to the row's 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Einrichtungscode ausstellen" }).click();
   await dialog.getByRole("button", { name: "Fertig" }).click();
-  await page.getByRole("dialog", { name: "Einrichtungscode verwerfen?" }).getByRole("button", { name: "Code verwerfen" }).click();
+  await page.getByRole("dialog", { name: "Ohne Code schließen?" }).getByRole("button", { name: "Ohne Code schließen" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });

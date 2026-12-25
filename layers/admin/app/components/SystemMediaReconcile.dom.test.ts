@@ -81,7 +81,7 @@ describe('SystemMediaReconcile', () => {
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content')).not.toBeNull())
     expect(remove).not.toHaveBeenCalled()
     expect(document.querySelector('.ui-dialog__content')?.textContent).toContain(en['media.reconcile.deleteConfirm_other'].replace('{count}', '2'))
-    button(dialog(), en['media.reconcile.delete']).click()
+    button(dialog(), en['media.reconcile.deleteConfirmAction'].replace('{count}', '2')).click()
     await vi.waitFor(() => expect(wrapper.get('.ui-badge').text()).toBe(en['media.reconcile.pillClean']))
     await flushPromises()
     expect(remove).toHaveBeenCalledTimes(1)

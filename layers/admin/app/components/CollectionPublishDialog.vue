@@ -7,7 +7,6 @@ import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useT } from '#kestrel-admin/composables/useT'
 import { formatCount } from '../utils/count-format'
 import type { SelectionAction, SelectionFacts } from '../utils/selection-facts'
-import { stepIcon } from '../utils/workflow-transitions'
 import { leavesContent } from '../utils/route-update'
 import KestrelCollectionLeftOut from './CollectionLeftOut.vue'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
@@ -77,8 +76,21 @@ const title = computed(() => {
 })
 const action = computed(() => props.step?.action ?? t(props.live ? 'list.bulkPublish' : 'list.bulkUnpublish'))
 const goesLive = computed(() => props.step?.toLive ?? props.live)
-const icon = computed(() => stepIcon(props.step ?? { toLive: props.live, offLive: !props.live }))
-const confirmLabel = computed(() => (props.entries.length === 1 && !props.notes.length && !props.leftOut.length ? action.value : t('list.confirmCount', { action: action.value, n: count.value })))
+const CONFIRMS: Readonly<Record<string, string>> = {
+  publish: 'list.confirmPublishEntries',
+  unpublish: 'list.confirmUnpublishEntries',
+  finish: 'list.confirmFinishEntries',
+  reopen: 'list.confirmReopenEntries',
+  submit: 'list.confirmSubmitEntries',
+  approve: 'list.confirmApproveEntries',
+  reject: 'list.confirmRejectEntries',
+}
+const confirmLabel = computed(() => {
+  if (props.entries.length === 1) return action.value
+  const step = props.step
+  const key = step === undefined ? CONFIRMS[props.live ? 'publish' : 'unpublish'] : CONFIRMS[step.verb ?? '']
+  return t(key ?? 'list.confirmStepEntries', { n: count.value, action: action.value })
+})
 const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, { done: props.done, failed: props.failures.length })}.` : ''))
 const items = computed(() => props.entries.slice(0, MOST_LISTED).map((entry) => ({
   key: entry.id,
@@ -133,8 +145,8 @@ async function close(): Promise<void> {
     </div>
     <template #footer>
       <KestrelUiDialogCancel :alone="closeOnly" :disabled="busy" :label="closeOnly || failures.length ? t('common.close') : undefined" @cancel="close" />
-      <KestrelUiButton v-if="triable" variant="primary" icon="rotate-cw" :loading="busy" @click="confirm">{{ t('list.publishRetryCount', { n: triable }) }}</KestrelUiButton>
-      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :icon="icon" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="triable" variant="primary" :loading="busy" @click="confirm">{{ triable === 1 ? t('common.retry') : t('list.retryEntries', { n: triable }) }}</KestrelUiButton>
+      <KestrelUiButton v-else-if="!failures.length && entries.length" variant="primary" :loading="busy" @click="confirm">{{ confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

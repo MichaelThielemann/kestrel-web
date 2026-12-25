@@ -27,7 +27,7 @@ function selects(): HTMLElement[] {
 }
 
 function clickDelete() {
-  const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === en['common.delete'])
+  const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === en['trash.purge'])
   if (!button) throw new Error('expected a delete button')
   button.click()
 }

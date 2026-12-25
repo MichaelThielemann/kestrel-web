@@ -69,7 +69,7 @@ test("restoring a page whose address is taken again names the reason, keeps the 
     await page.getByRole("checkbox", { name: "Erste Seite auswählen" }).check();
     await page.getByRole("button", { name: "Endgültig löschen", exact: true }).first().click();
     const confirm = page.getByRole("dialog", { name: /endgültig löschen/ });
-    await expect(confirm).toContainText("kann nicht rückgängig gemacht werden");
+    await expect(confirm).toContainText("Das lässt sich nicht rückgängig machen.");
     await confirm.getByRole("button", { name: "Abbrechen" }).click();
     await expect(page.getByRole("row", { name: /Erste Seite/ })).toBeVisible();
     await page.getByRole("button", { name: "Endgültig löschen", exact: true }).first().click();

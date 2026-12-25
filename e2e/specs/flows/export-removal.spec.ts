@@ -81,8 +81,8 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await headerAction(page, "Löschen");
     let dialog = page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ });
-    await expect(dialog.getByText("Dieser Eintrag kann nicht gelöscht werden.")).toBeVisible();
-    await expect(dialog.getByText("Entfernen Sie zuerst die Links in:")).toBeVisible();
+    await expect(dialog.getByText("Andere Einträge verlinken darauf.")).toBeVisible();
+    await expect(dialog.getByText("Die Links entfernen in:")).toBeVisible();
     await expect(dialog.getByText("Verweis geloescht")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Löschen", exact: true })).toHaveCount(0);
     await dialog.getByRole("contentinfo").getByRole("button", { name: "Schließen" }).click();

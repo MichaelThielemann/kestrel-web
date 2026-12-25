@@ -23,7 +23,7 @@ const { collections } = useCollections()
 const blocked = computed(() => props.report.blocked.length)
 const lead = computed(() => {
   if (props.translationOnly) return t('list.deleteAllBlocked')
-  if (props.report.count === 1) return t('list.deleteBlockedOne')
+  if (props.report.count === 1) return null
   if (blocked.value === props.report.count) return t('list.deleteBlockedAll', { n: formatCount(blocked.value, lang.value) })
   const total = formatCount(props.chosen ?? props.report.count, lang.value)
   return blocked.value === 1 ? t('list.deleteReferrersWarnOne', { total }) : t('list.deleteReferrersWarn', { n: formatCount(blocked.value, lang.value), total })
@@ -40,10 +40,10 @@ function sectionsOf(entry: BlockedEntry) {
     .join(', ')
   const settings = [...new Set(entry.mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] }))
   return [
-    ...(entry.mounts.length ? [{ key: 'mount', text: t('list.deleteReasonMount', { names }), refs: settings }] : []),
-    ...(entry.links.length ? [{ key: 'link', text: t('list.deleteReasonLink'), refs: entry.links }] : []),
-    ...(entry.children.length ? [{ key: 'child', text: t('list.deleteReasonChild'), refs: entry.children }] : []),
-    ...(entry.other ? [{ key: 'other', text: t('list.deleteReasonOther'), refs: entry.others }] : []),
+    ...(entry.mounts.length ? [{ key: 'mount', text: { message: t('list.deleteReasonMount', { names }), fix: t('list.deleteReasonMount.fix') }, refs: settings }] : []),
+    ...(entry.links.length ? [{ key: 'link', text: { message: t('list.deleteReasonLink'), fix: t('list.deleteReasonLink.fix') }, refs: entry.links }] : []),
+    ...(entry.children.length ? [{ key: 'child', text: { message: t('list.deleteReasonChild'), fix: t('list.deleteReasonChild.fix') }, refs: entry.children }] : []),
+    ...(entry.other ? [{ key: 'other', text: { message: t('list.deleteReasonOther'), fix: t('list.deleteReasonOther.fix') }, refs: entry.others }] : []),
   ]
 }
 
@@ -71,9 +71,9 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
 
 <template>
   <KestrelUiAlert v-if="blocked || warnings.length" variant="warning" live="off" class="delete-reasons">
-    <p v-if="blocked" role="alert">{{ lead }}</p>
+    <p v-if="blocked && lead" role="alert">{{ lead }}</p>
     <template v-if="!rows">
-      <KestrelCollectionDeleteReason v-for="section in entries[0]?.sections ?? []" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" />
+      <KestrelCollectionDeleteReason v-for="section in entries[0]?.sections ?? []" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :spoken="!lead" />
     </template>
     <div v-else ref="listEl" class="delete-reasons__entries" :class="{ 'delete-reasons__entries--many': scrolls }">
       <KestrelUiRowList>

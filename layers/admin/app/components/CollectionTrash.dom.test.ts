@@ -318,7 +318,7 @@ describe('CollectionTrash', () => {
 
       expect(said).toContain(text('trash.restoreDialog.warnMixed', { n: 2, live: 1, draft: 1 }))
       expect([...document.body.querySelectorAll('.collection-trash-rows__row')].map((row) => [en['trash.restoreDialog.statusDraft'], en['trash.restoreDialog.status']].map((label) => row.textContent.includes(label)))).toEqual([[true, false], [false, true]])
-      expect(dialogButton(en['trash.restore'])).toBeDefined()
+      expect(dialogButton(text('trash.restoreEntries', { n: 2 }))).toBeDefined()
     })
   })
 

@@ -47,7 +47,7 @@ async function settled(dialog: Locator): Promise<void> {
 }
 
 async function refused(page: Page, dialog: Locator): Promise<void> {
-  await expect(page.getByRole("dialog", { name: "Nicht gelöscht" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /kann nicht gelöscht werden$/ })).toBeVisible();
   await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
   await expect(dialog.locator(".media-removal-list__row").first()).toBeVisible();
   await expect(dialog.locator("[data-test=remove-confirm]")).toHaveCount(0);
@@ -107,7 +107,7 @@ for (const setup of SETUPS) {
 
     test("no selected file in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_FREE, FILE_FREE_TOO]);
-      await expect(dialog.getByText("Das kann nicht rückgängig gemacht werden")).toBeVisible();
+      await expect(dialog.getByText("Das lässt sich nicht rückgängig machen.")).toBeVisible();
       await shot(dialog, "none-in-use");
     });
 
@@ -116,7 +116,7 @@ for (const setup of SETUPS) {
       const dialog = await openDelete(page, [FILE_USED, FILE_MANY, FILE_LONG]);
       await expect(dialog.locator("[data-test=remove-confirm]")).toBeEnabled();
       await confirm(dialog);
-      await expect(page.getByRole("dialog", { name: "Keine Datei gelöscht" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
       await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
       await shot(dialog, "result-in-use");
     });
@@ -135,7 +135,7 @@ for (const setup of SETUPS) {
       await answerDeletes(page, (route) => route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } }));
       const dialog = await openDelete(page, [FILE_FREE, FILE_FREE_TOO]);
       await confirm(dialog);
-      await expect(page.getByRole("dialog", { name: "Keine Datei gelöscht" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
       await shot(dialog, "result-error", [dialog.locator(".ui-progress-row__message"), dialog.locator(".ui-progress-row__actions")]);
     });
 
@@ -155,7 +155,7 @@ for (const setup of SETUPS) {
     test("one of two files in use", async ({ page }) => {
       const dialog = await openDelete(page, [FILE_USED, FILE_FREE]);
       await settled(dialog);
-      await expect(dialog.getByRole("button", { name: "Eine ungenutzte Datei endgültig löschen" })).toBeEnabled();
+      await expect(dialog.getByRole("button", { name: "Endgültig löschen" })).toBeEnabled();
       await shot(dialog, "single-unused");
     });
 
@@ -178,7 +178,7 @@ for (const setup of SETUPS) {
       await answerDeletes(page, (route) => (route.request().url().endsWith(seed.fileFree) ? route.fulfill({ status: 500, json: { error: "Der Speicher antwortet nicht", code: "INTERNAL", retryable: false } }) : route.fallback()));
       const dialog = await openDelete(page, [FILE_FREE, FILE_MANY]);
       await confirm(dialog);
-      await expect(page.getByRole("dialog", { name: "Keine Datei gelöscht" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
       await expect(dialog.locator(".ui-alert")).toHaveCount(2);
       await shot(dialog, "result-both", [dialog.locator(".ui-progress-row__message"), dialog.locator(".ui-progress-row__actions")]);
     });
@@ -268,8 +268,8 @@ for (const setup of SETUPS) {
       await page.getByRole("checkbox", { name: "Aktuelles auswählen" }).check();
       await page.getByRole("toolbar").getByRole("button", { name: "Löschen", exact: true }).click();
       const dialog = page.getByRole("dialog");
-      await dialog.getByRole("button", { name: "Löschen", exact: true }).click();
-      await expect(page.getByRole("dialog", { name: "Nicht gelöscht" })).toBeVisible();
+      await dialog.getByRole("button", { name: "2 Einträge löschen", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
       await expect(dialog.locator(".collection-refused__row")).toHaveCount(2);
       await expect(dialog.locator(".ui-reference-list__label", { hasText: /^pages\// })).toHaveCount(0);
       await expect(dialog.locator(".ui-dialog__footer").getByRole("button", { name: "Schließen" })).toBeVisible();
@@ -311,7 +311,7 @@ for (const setup of SETUPS) {
       await expect(dialog.locator("[data-test=remove-confirm]")).toBeEnabled();
       await expect(dialog).toHaveScreenshot(`purge-confirm-${setup.name}.png`);
       await dialog.locator("[data-test=remove-confirm]").click();
-      await expect(page.getByRole("dialog", { name: "Nicht alles wurde entfernt" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nicht alles gelöscht" })).toBeVisible();
       await expect(dialog).toHaveScreenshot(`purge-result-${setup.name}.png`);
     });
 
@@ -324,7 +324,7 @@ for (const setup of SETUPS) {
       await expect(dialog.locator("[data-test=remove-confirm]")).toBeVisible();
       await expect(dialog).toHaveScreenshot(`empty-confirm-${setup.name}.png`);
       await dialog.locator("[data-test=remove-confirm]").click();
-      await expect(page.getByRole("dialog", { name: "Keine Datei gelöscht" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Nichts gelöscht" })).toBeVisible();
       await expect(dialog).toHaveScreenshot(`empty-result-${setup.name}.png`, { mask: [dialog.locator(".ui-progress-row__message"), dialog.locator(".ui-progress-row__actions")] });
     });
   });

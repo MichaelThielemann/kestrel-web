@@ -43,14 +43,14 @@ describe('MediaDeleteDialog before it deletes', () => {
   it('puts the choice about the contents of the folders right under what becomes of the files, tied to what happens without it', async () => {
     const folderRows = ['a', 'b', 'c'].map((path) => ({ path, files: 4, refs: [], contents: ['1', '2', '3', '4'] }))
     const wrapper = await shown({ unsaved: true, state: removalState('delete', { files: 480, folders: 3, elsewhere: 455, unverified: true, folderRows }) })
-    const [hint, contents] = Array.from(document.body.querySelector('.ui-dialog__body')?.children ?? [])
+    const [hint, contents] = Array.from(document.body.querySelector('.ui-dialog__body > .ui-dialog__stack')?.children ?? [])
     expect(hint?.textContent).toBe(en['media.deleteHint'])
     const box = contents?.querySelector('input[type="checkbox"]')
     expect(contents?.querySelector('label')?.textContent?.trim()).toBe('Also delete the contents of the 3 folders (12\u00a0files)')
     expect(document.getElementById(box?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Without the tick, folders that are not empty stay.')
 
     await wrapper.setProps({ state: removalState('trash', { files: 480, folders: 3, folderRows }) })
-    const second = document.body.querySelector('.ui-dialog__body')?.children[1]
+    const second = document.body.querySelector('.ui-dialog__body > .ui-dialog__stack')?.children[1]
     expect(second?.textContent).toBe('The contents of the 3 folders go to the trash with them (12\u00a0files).')
     expect(document.body.querySelector('.ui-dialog__body input[type="checkbox"]')).toBeNull()
   })

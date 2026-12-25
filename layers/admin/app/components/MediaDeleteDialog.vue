@@ -25,6 +25,8 @@ const spoken = computed(() => {
   return (view.value?.alerts ?? []).flatMap((alert) => (alert.spoken ? [messageOf(alert.text)] : [])).join(' ')
 })
 
+const running = computed(() => props.busy === true && props.state !== null && !props.state.finished && !props.state.rechecking && !props.startFailure)
+
 const contentsId = useId()
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
@@ -48,8 +50,8 @@ watch(() => props.state, (next, prev) => {
 </script>
 
 <template>
-  <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :title-file="view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
-    <template v-if="state && view">
+  <KestrelUiDialog :open="state !== null" nested :title="running ? t('media.remove.title.running') : (view?.title ?? '')" :title-file="running ? undefined : view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
+    <div v-if="state && view" class="ui-dialog__stack">
       <p v-if="view.hint" class="media-remove__hint">{{ view.hint }}</p>
       <div v-if="view.contents?.offer" class="media-remove__contents">
         <label class="media-remove__recursive">
@@ -59,9 +61,9 @@ watch(() => props.state, (next, prev) => {
         <p :id="contentsId" class="media-remove__muted">{{ view.contents.note }}</p>
       </div>
       <p v-else-if="view.contents" class="media-remove__hint">{{ view.contents.note }}</p>
-      <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
-      <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" :live="alert.spoken ? 'off' : 'auto'" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
-      <KestrelUiFactsBox v-if="facts.length" :lines="facts" class="media-remove__alert" />
+      <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
+      <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" :live="alert.spoken ? 'off' : 'auto'"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
+      <KestrelUiFactsBox v-if="facts.length" :lines="facts" />
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
       <KestrelUiProgress v-if="progress && busy" class="media-remove__progress" :value="(progress.done / progress.total) * 100"
@@ -69,20 +71,19 @@ watch(() => props.state, (next, prev) => {
       <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
       <KestrelUiLiveStatus :message="spoken" />
-      <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox" class="media-remove__start"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
-      <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" class="media-remove__start" />
-    </template>
+      <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
+      <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
+    </div>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
 
 <style lang="scss" scoped>
-.media-remove__hint { margin: 0 0 var(--k-space-8); }
-.media-remove__alert { margin-bottom: var(--k-space-8); }
+.media-remove__hint { margin: 0; }
 .media-remove__error-id {
   display: flex;
   align-items: center;
@@ -91,19 +92,18 @@ watch(() => props.state, (next, prev) => {
   > :first-child { min-width: 0; overflow-wrap: anywhere; }
 }
 .media-remove__muted {
-  margin: var(--k-space-6) 0 0;
+  margin: 0;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
 }
 .media-remove__recursive {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--k-space-6);
+
+  > :first-child { margin-block-start: calc((1lh - 1rem) / 2); }
 }
-.media-remove__contents { margin-bottom: var(--k-space-8); }
-.media-remove__start,
-.media-remove__progress,
-.media-remove__moved { margin-top: var(--k-space-8); }
-.media-remove__moved { margin-bottom: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
+.media-remove__contents { display: flex; flex-direction: column; gap: var(--k-space-6); }
+.media-remove__moved { margin: 0; font-size: var(--k-text-md); line-height: var(--k-leading-md); }
 </style>

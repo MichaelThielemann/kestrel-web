@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { RemovalRow } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
+import { technicalOf } from '../utils/display-text'
 
 defineProps<{ rows: RemovalRow[] }>()
 const { t } = useT()
 const USED_ON_LIMIT = 3
+const copiesBesideId = (row: RemovalRow) => row.message !== undefined && technicalOf(row.message).some((part) => part.errorId === row.requestId)
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const USED_ON_LIMIT = 3
         <template v-if="row.refs.length" #details>
           <KestrelReferrerList class="media-removal-list__used" :refs="row.refs" :limit="USED_ON_LIMIT" :label="t('media.remove.usedOn')" />
         </template>
-        <template v-if="row.requestId" #actions><KestrelErrorIdCopy :id="row.requestId" /></template>
+        <template v-if="row.requestId && !copiesBesideId(row)" #actions><KestrelErrorIdCopy :id="row.requestId" /></template>
       </KestrelUiProgressRow>
     </li>
   </KestrelUiRowList>

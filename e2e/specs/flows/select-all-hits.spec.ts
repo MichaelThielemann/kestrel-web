@@ -128,7 +128,7 @@ test("every entry is chosen across the pages, two are taken out again, and one j
   await dialog.getByRole("button", { name: "Weitere Hinweise" }).click();
   await expect(saving).toBeVisible();
   await expectAccessible(page);
-  await dialog.getByRole("button", { name: "Veröffentlichen (448)" }).click();
+  await dialog.getByRole("button", { name: "448 Einträge veröffentlichen" }).click();
   await expect(page.locator(".ui-toasts").getByText("448 veröffentlicht")).toBeVisible({ timeout: 90_000 });
 
   const now = await states();
@@ -153,7 +153,7 @@ test("a delete of every entry says beforehand what stays and why", async ({ page
   await expect(dialog.getByText("476 Einträge sind danach nicht mehr öffentlich erreichbar.")).toBeVisible();
   await expect(dialog.getByText("5 haben eine Arbeitskopie; sie kommt beim Wiederherstellen zurück.")).toBeVisible();
   await expectAccessible(page);
-  await dialog.getByRole("button", { name: "Löschen (478)" }).click();
+  await dialog.getByRole("button", { name: "478 Einträge löschen" }).click();
   await expect(page.locator(".bulk-notice").getByText("478 Einträge aus „Seiten“ in den Papierkorb verschoben.")).toBeVisible({ timeout: 90_000 });
   expect([...(await states()).keys()].sort()).toEqual([ids[100] ?? "", ids[200] ?? "", child, linking].sort());
 });

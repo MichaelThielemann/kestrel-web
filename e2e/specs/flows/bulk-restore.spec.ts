@@ -34,7 +34,7 @@ test("restoring more than 20 entries asks before pages are public again, says wh
     const question = page.getByRole("dialog", { name: `${COUNT} Einträge wiederherstellen?` });
     await expect(question.getByText(/^Diese 3 Einträge waren veröffentlicht\./)).toBeVisible();
     expect(await violations(page)).toEqual([]);
-    await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    await question.getByRole("button", { name: `${COUNT} Einträge wiederherstellen`, exact: true }).click();
 
     const notice = page.locator(".bulk-notice");
     await expect(notice.getByText(`${COUNT - 1} Einträge in „Seiten“ wiederhergestellt, 1 mit Fehlern.`)).toBeVisible({ timeout: 60_000 });
@@ -68,7 +68,7 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await expect(page.locator("#admin-main tbody tr")).toHaveCount(COUNT);
     await page.getByRole("checkbox", { name: "Alle Zeilen auf dieser Seite auswählen" }).check();
     await page.getByRole("button", { name: "Löschen", exact: true }).first().click();
-    await button(page, `Löschen (${COUNT})`).click();
+    await button(page, `${COUNT} Einträge löschen`).click();
 
     const notice = page.locator(".bulk-notice");
     await expect(notice.getByText(`${COUNT} Einträge aus „Seiten“ in den Papierkorb verschoben.`)).toBeVisible({ timeout: 60_000 });
@@ -83,7 +83,7 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await expect(question).toContainText("Was veröffentlicht war, ist danach sofort wieder öffentlich.");
     await expect(question).not.toContainText("Einträge waren veröffentlicht");
     expect(await violations(page)).toEqual([]);
-    await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    await question.getByRole("button", { name: `${COUNT} Einträge wiederherstellen`, exact: true }).click();
     await expect(page.locator(".ui-toasts").getByText(`${COUNT} Einträge in „Seiten“ wiederhergestellt`)).toBeVisible({ timeout: 60_000 });
     await expect(notice).toHaveCount(0);
     for (const [n, id] of ids.entries()) expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ id, status: n < 2 ? "published" : "draft" });

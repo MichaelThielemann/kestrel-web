@@ -38,13 +38,13 @@ describe('removalView before a final delete', () => {
     expect(view.blocked).toBe(true)
     expect(view.title).toBe(en['media.remove.title.blocked'])
     expect(view.confirmLabel).toBe('Delete 3 files permanently')
-    expect(view.alerts).toEqual([{ variant: 'warning', text: 'All 3 files are still in use and cannot be deleted.' }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: { message: 'All 3 files are still in use.', fix: 'Remove the files from the entries named.', technical: [] } }])
     expect(view.hint).toBeNull()
     expect(view.rows.every((r) => r.status?.text === en['media.remove.inUseStatus'])).toBe(true)
   })
 
   it('names a single file that is in use in the singular', () => {
-    expect(removalView(t, deleteState([entry('a', [page('p1')])])).alerts[0]?.text).toBe(en['media.remove.allInUse'])
+    expect(removalView(t, deleteState([entry('a', [page('p1')])])).alerts[0]?.text).toMatchObject({ message: en['media.remove.allInUse'], fix: en['media.remove.inUse.fix'] })
   })
 
   it('offers to delete the unused files of a mixed selection and lists the used ones first', () => {
@@ -71,7 +71,7 @@ describe('removalView before a final delete', () => {
     const failed = removalView(t, deleteState([entry('a', [page('p1')])], { unverified: true, checkFailure: 'No answer' }))
 
     expect(unchecked.blocked).toBe(false)
-    expect(unchecked.confirmLabel).toBe('Delete 1 file permanently')
+    expect(unchecked.confirmLabel).toBe('Delete permanently')
     expect(failed.blocked).toBe(false)
     expect(failed.alerts).toEqual([{ variant: 'warning', text: 'No answer' }])
   })
@@ -156,7 +156,7 @@ describe('removalView after a final delete', () => {
       skipped: [{ id: 'a', name: 'a.jpg', reason: 'x', refs: [page('p1')] }, { id: 'b', name: 'b.jpg', reason: 'x', refs: [page('p2')] }],
     }))
 
-    expect(view.title).toBe('No file deleted')
+    expect(view.title).toBe('Nothing deleted')
     expect(view.alerts).toEqual([{ variant: 'warning', text: '2 files are still in use and were not deleted.' }])
     expect(view.rows.map((r) => [r.tone, r.status?.text, r.message, r.requestId])).toEqual([
       ['warning', 'In use', undefined, undefined],
@@ -191,12 +191,12 @@ describe('removalView after a final delete', () => {
     const failures = [{ id: 'a', name: 'a.jpg', reason: 'x' }]
     const titleOf = (through: number) => removalView(t, finished({ mode: 'purge', failures, through })).title
 
-    expect(titleOf(0)).toBe(en['media.remove.title.noFile'])
-    expect(titleOf(1)).toBe(en['media.remove.title.partial'])
+    expect(titleOf(0)).toBe(en['media.remove.title.none'])
+    expect(titleOf(1)).toBe(en['media.remove.title.partlyMoved'])
   })
 
   it('keeps the partial title for runs that report no count', () => {
-    expect(removalView(t, finished({ mode: 'purge' })).title).toBe(en['media.remove.title.partial'])
+    expect(removalView(t, finished({ mode: 'purge' })).title).toBe(en['media.remove.title.partlyMoved'])
   })
 
   it('shows a stop as a notice', () => {
@@ -257,8 +257,8 @@ describe('removalView with folders', () => {
     }))
 
     expect(view.blocked).toBe(true)
-    expect(view.title).toBe(en['media.remove.title.blocked'])
-    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.allInUseItems'] }])
+    expect(view.title).toBe('“archive” cannot be deleted')
+    expect(view.alerts).toMatchObject([{ variant: 'warning', text: { message: en['media.remove.allInUseItems'] } }])
     expect(view.hint).toBeNull()
     expect(view.rows.map((r) => [r.id, r.entry, r.meta, r.status?.text])).toEqual([['archive', null, '3 files', 'In use']])
   })
@@ -317,7 +317,7 @@ describe('removalView after a move to the trash that left something behind', () 
 
   it('says that nothing was moved when nothing was', () => {
     const view = removalView(t, finished({ done: 0, total: 1 }))
-    expect(view.title).toBe(t('media.remove.title.noneMoved'))
+    expect(view.title).toBe(t('media.remove.title.notDeletedNamed', { name: 'a.jpg' }))
     expect(view.alerts.map((a) => a.text)).toEqual([t('media.remove.someNotMoved')])
   })
 
@@ -380,7 +380,7 @@ describe('removalView on what the chosen folders hold', () => {
     const view = removalView(t, removalState('delete', { folders: 2, folderRows: rows, checking: true }))
     expect(view.rows.map((row) => row.meta)).toEqual(['counting the files…', 'counting the files…'])
     expect(view.alerts).toEqual([{ variant: 'info', text: 'Reading the contents of the folders…' }])
-    expect(removalView(t, removalState('delete', { folders: 1, folderRows: rows.slice(0, 1), checking: true }))).toMatchObject({ title: 'Delete 1 folder permanently?', nothingLeft: false, alerts: [{ variant: 'info', text: 'Reading the contents of the folder…' }] })
+    expect(removalView(t, removalState('delete', { folders: 1, folderRows: rows.slice(0, 1), checking: true }))).toMatchObject({ title: 'Delete “a” permanently?', nothingLeft: false, alerts: [{ variant: 'info', text: 'Reading the contents of the folder…' }] })
   })
 
   it('says that the number is unknown where the files could not be read, and offers their contents without one', () => {
@@ -402,7 +402,7 @@ describe('removalView on what the chosen folders hold', () => {
 
   it('says that nothing was deleted, why and what to do when it asks again, and only why nothing was deleted when they could not be read', () => {
     const alerts = (init: Partial<RemovalDialogState>) => removalView(t, removalState('delete', { folders: 1, folderRows: [folder('a', 3)], deletable: 0, deletableFolders: 1, ...init })).alerts
-    const fix = 'Check the numbers and confirm again.'
+    const fix = 'Check the numbers, tick again and delete.'
     expect(alerts({ changed: 1 })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder have changed in the meantime.', fix } }])
     expect(alerts({ changed: 1, lateRead: true })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder could only be read now.', fix } }])
     expect(alerts({ changed: 1, deletableFolders: 0 })[0]).toEqual({ variant: 'warning', text: 'Nothing deleted. The contents of the folder have changed in the meantime.' })
@@ -451,7 +451,7 @@ describe('removalView with folders that are not empty, with and without the tick
 
   it('counts an empty folder without the tick too', () => {
     expect(asked(4, [...full, folder('c', 0)])(false).confirmLabel).toBe('Delete 4 files and 1 folder permanently')
-    expect(asked(0, [...full, folder('c', 0)])(false)).toMatchObject({ confirmLabel: 'Delete 1 folder permanently', nothingLeft: false })
+    expect(asked(0, [...full, folder('c', 0)])(false)).toMatchObject({ confirmLabel: 'Delete permanently', nothingLeft: false })
   })
 
   it('follows the tick while the use is checked, and beside files in use', () => {
@@ -491,7 +491,7 @@ describe('removalView before a final delete from the trash', () => {
   })
 
   it('offers nothing but closing when every file is in use', () => {
-    expect(purge([used('a')])).toMatchObject({ blocked: true, title: 'Not deleted', alerts: [{ variant: 'warning', text: 'This file is still in use and cannot be deleted.' }], hint: null })
+    expect(purge([used('a')])).toMatchObject({ blocked: true, title: '“a.jpg” cannot be deleted', alerts: [{ variant: 'warning', text: { message: 'This file is still in use.' } }], hint: null })
     expect(purge([used('a'), used('b')]).blocked).toBe(true)
   })
 
@@ -504,5 +504,40 @@ describe('removalView before a final delete from the trash', () => {
 
     expect(view).toMatchObject({ title: 'Delete 2 files permanently?', blocked: false, hint: en['media.remove.purgeHint'], alerts: [{ variant: 'warning', text: 'No answer' }] })
     expect(purge([entry('a'), used('b'), entry('c')], { unverified: true, unchecked: 1, checkFailure: 'No answer' })).toMatchObject({ title: 'Delete up to 2 files permanently?', hint: en['media.remove.purgeHint'] })
+  })
+})
+
+describe('how a removal names what it takes', () => {
+  const folder = (path: string): RemovalFolder => ({ path, files: 0, contents: [], refs: [] })
+
+  it('names a single folder in the title like a single file, and puts only the verb on the button', () => {
+    const view = removalView(t, removalState('delete', { folders: 1, folderRows: [folder('archive')], deletable: 0, deletableFolders: 1 }))
+
+    expect(view.title).toBe('Delete “archive” permanently?')
+    expect(view.confirmLabel).toBe('Delete permanently')
+  })
+
+  it('puts only the verb on the button for a single item sent to the trash or for good', () => {
+    expect(removalView(t, removalState('trash', { folders: 1, folderRows: [folder('archive')] })).confirmLabel).toBe('Delete')
+    expect(removalView(t, deleteState([entry('a')])).confirmLabel).toBe('Delete permanently')
+  })
+
+  it('says that a single file in use cannot be deleted, and how to free it', () => {
+    const view = removalView(t, deleteState([entry('a', [page('p1')])]))
+
+    expect(view.title).toBe('“a.jpg” cannot be deleted')
+    expect(view.alerts[0]?.text).toMatchObject({ message: 'This file is still in use.', fix: 'Remove the file from the entries named.' })
+  })
+
+  it('says after the run that a single item was not deleted', () => {
+    const state = removalState('delete', { files: 1, entries: [entry('a')], finished: true, outcome: { done: 0, total: 1 } })
+
+    expect(removalView(t, state).title).toBe('“a.jpg” was not deleted')
+  })
+
+  it('asks to tick again where a changed folder took the tick away', () => {
+    const state = removalState('delete', { folders: 1, folderRows: [{ ...folder('archive'), files: 2 }], deletable: 0, deletableFolders: 1, changed: 1 })
+
+    expect(removalView(t, state).alerts[0]?.text).toMatchObject({ fix: 'Check the numbers, tick again and delete.' })
   })
 })

@@ -154,9 +154,9 @@ describe('IdleSessionDialog', () => {
     wrapper.unmount()
   })
 
-  it('uses the secondary button for the way out in both views', async () => {
+  it('draws signing out beside another action without a frame, and a way out on its own with one', async () => {
     const wrapper = await mountDialog()
-    expect(button(en['session.idle.signOut']).classList.contains('ui-button--secondary')).toBe(true)
+    expect(button(en['session.idle.signOut']).classList.contains('ui-button--ghost')).toBe(true)
     idle.state = 'expired'
     await vi.waitFor(() => expect(button(en['common.close']).classList.contains('ui-button--secondary')).toBe(true))
     wrapper.unmount()

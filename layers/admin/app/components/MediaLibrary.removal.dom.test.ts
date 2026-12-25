@@ -585,7 +585,7 @@ describe('MediaLibrary final delete without the trash', () => {
     await vi.waitFor(() => expect(dialogButton(label)).toBeDefined())
     dialogButton(label)?.click()
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.none']))
     const rows = Array.from(dialog()?.querySelectorAll('.media-removal-list__row') ?? [])
     expect(rows).toHaveLength(2)
     expect(rows[0]?.textContent).toContain('a.jpg')
@@ -643,7 +643,7 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(rows[0]?.textContent).toContain(text('media.remove.filesPlural', { n: 2 }))
     expect(rows[0]?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
     expect(dialog()?.querySelector('[data-test="remove-confirm"]')).toBeNull()
-    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blocked'])
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['media.remove.title.blockedNamed'].replace('{name}', 'docs'))
     expect(Array.from(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? []).map((b) => b.textContent?.trim())).toEqual([en['media.remove.close']])
     expect(dialog()?.textContent).not.toContain(en['media.deleteHint'])
     expect(dialog()?.querySelector('.media-remove__recursive')).toBeNull()
@@ -751,7 +751,7 @@ describe('MediaLibrary final delete without the trash', () => {
       confirmButton()?.click()
 
       await vi.waitFor(() => expect(dialog()?.textContent).toContain('Nothing deleted. The contents of the folders have changed in the meantime.'))
-      expect(dialog()?.querySelector('.ui-alert .fix-line')?.textContent).toContain('Check the numbers and confirm again.')
+      expect(dialog()?.querySelector('.ui-alert .fix-line')?.textContent).toContain('Check the numbers, tick again and delete.')
       expect(sent).toEqual([])
       expect(label()).toBe('Also delete the contents of the 2 folders (4\u00a0files)')
       expect(box()?.checked).toBe(false)
@@ -803,10 +803,10 @@ describe('MediaLibrary final delete without the trash', () => {
       used = true
       confirmButton()?.click()
 
-      await vi.waitFor(() => expect(title()).toBe(en['media.remove.title.blocked']))
+      await vi.waitFor(() => expect(title()).toBe(en['media.remove.title.blockedNamed'].replace('{name}', 'docs')))
       expect(dialog()?.textContent).toContain('The contents of the folder have changed in the meantime.')
       expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
-      expect(dialog()?.querySelector('.fix-line')).toBeNull()
+      expect([...(dialog()?.querySelectorAll('.fix-line') ?? [])].map((line) => line.textContent.includes(en['media.remove.inUse.fixPlural']))).toEqual([true])
       expect(sent).toEqual([])
     })
 
@@ -942,8 +942,8 @@ describe('MediaLibrary final delete without the trash', () => {
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
     await vi.waitFor(() => expect(document.body.querySelector('.media-remove__recursive')?.textContent).toContain('(1\u00a0file)'))
     document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')?.click()
-    await vi.waitFor(() => expect(dialogButton('Delete 1 folder permanently')?.hasAttribute('aria-disabled')).toBe(false))
-    dialogButton('Delete 1 folder permanently')?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])?.hasAttribute('aria-disabled')).toBe(false))
+    dialogButton(en['trash.purge'])?.click()
     await vi.waitFor(() => expect(dialog()).toBeNull())
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')

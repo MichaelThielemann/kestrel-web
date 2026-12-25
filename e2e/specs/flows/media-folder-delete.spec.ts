@@ -37,7 +37,7 @@ test("a final delete of a folder names its files next to the choice, keeps them 
   const tick = dialog.getByRole("checkbox", { name: "Auch den Inhalt des Ordners löschen (3 Dateien)" });
   await expect(tick).toBeInViewport({ ratio: 1 });
   await expect(tick).toHaveAccessibleDescription("Ohne Häkchen bleibt der Ordner mit seinem Inhalt erhalten.");
-  const confirm = dialog.getByRole("button", { name: "1 Ordner endgültig löschen", exact: true });
+  const confirm = dialog.getByRole("button", { name: "Endgültig löschen", exact: true });
   await expect(confirm).toBeDisabled();
   await expect(confirm).toHaveAccessibleDescription("Ohne Häkchen bleibt der Ordner mit seinem Inhalt erhalten.");
   await expect(dialog.getByText("Es wird geprüft")).toHaveCount(0);
@@ -55,7 +55,7 @@ test("a final delete of a folder names its files next to the choice, keeps them 
   await expect(changed).toBeInViewport({ ratio: 1 });
   const again = dialog.getByRole("checkbox", { name: "Auch den Inhalt des Ordners löschen (4 Dateien)" });
   await expect(again).not.toBeChecked();
-  await expect(dialog.getByText("Zahlen prüfen und erneut bestätigen.")).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByText("Zahlen prüfen, Häkchen erneut setzen und löschen.")).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   expect(await violations(page)).toEqual([]);
   expect(await status()).toEqual([200, 200, 200, 200]);

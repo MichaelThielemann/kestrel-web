@@ -66,9 +66,9 @@ const lines = computed(() => {
 <template>
   <KestrelUiAlert v-if="lines.length" variant="warning">
     <template #title>{{ t('revisions.consequencesTitle') }}</template>
-    <ul class="page-history-consequences">
-      <li v-for="line in lines" :key="line.key"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li></ul></li>
-    </ul>
+    <component :is="lines.length > 1 ? 'ul' : 'div'" class="page-history-consequences" :class="{ 'page-history-consequences--single': lines.length === 1 }">
+      <component :is="lines.length > 1 ? 'li' : 'p'" v-for="line in lines" :key="line.key" class="page-history-consequences__line"><template v-for="(part, index) in line.parts" :key="index"><span v-if="part.path" class="page-history-consequences__path">{{ part.text }}</span><template v-else>{{ part.text }}</template></template><ul v-if="line.blocks.length" class="page-history-consequences__blocks"><li v-for="(name, index) in line.blocks" :key="index">{{ name }}</li></ul></component>
+    </component>
   </KestrelUiAlert>
 </template>
 
@@ -76,6 +76,11 @@ const lines = computed(() => {
 .page-history-consequences {
   margin: 0;
   padding-inline-start: var(--k-space-10);
+}
+.page-history-consequences--single {
+  padding: 0;
+
+  .page-history-consequences__line { margin: 0; }
 }
 .page-history-consequences__blocks {
   display: flex;

@@ -217,7 +217,7 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
-    expect(text).toContain(en['list.deleteBlockedOne'])
+    expect(text).toContain(en['list.deleteReasonLink.fix'])
     expect(text).toContain(en['list.deleteReasonLink'])
     expect(text).not.toContain(en['list.deleteSummaryIrreversible'])
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
@@ -379,7 +379,7 @@ describe('CollectionDeleteDialog', () => {
     await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
 
     const warn = document.body.querySelector('.delete-reasons')
-    expect(warn?.querySelector('p')?.textContent).toBe('7 entries link to what you delete. Their links to it will break.')
+    expect(warn?.querySelector('.ui-message-lines')?.textContent.trim()).toBe('7 entries link to what you delete. Their links to it will break.')
     expect(warn?.querySelectorAll('a')).toHaveLength(0)
     warn?.querySelector('details')?.setAttribute('open', '')
     await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
@@ -422,7 +422,7 @@ describe('CollectionDeleteDialog', () => {
     expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual(['/admin/pages/b', '/admin/pages/a'])
     expect(Array.from(rows[1]?.querySelectorAll('a') ?? []).map((a) => a.getAttribute('href'))).toEqual(['/admin/pages/a', '/admin/pages/p1'])
     const buttons = Array.from(body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button'))
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual([en['list.close'], en['list.publishRetryCount'].replace('{n}', '1')])
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([en['list.close'], en['common.retry']])
     buttons[1]?.click()
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
@@ -449,7 +449,7 @@ describe('CollectionDeleteDialog', () => {
     })
     onTestFinished(() => some.unmount())
     expect(titleShown()).toBe('Delete 2 entries?')
-    expect(buttonsShown()).toEqual([en['common.cancel'], 'Delete (2)'])
+    expect(buttonsShown()).toEqual([en['common.cancel'], 'Delete 2 entries'])
     some.unmount()
 
     const one = await mountSuspended(CollectionDeleteDialog, {
@@ -527,7 +527,7 @@ describe('CollectionDeleteDialog', () => {
     const sections = [...document.body.querySelectorAll('.delete-reasons__section')].map((section) => section.getAttribute('data-reason'))
     expect(sections).toEqual(['mount', 'link', 'child'])
     expect(document.body.textContent).toContain('2 of the 3 selected entries cannot be deleted and stay.')
-    expect(buttonsShown()).toContain('Delete (1)')
+    expect(buttonsShown()).toContain(en['common.delete'])
   })
 
   it('announces the lead sentence alone, with the lists outside the alert', async () => {
@@ -656,7 +656,7 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     const text = document.body.textContent ?? ''
     expect(text).toContain(en['list.deleteAllBlocked'])
-    expect(text).not.toContain(en['list.deleteBlockedOne'])
+    expect(text).not.toContain('Cannot be deleted')
     const button = (label: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
     expect(button(en['list.deleteAllLocales'].replace('{locales}', 'DE, EN'))?.disabled).toBe(true)
     expect(button(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))?.disabled).toBe(false)
@@ -685,7 +685,7 @@ describe('CollectionDeleteDialog', () => {
     const several = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 3, checked: false }) }, attachTo: document.body })
     onTestFinished(() => several.unmount())
     expect(titleShown()).toBe('Delete up to 3 entries?')
-    expect(buttonsShown()).toContain('Delete (up to 3)')
+    expect(buttonsShown()).toContain('Delete up to 3 entries')
     several.unmount()
 
     const rest = await mountSuspended(CollectionDeleteDialog, {

@@ -63,7 +63,7 @@ test("publishing more than 20 entries starts one job that goes on without the ta
     await choose(page, "Auftragslauf", 24);
     await page.getByRole("button", { name: LABEL.publish }).click();
     const started = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/admin/pages/bulk/publish");
-    await page.getByRole("dialog").getByRole("button", { name: `${LABEL.publish} (24)` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "24 Einträge veröffentlichen" }).click();
     expect((await started).ok()).toBe(true);
     await page.close();
     expect(sent).toEqual(["POST /admin/pages/bulk/publish"]);
@@ -90,7 +90,7 @@ test("a job that failed on some entries says which and why until the notice is c
     await expect(dialog).toBeVisible();
     await adminApi.write("PATCH", `/pages/${saved}?locale=de`, { locale: "de", title: "Teilweise 01 neu" });
     ids.push(idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "verweist", title: "Verweist darauf", parent: held, status: "draft" })));
-    await dialog.getByRole("button", { name: `${LABEL.delete} (24)` }).click();
+    await dialog.getByRole("button", { name: "24 Einträge löschen" }).click();
 
     const notice = page.locator(".bulk-notice");
     await expect(notice.getByText("22 Einträge aus „Seiten“ in den Papierkorb verschoben, 2 mit Fehlern.")).toBeVisible({ timeout: 30_000 });
@@ -169,7 +169,7 @@ test("without the start route of the action the browser sends one request per en
     await page.getByRole("button", { name: LABEL.delete, exact: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "22 Einträge löschen?" });
     await expect(dialog.getByText("Die Aktion läuft in diesem Tab; lassen Sie ihn bis zum Ergebnis offen.")).toBeVisible();
-    await dialog.getByRole("button", { name: `${LABEL.delete} (22)` }).click();
+    await dialog.getByRole("button", { name: "22 Einträge löschen" }).click();
 
     const result = page.getByRole("dialog", { name: "Löschen: 1 von 22 mit Fehlern" });
     await expect(result.getByText("Inzwischen an anderer Stelle gespeichert.")).toBeVisible();

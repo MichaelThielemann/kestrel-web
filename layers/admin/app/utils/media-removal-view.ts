@@ -57,9 +57,10 @@ export interface RemovalView {
 
 const plural = (t: Translate, key: string, n: number) => (n === 1 ? t(key) : t(`${key}Plural`, { n }))
 
-function namedFile(state: RemovalDialogState): string | undefined {
-  if (state.finished || state.mode === 'empty' || state.files !== 1 || state.folders !== 0) return undefined
-  return state.entries.find((entry) => !entry.inFolder)?.name
+function namedItem(state: RemovalDialogState): { name: string, file: boolean } | undefined {
+  if (state.mode === 'empty' || state.files + state.folders !== 1) return undefined
+  const name = state.folders === 0 ? state.entries.find((entry) => !entry.inFolder)?.name : state.folderRows[0]?.path
+  return name === undefined ? undefined : { name, file: state.folders === 0 }
 }
 
 const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
@@ -73,24 +74,30 @@ function asked(t: Translate, state: RemovalDialogState, { mixed, staying }: Aske
   if (state.deletable === null) return t(`media.remove.${part}.purge`, { what: chosen })
   const taken = itemCountLabel(t, state.deletable, (state.deletableFolders ?? 0) - staying)
   if (state.undecided || state.unchecked > 0) return t(`media.remove.${part}.deleteUpTo`, { what: taken })
-  if (mixed && state.folders === 0 && !sendsUsed(state)) return plural(t, `media.remove.${part}.deleteUnused`, state.deletable)
+  if (mixed && state.folders === 0 && !sendsUsed(state)) {
+    return part === 'title' ? plural(t, 'media.remove.title.deleteUnused', state.deletable) : t('media.remove.confirm.deleteUnusedPlural', { n: state.deletable })
+  }
   return t(`media.remove.${part}.purge`, { what: mixed ? taken : chosen })
 }
 
 function title(t: Translate, state: RemovalDialogState, going: Asked): string {
-  const name = namedFile(state)
-  if (name !== undefined) return t(state.mode === 'trash' ? 'media.remove.title.named' : 'media.remove.title.purgeNamed', { name })
-  if (!state.finished) return asked(t, state, going, 'title')
+  const item = namedItem(state)
+  if (!state.finished) return item ? t(state.mode === 'trash' ? 'media.remove.title.named' : 'media.remove.title.purgeNamed', { name: item.name }) : asked(t, state, going, 'title')
   const { outcome } = state
-  if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
-  if (!outcome) return t(state.through === 0 ? 'media.remove.title.noFile' : 'media.remove.title.partial')
-  if (outcome.done === 0) return t(state.folders === 0 ? 'media.remove.title.noFile' : 'media.remove.title.none')
+  const nothing = () => (item ? t('media.remove.title.notDeletedNamed', { name: item.name }) : t('media.remove.title.none'))
+  if (state.mode === 'trash') return outcome?.done === 0 ? nothing() : t('media.remove.title.partlyMoved')
+  if (!outcome) return state.through === 0 ? nothing() : t('media.remove.title.partlyMoved')
+  if (outcome.done === 0) return nothing()
   return t('media.remove.title.some', outcome)
 }
 
 function confirmLabel(t: Translate, state: RemovalDialogState, going: Asked): string {
-  if (state.mode === 'purge' && state.files === 1 && state.folders === 0) return t('trash.purge')
-  if (state.mode === 'trash' && state.files + state.folders === 1) return t('media.remove.confirm.trash')
+  if (state.mode !== 'empty') {
+    const taken = state.mode === 'trash' || state.deletable === null
+      ? state.files + state.folders - going.staying
+      : state.deletable + (state.deletableFolders ?? 0) - going.staying
+    if (taken === 1) return state.mode === 'trash' ? t('media.remove.confirm.trash') : t('trash.purge')
+  }
   return asked(t, state, going, 'confirm')
 }
 
@@ -172,7 +179,14 @@ const failedText = (t: Translate, state: RemovalDialogState): string =>
 
 function asksAgain(t: Translate, state: RemovalDialogState, blocked: boolean): DisplayText {
   const why = withDetail(t, t('media.remove.title.none'), plural(t, state.lateRead ? 'media.remove.readLate' : 'media.remove.changed', state.folders))
-  return blocked ? why : withFix(why, t('media.remove.changed.fix'))
+  return blocked ? why : withFix(why, t(contentsOf(t, state)?.offer === undefined ? 'media.remove.changed.fix' : 'media.remove.changed.fixTicked'))
+}
+
+function allInUse(t: Translate, state: RemovalDialogState): DisplayText {
+  return withFix(
+    state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems'),
+    t(state.folders === 0 && state.files === 1 ? 'media.remove.inUse.fix' : 'media.remove.inUse.fixPlural'),
+  )
 }
 
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
@@ -187,7 +201,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
   if (state.recheckFailure) alerts.push({ variant: 'error', text: state.recheckFailure })
   else if (state.rechecking) alerts.push({ variant: 'info', text: plural(t, 'media.remove.reading', state.folders), spoken: true })
   else if (state.changed) alerts.push({ variant: 'warning', text: asksAgain(t, state, blocked) })
-  if (blocked) alerts.push({ variant: 'warning', text: state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems') })
+  if (blocked) alerts.push({ variant: 'warning', text: allInUse(t, state) })
   else if (partlyUsed) alerts.push({ variant: 'warning', text: partlyInUse(t, state) })
   if (state.checking) alerts.push({ variant: 'info', text: state.folders ? plural(t, 'media.remove.reading', state.folders) : t('media.remove.checking') })
   if (state.mode === 'delete' && state.deletable !== null) {
@@ -224,9 +238,10 @@ export function removalView(t: Translate, state: RemovalDialogState, recursive =
     ? [...state.failures.map((p) => problemRow(t, state, p, true)), ...state.skipped.map((p) => problemRow(t, state, p, false))]
     : previewRows(t, state)
   const showHint = !state.finished && !blocked
+  const item = namedItem(state)
   return {
-    title: blocked ? t('media.remove.title.blocked') : title(t, state, going),
-    ...(!blocked && namedFile(state) !== undefined ? { file: namedFile(state) } : {}),
+    title: blocked ? (item ? t('media.remove.title.blockedNamed', { name: item.name }) : t('media.remove.title.blocked')) : title(t, state, going),
+    ...(item?.file ? { file: item.name } : {}),
     confirmLabel: confirmLabel(t, state, going),
     blocked,
     nothingLeft: onlyFull && !state.checking,

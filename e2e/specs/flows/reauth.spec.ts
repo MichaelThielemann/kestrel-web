@@ -17,7 +17,7 @@ test("creating a user after a while asks for the password again and then goes th
   await page.getByRole("button", { name: "Benutzer anlegen" }).click();
   const create = page.getByRole("dialog", { name: "Benutzer anlegen" });
   await create.getByLabel("Benutzername").fill("reauth-probe");
-  await create.getByLabel("Passwort", { exact: true }).fill("reauth probe passphrase");
+  await create.getByLabel(/^Passwort\*?$/).fill("reauth probe passphrase");
   await create.getByLabel("Passwort bestätigen").fill("reauth probe passphrase");
   await create.getByRole("button", { name: "Anlegen", exact: true }).click();
 
