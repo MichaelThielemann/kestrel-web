@@ -255,13 +255,12 @@ export function copyMessage(t: Translate, retry: CopyRetry, nameOf: (id: string)
   const named = (id: string) => (nameOf(id) === id ? t('media.trash.unnamedFile') : nameOf(id))
   const [alone, following] = retry.kind === 'trash' ? ['media.trash.copyFailedTrash', 'media.trash.copyStillOnline'] : ['media.trash.copyFailedRestore', 'media.trash.copyStillUnwritten']
   const text = t(options.after && !retry.again ? following : alone, { names: namesText(t, retry.ids, named) })
-  const retryFix = t('media.trash.copyRetry.fix')
-  if (!retry.again) return withFix(text, retryFix)
+  if (!retry.again) return withFix(text, t('media.trash.copyRetry.fix'))
   const again = `${t('media.trash.copyRetryAgain')} ${text}`
-  if (!retry.failure) return withFix(again, retryFix)
+  if (!retry.failure) return withFix(again, unexpected(t, {}).fix)
   const outcome = outcomeWords(t, retry.kind === 'trash' ? 'copyRemove' : 'copyWrite', { names: namesText(t, retry.ids, named) })
   const said = bulkFailureText(t, retry.failure, isOutcomeUnknown(retry.failure) ? text : again, { outcome })
-  return fixOf(said) === undefined ? withFix(said, retryFix) : said
+  return fixOf(said) === undefined ? withFix(said, unexpected(t, retry.failure).fix) : said
 }
 
 const copyWarning = (t: Translate, retry: CopyRetry, nameOf: (id: string) => string): RunMessage => ({ type: 'warning', message: copyMessage(t, retry, nameOf), retry })

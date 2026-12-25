@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fixOf, messageOf, plainText } from './display-text'
 import { PURGE_UNFINISHED, emptyBulkReport, type BulkFailure, type BulkReport } from '../actions/mediaTrash'
 import { FAILURE_TOAST_MS } from '../actions/steps/notify'
@@ -143,7 +143,7 @@ describe('copy failures of a trash or restore run', () => {
     expect(copyRetryMessages(t, report({ done: ['a'], unchanged: ['a'] }), nameOf, 'trash')).toEqual([{ type: 'success', message: 'media.trash.copyDone' }])
     const again = copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'trash')
     expect(again[0]?.retry).toEqual({ kind: 'trash', ids: ['a'], again: true })
-    expect(plainText(again[0]?.message ?? '')).toMatch(/^media\.trash\.copyRetryAgain.* media\.trash\.copyRetry\.fix$/)
+    expect(plainText(again[0]?.message ?? '')).toMatch(/^media\.trash\.copyRetryAgain.* reason\.details\.editor$/)
     expect(plainText(copyRetryMessages(t, report({ done: ['a'], copyFailed: [{ id: 'a', message: '' }] }), nameOf, 'restore')[0]?.message ?? '')).toMatch(/^media\.trash\.copyRetryAgain/)
   })
 })
@@ -173,12 +173,19 @@ describe('a repeated copy run that got no answer', () => {
     for (const word of words) expect(said).toContain(en[word])
   })
 
-  it('leaves the fix of a known cause alone and offers to retry only where the cause has none', () => {
+  it.each([
+    ['an account that may manage the system', true, 'error.serverLog.fix'],
+    ['an editor', false, 'reason.details.editor'],
+  ] as const)('does not advise %s to retry once more where a repeat failed for no known cause', (_, manages, fix) => {
     const english = catalogTranslate('en')
-    const repeat = (answer: Partial<BulkFailure>) => fixOf(copyMessage(english, { kind: 'trash', ids: ['a'], again: true, failure: { ...lost, reached: true, ...answer } }, () => 'a.jpg'))
+    account.manages = manages
+    onTestFinished(() => { account.manages = false })
+    const repeat = (again: boolean, failure?: BulkFailure) => fixOf(copyMessage(english, { kind: 'trash', ids: ['a'], again, ...(failure ? { failure } : {}) }, () => 'a.jpg'))
 
-    expect(repeat({ status: 403, code: 'FORBIDDEN' })).toBe(en['list.forbidden.fix'])
-    expect(repeat({ status: 409, code: 'CONFLICT' })).toBe(en['media.trash.copyRetry.fix'])
+    expect(repeat(true)).toBe(en[fix])
+    expect(repeat(true, { ...lost, reached: true, status: 409, code: 'CONFLICT' })).toBe(en[fix])
+    expect(repeat(true, { ...lost, reached: true, status: 403, code: 'FORBIDDEN' })).toBe(en['list.forbidden.fix'])
+    expect(repeat(false)).toBe(en['media.trash.copyRetry.fix'])
   })
 
   it.each([['en', en], ['de', de]] as const)('leaves the advice to retry out of the statement in %s', (language, catalog) => {
