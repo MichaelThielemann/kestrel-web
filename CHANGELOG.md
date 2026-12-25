@@ -24,7 +24,7 @@
 - Insights → Live has no table of rate-limit buckets any more: the insights module of kestrel does not report them. The
   type `InsightsRatelimitBucket`, `InsightsStats.ratelimit` and the text keys `insights.rateLimitTitle`,
   `insights.noRateLimitBuckets`, `insights.colKey`, `insights.colRemaining` and `insights.colResetAt` are removed.
-  Upgrade rule: none, by hand; delete an override of one of the keys.
+  Upgrade rule: none, by hand; delete an override of one of the keys and every import of the type.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
@@ -676,14 +676,17 @@
   as `host-warning` with its `check`, and reported by `kestrel check`. Needs `kestrel` 7. The messages state cause and
   fix apart, and `PresetProblem` has `hint`. See `docs/consuming-kestrel-web.md` §4, "What the server says at start".
 - Insights → Live answers first whether the server has a problem: a line above the figures says that no value is over its
-  bound, or lists what is, with the cause and, where it is known, the fix. Below, "Server load" shows memory, CPU, event
-  loop and database as figures with an explanation each, as curves of the last 60 minutes or since the start, and as a
-  table. A minute the server could not measure is a marked gap, never a zero. A table of the atomic groups shows which
-  one holds the database longest, and the tables of pipelines and steps have a column for the longest run. The `insights`
-  feature adds the pipeline `insightsLoad` (`GET /admin/insights/load`, `insights.read`); the bounds are in
-  `docs/insights.md`.
-- `KestrelUiTrendLine` draws a small curve with gaps, a bound and a text alternative, `KestrelUiTrendKey` explains its
-  marks, and `KestrelUiStat` has a `help` slot for an explanation behind a button beside its label.
+  warning level, or lists what is, with the cause, a link to the pipeline, step or group that ran longest and, where it
+  is known, the fix. Below, "Server load" shows memory, CPU, event loop and database as figures with an explanation each,
+  as curves of the last 60 minutes or since the start, and as a table. A minute the server could not measure is a marked
+  gap, never a zero. A table of the atomic groups shows which one holds the database longest, and the tables of pipelines
+  and steps have a column for the longest run. The `insights` feature adds the pipeline `insightsLoad`
+  (`GET /admin/insights/load`, `insights.read`); the warning levels are in `docs/insights.md`.
+- `KestrelUiTrendLine` draws a small curve with gaps, a bound, a limit and a text alternative, `KestrelUiTrendKey` explains
+  its marks, and `KestrelUiStat` has a `help` slot for an explanation behind a button beside its label. A row of
+  `KestrelUiTable` with the class `ui-table__row--marked` is the one a link led to.
+- A `KestrelUiTableScroll` that only scrolls down is a named region with a tab stop too, so the keyboard reaches its rows.
+- `KestrelUiRelativeTime` takes `now`, the time it counts from, for a view that goes on counting while nothing new comes.
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
   `envReplication()` in `kestrel.config.ts`, the layer's `ops` hook names it in `requiredEnv`. When neither the app's
   own variables nor the configuration of the release hold a value, `update prepare` warns, and `update deploy` asks

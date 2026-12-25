@@ -32,8 +32,8 @@ test("the live tab reads the load of this server", async ({ page }) => {
 
 test("a calm server is said to be calm, with its curves in one image each and the same values as a table", async ({ page }) => {
   await open(page, "normal");
-  await expect(page.getByText("Kein Messwert liegt über seiner Grenze.")).toBeVisible();
-  await expect(page.getByRole("img", { name: /^Speicher: / })).toHaveAccessibleName(/zuletzt \d+ MB, höchstens \d+ MB, Grenze 435 MB$/);
+  await expect(page.locator(".insights-live > .ui-alert--success")).toHaveText("Kein Messwert liegt über seinem Warnwert.");
+  await expect(page.getByRole("img", { name: /^Speicher: / })).toHaveAccessibleName(/zuletzt \d+ MB, Höchstwert \d+ MB, Warnwert 435 MB, Speichergrenze 512 MB$/);
 
   await page.locator(".ui-btngroup__item", { hasText: "Tabelle" }).click();
   const rows = page.locator(".insights-load-table tbody tr");
@@ -52,11 +52,64 @@ test("a gap stays a gap in the curves and in the table", async ({ page }) => {
 test("high load is reported above the figures, the memory first and with what to do", async ({ page }) => {
   await open(page, "high");
   const notice = page.locator(".insights-live > .ui-alert--warning");
-  await expect(notice).toContainText("5 Messwerte liegen über ihrer Grenze");
+  await expect(notice).toContainText("5 Messwerte liegen über ihrem Warnwert");
   await expect(notice.locator("li").first()).toContainText("Der Speicher ist fast voll");
   await expect(notice.locator("li").first()).toContainText("Lösung: Speichergrenze des Servers erhöhen");
   const [above, below] = await Promise.all([notice.boundingBox(), page.getByRole("heading", { name: "Serverlast" }).boundingBox()]);
   expect(above?.y ?? Number.NaN).toBeLessThan(below?.y ?? Number.NaN);
+});
+
+for (const width of [1440, 390]) {
+  test(`a finding names the entry it is about and leads to its row at ${width} px`, async ({ page }) => {
+    await open(page, "high", width);
+    await quiet(page);
+    const link = page.locator(".insights-live > .ui-alert--warning li", { hasText: "Der Server ist ausgelastet" }).getByRole("link");
+    const name = await link.innerText();
+    await link.focus();
+    await page.keyboard.press("Enter");
+    const row = page.locator(".ui-table__row--marked");
+    await expect(row).toHaveCount(1);
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(row.locator("td").first()).toHaveText(name);
+    const marks = await row.evaluate((el) => [el, el.querySelector("td")].map((node) => node !== null && getComputedStyle(node).backgroundImage !== "none"));
+    expect(marks).toEqual(width === 390 ? [true, false] : [false, true]);
+    await expect(page).toHaveURL(/tab=live$/);
+  });
+}
+
+test("the table of the load scrolls by keyboard", async ({ page }) => {
+  await open(page, "normal");
+  await page.locator(".ui-btngroup__item", { hasText: "Tabelle" }).click();
+  const region = page.getByRole("region", { name: "Serverlast, Tabelle" });
+  await expect(region).toHaveCount(1);
+  for (let i = 0; i < 12 && !(await region.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press("Tab");
+  await expect(region).toBeFocused();
+  expect(await region.locator("thead th").first().evaluate((th) => getComputedStyle(th).boxShadow)).toContain("inset");
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => region.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test("a card of the load keeps its values in one column and is not cut off at 390 px", async ({ page }) => {
+  await open(page, "normal", 390);
+  await quiet(page);
+  await page.locator(".ui-btngroup__item", { hasText: "Tabelle" }).click();
+  const table = page.locator(".insights-load-table");
+  const starts = await table.locator("tbody tr").first().locator("td").evaluateAll((cells) => cells.map((cell) => {
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    return Math.round(range.getBoundingClientRect().left);
+  }));
+  expect(new Set(starts).size).toBe(1);
+  expect(await table.locator(".ui-table-scroll__region").evaluate((region) => region.scrollHeight - region.clientHeight)).toBeLessThanOrEqual(1);
+});
+
+test("every section of the live tab has a head of the same height", async ({ page }) => {
+  await open(page, "normal");
+  await quiet(page);
+  const heights = await page.locator(".insights-live .ui-panel__head").evaluateAll((heads) => heads.map((head) => head.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(4);
+  expect(new Set(heights).size).toBe(1);
 });
 
 test("a marked figure ends where the other figures of its column end", async ({ page }) => {

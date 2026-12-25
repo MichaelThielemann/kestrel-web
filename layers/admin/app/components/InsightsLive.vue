@@ -2,25 +2,31 @@
 import type { InsightsManifest } from '#kestrel-admin/types/api'
 import { formatMs, formatUptime } from '#kestrel-admin/utils/insights-format'
 import { useInsightsLive } from '#kestrel-admin/composables/useInsightsLive'
+import { liveRowAttrs, useLiveRows } from '#kestrel-admin/composables/useLiveRows'
 import { useT } from '#kestrel-admin/composables/useT'
+import { liveRowKey, type LiveCounters } from '#kestrel-admin/utils/insights-load'
 
 defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()
-const { stats, statsError, serverLoad, serverLoadError, inFlight, lastUpdatedAt, loadReadAt, refresh } = useInsightsLive()
+const { stats, statsError, serverLoad, serverLoadError, loadPending, inFlight, lastUpdatedAt, clock, startedAt, serverNow, complete, refresh } = useInsightsLive()
+const root = ref<HTMLElement | null>(null)
+const { marked, show } = useLiveRows(() => root.value)
+
+const NO_COUNTERS: LiveCounters = { groups: [], pipelines: [], steps: [] }
 
 const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns', 'insights.totalRuns', 'insights.failedRuns', 'insights.errorRuns']
 </script>
 
 <template>
-  <section class="insights-live">
+  <section ref="root" class="insights-live">
     <KestrelUiAlert variant="info" band>{{ t('insights.perProcess') }}</KestrelUiAlert>
     <KestrelUiAlert v-if="statsError" variant="error" band><KestrelUiMessageLines :text="statsError" /></KestrelUiAlert>
     <KestrelUiAlert v-if="serverLoadError" variant="error" band><KestrelUiMessageLines :text="serverLoadError" /></KestrelUiAlert>
-    <KestrelInsightsLoadFindings v-if="serverLoad && (stats || statsError)" :load="serverLoad" :groups="stats?.groups ?? []" :now="loadReadAt" />
+    <KestrelInsightsLoadFindings v-if="serverLoad && (stats || statsError)" :load="serverLoad" :counters="stats ?? NO_COUNTERS" :now="serverNow" :complete="complete" @show="show" />
 
     <KestrelUiPanel :title="t('insights.liveStatsLabel')" flush>
       <template v-if="lastUpdatedAt" #status>
-        <span class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt"><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
+        <span class="insights-live__updated"><KestrelUiRelativeTime :at="lastUpdatedAt" :now="clock"><template #default="{ relative }">{{ t('insights.lastUpdated', { time: relative }) }}</template></KestrelUiRelativeTime></span>
       </template>
       <template #actions>
         <KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="inFlight" @click="refresh()">{{ t('insights.refresh') }}</KestrelUiButton>
@@ -38,7 +44,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
       </KestrelUiStatStrip>
     </KestrelUiPanel>
 
-    <KestrelInsightsLoad v-if="serverLoad" :load="serverLoad" :now="loadReadAt" :uptime-ms="stats?.process.uptimeMs ?? null" />
+    <KestrelInsightsLoad v-if="serverLoad || loadPending" :load="serverLoad" :now="serverNow" :uptime-ms="stats?.process.uptimeMs ?? null" :started-at="startedAt" />
 
     <template v-if="stats">
       <KestrelInsightsFailures :failures="stats.recentFailures" />
@@ -57,7 +63,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
               <th scope="col">{{ t('insights.colLastRun') }}</th>
             </template>
             <template #body>
-              <tr v-for="p in stats.pipelines" :key="p.name">
+              <tr v-for="p in stats.pipelines" :key="p.name" v-bind="liveRowAttrs(liveRowKey.pipeline(p), marked)">
                 <td><KestrelInsightsName :name="p.name" /></td>
                 <td data-numeric>{{ p.count }}</td>
                 <td data-numeric>{{ p.failed }}</td>
@@ -86,7 +92,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
               <th scope="col" data-numeric>{{ t('insights.colMax') }}</th>
             </template>
             <template #body>
-              <tr v-for="s in stats.steps" :key="`${s.pipeline}:${s.step}`">
+              <tr v-for="s in stats.steps" :key="`${s.pipeline}:${s.step}`" v-bind="liveRowAttrs(liveRowKey.step(s), marked)">
                 <td>{{ s.pipeline }}</td>
                 <td><KestrelUiCode plain>{{ s.step }}</KestrelUiCode></td>
                 <td data-numeric>{{ s.count }}</td>
@@ -101,7 +107,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
         </KestrelUiTableScroll>
       </KestrelUiPanel>
 
-      <KestrelInsightsGroups :groups="stats.groups" />
+      <KestrelInsightsGroups :groups="stats.groups" :marked="marked" />
 
       <KestrelUiPanel :title="t('insights.eventsTitle')" flush>
         <KestrelUiEmptyState v-if="stats.events.length === 0" icon="activity" :title="t('insights.noEvents')" />

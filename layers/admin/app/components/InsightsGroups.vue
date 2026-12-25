@@ -2,9 +2,10 @@
 import type { InsightsGroupStats } from '#kestrel-admin/types/api'
 import { useT } from '#kestrel-admin/composables/useT'
 import { formatMs } from '#kestrel-admin/utils/insights-format'
-import { LOAD_BOUNDS } from '#kestrel-admin/utils/insights-load'
+import { liveRowAttrs } from '#kestrel-admin/composables/useLiveRows'
+import { LOAD_BOUNDS, liveRowKey } from '#kestrel-admin/utils/insights-load'
 
-const props = defineProps<{ groups: readonly InsightsGroupStats[] }>()
+const props = defineProps<{ groups: readonly InsightsGroupStats[]; marked: string | null }>()
 
 const { t, lang } = useT()
 
@@ -31,7 +32,7 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
           <th scope="col" data-numeric>{{ t('insights.groups.colWait') }}</th>
         </template>
         <template #body>
-          <tr v-for="g in rows" :key="`${g.pipeline}:${g.group}`">
+          <tr v-for="g in rows" :key="`${g.pipeline}:${g.group}`" v-bind="liveRowAttrs(liveRowKey.group(g), marked)">
             <td><KestrelInsightsName :name="g.pipeline" /></td>
             <td data-numeric>{{ g.group }}</td>
             <td data-numeric>{{ g.count }}</td>

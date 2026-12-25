@@ -14,8 +14,8 @@ const COLUMNS = ['memory', 'colHeap', 'colExternal', 'cpu', 'loop', 'loopDelay',
 const rows = computed(() => {
   const share = (value: number) => formatShare(value, lang.value, true)
   const memory = (value: number) => formatMemory(value, lang.value)
-  const measured = props.series.points.map(({ sample: s }) => ({
-    at: s.at,
+  const measured = props.series.points.map(({ at, sample: s }) => ({
+    at,
     missing: null,
     cells: [memory(s.rssBytes), memory(s.heapUsedBytes), memory(s.externalBytes), share(s.cpuShare), share(s.loopShare), formatMs(s.loopDelayMaxMs, lang.value), share(s.busyShare), share(s.groupShare)],
   }))
@@ -26,7 +26,7 @@ const rows = computed(() => {
 
 <template>
   <div class="insights-load-table">
-    <KestrelUiTableScroll :label="t('insights.load.title')">
+    <KestrelUiTableScroll :label="`${t('insights.load.title')}, ${t('insights.load.viewTable')}`">
       <KestrelUiTable class="insights-table" stack>
         <template #head>
           <th scope="col">{{ t('insights.colWhen') }}</th>
@@ -53,7 +53,10 @@ const rows = computed(() => {
   .insights-load-table {
     display: flex;
     flex-direction: column;
-    max-block-size: 24rem;
+
+    @media (min-width: 40.0625rem) {
+      max-block-size: 24rem;
+    }
 
     &__gap {
       color: var(--k-text-secondary);

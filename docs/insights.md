@@ -16,7 +16,7 @@ values, step descriptions, pipelines with step order, triggers). The stats are c
 percentiles aggregated in this process only; they reset on restart and differ per instance behind a
 load balancer. The page says so above the live tab. The load holds samples of about a minute of the same
 process, the last 60 minutes and the whole time since the start; it is a larger answer, so the page reads it
-once a minute and the stats every five seconds.
+once a minute, not in a hidden tab, and the stats every five seconds.
 
 ## Config
 The first tab lists every config variable of every module, grouped by module, with its path, type,
@@ -80,14 +80,17 @@ The field is optional in `InsightsStats`, so an admin built against an older bac
 without `recentFailures` renders the empty state instead of failing.
 
 ## Server load
-The live tab says first whether a value is over its bound, and if so what is wrong, why it matters and what
-to do. Where the cause is not known from the numbers, the text names the table that shows it. The bounds are
-in `LOAD_BOUNDS` of `utils/insights-load.ts`:
+The live tab says first whether a value is over its warning level, and if so what is wrong, why it matters and
+what to do. Where the cause is not known from the numbers, the text names the entry that ran longest and links to
+its row. The all-clear needs a sample of the last three minutes, and it is taken back as soon as the counters or
+the load cannot be read. A screen reader hears the findings again only when another one comes or one goes. The
+warning levels are in `LOAD_BOUNDS` of `utils/insights-load.ts`:
 
 | reported | when |
 |---|---|
 | memory | the last sample, or the highest value since the start, reaches 85 % of the memory limit; never without a limit |
-| atomic group | a group held the database for more than one second, or was cut off at the time limit |
+| atomic group | a group was cut off at the time limit since the start |
+| failed calls | a call to the database gave up waiting since the start |
 | event loop | busy for at least 90 % of the time in at least 3 of the last 60 samples |
 | standstill | a pause of at least one second in at least 3 of the last 60 samples |
 | database | atomic groups held it for more than half of the time in at least 3 of the last 60 samples, or more than 5 % of at least 1000 waits since the start took longer than 10 ms |
@@ -95,9 +98,14 @@ in `LOAD_BOUNDS` of `utils/insights-load.ts`:
 The panel shows the last sample as figures, each with an explanation behind its button, and the samples as
 curves or as a table. A minute without a measurement is a gap: the line breaks, the stretch is hatched, and
 the table has a row that says so. Between two samples that were merged only the length of a gap is known, so
-since the start the whole stretch between them is hatched. When the last sample is older than three minutes,
-the figures show a dash and when the last measurement was. Before the first sample, one minute after the
-start, the panel says that there are none yet.
+since the start the whole stretch between them is hatched. A merged sample holds the peak of the memory and of the
+pauses and the average of every share, and the texts say so. When the last sample is older than three minutes, by
+the time of the server, which goes on while it does not answer, the figures show a dash and when the last
+measurement was. After a restart the page reads the load again at once and drops that of the process before.
+Before the first sample, one minute after the start, the panel says that there are none yet.
+
+The table of the atomic groups marks a group that held the database for more than one second or was cut off; only the
+second is reported above the figures.
 
 The database figures count the calls of all modules that report their use. The replication reads through a
 connection of its own and is not counted. The memory is that of the server process: with
@@ -140,9 +148,10 @@ permission the insights module's pipelines are gated on sees them.
 - `layers/admin/app/composables/useInsights.ts` — one `useState` holding manifest, stats, server load and
   the availability (`ok`, `notFound`, `forbidden`, `error`); `loadManifest()` is cached, `loadStats()` and
   `loadServerLoad()` are what `useInsightsLive()` polls for the live tab.
-- `InsightsLoadFindings` (what is over its bound), `InsightsLoad` (figures, curves, table) and
+- `InsightsLoadFindings` (what is over its warning level), `InsightsLoad` (figures, curves, table) and
   `InsightsGroups` (atomic groups) — the parts of the live tab about the load; `utils/insights-load.ts`
-  holds the bounds and finds the gaps, `useLoadCurves()` puts the samples into words.
+  holds the warning levels and finds the gaps, `useLoadCurves()` puts the samples into words, and `useLiveRows()`
+  leads from a finding to its row.
 - `pages/admin/insights/index.vue` — the tab shell (`?tab=config|modules|pipelines|triggers|live|graph`).
 - `utils/insights-tabs.ts` — `INSIGHTS_TABS` (strip order), `DEFAULT_INSIGHTS_TAB` (its first entry)
   and `insightsTabFromQuery`, so strip order and landing tab cannot drift apart.

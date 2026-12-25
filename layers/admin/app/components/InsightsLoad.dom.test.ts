@@ -3,7 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { InsightsLoad as Load } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
-import { groupStats, loadSample, MB, MINUTE, serverLoad, START } from '../utils/__fixtures__/server-load'
+import { groupStats, liveCounters, loadSample, MB, MINUTE, serverLoad, START } from '../utils/__fixtures__/server-load'
 import InsightsGroups from './InsightsGroups.vue'
 import InsightsLoad from './InsightsLoad.vue'
 import InsightsLoadFindings from './InsightsLoadFindings.vue'
@@ -15,8 +15,8 @@ afterEach(() => {
   wrapper = null
 })
 
-async function panel(load: Load, patch: { now?: number | null; uptimeMs?: number | null } = {}): Promise<VueWrapper> {
-  wrapper = await mountSuspended(InsightsLoad, { props: { load, now: null, uptimeMs: null, ...patch } })
+async function panel(load: Load | null, patch: { now?: number | null; uptimeMs?: number | null; startedAt?: number | null } = {}): Promise<VueWrapper> {
+  wrapper = await mountSuspended(InsightsLoad, { props: { load, now: null, uptimeMs: null, startedAt: null, ...patch } })
   return wrapper
 }
 
@@ -37,6 +37,43 @@ describe('the server load', () => {
     expect(view.findAll('.ui-stat .ui-field-help')).toHaveLength(6)
   })
 
+  it('holds the place of the figures while they are read for the first time', async () => {
+    const view = await panel(null)
+    expect(view.get('.ui-stat-strip__list').attributes('aria-busy')).toBe('true')
+    expect(view.findAll('.ui-stat__label').map((label) => label.text())).toEqual(['Memory', 'Peak memory', 'CPU', 'Event loop', 'Database', 'Longest wait'])
+    expect(view.find('.ui-empty').exists()).toBe(false)
+    expect(view.find('.ui-btngroup').exists()).toBe(false)
+  })
+
+  it('tells the warning level of the memory from its limit', async () => {
+    const view = await panel(serverLoad())
+    expect(view.findAll('.ui-trend').map((curve) => curve.find('.ui-trend__limit').exists())).toEqual([true, false, false, false])
+    expect(view.findAll('.ui-trend-key').map((key) => key.text())).toEqual(['Warning level', 'Memory limit'])
+    expect(view.get('.ui-trend__plot').attributes('aria-label')).toMatch(/peak 200 MB, warning level 435 MB, memory limit 512 MB$/)
+    expect(view.findAll('.ui-trend__scale')[0]?.findAll('.ui-trend__tick').map((tick) => tick.text())).toEqual(['512 MB', '435 MB', '0'])
+  })
+
+  it('counts the minutes over the warning level for every curve that has one', async () => {
+    const recent = [1, 2, 3].map((minute) => loadSample(minute, { rssBytes: 440 * MB, cpuShare: 1.4, loopShare: 0.95, groupShare: 0.6 }))
+    const view = await panel(serverLoad({ recent }))
+    expect(view.findAll('.insights-load-curves__readout').map((line) => line.text())).toEqual([
+      'Peak 440 MB, 3 min over the warning level', 'Peak 140%', 'Peak 95%, 3 min over the warning level', 'Peak 60%, 3 min over the warning level',
+    ])
+  })
+
+  it('calls a share an average once entries are merged, and says what an entry stands for', async () => {
+    const view = await panel(serverLoad({ groupShareOver50: 6, sinceStart: [loadSample(8, { ms: 8 * MINUTE, cpuShare: 0.16 }), loadSample(16, { ms: 8 * MINUTE })] }))
+    expect(view.find('.insights-load__merged').exists()).toBe(false)
+    await choose(view, en['insights.load.rangeStart'])
+    expect(view.findAll('.insights-load-curves__readout').map((line) => line.text())).toEqual([
+      'Peak 200 MB', 'Highest average 16%', 'Highest average 10%', 'Highest average 5%, 6 min over the warning level',
+    ])
+    expect(view.findAll('.ui-trend__plot')[1]?.attributes('aria-label')).toContain('last 10%, highest average 16%')
+    expect(view.get('.insights-load__merged').text()).toBe(en['insights.load.merged'].replace('{time}', '8 min'))
+    await choose(view, en['insights.load.viewTable'])
+    expect(view.find('.insights-load__merged').exists()).toBe(true)
+  })
+
   it('says when no limit is set and draws no bound for the memory then', async () => {
     const view = await panel(serverLoad({ limitBytes: null }))
     expect(figures(view)['Memory']).toEqual(['200 MB', en['insights.load.memoryNoLimit']])
@@ -47,7 +84,7 @@ describe('the server load', () => {
     const view = await panel(serverLoad({ recent: [loadSample(1), loadSample(6, { rssBytes: 300 * MB })] }))
     const names = view.findAll('.ui-trend__plot').map((plot) => plot.attributes('aria-label') ?? '')
     expect(names.map((name) => name.split(':')[0])).toEqual(['Memory', 'CPU', 'Event loop', 'Database in atomic groups'])
-    expect(names[0]).toMatch(/last 300 MB, at most 300 MB, bound 435 MB, 4 min without a measurement$/)
+    expect(names[0]).toMatch(/last 300 MB, peak 300 MB, warning level 435 MB, memory limit 512 MB, 4 min without a measurement$/)
   })
 
   it('shows a gap as a gap, in the curves with its key and in the table as a row without values', async () => {
@@ -89,47 +126,90 @@ describe('the server load', () => {
 })
 
 describe('the findings', () => {
-  const findings = async (load: Load, groups = [groupStats()], now: number | null = null) => {
-    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, groups, now } })
+  const findings = async (load: Load, patch: { counters?: ReturnType<typeof liveCounters>; now?: number | null; complete?: boolean } = {}) => {
+    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, counters: liveCounters(), now: null, complete: true, ...patch } })
     return wrapper
   }
+  const cutOff = (timeout: number) => ({ begin: 0, commit: 0, rollback: 0, timeout })
 
-  it('says that nothing is over its bound, and nothing at all without a sample of now', async () => {
-    expect((await findings(serverLoad())).text()).toBe(en['insights.load.ok'])
+  it('gives the all-clear only on a sample of now and with everything read', async () => {
+    expect((await findings(serverLoad())).get('.ui-alert').text()).toBe(en['insights.load.ok'])
     wrapper?.unmount()
     expect((await findings(serverLoad({ recent: [] }))).find('.ui-alert').exists()).toBe(false)
     wrapper?.unmount()
-    expect((await findings(serverLoad(), undefined, START + 25 * MINUTE)).find('.ui-alert').exists()).toBe(false)
+    expect((await findings(serverLoad(), { now: START + 25 * MINUTE })).find('.ui-alert').exists()).toBe(false)
+    wrapper?.unmount()
+    expect((await findings(serverLoad(), { complete: false })).find('.ui-alert').exists()).toBe(false)
   })
 
   it('leads with what is wrong, then the cause and what to do', async () => {
-    const view = await findings(serverLoad({ peakRssBytes: 470 * MB, recent: [loadSample(1, { rssBytes: 460 * MB })] }))
-    expect(view.get('.ui-alert--warning .ui-alert__title').text()).toBe('1 value is over its bound')
+    const view = await findings(serverLoad({ peakRssBytes: 470 * MB, recent: [loadSample(1, { rssBytes: 460 * MB })] }), { complete: false })
+    expect(view.get('.ui-alert--warning .ui-alert__title').text()).toBe('1 value is over its warning level')
     const [one] = view.findAll('li')
     expect(one?.get('strong').text()).toBe(en['insights.load.finding.memoryTitle'])
     expect(one?.get('.ui-message-lines__message').text()).toContain('460 MB of 512 MB are in use (90%)')
     expect(one?.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en['insights.load.finding.memoryFix']}`)
   })
 
-  it('names the group, how often it was cut off and how many more there are', async () => {
-    const cut = groupStats({ pipeline: 'importRows', group: 2, failed: { begin: 0, commit: 0, rollback: 0, timeout: 3 } })
-    const view = await findings(serverLoad(), [cut, groupStats({ holdMaxMs: 1500 })])
-    expect(view.get('li').text()).toContain('Cut off since the start, 3×: importRows, group 2.')
-    expect(view.get('.ui-message-lines__line').text()).toBe('1 more group is over the bound, see "Atomic groups".')
+  it('names the group, how often it was cut off since the start and how many more there are, and leads to it and to its slowest step', async () => {
+    const cut = groupStats({ pipeline: 'updatePage', group: 2, failed: cutOff(3) })
+    const view = await findings(serverLoad(), { counters: liveCounters({ groups: [cut, groupStats({ holdMaxMs: 1500 }), groupStats({ pipeline: 'login', failed: cutOff(1) })] }) })
+    expect(view.get('li').text()).toContain('Cut off since the start, 3×: updatePage, group 2.')
+    expect(view.get('.ui-message-lines__line').text()).toBe('1 more group was cut off, see "Atomic groups".')
+    expect(view.findAll('.ui-place-link').map((link) => link.text())).toEqual(['updatePage, group 2', 'content.update:pages'])
+    for (const link of view.findAll('.ui-place-link')) await link.trigger('click')
+    expect(view.emitted('show')).toEqual([['group:updatePage:2'], ['step:updatePage:content.update:pages']])
+  })
+
+  it('says nothing above the figures about a group that only ran for over a second', async () => {
+    expect((await findings(serverLoad(), { counters: liveCounters({ groups: [groupStats({ holdMaxMs: 1500 })] }) })).get('.ui-alert').text()).toBe(en['insights.load.ok'])
+  })
+
+  it('names the slowest pipeline of a busy server and leads to its row', async () => {
+    const view = await findings(serverLoad({ recent: [1, 2, 3].map((minute) => loadSample(minute, { loopShare: 0.95 })) }))
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/The pipeline listPages ran longest \(1\.9 sec\)\.$/)
+    await view.get('.ui-place-link').trigger('click')
+    expect(view.emitted('show')).toEqual([['pipeline:listPages']])
+  })
+
+  it('says that calls to the database failed because they waited too long', async () => {
+    const view = await findings(serverLoad({ waits: { count: 100, over10Ms: 1, timedOut: 7, totalMs: 10, maxMs: 5000 } }))
+    expect(view.get('strong').text()).toBe(en['insights.load.finding.waitTimeoutTitle'])
+    expect(view.get('.ui-message-lines__message').text()).toContain('7 calls')
+  })
+
+  it('announces the findings politely, and again only when another one comes or one goes', async () => {
+    const stalled = (longest: number) => serverLoad({ recent: [1, 2, 3].map((minute) => loadSample(minute, { loopDelayMaxMs: longest })) })
+    const view = await findings(stalled(1200))
+    const spoken = () => view.get('[role="status"]').text()
+    expect(view.find('[role="alert"]').exists()).toBe(false)
+    const first = spoken()
+    expect(first).toContain(en['insights.load.finding.stallTitle'])
+    await view.setProps({ load: stalled(3400) })
+    expect(view.get('.ui-alert').text()).toContain('3.4 sec')
+    expect(spoken()).toBe(first)
+    await view.setProps({ load: serverLoad() })
+    expect(spoken()).toBe(en['insights.load.ok'])
+    expect(view.findAll('[role="status"]')).toHaveLength(1)
   })
 })
 
 describe('the atomic groups', () => {
   it('puts the group that held longest first and marks what is over its bound', async () => {
-    wrapper = await mountSuspended(InsightsGroups, { props: { groups: [groupStats(), groupStats({ pipeline: 'importRows', holdMaxMs: 1500, failed: { begin: 1, commit: 1, rollback: 0, timeout: 2 } })] } })
+    wrapper = await mountSuspended(InsightsGroups, { props: { marked: null, groups: [groupStats(), groupStats({ pipeline: 'importRows', holdMaxMs: 1500, failed: { begin: 1, commit: 1, rollback: 0, timeout: 2 } })] } })
     const [first, second] = wrapper.findAll('tbody tr')
     expect(first?.findAll('td').map((cell) => cell.text())).toEqual(['importRows', '1', '12', '0', '2', '2', '8 ms', '21 ms', '1.5 sec', '4 ms'])
     expect(first?.findAll('.ui-badge').map((badge) => badge.text())).toEqual(['2', '1.5 sec'])
     expect(second?.find('.ui-badge').exists()).toBe(false)
   })
 
+  it('marks a time from just over one second on', async () => {
+    wrapper = await mountSuspended(InsightsGroups, { props: { marked: null, groups: [groupStats({ holdMaxMs: 1001 }), groupStats({ pipeline: 'importRows', holdMaxMs: 1000 })] } })
+    expect(wrapper.findAll('tbody tr').map((row) => row.findAll('.ui-badge').length)).toEqual([1, 0])
+  })
+
   it('says when no group ran yet', async () => {
-    wrapper = await mountSuspended(InsightsGroups, { props: { groups: [] } })
+    wrapper = await mountSuspended(InsightsGroups, { props: { marked: null, groups: [] } })
     expect(wrapper.get('.ui-empty').text()).toBe(en['insights.groups.empty'])
   })
 })

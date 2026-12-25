@@ -3,54 +3,85 @@ import type { InsightsGroupStats, InsightsLoad } from '#kestrel-admin/types/api'
 import type { FailureParts } from '../utils/display-text'
 import { useT } from '#kestrel-admin/composables/useT'
 import { formatMemory, formatMs, formatShare } from '#kestrel-admin/utils/insights-format'
-import { currentSample, loadFindings, type LoadFinding } from '#kestrel-admin/utils/insights-load'
+import { currentSample, liveRowKey, loadFindings, type LiveCounters, type LoadFinding } from '#kestrel-admin/utils/insights-load'
+import { joinLinked, linkedText, type LinkedText } from '#kestrel-admin/utils/linked-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = defineProps<{ load: InsightsLoad; groups: readonly InsightsGroupStats[]; now: number | null }>()
+const props = defineProps<{ load: InsightsLoad; counters: LiveCounters; now: number | null; complete: boolean }>()
+const emit = defineEmits<{ show: [row: string] }>()
 
 const { t, lang } = useT()
 
-const plural = (key: string, count: number, more: Record<string, string> = {}): string => t(`${key}_${pluralRule(lang.value, count)}`, { count, ...more })
+const time = (ms: number): string => formatMs(ms, lang.value)
+const plural = (key: string, count: number): string => `${key}_${pluralRule(lang.value, count)}`
+const say = (key: string, values: Record<string, string | number> = {}, links?: Parameters<typeof linkedText>[3]): LinkedText => linkedText(t, `insights.load.finding.${key}`, values, links)
+const groupLink = (group: InsightsGroupStats) => ({ label: t('insights.load.finding.groupName', { pipeline: group.pipeline, group: group.group }), pointer: liveRowKey.group(group) })
+const longestGroup = (group: InsightsGroupStats | null): LinkedText[] => (group ? [say('longestGroup', { time: time(group.holdMaxMs) }, { group: groupLink(group) })] : [])
 
-function wordsOf(finding: LoadFinding): { title: string; text: FailureParts } {
-  const places = { pipelines: t('insights.colPipelines'), steps: t('insights.colSteps'), groups: t('insights.groups.title') }
-  const say = (key: string, values: Record<string, string | number>) => t(`insights.load.finding.${key}`, { ...places, ...values })
-  const title = t(`insights.load.finding.${finding.kind === 'waits' ? 'queue' : finding.kind}Title`)
+function sentencesOf(finding: LoadFinding): LinkedText[] {
   switch (finding.kind) {
     case 'memory':
-    case 'memoryPeak': {
-      const values = { used: formatMemory(finding.bytes, lang.value), limit: formatMemory(finding.limitBytes, lang.value), share: formatShare(finding.bytes / finding.limitBytes, lang.value) }
-      return { title, text: { message: say(finding.kind, values), fix: t('insights.load.finding.memoryFix') } }
+    case 'memoryPeak':
+      return [say(finding.kind, { used: formatMemory(finding.bytes, lang.value), limit: formatMemory(finding.limitBytes, lang.value), share: formatShare(finding.bytes / finding.limitBytes, lang.value) })]
+    case 'groupTimeout': {
+      const { group, step } = finding
+      const cut = say('groupTimeout', { count: group.failed.timeout }, { group: groupLink(group) })
+      return step ? [cut, say('slowestStepOf', { time: time(step.maxMs) }, { step: { label: step.step, pointer: liveRowKey.step(step) } })] : [cut]
     }
-    case 'groupTimeout':
-    case 'groupHold': {
-      const { pipeline, group, failed, holdMaxMs } = finding.group
-      const message = say(finding.kind, { pipeline, group, count: failed.timeout, time: formatMs(holdMaxMs, lang.value) })
-      return { title, text: { message, ...(finding.others > 0 ? { lines: [plural('insights.load.finding.groupOthers', finding.others, places)] } : {}) } }
+    case 'waitTimeout':
+      return [say(plural('waitTimeout', finding.count), { count: finding.count }), ...longestGroup(finding.group)]
+    case 'loop': {
+      const { pipeline, minutes, of } = finding
+      return [say('loop', { minutes, of }), ...(pipeline ? [say('slowestPipeline', { time: time(pipeline.maxMs) }, { pipeline: { label: pipeline.name, pointer: liveRowKey.pipeline(pipeline) } })] : [])]
     }
+    case 'stall': {
+      const { step, minutes, of, longestMs } = finding
+      return [say('stall', { minutes, of, time: time(longestMs) }), ...(step ? [say('slowestStep', { pipeline: step.pipeline, time: time(step.maxMs) }, { step: { label: step.step, pointer: liveRowKey.step(step) } })] : [])]
+    }
+    case 'queue':
+      return [say('queue', { minutes: finding.minutes, of: finding.of }), ...longestGroup(finding.group)]
     case 'waits':
-      return { title, text: { message: say('waits', { share: formatShare(finding.share, lang.value) }) } }
-    case 'stall':
-      return { title, text: { message: say('stall', { minutes: finding.minutes, of: finding.of, time: formatMs(finding.longestMs, lang.value) }) } }
-    default:
-      return { title, text: { message: say(finding.kind, { minutes: finding.minutes, of: finding.of }) } }
+      return [say('waits', { share: formatShare(finding.share, lang.value) }), ...longestGroup(finding.group)]
   }
 }
 
-const findings = computed(() => loadFindings(props.load, props.groups, props.now).map((finding) => ({ kind: finding.kind, ...wordsOf(finding) })))
+function textOf(finding: LoadFinding): FailureParts {
+  const text = joinLinked(sentencesOf(finding))
+  if (finding.kind === 'memory' || finding.kind === 'memoryPeak') return { ...text, fix: t('insights.load.finding.memoryFix') }
+  if (finding.kind !== 'groupTimeout' || finding.others === 0) return text
+  return { ...text, lines: [t(plural('insights.load.finding.groupOthers', finding.others), { count: finding.others, groups: t('insights.groups.title') })] }
+}
+
+const findings = computed(() => loadFindings(props.load, props.counters, props.now).map((finding) => ({
+  kind: finding.kind,
+  title: t(`insights.load.finding.${finding.kind === 'waits' ? 'queue' : finding.kind}Title`),
+  text: textOf(finding),
+})))
+const clear = computed(() => findings.value.length === 0 && props.complete && currentSample(props.load, props.now) !== null)
+const title = computed(() => t(plural('insights.load.over', findings.value.length), { count: findings.value.length }))
+
+const spoken = ref('')
+const subject = computed(() => (clear.value ? 'clear' : findings.value.map(({ kind }) => (kind === 'memoryPeak' ? 'memory' : kind)).join(' ')))
+function speak() {
+  if (clear.value) spoken.value = t('insights.load.ok')
+  else spoken.value = findings.value.length > 0 ? `${title.value}: ${findings.value.map((finding) => finding.title).join('. ')}` : ''
+}
+onMounted(speak)
+watch(subject, speak)
 </script>
 
 <template>
-  <KestrelUiAlert v-if="findings.length > 0" variant="warning" band>
-    <template #title>{{ plural('insights.load.over', findings.length) }}</template>
+  <KestrelUiLiveStatus :message="spoken" />
+  <KestrelUiAlert v-if="findings.length > 0" variant="warning" live="off" band>
+    <template #title>{{ title }}</template>
     <ul class="insights-load-findings">
       <li v-for="finding in findings" :key="finding.kind" class="insights-load-findings__one">
         <strong class="insights-load-findings__title">{{ finding.title }}</strong>
-        <KestrelUiMessageLines :text="finding.text" />
+        <KestrelUiMessageLines :text="finding.text" link-places @place="emit('show', $event)" />
       </li>
     </ul>
   </KestrelUiAlert>
-  <KestrelUiAlert v-else-if="currentSample(load, now)" variant="success" band>{{ t('insights.load.ok') }}</KestrelUiAlert>
+  <KestrelUiAlert v-else-if="clear" variant="success" live="off" band>{{ t('insights.load.ok') }}</KestrelUiAlert>
 </template>
 
 <style lang="scss">
@@ -64,6 +95,10 @@ const findings = computed(() => loadFindings(props.load, props.groups, props.now
     margin: 0;
     padding: 0;
     list-style: none;
+
+    &__one {
+      overflow-wrap: anywhere;
+    }
 
     &__title {
       display: block;

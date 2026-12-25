@@ -1,4 +1,4 @@
-import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample } from '#kestrel-admin/types/api'
+import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample, InsightsStats } from '#kestrel-admin/types/api'
 
 export const MINUTE = 60_000
 export const START = 1_760_000_000_000
@@ -18,4 +18,19 @@ export function serverLoad(patch: Partial<InsightsLoad> = {}): InsightsLoad {
 /** An atomic group far from its bounds. */
 export function groupStats(patch: Partial<InsightsGroupStats> = {}): InsightsGroupStats {
   return { pipeline: 'updatePage', group: 1, count: 12, rollbacks: 0, failed: { begin: 0, commit: 0, rollback: 0, timeout: 0 }, holdP50Ms: 8, holdP95Ms: 21, holdMaxMs: 60, waitMaxMs: 4, ...patch }
+}
+
+/** The counters of a server that ran two pipelines, `listPages` for longer than `login`. */
+export function liveCounters(patch: Partial<Pick<InsightsStats, 'groups' | 'pipelines' | 'steps'>> = {}): Pick<InsightsStats, 'groups' | 'pipelines' | 'steps'> {
+  const timing = { count: 3, failed: 0, errors: 0, p50Ms: 2, p95Ms: 4 }
+  return {
+    groups: [groupStats()],
+    pipelines: [{ name: 'listPages', ...timing, maxMs: 1900, lastAt: START }, { name: 'login', ...timing, maxMs: 9, lastAt: START }],
+    steps: [
+      { pipeline: 'listPages', step: 'authn.requireUser', ...timing, maxMs: 3 },
+      { pipeline: 'listPages', step: 'content.list:pages', ...timing, maxMs: 1880 },
+      { pipeline: 'updatePage', step: 'content.update:pages', ...timing, maxMs: 700 },
+    ],
+    ...patch,
+  }
 }

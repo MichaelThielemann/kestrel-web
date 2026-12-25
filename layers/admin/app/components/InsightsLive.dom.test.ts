@@ -5,7 +5,7 @@ import { shallowRef } from 'vue'
 import type { InsightsLoad, InsightsManifest, InsightsStats } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
-import { groupStats, serverLoad as loadOf } from '../utils/__fixtures__/server-load'
+import { groupStats, loadSample, MINUTE, serverLoad as loadOf, START } from '../utils/__fixtures__/server-load'
 import InsightsLive from './InsightsLive.vue'
 
 const manifest = boundaryCast<InsightsManifest>({ modules: [], pipelines: [] }, 'json')
@@ -32,11 +32,40 @@ const served: InsightsStats = {
   recentFailures: [],
 }
 
+function answers(startedAt = START) {
+  const at = () => START + 5 * MINUTE + (Date.now() - START)
+  loadStats.mockImplementation(() => {
+    stats.value = { ...served, generatedAt: at(), process: { startedAt, uptimeMs: 61_000, pid: 7 } }
+    statsError.value = null
+    return Promise.resolve(stats.value)
+  })
+  loadServerLoad.mockImplementation(() => {
+    const minute = Math.floor((at() - START) / MINUTE)
+    serverLoad.value = loadOf({ recent: [loadSample(minute - 1), loadSample(minute)] })
+    serverLoadError.value = null
+    return Promise.resolve(serverLoad.value)
+  })
+}
+function failStats() {
+  loadStats.mockImplementation(() => { statsError.value = 'The figures could not be loaded.'; return Promise.resolve(null) })
+}
+function failLoad() {
+  loadServerLoad.mockImplementation(() => { serverLoadError.value = 'The server load could not be loaded.'; return Promise.resolve(null) })
+}
+function hide(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 afterEach(() => {
   stats.value = null
   statsError.value = null
   serverLoad.value = null
   serverLoadError.value = null
+  loadStats.mockReset().mockImplementation(() => Promise.resolve(null))
+  loadServerLoad.mockReset().mockImplementation(() => Promise.resolve(null))
+  Reflect.deleteProperty(document, 'hidden')
+  vi.useRealTimers()
 })
 
 describe('InsightsLive', () => {
@@ -81,7 +110,6 @@ describe('InsightsLive', () => {
   it('reads the server load on mount and in the background once a minute', async () => {
     vi.useFakeTimers()
     onTestFinished(() => { vi.useRealTimers() })
-    loadServerLoad.mockClear()
     const wrapper = await mountSuspended(InsightsLive, { props: { manifest }, shallow: true })
     expect(loadServerLoad.mock.calls).toEqual([[{ background: false }]])
     await vi.advanceTimersByTimeAsync(59_999)
@@ -93,23 +121,133 @@ describe('InsightsLive', () => {
     expect(loadServerLoad).toHaveBeenCalledTimes(2)
   })
 
-  it('answers first whether a value is over its bound, then shows the load after the figures', async () => {
-    stats.value = served
-    serverLoad.value = loadOf()
-    const wrapper = await mountSuspended(InsightsLive, { props: { manifest } })
-    expect(wrapper.findAll('.ui-alert').map((alert) => alert.text())).toEqual([en['insights.perProcess'], en['insights.load.ok']])
-    expect(wrapper.findAll('h2').slice(0, 3).map((title) => title.text())).toEqual([en['insights.liveStatsLabel'], en['insights.load.title'], en['insights.failuresTitle']])
-    wrapper.unmount()
-  })
+  describe('with a server that answers', () => {
+    const mountLive = async () => {
+      vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] })
+      const live = await mountSuspended(InsightsLive, { props: { manifest } })
+      onTestFinished(() => { live.unmount() })
+      await vi.advanceTimersByTimeAsync(0)
+      return live
+    }
+    type Live = Awaited<ReturnType<typeof mountLive>>
+    const green = (live: Live) => live.find('.insights-live > .ui-alert--success').exists()
+    const memory = (live: Live) => live.findAll('.ui-stat').find((stat) => stat.text().startsWith('Memory'))?.get('.ui-stat__value').text()
 
-  it('gives no verdict before the counters it also rests on are there', async () => {
-    serverLoad.value = loadOf()
-    const wrapper = await mountSuspended(InsightsLive, { props: { manifest } })
-    expect(wrapper.text()).not.toContain(en['insights.load.ok'])
-    stats.value = served
-    await flushPromises()
-    expect(wrapper.text()).toContain(en['insights.load.ok'])
-    wrapper.unmount()
+    it('answers first whether a value is over its warning level, then shows the load after the figures', async () => {
+      answers()
+      const live = await mountLive()
+      expect(live.findAll('.ui-alert').map((alert) => alert.text())).toEqual([en['insights.perProcess'], en['insights.load.ok']])
+      expect(live.findAll('h2').slice(0, 3).map((title) => title.text())).toEqual([en['insights.liveStatsLabel'], en['insights.load.title'], en['insights.failuresTitle']])
+    })
+
+    it('takes the all-clear back at the first read that fails and shows no old value as the present one', async () => {
+      answers()
+      const live = await mountLive()
+      expect([green(live), memory(live)]).toEqual([true, '200 MB'])
+      failStats()
+      failLoad()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect([green(live), memory(live)]).toEqual([false, '200 MB'])
+      await vi.advanceTimersByTimeAsync(4 * MINUTE)
+      expect([green(live), memory(live)]).toEqual([false, '—'])
+      expect(live.text()).toContain('last measured 4 minutes ago')
+      expect(live.get('.insights-live__updated').text()).toBe('Last updated 4 minutes ago')
+    })
+
+    it('goes on with the time while a read does not end, and counts no seconds between two that do', async () => {
+      answers()
+      const live = await mountLive()
+      const updated = () => live.get('.insights-live__updated').text()
+      loadStats.mockImplementation(() => new Promise((resolve) => { setTimeout(() => { resolve(stats.value) }, 400) }))
+      await vi.advanceTimersByTimeAsync(5200)
+      expect(updated()).toBe('Last updated now')
+      loadStats.mockImplementation(() => new Promise(() => {}))
+      loadServerLoad.mockImplementation(() => new Promise(() => {}))
+      await vi.advanceTimersByTimeAsync(4 * MINUTE)
+      expect([updated(), green(live), memory(live)]).toEqual(['Last updated 4 minutes ago', false, '—'])
+    })
+
+    it('gives no all-clear while only the load cannot be read', async () => {
+      answers()
+      const live = await mountLive()
+      failLoad()
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(green(live)).toBe(false)
+    })
+
+    it('gives none without the counters, and its figures get old all the same', async () => {
+      answers()
+      failStats()
+      const live = await mountLive()
+      expect([green(live), memory(live)]).toEqual([false, '200 MB'])
+      failLoad()
+      await vi.advanceTimersByTimeAsync(4 * MINUTE)
+      expect(memory(live)).toBe('—')
+    })
+
+    it('reads the load again at once after a restart and does not show that of the process before', async () => {
+      answers()
+      const live = await mountLive()
+      expect(loadServerLoad).toHaveBeenCalledTimes(1)
+      answers(START + 4 * MINUTE)
+      let answer: (load: InsightsLoad) => void = () => {}
+      loadServerLoad.mockImplementation(() => new Promise((resolve) => { answer = resolve }))
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(loadServerLoad).toHaveBeenCalledTimes(2)
+      expect(loadServerLoad).toHaveBeenLastCalledWith({ background: true })
+      expect([green(live), memory(live)]).toEqual([false, ''])
+      serverLoad.value = loadOf({ recent: [] })
+      answer(serverLoad.value)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(live.text()).toContain(en['insights.load.empty'])
+    })
+
+    it('takes a counter of an older process beside it for no restart', async () => {
+      answers()
+      await mountLive()
+      answers(START - 9 * MINUTE)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(loadServerLoad).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not read the load in a hidden tab, and reads it once the tab is seen again', async () => {
+      answers()
+      await mountLive()
+      hide(true)
+      await vi.advanceTimersByTimeAsync(5 * MINUTE)
+      expect(loadServerLoad).toHaveBeenCalledTimes(1)
+      hide(false)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(loadServerLoad).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(loadServerLoad).toHaveBeenCalledTimes(3)
+    })
+
+    it('leads from a finding to its row, marks it and puts the focus on it', async () => {
+      answers()
+      loadServerLoad.mockImplementation(() => {
+        serverLoad.value = loadOf({ recent: [3, 4, 5].map((minute) => loadSample(minute, { loopDelayMaxMs: 1500 })) })
+        return Promise.resolve(serverLoad.value)
+      })
+      vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval'] })
+      const live = await mountSuspended(InsightsLive, { props: { manifest }, attachTo: document.body })
+      onTestFinished(() => { live.unmount() })
+      await flushPromises()
+      await live.get('.insights-live > .ui-alert--warning .ui-place-link').trigger('click')
+      await flushPromises()
+      const marked = live.findAll('.ui-table__row--marked')
+      expect(marked).toHaveLength(1)
+      expect(marked[0]?.text()).toContain('authn.login')
+      expect(marked[0]?.attributes('aria-current')).toBe('true')
+      expect(document.activeElement).toBe(marked[0]?.element)
+    })
+
+    it('holds the place of the load while it is read for the first time', async () => {
+      loadServerLoad.mockImplementation(() => new Promise(() => {}))
+      const live = await mountLive()
+      expect(live.findAll('h2').map((title) => title.text())).toContain(en['insights.load.title'])
+      expect(live.findAll('.ui-stat-strip__list[aria-busy="true"]')).toHaveLength(2)
+    })
   })
 
   it('says that the load could not be read and leaves its panel out', async () => {
