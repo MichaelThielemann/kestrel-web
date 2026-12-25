@@ -2114,7 +2114,10 @@ stored while the texts were already changed when it was sent; where they change 
 of the texts, it is stored and only the texts are in question. The column and the dialog share one
 `useMediaTextSave()`, which asks one question after the other. A deleted file opens the same dialog; the input
 stays in fields that can only be read and copied, next to a message with cause and fix, and nothing that needs
-the file is offered. A save whose view was left asks nobody: a toast names the file. A role whose field grant
+the file is offered. A save whose view was left asks nobody and shows no error inline: `useLeftInputToast()` names
+the file and the cause in a toast without a timeout and copies the typed texts, or lists them when the browser refuses
+the clipboard. A view counts as left from the navigation that leaves it, not only once it is unmounted, so an answer
+that arrives while the next page loads is not lost. A role whose field grant
 for media leaves out `updatedAt` finds the texts locked, with the reason at the fields (`MediaTextsLocked.vue`).
 
 These writes carry no token:

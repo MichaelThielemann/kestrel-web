@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { en } from '../i18n/en'
+import { messageOf, type DisplayText } from '../utils/display-text'
 import type { MediaMetaFields } from '../utils/media-meta'
 import { metaOf } from '../utils/media-meta'
 import { mediaServer, onServer, type MediaServer } from './__fixtures__/media-server'
@@ -14,21 +15,22 @@ vi.mock('./useMediaSettle', () => ({ useMediaSettle: () => {} }))
 
 async function setup(server: MediaServer) {
   const success = vi.fn()
+  const error = vi.fn<(message: DisplayText, timeout?: number) => unknown>()
   const refresh = vi.fn(() => Promise.resolve())
   let state!: ReturnType<typeof useMediaViewerState>
   let texts!: ReturnType<typeof useMediaTextSave>
-  await mountSuspended(defineComponent({
+  const wrapper = await mountSuspended(defineComponent({
     setup() {
       const ops = useMediaOps()
       const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success } }, server)
+      const deps = onServer({ ...base, toast: { ...base.toast, success, error } }, server)
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
       state = useMediaViewerState({ deps, ops: ops.port, refresh, texts, opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed' })
       return () => h('div')
     },
   }))
   state.openViewer(server.item())
-  return { state, texts, success, refresh }
+  return { state, texts, success, error, refresh, wrapper }
 }
 
 const asked = (texts: ReturnType<typeof useMediaTextSave>) => vi.waitFor(() => {
@@ -159,6 +161,16 @@ describe('saving the texts in the file dialog after somebody else saved the file
     expect(state.viewerGone.value).toBe(true)
     expect(state.viewerOpen.value).toBe(true)
     expect(state.viewerError.value).toMatchObject({ message: en['mediaConflict.gone'] })
+  })
+
+  it('names the file in a message when a new origin could not be stored after the view was left', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { state, error, wrapper } = await setup(server)
+    server.breakDown()
+    server.onNextWrite(() => { wrapper.unmount() })
+    await state.onSaveViewer({ provenance: { origin: 'ai' } })
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
   })
 
   it('shows a failure of the server as an error', async () => {

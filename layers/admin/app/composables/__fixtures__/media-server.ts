@@ -1,4 +1,4 @@
-import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { ApiError, UNREACHED_MESSAGE } from '#kestrel-core/app/utils/api-error'
 import type { ApiErrorDetails, MediaItem } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import type { ActionDeps } from '../../actions/types'
@@ -23,7 +23,7 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
     variants: [], variantCounts: { done: 0, pending: 0, error: 0, failed: 0 }, focus: null, framing: { focus: null, crops: {}, width: 800, height: 600, ratios: [] },
   }
   let gone = false
-  let broken = false
+  let broken: 'server' | 'connection' | null = null
   let beforeWrite: (() => void) | null = null
 
   const item = (locale = 'de'): MediaItem => ({ ...base, ...(stored.get(locale) ?? NONE) })
@@ -47,7 +47,8 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
       hook?.()
       const expected = options.query?.expectedUpdatedAt
       calls.push({ method, body, expected: typeof expected === 'number' ? expected : undefined })
-      if (broken) return Promise.reject(refuse(500, 'INTERNAL'))
+      if (broken === 'connection') return Promise.reject(new ApiError(0, UNREACHED_MESSAGE, 'NETWORK', true, undefined, undefined, undefined, { reached: false }))
+      if (broken === 'server') return Promise.reject(new ApiError(500, 'refused by the test server', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'req-1' }))
       if (gone) return Promise.reject(refuse(404, 'NOT_FOUND'))
       if (expected === undefined && ['alt', 'title', 'description'].some((key) => key in body)) return Promise.reject(refuse(400, 'VALIDATION'))
       if (expected !== undefined && expected !== base.updatedAt) return Promise.reject(refuse(409, 'CONFLICT', { reason: 'stale', updatedAt: base.updatedAt }))
@@ -67,8 +68,8 @@ export function mediaServer(texts: Record<string, Partial<Texts>> = {}) {
     writes: () => calls.filter((call) => call.method === 'PATCH'),
     remove: () => { gone = true },
     bringBack: () => { gone = false },
-    /** Every write from now on fails with a server error. */
-    breakDown: () => { broken = true },
+    /** Every write from now on fails with an error of the server, or without reaching it. */
+    breakDown: (what: 'server' | 'connection' = 'server') => { broken = what },
     /** Runs `change` once, right before the next write reaches the server. */
     onNextWrite: (change: () => void) => { beforeWrite = change },
     capabilities: { has: () => true, route: (name: string) => ({ method: name === 'getMedia' ? 'GET' : 'PATCH', path: `/${name}` }) },

@@ -162,6 +162,7 @@ test("a new name, folder or other text stored meanwhile goes through without a q
 });
 
 test("a file deleted while its texts were edited in the file dialog says so, keeps the input to copy and offers nothing that would lose it", async ({ page, adminApi }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const name = "inzwischen-geloescht.png";
   const id = await upload(adminApi, name);
   const viewer = await openViewer(page, name);
@@ -173,6 +174,9 @@ test("a file deleted while its texts were edited in the file dialog says so, kee
   await page.keyboard.press("Enter");
   const gone = page.getByRole("dialog", { name: "Datei gelöscht" });
   await expect(gone).toContainText(`„${name}“ wurde gelöscht`);
+  await expect(gone).toContainText("Beim Verlassen dieser Ansicht gehen sie verloren.");
+  await expect(gone.locator(".fix-line")).toHaveText("Lösung: Eingaben kopieren. Liegt die Datei im Papierkorb, dort wiederherstellen.");
+  expect((await gone.boundingBox())?.width).toBeLessThanOrEqual(520);
   await expect(gone.getByRole("button", { name: "Weiter bearbeiten" })).toHaveCount(0);
   await tabTo(page, gone.getByRole("button", { name: "Schließen" }).last());
   await page.keyboard.press("Enter");
@@ -187,6 +191,7 @@ test("a file deleted while its texts were edited in the file dialog says so, kee
   await expect(viewer.getByRole("alert").filter({ hasText: GONE })).toHaveCount(1);
   await expect(viewer.getByRole("button", { name: "Löschen" })).toBeDisabled();
   for (const label of ["Speichern", "Datei ersetzen", "Zuschneiden"]) await expect(viewer.getByRole("button", { name: label })).toHaveCount(0);
+  expect(await viewer.locator(".ui-dialog__body").evaluate((body) => body.scrollHeight - body.clientHeight)).toBe(0);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -205,9 +210,7 @@ test("a file deleted while its texts were edited in the detail column says so, s
   await page.keyboard.press("Escape");
   await expect(gone).toHaveCount(0);
 
-  const fileName = column.getByRole("textbox", { name: "Dateiname" });
-  await expect(fileName).toBeFocused();
-  await tabTo(page, alt);
+  await expect(alt).toBeFocused();
   await page.keyboard.type("x");
   await expect(alt).toHaveValue("Hafen bei Nacht");
   await expect(column.getByRole("alert")).toContainText(GONE);
@@ -219,6 +222,75 @@ test("a file deleted while its texts were edited in the detail column says so, s
   await column.getByRole("button", { name: "Änderungen verwerfen" }).click();
   await expect(column.getByRole("textbox", ALT)).toHaveCount(0);
 });
+
+for (const removed of [false, true]) {
+  test(`a refusal that arrives after the media library was left ${removed ? "for a deleted file " : ""}names the file and hands out the typed texts`, async ({ page, context, adminApi }) => {
+    const name = removed ? "verlassen-und-geloescht.png" : "verlassen.png";
+    const id = await upload(adminApi, name);
+    try {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const viewer = await openViewer(page, name);
+      await viewer.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+      await viewer.getByRole("textbox", { name: "Titel", exact: true }).fill("Nachtaufnahme");
+      if (removed) await adminApi.call("POST", "/media/trash", { ids: [id] });
+      else await adminApi.write("PATCH", `/media/${id}`, { locale: "de", alt: "Hafen im Winter" });
+      let answer = (): void => {};
+      const held = new Promise<void>((resolve) => { answer = resolve; });
+      await page.route((url) => url.pathname === `/api/media/${id}`, async (route) => { if (route.request().method() === "PATCH") await held; await route.continue(); });
+      await viewer.getByRole("button", { name: "Speichern" }).click();
+      await page.evaluate(() => { document.querySelector<HTMLAnchorElement>('nav a[href="/admin/pages"]')?.click(); });
+      await page.waitForURL(/\/admin\/pages/);
+      answer();
+
+      const toast = page.locator(".ui-toast").filter({ hasText: name });
+      await expect(toast).toContainText(removed ? "Die Datei wurde inzwischen gelöscht." : "Die Datei wurde inzwischen an anderer Stelle geändert.");
+      expect(await violations(page)).toEqual([]);
+      const copy = toast.getByRole("button", { name: "Eingabe kopieren" });
+      await copy.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".ui-toast").filter({ hasText: "Eingabe kopiert" })).toBeVisible();
+      await expect(toast).toHaveCount(0);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Alternativtext (DE): Hafen bei Nacht\nTitel (DE): Nachtaufnahme");
+    } finally {
+      await adminApi.raw("DELETE", `/media/${id}`);
+    }
+  });
+}
+
+for (const cause of ["server", "connection"] as const) {
+  test(`a save that fails for the ${cause} after the media library was left names the file and the cause and hands out the typed text`, async ({ page, context, adminApi }) => {
+    const name = cause === "server" ? "serverfehler.png" : "keine-verbindung.png";
+    const id = await upload(adminApi, name);
+    try {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const viewer = await openViewer(page, name);
+      await viewer.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+      let fail = (): void => {};
+      const held = new Promise<void>((resolve) => { fail = resolve; });
+      await page.route((url) => url.pathname === `/api/media/${id}`, async (route) => {
+        if (route.request().method() !== "PATCH") return route.continue();
+        await held;
+        return cause === "server" ? route.fulfill({ status: 500, json: { error: "failed", code: "INTERNAL", retryable: false, runId: "0123456789ab" } }) : route.abort();
+      });
+      await viewer.getByRole("button", { name: "Speichern" }).click();
+      await page.evaluate(() => { document.querySelector<HTMLAnchorElement>('nav a[href="/admin/pages"]')?.click(); });
+      await page.waitForURL(/\/admin\/pages/);
+      fail();
+
+      const toast = page.locator(".ui-toast").filter({ hasText: `Ihre Texte für „${name}“ konnten nicht gespeichert werden.` });
+      await expect(toast).toContainText(cause === "server" ? "Auf dem Server ist ein Fehler aufgetreten." : "Die Anfrage hat den Server nicht erreicht");
+      await expect(toast).toContainText(/Fehler.ID/);
+      await expect(page.locator(".ui-toast")).toHaveCount(1);
+      expect(await violations(page)).toEqual([]);
+      await toast.getByRole("button", { name: "Eingabe kopieren" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(toast).toHaveCount(0);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Hafen bei Nacht");
+    } finally {
+      await adminApi.raw("DELETE", `/media/${id}`);
+    }
+  });
+}
 
 test("on a phone the question lies over the details of the file and fits the screen", async ({ page, adminApi }) => {
   const name = "am-telefon.png";

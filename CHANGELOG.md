@@ -724,8 +724,10 @@
   other. The second save compares both versions and asks which one to store, as for entries; a new name, folder or file
   and a change of another text go through without a question and stay. For a file deleted meanwhile the input stays to
   be copied, and nothing that needs the file is offered. Whoever leaves the media library before the answer arrives
-  reads which file was not saved. This applies to the detail column and to the file dialog, accepted suggestions
-  included. `KestrelMediaViewer` takes `errorTone` and `fileGone`.
+  reads which file was not saved and why, a conflict, a deleted file, an error of the server or no connection, in a
+  message that stays until it is closed and copies the typed texts. This applies to the detail column and to the file
+  dialog, accepted suggestions included. `KestrelMediaViewer` takes `errorTone` and `fileGone`, `ToastPort` the optional
+  `errorWithAction`.
 - Admin: the report of an import names the files whose stored texts it kept, each kept text next to the one of the file
   (`transfer.reason.text-kept`, `transfer.note.textKept`).
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of

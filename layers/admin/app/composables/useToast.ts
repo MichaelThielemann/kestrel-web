@@ -108,6 +108,8 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     for (const id of [...closing.keys()]) closed(id)
   }
 
+  const withAction = (type: ToastType) => (m: DisplayText, action: ToastAction, t?: number) => push(type, m, t === undefined ? { action } : { action, timeout: t })
+
   return {
     items,
     dismiss,
@@ -119,7 +121,8 @@ export function createToastStore(opts: { limit?: number; defaultTimeout?: number
     success: (m: DisplayText, t?: number) => push('success', m, t),
     error: (m: DisplayText, t?: number) => push('error', m, t),
     warning: (m: DisplayText, t?: number) => push('warning', m, t),
-    warningWithAction: (m: DisplayText, action: ToastAction, t?: number) => push('warning', m, t === undefined ? { action } : { action, timeout: t }),
+    warningWithAction: withAction('warning'),
+    errorWithAction: withAction('error'),
     info: (m: DisplayText, t?: number) => push('info', m, t),
   }
 }

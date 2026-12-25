@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, ref } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '../i18n/en'
+import { messageOf, type DisplayText } from '../utils/display-text'
 import type { LibraryItem } from '../utils/library'
 import { mediaServer, onServer, type MediaServer } from './__fixtures__/media-server'
 import { useActionDeps } from './useActionDeps'
@@ -21,6 +22,7 @@ async function setup(server: MediaServer) {
   const files = ref<MediaItem[]>([server.item()])
   const selectedItems = computed<LibraryItem[]>(() => files.value.map((file) => ({ type: 'file', file })))
   const success = vi.fn()
+  const error = vi.fn<(message: DisplayText, timeout?: number) => unknown>()
   let detail!: ReturnType<typeof useMediaDetail>
   let texts!: ReturnType<typeof useMediaTextSave>
   const listed = ref(true)
@@ -29,7 +31,7 @@ async function setup(server: MediaServer) {
     setup() {
       const ops = useMediaOps()
       const base = useActionDeps()
-      const deps = onServer({ ...base, toast: { ...base.toast, success } }, server)
+      const deps = onServer({ ...base, toast: { ...base.toast, success, error } }, server)
       const refresh = () => { reload(); return Promise.resolve() }
       texts = useMediaTextSave({ deps, ops: ops.port, refresh })
       detail = useMediaDetail({
@@ -39,7 +41,7 @@ async function setup(server: MediaServer) {
       return () => h('div')
     },
   }))
-  return { detail, texts, files, listed, reload, success, wrapper }
+  return { detail, texts, files, listed, reload, success, error, wrapper }
 }
 
 const asked = (texts: ReturnType<typeof useMediaTextSave>) => vi.waitFor(() => {
@@ -236,6 +238,17 @@ describe('saving the alt text in the detail column after somebody else saved the
     expect(detail.gone.value).toBe(true)
     expect(detail.draft.value.filename).toBe('hafen.jpg')
     expect(detail.error.value).toMatchObject({ message: en['mediaConflict.gone'] })
+  })
+
+  it('names the file in a message when a new name could not be stored after the view was left', async () => {
+    const server = mediaServer({ de: { alt: 'Hafen' } })
+    const { detail, error, wrapper } = await setup(server)
+    detail.draft.value = { filename: 'hafen.jpg', alt: 'Hafen' }
+    server.breakDown()
+    server.onNextWrite(() => { wrapper.unmount() })
+    await detail.save()
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(messageOf(error.mock.calls[0]?.[0] ?? '')).toBe(`${en['mediaConflict.leftInput'].replace('{name}', 'a.jpg')} ${en['mediaConflict.serverError']}`)
   })
 
   it('can be edited and saved again once the file is back in the library', async () => {

@@ -1,5 +1,6 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
+import { boundaryCast } from '#kestrel/cast'
 import { defineAction, type ActionContext, type ActionResult, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
@@ -175,6 +176,12 @@ export function lostVersion(result: ActionResult): LostVersion | null {
   return lost === 'stale' || lost === 'gone' ? lost : null
 }
 
+/** The failed request of a file write, for a message in place of the one its ops port got; undefined for any other result. */
+export function failedRequest(result: ActionResult): ApiFailure | undefined {
+  const request = result.ok ? undefined : result.meta?.request
+  return request === undefined ? undefined : boundaryCast<ApiFailure>(request, 'host')
+}
+
 const expecting = (expectedUpdatedAt: number | undefined) => (expectedUpdatedAt === undefined ? undefined : { expectedUpdatedAt })
 
 function failLostVersion<I, R>(ctx: ActionContext<I, R>, err: Pick<ApiFailure, 'message' | 'code' | 'details' | 'reached'>, expectedUpdatedAt: number | undefined, settlesGone = true): void {
@@ -231,7 +238,7 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
     result.note = movedNote(deps.t, target, result.moved)
     result.warned = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
     if (ctx.input.notify !== 'toast' || result.warned) ops.setError?.(withDisplayNote(withFix(failureDisplay(deps.t, message, err), partial === undefined ? failure.fix : undefined), result.note), ...warning(result.warned && !isUnworded(message)))
-    ctx.fail(messageOf(message))
+    ctx.fail(messageOf(message), target.kind === 'file-rename' ? { request: err } : undefined)
   }
 })
 
@@ -544,7 +551,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
         const { t } = ctx.input.deps
         failLostVersion(ctx, err, ctx.input.expectedUpdatedAt)
         ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.metaSaveFailed')), err))
-        ctx.fail(err.message || 'media.metaSaveFailed')
+        ctx.fail(err.message || 'media.metaSaveFailed', { request: err })
       },
     }),
     dataReload<SetMediaMetaInput, MediaItem>(),
@@ -563,7 +570,7 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
         const { t } = ctx.input.deps
         failLostVersion(ctx, err, ctx.input.expectedUpdatedAt)
         ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err))
-        ctx.fail(err.message || 'media.provenanceSaveFailed')
+        ctx.fail(err.message || 'media.provenanceSaveFailed', { request: err })
       },
     }),
     dataReload<SetMediaProvenanceInput, MediaItem>(),

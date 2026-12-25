@@ -2,7 +2,7 @@ import { computed, getCurrentScope, onMounted, onScopeDispose, onUnmounted, ref,
 import { beforeAccountLeave, isLeavingForAccount } from '../utils/account-state'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { lostVersion, renameOrMove } from '#kestrel-admin/actions/media'
+import { renameOrMove } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { DisplayText } from '../utils/display-text'
@@ -130,7 +130,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     ops.setError?.(null)
     const rename = filename === undefined ? undefined : async (expectedUpdatedAt?: number, reload = refresh): Promise<ActionResult<MediaItem>> => {
       const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, settlesGone: true, notify: 'inline', ops, refresh: reload })
-      toastUnexpected(deps, result)
+      if (!opts.texts.isLeft()) toastUnexpected(deps, result)
       return result.ok ? { ok: true, ...(result.result?.item ? { result: result.result.item } : {}) } : result
     }
     const named = { name: target.filename, locale: primary.value }
@@ -146,7 +146,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
       }
     } else if (rename) {
       const result = await rename()
-      if (!result.ok) outcome = lostVersion(result) === 'gone' ? await opts.texts.gone(named) : { kind: 'failed' }
+      if (!result.ok) outcome = await opts.texts.settle(named, result)
     }
     running.value = false
     if (outcome.kind === 'gone') goneId.value = target.id

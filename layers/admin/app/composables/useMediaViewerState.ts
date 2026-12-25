@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
-import { lostVersion, setMediaProvenance } from '#kestrel-admin/actions/media'
+import { setMediaProvenance } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
@@ -75,14 +75,14 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
     ops.setError?.(null)
     const storeOrigin = provenance && (async (expectedUpdatedAt?: number, reload = refresh) => {
       const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh: reload })
-      toastUnexpected(deps, result)
+      if (!opts.texts.isLeft()) toastUnexpected(deps, result)
       return result
     })
     let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
     if (meta) outcome = await opts.texts.save({ id: f.id, ...named, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
     else if (storeOrigin) {
       const result = await storeOrigin()
-      if (!result.ok) outcome = lostVersion(result) === 'gone' ? await opts.texts.gone(named) : { kind: 'failed' }
+      if (!result.ok) outcome = await opts.texts.settle(named, result)
     }
     saving.value = false
     if (outcome.kind !== 'saved') {
