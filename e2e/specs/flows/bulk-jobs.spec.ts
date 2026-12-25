@@ -137,7 +137,15 @@ test("a running job shows on every page until it is cancelled, the rest can be r
   const result = page.getByRole("dialog", { name: "Veröffentlichen abgebrochen" });
   await expect(result.getByText("Gelöschter Eintrag")).toBeVisible();
   expect(await violations(page)).toEqual([]);
-  await result.getByRole("button", { name: "Auftrag entfernen" }).click();
+  const remove = result.getByRole("button", { name: "Auftrag entfernen" });
+  await page.keyboard.press("Shift");
+  await remove.focus();
+  const [ring, edge] = await Promise.all([
+    remove.evaluate((node) => { const style = getComputedStyle(node); return node.getBoundingClientRect().left - Number.parseFloat(style.outlineWidth) - Number.parseFloat(style.outlineOffset); }),
+    result.evaluate((node) => node.getBoundingClientRect().left),
+  ]);
+  expect(ring).toBeGreaterThanOrEqual(edge);
+  await remove.click();
   await page.getByRole("dialog", { name: "Auftrag „Veröffentlichen“ entfernen?" }).getByRole("button", { name: "Auftrag entfernen" }).click();
   await expect(result).toHaveCount(0);
   await expect(notice).toHaveCount(0);

@@ -124,7 +124,8 @@ async function discard(entry: BulkJob): Promise<void> {
 
 @media (min-width: 40.0625rem) {
   .bulk-jobs__aside > :first-child {
-    margin-inline-start: calc(-1 * (var(--k-space-10) + var(--k-line)));
+    margin-inline-start: calc(-1 * (var(--k-space-4) + var(--k-line)));
+    padding-inline-start: var(--k-space-4);
   }
 }
 
