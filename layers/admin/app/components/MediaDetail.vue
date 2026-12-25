@@ -69,7 +69,7 @@ function submit() {
     </div>
     <div class="media-detail__body">
       <div class="media-detail__preview">
-        <KestrelMediaThumb :path="file.path" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
+        <KestrelMediaThumb :path="file.path" :version="file" :content-type="file.contentType" :alt="file.alt ?? ''" :variants="file.variants" />
       </div>
       <KestrelUiFactList class="media-detail__facts" values="end">
         <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>

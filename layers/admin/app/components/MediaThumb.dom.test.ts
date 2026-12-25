@@ -20,6 +20,17 @@ describe('MediaThumb', () => {
     expect(wrapper.get('img').attributes('src')).toBe('/media/f1/photo.jpg')
   })
 
+  it('asks for the original with the version of its item, so a replaced picture is loaded again', async () => {
+    const wrapper = await mountSuspended(MediaThumb, { props: { path: '/media/f1/logo.svg', contentType: 'image/svg+xml', version: { updatedAt: 1, size: 10 } } })
+    expect(wrapper.get('img').attributes('src')).toBe('/media/f1/logo.svg?v=1')
+
+    await wrapper.setProps({ version: { updatedAt: 2, size: 10 } })
+    expect(wrapper.get('img').attributes('src')).toBe('/media/f1/logo.svg?v=2')
+
+    await wrapper.setProps({ version: { updatedAt: undefined, size: 12 } })
+    expect(wrapper.get('img').attributes('src')).toBe('/media/f1/logo.svg?v=12')
+  })
+
   it('shows a placeholder instead of the heavy original while variants are still pending', async () => {
     const wrapper = await mountSuspended(MediaThumb, { props: { path: '/media/f1/photo.jpg', contentType: 'image/jpeg', variants: [], pending: true } })
 

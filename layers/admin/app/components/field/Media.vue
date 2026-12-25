@@ -259,12 +259,12 @@ async function onConfirm(picked: string[]) {
           <template #lead="{ item }">
             <KestrelUiTooltip v-if="canCrop(itemOf(item.key))">
               <KestrelUiButton variant="icon" class="field-media__row-crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: item.label })" @click="openCropFor(item.key)">
-                <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+                <KestrelMediaThumb :path="itemOf(item.key)?.path ?? null" :version="itemOf(item.key) ?? undefined" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
                 <span class="field-media__row-crop-mark"><KestrelUiIcon name="crop" :size="12" /></span>
               </KestrelUiButton>
               <template #content>{{ t('mediaCrop.openFor', { name: item.label }) }}</template>
             </KestrelUiTooltip>
-            <KestrelMediaThumb v-else :path="itemOf(item.key)?.path ?? null" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
+            <KestrelMediaThumb v-else :path="itemOf(item.key)?.path ?? null" :version="itemOf(item.key) ?? undefined" class="field-media__row-thumb" :content-type="itemOf(item.key)?.contentType" :alt="''" />
           </template>
           <template #label="{ item }">
             <KestrelUiClipped class="field-media__filename" :text="item.label">{{ item.label }}</KestrelUiClipped>

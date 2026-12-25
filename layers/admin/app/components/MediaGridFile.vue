@@ -38,6 +38,7 @@ const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchT
     <KestrelMediaThumb
       v-if="file.contentType.startsWith('image/')"
       :path="file.path"
+      :version="file"
       class="media-grid__thumb"
       :content-type="file.contentType"
       :alt="file.alt ?? file.filename"

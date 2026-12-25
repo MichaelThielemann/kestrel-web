@@ -43,7 +43,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
       :id="readonly ? controlId : undefined" class="field-media__item" :class="{ 'field-media__item--readonly': readonly }" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
       :aria-label="readonly ? `${name}: ${[shownName, meta].filter(Boolean).join(', ')}` : undefined" :aria-describedby="readonly ? description : undefined"
     >
-      <KestrelMediaThumb :path="item?.path ?? null" class="field-media-row__thumb" :content-type="item?.contentType" :alt="''" />
+      <KestrelMediaThumb :path="item?.path ?? null" :version="item ?? undefined" class="field-media-row__thumb" :content-type="item?.contentType" :alt="''" />
       <span class="field-media-row__text">
         <KestrelUiClipped class="field-media__filename" :text="shownName">{{ shownName }}</KestrelUiClipped>
         <span v-if="meta" class="field-media-row__meta">{{ meta }}</span>
