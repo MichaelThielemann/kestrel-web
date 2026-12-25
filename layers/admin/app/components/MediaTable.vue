@@ -186,8 +186,6 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
 .media-table__col-uploaded { white-space: nowrap; }
 td .media-table__usage-line { display: none; }
 .media-table__col-usage :deep(.media-usage-mark) { font-size: var(--k-text-md); line-height: var(--k-leading-md); }
-.media-table.ui-table tbody tr > td { vertical-align: middle; }
-.media-table.ui-table tbody tr > :is(td.ui-table__col--select, td.ui-table__col--actions) { padding-block-start: var(--k-space-4); }
 .media-table__size-line,
 .media-table__uploaded-line { display: none; margin-block-start: var(--k-space-4); font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
 .media-table__processing { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-secondary); }
