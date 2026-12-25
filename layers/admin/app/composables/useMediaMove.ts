@@ -49,7 +49,7 @@ export interface UseMediaMoveOptions {
   links: boolean
 }
 
-/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
+/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done; those of several runs follow one another. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
 export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions): {
   move: (moved: readonly MovedItem[], dest: string) => Promise<string[]>
   retry: () => Promise<string[]>
@@ -57,7 +57,12 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
   outcome: ComputedRef<MoveOutcome | null>
 } {
   const { t } = deps
-  const run = shallowRef<Run | null>(null)
+  const unfinished = shallowRef<readonly Run[]>([])
+
+  function settle(before: Run, after?: Run): void {
+    const next = after === undefined ? [] : [after]
+    unfinished.value = unfinished.value.includes(before) ? unfinished.value.flatMap((run) => (run === before ? next : [run])) : [...unfinished.value, ...next]
+  }
 
   const verbOf = ({ moved, dest }: Run): BulkVerb =>
     moved.every(({ item }) => item.type === 'file') ? { kind: 'move', folder: dest } : { kind: 'step', label: t('media.move.into', { folder: dest === '' ? t('media.topLevel') : dest }) }
@@ -77,17 +82,14 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     if (report === undefined) return []
     const failed = [...before.failed.filter((item) => !keys.includes(item.id)), ...report.results.filter((item) => !item.ok)]
     const after = { ...before, done: before.done + report.succeeded, failed, left: report.left ?? [] }
-    if (failed.length > 0) run.value = after.done === 0 && failed.every(isAccountRefusal) ? null : after
-    else if (run.value !== null) {
-      run.value = null
-      deps.toast.success(doneText(t, verbOf(after), after.done))
-    }
+    if (failed.length === 0 && unfinished.value.includes(before)) deps.toast.success(doneText(t, verbOf(after), after.done))
+    settle(before, failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after)
     return report.results.filter((item) => item.ok).map((item) => item.id)
   }
 
   const outcome = computed((): MoveOutcome | null => {
-    const now = run.value
-    if (now === null) return null
+    const now = unfinished.value[0]
+    if (now === undefined) return null
     const job = jobOf(now)
     const verb = verbOf(now)
     const named = ({ item, name }: MovedItem, gone = false) => ({ id: opItemKey(item), name, ...(links && !gone && item.type === 'file' ? { to: fileInLibrary(item.id) } : {}) })
@@ -109,8 +111,14 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
 
   return {
     move: (moved, dest) => send({ moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
-    retry: async () => (run.value === null ? [] : send(run.value, [...run.value.failed.filter(goesAgain).map((item) => item.id), ...run.value.left])),
-    close: () => { run.value = null },
+    async retry() {
+      const run = unfinished.value[0]
+      return run === undefined ? [] : send(run, [...run.failed.filter(goesAgain).map((item) => item.id), ...run.left])
+    },
+    close() {
+      const run = unfinished.value[0]
+      if (run !== undefined) settle(run)
+    },
     outcome,
   }
 }

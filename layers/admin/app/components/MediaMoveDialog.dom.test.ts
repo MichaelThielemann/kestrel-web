@@ -1,7 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, ref } from 'vue'
+import { computed, defineComponent, h, nextTick, ref } from 'vue'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { fakeDeps, unansweredFetchError } from '#kestrel-admin/actions/__fixtures__/fake-deps'
 import { useMediaMove, type MovedItem } from '#kestrel-admin/composables/useMediaMove'
@@ -32,7 +32,7 @@ async function drop(responses: unknown[], moved: readonly MovedItem[], links = t
     },
   }), { attachTo: document.body })
   const went = await held.value?.move(moved, 'trips/2026')
-  return { calls, toast, went, retry: () => held.value?.retry() }
+  return { calls, toast, went, retry: () => held.value?.retry(), again: (more: readonly MovedItem[], dest: string) => held.value?.move(more, dest) }
 }
 
 const dialog = () => document.body.querySelector('[role="dialog"]')
@@ -127,6 +127,32 @@ describe('what a move from the browser did not get done', () => {
 
     await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
     expect(links()).toEqual([])
+  })
+
+  it('keeps the list of one drop when a later one gets everything done', async () => {
+    const { toast, again } = await drop([taken(), {}], photos.slice(0, 1))
+    await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
+
+    await again(photos.slice(1, 2), 'trips/2027')
+    await nextTick()
+    expect(title()).toBe('Move files to “trips/2026”: 1 of 1 with errors')
+    expect(text()).toContain('harbour.jpg')
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('shows the lists of two drops one after the other, each with its own second try', async () => {
+    const { calls, toast, again } = await drop([refusal(500, 'INTERNAL', 'media.update'), refusal(500, 'INTERNAL', 'media.update'), {}], photos.slice(0, 1))
+    await again(photos.slice(1, 2), 'trips/2027')
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 1 with errors'))
+    expect(text()).not.toContain('market.jpg')
+
+    buttons().at(-1)?.click()
+    await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2027”: 1 of 1 with errors'))
+    expect(calls.at(-1)).toMatchObject({ route: { path: '/media/f1' }, body: { folder: 'trips/2026' } })
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('1 file moved to “trips/2026”')
+    expect(text()).toContain('market.jpg')
+    buttonNamed(en['common.close'])?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
   it('leaves a move another account refused outright to the dialog that says so', async () => {
