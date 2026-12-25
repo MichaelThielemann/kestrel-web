@@ -119,18 +119,18 @@ test("the preview of the file viewer keeps replace and crop apart on a phone", a
   });
 });
 
-test("the narrow selection bar cuts no label and names choosing the page in short", async ({ page, adminApi }) => {
+test("the narrow selection bar cuts no label, shows moving and deleting, and keeps choosing the page in its menu", async ({ page, adminApi }) => {
   await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/admin/media");
     for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
     const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
-    const all = bar.getByRole("button", { name: /^Seite auswählen/ });
-    await expect(all).toBeVisible();
-    await expect(all).toContainText("Seite auswählen");
+    for (const name of ["Verschieben", "Löschen"]) await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
     for (const button of await bar.locator(".ui-button:visible").filter({ has: page.locator(".ui-button__label") }).all()) {
       expect(await cutBy(button.locator(".ui-button__label")), await button.innerText()).toBeLessThanOrEqual(0.01);
     }
+    await bar.getByRole("button", { name: "Mehr Aktionen" }).click();
+    await expect(page.getByRole("menuitem")).toHaveText([/^Alle \d+ auf dieser Seite auswählen$/]);
   });
 });
 
@@ -198,7 +198,7 @@ test("a long folder name stays whole in its tile or ends in an ellipsis, and the
 
 test("the tooltip of a two-line bar stands below it and parts label from key", async ({ page, adminApi }) => {
   await withFiles(adminApi, ["Layout-eins.png", "Layout-zwei.png"], undefined, async () => {
-    await page.setViewportSize({ width: 320, height: 640 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/media");
     for (const name of ["Layout-eins.png", "Layout-zwei.png"]) await page.getByRole("checkbox", { name: `${name} auswählen` }).check({ force: true });
     const bar = page.getByRole("toolbar", { name: "2 ausgewählt" });
@@ -207,10 +207,9 @@ test("the tooltip of a two-line bar stands below it and parts label from key", a
       const [label, key] = [await box(tip.locator(":scope > span")), await box(tip.locator("kbd"))];
       return key.x - (label.x + label.width) >= 6 || key.y >= label.y + label.height;
     };
-    await bar.getByRole("button", { name: /^Seite auswählen/ }).hover();
+    await bar.getByRole("button", { name: "Löschen", exact: true }).hover();
     await expect(tip).toBeVisible();
     expect((await box(tip)).y).toBeGreaterThan((await box(bar.locator(".ui-bulkbar__count"))).y + (await box(bar.locator(".ui-bulkbar__count"))).height);
-    expect(await parted()).toBe(true);
     await bar.getByRole("button", { name: "Auswahl aufheben" }).hover();
     await expect(tip).toContainText("Auswahl aufheben");
     expect(await parted()).toBe(true);

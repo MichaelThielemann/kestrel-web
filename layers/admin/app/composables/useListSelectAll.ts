@@ -12,6 +12,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useSelectAll } from '#kestrel-admin/composables/useSelectAll'
+import { tooManyHits } from '#kestrel-admin/composables/useSelectionBar'
 import { useT } from '#kestrel-admin/composables/useT'
 
 type Row = Record<string, unknown>
@@ -61,6 +62,7 @@ export function useListSelectAll(opts: ListSelectAllOptions): ReturnType<typeof 
       message: t('reason.listSelection.hits-changed', { n, total }),
       fix: t('reason.listSelection.hits-changed.fix', { button: t('list.selectAllHits', { n: formatCount(total, lang.value) }) }),
     }),
+    tooManyText: (tooMany) => tooManyHits(t, lang.value, 'listSelection', tooMany).message,
     unreadText: (n) => countMessage(t, 'reason.listSelection.read-failed', n),
     async read(reading) {
       const verb = opts.verb()

@@ -26,6 +26,7 @@ test.beforeAll(async () => {
   ids = [];
   for (let n = 0; n < COUNT; n += 1) ids.push(idOf(await api.upload(nameOf(n), blankPng(20, 20))));
   await api.upload("schon-da.png", blankPng(20, 20), TARGET);
+  await api.call("POST", "/pages", { locale: "de", slug: "bilder", title: "Seite mit Bildern", status: "draft", body: ids.slice(100, 103).map((image, n) => ({ id: `b${n}`, type: "image", props: { image, alt: "Ein Bild" } })) });
 });
 
 test.afterAll(async () => {
@@ -50,6 +51,30 @@ const allFiles = (page: Page, total: number) => bar(page).getByRole("button", { 
 async function tickTwo(page: Page): Promise<void> {
   for (const n of [0, 1]) await box(page).nth(n).check();
 }
+
+async function withSchema(page: Page, change: (schema: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
+  await page.route(/\/api\/admin\/schema(\?|$)/, async (route) => {
+    const answer = await route.fetch();
+    const schema: unknown = await answer.json();
+    await route.fulfill({ response: answer, json: change(isRecord(schema) ? schema : {}) });
+  });
+}
+
+async function holdLists(page: Page): Promise<() => Promise<void>> {
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const lists = /\/api\/media\?.*limit=200/;
+  await page.route(lists, async (route) => {
+    await held;
+    await route.continue().catch(() => undefined);
+  });
+  return async () => {
+    release();
+    await page.unroute(lists);
+  };
+}
+
+const countLines = (page: Page) => chosen(page).evaluate((node) => node.clientHeight / Number.parseFloat(getComputedStyle(node).lineHeight));
 
 async function openLibrary(page: Page, query = ""): Promise<number> {
   await page.goto(`/admin/media${query}`);
@@ -83,11 +108,7 @@ async function chooseFolder(dialog: Locator, page: Page, name: string): Promise<
 }
 
 test("a library with more files than a job takes says so and offers no choice of all", async ({ page }) => {
-  await page.route(/\/api\/admin\/schema(\?|$)/, async (route) => {
-    const answer = await route.fetch();
-    const schema: unknown = await answer.json();
-    await route.fulfill({ response: answer, json: { ...(isRecord(schema) ? schema : {}), bulkMaxEntries: 200 } });
-  });
+  await withSchema(page, (schema) => ({ ...schema, bulkMaxEntries: 200 }));
   await openLibrary(page);
   await tickTwo(page);
   await expect(bar(page).getByText(`„Alle auswählen“ ist nicht möglich: Die Liste hat ${COUNT} Dateien, ein Auftrag bearbeitet höchstens 200.`)).toBeVisible();
@@ -98,22 +119,49 @@ test("a library with more files than a job takes says so and offers no choice of
 test("Escape ends the reading of the other files and keeps the choice, a search lets go of it", async ({ page }) => {
   await openLibrary(page);
   await tickTwo(page);
-  let release = (): void => undefined;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route(/\/api\/media\?.*limit=200/, async (route) => {
-    await held;
-    await route.continue().catch(() => undefined);
-  });
+  const release = await holdLists(page);
   await allFiles(page, COUNT).click();
   await expect(bar(page).locator('[aria-busy="true"]')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(allFiles(page, COUNT)).toBeEnabled();
   await expect(chosen(page)).toHaveText("2 ausgewählt");
-  release();
-  await page.unroute(/\/api\/media\?.*limit=200/);
+  await release();
   await page.getByRole("searchbox").first().fill("bild-01");
   await expect(bar(page)).toBeHidden();
   await expect(page.getByText("Auswahl aufgehoben")).toBeAttached();
+});
+
+test("letting go of the only chosen folder ends the reading of the files, and one chosen file is enough to offer all", async ({ page }) => {
+  await openLibrary(page);
+  const folder = page.getByRole("checkbox", { name: `${TARGET} auswählen` });
+  await folder.check();
+  const release = await holdLists(page);
+  await allFiles(page, COUNT).click();
+  await expect(bar(page).locator('[aria-busy="true"]')).toBeVisible();
+  await folder.uncheck();
+  await expect(bar(page)).toBeHidden();
+  await release();
+  await box(page).first().check();
+  await expect(chosen(page)).toHaveText("1 ausgewählt");
+  await expect(allFiles(page, COUNT)).toBeEnabled();
+});
+
+test("the files that are not in use are all chosen, and the bar of a phone counts them in two lines once one is let go", async ({ page }) => {
+  await openLibrary(page);
+  await page.locator('[data-test="media-filters"]').click();
+  await page.getByRole("combobox").filter({ hasText: "Jede Verwendung" }).click();
+  await page.getByRole("option", { name: "Nicht verwendet", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await box(page).first().check();
+  const all = bar(page).getByRole("button", { name: "Alle nicht verwendeten Dateien auswählen" });
+  await all.click();
+  await expect(chosen(page)).toContainText(`${COUNT - 3} ausgewählt, davon`);
+  await expect(all).toHaveCount(0);
+  await box(page).first().uncheck();
+  await expect(chosen(page)).toContainText(`${COUNT - 4} ausgewählt, davon`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(all).toBeVisible();
+  expect(await countLines(page)).toBeLessThanOrEqual(2);
 });
 
 test("every file is chosen across the pages, two are taken out again, and one job moves the others", async ({ page }) => {
@@ -134,9 +182,8 @@ test("every file is chosen across the pages, two are taken out again, and one jo
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(allFiles(page, COUNT)).toHaveText(`Alle ${COUNT}`);
-  expect(await chosen(page).evaluate((node) => node.clientHeight / Number.parseFloat(getComputedStyle(node).lineHeight))).toBeLessThanOrEqual(2);
-  await bar(page).getByRole("button", { name: "Mehr Aktionen" }).click();
-  await page.getByRole("menuitem", { name: "Verschieben", exact: true }).click();
+  expect(await countLines(page)).toBeLessThanOrEqual(2);
+  await bar(page).getByRole("button", { name: "Verschieben", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: `${COUNT - 2} Dateien verschieben` });
   await expect(dialog.getByText(`${COUNT - shown} der ${COUNT - 2} Dateien stehen nicht auf der angezeigten Seite.`)).toBeVisible();
   const confirm = dialog.getByRole("button", { name: `${COUNT - 2} Dateien verschieben` });
@@ -195,10 +242,27 @@ test("a single file moves by keyboard alone", async ({ page }) => {
   expect((await api.call("GET", `/media/${id}`)).folder).toBe(TARGET);
 });
 
+test("a final delete says first that it cannot be undone, and a refused start comes into view on a phone", async ({ page }) => {
+  await withSchema(page, ({ mediaTrash: _trash, ...schema }) => schema);
+  await page.route(/\/api\/admin\/media\/bulk\/delete$/, (route) => route.fulfill({ status: 409, json: { error: "busy", code: "CONFLICT", retryable: false, step: "bulk.start", details: { reason: "too-many-jobs" } } }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLibrary(page, `?folder=${TARGET}`);
+  await tickTwo(page);
+  await allFiles(page, COUNT).click();
+  await expect(chosen(page)).toContainText(`${COUNT} ausgewählt`);
+  await bar(page).getByRole("button", { name: "Löschen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `${COUNT - 3} ungenutzte Dateien endgültig löschen?` });
+  const confirm = dialog.getByRole("button", { name: `${COUNT - 3} ungenutzte Dateien endgültig löschen`, exact: true });
+  await expect(confirm).toBeEnabled();
+  await expect(dialog.getByText("Das kann nicht rückgängig gemacht werden.")).toBeInViewport({ ratio: 1 });
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await confirm.click();
+  await expect(dialog.getByRole("alert").filter({ hasText: "Lösung:" })).toBeInViewport({ ratio: 1 });
+});
+
 test("deleting every file says beforehand how many of them are in use", async ({ page }) => {
   test.setTimeout(150_000);
-  const used = ids.slice(100, 103);
-  await api.call("POST", "/pages", { locale: "de", slug: "bilder", title: "Seite mit Bildern", status: "draft", body: used.map((image, n) => ({ id: `b${n}`, type: "image", props: { image, alt: "Ein Bild" } })) });
   const shown = await openLibrary(page, `?folder=${TARGET}`);
   await tickTwo(page);
   await allFiles(page, COUNT).click();

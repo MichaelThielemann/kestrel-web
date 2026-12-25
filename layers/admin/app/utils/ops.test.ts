@@ -28,7 +28,7 @@ describe('buildMenuItems', () => {
 
   it('offers moving one or several targets between renaming and deleting', () => {
     expect(buildMenuItems({ targetCount: 1, canRename: true, canMove: true, canDelete: true }).map(({ value, labelKey }) => [value, labelKey])).toEqual([['rename', 'media.menu.rename'], ['move', 'media.menu.move'], ['delete', 'media.menu.delete']])
-    expect(buildMenuItems({ targetCount: 3, canRename: true, canMove: true, canDelete: false })).toEqual([{ labelKey: 'media.menu.moveN', count: 3, value: 'move', icon: 'folder-input' }])
+    expect(buildMenuItems({ targetCount: 3, canRename: true, canMove: true, canDelete: true })).toEqual([{ labelKey: 'media.menu.moveWhat', value: 'move', icon: 'folder-input' }, { labelKey: 'media.menu.deleteWhat', value: 'delete', icon: 'trash', danger: true }])
   })
 
   it('offers no items at all with no target', () => {

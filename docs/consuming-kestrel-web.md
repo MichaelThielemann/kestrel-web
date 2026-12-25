@@ -2123,7 +2123,7 @@ start a job are off, and the bar says how many to take out. What is chosen is a 
 later stay out, and one that was saved meanwhile is left as it is and reported.
 
 The media library offers the same, "Select all 480 files", for the files of the current folder, search and type filter;
-another folder, a search or a filter clears the choice. With the filter "Used" or "Not used" the admin looks up every file it
+a selected folder is enough for the offer, and another folder, a search or a filter clears the choice. With the filter "Used" or "Not used" the admin looks up every file it
 read and chooses those that fit, so the button names no number. The offer needs the start route of `move` or `delete` in
 `mediaBulk`. A move takes every file with the version it was read with; a delete does not compare versions. The media trash
 has no such offer: "Empty trash" is its way.

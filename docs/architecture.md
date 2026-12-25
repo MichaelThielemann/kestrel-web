@@ -1113,10 +1113,12 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     time. Upload tiles are never selectable. `MediaItemCheck.vue` is the checkbox of a tile or row in both
     views. A focused tile shows a double ring inside its border, so focus stays visible on a selected tile.
   - Bar. `MediaSelectionBar.vue` (on the kit's `BulkBar`) sits at the bottom of the library above the pager while
-    anything is selected, except from 64 rem on for a single file, whose actions are in the detail column. It holds
+    anything is selected, except from 64 rem on for a single file, whose actions are in the detail column, unless the
+    library lists more files than the page shows and has them to offer. It holds
     the count with the number of files the page does not show, "Select all n files" beside it,
-    "Details" where the file details are not in view, "Select all n on this page", "Move" in the library when the role
-    may move everything selected, "Delete" when the role may delete everything selected (not rendered otherwise), worded as in the lists of
+    "Details" where the file details are not in view, "Move" in the library when the role
+    may move everything selected, "Select all n on this page", or "Add n folders to the selection" once every file of the page is
+    selected, "Delete" when the role may delete everything selected (not rendered otherwise), worded as in the lists of
     entries, with the trash or without it, and "Clear selection". The toolbar stays where it is, so nothing
     moves when the first item is selected. A multi-pick counts the listed picks as "selected here" (the footer
     counts all picks), and "Clear selection" drops only the listed picks. "Use" stays in the footer. A
@@ -1147,7 +1149,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   - Every file (`useMediaSelectAll()`). It reads the files of the current folder, search and type filter with `readPages`
     (`utils/list-reader.ts`) and offers them as the lists of entries do, see "Choosing entries of a list". The usage filter
     works in the browser, so with it the files that were read are looked up with `readUse` (`utils/media-use.ts`) and
-    only those that fit are chosen; the button then names no number. Selected folders stay selected beside the files.
+    only those that fit are chosen; the button then names no number. Selected folders stay selected beside the files, and a
+    folder alone is enough for the offer; the reading ends once nothing is selected any more.
   - Move (`useMediaMoveTo()`). "Move" in the bar, the context menu and the file details asks for the target in
     `MediaMoveToDialog.vue`. A drop names it and moves at once, unless files the page does not show go along, which opens
     the dialog with the target set. Both send the same way. The dialog lists the folders something would move to
@@ -1260,7 +1263,8 @@ reads a whole list. `useSelectAll` holds what the media library shares with it: 
 about them; `useSelectionBar` holds what the bars of both say. Entries are read sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
 Its button stands beside the count (`beside` of a `BulkAction`), not among the actions. The bar keeps the room of the two until
 the pointer leaves it, so that no action comes to lie under the pointer when the button goes.
-Escape and "Clear selection" abort the requests; until the last answer the earlier choice stands. It goes by `bulkMaxEntries` of
+Escape and "Clear selection" abort the requests; until the last answer the earlier choice stands. A list that proves longer
+than a job takes ends them too, and the bar and the status region say so. It goes by `bulkMaxEntries` of
 the schema and offers nothing without it. After a search every hit is on the page already, so the box in the table head is enough.
 
 Both dialogs take their numbers from one snapshot made when they open (`useListBatchActions`): `ShownFacts` from the list, such as the
@@ -1361,7 +1365,7 @@ Kit inventory:
   lines. One with `beside` stands next to the count, shortens too and never goes into the menu. What still does not fit goes into the "More actions" menu, from the last action to the second and the
   destructive one at the end; padding and gaps stay the same at every width. When an action leaves the bar
   after it has run, focus moves to the next one that is not destructive, else to the clear button, and a held Enter
-  presses a button of the bar once. The tooltips of a two-line bar open below it. The bar mounts with the
+  presses a button of the bar once. The tooltips of a two-line bar open below it, above it where a note stands there. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
 - `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen;

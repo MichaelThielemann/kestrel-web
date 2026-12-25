@@ -9,14 +9,16 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 type Action = string | AdminTransition
 
+export interface TooMany { hits: number, most: number, sifted?: boolean }
+
 /** What the bar of a selection says about entries the list does not show, and about how many an action takes. */
 export interface SelectionScope {
   /** How many chosen entries the list does not show. */
   elsewhere: number
   /** Offers to choose all `hits` entries; `read` counts them while they are read. */
   all?: { hits: number, read?: number }
-  /** The list has more entries than one job takes, so that all of them cannot be chosen. */
-  tooMany?: { hits: number, most: number }
+  /** The list has more entries than one job takes, so that all of them cannot be chosen; `sifted` where the page hides some of them by itself. */
+  tooMany?: TooMany
   /** More entries are chosen than one job takes; `blocks` tells which actions run as a job, by the same names as below. */
   tooManyChosen?: { most: number, blocks: (action: Action) => boolean }
   /** Which actions run in the tab and take no selection of this size: a transition, or an action by its key in the schema. */
@@ -38,11 +40,15 @@ export interface SelectAllOptions<Entry> {
   /** The ids of the chosen entries, and how many of them the list does not show. */
   chosen: () => ReadonlySet<string>
   elsewhere: () => number
+  /** How much is chosen in all, where a choice also holds what is no entry of the list. */
+  held?: () => number
   choose: (entries: ReadonlyMap<string, Entry>) => void
   /** What is chosen, as the bar counts it. */
   chosenText: () => string
   /** Says that the list changed while it was read, so that only `chosen` of its `total` entries are chosen. */
   changedText: (chosen: number, total: number) => DisplayText
+  /** Says why all entries cannot be chosen, for a list that turned out too long while it was read. */
+  tooManyText: (tooMany: TooMany) => string
   /** Says that the list could not be read, so that the `chosen` entries stay as they are. */
   unreadText: (chosen: number) => string
   /** Reads the list and names every entry to choose; `null` once `signal` stopped it. */
@@ -51,7 +57,8 @@ export interface SelectAllOptions<Entry> {
 
 /**
  * Chooses every entry of a list that shows only a page of them: reads them all once, with the version each has then. The
- * selection stays as it was when the reading is stopped or fails; one that is cleared meanwhile stops it.
+ * selection stays as it was when the reading is stopped or fails; the reading ends once nothing is chosen any more, and
+ * once the list proves longer than one job takes.
  */
 export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
   scope: ComputedRef<SelectionScope>
@@ -69,25 +76,26 @@ export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
   const read = ref<number>()
   const notice = shallowRef<{ text: DisplayText, tone: 'warning' | 'error', retry: boolean } | null>(null)
   const stopped = ref(false)
-  const counted = ref<{ total: number, hits: number }>()
+  const counted = ref<{ total: number, listed: number, takes: number }>()
   let current: AbortController | null = null
 
   const size = computed(() => opts.chosen().size)
+  const held = computed(() => opts.held?.() ?? size.value)
   const sifted = () => opts.sifted?.() === true
-  const found = computed(() => (counted.value?.total === opts.total() ? counted.value.hits : undefined))
-  const hits = computed(() => (sifted() ? opts.total() : found.value ?? opts.total()))
+  const found = computed(() => (counted.value?.total === opts.total() ? counted.value : undefined))
+  const hits = computed(() => found.value?.listed ?? opts.total())
 
   const scope = computed<SelectionScope>(() => {
     const most = opts.most()
     const mostHere = opts.mostHere()
     const limit = opts.paged() && hits.value > opts.shown() ? most : undefined
     const overLimit = most !== undefined && size.value > most && isMany(size.value, threshold)
-    const offered = limit !== undefined && hits.value <= limit && (size.value < (found.value ?? hits.value) || read.value !== undefined)
+    const offered = limit !== undefined && hits.value <= limit && (size.value < (found.value?.takes ?? hits.value) || read.value !== undefined)
     return {
       elsewhere: opts.elsewhere(),
       ...(offered ? { all: { hits: hits.value, ...(read.value === undefined ? {} : { read: read.value }) } } : {}),
       ...(overLimit ? { tooManyChosen: { most, blocks: (action) => !opts.runsHere(action) } } : {}),
-      ...(!overLimit && limit !== undefined && hits.value > limit ? { tooMany: { hits: hits.value, most: limit } } : {}),
+      ...(!overLimit && limit !== undefined && hits.value > limit ? { tooMany: { hits: hits.value, most: limit, ...(sifted() ? { sifted: true } : {}) } } : {}),
       ...(size.value > mostHere ? { tooManyHere: { most: mostHere, blocks: opts.runsHere } } : {}),
     }
   })
@@ -118,7 +126,8 @@ export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
         signal: mine.signal,
         onBatch: (rows, now) => {
           if (now > limit) {
-            counted.value = { total, hits: now }
+            counted.value = { total, listed: now, takes: now }
+            stopped.value = true
             mine.abort()
           } else if (current === mine) read.value = rows.length
         },
@@ -127,7 +136,7 @@ export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
       const entries = new Map(all.rows)
       for (const id of before) if (!opts.chosen().has(id)) entries.delete(id)
       opts.choose(entries)
-      counted.value = { total, hits: all.missing && !sifted() ? all.total : all.rows.length }
+      counted.value = { total, listed: all.missing || sifted() ? all.total : all.rows.length, takes: all.missing ? all.total : all.rows.length }
       if (all.missing) notice.value = { text: opts.changedText(all.rows.length, all.total), tone: 'warning', retry: false }
     } catch (e) {
       if (mine.signal.aborted) return
@@ -138,7 +147,7 @@ export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
     }
   }
 
-  const stopSize = watch(size, (now) => {
+  const stopHeld = watch([held, size], ([now]) => {
     stopped.value = false
     if (now > 0 && notice.value?.retry !== true) return
     notice.value = null
@@ -147,12 +156,18 @@ export function useSelectAll<Entry>(opts: SelectAllOptions<Entry>): {
     counted.value = undefined
   }, { flush: 'sync' })
   onUnmounted(() => {
-    stopSize()
+    stopHeld()
     end()
   })
 
+  const saidStopped = () => {
+    const { tooMany } = scope.value
+    const text = t('list.selectAllStopped', { count: opts.chosenText() })
+    return tooMany === undefined ? text : `${text}. ${opts.tooManyText(tooMany)}`
+  }
+
   return {
     scope, notice, reading: computed(() => read.value !== undefined), run, stop,
-    said: computed(() => (stopped.value ? t('list.selectAllStopped', { count: opts.chosenText() }) : undefined)),
+    said: computed(() => (stopped.value ? saidStopped() : undefined)),
   }
 }

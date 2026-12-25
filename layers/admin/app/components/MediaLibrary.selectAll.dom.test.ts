@@ -40,6 +40,8 @@ const text = (key: keyof typeof en, params: Record<string, string | number> = {}
 
 describe('choosing every file of the media library', () => {
   let count = 480
+  let growing = 0
+  let lost = 0
   let queries: Record<string, unknown>[] = []
   let sent: { path: string, body: Record<string, unknown> }[] = []
   let gates: Promise<void>[] = []
@@ -52,6 +54,8 @@ describe('choosing every file of the media library', () => {
 
   beforeEach(async () => {
     count = 480
+    growing = 0
+    lost = 0
     queries = []
     sent = []
     gates = []
@@ -86,8 +90,8 @@ describe('choosing every file of the media library', () => {
         setResponseStatus(event, 500)
         return boom
       }
-      const total = folder === '' ? count : 30
-      return { items: Array.from({ length: Math.max(0, Math.min(Number(limit), total - Number(offset))) }, (_, n) => media(Number(offset) + n + (folder === '' ? 0 : 5000), String(folder))), total }
+      const total = folder === '' ? count + (sort === 'createdAt' ? growing : 0) : 30
+      return { items: Array.from({ length: Math.max(0, Math.min(Number(limit), total - (sort === 'createdAt' ? lost : 0) - Number(offset))) }, (_, n) => media(Number(offset) + n + (folder === '' ? 0 : 5000), String(folder))), total }
     } }))
     onTestFinished(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async (event) => {
       lookups++
@@ -203,6 +207,50 @@ describe('choosing every file of the media library', () => {
     expect(spoken.at(-1)).toBe('Selecting stopped. 2 selected')
   }, 15_000)
 
+  it.each([
+    ['the folder is let go of', async ({ tick }: Awaited<ReturnType<typeof mounted>>) => { await tick('travel', false) }],
+    ['another folder is opened', async () => { await useRouter().push({ query: { folder: 'travel' } }) }],
+    ['a search begins', async ({ wrapper }: Awaited<ReturnType<typeof mounted>>) => { await wrapper.get('input[type="search"]').setValue('picture') }],
+  ])('stops reading for a choice of a folder alone once %s', async (_, leave) => {
+    const view = await mounted()
+    await view.tick('travel')
+    const open = gate()
+    await view.press(all)
+    await expect.poll(() => view.button(/of 480/)).toBeDefined()
+    const read = () => queries.filter(({ sort }) => sort === 'createdAt').length
+    await leave(view)
+    expect(view.bar().exists()).toBe(false)
+    open()
+    await new Promise((resolve) => { setTimeout(resolve, 300) })
+    expect(view.bar().exists()).toBe(false)
+    expect(read()).toBe(1)
+  }, 15_000)
+
+  it('adds the files to a chosen folder, and stops for a file and a folder alike when another folder opens', async () => {
+    const { tick, press, chosen, button, bar } = await mounted()
+    await tick('travel')
+    await press(all)
+    await expect.poll(chosen).toBe('481 selected, 455 not on this page')
+    await tick('picture-0.jpg', false)
+    const open = gate()
+    await press(all)
+    await expect.poll(() => button(/of 480/)).toBeDefined()
+    await useRouter().push({ query: { folder: 'travel' } })
+    open()
+    await new Promise((resolve) => { setTimeout(resolve, 300) })
+    expect(bar().exists()).toBe(false)
+  }, 15_000)
+
+  it('says that the choice stays when only a folder is chosen and the files cannot be read', async () => {
+    const { wrapper, press, tick, chosen } = await mounted()
+    await tick('travel')
+    failing = (offset) => offset === 400
+    await press(all)
+    await expect.poll(() => wrapper.find('[data-test="media-select-notice"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="media-select-notice"]').text()).toContain('The remaining files could not be loaded. The selection stays as it was.')
+    expect(chosen()).toBe('1 selected')
+  }, 15_000)
+
   it('keeps the choice and says why when the files cannot be read, and reads them again', async () => {
     const { wrapper, press, tick, chosen } = await mounted()
     await tick('picture-0.jpg')
@@ -252,6 +300,35 @@ describe('choosing every file of the media library', () => {
     await expect.poll(chosen).toBe('48 selected, 45 not on this page')
     expect(lookups).toBe(3)
     expect(button(/Select all/)?.text()).not.toBe(en['media.selection.selectAllUnused'])
+  }, 15_000)
+
+  it('keeps the button it names where the list lost files while a filter by use was applied to all of them', async () => {
+    const { wrapper, tick, press, button } = await mounted()
+    await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
+    await tick('picture-0.jpg')
+    lost = 10
+    await press(en['media.selection.selectAllUnused'])
+    await expect.poll(() => wrapper.find('[data-test="media-select-notice"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="media-select-notice"]').text()).toContain(en['media.selection.selectAllUnused'])
+    expect(button(en['media.selection.selectAllUnused'])).toBeDefined()
+  }, 15_000)
+
+  it.each([
+    ['', () => 'reason.mediaSelection.too-many-hits' as const, all],
+    ['unused', () => 'reason.mediaSelection.too-many-sifted' as const, en['media.selection.selectAllUnused']],
+  ])('says why it stopped where the list passes the limit while it is read, filter by use "%s"', async (filter, reason, label) => {
+    schema.bulkMaxEntries = 500
+    const { wrapper, tick, press, bar, button, chosen, spoken } = await mounted()
+    if (filter !== '') await chooseOption(wrapper.get('[data-test="media-usage-filter"]').element, en['media.usage.filterUnused'])
+    await tick('picture-0.jpg')
+    growing = 21
+    await press(label)
+    const message = text(reason(), { hits: 501, most: 500 })
+    await expect.poll(() => bar().text()).toContain(message)
+    expect(bar().text()).toContain(text(`${reason()}.fix`, { most: 500 }))
+    expect(button(label)).toBeUndefined()
+    expect(chosen()).toBe('1 selected')
+    expect(spoken.at(-1)).toBe(`Selecting stopped. 1 selected. ${message}`)
   }, 15_000)
 
   it('chooses nothing by a use it could not check', async () => {
@@ -320,7 +397,8 @@ describe('choosing every file of the media library', () => {
     await press('Delete')
     await expect.poll(() => dialog()?.textContent).toContain(text('media.remove.someInUseOne', { total: 480 }))
     expect(dialog()?.textContent).toContain(en['media.deleteHint'])
-    choose('Delete 479 unused files')
+    expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 479 unused files permanently?')
+    choose('Delete 479 unused files permanently')
     await expect.poll(() => sent.map(({ path }) => path)).toEqual(['/admin/media/bulk/delete'])
     const { entries } = boundaryCast<{ entries: { id: string }[] }>(sent[0]?.body.selection, 'json')
     expect(entries).toHaveLength(479)
@@ -339,7 +417,7 @@ describe('choosing every file of the media library', () => {
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     await press('Delete')
     await expect.poll(() => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')?.disabled).toBe(false)
-    choose('Delete 480 files')
+    choose('Delete 480 files permanently')
     await expect.poll(() => dialog()?.textContent).toContain(en['reason.bulk.too-many-jobs'])
     expect(chosen()).toBe('480 selected, 455 not on this page')
   }, 20_000)
@@ -360,6 +438,36 @@ describe('choosing every file of the media library', () => {
     expect(bar().text()).toContain(text('reason.mediaSelection.too-many-chosen', { most: 300, n: 480 }))
     expect(bar().text()).toContain(text('reason.mediaSelection.too-many-chosen.fix', { over: 180 }))
   }, 20_000)
+
+  it('shows the bar beside the details of a single file only where more files can be chosen than the page shows', async () => {
+    const narrow = window.matchMedia
+    onTestFinished(() => { window.matchMedia = narrow })
+    window.matchMedia = (media: string): MediaQueryList => ({ matches: true, media, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })
+    const { wrapper, tick, bar, button } = await mounted()
+    await tick('picture-0.jpg')
+    await expect.poll(() => wrapper.find('.media-detail').exists()).toBe(true)
+    expect(button(all)).toBeDefined()
+    schema.bulkMaxEntries = 300
+    await nextTick()
+    expect(bar().text()).toContain(text('reason.mediaSelection.too-many-hits', { hits: 480, most: 300 }))
+    schema.mediaBulk = undefined
+    await nextTick()
+    expect(bar().exists()).toBe(false)
+  }, 15_000)
+
+  it('offers the folders by their number once every file of the page is chosen', async () => {
+    const { tick, press, chosen, button } = await mounted()
+    await tick('picture-0.jpg')
+    expect(button('Select all 27 on this page')).toBeDefined()
+    await press(all)
+    await expect.poll(chosen).toBe('480 selected, 455 not on this page')
+    expect(button(/on this page/)).toBeUndefined()
+    await press('Add 2 folders to the selection')
+    expect(chosen()).toBe('482 selected, 455 not on this page')
+    expect(button(/folder/)).toBeUndefined()
+    await tick('travel', false)
+    expect(button('Add 1 folder to the selection')).toBeDefined()
+  }, 15_000)
 
   it('leaves a picker as it is: no choice of all, and only the picks of the page act', async () => {
     const { tick, button, chosen, next, bar } = await mounted({ pick: true, multiple: true })

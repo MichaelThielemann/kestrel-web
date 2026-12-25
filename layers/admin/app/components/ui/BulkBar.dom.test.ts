@@ -5,6 +5,7 @@ import { h } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BulkAction } from '#kestrel-admin/utils/bulk-actions'
 import BulkBar from './BulkBar.vue'
+import BulkBarAction from './BulkBarAction.vue'
 
 describe('BulkBar', () => {
   it('is a labelled toolbar with its count as plain text, the extra slot before the actions and a clear button last', async () => {
@@ -40,6 +41,22 @@ describe('BulkBar', () => {
     const plain = await mountSuspended(BulkBar, { props: { count: 2 } })
     expect(plain.get('[role="toolbar"]').attributes('aria-describedby')).toBeUndefined()
     plain.unmount()
+  })
+
+  it('opens the tooltips of a two-line bar below it, but above it where a note stands there', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80)
+    onTestFinished(() => { vi.restoreAllMocks() })
+    const actions = [{ key: 'all', label: 'Select all', shortcut: { keys: 'Control+A', label: 'Ctrl A' }, run: () => {} }]
+    const sides = async (slots: Record<string, () => string>) => {
+      const wrapper = await mountSuspended(BulkBar, { props: { count: 2, actions }, slots })
+      onTestFinished(() => wrapper.unmount())
+      await flushPromises()
+      expect(wrapper.get('[role="toolbar"]').attributes('data-stacked')).toBeDefined()
+      return wrapper.findAllComponents(BulkBarAction).map((action): unknown => action.props('side'))
+    }
+    expect(await sides({})).toEqual(['bottom'])
+    expect(await sides({ note: () => 'At most 1,000 at once.' })).toEqual(['top'])
   })
 
   it('marks the toolbar busy while an action runs', async () => {

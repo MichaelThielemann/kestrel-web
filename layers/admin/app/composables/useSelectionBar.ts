@@ -1,6 +1,6 @@
 import { computed, type ComputedRef } from 'vue'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
-import type { SelectionScope } from '#kestrel-admin/composables/useSelectAll'
+import type { SelectionScope, TooMany } from '#kestrel-admin/composables/useSelectAll'
 import type { Translate } from '../actions/types'
 import type { BulkAction } from '../utils/bulk-actions'
 import { formatCount } from '../utils/count-format'
@@ -28,6 +28,14 @@ export function chosenText(t: Translate, lang: string, count: number, elsewhere:
   const chosen = countMessage(t, 'selection.count', count)
   if (elsewhere === 0) return chosen
   return elsewhere === count ? t('list.selectedAllElsewhere', { chosen }) : t('list.selectedElsewhere', { chosen, n: formatCount(elsewhere, lang) })
+}
+
+/** Why all entries cannot be chosen, and what to do. */
+export function tooManyHits(t: Translate, lang: string, area: SelectionBarOptions['area'], { hits, most, sifted }: TooMany): FailureParts {
+  const numbers = { hits: formatCount(hits, lang), most: formatCount(most, lang) }
+  const fix = seesServerDetail() ? 'adminFix' : 'fix'
+  if (sifted === true && area === 'mediaSelection') return { message: t('reason.mediaSelection.too-many-sifted', numbers), fix: t(`reason.mediaSelection.too-many-sifted.${fix}`, numbers) }
+  return { message: t(`reason.${area}.too-many-hits`, numbers), fix: t(`reason.${area}.too-many-hits.${fix}`, numbers) }
 }
 
 /** The part of a selection bar that goes beyond the page shown: the choice of all entries beside the count, and which actions take no selection of this size and why. */
@@ -65,7 +73,7 @@ export function useSelectionBar(opts: SelectionBarOptions): {
     const fix = seesServerDetail() ? 'adminFix' : 'fix'
     const n = number(opts.count())
     return [
-      ...(tooMany === undefined ? [] : [{ message: t(`reason.${area}.too-many-hits`, { hits: number(tooMany.hits), most: number(tooMany.most) }), fix: t(`reason.${area}.too-many-hits.${fix}`, { most: number(tooMany.most) }) }]),
+      ...(tooMany === undefined ? [] : [tooManyHits(t, lang.value, area, tooMany)]),
       ...(tooManyChosen === undefined || !actions.some((entry) => tooLarge(tooManyChosen, entry)) ? [] : [{ message: t(`reason.${area}.too-many-chosen`, { most: number(tooManyChosen.most), n }), fix: t(`reason.${area}.too-many-chosen.fix`, { over: number(opts.count() - tooManyChosen.most) }) }]),
       ...(tooManyHere === undefined || blocked.length === 0 ? [] : [{ message: t(`reason.${area}.too-many-here`, { actions: blocked.join(', '), most: number(tooManyHere.most), n }), fix: t(`reason.${area}.too-many-here.${fix}`) }]),
     ]

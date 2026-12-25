@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import type { LibraryItem } from '../utils/library'
+import { itemCountLabel } from '../utils/media-removal'
 import { toOpItem, type OpItem } from '../utils/ops'
 import type { MediaSelection, MediaSelectionMode } from './useMediaSelection'
 import type { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
@@ -19,7 +20,7 @@ export interface UseMediaLibraryMenusOptions {
 /** The menus of the media library: the context menu, in words, and the "…" menu of each tile in a single pick, whose only entry deletes that file. */
 export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
   const { t } = useT()
-  const { menuItems, onContextMenu, onSelect } = useMediaContextMenu({
+  const { targets, menuItems, onContextMenu, onSelect } = useMediaContextMenu({
     items: opts.items,
     isSelected: opts.selection.isSelected,
     selected: () => opts.selection.selectedItems.value,
@@ -31,8 +32,13 @@ export function useMediaLibraryMenus(opts: UseMediaLibraryMenusOptions) {
     canRename: (item) => opts.caps.canRenameTarget(item),
     canDelete: (targets) => opts.caps.canDeleteTargets(targets),
   })
+  const what = computed(() => {
+    const files = targets.value.filter(({ type }) => type === 'file').length
+    const folders = targets.value.length - files
+    return files > 0 && folders > 0 ? t('media.menu.items', { n: targets.value.length }) : itemCountLabel(t, files, folders)
+  })
   const contextMenu = computed(() => menuItems.value.map((s) => ({
-    label: t(s.labelKey, s.count != null ? { n: s.count } : undefined), value: s.value, icon: s.icon, ...(s.danger ? { danger: true } : {}),
+    label: t(s.labelKey, { what: what.value }), value: s.value, icon: s.icon, ...(s.danger ? { danger: true } : {}),
   })))
 
   const tileMenu = computed(() => (opts.mode === 'pick-single' && opts.caps.canDeleteFile.value

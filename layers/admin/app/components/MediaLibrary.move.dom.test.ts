@@ -89,7 +89,7 @@ describe('moving files and folders of the media library without dragging', () =>
     return {
       wrapper, bar, button, dialog, confirm,
       press: async (name: string) => { expect(button(name)?.text(), `the bar has "${name}"`).toBe(name); await button(name)?.trigger('click') },
-      tick: async (name: string) => { await wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))?.setValue(true) },
+      tick: async (name: string, on = true) => { await wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').find((node) => node.attributes('aria-label') === text('media.selection.selectItem', { name }))?.setValue(on) },
       title: () => dialog()?.querySelector('.ui-dialog__title')?.textContent?.trim(),
       open,
       choose: async (label: string) => {
@@ -218,7 +218,26 @@ describe('moving files and folders of the media library without dragging', () =>
     await press('Select all 40 files')
     await expect.poll(() => bar().text()).toContain('40 selected')
     await openOn('f0')
-    expect(items().map((node) => node.textContent?.trim())).toContain(text('media.menu.moveN', { n: 40 }))
+    expect(items().map((node) => node.textContent?.trim())).toEqual(['Move 40 files', 'Delete 40 files'])
+  }, 20_000)
+
+  it('counts files as files, folders as folders and a mix of both as items in the context menu', async () => {
+    const { wrapper, tick } = await mounted()
+    const menu = async (target: string) => {
+      await wrapper.get(`[data-test="${target}"]`).trigger('contextmenu')
+      const items = () => [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      await expect.poll(() => items().length).toBeGreaterThan(0)
+      const labels = items().map((node) => node.textContent?.trim())
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await expect.poll(() => items().length).toBe(0)
+      return labels[0]
+    }
+    await tick('travel')
+    await tick('press')
+    expect(await menu('folder-travel')).toBe('Move 2 folders')
+    await tick('press', false)
+    await tick('picture-3.jpg')
+    expect(await menu('folder-travel')).toBe('Move 2 items')
   }, 20_000)
 
   it('says what to do where there is no other folder', async () => {

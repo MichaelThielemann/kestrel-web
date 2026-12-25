@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { countMessage } from '../../utils/count-message'
-import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, useSlots, watch } from 'vue'
 import { BULK_MORE, useBulkBarFit, type BulkMenu } from '#kestrel-admin/composables/useBulkBarFit'
 import { useHoldLayout } from '#kestrel-admin/composables/useLayoutHold'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -15,6 +15,7 @@ const props = defineProps<{
   actions?: readonly BulkAction[]
 }>()
 const emit = defineEmits<{ clear: [] }>()
+const slots = useSlots()
 useHoldLayout()
 
 const { t } = useT()
@@ -35,7 +36,7 @@ function chooseFromMenu(key: string) {
 
 const beside = computed(() => (props.actions ?? []).filter((action) => action.beside === true))
 const inRow = computed(() => (props.actions ?? []).filter((action) => action.beside !== true))
-const drawn = (action: BulkAction) => ({ action, side: form.value.stacked ? 'bottom' as const : 'top' as const, busy: props.busy, short: form.value.short, bare: form.value.bare, cut: cut.value.has(action.key) })
+const drawn = (action: BulkAction) => ({ action, side: form.value.stacked && !slots.note ? 'bottom' as const : 'top' as const, busy: props.busy, short: form.value.short, bare: form.value.bare, cut: cut.value.has(action.key) })
 
 const head = ref<HTMLElement | null>(null)
 const heldWidth = ref<number>()

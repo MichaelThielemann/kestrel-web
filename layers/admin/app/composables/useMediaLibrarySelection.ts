@@ -38,10 +38,23 @@ export function useMediaLibrarySelection({ lib, usage, ...opts }: UseMediaSelect
     return true
   }
 
+  const page = computed(() => {
+    const files = opts.items.value.filter((item) => item.type === 'file')
+    const allFiles = inLibrary && files.length > 0 && files.every(selection.isSelected)
+    return {
+      pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value,
+      foldersLeft: allFiles ? opts.items.value.filter((item) => item.type === 'folder' && !selection.isSelected(item)).length : 0,
+    }
+  })
+
   return {
+    /** What the page shows that can still be chosen; `foldersLeft` counts the folders once every file of it is chosen. */
+    page,
     selection, label, notice, reading, onEscape, selectAll: run,
     status: computed(() => said.value ?? announced.value),
     scope: computed(() => (inLibrary ? scope.value : undefined)),
+    /** Whether the library lists more files than the page shows, so that the bar has them to offer or says why not. */
+    listsMore: computed(() => inLibrary && (scope.value.all !== undefined || scope.value.tooMany !== undefined)),
     /** Whether an action takes that many files at once. */
     fits: (action: FilesAction, targets: readonly MediaTarget[]) => !inLibrary || (action === 'delete' && opts.trash()) || takes(action, targets.filter(({ type }) => type === 'file').length),
   }

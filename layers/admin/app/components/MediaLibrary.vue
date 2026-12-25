@@ -88,7 +88,7 @@ const { selection, label: chosenLabel, notice: selectNotice } = chosen
 const canDelete = (targets: readonly MediaTarget[]) => mediaCaps.canDeleteTargets(targets) && chosen.fits('delete', targets)
 const canMove = (targets: readonly MediaTarget[]) => mediaCaps.canMoveTargets(targets) && chosen.fits('move', targets)
 const canHoldSelection = (item: LibraryItem) => mode === 'library' || item.type === 'file'
-const columnShowsSelection = computed(() => mode === 'library' && detailWide.value && selection.count.value === 1 && detail.selected.value !== null)
+const columnShowsSelection = computed(() => mode === 'library' && detailWide.value && selection.count.value === 1 && detail.selected.value !== null && !chosen.listsMore.value)
 const showBar = computed(() => mode !== 'pick-single' && selection.count.value > 0 && !columnShowsSelection.value)
 
 const pickState = useMediaPick({
@@ -174,7 +174,7 @@ function onBarClear() {
 }
 function onRetrySelecting() { void chosen.selectAll(); focusReturn.settle() }
 const barProps = computed(() => ({
-  label: chosenLabel.value, pageCount: selection.selectableCount.value, allSelected: selection.allSelected.value, busy: opsBusy.value,
+  label: chosenLabel.value, ...chosen.page.value, busy: opsBusy.value,
   files: selection.chosenFiles.value.size, scope: chosen.scope.value, usageFilter: usage.filter.value, trash: mediaCaps.trash.value,
   canMove: mode === 'library' && mediaCaps.canMoveTargets(selection.selectedItems.value), onMove: () => { moveTo.ask(selection.selectedItems.value) },
   canDelete: mediaCaps.canDeleteTargets(selection.selectedTargets()), canDetails: !detailWide.value && detail.selected.value !== null,

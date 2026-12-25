@@ -5,7 +5,8 @@ export type OpItem = { type: 'file'; id: string } | { type: 'folder'; path: stri
 
 export interface MenuItem { label: string; value: string; danger?: boolean; disabled?: boolean }
 
-export interface MenuItemSpec { labelKey: string; count?: number; value: string; icon: 'pencil' | 'folder-input' | 'trash'; danger?: boolean }
+/** An entry of the context menu; `labelKey` takes `what` where it is about several targets. */
+export interface MenuItemSpec { labelKey: string; value: string; icon: 'pencil' | 'folder-input' | 'trash'; danger?: boolean }
 
 export function toOpItem(item: LibraryItem): OpItem {
   return item.type === 'folder' ? { type: 'folder', path: item.folder.path } : { type: 'file', id: item.file.id }
@@ -46,11 +47,7 @@ export function buildMenuItems(ctx: { targetCount: number; canRename: boolean; c
   if (ctx.targetCount === 0) return []
   const items: MenuItemSpec[] = []
   if (ctx.targetCount === 1 && ctx.canRename) items.push({ labelKey: 'media.menu.rename', value: 'rename', icon: 'pencil' })
-  if (ctx.canMove) items.push({ labelKey: ctx.targetCount === 1 ? 'media.menu.move' : 'media.menu.moveN', ...(ctx.targetCount === 1 ? {} : { count: ctx.targetCount }), value: 'move', icon: 'folder-input' })
-  if (ctx.canDelete) {
-    items.push(ctx.targetCount === 1
-      ? { labelKey: 'media.menu.delete', value: 'delete', icon: 'trash', danger: true }
-      : { labelKey: 'media.menu.deleteN', count: ctx.targetCount, value: 'delete', icon: 'trash', danger: true })
-  }
+  if (ctx.canMove) items.push({ labelKey: ctx.targetCount === 1 ? 'media.menu.move' : 'media.menu.moveWhat', value: 'move', icon: 'folder-input' })
+  if (ctx.canDelete) items.push({ labelKey: ctx.targetCount === 1 ? 'media.menu.delete' : 'media.menu.deleteWhat', value: 'delete', icon: 'trash', danger: true })
   return items
 }
