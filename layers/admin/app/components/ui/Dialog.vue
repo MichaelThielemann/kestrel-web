@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import { nameParts } from '../../utils/name-parts'
 import { useDialogLayer } from '#kestrel-admin/composables/useDialogLayer'
 import { useDialogPin } from '#kestrel-admin/composables/useDialogPin'
 import { useDialogRefocus } from '#kestrel-admin/composables/useDialogRefocus'
@@ -12,6 +13,7 @@ import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<{
   open: boolean
   title: string
+  titleFile?: string
   description?: string
   size?: 'md' | 'lg' | 'xl' | 'screen'
   anchor?: 'center' | 'top'
@@ -34,6 +36,8 @@ const bodyEl = ref<HTMLElement | null>(null)
 const bodyNeedsStop = useScrollStop(bodyEl)
 
 const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props.size !== 'screen')
+
+const fileAt = computed(() => (props.titleFile ? props.title.indexOf(props.titleFile) : -1))
 
 let focused: HTMLElement | null = null
 function onFocusIn(e: Event) {
@@ -127,7 +131,7 @@ function onKeydown(e: KeyboardEvent) {
         @interact-outside="onInteractOutside"
       >
         <header class="ui-dialog__header" :class="{ 'ui-dialog__header--help': $slots.help, 'ui-dialog__header--status': $slots.status }">
-          <DialogTitle class="ui-dialog__title">{{ title }}</DialogTitle>
+          <DialogTitle class="ui-dialog__title"><template v-if="titleFile && fileAt >= 0">{{ title.slice(0, fileAt) }}<span class="ui-dialog__file"><template v-for="(part, n) in nameParts(titleFile)" :key="n">{{ part }}<wbr></template></span>{{ title.slice(fileAt + titleFile.length) }}</template><template v-else>{{ title }}</template></DialogTitle>
           <KestrelUiFieldHelp v-if="$slots.help" :name="title" side="bottom"><slot name="help" /></KestrelUiFieldHelp>
           <slot name="status" />
           <DialogClose data-test="dialog-close" class="ui-dialog__close" :disabled="locked" :aria-label="t('common.close')"><UiIcon name="x" :size="16" /></DialogClose>
@@ -299,6 +303,9 @@ function onKeydown(e: KeyboardEvent) {
     line-height: var(--k-leading-lg);
     font-weight: var(--k-weight-bold);
     margin: 0;
+  }
+  .ui-dialog__file {
+    hyphens: manual;
   }
   .ui-dialog__desc {
     margin: 0 0 var(--k-space-8);

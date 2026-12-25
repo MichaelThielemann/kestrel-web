@@ -164,6 +164,7 @@ async function onSave(): Promise<void> {
     nested
     size="screen"
     :title="t('mediaCrop.title', { name: item?.filename ?? '' })"
+    :title-file="item?.filename"
     :description="description"
     :locked="saving || busy"
     @update:open="onOpenChange"

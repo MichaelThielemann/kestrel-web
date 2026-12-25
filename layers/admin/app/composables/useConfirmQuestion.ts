@@ -3,6 +3,8 @@ import { getCurrentScope, onScopeDispose, shallowRef } from 'vue'
 /** A question before something is lost: what is asked, what follows, and what the two buttons do. */
 export interface Question {
   title: string
+  /** The file or folder name the title holds, which gets no added hyphen. */
+  file?: string
   text: string
   confirm: string
   keep?: string

@@ -1959,6 +1959,8 @@
 - Admin: the titles of the delete, reset, load, import, maintenance and workflow dialogs and of the question about
   unsaved changes ask a question that names the object and, for several, their number.
 - Admin: in a question before something is lost the focus is on the button that loses nothing.
+- Admin: a file name in the title of a dialog breaks after `-`, `_`, `.`, `/` and `@` and gets no added hyphen.
+  `KestrelUiDialog` takes `titleFile`, the file name its title holds.
 - The admin asks for the required fields of blocks and repeater rows only when a save goes live; a draft or a working
   copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
   with a gap says at its mark which fields are missing, and on a narrow screen such a row shows its delete button beside

@@ -26,6 +26,14 @@ function typing(): HTMLInputElement {
 }
 
 describe('the question before something is lost', () => {
+  it('keeps a file name in the title apart, which gets no added hyphen', async () => {
+    await host()
+    void askQuestion({ ...question, title: 'Discard “a-long-name.png”?', file: 'a-long-name.png' })
+    await flushPromises()
+
+    await vi.waitFor(() => expect(document.querySelector('.ui-dialog__file')?.textContent).toBe('a-long-name.png'))
+  })
+
   it('shows what is asked, what follows and what the buttons do', async () => {
     await host()
 
