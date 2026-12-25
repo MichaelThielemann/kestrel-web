@@ -2852,8 +2852,8 @@ needs a new major and is listed under Breaking.
 
 **Row and file limits.** `max` of a `repeaterField`, of a `mediaField({ multiple: true })` and of a
 `choiceField({ multiple: true })` is checked by the server as well: it is the `maxItems` of the block schema and of the
-collection field's schema, so a write through the API, an import and a restore of a list above it are refused naming
-the field. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
+collection field's schema, so a write through the API, an import and the restore of a version with a list above it are
+refused naming the field; an entry from the trash comes back with the list as it was stored. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
 limit keeps as many files as fit and says how many were free). Content stored above `max` stays readable and is delivered: the field names the
 excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice stops offering further values at `max` and counts "n of max options". `min` refuses to save a list that has rows, but fewer
@@ -3416,7 +3416,8 @@ bound, `data/media-type` for a file of another type than a collection field or a
 for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and restoring a version of such a document or importing it is refused, naming the field. Correct those documents in the
 admin. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
-content like any other afterwards. Its media types and references are checked as in a save.
+content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in
+the trash. Its media types and references are checked as in a save.
 
 ### Required fields of live content
 
