@@ -23,6 +23,7 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/LoginRecoveryCodes.vue': 'nobody is signed in on this page yet',
   'components/LoginSecondFactor.vue': 'nobody is signed in on this page yet',
   'components/LoginSecondFactorSetup.vue': 'nobody is signed in on this page yet',
+  'components/MediaAltField.vue': 'the record\'s form holds it and registers',
   'components/MediaCropRatio.vue': 'the crop editor holds it and registers',
   'components/MediaDeleteDialog.vue': 'it only confirms an action',
   'components/MediaDetail.vue': 'the record\'s form holds it and registers',
