@@ -301,7 +301,7 @@ describe('Repeater and the language of the edited content', () => {
 
     it('shows no limit text in a repeater without a limit', async () => {
       const wrapper = await mountRepeater([{ label: 'First' }])
-      expect(wrapper.find('.ui-fieldset__counter').exists()).toBe(false)
+      expect(wrapper.get('.ui-fieldset__counter').text()).toBe(interpolate(en['field.repeater.count_one'], { n: 1 }))
       expect(wrapper.find('.ui-fieldset__warning').exists()).toBe(false)
       wrapper.unmount()
     })

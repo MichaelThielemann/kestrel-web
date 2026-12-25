@@ -59,16 +59,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
         />
         <template #content>{{ t('common.cancel') }}</template>
       </KestrelUiTooltip>
-      <KestrelUiTooltip v-if="dismissible">
-        <KestrelUiButton
-          variant="icon"
-          :size="framed ? 'sm' : 'md'"
-          icon="x"
-          :aria-label="t('media.upload.dismiss', { name: item.filename })"
-          @click="emit('dismiss', item.id)"
-        />
-        <template #content>{{ t('toast.dismiss') }}</template>
-      </KestrelUiTooltip>
+      <KestrelUiDismissButton v-if="dismissible" :label="t('media.upload.dismiss', { name: item.filename })" @dismiss="emit('dismiss', item.id)" />
     </template>
   </KestrelUiProgressRow>
 </template>

@@ -10,6 +10,10 @@ import { descendantsOf, usePageTree } from '../../composables/usePageTree'
 import { PARENT_FIELD } from '../../composables/usePathPreview'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps, FieldOption } from '../../utils/field-component'
+import { entryLimits } from '#kestrel-admin/utils/kestrel'
+import { pluralRule } from '../../utils/validation-text'
+import { resolveLocalized } from '../../utils/localized'
+import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -47,11 +51,22 @@ const exclude = computed<ReadonlySet<string>>(() => {
 })
 
 const { options, selected, loading, error: loadFailed, errorText: loadError, onSearch, retry } = useRecordOptions(collection, ids, locale, labelField, exclude)
-const { t } = useT()
+const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
 const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true })) : selected.value))
 const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !selected.value.some((s) => s.value === o.value)) : options.value))
+const { collections } = useCollections()
+const max = computed(() => entryLimits(props.field).max)
+const counter = computed(() => {
+  if (!cfg.value.many) return undefined
+  if (max.value !== undefined) return t(`field.relation.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
+  return ids.value.length ? t(`field.relation.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length }) : undefined
+})
+const placeholder = computed(() => {
+  const singular = resolveLocalized(collections.value.find((c) => c.name === cfg.value.collection)?.label?.singular, lang.value)
+  return cfg.value.many && singular ? t('field.relation.add', { label: singular }) : t('field.relation.placeholder')
+})
 const selectedLabels = computed(() => shownSelected.value.map((option) => option.label))
 </script>
 
@@ -64,7 +79,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
   <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
     <UiValueChips :labels="selectedLabels" />
   </UiFieldset>
-  <UiField v-else :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
+  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"
@@ -75,7 +90,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :load-failed="loadFailed"
         :load-error="loadError"
         :disabled="disabled"
-        :placeholder="t('field.relation.placeholder')"
+        :placeholder="placeholder"
         :input-id="f.id"
         :invalid="f['aria-invalid'] === 'true'"
         :warning="!!f.class"

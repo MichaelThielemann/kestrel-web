@@ -51,7 +51,11 @@ const hintId = `${useId()}-repeater-hint`
 const max = computed(() => entryLimits(props.field).max)
 const limit = computed(() => limitState(rows.value.length, max.value))
 const atLimit = computed(() => limit.value.full || limit.value.over)
-const counter = computed(() => (max.value !== undefined && !viewOnly.value ? t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value }) : undefined))
+const counter = computed(() => {
+  if (viewOnly.value) return undefined
+  if (max.value !== undefined) return t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value })
+  return rows.value.length ? t(`field.repeater.count_${pluralRule(lang.value, rows.value.length)}`, { n: rows.value.length }) : undefined
+})
 const warning = computed(() => {
   if (viewOnly.value || max.value === undefined) return undefined
   if (limit.value.over) return t('field.repeater.over_limit', { n: rows.value.length, max: max.value })
