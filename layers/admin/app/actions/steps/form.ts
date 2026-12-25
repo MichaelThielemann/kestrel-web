@@ -555,7 +555,7 @@ function showSaveFailure(
 
   const detail = answered(saveFailed)
   if (failure.status < 500 || failure.reached === false) {
-    form.setFormError(failureDisplay(t, detail, failure))
+    form.setFormError(failureDisplay(t, detail, failure, { save: form.id !== 'new' }))
     return
   }
   const hasId = !!errorIdOf(failure)

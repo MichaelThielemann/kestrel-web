@@ -572,7 +572,7 @@ describe('MediaLibrary multi-pick selection', () => {
     await useSelectedButton(wrapper).trigger('click')
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.pick.checkFailed']))
-    expect(wrapper.text()).toContain(`${en['fix.label']}: ${en['media.pick.checkFailed.fix']}`)
+    expect(wrapper.text()).toContain(`${en['fix.label']}: ${en['error.unreached.fix']}`)
     expect(wrapper.get('.media-pick-bar .ui-alert').classes()).toContain('ui-alert--error')
     expect(wrapper.emitted('confirm')).toBeUndefined()
   })

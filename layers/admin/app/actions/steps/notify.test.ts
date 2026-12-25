@@ -1,3 +1,5 @@
+import { de } from '../../i18n/de'
+import { en } from '../../i18n/en'
 import { describe, expect, it, vi } from 'vitest'
 import { defineAction, runAction } from '#kestrel-core/app/utils/actions'
 import type { BusyPort, EachReport, WithDeps } from '../types'
@@ -76,7 +78,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith(apart('error.unreached:{"reference":"error.noAnswer"}', '0a0b0c0d0e0f'), FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith({ ...apart('error.unreached', '0a0b0c0d0e0f'), fix: 'error.unreached.fix' }, FAILURE_TOAST_MS)
   })
 
   it('toast.error prefers the retry hint for a retryable failure', async () => {
@@ -154,8 +156,8 @@ describe('the reason of a list item whose request did not reach the server', () 
   it.each(['en', 'de'] as const)('closes with a full stop in %s, as text and with the error id apart', (lang) => {
     const t = catalogTranslate(lang)
 
-    expect(itemReason(t, offline)).toMatch(/\)\.$/)
-    expect(messageOf(itemReasonDisplay(t, offline))).toBe(itemReason(t, offline))
+    expect(messageOf(itemReason(t, offline))).toBe((lang === 'de' ? de : en)['error.unreached'])
+    expect(messageOf(itemReasonDisplay(t, offline))).toBe(messageOf(itemReason(t, offline)))
   })
 })
 

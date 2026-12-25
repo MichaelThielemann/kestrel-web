@@ -3,7 +3,7 @@ import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../../utils/in-blocks'
 import { routeFrom } from '../../utils/capabilities'
-import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '#kestrel-core/app/utils/api-error'
+import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorWrite, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '#kestrel-core/app/utils/api-error'
 import { defineUiStep } from '../define'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
@@ -24,6 +24,7 @@ export function toApiFailure(e: unknown): ApiFailure {
     details: apiErrorDetails(e),
     requestId: apiErrorRequestId(e),
     reached: apiErrorReached(e),
+    ...(apiErrorWrite(e) ? { write: true } : {}),
   }
 }
 

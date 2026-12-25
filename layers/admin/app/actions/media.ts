@@ -2,8 +2,8 @@ import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
 import { boundaryCast } from '#kestrel/cast'
 import { defineAction, type ActionContext, type ActionResult } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
-import { compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
+import { answeredMessage, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
+import { partsOf, compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
@@ -268,17 +268,9 @@ function provenanceField(p: Provenance | undefined): string {
 
 const humanizeByteCounts = (message: string, lang?: string) => message.replace(/(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n), lang))
 
-const UPSTREAM_MESSAGE_KEYS: Record<string, string> = {
-  PAYLOAD_TOO_LARGE: 'media.upload.rejectedTooLarge',
-  TIMEOUT: 'media.upload.notReceived',
-  UNAVAILABLE: 'media.upload.unavailable',
-}
-
 function upstreamMessage(t: Translate, e: UploadTransportError): DisplayText {
-  const detail = failureDisplay(t, '', e)
-  if (answerTimedOut(e)) return detail
-  const cause = e.code === 'NETWORK' ? t('media.upload.network') : t(UPSTREAM_MESSAGE_KEYS[e.code] ?? 'media.uploadFailedReason')
-  return withMessage(detail, (message) => t('media.upload.unreached', { cause, detail: message }))
+  if (e.status === 413) return { ...partsOf(failureDisplay(t, '', e)), message: t('media.upload.rejectedTooLarge'), fix: t('media.upload.rejectedTooLarge.fix') }
+  return failureDisplay(t, '', e)
 }
 
 function tooLargeMessage(t: Translate, message: string, file: File, lang?: string): string {

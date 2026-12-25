@@ -25,7 +25,7 @@ const apiError = (status: number, message: string, details?: ApiErrorDetails) =>
 })
 
 const apart = (message: string, id: string) => ({ message, technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }] })
-const apartNoAnswer = (message: string, id: string) => apart(`error.withHint:${JSON.stringify({ message, hint: `error.unreached:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, id)
+const apartNoAnswer = (message: string, id: string) => ({ ...apart(`error.withHint:${JSON.stringify({ message, hint: 'error.unreached' })}`, id), fix: 'error.unreached.fix' })
 
 function fakeOps() {
   let busy = false
@@ -541,8 +541,7 @@ describe('upload', () => {
     expect(item.totalKnown).toBe(true)
   })
 
-  const unreached = (cause: string, reference: string) =>
-    `media.upload.unreached:${JSON.stringify({ cause, detail: `error.unreached:${JSON.stringify({ reference })}` })}`
+  const unanswered = { message: 'error.unreachedWrite', fix: 'error.unreachedWrite.fix' }
   function sizedItem(size: number, type = '', name = 'a.bin') {
     const file = new File(['x'], name, { type })
     Object.defineProperty(file, 'size', { value: size })
@@ -721,7 +720,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('failed')
     expect(item.code).toBe('NETWORK')
-    expect(item.message).toBe(unreached('media.upload.network', 'error.noAnswer'))
+    expect(item.message).toEqual(unanswered)
   })
 
   it('says that an upload answered with 408 did not arrive in time, without claiming that the server never saw it', async () => {
@@ -731,7 +730,7 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toEqual(apart(`media.upload.unreached:${JSON.stringify({ cause: 'media.upload.notReceived', detail: `error.notReceived:${JSON.stringify({ reference: 'error.noAnswer' })}` })}`, 'f0e1d2c3b4a5'))
+    expect(item.message).toEqual({ ...apart('error.notReceived', 'f0e1d2c3b4a5'), fix: 'error.unreached.fix' })
   })
 
   it.each([
@@ -746,7 +745,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe('failed')
-    expect(item.message).toBe(unreached(key, ''))
+    expect(item.message).toEqual(key === 'media.upload.rejectedTooLarge' ? { message: key, fix: 'media.upload.rejectedTooLarge.fix' } : unanswered)
   })
 
   it('gives every request a timeout that grows with the file size', async () => {
@@ -778,8 +777,8 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    const late = `error.lateAnswer:${JSON.stringify({ reference: 'error.noAnswer' })}`
-    expect(item.message).toEqual(id ? apart(late, id) : late)
+    const late = { message: 'error.unreachedWrite', fix: 'error.unreachedWrite.fix' }
+    expect(item.message).toEqual(id ? { ...apart(late.message, id), fix: late.fix } : late)
   })
 
   it('keeps no error id on the entry of a kestrel refusal', async () => {
@@ -803,7 +802,7 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.requestId).toBe('f0e1d2c3b4a5')
-    expect(item.message).toEqual(apart(unreached('media.upload.rejectedTooLarge', ''), 'f0e1d2c3b4a5'))
+    expect(item.message).toEqual({ ...apart('media.upload.rejectedTooLarge', 'f0e1d2c3b4a5'), fix: 'media.upload.rejectedTooLarge.fix' })
   })
 
   it('keeps the run id of a server error without a request id, as the error id of the entry and of its message', async () => {

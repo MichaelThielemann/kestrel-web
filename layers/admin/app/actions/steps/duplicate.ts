@@ -10,7 +10,8 @@ import { humanizeFieldName } from '../../utils/humanize'
 import { mediaTypeText } from '../../utils/media-type-text'
 import { defineUiStep } from '../define'
 import type { ActionDeps, ApiFailure, Translate, WithDeps } from '../types'
-import { toastFailure, withNote } from './notify'
+import { toastFailure } from './notify'
+import { withFix } from '../../utils/display-text'
 
 /** What `duplicateRecord` collects on its way: the record as read and the copy as created. */
 export interface DuplicateOutcome {
@@ -61,9 +62,9 @@ function failureLead(t: Translate, failure: Failure, fields: Record<string, Seri
  */
 export function toastDuplicateFailure(deps: ActionDeps, failure: Failure, fields: Record<string, SerializedField>, creating: boolean): string {
   const lead = failureLead(deps.t, failure, fields, deps.lang?.())
-  const note = creating && failure.reached === false ? deps.t('duplicate.checkList') : undefined
-  toastFailure(deps, lead, failure, note)
-  return withNote(failureText(deps.t, lead, failure), note)
+  const said = creating && failure.reached === false ? withFix(lead, deps.t('duplicate.checkList')) : lead
+  toastFailure(deps, said, failure)
+  return failureText(deps.t, said, failure)
 }
 
 const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT' && (failure.details?.conflicts?.length ?? 0) > 0

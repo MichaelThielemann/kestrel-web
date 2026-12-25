@@ -119,7 +119,7 @@ export function useMediaTextSave(opts: UseMediaTextSaveOptions) {
     const text = request === undefined
       ? unexpectedText(t, result, lead) ?? lead
       : failureDisplay(t, answeredMessage(t, request, serverFailed ? withDetail(t, lead, t('mediaConflict.serverError')) : lead), request)
-    leftInput.tell(withFix(text, fixOf(text) ?? t('mediaConflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error', input, file.locale)
+    leftInput.tell(withFix(text, (request?.reached === false ? undefined : fixOf(text)) ?? t('mediaConflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error', input, file.locale)
   }
 
   async function settle(file: FileOfTexts, write: MediaWrite, result: ActionResult): Promise<MediaTextOutcome> {

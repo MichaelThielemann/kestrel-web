@@ -9,7 +9,7 @@ test.use({ storageState: ADMIN_STATE });
 test("saving a page on a path another page holds shows the conflict at the slug", async ({ page }) => {
   await page.goto("/admin/pages/new?locale=de");
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Doppelt");
-  const slug = page.getByRole("textbox", { name: "Slug" });
+  const slug = page.getByRole("textbox", { name: "Adresse" });
   await slug.fill("projekte");
   const response = await submitSave(page);
   expect(response.status()).toBe(409);
@@ -20,7 +20,7 @@ test("saving a page on a path another page holds shows the conflict at the slug"
 
 test("renaming a page answers its old path with a 301 to the new one", async ({ page, seed, visitor }) => {
   await page.goto(`/admin/pages/${seed.team}?locale=de`);
-  const slug = page.getByRole("textbox", { name: "Slug" });
+  const slug = page.getByRole("textbox", { name: "Adresse" });
   await expect(slug).toHaveValue("team");
   await slug.fill("menschen");
   await save(page);
@@ -36,7 +36,7 @@ test("publishing a subpage in a locale where its parent has no slug is refused a
   const child = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "unterseite", title: "Unterseite", status: "published", parent }));
   await page.goto(`/admin/pages/${child}?locale=en`);
   await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Subpage");
-  await page.getByRole("textbox", { name: "Slug" }).fill("subpage");
+  await page.getByRole("textbox", { name: "Adresse" }).fill("subpage");
   await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
   const response = await submitSave(page);
   expect(response.status()).toBe(400);

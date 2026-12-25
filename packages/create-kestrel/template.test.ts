@@ -118,7 +118,7 @@ describe("projectFiles", () => {
   it("labels the starter collection and blocks in English and German", () => {
     const map = files({});
     const ui = text(map, "shared/collections-ui.ts");
-    for (const label of ["Page", "Pages", "New page", "Title", "Parent page", "Slug", "Status", "Share image", "Content", "SEO", "Draft", "Finished", "Published"]) {
+    for (const label of ["Page", "Pages", "New page", "Title", "Parent page", "Address", "Status", "Share image", "Content", "SEO", "Draft", "Finished", "Published"]) {
       expect(ui).toMatch(new RegExp(`en: "${label}", de: "[^"]+"`));
     }
     expect(ui).toContain('de: "Übergeordnete Seite"');

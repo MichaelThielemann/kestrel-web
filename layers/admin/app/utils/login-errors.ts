@@ -14,7 +14,7 @@ export function signInErrorMessage(t: Translate, e: unknown, code?: string): Dis
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
   if (reason === 'RATE_LIMITED') return t('login.tooMany')
   if (isServerBusy(e)) return withFix(failureDisplay(t, t('login.busy'), toApiError(e)), t('reason.server.body-budget.fix'))
-  return failureDisplay(t, t('login.error'), toApiError(e))
+  return failureDisplay(t, t('login.error'), toApiError(e, { write: false }))
 }
 
 /**

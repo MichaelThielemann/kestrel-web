@@ -7,6 +7,8 @@ export interface ApiErrorTrace {
   requestId?: string
   /** False when no answer came from kestrel or the host server: no answer at all, or a page a proxy wrote in its place. */
   reached?: boolean
+  /** True for a request that changes something on the server, going by its method. */
+  write?: boolean
 }
 
 export class ApiError extends Error {
@@ -24,12 +26,15 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.requestId = trace.requestId;
     this.reached = trace.reached ?? true;
+    this.write = trace.write ?? false;
   }
 
   /** The `x-request-id` the request was sent with, when known. */
   readonly requestId?: string;
   /** False when the request got no answer from kestrel or the host server. */
   readonly reached: boolean;
+  /** True for a request that changes something on the server. */
+  readonly write: boolean;
 }
 
 interface FetchErrorLike { status?: number; statusCode?: number; data?: Partial<ApiErrorBody> | string; message?: string; options?: unknown; response?: unknown; name?: string; cause?: unknown }
@@ -71,7 +76,7 @@ function answerMessage(err: FetchErrorLike, body: Partial<ApiErrorBody> | undefi
 
 /** What `refuseAnswerFromFront` reads of a `$fetch` request and its answer. */
 export interface AnswerContext {
-  options: { headers: Headers, responseType?: string }
+  options: { headers: Headers, method?: string, responseType?: string }
   response?: { ok: boolean, status: number, redirected: boolean, headers: Headers, _data?: unknown }
 }
 
@@ -88,7 +93,12 @@ export function refuseAnswerFromFront(context: AnswerContext): void {
   const page = !json && response._data !== undefined && response._data !== null && response._data !== "";
   if (!response.redirected && !page) return;
   const requestId = options.headers.get(REQUEST_ID_HEADER) ?? undefined;
-  throw new ApiError(response.status, UNREACHED_MESSAGE, "HTTP", false, undefined, undefined, undefined, { requestId, reached: false });
+  throw new ApiError(response.status, UNREACHED_MESSAGE, "HTTP", false, undefined, undefined, undefined, { requestId, reached: false, write: writes(options) });
+}
+
+function writes(options: unknown): boolean {
+  const method = typeof options === "object" && options !== null && "method" in options && typeof options.method === "string" ? options.method.toUpperCase() : "GET";
+  return method !== "GET" && method !== "HEAD";
 }
 
 function timedOut(err: FetchErrorLike): boolean {
@@ -108,7 +118,7 @@ export function toApiError(e: unknown, trace: ApiErrorTrace = {}): ApiError {
   const code = typeof body?.code === "string" ? body.code : timedOut(err) ? "TIMEOUT" : "INTERNAL";
   const retryable = typeof body?.retryable === "boolean" ? body.retryable : false;
   const requestId = trace.requestId ?? requestIdOfFetchError(e);
-  return new ApiError(status, message, code, retryable, body?.runId, body?.step, body?.details, { requestId, reached });
+  return new ApiError(status, message, code, retryable, body?.runId, body?.step, body?.details, { requestId, reached, write: trace.write ?? writes(err.options) });
 }
 
 export const apiErrorMessage = (e: unknown): string => toApiError(e).message;
@@ -120,3 +130,4 @@ export const apiErrorStep = (e: unknown): string | undefined => toApiError(e).st
 export const apiErrorDetails = (e: unknown): ApiErrorDetails | undefined => toApiError(e).details;
 export const apiErrorRequestId = (e: unknown): string | undefined => toApiError(e).requestId;
 export const apiErrorReached = (e: unknown): boolean => toApiError(e).reached;
+export const apiErrorWrite = (e: unknown): boolean => toApiError(e).write;

@@ -271,9 +271,8 @@ describe('bulkSetStatus while the server cannot be reached', () => {
     await runAction(bulkSetStatus, { updatedAtOf: stamped, deps, collection: 'pages', ids: ['a', 'b'], workflow: DEFAULT_WORKFLOW, live: true, confirmed: true, names: titled, ops: fakeOps(), refresh: vi.fn() })
 
     const shown = boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host')
-    const hint = `${en['error.unreached'].replace('{reference}', en['error.noAnswer'])}.`
-    expect(messageOf(shown).endsWith(hint)).toBe(true)
-    expect(messageOf(shown).split(en['error.unreached'].split(' (')[0]!)).toHaveLength(2)
+    expect(messageOf(shown).endsWith(en['error.unreachedWrite.fix']) || messageOf(shown).endsWith(en['error.unreached.fix'])).toBe(true)
+    expect(messageOf(shown).split(en['error.unreached'])).toHaveLength(2)
     expect(technicalOf(shown)[0]?.errorId).toBe('a1b2c3d4e5f6')
   })
 })

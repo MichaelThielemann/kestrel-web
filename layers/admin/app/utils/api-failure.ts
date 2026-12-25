@@ -20,6 +20,7 @@ export interface FailureTrace {
   requestId?: string
   runId?: string
   reached?: boolean
+  write?: boolean
   /** `TIMEOUT` with status 0 marks a request the browser stopped waiting for. */
   code?: string
   /** The step that ran when the request failed. */
@@ -33,18 +34,13 @@ export function answerTimedOut(trace: FailureTrace): boolean {
   return status === 504 || (status === 0 && trace.code === 'TIMEOUT')
 }
 
-function hintKey(trace: FailureTrace): string {
-  if (answerTimedOut(trace)) return 'error.lateAnswer'
-  return trace.status === 408 ? 'error.notReceived' : 'error.unreached'
-}
-
 /** Whether kestrel or the host server refused the request with a 4xx answer, an expected case that needs no error id. */
 export function isAnsweredRefusal(trace: FailureTrace): boolean {
   const status = trace.status ?? 0
   return trace.reached !== false && status >= 400 && status < 500
 }
 
-const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace) && trace.status !== 408
+const answeredByProxy = (trace: FailureTrace): boolean => (trace.status ?? 0) > 0 && !answerTimedOut(trace)
 
 /** Whether kestrel rolled the request back because its atomic group ran out of time. */
 export const isScopeTimeout = (trace: FailureTrace): boolean => trace.reached !== false && trace.details?.reason === 'scope-timeout'
@@ -67,15 +63,6 @@ function scopeTimeoutParts(t: Translate, message: string, trace: FailureTrace, o
   if (id && options.id !== false) technical.push(id)
   const lead = message ? `${withoutFinalPeriod(message)}. ` : ''
   return technical.length ? { message: `${lead}${t(hint)}`, technical } : { message: `${lead}${t(hint)}` }
-}
-
-function failureReference(t: Translate, trace: FailureTrace, showId: boolean): string {
-  const id = showId ? errorIdOf(trace) : undefined
-  const parts: string[] = []
-  if (trace.reached === false && (trace.status ?? 0) === 0 && !(id && answerTimedOut(trace))) parts.push(t('error.noAnswer'))
-  if (id) parts.push(t('error.id', { id }))
-  if (parts.length === 0 && trace.reached === false && !answeredByProxy(trace)) parts.push(t('error.noAnswer'))
-  return parts.join(' · ')
 }
 
 /** The message without its final full stop, for joining it with a hint. */
@@ -121,7 +108,7 @@ export function failureParts(t: Translate, said: DisplayText, trace: FailureTrac
 }
 
 function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: FailureTrace, options: FailureTextOptions): FailureParts {
-  const fix = parts.fix ?? fixOf(said)
+  const fix = trace.reached === false ? fixOf(said) ?? parts.fix : parts.fix ?? fixOf(said)
   const unworded = typeof said === 'string' ? undefined : said.unworded
   const id = unworded && options.id !== false && isAnsweredRefusal(trace) ? errorIdPart(t, trace) : undefined
   const technical = [...technicalOf(said), ...(parts.technical ?? [])]
@@ -135,6 +122,7 @@ function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: F
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
   if (trace.code === 'ACCOUNT_CHANGED') return { message, silent: true }
+  if (trace.reached === false) return unreachedParts(t, message, trace, options)
   if (isAnsweredRefusal(trace)) {
     const fix = fixKey(trace)
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
@@ -154,16 +142,30 @@ export const failureText = (t: Translate, message: DisplayText, trace: FailureTr
   plainText(failureParts(t, message, trace, options))
 
 function failureSentence(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): string {
-  const reference = failureReference(t, trace, options.id !== false)
-  if (trace.reached === false) {
-    const filled = t(hintKey(trace), { reference })
-    const hint = !reference ? filled.replace(/\s*\(\)$/, '.') : options.id === false ? filled.replace(/\)$/, ').') : filled
-    const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
-    return context ? t('error.withHint', { message: context, hint }) : hint
-  }
-  if (!reference) return message || t('error.requestFailed')
+  const id = options.id !== false ? errorIdOf(trace) : undefined
+  if (!id) return message || t('error.requestFailed')
   const lead = message ? withoutFinalPeriod(message) : withoutFinalPeriod(t('error.requestFailed'))
-  return t('error.withReference', { message: lead, reference })
+  return t('error.withReference', { message: lead, reference: t('error.id', { id }) })
+}
+
+function unreachedCause(t: Translate, trace: FailureTrace, options: FailureTextOptions): { cause: string, fix: string } {
+  if (trace.status === 408) return { cause: t('error.notReceived'), fix: t('error.unreached.fix') }
+  if (trace.status === 413) return { cause: t('error.status.413'), fix: t('error.tooLargeInFront.fix') }
+  if (options.save) return { cause: t('error.unreachedWrite'), fix: t('error.unreached.saveFix') }
+  if (trace.write) return { cause: t('error.unreachedWrite'), fix: t('error.unreachedWrite.fix') }
+  return { cause: t('error.unreached'), fix: t('error.unreached.fix') }
+}
+
+function unreachedParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
+  const { cause, fix } = unreachedCause(t, trace, options)
+  const context = message === UNREACHED_MESSAGE ? '' : withoutFinalPeriod(message)
+  const said = context ? t('error.withHint', { message: context, hint: cause }) : cause
+  const technical: TechnicalPart[] = []
+  if (answeredByProxy(trace) && seesServerDetail()) technical.push({ text: t('error.proxyAnswer', { status: trace.status! }) })
+  const id = options.id === false ? undefined : errorIdPart(t, trace)
+  if (id && options.idApart) technical.push(id)
+  const inline = id && !options.idApart ? t('error.withReference', { message: said, reference: t('error.id', { id: id.errorId! }) }) : said
+  return { message: inline, fix, ...(technical.length ? { technical } : {}) }
 }
 
 const STATUS_KEYS: Readonly<Record<number, CatalogKey>> = {

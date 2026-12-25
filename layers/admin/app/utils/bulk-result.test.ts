@@ -41,7 +41,7 @@ describe('why an entry of a run failed', () => {
   })
 
   it('says that something in front of the server refused the request', () => {
-    expect(resultReason(t, item({ status: 403, code: 'INTERNAL', reached: false })).fix).toBe(de['list.entryUnreached.fix'])
+    expect(resultReason(t, item({ status: 403, code: 'INTERNAL', reached: false })).fix).toBe(de['error.unreached.fix'])
   })
 
   it.each([de, en])('names the button that renders everything again by its label', (catalog) => {

@@ -479,7 +479,10 @@
         "required": false,
         "unique": false,
         "localized": true,
-        "label": "Slug",
+        "label": {
+          "en": "Address",
+          "de": "Adresse"
+        },
         "type": "slug",
         "options": {
           "from": "title"
@@ -691,7 +694,10 @@
         "required": false,
         "unique": false,
         "localized": true,
-        "label": "Slug",
+        "label": {
+          "en": "Address",
+          "de": "Adresse"
+        },
         "type": "slug",
         "options": {
           "from": "title"

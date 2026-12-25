@@ -72,7 +72,7 @@ test("an upload that fails while another block is chosen is said at once and lea
 
     await held[0]!.abort("failed");
     const toast = page.locator(".ui-toast").filter({ hasText: "fehlt.png" });
-    await expect(toast).toContainText("Keine Verbindung zum Server");
+    await expect(toast).toContainText("Der Server hat nicht geantwortet. Ob die Änderung gespeichert wurde, ist unbekannt.");
     await toast.getByRole("button", { name: "Zum Feld" }).click();
 
     await expect(page.locator('[data-field-key="image"] .media-upload-row')).toContainText("fehlt.png");

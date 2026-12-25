@@ -22,7 +22,7 @@ describe('why a request about a job failed', () => {
     ['a busy server', { status: 503, code: 'TRANSIENT', message: 'busy', retryable: true, reached: true }, de['list.entryBusy'], de['bulkJob.serverError.fix']],
     ['a refusal', refusal('ended'), de['reason.bulk.ended'], de['reason.bulk.ended.fix']],
     ['a missing right', { status: 403, code: 'FORBIDDEN', message: 'raw' }, de['error.status.403'], de['list.forbidden.fix']],
-    ['a lost connection', { status: 0, code: 'INTERNAL', message: '', reached: false }, 'Die Anfrage hat den Server nicht erreicht oder wurde vorher abgelehnt (keine Antwort).', de['bulkJob.unreached.fix']],
+    ['a lost connection', { status: 0, code: 'INTERNAL', message: '', reached: false }, de['error.unreached'], de['error.unreached.fix']],
   ])('names cause and fix of %s', (_case, answer, cause, fix) => {
     expect(failureDisplay(t, jobRequestFailure(t, answer, lead), answer, { id: false })).toEqual({ message: `${lead} ${cause}`, fix })
   })

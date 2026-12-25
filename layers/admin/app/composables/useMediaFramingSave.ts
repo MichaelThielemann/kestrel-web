@@ -175,7 +175,7 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
             const lead = t('mediaCrop.conflict.leftFailed', { name: base.filename })
             const request = failedRequest(result)
             const text = request === undefined ? unexpectedText(t, result, lead) ?? lead : failureDisplay(t, answeredMessage(t, request, lead), request)
-            tellLeft(withFix(text, fixOf(text) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
+            tellLeft(withFix(text, (request?.reached === false ? undefined : fixOf(text)) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
           }
           return { kind: 'failed', base, draft }
         }

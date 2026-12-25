@@ -58,7 +58,7 @@ for (const state of ELSEWHERE) {
       const link = notice.getByRole("link", { name: /^EN/ });
       await expect(link).toHaveAttribute("href", `/admin/pages/${id}?locale=en`);
       await expect(link).toHaveAttribute("target", "_blank");
-      await expect(page.getByRole("textbox", { name: "Slug" })).not.toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("textbox", { name: "Adresse" })).not.toHaveAttribute("aria-invalid", "true");
     } finally {
       await adminApi.raw("DELETE", `/pages/${id}`);
     }
@@ -77,7 +77,7 @@ for (const state of SHOWN) {
       await expect(notice).toContainText(`Lösung: ${state.fix}`);
       await expect(notice).not.toContainText(SENTENCE);
       await expect(notice.getByRole("link")).toHaveCount(0);
-      const slug = page.getByRole("textbox", { name: "Slug" });
+      const slug = page.getByRole("textbox", { name: "Adresse" });
       if (state.marksSlug) await expect(slug).toHaveAttribute("aria-invalid", "true");
       else await expect(slug).not.toHaveAttribute("aria-invalid", "true");
     } finally {
@@ -94,7 +94,7 @@ test("a taken address in the shown language marks its field and links no other l
     const notice = page.locator(".editor__error");
     await expect(notice).toContainText("Nicht gespeichert. Diese Adresse ist vergeben: /vergeben (DE).");
     await expect(notice.getByRole("link")).toHaveCount(0);
-    await expect(page.getByRole("textbox", { name: "Slug" })).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("textbox", { name: "Adresse" })).toHaveAttribute("aria-invalid", "true");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

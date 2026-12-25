@@ -10,4 +10,5 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
  */
 export class UploadTransportError extends ApiError {
   override readonly reached = false
+  override readonly write = true
 }

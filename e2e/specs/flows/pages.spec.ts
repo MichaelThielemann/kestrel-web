@@ -15,7 +15,7 @@ async function createPage(page: Page, fields: { title: string; slug?: string; pa
     await page.getByRole("combobox", { name: "Suchen" }).fill(fields.parent);
     await page.getByRole("option", { name: new RegExp(`^${fields.parent}`) }).first().click();
   }
-  if (fields.slug !== undefined) await page.getByRole("textbox", { name: "Slug" }).fill(fields.slug);
+  if (fields.slug !== undefined) await page.getByRole("textbox", { name: "Adresse" }).fill(fields.slug);
   await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
   const response = await save(page);
   expect(response.request().method()).toBe("POST");
@@ -25,7 +25,7 @@ async function createPage(page: Page, fields: { title: string; slug?: string; pa
 
 test("a page without a slug entry gets a transliterated slug from its title and is served under it", async ({ page, visitor }) => {
   await createPage(page, { title: "Maßnahmen 2026" });
-  await expect(page.getByRole("textbox", { name: "Slug" })).toHaveValue("massnahmen-2026");
+  await expect(page.getByRole("textbox", { name: "Adresse" })).toHaveValue("massnahmen-2026");
   const response = await visitor.get("/massnahmen-2026");
   expect(response.status()).toBe(200);
 });

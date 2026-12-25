@@ -138,10 +138,10 @@ export function retryLabel(t: Translate, job: BulkJob): string | undefined {
  * `lead` with why a request about a job failed and what to do about it, for `failureDisplay` or `toastFailure` of the
  * same error. `unreachedFix` is what to do where no answer came.
  */
-export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string, unreachedFix: CatalogKey = 'bulkJob.unreached.fix'): DisplayText {
+export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string, unreachedFix?: CatalogKey): DisplayText {
   const said = answeredMessage(t, err, lead)
   if (fixOf(said) !== undefined || isUnworded(said)) return said
-  if (err.reached === false) return withFix(said, t(unreachedFix))
+  if (err.reached === false) return unreachedFix === undefined ? said : withFix(said, t(unreachedFix))
   if (isScopeTimeout(err) || reasonText(t, err)?.fix !== undefined) return said
   if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
   const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')
@@ -151,7 +151,7 @@ export function jobRequestFailure(t: Translate, err: Answer & { retryable?: bool
 /** Says that no answer came to removing a job, so that it may be gone or not; names the error id itself, for `toastFailureText`. */
 export function removalUnknown(t: Translate, err: FailureTrace): DisplayText {
   const id = errorIdPart(t, err)
-  return { message: t('bulkJob.removeUnknown'), fix: t('bulkJob.unreached.fix'), ...(id === undefined ? {} : { technical: [id] }) }
+  return { message: t('bulkJob.removeUnknown'), fix: t('error.unreached.fix'), ...(id === undefined ? {} : { technical: [id] }) }
 }
 
 const STATUS: ReadonlyMap<string, number> = new Map(Object.entries({

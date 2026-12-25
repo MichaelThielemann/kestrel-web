@@ -215,6 +215,8 @@ export interface ApiFailure {
   requestId?: string
   /** False when the request got no answer from kestrel or the host server. */
   reached?: boolean
+  /** True for a request that changes something on the server. */
+  write?: boolean
 }
 
 export interface ApiCall {
@@ -239,6 +241,8 @@ export interface EachItemResult<T> {
   requestId?: string
   /** False when the request got no answer from kestrel or the host server. */
   reached?: boolean
+  /** True for a request that changes something on the server. */
+  write?: boolean
   /** The change is stored and what failed came after it; only a job of the server knows that. */
   written?: boolean
   /** Nobody knows whether the change is stored; only a job of the server that works on files says so. */
@@ -281,6 +285,8 @@ export interface SaveFailure {
   requestId?: string
   /** False when the request got no answer from kestrel or the host server. */
   reached?: boolean
+  /** True for a request that changes something on the server. */
+  write?: boolean
 }
 
 export interface SaveOutcome {

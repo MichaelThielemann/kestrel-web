@@ -195,3 +195,16 @@ describe("toApiError after a time limit", () => {
     expect([err.code, err.status, err.reached]).toEqual(["TIMEOUT", 0, false]);
   });
 });
+
+describe("what a failed request says about its method", () => {
+  const failed = (method: string | undefined) => toApiError({ options: { headers: new Headers(), ...(method === undefined ? {} : { method }) } });
+
+  it("marks a request that changes something", () => {
+    for (const method of ["POST", "PUT", "PATCH", "DELETE", "patch"]) expect(failed(method).write).toBe(true);
+    for (const method of ["GET", "HEAD", undefined]) expect(failed(method).write).toBe(false);
+  });
+
+  it("takes the word of the caller over the method", () => {
+    expect(toApiError({ options: { headers: new Headers(), method: "POST" } }, { write: false }).write).toBe(false);
+  });
+});

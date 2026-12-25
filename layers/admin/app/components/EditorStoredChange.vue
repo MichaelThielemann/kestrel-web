@@ -25,7 +25,7 @@ const sentences = computed(() => [t(text.value, { when: when.value }), ...(props
   <KestrelUiAlert :variant="change.failure ? 'warning' : 'info'" class="stored-change">
     <template #title>{{ t('editor.storedChangeTitle') }}</template>
     <p class="stored-change__text">{{ sentences }}</p>
-    <p v-if="change.failure" class="stored-change__failure"><KestrelUiMessageLines :text="change.failure" /></p>
+    <div v-if="change.failure" class="stored-change__failure"><KestrelUiMessageLines :text="change.failure" /></div>
     <template #actions>
       <KestrelUiButton v-if="!change.reloaded && !change.merged" type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="change.loading" @click="emit('reload')">{{ t('editor.storedChangeReload') }}</KestrelUiButton>
       <KestrelUiButton type="button" variant="ghost" size="sm" icon="x" @click="emit('dismiss')">{{ t('common.close') }}</KestrelUiButton>

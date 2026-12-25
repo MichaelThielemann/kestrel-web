@@ -75,6 +75,6 @@ export function unansweredFetchError(requestId: string): Error {
 
 /** What `failureDisplay` builds under the fake `t` of `fakeDeps` for a request without an answer, after `message` when there is one. */
 export function noAnswerFailure(message: string, id: string): DisplayText {
-  const hint = `error.unreached:${JSON.stringify({ reference: 'error.noAnswer' })}`
-  return { message: message ? `error.withHint:${JSON.stringify({ message, hint })}` : hint, technical: [apartId(id)] }
+  const hint = 'error.unreached'
+  return { message: message ? `error.withHint:${JSON.stringify({ message, hint })}` : hint, fix: 'error.unreached.fix', technical: [apartId(id)] }
 }

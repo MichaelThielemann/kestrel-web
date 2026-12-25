@@ -16,7 +16,7 @@ export default defineCollectionsUi({
     fieldLabels: {
       title: { en: "Title", de: "Titel" },
       parent: { en: "Parent page", de: "Übergeordnete Seite" },
-      slug: { en: "Slug", de: "Slug" },
+      slug: { en: "Address", de: "Adresse" },
       status: { en: "Status", de: "Status" },
       shareImage: { en: "Share image", de: "Share-Bild" },
       body: { en: "Content", de: "Inhalt" },

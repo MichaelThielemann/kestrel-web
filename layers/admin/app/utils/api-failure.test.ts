@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
@@ -11,6 +11,10 @@ const catalogs = { de, en }
 const unsaved = vi.hoisted(() => ({ value: false }))
 
 vi.mock('../composables/useUnsavedGuard', () => ({ hasUnsavedChanges: () => unsaved.value }))
+
+const admin = vi.hoisted(() => ({ value: false }))
+
+vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
 
 describe('api-failure.ts exports', () => {
   it('never exports mediaFileUrl, which would build a download URL without the downloadMedia capability', () => {
@@ -139,21 +143,13 @@ describe('failureText', () => {
     expect(errorIdPart(t, {})).toBeUndefined()
   })
 
-  it('keeps what failed in front of the note that the request did not reach the server', () => {
+  it('keeps what failed in front of the cause of a request without an answer', () => {
     expect(failureText(t, 'delivery.failed.', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.withHint', { message: 'delivery.failed', hint: t('error.unreached', { reference: `${id('f0e1d2c3b4a5')}` }) }))
+      .toBe(`${t('error.withReference', { message: t('error.withHint', { message: 'delivery.failed', hint: 'error.unreached' }), reference: id('f0e1d2c3b4a5') })} error.unreached.fix`)
   })
 
-  it('says that the server may still have processed a request whose answer did not come in time', () => {
-    expect(failureText(t, '', { status: 504, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.lateAnswer', { reference: `${id('f0e1d2c3b4a5')}` }))
-    expect(failureText(t, '', { status: 0, code: 'TIMEOUT', requestId: '0a0b0c0d0e0f', reached: false }))
-      .toBe(t('error.lateAnswer', { reference: id('0a0b0c0d0e0f') }))
-  })
-
-  it('says that the request body did not arrive in time on a 408, without claiming that the server never saw it', () => {
-    expect(failureText(t, '', { status: 408, code: 'TIMEOUT', requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe(t('error.notReceived', { reference: `${id('f0e1d2c3b4a5')}` }))
+  it('says that the request body did not arrive in time on a 408', () => {
+    expect(failureText(t, '', { status: 408, code: 'TIMEOUT', reached: false })).toBe('error.notReceived error.unreached.fix')
   })
 
   it('asks to sign in again in another tab when unsaved changes keep the view open after an expired session', () => {
@@ -200,22 +196,13 @@ describe('failureText', () => {
       .toBe('error.withReference:{"message":"error.requestFailed","reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
   })
 
-  it('keeps the reference of a refusal that no server answered', () => {
-    expect(failureText(t, 'Request failed', { status: 409, requestId: 'a1b2c3d4e5f6', reached: false }))
-      .toBe('error.unreached:{"reference":"error.id:{\\"id\\":\\"a1b2c3d4e5f6\\"}"}')
-  })
-
-  it('says that a request without an answer did not reach the server, with the id', () => {
+  it('keeps the id of a request no server answered', () => {
     expect(failureText(t, 'Request failed', { status: 0, requestId: '0a0b0c0d0e0f', reached: false }))
-      .toBe('error.unreached:{"reference":"error.noAnswer · error.id:{\\"id\\":\\"0a0b0c0d0e0f\\"}"}')
-    expect(failureText(t, 'Request failed', { status: 502, requestId: 'f0e1d2c3b4a5', reached: false }))
-      .toBe('error.unreached:{"reference":"error.id:{\\"id\\":\\"f0e1d2c3b4a5\\"}"}')
+      .toBe('error.withReference:{"message":"error.unreached","reference":"error.id:{\\"id\\":\\"0a0b0c0d0e0f\\"}"} error.unreached.fix')
   })
 
-  it('does not claim that nothing answered when a proxy answered, and leaves no empty reference behind', () => {
-    const real = (key: string, params?: Record<string, unknown>) => (key === 'error.unreached' ? `Nicht erreicht (${String(params?.reference)})` : key)
-    expect(failureText(real, '', { status: 413, reached: false }, { id: false })).toBe('Nicht erreicht.')
-    expect(failureText(real, '', { status: 0, reached: false }, { id: false })).toBe('Nicht erreicht (error.noAnswer).')
+  it('says of a body a proxy found too large that it is too large, not that nothing answered', () => {
+    expect(failureText(t, '', { status: 413, reached: false }, { id: false })).toBe('error.status.413 error.tooLargeInFront.fix')
   })
 
   it('falls back to the run id when the request id is unknown, and leaves a bare message alone', () => {
@@ -328,10 +315,10 @@ describe('apiErrorText', () => {
     expect(apiErrorText(t, new Error('boom'), 'list.loadError')).toBe('list.loadError reason.details.editor')
   })
 
-  it('keeps the lead in front of the note with the status and the id when the request did not reach the server', () => {
+  it('keeps the lead in front of the cause when no server answered', () => {
     const err = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
     expect(apiErrorText(t, err, 'list.loadError.'))
-      .toBe(t('error.withHint', { message: 'list.loadError', hint: t('error.unreached', { reference: reference('f0e1d2c3b4a5') }) }))
+      .toBe(`${t('error.withReference', { message: t('error.withHint', { message: 'list.loadError', hint: 'error.unreached' }), reference: reference('f0e1d2c3b4a5') })} error.unreached.fix`)
   })
 
   it('shows the translated text of a host server refusal, without its status and error id, instead of the text the fetch error was built with', () => {
@@ -355,26 +342,6 @@ describe('apiErrorText', () => {
     expect(answeredMessage(t, { status: 422, message: 'title too long', reached: true, details: { field: 'title' } }, 'lead')).toEqual({ message: 'lead', fix: 'reason.details.editor', unworded: 'all' })
     expect(answeredMessage(t, { status: 400, message: 'Bad Request', reached: true }, 'lead')).toEqual({ message: 'lead', unworded: 'all' })
     expect(answeredMessage(t, { status: 500, message: 'boom', reached: true }, 'lead')).toBe('lead')
-  })
-})
-
-describe('a sentence about a request that did not reach the server, apart from its error id', () => {
-  const unreached = 'The request did not reach the server or was refused in front of it'
-
-  it.each(['en', 'de'] as const)('closes with a full stop in %s when nothing stands in brackets after it', (lang) => {
-    const parts = failureParts(catalogTranslate(lang), '', { status: 502, requestId: 'a1b2c3d4e5f6', reached: false }, { idApart: true })
-    expect(parts.message.endsWith('.')).toBe(true)
-    expect(parts.message).not.toContain('(')
-    expect(parts.technical?.[0]?.errorId).toBe('a1b2c3d4e5f6')
-  })
-
-  it('closes after the note in brackets that nothing answered', () => {
-    const parts = failureParts(catalogTranslate('en'), '', { status: 0, requestId: 'a1b2c3d4e5f6', reached: false }, { idApart: true })
-    expect(parts.message).toBe(`${unreached} (no answer).`)
-  })
-
-  it('closes when the id is shown elsewhere and no reference is left', () => {
-    expect(failureText(catalogTranslate('en'), 'Saving failed.', { status: 502, requestId: 'a1b2c3d4e5f6', reached: false }, { id: false })).toBe(`Saving failed. ${unreached}.`)
   })
 })
 
@@ -435,3 +402,55 @@ describe('a refusal that names things line by line', () => {
   })
 })
 
+
+describe('a request the server did not answer', () => {
+  const t = catalogTranslate('en')
+  const silent = { status: 0, reached: false, requestId: 'a1b2c3d4e5f6' }
+  const cause = en['error.unreached']
+  const unknown = en['error.unreachedWrite']
+  const segment = { text: t('error.idSegment', { id: 'a1b2c3d4e5f6' }), errorId: 'a1b2c3d4e5f6' }
+
+  it.each([
+    ['no answer at all', silent],
+    ['no answer in time', { ...silent, code: 'TIMEOUT' }],
+    ['a gateway that gave up', { ...silent, status: 504 }],
+  ])('names one cause and one fix for %s', (_case, trace) => {
+    const parts = failureParts(t, 'Loading failed.', trace, { idApart: true })
+
+    expect(parts.message).toBe(`Loading failed. ${cause}`)
+    expect(parts.fix).toBe(en['error.unreached.fix'])
+    expect(parts.technical?.at(-1)).toEqual(segment)
+  })
+
+  it('does not claim that a write did not arrive', () => {
+    const parts = failureParts(t, '', { ...silent, write: true }, { idApart: true })
+
+    expect(parts.message).toBe(unknown)
+    expect(parts.fix).toBe(en['error.unreachedWrite.fix'])
+  })
+
+  it('asks to save again where the open form was being saved', () => {
+    expect(failureParts(t, '', { ...silent, write: true }, { save: true }).fix).toBe(en['error.unreached.saveFix'])
+  })
+
+  it('keeps the fix the text brings along', () => {
+    expect(failureParts(t, { message: 'Job not started.', fix: 'Start it again.' }, silent).fix).toBe('Start it again.')
+  })
+
+  it('tells an administrator that a proxy answered, and with what', () => {
+    onTestFinished(() => { admin.value = false })
+    expect(failureParts(t, '', { ...silent, status: 502 }, { idApart: true }).technical).toEqual([segment])
+    admin.value = true
+    const parts = failureParts(t, '', { ...silent, status: 502 }, { idApart: true })
+
+    expect(parts.message).toBe(cause)
+    expect(parts.technical?.map((part) => part.text)).toContain(t('error.proxyAnswer', { status: 502 }))
+  })
+
+  it('has one sentence for each fact in either language', () => {
+    for (const catalog of [de, en]) {
+      expect(catalog['error.unreached'].match(/\./g)).toHaveLength(1)
+      expect(catalog['error.unreachedWrite'].startsWith(catalog['error.unreached'])).toBe(true)
+    }
+  })
+})

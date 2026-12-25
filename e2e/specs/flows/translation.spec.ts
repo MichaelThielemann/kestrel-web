@@ -18,7 +18,7 @@ test("a translation created from the copied content is published under its own a
     await page.getByRole("button", { name: "Aus DE übernehmen" }).click();
     await expect(page.getByRole("textbox", { name: "Titel", exact: true })).toHaveValue("Deutsche Seite");
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("English page");
-    await page.getByRole("textbox", { name: "Slug" }).fill("translation");
+    await page.getByRole("textbox", { name: "Adresse" }).fill("translation");
     await chooseOption(page, page.getByRole("combobox", { name: "Status" }), "Veröffentlicht");
     await save(page);
 

@@ -103,7 +103,6 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix') }
   const said = withoutIds(itemReason(t, item))
   if (said.fix !== undefined || said.unworded) return said
-  if (item.reached === false) return { ...said, fix: t('list.entryUnreached.fix') }
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }
   if (isAnsweredRefusal(item) && item.retryable !== true) return said
   if (item.retryable === true) return { ...said, message: t('list.entryBusy'), fix: t('list.entryBusy.fix') }

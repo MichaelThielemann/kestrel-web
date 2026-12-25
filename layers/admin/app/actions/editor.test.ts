@@ -11,7 +11,7 @@ import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-confl
 import { noConflict } from './__fixtures__/conflict-port'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
-import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
+import { messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
 
@@ -1270,7 +1270,7 @@ describe('duplicateRecord', () => {
 
     await runAction(duplicateRecord, input)
 
-    expect(String(toast.error.mock.calls[0]?.[0])).toContain('duplicate.checkList')
+    expect(plainText(boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host'))).toContain('duplicate.checkList')
   })
 
   it('names the unique fields the copy leaves empty in its success toast', async () => {

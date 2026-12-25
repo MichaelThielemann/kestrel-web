@@ -126,7 +126,7 @@ test("two editors changing different fields of one page both keep their change, 
     await openPage(page, id);
     await openPage(other, id);
 
-    await other.getByRole("textbox", { name: "Slug", exact: true }).fill("zwei-fenster-b");
+    await other.getByRole("textbox", { name: "Adresse", exact: true }).fill("zwei-fenster-b");
     await save(other);
 
     await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Titel aus Fenster A");
@@ -139,7 +139,7 @@ test("two editors changing different fields of one page both keep their change, 
     const stored = await adminApi.call("GET", `/admin/pages/${id}?locale=de`);
     expect(stored.title).toBe("Titel aus Fenster A");
     expect(stored.slug).toBe("zwei-fenster-b");
-    await expect(page.getByRole("textbox", { name: "Slug", exact: true })).toHaveValue("zwei-fenster-b");
+    await expect(page.getByRole("textbox", { name: "Adresse", exact: true })).toHaveValue("zwei-fenster-b");
   } finally {
     await other.context().close();
     await adminApi.raw("DELETE", `/pages/${id}`);

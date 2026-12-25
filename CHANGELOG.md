@@ -3082,6 +3082,10 @@
 
 ### Fixed
 
+- Admin: a request the server did not answer reads the same everywhere, as one cause and one fix. For a request that
+  changes something, the text says that it is unknown whether the change was saved, and what to look at; accounts that
+  may manage the system also see that a proxy answered, and with which status. The address field of the example site
+  and of the `create-kestrel` template is labelled "Address" instead of "Slug". `ApiError` carries `write`.
 - Admin: where loading the saved version from the notice about an entry saved meanwhile fails, the notice stays, names
   the cause and what to do and offers the load again. It vanished without a word before. New texts:
   `editor.storedChangeFailed` and `editor.storedChangeFailed.fix`. Where the entry was deleted meanwhile, the dialog for a deleted entry opens instead.

@@ -42,7 +42,8 @@ const unreachedError = (status: number, requestId: string) =>
   new ApiError(status, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId, reached: false })
 
 const unreachedFailure = (message: string, id: string) => ({
-  message: `error.withHint:${JSON.stringify({ message, hint: `error.unreached:${JSON.stringify({ reference: '' })}` })}`,
+  message: `error.withHint:${JSON.stringify({ message, hint: 'error.unreached' })}`,
+  fix: 'error.unreached.fix',
   technical: [{ text: `error.idSegment:${JSON.stringify({ id })}`, errorId: id }],
 })
 

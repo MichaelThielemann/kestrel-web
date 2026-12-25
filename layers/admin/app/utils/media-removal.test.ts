@@ -332,11 +332,11 @@ describe('countMessage', () => {
 describe('the reason of a removal request that did not reach the server', () => {
   const t = catalogTranslate('en')
   const offline = (id: string, requestId: string): BulkFailure => ({ id, message: 'Request failed', status: 0, code: 'INTERNAL', reached: false, requestId })
-  const hint = `${en['error.unreached'].replace('{reference}', en['error.noAnswer'])}.`
+  const hint = en['error.unreached']
   it('closes with a full stop when one request failed several files', () => {
     const { failures } = reportProblems(t, report({ failed: [offline('a', 'a1b2c3d4e5f6'), offline('b', 'a1b2c3d4e5f6')] }), (id) => id)
 
-    expect(failures.map((f) => f.reason)).toEqual([hint, hint])
+    expect(failures.map((f) => f.reason)).toEqual([{ message: hint, fix: en['error.unreached.fix'] }, { message: hint, fix: en['error.unreached.fix'] }])
   })
 
   it('closes with a full stop and keeps the error id apart when the file has its own request', () => {

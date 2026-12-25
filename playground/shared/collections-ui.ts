@@ -20,7 +20,7 @@ export default defineCollectionsUi({
     fieldLabels: {
       title: { en: "Title", de: "Titel" },
       parent: { en: "Parent page", de: "Übergeordnete Seite" },
-      slug: "Slug",
+      slug: { en: "Address", de: "Adresse" },
       status: "Status",
       shareImage: { en: "Share image", de: "Share-Bild" },
       accent: { en: "Accent colour", de: "Akzentfarbe" },
@@ -57,7 +57,7 @@ export default defineCollectionsUi({
       { kind: "row", fields: ["hours"], tracks: [1] },
       { kind: "row", fields: ["days"], tracks: [1] },
     ],
-    fieldLabels: { title: { en: "Title", de: "Titel" }, slug: "Slug", status: "Status", starts: { en: "Starts", de: "Beginn" }, zone: { en: "Time zone", de: "Zeitzone" }, doors: { en: "Doors open", de: "Einlass" }, period: { en: "Event period", de: "Veranstaltungszeitraum" }, hours: { en: "Opening hours", de: "Öffnungszeiten" }, days: { en: "Market days", de: "Markttage" }, body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
+    fieldLabels: { title: { en: "Title", de: "Titel" }, slug: { en: "Address", de: "Adresse" }, status: "Status", starts: { en: "Starts", de: "Beginn" }, zone: { en: "Time zone", de: "Zeitzone" }, doors: { en: "Doors open", de: "Einlass" }, period: { en: "Event period", de: "Veranstaltungszeitraum" }, hours: { en: "Opening hours", de: "Öffnungszeiten" }, days: { en: "Market days", de: "Markttage" }, body: { en: "Content", de: "Inhalt" }, seo: "SEO" },
     editorOwned: ["body", "seo"],
     ...(reviewWorkflow ? { workflow: { field: "status", live: "published", draft: "draft" } } : {}),
     fieldOverrides: {

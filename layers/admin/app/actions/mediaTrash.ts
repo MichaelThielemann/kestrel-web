@@ -92,7 +92,7 @@ export function emptyBulkReport(): BulkReport {
 export function failureOf(e: unknown): Omit<BulkFailure, 'id'> {
   const err = toApiError(e)
   return {
-    message: err.message, status: err.status, code: err.code, reached: err.reached,
+    message: err.message, status: err.status, code: err.code, reached: err.reached, ...(err.write ? { write: true } : {}),
     ...(err.requestId ? { requestId: err.requestId } : {}), ...(err.runId ? { runId: err.runId } : {}),
     ...(err.step ? { step: err.step } : {}), ...(err.details ? { details: err.details } : {}),
   }
