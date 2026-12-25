@@ -237,7 +237,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
   .list-table__col--path .path-text {
     display: inline-block;
     inline-size: max-content;
-    max-inline-size: clamp(8rem, 100cqi - 56rem, 22rem);
+    max-inline-size: clamp(10rem, 100cqi - 55rem, 22rem);
   }
 
   @container table-scroll (max-width: 48rem) {
