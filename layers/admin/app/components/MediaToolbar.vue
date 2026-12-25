@@ -166,7 +166,7 @@ const fileInput = ref<{ open: () => void } | null>(null)
         </div>
       </div>
 
-      <KestrelMediaFilterControls v-if="!folded && TYPE_FILTER_OPTIONS.length" :show="['type']" v-bind="filterProps" />
+      <KestrelMediaFilterControls v-if="!folded && TYPE_FILTER_OPTIONS.length > 1" :show="['type']" v-bind="filterProps" />
 
       <div class="media-toolbar__search">
         <KestrelUiTextInput

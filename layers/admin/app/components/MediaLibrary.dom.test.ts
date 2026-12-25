@@ -1318,7 +1318,7 @@ describe('MediaLibrary type filter', () => {
     expect(wrapper.find('[data-test="file-doc1"]').exists()).toBe(false)
   })
 
-  it('offers only the images option, with no other type selectable, when the field accepts images only', async () => {
+  it('shows no type switch when the field accepts images only', async () => {
     const image = mixedItem('img1', 'photo.jpg', 'image/jpeg')
     unregisterAll.push(registerEndpoint('/api/media/folders', { method: 'GET', handler: () => [] }))
     unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [image], total: 1 }) }))
@@ -1328,9 +1328,7 @@ describe('MediaLibrary type filter', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-img1"]').exists()).toBe(true))
 
-    const filterButtons = wrapper.findAll('.media-toolbar__filter button')
-    expect(filterButtons).toHaveLength(1)
-    expect(filterButtons[0]?.text()).toBe(en['mediaToolbar.filterImages'])
+    expect(wrapper.find('.media-toolbar__filter').exists()).toBe(false)
   })
 
   it('announces the result count, politely, and updates it when the filter changes', async () => {

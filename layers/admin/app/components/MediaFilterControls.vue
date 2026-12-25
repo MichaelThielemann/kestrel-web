@@ -60,7 +60,7 @@ const usageDescribedBy = computed(() => {
 </script>
 
 <template>
-  <div v-if="show.includes('type')" class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
+  <div v-if="show.includes('type') && typeOptions.length > 1" class="media-toolbar__filter" role="group" :aria-label="t('mediaToolbar.filterAriaLabel')">
     <span v-if="labelled" class="media-filter__label" aria-hidden="true">{{ t('media.colType') }}</span>
     <KestrelUiButtonGroup v-model="typeFilterModel" :disabled="disabled" :options="typeOptions" :aria-label="t('mediaToolbar.filterAriaLabel')" />
   </div>

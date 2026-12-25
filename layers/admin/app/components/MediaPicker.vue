@@ -33,7 +33,7 @@ function onEscape(e: KeyboardEvent) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" size="screen" :title="multiple ? t('media.picker.titleMultiple') : t('media.picker.titleSingle')" @update:open="(v) => (v ? emit('update:open', v) : close())" @escape-key-down="onEscape">
+  <KestrelUiDialog :open="open" class="media-picker" size="screen" :title="multiple ? t('media.picker.titleMultiple') : t('media.picker.titleSingle')" @update:open="(v) => (v ? emit('update:open', v) : close())" @escape-key-down="onEscape">
     <KestrelMediaLibrary
       ref="library"
       pick
@@ -46,3 +46,11 @@ function onEscape(e: KeyboardEvent) {
     />
   </KestrelUiDialog>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} .media-picker .media-library__items.media-library__items:not(.media-library__items--flush) {
+  --media-library-pad: 0px;
+}
+</style>
