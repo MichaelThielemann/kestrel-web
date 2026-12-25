@@ -60,7 +60,7 @@ async function scanFieldBounds(db: Persistence, model: unknown, schemas: Record<
     tier: "data",
     where: { path: key },
     message: `${total} stored value(s) in "${key}" are outside the bound the field declares (${limitText(schemas[key] ?? {})}): ${listed(where)}`,
-    suggestion: "open each document in the admin and shorten, reduce or correct the value; the server refuses to save the document until then, and a restore or an import of such content is refused naming the field",
+    suggestion: "open each document in the admin and shorten, reduce or correct the value; the server refuses to save the document until then, and restoring a version of such content or importing it is refused naming the field",
     fix: { kind: "manual" },
     docs: docsAnchor("field-bounds-and-media-types"),
   }));

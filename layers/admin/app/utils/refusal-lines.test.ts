@@ -16,6 +16,11 @@ describe('refusalLines for a path that starts with a position', () => {
     expect(lines('/2/from', 'validate.check:redirects.rules')).toEqual(['Rules, Zeile 3, From: Dieses Feld ist erforderlich.'])
   })
 
+  it('reads the field of a step with an argument', () => {
+    expect(lines('/0/type', 'validate.check:pages.body?origin=trash')).toEqual(['Blöcke, Block 1, Type: Dieses Feld ist erforderlich.'])
+    expect(lines('/0/href', 'validate.check:pages.links?origin=trash')).toEqual(['Links, Zeile 1, Href: Dieses Feld ist erforderlich.'])
+  })
+
   it('names the row alone where no step says which field was checked', () => {
     expect(lines('/0/href')).toEqual(['Zeile 1, Href: Dieses Feld ist erforderlich.'])
   })

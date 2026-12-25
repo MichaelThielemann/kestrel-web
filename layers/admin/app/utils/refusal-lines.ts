@@ -39,8 +39,8 @@ export interface RefusalNames {
   lang?: string
 }
 
-/** The field the schema check of `step` looks at: `links` for `validate.check:pages.links`, `undefined` for a step that names none. */
-export const checkedField = (step: string | undefined): string | undefined => /:[^.:]+\.([^.:]+)$/.exec(step ?? '')?.[1]
+/** The field the schema check of `step` looks at: `links` for `validate.check:pages.links`, also with an argument behind it, `undefined` for a step that names none. */
+export const checkedField = (step: string | undefined): string | undefined => /:[^.:]+\.([^.:?]+)(?:\?.*)?$/.exec(step ?? '')?.[1]
 
 /**
  * Where a problem path that starts with a position lies: the field `name`, the block or else the row at the last

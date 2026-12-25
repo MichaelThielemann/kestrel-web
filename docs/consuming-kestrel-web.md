@@ -1803,7 +1803,13 @@ collection (`POST /admin/<c>/trash/:entry/restore-translation`, `<c>.write`; the
 `55 4 * * *`, rescheduled through `schedules`) for every collection. Deleting needs `<c>.delete` whether a trash
 catches it or not. A restore writes the document back under its old id through `content.createWithId` and the
 checks an import runs (`content.planImport`, `site.planImport` for a routed collection, `references.check`);
-a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The restored
+a path, a unique value or a missing reference that conflicts answers `409` and keeps the entry. The checks of the schemas
+pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own:
+they run as `validate.check:<c>.<field>?origin=trash`, also when a job restores a selection or undoes a bulk delete.
+Structure, allowed values, sanitizing, references and accepted file types are judged as in a save. The restores take the
+checks the preset composes into `create<Name>` and `update<Name>`; a check you add to these with `patches` or `overrides`
+does not run in a restore. Where an entry has to pass it to come back, patch `restore<Name>FromTrash` and
+`restore<Name>TranslationFromTrash` too; a step you add there runs exactly as you write it. The restored
 document keeps its stored status, so a document that was published is published again straight after the
 restore: the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`; the step is
 `content.requireRestorable:<c>?liveField=<field>&live=<value>` from the collection's workflow, or `?always=true` for a
@@ -3394,7 +3400,8 @@ Who checks which bound:
 Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`, and
 `x-kestrel-accept` next to `x-kestrel-ref` on a media id). A collection field carries them in the schema
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
-preset's write and restore pipelines check with `validate.check:<collection>.<field>`; an import runs the same check.
+preset's write pipelines and the restore of a version check with `validate.check:<collection>.<field>`; an import runs
+the same check. A restore from the trash runs it as `validate.check:<collection>.<field>?origin=trash`, without the bounds.
 `referenceAccept({ collections, collectionsUi })` (from `#kestrel/pipelines`) gives the `accept` map of
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
@@ -3405,7 +3412,9 @@ without a derived schema as `preset/field-bounds-schema`, and a references entry
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
 bound, `data/media-type` for a file of another type than a collection field or a block prop accepts, and `data/block-body`
 for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
-and a restore or an import of such a document is refused, naming the field. Correct those documents in the admin.
+and restoring a version of such a document or importing it is refused, naming the field. Correct those documents in the
+admin. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
+content like any other afterwards. Its media types and references are checked as in a save.
 
 ### Required fields of live content
 

@@ -688,9 +688,10 @@
   `max` of a number field, `max` of a repeater, of a media field with `multiple` and of a choice field with `multiple`,
   and `accept` of a media field are now part of the page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`,
   `x-kestrel-accept`) and, for collection fields, of `presetSchemas()` under `<collection>.<field>`; the preset
-  checks them with `validate.check:<collection>.<field>` on every write and restore, and `presetModuleConfig()` hands
+  checks them with `validate.check:<collection>.<field>` on every write and when a version is restored, and `presetModuleConfig()` hands
   `kestrel-references-default` the new `accept` map from `referenceAccept({ collections, collectionsUi })`
-  (`#kestrel/pipelines`). A write, an import or a restore above a bound is refused naming the field; a file of another
+  (`#kestrel/pipelines`). A write, an import or the restore of a version above a bound is refused naming the field; an
+  entry from the trash comes back as it was stored, also outside a bound; a file of another
   type than a media field accepts, also in a collection list of media, is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the
   admin shows on the field or the block prop, with the type named as the media library names it. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
   without an `accept` takes images only. The minimum count of a repeater, `minLength` and non-blank stay with the
@@ -698,7 +699,7 @@
   media or choice field stays readable and is delivered; the editor names it when the entry opens (a notice above the
   form with a link to each place, a mark on the block) and refuses up front only a write that carries the field: a
   changed field of the collection, a block field once its blocks changed, any field when the entry is created or a single
-  document is saved. A change to other fields and a status change go through, also with a stored text above its `maxLength` or a number beyond its `min` or `max`, and a stored file of a type its field no longer accepts is listed in the same notice and refused up front only under the same rule. A refused restore or import names the block and field by the labels the editor shows, and the restore dialog disables the version that cannot be restored. A multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
+  document is saved. A change to other fields and a status change go through, also with a stored text above its `maxLength` or a number beyond its `min` or `max`, and a stored file of a type its field no longer accepts is listed in the same notice and refused up front only under the same rule. A refused restore of a version or import names the block and field by the labels the editor shows, and the restore dialog disables the version that cannot be restored. A multiple choice stops offering values at `max`. New `definePreset()` problems `preset/field-bounds-schema` (a hand-written
   `validate-jsonschema` entry without or with another schema for a bounded field) and `preset/references-needs-accept`
   (a hand-written `references-default` entry that lists other media types). Upgrade rules: `kestrel upgrade data`
   lists stored content above a bound as `data/field-bounds` and a stored file of another type as `data/media-type`; page bodies
@@ -1254,7 +1255,9 @@
   in the same atomic group as the removal. Per collection: `list<Names>Trash`, `restore<Name>FromTrash`,
   `restore<Name>TranslationFromTrash`, `purge<Names>Trash`, `empty<Names>Trash`, and `purgeExpiredTrash` (cron)
   with the capability verbs `trash`, `restoreFromTrash`, `restoreTranslationFromTrash`, `purgeTrash` and `emptyTrash`.
-  A restore writes through the import checks and keeps the stored status; an entry that comes back live asks for a
+  A restore, single, of a selection or as the undo of a bulk delete, brings an entry back as it was stored, also outside
+  a bound its fields have since (`validate.check:<c>.<field>?origin=trash`). It writes through the import checks and keeps
+  the stored status; an entry that comes back live asks for a
   confirmation first, and the server refuses it without `?confirmed=true` (`409`, `details.reason` `confirm`): a
   document with the published status, every entry of a served collection without a workflow, and a translation that
   returns onto a live document. The admin sends the restore without the confirmation and opens the dialog for exactly
@@ -4182,8 +4185,8 @@
   A pipeline of your own that deletes a document through `content.remove` keeps no copy; run `content.trash:<c>` in
   front of it, in its atomic group. Set `trash: { recordActor: true }` only where recording the deleter is agreed.
 - Run `kestrel upgrade data` before the update and correct what it lists as `data/field-bounds`, `data/media-type` and
-  `data/block-body` in the admin: the server refuses a write that carries a field above its bound, and a restore or an import of such a
-  document, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
+  `data/block-body` in the admin: the server refuses a write that carries a field above its bound, the restore of such a
+  version or its import, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
   other files `accept: "any"` in its `collectionsUi` override.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).

@@ -114,6 +114,17 @@ describe('restoreTrash', () => {
     expect(outcome?.message).toMatchObject({ unworded: 'part' })
   })
 
+  it('names the field a refused row is about, which only the step with its argument says', async () => {
+    const refusal = apiError(400, 'VALIDATION', 'pages.links: /1/href must be string', { problems: [{ path: '/1/href', message: 'must be string' }] })
+    Object.assign(refusal.data, { step: 'validate.check:pages.links?origin=trash' })
+    const { deps } = fakeDeps([refusal])
+    const fields = boundaryCast<Record<string, SerializedField>>({ links: { type: 'repeater', label: 'Links' } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual(['Links, error.rowPosition:{"n":2}, Href: validation.required'])
+  })
+
   it('words a file of another type a field takes as that, and not as a deleted entry', async () => {
     const { deps } = fakeDeps([apiError(400, 'MEDIA_TYPE_NOT_ACCEPTED', 'wrong type', { refs: [{ field: 'hero', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] })])
     const fields = boundaryCast<Record<string, SerializedField>>({ hero: { type: 'media', label: 'Hero image' } }, 'json')

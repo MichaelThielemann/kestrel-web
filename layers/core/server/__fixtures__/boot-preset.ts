@@ -32,6 +32,8 @@ export interface BootOptions {
   migrateOnRestore?: boolean;
   /** Fields of the playground's `pages` to add or replace. */
   pageFields?: ContentModelType<string>["fields"];
+  /** Entries of `fieldOverrides` of `pages` in the collection UI, next to the playground's own. */
+  pageOverrides?: Readonly<Record<string, SerializedFieldOverride>>;
   /** Collections next to the playground's own. */
   collections?: Readonly<Record<string, ContentModelType<string>>>;
   /** The workflow states of `pages` other than the ones its options give. */
@@ -87,6 +89,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...playgroundUi,
     pages: {
       ...playgroundUi.pages,
+      ...(options.pageOverrides === undefined ? {} : { fieldOverrides: { ...playgroundUi.pages?.fieldOverrides, ...options.pageOverrides } }),
       ...(options.pagesWorkflow === undefined ? {} : { workflow: { field: "status", ...options.pagesWorkflow } }),
       ...(options.transitionLabels === undefined ? {} : { workflowLabels: { transitions: options.transitionLabels } }),
     },

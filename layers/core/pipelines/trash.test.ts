@@ -1,6 +1,7 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
+import { goldenCases } from "./__fixtures__/golden-cases";
 import { checkPreset, definePreset } from "./index";
 import { DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
@@ -60,6 +61,42 @@ describe("trash feature", () => {
     for (const step of ["content.loadTrash:pages?kind=document", "content.planImport:pages", "site.planImport:pages", "content.requireRestorable:pages?liveField=status&live=published", "content.createWithId:pages", "content.dropTrash:pages", "events.emit:page.restoredFromTrash"]) expect(restore).toContain(step);
     expect(restore.indexOf("content.requireRestorable")).toBeLessThan(restore.indexOf("content.createWithId"));
     expect(restore).not.toContain("content.create:pages");
+  });
+
+  it("checks what the trash brings back without the bounds, and what any other pipeline writes with them", () => {
+    const judged = new Map<boolean, Set<string>>([[true, new Set()], [false, new Set()]]);
+    for (const { preset } of goldenCases) {
+      for (const { name, steps } of preset().pipelines) {
+        const checks = pipelineSteps(steps).filter((step) => step.startsWith("validate.check:"));
+        for (const step of checks) judged.get(step.endsWith("?origin=trash"))?.add(name);
+      }
+    }
+    const stored = [...(judged.get(true) ?? [])];
+    expect(stored).toEqual(expect.arrayContaining(["restorePageFromTrash", "restorePageTranslationFromTrash"]));
+    expect(stored.filter((name) => !/^restore\w+FromTrash$/.test(name))).toEqual([]);
+    const input = [...(judged.get(false) ?? [])];
+    expect(input).toEqual(expect.arrayContaining(["createPage", "updatePage", "restorePageRevision"]));
+    expect(input.filter((name) => name.endsWith("FromTrash"))).toEqual([]);
+  });
+
+  it("changes nothing else of the checks a create or an update makes", () => {
+    const presets = goldenCases.map(({ preset }) => preset()).filter(({ pipelines }) => pipelines.some(({ name }) => name === "restorePageFromTrash"));
+    expect(presets.length).toBeGreaterThan(0);
+    for (const { pipelines } of presets) {
+      const checksOf = (name: string) => pipelineSteps(pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => /^(?:validate|sanitize|references\.check)/.test(step));
+      const unbounded = (steps: string[]) => steps.map((step) => (step.startsWith("validate.check:") ? `${step}?origin=trash` : step));
+      expect(checksOf("restorePageFromTrash")).toEqual(unbounded(checksOf("createPage")));
+      expect(checksOf("restorePageTranslationFromTrash")).toEqual(unbounded(checksOf("updatePage")));
+    }
+  });
+
+  it("leaves a check the project adds to a save or a restore as the project wrote it", () => {
+    const own = "validate.check:pages.subtitle";
+    const patched = (...names: ("createPage" | "restorePageFromTrash")[]) => presetOf(["trash"], { patches: names.map((pipeline) => ({ pipeline, steps: [own], at: "after", anchor: "authz.require:pages.write" })) });
+    const restoreOf = (preset: Preset) => pipelineSteps(preset.pipelines.find(({ name }) => name === "restorePageFromTrash")?.steps ?? []);
+    expect(JSON.stringify(stepsOf(patched("createPage"), "createPage"))).toContain(own);
+    expect(restoreOf(patched("createPage")).filter((step) => step.startsWith(own))).toEqual([]);
+    expect(restoreOf(patched("createPage", "restorePageFromTrash")).filter((step) => step.startsWith(own))).toEqual([own]);
   });
 
   it("raises its own event, which the restore of a revision does not share", () => {

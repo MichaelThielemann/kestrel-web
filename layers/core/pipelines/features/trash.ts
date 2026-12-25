@@ -79,9 +79,8 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
   });
 }
 
-function guardedForTrash(entries: readonly PresetEntry[], name: string): PresetEntry[] {
-  const guard = `workflow.guard:${name}`;
-  const swap = (step: string): string => (step === guard ? `${guard}?origin=trash` : step);
+function judgedAsStored(entries: readonly PresetEntry[], name: string): PresetEntry[] {
+  const swap = (step: string): string => (step === `workflow.guard:${name}` || step.startsWith(`validate.check:${name}.`) ? `${step}?origin=trash` : step);
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 
@@ -105,7 +104,7 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     ...(routed ? [`site.planImport:${name}`] : []),
     requireRestorable(name, live),
   ];
-  const body = guardedForTrash(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
+  const body = judgedAsStored(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
@@ -118,7 +117,7 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, requireRestorable(name, live)];
   const target = bodyOf(update, 2, 1).flatMap((entry) => (isAtomicGroup(entry) ? entry.atomic : [entry])).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);
-  const body = guardedForTrash(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
+  const body = judgedAsStored(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, updated];
 }
 
