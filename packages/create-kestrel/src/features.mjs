@@ -17,6 +17,7 @@ export const ALL_FEATURES = [
   "presence",
   "inbox",
   "transfer",
+  "bulk",
 ];
 
 export const DEFAULT_FEATURES = ["sanitizeSvg", "references", "links", "delivery", "redirects", "images", "audit", "insights", "eventsQueue", "revisions"];
@@ -38,8 +39,9 @@ export const FEATURE_SUMMARY = {
   trash: "a trash for deleted documents and removed translations; restore within 30 days",
   mfa: "a second sign-in factor (authenticator app codes) every account sets up at its first sign-in; recommended when the admin is reachable from the internet",
   presence: "every editor names the other people editing the same record (held in memory, per process)",
-  inbox: "a bell in the admin bar with messages to the signed-in user: changes others make to their account, finished and failed imports and exports",
+  inbox: "a bell in the admin bar with messages to the signed-in user: changes others make to their account, finished and failed imports and exports, and bulk jobs that did not go through",
   transfer: "import and export the whole site as a file from System → Import/Export (adds eventsQueue)",
+  bulk: "publish, take back or delete many entries as a job the server runs on its own, after the browser tab is closed too",
 };
 
 export const INSIGHTS_FEATURE = "insights";
