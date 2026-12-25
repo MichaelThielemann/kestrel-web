@@ -131,6 +131,8 @@ export interface ApiErrorDetails {
   written?: string
   /** The id of the document that holds the public path a restore from the trash found taken. */
   holderId?: string
+  /** The id of the document in the way of a restore from the trash: with `reason: "unique"` the one that has the same value. */
+  existingId?: string
   /** The pipeline whose atomic group ran out of time, beside `reason: "scope-timeout"`. */
   pipeline?: string
   /** The stored `updatedAt` of a write refused as stale; `null` for a single type that was never stored. */

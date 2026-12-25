@@ -76,6 +76,7 @@ describe('trashProblems for a refused row', () => {
     [{ refusal: 'path', path: '/home' }, 'trash.refusal.path'],
     [{ refusal: 'path' }, 'trash.refusal.pathUnknown'],
     [{ refusal: 'unique' }, 'trash.refusal.unique'],
+    [{ refusal: 'unique', field: 'Short code' }, 'trash.refusal.uniqueField'],
     [{ refusal: 'exists' }, 'trash.refusal.exists'],
     [{ refusal: 'stale' }, 'trash.refusal.stale'],
     [{ refusal: 'confirm' }, 'trash.refusal.confirm'],

@@ -31,11 +31,14 @@ export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 
 /** Why an entry that was live is or comes back as a draft: its languages share address and status and the translations follow it, required fields are empty, the entry a translation belongs to is offline, or the caller may not publish. */
 export type TrashDraftCause = 'translations' | 'fields' | 'entry' | 'permission'
 
-/** What the answer of a refused restore says: which refusal it is, who holds the path, and the words for it. */
+/** What the answer of a refused restore says: which refusal it is, who holds the path or the value, and the words for it. */
 export interface TrashRefused {
   refusal: TrashRefusal
   /** The public path another entry holds, when the refusal is `path`. */
   path?: string
+  /** What the person calls the field whose value another entry has, when the refusal is `unique` and only this one can be meant. */
+  field?: string
+  /** The entry that has the path or the value. */
   holderId?: string
   /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
   lines: string[]
@@ -58,7 +61,7 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'holderI
   locales: string[]
   /** The translation entries that stayed in the trash because their write was refused, with what the answer says. */
   kept: ({ id: string, locale: string } & TrashRefused)[]
-  /** The entry that holds the path, when the person may read it. */
+  /** The entry that holds the path or the value, when the person may read it. */
   holder?: { id: string, name: string }
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
@@ -178,6 +181,14 @@ function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, ra
   return named || typeof said === 'string' ? said : { ...said, unworded: 'all' }
 }
 
+function takenField(deps: ActionDeps, named: string | undefined, { fields, item }: Refused): string | undefined {
+  const unique = Object.keys(fields).filter((name) => fields[name]?.unique === true)
+  const filled = unique.filter((name) => (item.fields[name] ?? null) !== null)
+  const meant = named === undefined ? (filled.length > 0 ? filled : unique) : [named]
+  const [name] = meant
+  return meant.length !== 1 || name === undefined ? undefined : resolveLocalized(fields[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name)
+}
+
 /** Reads the answer of a refused restore. */
 export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): TrashRefused {
   const err = toApiError(e)
@@ -187,7 +198,12 @@ export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): Trash
   if (err.status === 404) return { refusal: 'gone', ...said }
   if (isStaleConflict(err)) return { refusal: 'stale', ...said }
   const reason = err.details?.reason
-  if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'unique' || reason === 'exists' || reason === 'confirm')) {
+  if (err.code === 'CONFLICT' && reason === 'unique') {
+    const field = takenField(deps, err.details?.field, refused)
+    const holderId = err.details?.existingId
+    return { refusal: reason, ...(field === undefined ? {} : { field }), ...(holderId === undefined ? {} : { holderId }), ...said }
+  }
+  if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'exists' || reason === 'confirm')) {
     return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), ...said }
   }
   const refs = err.details?.refs ?? []

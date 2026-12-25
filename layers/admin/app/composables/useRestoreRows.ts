@@ -74,19 +74,18 @@ export function useRestoreRows({ job, origin, result }: JobRowsOptions): JobRows
   function worded(failure: Omit<BulkJobFailure, 'translations'>, kind: CollectionTrashItem['kind']) {
     const item = inTrash.value.get(failure.id)
     return restoreReason(deps, failedItem(failure), {
-      item: item ?? { kind, fields: {} }, fields: fields.value, definitions: blocks.value, hasState: collection.value?.workflow !== undefined,
+      collection: job().collection, item: item ?? { kind, fields: {} }, fields: fields.value, definitions: blocks.value, hasState: collection.value?.workflow !== undefined,
     })
   }
 
-  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => keptPart(t, job().collection, { ...part, ...worded(part, 'translation') }))
+  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => keptPart(part, worded(part, 'translation')))
 
   return {
     rows: computed(() => failures.value.map((failure) => {
-      const { reason, holderId } = worded(failure, 'document')
+      const { reason, ...holder } = worded(failure, 'document')
       const parts = partsOf(failure)
       return {
-        ...entryFailure(failedItem(failure), parts.length > 0 ? { message: t('trash.keptReasons') } : reason), triable: failure.retryable,
-        ...(holderId === undefined ? {} : { refs: [documentRef(holderId)], refsLabel: t('trash.refusal.holderLabel') }),
+        ...entryFailure(failedItem(failure), parts.length > 0 ? { message: t('trash.keptReasons') } : reason), triable: failure.retryable, ...holder,
         ...(parts.length > 0 ? { parts } : {}),
         ...(failure.written === true ? restored(failure) : shown(failure.id, isGone(failure))),
       }

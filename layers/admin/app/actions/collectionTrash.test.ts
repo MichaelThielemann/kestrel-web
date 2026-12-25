@@ -68,6 +68,20 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]).toMatchObject({ restored: false, refusal: reason })
   })
 
+  it.each([
+    ['the only one that has a value here', null, {}, 'Short code'],
+    ['the one the answer names', '7', { field: 'number' }, 'Number'],
+    ['none where two come into question', '7', {}, undefined],
+  ])('names the field of a value that is taken: %s', async (_case, number, details, field) => {
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'dup', { reason: 'unique', ...details })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text' }, code: { type: 'text', unique: true, label: { en: 'Short code' } }, number: { type: 'text', unique: true } }, 'json')
+    const item = row({ fields: { title: 'Harbour', code: 'HB', number } })
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, fields, items: [item], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.field).toBe(field)
+  })
+
   it('keeps the error id of a refused row apart from its sentence', async () => {
     const failed = Object.assign(apiError(500, 'INTERNAL', 'boom'), { options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) } })
     const { deps } = fakeDeps([failed])

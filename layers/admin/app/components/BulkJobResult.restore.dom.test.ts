@@ -17,13 +17,17 @@ let trash: CollectionTrashItem[] = []
 let failures: BulkJobFailure[] = []
 let left: string[] = []
 
+function schemaWith(fields: Record<string, object>): void {
+  const verbs = { trash: { method: 'GET', path: '/admin/pages/trash', maxLimit: 100 }, readAny: { method: 'GET', path: '/admin/pages/:id' } }
+  const collections = [{ name: 'pages', mode: 'multi', capabilities: verbs, fields: { title: { type: 'text' }, ...fields }, label: { plural: { en: 'Pages' } } }]
+  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' }, readBulkJob: { method: 'GET', path: '/admin/bulk-jobs/:id' } } }, 'json'), error: null, generation: 0 }
+}
+
 beforeEach(() => {
   trash = [item('harbour', 'Harbour'), item('market', 'Market')]
   failures = []
   left = []
-  const verbs = { trash: { method: 'GET', path: '/admin/pages/trash', maxLimit: 100 }, readAny: { method: 'GET', path: '/admin/pages/:id' } }
-  const collections = [{ name: 'pages', mode: 'multi', capabilities: verbs, fields: { title: { type: 'text' } }, label: { plural: { en: 'Pages' } } }]
-  useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: { listBulkJobs: { method: 'GET', path: '/admin/bulk-jobs' }, readBulkJob: { method: 'GET', path: '/admin/bulk-jobs/:id' } } }, 'json'), error: null, generation: 0 }
+  schemaWith({})
   api.mockReset()
   api.mockImplementation(({ path }, options) => {
     if (path.startsWith('/admin/bulk-jobs/')) return Promise.resolve({ ...restored, failures: { items: failures, total: failures.length }, left: { items: left, total: left.length } })
@@ -57,6 +61,17 @@ describe('the result of a restore job', () => {
     expect(textOf(wrapper)).toContain(en['trash.refusal.path.fix'])
     expect(textOf(wrapper)).toContain(en['trash.refusal.holderLabel'])
     expect(textOf(wrapper)).not.toMatch(/raw text|CONFLICT/)
+  })
+
+  it('names the field of a value that is taken, and leads to the entry that has it', async () => {
+    schemaWith({ code: { type: 'text', unique: true, label: { en: 'Short code' } } })
+    failures = [failure('market', { details: { reason: 'unique', existingId: 'd9' } })]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Market', '/admin/pages?trash=1'], ['Pages · Entry d9', '/admin/pages/d9']]))
+    expect(textOf(wrapper)).toContain(en['trash.refusal.uniqueField'].replace('{field}', 'Short code'))
+    expect(textOf(wrapper)).toContain(en['trash.refusal.uniqueField.fix'].replace('{field}', 'Short code'))
+    expect(textOf(wrapper)).toContain(en['trash.refusal.valueHolderLabel'])
+    expect(textOf(wrapper)).not.toContain(en['trash.refusal.holderLabel'])
   })
 
   it('sets a restored entry apart whose translations stayed, each with its language, cause and fix', async () => {
