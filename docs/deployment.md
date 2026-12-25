@@ -1559,7 +1559,8 @@ other two as root, with the prefixes of your configuration:
 install -d -o mysite -g mysite -m 700 <dataDir>/blobs/media <dataDir>/blobs/media-variants
 ```
 
-Kestrel keeps the two directories and their permissions, also when the last file in them is deleted.
+Kestrel keeps the two directories and their permissions, also when the last file in them is deleted. That holds for the
+directories directly below `blobs/`: with a prefix of several parts, such as `private/media/`, close the first one.
 
 The mask counts for new files and directories only. When you change it from `0077` later, open the existing files
 once with `chmod -R g+rX <dataDir>/blobs/site`. Publishing the pages again is not enough, because their directories stay
