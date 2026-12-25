@@ -55,8 +55,8 @@ export interface UseEditFormFreshnessOptions {
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => Promise<boolean>
-  /** What to show when `reload` failed with `error`. */
-  failure: (error: unknown) => DisplayText
+  /** What to show when `reload` failed with `error`; `null` where the editor says it elsewhere. */
+  failure: (error: unknown) => DisplayText | null
   /** The name of whoever wrote the newest version; `null` when the record keeps no versions. */
   author: () => Promise<string | null>
 }
@@ -133,13 +133,14 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
 
   async function load(): Promise<void> {
     if (!await opts.confirmDiscard() || disposed || change.value === null) return
-    const offer: StoredChange = { ...change.value, failure: undefined }
+    const offer: StoredChange = { ...change.value }
     change.value = { ...offer, loading: true }
     try {
       await opts.reload()
       change.value = null
     } catch (error) {
-      change.value = { ...offer, failure: opts.failure(error) }
+      const failure = opts.failure(error)
+      change.value = failure === null ? null : { ...offer, failure }
     }
   }
 

@@ -3066,7 +3066,7 @@
 
 - Admin: where loading the saved version from the notice about an entry saved meanwhile fails, the notice stays, names
   the cause and what to do and offers the load again. It vanished without a word before. New texts:
-  `editor.storedChangeFailed` and `editor.storedChangeFailed.fix`.
+  `editor.storedChangeFailed` and `editor.storedChangeFailed.fix`. Where the entry was deleted meanwhile, the dialog for a deleted entry opens instead.
 - Admin: an upload into a media field goes on when another block is chosen or its field leaves the screen, and writes
   the file into the field it was started in, as one undo step. It was aborted without a word before. The block or row
   shows the running or failed upload when it is shown again; where the block or row is deleted meanwhile, a message says

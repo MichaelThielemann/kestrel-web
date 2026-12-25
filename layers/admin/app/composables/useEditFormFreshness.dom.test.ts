@@ -148,6 +148,21 @@ describe('useEditFormFreshness', () => {
     expect(api.change.value).toBeNull()
   })
 
+  it('keeps the reason on screen while it reads again', async () => {
+    let answer: () => void = () => {}
+    const reload = vi.fn(() => new Promise<void>((resolve) => { answer = resolve })).mockRejectedValueOnce('boom')
+    const { api } = await mountProbe({ dirty: () => true, reload })
+    await api.check()
+    await api.reload()
+
+    const retry = api.reload()
+
+    await vi.waitFor(() => expect(api.change.value).toMatchObject({ loading: true, failure: 'failed: boom' }))
+    answer()
+    await retry
+    expect(api.change.value).toBeNull()
+  })
+
   it('starts one read however often the offer is clicked while it runs', async () => {
     let answer: () => void = () => {}
     const reload = vi.fn(() => new Promise<void>((resolve) => { answer = resolve }))

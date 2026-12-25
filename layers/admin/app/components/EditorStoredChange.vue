@@ -40,6 +40,6 @@ const sentences = computed(() => [t(text.value, { when: when.value }), ...(props
 }
 
 .stored-change__failure {
-  margin-top: var(--k-space-2);
+  margin-top: var(--k-space-8);
 }
 </style>

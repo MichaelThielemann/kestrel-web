@@ -9,6 +9,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import EditorStoredChange from './EditorStoredChange.vue'
 import SingletonEditor from './SingletonEditor.vue'
 import { currentQuestion } from '../composables/useConfirmQuestion'
 import { useUnsavedGuard } from '../composables/useUnsavedGuard'
@@ -216,6 +217,33 @@ describe('CollectionEditor with a record deleted meanwhile', () => {
     await vi.waitFor(() => expect(dialogText()).toBe(''))
     expect(useToast().items.at(-1)).toMatchObject({ type: 'success', message: en['toast.recreated'] })
     expect(boundaryCast<EditorExpose>(wrapper.vm, 'json').gone).toBe(false)
+  })
+
+  it('treats it as deleted when the stored version of the notice is asked for, not as a read to repeat', async () => {
+    let changed = false
+    let deleted = false
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', {
+      method: 'GET',
+      handler: (event) => {
+        if (!deleted) return record(changed ? { title: 'Theirs', updatedAt: 5 } : {})
+        setResponseStatus(event, 404)
+        return { error: 'not found', code: 'NOT_FOUND', retryable: false }
+      },
+    }))
+    const wrapper = await mountEditor('widgets')
+    await wrapper.get('[data-field-key="title"] input').setValue('Mine')
+    changed = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(wrapper.findComponent(EditorStoredChange).exists()).toBe(true))
+    deleted = true
+
+    boundaryCast<{ $emit: (name: string) => void }>(wrapper.findComponent(EditorStoredChange).vm, 'json').$emit('reload')
+    await replyToQuestion(true)
+
+    await vi.waitFor(() => expect(dialogText()).toContain(en['editor.conflictGoneTitle']))
+    expect(wrapper.findComponent(EditorStoredChange).exists()).toBe(false)
+    expect(dialogButton(en['editor.conflictRecreate'])).toBeTruthy()
+    expect(wrapper.get<HTMLInputElement>('[data-field-key="title"] input').element.value).toBe('Mine')
   })
 
   it('creates the record again when the form is saved after keeping on editing', async () => {

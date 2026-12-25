@@ -99,6 +99,26 @@ test("a stored version that cannot be loaded is still offered, with the cause an
   }
 });
 
+test("asking for the stored version of a page deleted meanwhile says so and offers to create it again", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "inzwischen-geloescht", title: "Ursprünglich", status: "draft" }));
+  await openPage(page, id);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await title.fill("Eigene Fassung");
+  await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Fremde Fassung" });
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const load = page.getByRole("button", { name: "Gespeicherte Fassung laden" });
+  await expect(load).toBeVisible();
+  await adminApi.raw("DELETE", `/pages/${id}`);
+
+  await load.click();
+  await page.getByRole("button", { name: "Änderungen verwerfen" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Eintrag gelöscht");
+  await expect(dialog.getByRole("button", { name: "Neu anlegen" })).toBeVisible();
+  await expect(page.locator(".stored-change")).toBeHidden();
+});
+
 test("two editors changing different fields of one page both keep their change, without a question", async ({ page, browser, baseURL, csp, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "zwei-fenster", title: "Ausgangstitel", status: "draft" }));
   const other = await secondEditor(browser, baseURL, csp);

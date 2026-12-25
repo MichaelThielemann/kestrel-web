@@ -40,6 +40,7 @@ import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
+import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -856,6 +857,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   const freshness = useEditFormFreshness({
     replacing,
     failure: (error) => {
+      if (mode.value === 'multi' && apiErrorCode(error) === 'NOT_FOUND') {
+        actions.port().showConflict({ kind: 'gone' })
+        return null
+      }
       const shown = apiErrorDisplay(deps.t, error, deps.t('editor.storedChangeFailed'))
       return fixOf(shown) === undefined ? withFix(shown, deps.t('editor.storedChangeFailed.fix')) : shown
     },
