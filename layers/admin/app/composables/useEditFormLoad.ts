@@ -157,10 +157,13 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
 
   async function reload(keep: () => Record<string, unknown> = () => ({})) {
     setInFlightSnapshot(null)
+    const before = snapshotValues(values)
     const row = await loadRow()
     const kept = keep()
     setTranslations(row)
+    setInFlightSnapshot(before)
     takeRow(row, kept)
+    setInFlightSnapshot(null)
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 

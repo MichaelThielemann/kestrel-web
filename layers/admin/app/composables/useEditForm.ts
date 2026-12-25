@@ -644,7 +644,6 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   async function sync(): Promise<void> {
-    if (!workingCopy.enabled.value) return reload()
     await reload(() => unsavedValues())
   }
 

@@ -64,3 +64,43 @@ test("repeating a step whose answer was lost keeps what was typed since, and say
     return isRecord(after) ? [after.status, after.title] : null;
   }).toEqual(["published", "Danach getippt"]);
 });
+
+test("what is typed while the entry is read back after a step stays as unsaved", async ({ page }) => {
+  const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
+  const id = idOf(await admin.call("POST", "/blog", { locale: "de", slug: "zurueckgelesen", title: "Entwurf", status: "draft", body: [] }));
+  await page.route("**/api/admin/schema*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll('"comment":"optional"', '"comment":"none"') });
+  });
+  await page.goto("/admin");
+  await page.getByRole("textbox", { name: "Benutzername" }).fill(ADMIN.username);
+  await page.getByLabel("Passwort", { exact: true }).fill(ADMIN.password);
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Übersicht" })).toBeVisible();
+  await page.goto(`/admin/blog/${id}?locale=de`);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await expect(title).toHaveValue("Entwurf");
+
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  let stepped = false;
+  let readBack = false;
+  await page.route(new RegExp(`/api/admin/blog/${id}\\?`), async (route) => {
+    if (stepped) {
+      readBack = true;
+      await released;
+    }
+    await route.continue();
+  });
+  page.on("response", (response) => {
+    if (/\/transitions\/publish\?/.test(response.url())) stepped = true;
+  });
+  await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
+  await expect.poll(() => readBack).toBe(true);
+  await title.fill("Währenddessen getippt");
+  release();
+
+  await expect(page.locator(".record-actions").getByRole("button", { name: "Zurückziehen", exact: true })).toBeVisible();
+  await expect(title).toHaveValue("Währenddessen getippt");
+  await expect(page.locator(".record-actions").getByRole("button", { name: "Speichern", exact: true })).toBeEnabled();
+});

@@ -3086,6 +3086,9 @@
 
 ### Fixed
 
+- Admin: what is typed while the editor reads an entry back, such as after a workflow step or after a version was
+  restored, stays in the form as unsaved. It was replaced by the stored values without a word. The question about a
+  status that changed meanwhile no longer says that this happened elsewhere, as it may have been the reader's own step.
 - Admin: a request the server did not answer reads the same everywhere, as one cause and one fix. For a request that
   changes something, the text says that it is unknown whether the change was saved, and what to look at; accounts that
   may manage the system also see that a proxy answered, and with which status. Such a write is not called failed: the

@@ -73,7 +73,7 @@ test.describe("saving an entry that a job changed while it was open", () => {
     const id = await edited(page, adminApi, "auftrag-veroeffentlicht", "draft", "publish");
     await saveButton(page).click();
     const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
-    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen an anderer Stelle veröffentlicht")).toBeVisible();
+    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen veröffentlicht")).toBeVisible();
     expect(await stored(adminApi, id)).toMatchObject({ title: "Ausgangstitel", status: "published" });
     await dialog.getByRole("button", { name: "Weiter bearbeiten" }).click();
     await expect(title(page)).toHaveValue(TYPED);
