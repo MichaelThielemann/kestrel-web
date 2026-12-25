@@ -168,6 +168,11 @@ for (const variant of VARIANTS) {
         for (const section of ["settings", "users"]) {
           await page.goto(`/admin/system?tab=${section}`);
           await quiet(page);
+          await expect.poll(() => page.evaluate(() => {
+            const seen: unknown = Reflect.get(window, "seenRows");
+            return seen instanceof Set ? seen.size : 0;
+          }), { message: `${width} ${section}: the sampler has taken a sample` }).toBeGreaterThan(0);
+          await page.evaluate(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(() => setTimeout(resolve)))); }));
           const rows = await page.evaluate(() => {
             const seen: unknown = Reflect.get(window, "seenRows");
             return seen instanceof Set ? Array.from(seen, String) : [];

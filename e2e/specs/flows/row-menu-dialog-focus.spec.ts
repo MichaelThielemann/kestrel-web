@@ -16,7 +16,7 @@ test("closing a user dialog opened from a row menu returns focus to that row's a
   await expect(trigger).toBeFocused();
 
   await trigger.click();
-  await page.getByRole("menuitem", { name: "Benutzer löschen" }).click();
+  await page.getByRole("menuitem", { name: "Löschen", exact: true }).click();
   const remove = page.getByRole("dialog");
   await expect(remove).toBeVisible();
   await remove.getByRole("button", { name: "Abbrechen" }).click();
