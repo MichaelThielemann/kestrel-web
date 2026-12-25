@@ -21,6 +21,7 @@ import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
 import { useMediaFocusReturn } from '#kestrel-admin/composables/useMediaFocusReturn'
 import { useMediaIntake } from '#kestrel-admin/composables/useMediaIntake'
 import { useMediaKeyboard } from '#kestrel-admin/composables/useMediaKeyboard'
+import { useMediaPathPlacement } from '#kestrel-admin/composables/useMediaPathPlacement'
 import { useMediaLibrary } from '#kestrel-admin/composables/useMediaLibrary'
 import { useMediaLibraryDrag } from '#kestrel-admin/composables/useMediaLibraryDrag'
 import { useMediaLibraryMenus } from '#kestrel-admin/composables/useMediaLibraryMenus'
@@ -145,8 +146,6 @@ function goneFileField() {
   return root?.querySelector<HTMLElement>('[data-unsaved]') ?? root?.querySelector<HTMLElement>('[readonly]') ?? null
 }
 const detailWide = useMediaQuery('(min-width: 64rem)')
-const phone = useMediaQuery('(max-width: 40rem)')
-const pathBesideFolders = computed(() => phone.value && lib.foldersAvailable.value)
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
 watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value && textQuestion.value === null })
@@ -221,7 +220,9 @@ const libraryEmpty = computed(() =>
   && listedItems.value.length === 0 && !(view.value === 'grid' && gridTileUploads.value.length > 0),
 )
 const showList = computed(() => items.value.length > 0 || parentPath.value != null || (view.value === 'grid' && gridTileUploads.value.length > 0))
-const trashEntry = computed(() => `/admin/media?trash=1${folder.value ? `&folder=${encodeURIComponent(folder.value)}` : ''}`)
+const { besideFolders: pathBesideFolders, pathProps, trashEntry } = useMediaPathPlacement({
+  folder, folders: allFolderPaths, foldersAvailable: lib.foldersAvailable, navigate: lib.navigate, error: () => !!error.value, trashCount: () => (mode === 'library' && !props.title ? trashCount.count.value : null),
+})
 
 defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUploads.sending.value })
 </script>
@@ -236,11 +237,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       :counts="folderCounts" :folder="folder" :root-total="lib.rootTotal.value" :drop-target-path="dropFolder"
       :can-create-folder="mediaCaps.canCreateFolder.value" :disabled="!!error" @navigate="lib.navigate" @new-folder="intake.openNewFolder"
     >
-      <template v-if="pathBesideFolders" #beside>
-        <KestrelMediaPathBar :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
-          <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
-        </template></KestrelMediaPathBar>
-      </template>
+      <template v-if="pathBesideFolders" #beside><KestrelMediaLibraryPath v-bind="pathProps" /></template>
     </KestrelMediaFolderTree>
     <div class="media-library__main" :class="{ 'media-library__main--tree': lib.foldersAvailable.value }" @click.self="onBackgroundClick">
     <div class="media-library__tools">
@@ -253,11 +250,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
         @update:view="lib.setView" @update:search="lib.setSearch" @update:type-filter="lib.setTypeFilter" @update:sort="lib.chooseSort" @update:usage-filter="usage.setFilter"
         @upload="intake.onUpload" @new-folder="intake.openNewFolder"
       >
-        <template #path>
-          <KestrelMediaPathBar v-if="!pathBesideFolders" :folder="folder" :folders="allFolderPaths" :disabled="!!error" @navigate="lib.navigate"><template v-if="mode === 'library' && !title && trashCount.count.value !== null" #end>
-            <KestrelUiButton variant="ghost" size="sm" icon="trash" :to="trashEntry" data-test="media-trash-entry">{{ t('media.trash.entry', { n: trashCount.count.value }) }}</KestrelUiButton>
-          </template></KestrelMediaPathBar>
-        </template>
+        <template #path><KestrelMediaLibraryPath v-if="!pathBesideFolders" v-bind="pathProps" /></template>
       </KestrelMediaToolbar>
     </div>
     <KestrelUiLiveStatus :message="chosen.status.value" />
