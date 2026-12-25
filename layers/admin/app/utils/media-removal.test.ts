@@ -317,9 +317,8 @@ describe('holdsMore', () => {
     ['a new folder', row([], { files: 0 }), row(['docs/new'], { files: 0, holdsFolders: true }), true],
     ['a file used by now', row(['a']), row(['a'], { refs: [page] }), true],
     ['a file still used', row(['a'], { refs: [page] }), row(['a'], { refs: [page] }), false],
-    ['as many files as were named without being read', row(undefined, { files: 2 }), row(['a', 'b']), false],
-    ['more files than were named without being read', row(undefined, { files: 1 }), row(['a', 'b']), true],
-    ['a folder none was known of', row(undefined, { files: 1 }), row(['a', 'docs/new'], { files: 1, holdsFolders: true }), true],
+    ['as many files as the folder tree has, without having read them', row(undefined, { files: 2 }), row(['a', 'b']), true],
+    ['nothing, without having read it before', row(undefined, { files: 0 }), row([]), true],
   ])('compares what the folders hold with what was counted: %s', (_case, before, now, more) => {
     expect(holdsMore([before], [now])).toBe(more)
   })

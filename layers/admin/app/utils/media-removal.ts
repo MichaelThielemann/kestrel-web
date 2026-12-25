@@ -19,18 +19,17 @@ export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 /** One file the removal dialog lists; `refused` marks one whose final delete the server says it would refuse, `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
 export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; refused?: boolean; inFolder?: boolean }
 
-/** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. `contents` has the ids of those files and the paths of those folders once they were read; without it the numbers are those of the folder tree. */
+/** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. `contents` has the ids of those files and the paths of those folders once they were read; without it `files` is only what the folder tree has, which the dialog does not show. */
 export interface RemovalFolder { path: string; files: number; holdsFolders?: boolean; contents?: readonly string[]; refs: ReferenceTo[] }
 
 /** Whether a final delete leaves the folder where it is because it is not empty: only `recursive` takes its contents along. */
 export const staysFull = (folder: RemovalFolder, recursive: boolean): boolean => !recursive && (folder.files > 0 || folder.holdsFolders === true)
 
-/** Whether a folder in `now` holds a file or a folder that `before` did not count, or a file that a page has come to use since. */
+/** Whether a folder in `now` holds a file or a folder that `before` did not count, or a file that a page has come to use since; one whose contents `before` had not read counts as such. */
 export function holdsMore(before: readonly RemovalFolder[], now: readonly RemovalFolder[]): boolean {
   return now.some((folder) => {
     const was = before.find(({ path }) => path === folder.path)
-    if (was === undefined || (folder.refs.length > 0 && was.refs.length === 0)) return true
-    if (was.contents === undefined) return folder.files > was.files || (folder.holdsFolders === true && was.holdsFolders !== true)
+    if (was?.contents === undefined || (folder.refs.length > 0 && was.refs.length === 0)) return true
     const counted = new Set(was.contents)
     return folder.contents?.some((id) => !counted.has(id)) === true
   })
@@ -50,6 +49,8 @@ export interface RemovalDialogState {
   rechecking: boolean
   /** How often the dialog asked again because the folders held more than it had counted. */
   changed: number
+  /** The contents could not be read at first, only when the dialog asked again. */
+  lateRead: boolean
   /** Why that second reading failed, so that nothing was deleted. */
   recheckFailure: DisplayText | null
   /** The answer of the check leaves open whether the server deletes some of the files. */
@@ -88,7 +89,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, lateRead: false, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */

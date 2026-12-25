@@ -51,16 +51,25 @@ test("a final delete of a folder names its files next to the choice, keeps them 
   await expect(confirm).toBeEnabled();
   kept.push(idOf(await adminApi.upload("mappe-4.png", blankPng(20, 20), "mappe/alt")));
   await confirm.click();
-  const changed = dialog.getByText("Der Inhalt des Ordners hat sich inzwischen geändert.");
+  const changed = dialog.getByText("Nichts gelöscht. Der Inhalt des Ordners hat sich inzwischen geändert.");
   await expect(changed).toBeInViewport({ ratio: 1 });
   const again = dialog.getByRole("checkbox", { name: "Auch den Inhalt des Ordners löschen (4 Dateien)" });
   await expect(again).not.toBeChecked();
+  await expect(dialog.getByText("Zahlen prüfen und erneut bestätigen.")).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   expect(await violations(page)).toEqual([]);
   expect(await status()).toEqual([200, 200, 200, 200]);
 
+  let read = (): void => {};
+  const held = new Promise<void>((resolve) => { read = resolve; });
+  await page.route(/\/api\/media\?.*recursive=true/, async (route) => { await held; await route.continue(); });
   await again.check();
   await confirm.click();
+  await expect(dialog.getByRole("status").filter({ hasText: "Der Inhalt des Ordners wird gelesen" })).toHaveCount(1);
+  await expect(changed).toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+  expect(await status()).toEqual([200, 200, 200, 200]);
+  read();
   await expect(dialog).toBeHidden();
   expect(await status()).toEqual([404, 404, 404, 404]);
 });

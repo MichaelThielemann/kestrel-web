@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { Translate } from '../actions/types'
-import { removalState, type RemovalDialogState, type RemovalEntry } from './media-removal'
+import { removalState, type RemovalDialogState, type RemovalEntry, type RemovalFolder } from './media-removal'
 import { PREVIEW_ROWS, removalFacts, removalView } from './media-removal-view'
 
 const t: Translate = (key, params = {}) => {
@@ -59,7 +59,7 @@ describe('removalView before a final delete', () => {
   })
 
   it('counts the folders too when a mixed selection holds some', () => {
-    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1, deletableFolders: 1, folderRows: [{ path: 'archive', files: 0, refs: [] }] }))
+    const view = removalView(t, deleteState([entry('a'), entry('b', [page('p1')])], { folders: 1, deletable: 1, deletableFolders: 1, folderRows: [{ path: 'archive', files: 0, refs: [], contents: [] }] }))
 
     expect(view.confirmLabel).toBe('Delete 1 file and 1 folder permanently')
     expect(view.blocked).toBe(false)
@@ -235,7 +235,7 @@ describe('removalView while the use is checked or left open', () => {
 })
 
 describe('removalView with folders', () => {
-  const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs })
+  const folder = (path: string, refs: RemovalEntry['refs'] = []) => ({ path, files: 3, refs, contents: ['1', '2', '3'] })
   const inFolder = (id: string, refs: RemovalEntry['refs'] = []): RemovalEntry => ({ ...entry(id, refs), inFolder: true })
 
   it('says files, folders or, for both, items of what is in use', () => {
@@ -355,7 +355,7 @@ describe('removalView after a folder could not be moved', () => {
 })
 
 describe('removalView on what the chosen folders hold', () => {
-  const folder = (path: string, files: number, init: { holdsFolders?: boolean; refs?: RemovalEntry['refs'] } = {}) => ({ path, files, refs: [], ...init })
+  const folder = (path: string, files: number, init: Partial<RemovalFolder> = {}) => ({ path, files, refs: [], contents: Array.from({ length: files }, (_, i) => `${path}-${i}`), ...init })
   const contents = (mode: 'delete' | 'trash', folderRows: RemovalDialogState['folderRows'], init: Partial<RemovalDialogState> = {}) =>
     removalView(t, removalState(mode, { files: 1, folders: folderRows.length, entries: [entry('x')], folderRows, deletable: 1, deletableFolders: folderRows.filter((f) => !f.refs.length).length, ...init })).contents
 
@@ -374,18 +374,38 @@ describe('removalView on what the chosen folders hold', () => {
 
   it('shows no number of files while they are read', () => {
     const rows = [folder('a', 3), folder('b', 0, { holdsFolders: true })]
-    expect(contents('delete', rows, { checking: true, deletable: null, deletableFolders: null })?.offer).toBe('Also delete the contents of the 2 folders (counting the files…)')
-    expect(contents('delete', [folder('b', 0, { holdsFolders: true })], { checking: true })?.offer).toBe('Also delete the contents of the folder (counting the files…)')
-    expect(contents('trash', rows, { checking: true })?.note).toBe('The contents of the folder go to the trash with it (counting the files…).')
+    expect(contents('delete', rows, { checking: true, deletable: null, deletableFolders: null })?.offer).toBe('Also delete the contents of the 2 folders (counting\u00a0the\u00a0files…)')
+    expect(contents('delete', [folder('b', 0, { holdsFolders: true })], { checking: true })?.offer).toBe('Also delete the contents of the folder (counting\u00a0the\u00a0files…)')
+    expect(contents('trash', rows, { checking: true })?.note).toBe('The contents of the folder go to the trash with it (counting\u00a0the\u00a0files…).')
     const view = removalView(t, removalState('delete', { folders: 2, folderRows: rows, checking: true }))
     expect(view.rows.map((row) => row.meta)).toEqual(['counting the files…', 'counting the files…'])
     expect(view.alerts).toEqual([{ variant: 'info', text: 'Reading the contents of the folders…' }])
     expect(removalView(t, removalState('delete', { folders: 1, folderRows: rows.slice(0, 1), checking: true }))).toMatchObject({ title: 'Delete 1 folder permanently?', nothingLeft: false, alerts: [{ variant: 'info', text: 'Reading the contents of the folder…' }] })
   })
 
-  it('says that the contents changed when it asks again, and only why nothing was deleted when they could not be read', () => {
+  it('says that the number is unknown where the files could not be read, and offers their contents without one', () => {
+    const unread = (path: string, files: number, init: Partial<RemovalFolder> = {}) => folder(path, files, { contents: undefined, ...init })
+    expect(contents('delete', [unread('a', 3)])?.offer).toBe('Also delete the contents of the folder')
+    expect(contents('delete', [unread('a', 0, { holdsFolders: true })])?.offer).toBe('Also delete the contents of the folder')
+    expect(contents('delete', [unread('a', 0)])?.offer).toBe('Also delete the contents of the folder')
+    expect(contents('delete', [unread('a', 3), unread('b', 0)])?.offer).toBe('Also delete the contents of the 2 folders')
+    expect(contents('trash', [unread('a', 0)])?.note).toBe('The contents of the folder go to the trash with it (number\u00a0unknown).')
+    expect(removalView(t, removalState('delete', { folders: 1, folderRows: [unread('a', 3)], unverified: true })).rows[0]?.meta).toBe('number unknown')
+  })
+
+  it('says while the contents are read again what it does, in place of what it said before', () => {
+    const state = { folders: 2, folderRows: [folder('a', 3), folder('b', 1)], deletable: 0, deletableFolders: 2, rechecking: true, changed: 1, unverified: true, checkFailure: 'No answer' }
+    const view = removalView(t, removalState('delete', state), true)
+    expect(view.alerts).toEqual([{ variant: 'info', text: 'Reading the contents of the folders…', spoken: true }])
+    expect(view.contents?.offer).toBe('Also delete the contents of the 2 folders (4\u00a0files)')
+  })
+
+  it('says that nothing was deleted, why and what to do when it asks again, and only why nothing was deleted when they could not be read', () => {
     const alerts = (init: Partial<RemovalDialogState>) => removalView(t, removalState('delete', { folders: 1, folderRows: [folder('a', 3)], deletable: 0, deletableFolders: 1, ...init })).alerts
-    expect(alerts({ changed: 1 })).toEqual([{ variant: 'warning', text: 'The contents of the folder have changed in the meantime.' }])
+    const fix = 'Check the numbers and confirm again.'
+    expect(alerts({ changed: 1 })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder have changed in the meantime.', fix } }])
+    expect(alerts({ changed: 1, lateRead: true })).toMatchObject([{ variant: 'warning', text: { message: 'Nothing deleted. The contents of the folder could only be read now.', fix } }])
+    expect(alerts({ changed: 1, deletableFolders: 0 })[0]).toEqual({ variant: 'warning', text: 'Nothing deleted. The contents of the folder have changed in the meantime.' })
     expect(alerts({ changed: 2, unverified: true, checkFailure: 'No answer', recheckFailure: 'Nothing deleted.' })).toEqual([{ variant: 'error', text: 'Nothing deleted.' }])
   })
 
@@ -415,7 +435,7 @@ describe('removalView on what the chosen folders hold', () => {
 })
 
 describe('removalView with folders that are not empty, with and without the tick', () => {
-  const folder = (path: string, files: number, init: { holdsFolders?: boolean; refs?: RemovalEntry['refs'] } = {}) => ({ path, files, refs: [], ...init })
+  const folder = (path: string, files: number, init: Partial<RemovalFolder> = {}) => ({ path, files, refs: [], contents: Array.from({ length: files }, (_, i) => `${path}-${i}`), ...init })
   const asked = (files: number, folderRows: RemovalDialogState['folderRows'], init: Partial<RemovalDialogState> = {}) => {
     const state = removalState('delete', { files, folders: folderRows.length, entries: Array.from({ length: files }, (_, i) => entry(`e${i}`)), folderRows, deletable: files, deletableFolders: folderRows.filter((f) => !f.refs.length).length, ...init })
     return (recursive: boolean) => removalView(t, state, recursive)

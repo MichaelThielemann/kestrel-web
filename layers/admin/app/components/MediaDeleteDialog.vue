@@ -20,7 +20,10 @@ const stoppable = computed(() => props.busy === true && props.state?.stoppable =
 const closing = computed(() => props.state?.finished === true || view.value?.blocked === true)
 const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : closing.value ? t('media.remove.close') : t('common.cancel')))
 const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null))
-const outcome = computed(() => (view.value && props.state?.finished ? [view.value.title, held.value?.message].filter(Boolean).join('. ') : ''))
+const spoken = computed(() => {
+  if (props.state?.finished) return [view.value?.title, held.value?.message].filter(Boolean).join('. ')
+  return (view.value?.alerts ?? []).flatMap((alert) => (alert.spoken ? [messageOf(alert.text)] : [])).join(' ')
+})
 
 const contentsId = useId()
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
@@ -57,7 +60,7 @@ watch(() => props.state, (next, prev) => {
       </div>
       <p v-else-if="view.contents" class="media-remove__hint">{{ view.contents.note }}</p>
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
-      <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
+      <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" :live="alert.spoken ? 'off' : 'auto'" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
       <KestrelUiFactsBox v-if="facts.length" :lines="facts" class="media-remove__alert" />
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
@@ -65,7 +68,7 @@ watch(() => props.state, (next, prev) => {
         :label="t('media.remove.progress')" :value-text="t('media.remove.progressText', { done: progress.done, total: progress.total })" />
       <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
       <p v-if="held" class="media-remove__moved">{{ held.message }}</p>
-      <KestrelUiLiveStatus :message="outcome" />
+      <KestrelUiLiveStatus :message="spoken" />
       <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox" class="media-remove__start"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" class="media-remove__start" />
     </template>

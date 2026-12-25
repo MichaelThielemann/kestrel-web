@@ -800,7 +800,8 @@
   that a final delete without the trash could not remove shows the cause and the fix that lists show for a failed entry.
   Messages of the library say files or folders, and items only for both; `media.trash.restored` now says files. New text
   keys: `media.remove.contents*`, `.someInUseTrash*`, `.someFoldersInUse*`, `.someFoldersFailed*`, `.keptFolders*`,
-  `.keptItems*`, `.counting`, `.reading*`, `.changed*`, `.unread*`, `media.trash.movedFolders*`, `.movedInside*`,
+  `.keptItems*`, `.counting`, `.uncounted`, `.reading*`,
+  `.readLate*`, `.changed*`, `.unread*`, `media.trash.movedFolders*`, `.movedInside*`,
   `media.deletedFolders_*` and `media.deletedItems_*`; `media.deleteRecursive` is gone.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.

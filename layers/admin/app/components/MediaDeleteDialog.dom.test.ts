@@ -41,7 +41,7 @@ describe('MediaDeleteDialog before it deletes', () => {
   })
 
   it('puts the choice about the contents of the folders right under what becomes of the files, tied to what happens without it', async () => {
-    const folderRows = ['a', 'b', 'c'].map((path) => ({ path, files: 4, refs: [] }))
+    const folderRows = ['a', 'b', 'c'].map((path) => ({ path, files: 4, refs: [], contents: ['1', '2', '3', '4'] }))
     const wrapper = await shown({ unsaved: true, state: removalState('delete', { files: 480, folders: 3, elsewhere: 455, unverified: true, folderRows }) })
     const [hint, contents] = Array.from(document.body.querySelector('.ui-dialog__body')?.children ?? [])
     expect(hint?.textContent).toBe(en['media.deleteHint'])
@@ -56,7 +56,7 @@ describe('MediaDeleteDialog before it deletes', () => {
   })
 
   it('keeps the button in reach while only folders that are not empty are left, tied to why it does nothing, and lets the tick free it', async () => {
-    const wrapper = await shown({ state: removalState('delete', { folders: 1, folderRows: [{ path: 'a', files: 9, refs: [] }], deletable: 0, deletableFolders: 1 }) })
+    const wrapper = await shown({ state: removalState('delete', { folders: 1, folderRows: [{ path: 'a', files: 9, refs: [], contents: [] }], deletable: 0, deletableFolders: 1 }) })
     const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
 
     expect(confirm()?.getAttribute('aria-disabled')).toBe('true')
@@ -73,7 +73,7 @@ describe('MediaDeleteDialog before it deletes', () => {
   })
 
   it('lets go of the tick and goes back to Cancel when it asks again, and only then', async () => {
-    const folderRows = [{ path: 'a', files: 9, refs: [] }]
+    const folderRows = [{ path: 'a', files: 9, refs: [], contents: [] }]
     const init = { folders: 1, folderRows, deletable: 0, deletableFolders: 1 }
     const wrapper = await shown({ state: removalState('delete', init) })
     const box = () => document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')
@@ -84,6 +84,8 @@ describe('MediaDeleteDialog before it deletes', () => {
 
     await wrapper.setProps({ state: removalState('delete', { ...init, rechecking: true }) })
     expect(confirm()?.getAttribute('aria-busy')).toBe('true')
+    const reading = Array.from(document.body.querySelectorAll('.ui-dialog__body [role]')).filter((node) => node.textContent?.trim() === 'Reading the contents of the folder…')
+    expect(reading.map((node) => node.getAttribute('role'))).toEqual(['note', 'status'])
     expect(document.body.querySelector<HTMLButtonElement>('[data-test="remove-cancel"]')?.disabled).toBe(false)
     expect(document.activeElement).toBe(confirm())
     expect(box()?.checked).toBe(true)

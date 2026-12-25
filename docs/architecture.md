@@ -1202,10 +1202,10 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
     A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach.
     The contents of the chosen folders are read before a final delete can be confirmed, whether or not the site tracks references; until then
-    the dialog says that the files are counted. Should that fail, it says so and names the counts of the folder tree. Once
+    the dialog says that the files are counted. Should that fail, it says so and calls their number unknown. Once
     confirmed, the contents are read a second time, before a job starts or a request is sent: when a folder holds a file or a
-    folder that was not counted, or a file that a page has come to use (`holdsMore()` in `utils/media-removal.ts`), nothing is
-    deleted and the dialog asks again with the new numbers and without the tick; when they cannot be read, nothing is deleted
+    folder that was not counted, or a file that a page has come to use (`holdsMore()` in `utils/media-removal.ts`), or when its
+    contents had not been read before, nothing is deleted and the dialog asks again with the new numbers and without the tick; when they cannot be read, nothing is deleted
     either and the dialog gives the cause and the fix. What arrives between that reading and the request goes with a
     recursive delete, since the server compares no contents.
     Under the first sentence a final delete offers to delete that content as well and says that a folder that is not empty stays without the tick. Title

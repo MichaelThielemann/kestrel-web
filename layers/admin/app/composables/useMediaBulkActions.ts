@@ -157,7 +157,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const own = entries.filter((e) => !e.inFolder)
     entries = withReferences(report)
     if (holdsMore(named.folderRows, foldersOf(report))) {
-      state.value = { ...named, ...deleteFacts(report), recheckFailure: null, changed: named.changed + 1 }
+      state.value = { ...named, ...deleteFacts(report), recheckFailure: null, changed: named.changed + 1, lateRead: named.folderRows.some((folder) => folder.contents === undefined) }
       return false
     }
     entries = [...own, ...entries.filter((e) => e.inFolder)]

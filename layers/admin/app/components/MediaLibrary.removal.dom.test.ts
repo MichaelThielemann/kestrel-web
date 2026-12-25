@@ -665,14 +665,14 @@ describe('MediaLibrary final delete without the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     const label = () => dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()
-    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the 2 folders (counting the files…)'))
+    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the 2 folders (counting\u00a0the\u00a0files…)'))
     expect(dialog()?.querySelector('.media-removal-list')?.textContent).not.toMatch(/\d file/)
     answer()
     await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the folder “docs” (2\u00a0files)'))
     expect(dialog()?.textContent).toContain('Without the tick, folders that are not empty stay.')
   })
 
-  it('keeps the number of files when the folders cannot be read', async () => {
+  it('names no number of files it could not read', async () => {
     files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
     folders = ['docs']
     let refusedReads = 0
@@ -691,7 +691,9 @@ describe('MediaLibrary final delete without the trash', () => {
 
     await vi.waitFor(() => expect(refusedReads).toBeGreaterThan(0))
     await new Promise((resolve) => { setTimeout(resolve, 50) })
-    expect(dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()).toBe('Also delete the contents of the folder (2\u00a0files)')
+    expect(dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()).toBe('Also delete the contents of the folder')
+    expect(dialog()?.querySelector('.media-removal-list')?.textContent).toContain('number unknown')
+    expect(dialog()?.textContent).not.toMatch(/\d\sfile/)
     expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain('The contents of the folder could not be read.')
     expect(dialog()?.querySelector('.ui-alert--warning')?.textContent).toContain(en['list.deleteRefsUnverified.fix'])
   })
@@ -748,7 +750,8 @@ describe('MediaLibrary final delete without the trash', () => {
       files = [...files, media('f2', 'b.jpg', 'docs'), media('f3', 'c.jpg', 'docs'), media('f4', 'd.jpg', 'empty')]
       confirmButton()?.click()
 
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain('The contents of the folders have changed in the meantime.'))
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Nothing deleted. The contents of the folders have changed in the meantime.'))
+      expect(dialog()?.querySelector('.ui-alert .fix-line')?.textContent).toContain('Check the numbers and confirm again.')
       expect(sent).toEqual([])
       expect(label()).toBe('Also delete the contents of the 2 folders (4\u00a0files)')
       expect(box()?.checked).toBe(false)
@@ -803,6 +806,7 @@ describe('MediaLibrary final delete without the trash', () => {
       await vi.waitFor(() => expect(title()).toBe(en['media.remove.title.blocked']))
       expect(dialog()?.textContent).toContain('The contents of the folder have changed in the meantime.')
       expect(dialog()?.querySelector('.media-removal-list__used a')?.getAttribute('href')).toBe('/admin/pages/p1')
+      expect(dialog()?.querySelector('.fix-line')).toBeNull()
       expect(sent).toEqual([])
     })
 
@@ -828,6 +832,24 @@ describe('MediaLibrary final delete without the trash', () => {
       expect(sent).toEqual(['docs recursive'])
     })
 
+    it('asks again with what it found where the contents were never read, even when their number is the one of the tree', async () => {
+      failReads = true
+      await asked(['docs'])
+      failReads = false
+      files = [media('other', 'other.jpg', 'docs')]
+      confirmButton()?.click()
+
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain('Nothing deleted. The contents of the folder could only be read now.'))
+      expect(label()).toBe('Also delete the contents of the folder (1\u00a0file)')
+      expect(box()?.checked).toBe(false)
+      expect(sent).toEqual([])
+      box()?.click()
+      await ready()
+      confirmButton()?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+      expect(sent).toEqual(['docs recursive'])
+    })
+
     it('says of folders it could not read that their files may be in use, where the site looks that up', async () => {
       schema.features = ['references']
       schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
@@ -844,6 +866,9 @@ describe('MediaLibrary final delete without the trash', () => {
       readGate = new Promise((resolve) => { answer = resolve })
       confirmButton()?.click()
       await vi.waitFor(() => expect(confirmButton()?.getAttribute('aria-busy')).toBe('true'))
+      expect(dialog()?.querySelector('.ui-live-status')?.textContent).toBe('Reading the contents of the folder…')
+      expect(dialog()?.querySelector('.ui-alert--info')?.textContent).toContain('Reading the contents of the folder…')
+      expect(label()).toBe('Also delete the contents of the folder (1\u00a0file)')
       dialogButton(en['common.cancel'])?.click()
       await vi.waitFor(() => expect(dialog()).toBeNull())
       answer()
