@@ -204,8 +204,6 @@ const UNREFERENCED = [
   'tree.empty',
   'users.changePassword',
   'users.roleAdd',
-  'users.roleAdmin',
-  'users.roleEditor',
   'users.roleName',
 ]
 

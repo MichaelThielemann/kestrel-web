@@ -51,6 +51,16 @@ describe('SystemMigrations', () => {
     return mountSuspended(SystemMigrations, { attachTo: document.body })
   }
 
+  it('names the collection of a pending migration as the rest of the admin names it', async () => {
+    const labelled: AdminSchema = { ...schema, collections: [{ name: 'pages', label: { singular: 'Page', plural: 'Pages' }, mode: 'multi', fields: {} }] }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => labelled }))
+    unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ pending: [{ id: 'a', collection: 'pages' }], applied: [] }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(SystemMigrations)
+    expect(wrapper.findAll('tbody td').map((td) => td.text())).toEqual(['a', 'Pages'])
+    wrapper.unmount()
+  })
+
   it('counts the pending migrations in the head of their panel and offers applying them as its primary action', async () => {
     const wrapper = await mountPending([{ id: 'a', collection: 'pages' }, { id: 'b', collection: 'blog' }])
     const head = wrapper.get('.ui-panel__head')

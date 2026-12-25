@@ -137,6 +137,11 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
       line-height: var(--k-leading-md);
     }
 
+    &__hint {
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
     &__actions {
       display: flex;
       flex-wrap: wrap;

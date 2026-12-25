@@ -10,10 +10,12 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
+import { formatMs } from '#kestrel-admin/utils/insights-format'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
 const { t, lang } = useT()
 const deps = useActionDeps()
+const collectionName = (name: string) => deps.collectionLabel?.(name) ?? name
 const attention = useSystemAttention()
 const pendingCount = computed(() => list.value?.pending.length ?? 0)
 const canApply = computed(() => deps.capabilities.has('applyMigrations'))
@@ -124,8 +126,8 @@ function absolute(ms: number): string { return formatDateTime(ms) }
             </template>
             <template #body>
               <tr v-for="m in list.pending" :key="m.id">
-                <td>{{ m.id }}</td>
-                <td>{{ m.collection }}</td>
+                <td class="ui-table__cell--code">{{ m.id }}</td>
+                <td>{{ collectionName(m.collection) }}</td>
               </tr>
             </template>
           </KestrelUiTable>
@@ -133,7 +135,7 @@ function absolute(ms: number): string { return formatDateTime(ms) }
       </KestrelUiPanel>
 
       <KestrelUiPanel :title="t('migrations.appliedTitle')" flush>
-        <KestrelUiEmptyState v-if="list.applied.length === 0" :title="t('migrations.noApplied')" />
+        <KestrelUiEmptyState v-if="list.applied.length === 0" icon="history" :title="t('migrations.noApplied')" />
         <KestrelUiTableScroll v-else :label="t('migrations.appliedTitle')">
           <KestrelUiTable stack>
             <template #head>
@@ -144,10 +146,10 @@ function absolute(ms: number): string { return formatDateTime(ms) }
             </template>
             <template #body>
               <tr v-for="entry in list.applied" :key="entry.id">
-                <td>{{ entry.id }}</td>
+                <td class="ui-table__cell--code">{{ entry.id }}</td>
                 <td>{{ absolute(entry.appliedAt) }}</td>
                 <td data-numeric>{{ entry.documents }}</td>
-                <td data-numeric>{{ t('migrations.durationMs', { ms: entry.durationMs }) }}</td>
+                <td data-numeric>{{ formatMs(entry.durationMs, lang) }}</td>
               </tr>
             </template>
           </KestrelUiTable>

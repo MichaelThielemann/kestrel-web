@@ -124,7 +124,7 @@ watch(subject, speak)
 
     &__title {
       display: block;
-      font-weight: var(--k-weight-medium);
+      font-weight: var(--k-weight-semibold);
     }
   }
 }

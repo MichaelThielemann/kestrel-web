@@ -329,7 +329,7 @@ useUnsavedInput(() => restoreAt.value !== null)
           <KestrelUiMessageLines :text="pointsError" />
           <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="pointsRetry.reloading.value" @click="pointsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
         </KestrelUiAlert>
-        <KestrelUiEmptyState v-else-if="points.length === 0" :title="t('replication.noPoints')" />
+        <KestrelUiEmptyState v-else-if="points.length === 0" icon="history" :title="t('replication.noPoints')" />
         <KestrelUiTableScroll v-else class="replication__points" :label="t('replication.colWhen')">
           <KestrelUiTable stack>
             <template #head>
@@ -340,7 +340,7 @@ useUnsavedInput(() => restoreAt.value !== null)
             </template>
             <template #body>
               <tr v-for="p in points" :key="`${p.kind}:${p.key}`">
-                <td><KestrelUiRelativeTime :at="p.at" /></td>
+                <td><span class="replication__at">{{ absolute(p.at) }}</span> <span class="replication__ago">· <KestrelUiRelativeTime :at="p.at" /></span></td>
                 <td><KestrelUiBadge variant="outline" :tone="p.kind === 'snapshot' ? 'accent' : 'neutral'">{{ t(`replication.kind.${p.kind}`) }}</KestrelUiBadge></td>
                 <td><KestrelReplicationCode :value="p.generation" plain /></td>
                 <td class="ui-table__col--actions">
@@ -409,6 +409,16 @@ useUnsavedInput(() => restoreAt.value !== null)
       flex-direction: column;
       gap: var(--k-space-8);
       padding: var(--k-space-8) var(--k-space-12);
+      border-block-end: var(--k-line) solid var(--k-border);
+    }
+
+    &__at {
+      white-space: nowrap;
+    }
+
+    &__ago {
+      color: var(--k-text-muted);
+      white-space: nowrap;
     }
 
     &__restore-time {
