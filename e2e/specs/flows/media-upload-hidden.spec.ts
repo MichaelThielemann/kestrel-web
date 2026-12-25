@@ -220,7 +220,7 @@ test("a picture the server refuses while another block is chosen is said at once
 
     await held[0]!.fulfill({ status: 415, contentType: "application/json", body: JSON.stringify({ error: "unsupported media type", code: "UNSUPPORTED", retryable: false }) });
 
-    await expect(page.locator(".ui-toast")).toContainText("Upload in „Bild“ fehlgeschlagen: abgelehnt.png.");
+    await expect(page.locator(".ui-toast")).toContainText("„abgelehnt.png“ wurde nicht hochgeladen. Dateien vom Typ .png sind nicht erlaubt.");
     await expect(page.locator(".block-tree__upload-icon")).toHaveCount(0);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

@@ -17,6 +17,8 @@ import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 import { fixOf, messageOf } from '../utils/display-text'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
+import EditorConflictDialog from './EditorConflictDialog.vue'
+import TranslationCopyBanner from './TranslationCopyBanner.vue'
 import EditorWorkingCopyNotice from './EditorWorkingCopyNotice.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
 
@@ -106,9 +108,18 @@ const { schema, hero, uploads } = vi.hoisted(() => {
       discardWorkingCopy: { method: 'DELETE', path: '/admin/upCopy/:id/working-copy' },
     },
   }
+  const localized: AdminSchema['collections'][number] = {
+    ...copied,
+    name: 'upLang',
+    translatable: true,
+    status: false,
+    workflow: undefined,
+    fields: { title: { ...text('Title'), localized: true }, cover: { ...media('Cover'), localized: true } },
+    capabilities: { readAny: { method: 'GET', path: '/admin/upLang/:id' }, update: { method: 'PATCH', path: '/upLang/:id' } },
+  }
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
-    collections: [flat, paged, published, many, stepped, live, copied],
+    collections: [flat, paged, published, many, stepped, live, copied, localized],
     features: [],
     capabilities: { listMedia: { method: 'GET', path: '/media' }, uploadMedia: { method: 'POST', path: '/media' } },
   }
@@ -870,7 +881,7 @@ describe('the block tree while a media field uploads', () => {
 const messages = () => useToast().items.map((toast) => messageOf(toast.message))
 const failedLead = (name: string, field: string) => words('field.media.uploadFailedIn', { name, field })
 
-const emitter = (vm: unknown) => boundaryCast<{ $emit: (name: string) => void }>(vm, 'dom')
+const emitter = (vm: unknown) => boundaryCast<{ $emit: (name: string, value?: string) => void }>(vm, 'dom')
 
 describe('what an upload that ends says', () => {
   async function savedWhileRunning() {
@@ -894,8 +905,9 @@ describe('what an upload that ends says', () => {
 
     await refuse()
 
-    await vi.waitFor(() => expect(messages()).toHaveLength(1))
-    expect(messages()[0]!.startsWith(failedLead('cover.png', 'Cover'))).toBe(true)
+    await vi.waitFor(() => expect(shown()).toHaveLength(1))
+    expect(shown()[0]!.slice(0, 2)).toEqual([`${words('field.media.uploadRefused_one', { name: 'cover.png' })} ${words('media.upload.endingRefused', { ending: '.png' })}.`, en['field.media.uploadRefused.type']])
+    expect(useToast().items[0]!.type).toBe('warning')
   })
 
   it('no longer calls a refused file running', async () => {
@@ -904,7 +916,7 @@ describe('what an upload that ends says', () => {
     await refuse()
 
     await vi.waitFor(() => expect(messages()).toHaveLength(1))
-    expect(messages()[0]!.startsWith(failedLead('cover.png', 'Cover'))).toBe(true)
+    expect(messages()[0]!.startsWith(words('field.media.uploadRefused_one', { name: 'cover.png' }))).toBe(true)
   })
 
   it('does not call a file running that arrived while the record was written', async () => {
@@ -1015,5 +1027,85 @@ describe('a file that lands while the working copy dialog is open', () => {
 
     await vi.waitFor(() => expect(editorOf(wrapper).values.title).toBe('mine'))
     await vi.waitFor(() => expect(editorOf(wrapper).values.cover).toBe('n1'))
+  })
+})
+
+function openDialog(): () => void {
+  const dialog = document.createElement('div')
+  dialog.setAttribute('role', 'dialog')
+  document.body.append(dialog)
+  return () => dialog.remove()
+}
+
+describe('a file that lands while a dialog that replaces the values is open', () => {
+  const file = () => ({ name: 'cover.png', field: 'Cover' })
+  const kept = async (values: () => unknown) => {
+    await vi.waitFor(() => expect(values()).toBe('n1'))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(values()).toBe('n1')
+  }
+
+  it.each<[string, (wrapper: Editor) => unknown]>([
+    ['a restored version', (wrapper) => editorOf(wrapper).loadSnapshot({ title: 'old', cover: null })],
+    ['a discard and reload', (wrapper) => editorOf(wrapper).reload()],
+  ])('is in the field after %s', async (_way, replace) => {
+    const { wrapper } = await mount('upFlat')
+    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
+    const close = openDialog()
+
+    await finish(0, 'n1')
+    close()
+    await replace(wrapper)
+
+    await kept(() => editorOf(wrapper).values.cover)
+    expect(editorOf(wrapper).canUndo).toBe(true)
+  })
+
+  it.each<[string, (wrapper: Editor, button: (key: 'editor.conflictTakeStored' | 'editor.conflictApply') => HTMLButtonElement) => unknown]>([
+    ['chosen field by field', async (_wrapper, button) => {
+      button('editor.conflictTakeStored').click()
+      await vi.waitFor(() => expect(button('editor.conflictApply').disabled).toBe(false))
+      button('editor.conflictApply').click()
+    }],
+    ['loaded as a whole', (wrapper) => emitter(wrapper.findComponent(EditorConflictDialog).vm).$emit('takeStored')],
+  ])('is in the field after the saved version of a conflict was %s', async (_way, take) => {
+    const { wrapper } = await mount('upFlat')
+    const theirs = { id: 'single', title: 'theirs', show: true, cover: null, gallery: [], createdAt: 0, updatedAt: 5 }
+    unregister.push(
+      registerEndpoint('/api/upFlat', { method: 'GET', handler: () => theirs }),
+      registerEndpoint('/api/upFlat', { method: 'PUT', handler: (event) => {
+        setResponseStatus(event, 409)
+        return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
+      } }),
+    )
+    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
+    await wrapper.get('[data-field-key="title"] input').setValue('mine')
+    await wrapper.get('form').trigger('submit')
+    const find = (key: keyof typeof en) => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find((el) => el.textContent?.trim() === en[key])
+    await vi.waitFor(() => expect(find('editor.conflictTakeStored')).toBeTruthy())
+
+    await finish(0, 'n1')
+    await take(wrapper, (key) => find(key)!)
+
+    await vi.waitFor(() => expect(editorOf(wrapper).values.title).toBe('theirs'))
+    await kept(() => editorOf(wrapper).values.cover)
+  })
+
+  it('is named where a copied translation put another file there', async () => {
+    const row = { id: 'p1', title: '', cover: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: false } }
+    unregister.push(registerEndpoint('/api/admin/upLang/p1', { method: 'GET', handler: (event) => (event.path.includes('locale=de') ? { ...row, title: 'Titel', cover: 'src' } : row) }))
+    const host = defineComponent({ render: () => h(Suspense, null, { default: () => h(CollectionEditor, { collection: 'upLang', id: 'p1', localeParam: 'en' }) }) })
+    const wrapper = await mountOnPage(host, {}, '/upLang')
+    await vi.waitFor(() => expect(wrapper.find('[data-field-key="cover"]').exists()).toBe(true))
+    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
+    const close = openDialog()
+
+    await finish(0, 'n1')
+    close()
+    emitter(wrapper.findComponent(TranslationCopyBanner).vm).$emit('copy', 'de')
+    await replyToQuestion(true)
+
+    await vi.waitFor(() => expect(messages()).toContain(words('field.media.uploadReplaced_one', file())))
+    expect(editorOf(wrapper).values.cover).toBe('src')
   })
 })
