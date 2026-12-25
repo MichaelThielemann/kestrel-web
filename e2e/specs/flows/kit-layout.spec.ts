@@ -184,10 +184,24 @@ for (const width of [320, 390, 700]) {
   });
 }
 
-test("the title of a module page and its subtitle stand on one baseline", async ({ page }) => {
+test("the title of a module page keeps the line of its back link, with its subtitle on one baseline", async ({ page }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/.*insights/, async (route) => { await held; await route.continue(); });
+  const middle = (selector: string) => page.locator(selector).evaluate((element) => { const box = element.getBoundingClientRect(); return (box.top + box.bottom) / 2; });
+  const oneLine = async (): Promise<number> => {
+    const title = await middle(".record-title__heading");
+    expect(Math.abs(await middle(".record-title__back svg") - title)).toBeLessThanOrEqual(0.5);
+    return title;
+  };
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin/insights/modules/delivery/static");
+  await expect(page.locator(".record-title__heading")).toBeVisible();
+  await expect(page.locator(".admin-bar__context")).toBeHidden();
+  const loading = await oneLine();
+  release();
   await expect(page.locator(".admin-bar__context")).toBeVisible();
+  expect(Math.abs(await oneLine() - loading)).toBeLessThanOrEqual(0.5);
   const baseline = (selector: string) => page.locator(selector).evaluate((element) => {
     const mark = document.createElement("span");
     mark.style.cssText = "display:inline-block;width:0;height:0";
@@ -197,5 +211,6 @@ test("the title of a module page and its subtitle stand on one baseline", async 
     return Math.round(top);
   });
   expect(await baseline(".admin-bar__context")).toBe(await baseline(".record-title__heading"));
-  expect(await baseline(".record-title__back-text")).toBe(await baseline(".record-title__heading"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await oneLine();
 });

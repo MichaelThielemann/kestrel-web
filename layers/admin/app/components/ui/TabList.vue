@@ -327,9 +327,10 @@ export type { TabListItem } from '../../utils/tab-list'
     align-items: center;
     justify-content: center;
     inline-size: var(--k-h-target-min);
-    padding: 0 0 var(--k-line-strong);
-    border: 0;
     --_cue-bg: var(--ui-tabs-cue-bg, var(--k-bg-surface));
+    padding: 0;
+    border: 0;
+    border-block-end: var(--k-line-strong) solid var(--_cue-bg);
     --_cue-fade: var(--k-space-24);
     background: var(--_cue-bg);
     color: var(--k-text-secondary);
@@ -348,7 +349,7 @@ export type { TabListItem } from '../../utils/tab-list'
     &::after {
       content: '';
       position: absolute;
-      inset-block: 0;
+      inset-block: 0 calc(-1 * var(--k-line-strong));
       inline-size: var(--_cue-fade);
       pointer-events: none;
     }
