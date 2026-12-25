@@ -2121,7 +2121,7 @@ the file is offered. A save whose view was left asks nobody and shows no error i
 the file and the cause in a toast without a timeout and copies every unsaved field with its label, the name and the
 origin of the same save included, or lists them when the browser refuses the clipboard. A view counts as left from the navigation that leaves it, not only once it is unmounted, so an answer
 that arrives while the next page loads is not lost. A role whose field grant
-for media leaves out `updatedAt` finds the texts locked, with the reason at the fields (`MediaTextsLocked.vue`).
+for media leaves out `updatedAt` finds the texts locked, with the reason at the fields (`MediaVersionLocked.vue`).
 
 These writes carry no token:
 

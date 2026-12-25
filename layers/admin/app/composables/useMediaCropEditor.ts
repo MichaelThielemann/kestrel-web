@@ -1,3 +1,4 @@
+import { loadImageSize, originalSrc } from '../utils/media-src'
 import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
 import { beforeAccountLeave } from '../utils/account-state'
 import { imageSizes } from '#kestrel/image-sizes'
@@ -35,9 +36,9 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
   const loaded = ref<MediaItem | null>(null)
   const current = computed(() => (loaded.value && loaded.value.id === item.value?.id ? loaded.value : item.value))
   const stored = computed(() => draftOf(current.value))
-  const measured = ref<{ path: string, width: number, height: number } | null>(null)
+  const measured = ref<{ src: string, width: number, height: number } | null>(null)
   const measuring = computed(() => current.value !== null && measuresOriginal(current.value))
-  const measuredFor = computed(() => (measuring.value && measured.value?.path === current.value?.path ? measured.value : null))
+  const measuredFor = computed(() => (measuring.value && current.value && measured.value?.src === originalSrc(current.value) ? measured.value : null))
   const measureFailed = ref(false)
   const width = computed(() => current.value?.framing.width ?? measuredFor.value?.width ?? 0)
   const height = computed(() => current.value?.framing.height ?? measuredFor.value?.height ?? 0)
@@ -90,34 +91,27 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
     }
   }
 
-  let probe: HTMLImageElement | null = null
+  let probing: string | null = null
   function dropProbe(): void {
-    if (probe) { probe.onload = null; probe.onerror = null; probe = null }
+    probing = null
   }
 
-  function measure(path: string): void {
-    dropProbe()
+  function measure(src: string): void {
+    probing = null
     measureFailed.value = false
-    if (!import.meta.client || measured.value?.path === path) return
-    const image = new Image()
-    image.onload = () => {
-      if (probe !== image) return
-      dropProbe()
-      if (image.naturalWidth > 0 && image.naturalHeight > 0) measured.value = { path, width: image.naturalWidth, height: image.naturalHeight }
+    if (!import.meta.client || measured.value?.src === src) return
+    probing = src
+    void loadImageSize(src).then((size) => {
+      if (probing !== src) return
+      probing = null
+      if (size) measured.value = { src, ...size }
       else measureFailed.value = true
-    }
-    image.onerror = () => {
-      if (probe !== image) return
-      dropProbe()
-      measureFailed.value = true
-    }
-    probe = image
-    image.src = path
+    })
   }
 
-  const stopMeasure = watch(() => (open.value && measuring.value ? current.value?.path ?? null : null), (path) => {
-    if (path === null) dropProbe()
-    else measure(path)
+  const stopMeasure = watch(() => (open.value && measuring.value && current.value ? originalSrc(current.value) : null), (src) => {
+    if (src === null) dropProbe()
+    else measure(src)
   }, { immediate: true })
   onUnmounted(() => {
     stopMeasure()
@@ -129,6 +123,7 @@ export function useMediaCropEditor(item: Ref<MediaItem | null>, open: Ref<boolea
       framing.question.value?.answer(null)
       return
     }
+    framing.forgetRefit()
     loaded.value = item.value
     draft.value = draftOf(item.value)
     error.value = ''

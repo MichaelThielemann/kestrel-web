@@ -6,6 +6,7 @@ import type { MediaFramingQuestion } from '../composables/useMediaFramingSave'
 import type { SaveConflict } from '../utils/save-conflict'
 import { FOCUS_UNIT, cropSource, displayCrop, type FramingDraft } from '../utils/media-crop'
 import { refitLines } from '../utils/media-refit'
+import { originalSrc } from '../utils/media-src'
 import { boundaryCast } from '#kestrel/cast'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -60,7 +61,7 @@ function version(unit: string, side: string) {
   const other = side === 'stored' ? open.mine : open.stored
   return {
     key: side,
-    src: `${cropSource(item) ?? item.path}${open.replaced ? `?v=${item.updatedAt}` : ''}`,
+    src: cropSource(item) ?? originalSrc(item),
     crop, width, height,
     focus: focus ? draft.focus : null,
     ratio: crop ? crop.width / crop.height : 1,
@@ -75,7 +76,7 @@ const bodyText = computed(() => {
   const { name } = props.question
   if (!open) return t('mediaCrop.conflict.goneBody', { name })
   if (!open.replaced) return t('mediaCrop.conflict.body', { name })
-  return [t('mediaCrop.conflict.replacedBody', { name }), ...refitLines(t, open.refit)].join(' ')
+  return [t('mediaCrop.conflict.replacedBody', { name }), ...refitLines(t, open.refit, 'mediaCrop.conflict')].join(' ')
 })
 </script>
 

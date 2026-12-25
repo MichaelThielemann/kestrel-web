@@ -541,8 +541,9 @@ describe('MediaCropEditor', () => {
 
     expect(q('.ui-rect-select__surface')).toBeNull()
     expect(document.body.textContent).toContain(en['mediaCrop.measuring'])
-    await vi.waitFor(() => expect(probes.map((probe) => probe.url)).toContain('/media/m1/harbour.jpg'))
+    await vi.waitFor(() => expect(probes.map((probe) => probe.url)).toContain('/media/m1/harbour.jpg?v=1'))
     for (const probe of probes) Object.assign(probe, { naturalWidth: 1200, naturalHeight: 800 }).onload?.()
+    await vi.waitFor(() => expect(q('.ui-rect-select__surface')).not.toBeNull())
     await vi.waitFor(() => expect(q('.ui-rect-select__surface')?.getAttribute('aria-disabled')).not.toBe('true'))
     expect(tilePreviews()).toHaveLength(3)
 

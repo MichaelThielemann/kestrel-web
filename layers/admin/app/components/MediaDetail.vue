@@ -4,7 +4,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import { draftChanged, draftOf, type MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
-import { metaOf } from '../utils/media-meta'
+import { metaOf, versionUnknownText } from '../utils/media-meta'
 import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -83,7 +83,7 @@ function submit() {
             <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="{ ...f, ...unsaved('filename') }" />
           </template>
         </KestrelUiField>
-        <KestrelMediaTextsLocked v-if="versionUnknown" :id="lockId" />
+        <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
         <KestrelUiField :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="altMissing ? t('media.altMissing') : null">
           <template #aside><KestrelMediaTextOriginBadge :kind="altOrigin" /></template>
           <template #default="f">

@@ -109,12 +109,12 @@ describe('MediaViewer layout', () => {
     wrapper.unmount()
   })
 
-  it('previews an image straight from its path, with no URL built from the id', async () => {
+  it('previews an image from its path with its version, with no URL built from the id', async () => {
     const image: MediaItem = { ...file, contentType: 'image/jpeg', filename: 'photo.jpg', path: '/media/f1/photo.jpg' }
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: image, canSave: true, canDelete: true }, attachTo: document.body })
 
     const img = document.body.querySelector<HTMLImageElement>('.media-viewer__preview img')
-    expect(img?.getAttribute('src')).toBe('/media/f1/photo.jpg')
+    expect(img?.getAttribute('src')).toBe(`/media/f1/photo.jpg?v=${image.updatedAt}`)
 
     wrapper.unmount()
   })

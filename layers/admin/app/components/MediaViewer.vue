@@ -3,9 +3,10 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { ref, computed, nextTick, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
-import { changedMetaFields, mediaInputLines, metaOf, noMeta, type MediaViewerSave } from '../utils/media-meta'
+import { changedMetaFields, mediaInputLines, metaOf, noMeta, versionUnknownText, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame } from '../utils/media-crop'
+import { originalSrc } from '../utils/media-src'
 import { typeLabel } from '../utils/library'
 import { saveButtonState } from '../utils/save-button-state'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
@@ -24,12 +25,7 @@ const { locales, primary } = useContentLocales()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 const { schema } = useSchema()
-const replacedAt = ref<{ id: string, at: number } | null>(null)
-const mediaUrl = computed(() => {
-  const path = props.file?.path
-  if (!path) return null
-  return replacedAt.value?.id === props.file?.id ? `${path}?v=${replacedAt.value.at}` : path
-})
+const mediaUrl = computed(() => (props.file?.path ? originalSrc(props.file) : null))
 
 const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? false)
 const isSvg = computed(() => props.file?.contentType === 'image/svg+xml')
@@ -49,7 +45,6 @@ function onGone() {
   emit('gone')
 }
 function onReplaced(item: MediaItem) {
-  replacedAt.value = { id: item.id, at: Date.now() }
   emit('replaced', item)
 }
 const ext = computed(() => (props.file ? typeLabel(props.file, t('media.typeFile')) : ''))
@@ -238,7 +233,7 @@ function save() {
               />
             </div>
             <KestrelUiAlert v-if="metaError" variant="error"><KestrelUiMessageLines :text="metaError" /></KestrelUiAlert>
-            <KestrelMediaTextsLocked v-if="versionUnknown" :id="lockId" />
+            <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
             <KestrelMediaSuggest
               v-if="suggest.available && !gone && !versionUnknown"
               :phase="suggest.phase"

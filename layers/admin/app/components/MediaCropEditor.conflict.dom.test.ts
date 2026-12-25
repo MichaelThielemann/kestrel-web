@@ -94,7 +94,7 @@ const versionOf = (query: unknown): unknown => (typeof query === 'object' && que
 const stale = () => new ApiError(409, 'the framing changed', 'CONFLICT', false, undefined, undefined, { reason: 'stale' })
 
 function server(start: MediaItem) {
-  const state = { item: start, gone: false }
+  const state: { item: MediaItem, gone: boolean, picture: { width: number, height: number } | null } = { item: start, gone: false, picture: null }
   const store = (over: Partial<MediaItem['framing']>) => {
     state.item = { ...state.item, framing: { ...state.item.framing, ...over, updatedAt: (state.item.framing.updatedAt ?? 0) + 1 } }
   }
@@ -105,7 +105,7 @@ function server(start: MediaItem) {
     const sent = parseFraming(call.body)
     if (!sent.ok) return Promise.reject(new ApiError(400, sent.error, 'VALIDATION'))
     if (versionOf(call.query) !== (state.item.framing.updatedAt ?? 0)) return Promise.reject(stale())
-    const { width, height } = state.item.framing
+    const { width, height } = state.picture ?? state.item.framing
     const fitting = parseFraming(call.body, width && height ? { width, height } : undefined)
     if (!fitting.ok) return Promise.reject(new ApiError(400, fitting.error, 'VALIDATION'))
     store(boundaryCast<Partial<MediaItem['framing']>>(call.body, 'json'))
@@ -117,7 +117,24 @@ function server(start: MediaItem) {
     state.item = { ...state.item, size, updatedAt: state.item.updatedAt + 1, width, height, framing: { ...state.item.framing, width, height } }
     if (kept) store(fitted)
   }
-  return { state, store, replace }
+  const replaceUnplanned = (width: number, height: number) => {
+    state.picture = { width, height }
+    state.item = { ...state.item, size: 2, updatedAt: state.item.updatedAt + 1 }
+  }
+  vi.stubGlobal('Image', class {
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    naturalWidth = 0
+    naturalHeight = 0
+    set src(_value: string) {
+      const size = state.picture ?? state.item.framing
+      queueMicrotask(() => {
+        Object.assign(this, { naturalWidth: size.width, naturalHeight: size.height })
+        this.onload?.()
+      })
+    }
+  })
+  return { state, store, replace, replaceUnplanned }
 }
 
 const puts = () => api.calls.filter((call) => call.method === 'PUT')
@@ -244,12 +261,12 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     wrapper.unmount()
   })
 
-  it('refuses to save where the version of the framing cannot be read', async () => {
+  it('says on opening that nothing can be saved where the version of the framing cannot be read, and locks the editor', async () => {
     server(photo())
     const wrapper = await mountEditor(photo())
-    await setFocus()
-    button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(q('[role="dialog"]')?.textContent).toContain(en['mediaCrop.versionUnknown']))
+    await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknown']))
+    expect(button(en['common.save'])?.hasAttribute('disabled')).toBe(true)
+    expect(q('.ui-rect-select__surface')?.getAttribute('aria-disabled')).toBe('true')
     expect(puts()).toHaveLength(0)
     wrapper.unmount()
   })
@@ -288,7 +305,7 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
     await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
     const crop = state.item.framing.crops['1:1']!
     expect((crop.w * 800) / (crop.h * 1200)).toBeCloseTo(1, 2)
-    expect(toasts()).toContain(en['mediaReplace.refitLimited_one'].replace('{keys}', '1:1'))
+    expect(toasts()).toContain(en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1'))
     wrapper.unmount()
   })
 
@@ -360,10 +377,53 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
   it('names the grant of the framing where its version cannot be read', async () => {
     server(photo())
     const wrapper = await mountEditor(photo())
-    await setFocus()
+    await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix']))
+    wrapper.unmount()
+  })
+
+  it('fits to the measured picture where nothing was stored and the file does not report the new dimensions yet', async () => {
+    const { replaceUnplanned } = server(photo({ updatedAt: null }))
+    const wrapper = await mountEditor(photo({ updatedAt: null }))
+    await zoom()
+    replaceUnplanned(800, 1200)
     button(en['common.save'])?.click()
-    await vi.waitFor(() => expect(q('[data-test="crop-error"]')).not.toBeNull())
-    expect(q('[data-test="crop-error"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix'])
+    await vi.waitFor(() => expect(conflictDialog()?.textContent).toContain(en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1')))
+    expect(puts()).toHaveLength(0)
+    await takeMine()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    expect(puts()).toHaveLength(1)
+    expect(parseFraming(puts()[0]?.body, { width: 800, height: 1200 }).ok).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('asks about a focus set on a picture that was replaced meanwhile, also where nothing was stored', async () => {
+    const { replace } = server(photo({ updatedAt: null }))
+    const wrapper = await mountEditor(photo({ updatedAt: null }))
+    await setFocus()
+    replace(2400, 1600)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeTruthy())
+    expect(puts()).toHaveLength(0)
+    await takeMine()
+    await vi.waitFor(() => expect(wrapper.emitted('saved')).toHaveLength(1))
+    expect(puts()).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('reports a fitted crop only once it is saved', async () => {
+    const { replaceUnplanned } = server(photo({ updatedAt: null }))
+    const answer = api.answer
+    api.answer = (call) => (call.method === 'PUT' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : answer(call))
+    useToast().items.length = 0
+    const wrapper = await mountEditor(photo({ updatedAt: null }))
+    await zoom()
+    replaceUnplanned(800, 1200)
+    button(en['common.save'])?.click()
+    await vi.waitFor(() => expect(conflictDialog()).toBeTruthy())
+    await takeMine()
+    await vi.waitFor(() => expect(puts()).toHaveLength(1))
+    await nextTick()
+    expect(toasts()).not.toContain(en['mediaCrop.conflict.refitLimited_one'].replace('{keys}', '1:1'))
     wrapper.unmount()
   })
 })

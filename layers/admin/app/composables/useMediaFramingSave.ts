@@ -8,9 +8,10 @@ import { FAILURE_TOAST_MS, toastUnexpected, unexpectedText } from '../actions/st
 import type { ActionDeps, BusyPort } from '../actions/types'
 import { answeredMessage, apiErrorDisplay, failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import { fixOf, withFix, type DisplayText } from '../utils/display-text'
-import { fitOwnCrops, framingDraftOf, pictureChanged, planFraming, sameFraming, takeStored, type FramingDraft } from '../utils/media-crop'
+import { BROWSER_IMAGE_TYPES, fitOwnCrops, framingDraftOf, hasOwnCrops, pictureChanged, planFraming, sameFraming, takeStored, type FramingDraft } from '../utils/media-crop'
+import { framingVersionUnknownText } from '../utils/media-meta'
 import { refitLines } from '../utils/media-refit'
-import { seesServerDetail } from '../utils/reason-text'
+import { loadImageSize, originalSrc } from '../utils/media-src'
 import { readStoredMedia, useMediaQuestions, type MediaQuestion } from './useMediaQuestions'
 
 /** The places of a framing that somebody else changed too, or a file that is gone, put to the person editing. */
@@ -66,10 +67,27 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
     push(message, FAILURE_TOAST_MS)
   }
 
-  function tellRefit(name: string, refit: FramingRefit): void {
+  let unreported: { id: string, name: string, refit: FramingRefit } | null = null
+
+  function noteRefit(item: MediaItem, refit: FramingRefit): void {
+    if (refit.limited.length === 0 && refit.removed.length === 0) return
+    const before = unreported?.id === item.id ? unreported.refit : { limited: [], removed: [] }
+    unreported = { id: item.id, name: item.filename, refit: { limited: [...new Set([...before.limited, ...refit.limited])], removed: [...new Set([...before.removed, ...refit.removed])] } }
+  }
+
+  function forgetRefit(): void {
+    unreported = null
+  }
+
+  function saved(item: MediaItem, written: boolean): MediaFramingOutcome {
     const { t, toast } = opts.deps
-    const lines = refitLines(t, refit)
-    if (lines.length) toast.warning?.(withFix({ message: t('mediaCrop.conflict.replaced', { name }), lines }, t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
+    if (unreported?.id === item.id) toast.warning?.(withFix({ message: t('mediaCrop.conflict.replaced', { name: unreported.name }), lines: refitLines(t, unreported.refit, 'mediaCrop.conflict') }, t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
+    unreported = null
+    return { kind: 'saved', item, written }
+  }
+
+  async function pictureSize(item: MediaItem): Promise<{ width: number, height: number } | null> {
+    return import.meta.client && BROWSER_IMAGE_TYPES.has(item.contentType) ? loadImageSize(originalSrc(item)) : null
   }
 
   async function reconcile(input: MediaFramingInput, fresh: MediaItem): Promise<{ draft: FramingDraft, asked: boolean } | null> {
@@ -77,8 +95,9 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
     const before = framingDraftOf(base)
     const stored = framingDraftOf(fresh)
     const replaced = pictureChanged(base, fresh)
-    const width = fresh.framing.width ?? input.width
-    const height = fresh.framing.height ?? input.height
+    const measured = replaced && hasOwnCrops(draft, before) ? await pictureSize(fresh) : null
+    const width = measured?.width ?? fresh.framing.width ?? input.width
+    const height = measured?.height ?? fresh.framing.height ?? input.height
     const fit = (candidate: FramingDraft, against: FramingDraft) => (replaced ? fitOwnCrops(candidate, against, width, height) : { draft: candidate, refit: { limited: [], removed: [] } })
     const plan = planFraming(before, draft, stored, replaced)
     let merged = plan.merged
@@ -89,7 +108,7 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
       merged = takeStored(merged, stored, plan.conflicts.filter((unit) => !mine.includes(unit)))
     }
     const fitted = fit(merged, stored)
-    tellRefit(fresh.filename, fitted.refit)
+    noteRefit(fresh, fitted.refit)
     return { draft: fitted.draft, asked: plan.conflicts.length > 0 }
   }
 
@@ -118,47 +137,66 @@ export function useMediaFramingSave(opts: { deps: ActionDeps, ops: BusyPort }) {
     const { t } = deps
     let input = start
     let rebases = 0
+    let justRead = false
+
+    function unreadable(e: unknown): MediaFramingOutcome {
+      if (left) return refuse('open', input)
+      ops.setError?.(apiErrorDisplay(t, e, t('mediaCrop.saveFailed')))
+      return { kind: 'failed', base: input.base, draft: input.draft }
+    }
 
     for (;;) {
       const { base, draft } = input
       const version = base.framing.updatedAt
       if (version === undefined) {
-        ops.setError?.(withFix(t('mediaCrop.versionUnknown'), t(seesServerDetail() ? 'mediaCrop.versionUnknownFixManager' : 'mediaCrop.versionUnknownFix')), 'warning')
-        return { kind: 'failed', base, draft }
-      }
-      const result = await runAction(setMediaFraming, { deps, id: base.id, framing: draft, expectedUpdatedAt: version ?? 0, ops })
-      if (!left) toastUnexpected(deps, result)
-      if (result.ok && result.result) return { kind: 'saved', item: result.result, written: true }
-      const lost = lostVersion(result)
-      const reshaped = lost === null && failedRequest(result)?.status === 400 ? await replacedSince(base) : null
-      if (lost === null && reshaped === null) {
-        if (left) {
-          const lead = t('mediaCrop.conflict.leftFailed', { name: base.filename })
-          const request = failedRequest(result)
-          const text = request === undefined ? unexpectedText(t, result, lead) ?? lead : failureDisplay(t, answeredMessage(t, request, lead), request)
-          tellLeft(withFix(text, fixOf(text) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
-        }
+        ops.setError?.(framingVersionUnknownText(t), 'warning')
         return { kind: 'failed', base, draft }
       }
 
-      let fresh: MediaItem | null
-      try {
-        fresh = reshaped ?? (lost === 'gone' ? null : await readStoredMedia(deps, base.id))
-      } catch (e) {
-        if (left) return refuse('open', input)
-        ops.setError?.(apiErrorDisplay(t, e, t('mediaCrop.saveFailed')))
-        return { kind: 'failed', base, draft }
+      let fresh: MediaItem | null = null
+      if (version === null && !justRead && deps.capabilities.has('getMedia')) {
+        try {
+          const read = await readStoredMedia(deps, base.id)
+          if (read === null) return gone(input)
+          if (read.id === base.id && pictureChanged(base, read)) fresh = read
+        } catch (e) {
+          return unreadable(e)
+        }
       }
-      ops.setError?.(null)
-      if (fresh === null) return gone(input)
+
+      if (fresh === null) {
+        const result = await runAction(setMediaFraming, { deps, id: base.id, framing: draft, expectedUpdatedAt: version ?? 0, ops })
+        if (!left) toastUnexpected(deps, result)
+        if (result.ok && result.result) return saved(result.result, true)
+        const lost = lostVersion(result)
+        const reshaped = lost === null && failedRequest(result)?.status === 400 ? await replacedSince(base) : null
+        if (lost === null && reshaped === null) {
+          if (left) {
+            const lead = t('mediaCrop.conflict.leftFailed', { name: base.filename })
+            const request = failedRequest(result)
+            const text = request === undefined ? unexpectedText(t, result, lead) ?? lead : failureDisplay(t, answeredMessage(t, request, lead), request)
+            tellLeft(withFix(text, fixOf(text) ?? t('mediaCrop.conflict.leftFix')), request !== undefined && isAnsweredRefusal(request) ? 'warning' : 'error')
+          }
+          return { kind: 'failed', base, draft }
+        }
+        try {
+          fresh = reshaped ?? (lost === 'gone' ? null : await readStoredMedia(deps, base.id))
+        } catch (e) {
+          return unreadable(e)
+        }
+        ops.setError?.(null)
+        if (fresh === null) return gone(input)
+      }
+
       const step = await reconcile(input, fresh)
       if (step === null) return refuse('open', input)
       input = { ...input, base: fresh, draft: step.draft }
-      if (sameFraming(step.draft, framingDraftOf(fresh))) return { kind: 'saved', item: fresh, written: false }
+      justRead = true
+      if (sameFraming(step.draft, framingDraftOf(fresh))) return saved(fresh, false)
       rebases = step.asked ? 0 : rebases + 1
       if (rebases > MAX_REBASES) return refuse('busy', input)
     }
   }
 
-  return { question, save, reconcile, gone }
+  return { question, save, reconcile, gone, forgetRefit }
 }

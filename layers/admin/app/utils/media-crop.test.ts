@@ -54,7 +54,7 @@ describe('cropSource', () => {
   const ratios = [{ key: '1:1', sizes: ['avatar'], manual: false, fits: true, crop: null }]
 
   it('shows the original when a browser displays its type', () => {
-    expect(cropSource(item())).toBe('/media/m1/a.jpg')
+    expect(cropSource(item())).toBe('/media/m1/a.jpg?v=1')
   })
 
   it('shows the largest finished variant that keeps the whole image when a browser cannot display the original', () => {

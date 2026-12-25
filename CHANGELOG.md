@@ -241,7 +241,8 @@
   crop editor, the focus and each ratio count on their own: what two people changed in different places is saved
   together, the same place is compared picture by picture. `setMediaFraming` (the admin
   action) gains the required input `expectedUpdatedAt`. An import keeps a
-  focus or crop that is already stored. Upgrade rule: `preset/write-precondition`.
+  focus or crop that is already stored. The admin loads an original with the version of its file, so a replaced picture
+  is not shown from the cache. Upgrade rule: `preset/write-precondition`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or

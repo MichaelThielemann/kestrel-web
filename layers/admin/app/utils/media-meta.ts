@@ -43,6 +43,12 @@ export const versionUnknownText = (t: Translate): FailureParts => ({
   fix: t(seesServerDetail() ? 'mediaConflict.versionUnknownFixManager' : 'mediaConflict.versionUnknownFix'),
 })
 
+/** Why an account that may not read when a framing was saved cannot change focus and crops, and what helps. */
+export const framingVersionUnknownText = (t: Translate): FailureParts => ({
+  message: t('mediaCrop.versionUnknown'),
+  fix: t(seesServerDetail() ? 'mediaCrop.versionUnknownFixManager' : 'mediaCrop.versionUnknownFix'),
+})
+
 export type MediaMetaFields = Partial<{ alt: string | null, title: string | null, description: string | null }>
 
 /** What was typed for a file and is not stored: its new name, its texts and its origin. */

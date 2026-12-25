@@ -3,7 +3,8 @@ import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
 import { useCropRendering, type CropRenderingOutcome } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
-import { FOCUS_TILE, cropSource, pictureChanged, initialTile, tileId } from '../utils/media-crop'
+import { framingVersionUnknownText } from '../utils/media-meta'
+import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -28,8 +29,11 @@ const measured = computed(() => width.value > 0 && height.value > 0)
 const measuringStatus = ref<HTMLElement | null>(null)
 const ratio = computed(() => ratios.value.find((candidate) => candidate.key === selected.value) ?? null)
 const src = computed(() => {
-  const shown = (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? ''
-  return shown && current.value && props.item && pictureChanged(props.item, current.value) ? `${shown}?v=${current.value.updatedAt}` : shown
+  return (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? ''
+})
+const versionUnknown = computed(() => {
+  const item = current.value ?? props.item
+  return item !== null && item.framing !== undefined && item.framing.updatedAt === undefined
 })
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
@@ -44,7 +48,7 @@ const phase = computed<'saving' | 'generating' | null>(() => {
   if (saving.value || busy.value) return 'saving'
   return rendering.active.value ? 'generating' : null
 })
-const locked = computed(() => waiting.value || src.value === '')
+const locked = computed(() => waiting.value || versionUnknown.value || src.value === '')
 const alt = computed(() => props.item?.alt ?? props.item?.filename ?? '')
 const description = computed(() => (usage.value === null ? t('mediaCrop.usageUnknown') : t('mediaCrop.usage', { n: usage.value })))
 const panelAttrs = computed(() => {
@@ -170,6 +174,7 @@ async function onSave(): Promise<void> {
     @open-auto-focus="onOpenAutoFocus"
     @escape-key-down="onEscape"
   >
+    <KestrelMediaVersionLocked v-if="item && versionUnknown" class="media-crop__locked" :reason="framingVersionUnknownText(t)" data-test="crop-locked" />
     <div v-if="item" ref="root" class="media-crop" :class="{ 'media-crop--single': !hasCover }">
       <KestrelMediaCropTiles
         v-if="hasCover"
@@ -212,7 +217,7 @@ async function onSave(): Promise<void> {
     <template #footer>
       <KestrelUiDialogCancel :disabled="saving || busy" :label="rendering.active.value ? t('common.close') : undefined" @cancel="onOpenChange(false)" />
       <p class="media-crop__rendering" data-test="crop-rendering">{{ progress }}</p>
-      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && !(dirty || pending)" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && (versionUnknown || !(dirty || pending))" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
   <KestrelMediaFramingConflict v-if="question" :key="question.id" :question="question" />
@@ -230,6 +235,7 @@ async function onSave(): Promise<void> {
   min-width: 0;
   min-height: 0;
 }
+.media-crop__locked { margin-bottom: var(--k-space-6); }
 .media-crop--single { grid-template-columns: minmax(0, 1fr); }
 .media-crop__rendering {
   align-self: center;

@@ -175,7 +175,7 @@ test("a file deleted while its texts were edited in the file dialog says so, kee
   const gone = page.getByRole("dialog", { name: "Datei gelöscht" });
   await expect(gone).toContainText(`„${name}“ wurde gelöscht`);
   await expect(gone).toContainText("Beim Verlassen dieser Ansicht gehen sie verloren.");
-  await expect(gone.locator(".fix-line")).toHaveText("Lösung: Eingaben kopieren. Liegt die Datei im Papierkorb, dort wiederherstellen.");
+  await expect(gone.locator(".fix-line")).toHaveText("Lösung: Eingaben kopieren. Liegt die Datei im Papierkorb, in einem anderen Tab dort wiederherstellen.");
   expect((await gone.boundingBox())?.width).toBeLessThanOrEqual(520);
   await expect(gone.getByRole("button", { name: "Weiter bearbeiten" })).toHaveCount(0);
   await tabTo(page, gone.getByRole("button", { name: "Schließen" }).last());

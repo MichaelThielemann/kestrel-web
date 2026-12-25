@@ -99,6 +99,20 @@ describe('MediaViewer crop entry', () => {
     wrapper.unmount()
   })
 
+  it('loads the new picture, in itself and in the crop editor, when the file changed elsewhere', async () => {
+    const replaced = photo({ updatedAt: 2, size: 2 })
+    api.answer = (route) => Promise.resolve(route.method === 'GET' && route.path === '/media/m1' ? replaced : [])
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    const preview = () => document.body.querySelector('.media-viewer__preview img')?.getAttribute('src')
+    expect(preview()).toBe('/media/m1/harbour.jpg?v=1')
+
+    await wrapper.setProps({ file: replaced })
+    expect(preview()).toBe('/media/m1/harbour.jpg?v=2')
+    cropButton()?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-rect-select__image')?.getAttribute('src')).toBe('/media/m1/harbour.jpg?v=2'))
+    wrapper.unmount()
+  })
+
   it('offers no crop for a file that is not an image', async () => {
     const pdf = photo({ contentType: 'application/pdf', filename: 'a.pdf', framing: { updatedAt: null, focus: null, crops: {}, width: null, height: null, ratios: [] } })
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: pdf, canSave: true, canDelete: false }, attachTo: document.body })

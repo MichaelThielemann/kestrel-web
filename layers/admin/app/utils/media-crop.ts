@@ -1,3 +1,4 @@
+import { originalSrc } from './media-src'
 import { centredCrop, cropForRatio, type PixelCrop } from '@michaelthielemann/kestrel-images-default/framing'
 import { refitFraming, type FramingRefit } from '@michaelthielemann/kestrel-images-default/refit'
 import type { ComputedRef, InjectionKey } from 'vue'
@@ -19,7 +20,7 @@ export interface CropSize {
   fit: 'inside' | 'cover'
 }
 
-const BROWSER_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/avif', 'image/apng', 'image/bmp', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon'])
+export const BROWSER_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/avif', 'image/apng', 'image/bmp', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon'])
 
 const ASPECT_TOLERANCE = 0.01
 
@@ -46,7 +47,7 @@ function wholeVariant(item: MediaItem): string | null {
  * browsers ignore, is never shown itself, so it has `null`, like any other original, while there is no such variant.
  */
 export function cropSource(item: MediaItem): string | null {
-  if (BROWSER_IMAGE_TYPES.has(item.contentType)) return item.path
+  if (BROWSER_IMAGE_TYPES.has(item.contentType)) return originalSrc(item)
   return wholeVariant(item)
 }
 
@@ -223,4 +224,9 @@ export function initialTile(ratios: readonly { key: string, sizes: readonly stri
 /** The id of a tile, safe in an element id: `focus`, or `ratio-16x7` for the ratio `16:7`. */
 export function tileId(tile: string): string {
   return tile === FOCUS_TILE ? FOCUS_TILE : `ratio-${tile.replace(':', 'x')}`
+}
+
+/** Whether `draft` sets a crop that `base` does not have like this. */
+export function hasOwnCrops(draft: FramingDraft, base: FramingDraft): boolean {
+  return Object.entries(draft.crops).some(([key, rect]) => !sameRect(rect, base.crops[key]))
 }
