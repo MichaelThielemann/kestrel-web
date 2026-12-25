@@ -57,7 +57,7 @@ const { formatMoment } = useAdminFormat()
       align-items: center;
       flex-wrap: wrap;
       gap: var(--k-space-8);
-      color: var(--k-text-primary);
+      color: var(--k-text);
     }
 
     &__text {

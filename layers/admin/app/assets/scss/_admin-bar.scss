@@ -83,6 +83,10 @@
       .ui-tabs--segmented {
         border-block-end: 0;
       }
+
+      .ui-tabs-frame[data-orientation='horizontal'] :is(.ui-tabs__item, .ui-tabs__more) {
+        padding-block-start: var(--k-line-strong);
+      }
     }
 
     &__end {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -23,6 +23,14 @@ const PUBLIC_NAMES = [
   'weight-semibold', 'z-dialog', 'z-dropdown', 'z-overlay', 'z-popover', 'z-session', 'z-toast',
 ]
 
+const APP = fileURLToPath(new URL('../../', import.meta.url))
+
+function styleSources(): { name: string, text: string }[] {
+  return readdirSync(APP, { recursive: true, encoding: 'utf8' })
+    .filter((name) => /\.(vue|scss)$/.test(name))
+    .map((name) => ({ name, text: readFileSync(`${APP}${name}`, 'utf8') }))
+}
+
 describe('public admin tokens', () => {
   it('keeps every --k-* name that project components may read', () => {
     const declared = new Set([...TOKENS.matchAll(/^\s+'([a-z0-9-]+)':/gm)].map((match) => match[1]))
@@ -34,5 +42,13 @@ describe('public admin tokens', () => {
     const declared = [...new Set([...TOKENS.matchAll(/^\s+'([a-z0-9-]+)':/gm)].map((match) => match[1] ?? ''))]
     const unlisted = declared.filter((name) => !ADMIN_INTERNAL.test(name) && !PUBLIC_NAMES.includes(name))
     expect(unlisted, 'a new token is public unless it is admin-internal: add it to PUBLIC_NAMES').toEqual([])
+  })
+
+  it('reads no --k-* name without a fallback that is not declared, so no declaration is dropped as invalid', () => {
+    const declared = new Set([...TOKENS.matchAll(/^\s+'([a-z0-9-]+)':/gm)].map((match) => match[1]))
+    const unknown = styleSources().flatMap(({ name, text }) => [...text.matchAll(/var\(--k-([a-z0-9-]+)\)/g)]
+      .filter((match) => !declared.has(match[1]) && !text.includes(`--k-${match[1]}:`))
+      .map((match) => `${name}: --k-${match[1]}`))
+    expect(unknown).toEqual([])
   })
 })

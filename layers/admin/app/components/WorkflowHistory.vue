@@ -92,7 +92,7 @@ function byline(item: HistoryItem): string {
   display: flex;
   flex-wrap: wrap;
   gap: var(--k-space-4) var(--k-space-8);
-  color: var(--k-text-primary);
+  color: var(--k-text);
 }
 .workflow-history__states,
 .workflow-history__by,
@@ -104,7 +104,7 @@ function byline(item: HistoryItem): string {
 }
 .workflow-history__comment {
   margin-block-start: var(--k-space-4);
-  color: var(--k-text-primary);
+  color: var(--k-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

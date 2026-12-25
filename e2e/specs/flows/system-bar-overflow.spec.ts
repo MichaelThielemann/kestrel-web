@@ -159,3 +159,20 @@ for (const width of [1800, 1440, 1100, 760]) {
     await expect(page.getByRole("dialog", { name: "Benutzer anlegen" })).toBeVisible();
   });
 }
+
+test("the menu button keeps its whole name while a tab of the row is marked", async ({ page }) => {
+  await page.route((url) => url.pathname.includes("publish-status/pages"), async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    await route.fulfill({ response, json: { ...(typeof body === "object" ? body : {}), stale: 4, failed: 2, failures: { total: 2, retrying: 0, withoutType: 0 } } });
+  });
+  await open(page, 1600, "delivery");
+  await expect(page.locator(".ui-tabs__mark").first()).toBeVisible();
+  const label = page.locator(".ui-tabs__more-label");
+  for (let width = 1600; width >= 1100; width -= 12) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    if (!(await label.isVisible())) continue;
+    await expect.poll(() => label.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `${width}` }).toBe(0);
+  }
+});

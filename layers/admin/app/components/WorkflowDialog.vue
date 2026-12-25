@@ -156,7 +156,7 @@ async function close(): Promise<void> {
 #{$root} {
   .workflow-dialog__result {
     margin: 0;
-    color: var(--k-text-primary);
+    color: var(--k-text);
   }
 }
 </style>

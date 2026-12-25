@@ -242,7 +242,7 @@ export type { TabListItem } from '../../utils/tab-list'
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuPortal :to="portalTarget">
-        <DropdownMenuContent class="ui-menu" align="end" :side-offset="4" :collision-padding="8">
+        <DropdownMenuContent class="ui-menu" align="start" :side-offset="4" :collision-padding="8">
           <DropdownMenuRadioGroup :model-value="modelValue" @update:model-value="selectFromMenu">
             <DropdownMenuRadioItem v-for="tab in overflowTabs" :key="tab.id" :value="tab.id" class="ui-menu__item ui-menu__item--choice">
               <span>{{ tab.label }}</span>
@@ -402,6 +402,7 @@ export type { TabListItem } from '../../utils/tab-list'
 
   .ui-tabs__label {
     display: inline-block;
+    text-align: center;
 
     &::after {
       content: attr(data-label);
@@ -502,7 +503,7 @@ export type { TabListItem } from '../../utils/tab-list'
   }
 
   .ui-tabs__more[data-mark] .ui-tabs__more-reserve {
-    padding-inline-end: calc(var(--k-icon-md) + var(--k-space-40) + var(--k-space-12));
+    padding-inline-end: calc(var(--k-icon-md) + 2 * var(--k-space-20) + var(--k-space-12));
   }
 }
 
