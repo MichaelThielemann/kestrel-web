@@ -20,6 +20,8 @@ export interface UseCopyLoadOptions {
   replace: (page: StoredRecord) => void
   /** Shows the entry as stored again, for a copy that is gone. */
   reload: () => Promise<void>
+  /** Runs a flow that may replace the values of the form, from its question until they are replaced. */
+  replacing: <T>(flow: () => Promise<T>) => Promise<T>
   /** Called once the copy is in the form. */
   loaded?: () => void
   /** Says why the copy could not be loaded. */
@@ -64,7 +66,9 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
     })
   }
 
-  async function load(): Promise<void> {
+  const load = (): Promise<void> => opts.replacing(read)
+
+  async function read(): Promise<void> {
     if (reading || asking.value !== null || open.value !== null) return
     if (opts.dirty() && !(await confirmDrop())) return
     reading = true

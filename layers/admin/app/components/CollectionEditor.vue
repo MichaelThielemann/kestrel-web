@@ -180,6 +180,7 @@ defineExpose({
   runningUploads: f.uploads.running,
   sayUploadsLeft: f.uploads.sayLeft,
   reload: f.reload,
+  replacing: f.uploads.replacing,
   snapshotDelivery: f.snapshotDelivery,
   followDelivery: f.followDelivery,
   followReload: f.followReload,
@@ -222,8 +223,7 @@ f.uploads.onReveal((pointer) => {
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
 async function onCopyTranslation(source: string) {
-  const confirmed = !dirty.value || await ask(copyQuestion(t, source.toUpperCase()))
-  if (confirmed) await f.copyTranslation(source, confirmed)
+  await f.copyTranslation(source, async () => !dirty.value || await ask(copyQuestion(t, source.toUpperCase())))
 }
 </script>
 

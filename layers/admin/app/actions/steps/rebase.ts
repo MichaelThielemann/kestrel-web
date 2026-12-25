@@ -30,33 +30,38 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishi
         await writeForm(deps, form, out)
         continue
       }
-      let stored
+      const done = form.replacing?.()
       try {
-        stored = await form.readStored()
-      } catch {
-        return
+        let stored
+        try {
+          stored = await form.readStored()
+        } catch {
+          return
+        }
+        if (stored === null) {
+          out.conflict = 'gone'
+          form.showConflict({ kind: 'gone' })
+          return
+        }
+        const plan = form.rebasePlan(stored, { publishing: publishing?.(ctx.input) === true })
+        if (plan.kind === 'overlap') {
+          out.conflict = 'overlap'
+          form.showConflict({ ...plan, stored })
+          return
+        }
+        form.rebaseOnto(stored, plan.keep)
+        out.merged = true
+        if (form.mode === 'multi' && form.dirtyKeys().length === 0) {
+          out.record = stored.row
+          out.events = null
+          out.failure = null
+          out.failed = false
+          return
+        }
+        await writeForm(deps, form, out)
+      } finally {
+        done?.()
       }
-      if (stored === null) {
-        out.conflict = 'gone'
-        form.showConflict({ kind: 'gone' })
-        return
-      }
-      const plan = form.rebasePlan(stored, { publishing: publishing?.(ctx.input) === true })
-      if (plan.kind === 'overlap') {
-        out.conflict = 'overlap'
-        form.showConflict({ ...plan, stored })
-        return
-      }
-      form.rebaseOnto(stored, plan.keep)
-      out.merged = true
-      if (form.mode === 'multi' && form.dirtyKeys().length === 0) {
-        out.record = stored.row
-        out.events = null
-        out.failure = null
-        out.failed = false
-        return
-      }
-      await writeForm(deps, form, out)
     }
   })
 }

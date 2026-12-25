@@ -49,12 +49,13 @@ export interface FieldUploads {
   /** The ids of the blocks in which an upload runs. */
   uploadingBlocks: ComputedRef<ReadonlySet<string>>
   /**
-   * To be called wherever the values of the form are replaced. Once the replacement is complete, a file that arrived
-   * while a dialog was open is written into the form again, or said to be left out.
+   * Opens a flow that may replace the values of the form, from its question on; the returned function closes it. A file
+   * that arrives while a flow is open is in its field at once, and is written there again, or said to be left out,
+   * after the values were replaced. A flow that replaces nothing drops what it noted.
    */
+  replacing: () => () => void
+  /** To be called wherever the values of the form are replaced. */
   valuesReplaced: () => void
-  /** Drops what was noted for `valuesReplaced`, once the form is stored. */
-  forget: () => void
 }
 
 export interface UseFieldUploadsOptions {
@@ -69,8 +70,6 @@ export interface UseFieldUploadsOptions {
   publishStep: () => boolean
   /** The label of the list that holds the rows of the field at `address`. */
   listLabel: (address: string) => string
-  /** Whether a dialog is open, whose answer may replace the values of the form. */
-  dialogOpen: () => boolean
 }
 
 interface Held {
@@ -99,6 +98,8 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   const outcomes = useUploadOutcomes(options.publishStep)
   let reveal: ((pointer: string) => void) | null = null
   let held: Held[] = []
+  let flows = 0
+  let replacements = 0
   let opened = 0
   onScopeDispose(() => {
     scope.stop()
@@ -118,6 +119,19 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     if (!at.startsWith(BLOCK_SCOPE_PREFIX)) return null
     const blocks = boundaryCast<BlockRow[] | undefined>(options.values[options.blocksField()], 'json') ?? []
     return findInTree(blocks, at.slice(BLOCK_SCOPE_PREFIX.length))?.block ?? null
+  }
+
+  function replacing(): () => void {
+    if (flows++ === 0) held = []
+    const before = replacements
+    let open = true
+    return () => {
+      if (!open) return
+      open = false
+      flows -= 1
+      if (replacements > before) replay()
+      if (flows === 0) held = []
+    }
   }
 
   function replay(): void {
@@ -195,7 +209,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     function onUploaded(items: MediaItem[], unchanged: boolean, ids: string[]): void {
       const uploads = items.map((item, i) => ({ id: `${session}:${ids[i]}`, name: item.filename }))
       const place = placeOf(address)
-      if (options.dialogOpen()) {
+      if (flows > 0) {
         held.push({ address, uploads, items, before: JSON.stringify(place?.value ?? null), memory: new Map(options.memory), multiple: field.multiple(), max: field.max(), field: field.name, gone: () => outcomes.ended(uploads, goneEnd()) })
       }
       if (shown) {
@@ -245,8 +259,11 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   return {
     running,
     sayLeft: outcomes.sayLeft,
-    valuesReplaced: () => queueMicrotask(replay),
-    forget: () => { held = [] },
+    replacing,
+    valuesReplaced() {
+      replacements += 1
+      queueMicrotask(replay)
+    },
     uploadingBlocks,
     onReveal(next) {
       reveal = next

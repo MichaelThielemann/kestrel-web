@@ -45,6 +45,8 @@ export interface UseEditFormFreshnessOptions {
   statusChange?: (stored: StoredRecord) => string | undefined
   /** Hears of a record stored elsewhere, before the form takes anything of it. */
   changed?: (stored: StoredRecord) => void
+  /** Runs a flow that may replace the values of the form, from its question or read until they are replaced. */
+  replacing: <T>(flow: () => Promise<T>) => Promise<T>
   /** Discards the form's edits after asking and loads the stored record. */
   reload: () => Promise<void>
   confirmDiscard: () => Promise<boolean>
@@ -72,6 +74,10 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   async function check(): Promise<void> {
     if (checking || !opts.enabled()) return
     checking = true
+    await opts.replacing(follow)
+  }
+
+  async function follow(): Promise<void> {
     try {
       const epoch = opts.epoch?.()
       const stored = await opts.readStored()
@@ -118,9 +124,11 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
   }
 
   async function reload(): Promise<void> {
-    if (!await opts.confirmDiscard() || disposed) return
-    change.value = null
-    await opts.reload()
+    await opts.replacing(async () => {
+      if (!await opts.confirmDiscard() || disposed) return
+      change.value = null
+      await opts.reload()
+    })
   }
 
   function dismiss(): void {

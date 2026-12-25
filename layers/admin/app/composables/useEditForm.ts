@@ -5,7 +5,6 @@ import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_
 import { boundaryCast } from '#kestrel/cast'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
-import { currentQuestion } from './useConfirmQuestion'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
@@ -172,6 +171,26 @@ export function useEditForm(opts: UseEditFormOptions) {
     formError.value = message
   }
 
+  async function replacing<T>(flow: () => T | Promise<T>): Promise<T> {
+    const done = uploads.replacing()
+    try {
+      return await flow()
+    } finally {
+      done()
+    }
+  }
+
+  function replacingWhile(open: () => boolean): void {
+    let done: (() => void) | null = null
+    watch(open, (now) => {
+      if (now) done ??= uploads.replacing()
+      else {
+        done?.()
+        done = null
+      }
+    })
+  }
+
   const discardAndReload = () => reload(() => {
     kept.clear()
     return {}
@@ -213,14 +232,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
   })
 
-  const { fieldKeys, formValuesOf, rebaseline, reload, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+  const { fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, setInFlightSnapshot, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
   })
 
+  const reload = (keep?: () => Record<string, unknown>) => replacing(() => readAgain(keep))
+
   const copyLoad = useCopyLoad({
+    replacing,
     locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, values, formValuesOf,
     dirty: () => dirty.value,
     revision: () => versions.revision.value,
@@ -393,7 +415,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     memory: rowMemory,
     blockLabel: (block) => resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(block.type),
     publishStep: () => workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
-    dialogOpen: () => currentQuestion() !== null || document.querySelector('[role="dialog"], [role="alertdialog"]') !== null,
     listLabel,
     propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
     write: (name, value, step) => ownStep(() => setField(name, value, step)),
@@ -467,7 +488,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const actions = useEditFormActions({
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
     sayUploadsLeft: uploads.sayLeft,
-    forgetUploads: uploads.forget,
+    replacing: uploads.replacing,
     applyingCopy: () => workingCopy.view.value.applying,
     refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,
@@ -533,6 +554,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     rebaseOnto,
   })
   const { copyTranslation, revealError, revealMoves, registerRevealError, conflict } = actions
+  replacingWhile(() => conflict.value !== null)
+  replacingWhile(() => copyLoad.conflict.value !== null)
   watch(conflict, (open) => {
     if (open === null) workingCopy.endRebase()
     else if (open.kind === 'overlap' && statusField.value && workingCopy.enabled.value) {
@@ -617,7 +640,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     await reload(() => unsavedValues())
   }
 
-  async function keepValuesOnLivePage(): Promise<void> {
+  const keepValuesOnLivePage = (): Promise<void> => replacing(keepOnLivePage)
+
+  async function keepOnLivePage(): Promise<void> {
     const page = await readPage()
     if (page === null) return
     const plan = planAgainst(page, baseline.value)
@@ -632,7 +657,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     workflowSync.value += 1
   }
 
-  async function mergeCopyOntoPage(copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> {
+  const mergeCopyOntoPage = (copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> => replacing(() => mergeOntoPage(copy, sentBase))
+
+  async function mergeOntoPage(copy: WorkingCopyView, sentBase: Record<string, unknown> | null | undefined): Promise<void> {
     const page = await readPage()
     if (page === null) {
       await reload()
@@ -827,6 +854,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   let followedOutside = ''
   const freshness = useEditFormFreshness({
+    replacing,
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
     dirty: () => dirty.value,
     hasSteps: () => canUndo.value || canRedo.value,
@@ -887,6 +915,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     void freshness.notice(open.stored.updatedAt, status === undefined ? {} : { status })
   }
 
+  replacingWhile(() => workingCopy.discardOpen.value)
   return {
     collection,
     locale,
@@ -913,11 +942,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,
-    async copyTranslation(source: string, confirmed: boolean) {
-      const done = await copyTranslation(source, confirmed)
+    copyTranslation: (source: string, confirmed: boolean | (() => Promise<boolean>)) => replacing(async () => {
+      const yes = typeof confirmed === 'function' ? await confirmed() : confirmed
+      if (!yes) return false
+      const done = await copyTranslation(source, yes)
       uploads.valuesReplaced()
       return done
-    },
+    }),
     blocksEnabled,
     blocksField,
     editorType,

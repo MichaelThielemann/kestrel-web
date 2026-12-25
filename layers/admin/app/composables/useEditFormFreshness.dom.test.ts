@@ -27,6 +27,7 @@ async function mountProbe(over: Partial<UseEditFormFreshnessOptions>) {
     adopt,
     reload,
     confirmDiscard: () => Promise.resolve(true),
+    replacing: (flow) => flow(),
     author: () => Promise.resolve('Alex'),
     ...over,
   }

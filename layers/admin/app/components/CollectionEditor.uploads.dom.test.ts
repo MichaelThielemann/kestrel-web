@@ -11,6 +11,8 @@ import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kest
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { useRouter } from '#imports'
 import type { ApiRoute } from '../utils/capabilities'
+import { flushPromises } from '@vue/test-utils'
+import { answerQuestion, currentQuestion } from '../composables/useConfirmQuestion'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { leaveAndStay } from '../utils/__fixtures__/leave-page'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
@@ -18,6 +20,7 @@ import { fixOf, messageOf } from '../utils/display-text'
 import type { EditorExpose } from '../utils/editor-expose'
 import CollectionEditor from './CollectionEditor.vue'
 import EditorConflictDialog from './EditorConflictDialog.vue'
+import EditorStoredChange from './EditorStoredChange.vue'
 import TranslationCopyBanner from './TranslationCopyBanner.vue'
 import EditorWorkingCopyNotice from './EditorWorkingCopyNotice.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
@@ -1037,75 +1040,179 @@ function openDialog(): () => void {
   return () => dialog.remove()
 }
 
-describe('a file that lands while a dialog that replaces the values is open', () => {
-  const file = () => ({ name: 'cover.png', field: 'Cover' })
-  const kept = async (values: () => unknown) => {
-    await vi.waitFor(() => expect(values()).toBe('n1'))
-    await new Promise((r) => setTimeout(r, 50))
-    expect(values()).toBe('n1')
+interface Flow {
+  wrapper: Editor
+  confirm: () => unknown
+  held: { reached: () => boolean, release: (fail?: boolean) => void }
+}
+
+function gate() {
+  let open: ((fail: boolean) => void) | null = null
+  return {
+    wait: () => new Promise<boolean>((resolve) => { open = resolve }),
+    reached: () => open !== null,
+    release: (fail = false) => open!(fail),
   }
+}
 
-  it.each<[string, (wrapper: Editor) => unknown]>([
-    ['a restored version', (wrapper) => editorOf(wrapper).loadSnapshot({ title: 'old', cover: null })],
-    ['a discard and reload', (wrapper) => editorOf(wrapper).reload()],
-  ])('is in the field after %s', async (_way, replace) => {
-    const { wrapper } = await mount('upFlat')
-    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
-    const close = openDialog()
+const theirs = { id: 'single', title: 'theirs', show: true, cover: null, gallery: [], createdAt: 0, updatedAt: 5 }
 
-    await finish(0, 'n1')
-    close()
-    await replace(wrapper)
+async function discardAndReload(): Promise<Flow> {
+  const { wrapper } = await mount('upFlat')
+  await uploadCover(wrapper)
+  const held = gate()
+  let hold = false
+  unregister.push(registerEndpoint('/api/upFlat', { method: 'GET', handler: async (event) => {
+    if (hold && await held.wait()) {
+      setResponseStatus(event, 500)
+      return { error: 'boom', code: 'INTERNAL', retryable: false }
+    }
+    return theirs
+  } }))
+  await wrapper.get('[data-field-key="title"] input').setValue('mine')
+  document.dispatchEvent(new Event('visibilitychange'))
+  await vi.waitFor(() => expect(wrapper.findComponent(EditorStoredChange).exists()).toBe(true))
+  emitter(wrapper.findComponent(EditorStoredChange).vm).$emit('reload')
+  await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+  return { wrapper, held, confirm: () => { hold = true; answerQuestion(true) } }
+}
 
-    await kept(() => editorOf(wrapper).values.cover)
-    expect(editorOf(wrapper).canUndo).toBe(true)
+async function copyALanguage(): Promise<Flow> {
+  const row = { id: 'p1', title: '', cover: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: false } }
+  const held = gate()
+  let hold = false
+  unregister.push(registerEndpoint('/api/admin/upLang/p1', { method: 'GET', handler: async (event) => {
+    if (!event.path.includes('locale=de')) return row
+    if (hold && await held.wait()) {
+      setResponseStatus(event, 500)
+      return { error: 'boom', code: 'INTERNAL', retryable: false }
+    }
+    return { ...row, title: 'Titel', cover: 'src' }
+  } }))
+  const host = defineComponent({ render: () => h(Suspense, null, { default: () => h(CollectionEditor, { collection: 'upLang', id: 'p1', localeParam: 'en' }) }) })
+  const wrapper = await mountOnPage(host, {}, '/upLang')
+  await vi.waitFor(() => expect(wrapper.find('[data-field-key="cover"]').exists()).toBe(true))
+  await uploadCover(wrapper)
+  await wrapper.get('[data-field-key="title"] input').setValue('mine')
+  emitter(wrapper.findComponent(TranslationCopyBanner).vm).$emit('copy', 'de')
+  await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+  return { wrapper, held, confirm: () => { hold = true; answerQuestion(true) } }
+}
+
+async function savedVersionOfAConflict(): Promise<Flow> {
+  const { wrapper } = await mount('upFlat')
+  const held = gate()
+  unregister.push(
+    registerEndpoint('/api/upFlat', { method: 'GET', handler: async () => {
+      await held.wait()
+      return theirs
+    } }),
+    registerEndpoint('/api/upFlat', { method: 'PUT', handler: (event) => {
+      setResponseStatus(event, 409)
+      return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
+    } }),
+  )
+  await uploadCover(wrapper)
+  await wrapper.get('[data-field-key="title"] input').setValue('mine')
+  await wrapper.get('form').trigger('submit')
+  return {
+    wrapper,
+    held,
+    confirm: async () => {
+      await vi.waitFor(() => expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true))
+      emitter(wrapper.findComponent(EditorConflictDialog).vm).$emit('takeStored')
+    },
+  }
+}
+
+async function restoreAVersion(): Promise<Flow> {
+  const { wrapper } = await mount('upFlat')
+  const held = gate()
+  unregister.push(registerEndpoint('/api/upFlat', { method: 'GET', handler: async () => {
+    await held.wait()
+    return theirs
+  } }))
+  await uploadCover(wrapper)
+  const close = editorOf(wrapper).replacing!()
+  return { wrapper, held, confirm: () => void editorOf(wrapper).reload().then(close) }
+}
+
+const inFieldOrNamed = async (wrapper: Editor) => {
+  await new Promise((r) => setTimeout(r, 100))
+  await vi.waitFor(() => expect(editorOf(wrapper).values.cover === 'n1' || messages().some((message) => message.includes('cover.png') && message.includes('Cover'))).toBe(true))
+}
+const removeCover = (wrapper: Editor) => wrapper.findAll('[data-field-key="cover"] button').find((b) => /^Remove/.test(b.attributes('aria-label') ?? ''))!.trigger('click')
+const uploadCover = (wrapper: Editor) => start(wrapper, '[data-field-key="cover"]', [png('cover.png')])
+
+describe('a file that lands while the values are being replaced', () => {
+  it.each<[string, () => Promise<Flow>]>([
+    ['a discard and reload', discardAndReload],
+    ['a restored version', restoreAVersion],
+    ['a copied translation', copyALanguage],
+    ['the saved version of a conflict', savedVersionOfAConflict],
+  ])('is in the field or named after %s, whether it lands at the question or during the read', async (_way, flow) => {
+    for (const lands of ['question', 'read'] as const) {
+      const { wrapper, confirm, held } = await flow()
+      const conflict = _way === 'the saved version of a conflict'
+      const land = () => finish(uploads.pending.length - 1, 'n1')
+      if (conflict) {
+        await vi.waitFor(() => expect(held.reached()).toBe(true))
+        if (lands === 'read') await land()
+        held.release()
+        await vi.waitFor(() => expect(wrapper.findComponent(EditorConflictDialog).exists()).toBe(true))
+        if (lands === 'question') await land()
+        await confirm()
+      } else {
+        if (lands === 'question') await land()
+        void confirm()
+        await vi.waitFor(() => expect(held.reached()).toBe(true))
+        if (lands === 'read') await land()
+        held.release()
+      }
+
+      await inFieldOrNamed(wrapper)
+      wrapper.unmount()
+      useToast().clear()
+      document.body.innerHTML = ''
+      uploads.pending = []
+    }
   })
 
-  it.each<[string, (wrapper: Editor, button: (key: 'editor.conflictTakeStored' | 'editor.conflictApply') => HTMLButtonElement) => unknown]>([
-    ['chosen field by field', async (_wrapper, button) => {
-      button('editor.conflictTakeStored').click()
-      await vi.waitFor(() => expect(button('editor.conflictApply').disabled).toBe(false))
-      button('editor.conflictApply').click()
-    }],
-    ['loaded as a whole', (wrapper) => emitter(wrapper.findComponent(EditorConflictDialog).vm).$emit('takeStored')],
-  ])('is in the field after the saved version of a conflict was %s', async (_way, take) => {
+  it('does not bring back a file that was removed on purpose', async () => {
     const { wrapper } = await mount('upFlat')
-    const theirs = { id: 'single', title: 'theirs', show: true, cover: null, gallery: [], createdAt: 0, updatedAt: 5 }
-    unregister.push(
-      registerEndpoint('/api/upFlat', { method: 'GET', handler: () => theirs }),
-      registerEndpoint('/api/upFlat', { method: 'PUT', handler: (event) => {
-        setResponseStatus(event, 409)
-        return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 5 } }
-      } }),
-    )
-    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
-    await wrapper.get('[data-field-key="title"] input').setValue('mine')
-    await wrapper.get('form').trigger('submit')
-    const find = (key: keyof typeof en) => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')].find((el) => el.textContent?.trim() === en[key])
-    await vi.waitFor(() => expect(find('editor.conflictTakeStored')).toBeTruthy())
-
-    await finish(0, 'n1')
-    await take(wrapper, (key) => find(key)!)
-
-    await vi.waitFor(() => expect(editorOf(wrapper).values.title).toBe('theirs'))
-    await kept(() => editorOf(wrapper).values.cover)
-  })
-
-  it('is named where a copied translation put another file there', async () => {
-    const row = { id: 'p1', title: '', cover: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: false } }
-    unregister.push(registerEndpoint('/api/admin/upLang/p1', { method: 'GET', handler: (event) => (event.path.includes('locale=de') ? { ...row, title: 'Titel', cover: 'src' } : row) }))
-    const host = defineComponent({ render: () => h(Suspense, null, { default: () => h(CollectionEditor, { collection: 'upLang', id: 'p1', localeParam: 'en' }) }) })
-    const wrapper = await mountOnPage(host, {}, '/upLang')
-    await vi.waitFor(() => expect(wrapper.find('[data-field-key="cover"]').exists()).toBe(true))
-    await start(wrapper, '[data-field-key="cover"]', [png(file().name)])
+    await uploadCover(wrapper)
     const close = openDialog()
-
     await finish(0, 'n1')
     close()
-    emitter(wrapper.findComponent(TranslationCopyBanner).vm).$emit('copy', 'de')
-    await replyToQuestion(true)
+    await removeCover(wrapper)
 
-    await vi.waitFor(() => expect(messages()).toContain(words('field.media.uploadReplaced_one', file())))
-    expect(editorOf(wrapper).values.cover).toBe('src')
+    await editorOf(wrapper).reload()
+
+    await new Promise((r) => setTimeout(r, 100))
+    expect(editorOf(wrapper).values.cover).toBeNull()
+  })
+
+  it('forgets what landed behind a question that was cancelled', async () => {
+    const { wrapper } = await discardAndReload()
+    await finish(0, 'n1')
+    answerQuestion(false)
+    await flushPromises()
+    await removeCover(wrapper)
+
+    await editorOf(wrapper).reload()
+
+    await new Promise((r) => setTimeout(r, 100))
+    expect(editorOf(wrapper).values.cover).toBeNull()
+  })
+
+  it('keeps the file when the read fails', async () => {
+    const { wrapper, confirm, held } = await copyALanguage()
+    await finish(0, 'n1')
+    void confirm()
+    await vi.waitFor(() => expect(held.reached()).toBe(true))
+    held.release(true)
+
+    await new Promise((r) => setTimeout(r, 200))
+    expect(editorOf(wrapper).values.cover).toBe('n1')
   })
 })

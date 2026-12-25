@@ -18,6 +18,14 @@ export function useRecordHistory(opts: { collection: string, id: string, def: Co
       Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [name, fieldLabel(t, lang.value, name, field)]),
     ),
   )
+  let done: (() => void) | undefined
+  watch(historyOpen, (open) => {
+    if (open) done = opts.editor()?.replacing?.()
+    else {
+      done?.()
+      done = undefined
+    }
+  })
   async function onRestored() {
     await opts.editor()?.followReload()
   }

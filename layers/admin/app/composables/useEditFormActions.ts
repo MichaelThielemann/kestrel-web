@@ -86,7 +86,7 @@ export interface UseEditFormActionsOptions {
   editorOpen: () => boolean
   uploadsLeft?: () => readonly UploadRef[]
   sayUploadsLeft?: (uploads: readonly UploadRef[], how: { published: boolean, merged: boolean }) => void
-  forgetUploads?: () => void
+  replacing?: () => () => void
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
   contentLocales: () => readonly string[]
@@ -152,6 +152,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     return {
       uploadsLeft: () => left,
       sayUploadsLeft: (how) => opts.sayUploadsLeft?.(left, how),
+      replacing: () => opts.replacing?.() ?? (() => {}),
       collection,
       id,
       statusShown: opts.statusShown,
@@ -291,7 +292,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
-    if (result.ok) opts.forgetUploads?.()
     if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
@@ -376,7 +376,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   function dismissConflict(): void {
     conflict.value = null
-    opts.forgetUploads?.()
     const pending = forgetPendingStatus()
     if (pending) writeField(pending.field, pending.value)
   }
