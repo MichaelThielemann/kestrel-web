@@ -13,7 +13,8 @@ interface Found { name: string, trashed: boolean }
 
 /**
  * The rows of a job on files. A file goes by the name it was started with, else by the one it has in the library or in
- * the trash now, and leads there; one in neither place reads as deleted, unless the outcome is unknown.
+ * the trash now, and leads there; one in neither place has no link. It reads as deleted only where the server said that
+ * the file is gone or the job deleted it.
  */
 export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
   const api = useAdminApi()
@@ -49,16 +50,17 @@ export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
   })
 
   const inLibrary = (id: string) => `/admin/media?file=${encodeURIComponent(id)}`
-  function shown(id: string, gone: boolean, unknown = false) {
+  function shown(id: string, gone = false) {
     const known = found.value.get(id)
     const own = nameOf(id)
-    if (gone || (own === undefined && known === null)) return { id, name: own ?? t(unknown ? 'bulkJob.files.unnamed' : 'bulkJob.files.deleted') }
+    if (gone) return { id, name: own ?? t('bulkJob.files.deleted') }
+    if (own === undefined && known === null) return { id, name: t('bulkJob.files.unnamed') }
     const trashed = known?.trashed ?? (purges() && capabilities.has('listMediaTrash'))
     return { id, name: own ?? known?.name ?? t('bulkJob.files.unnamed'), to: trashed ? '/admin/media?trash=1' : inLibrary(id) }
   }
 
   return {
-    rows: computed(() => failed.value.map((failure) => ({ ...failure, ...shown(failure.id, failure.gone === true || (purges() && failure.written === true), failure.unknown) }))),
-    left: computed(() => (result.value?.left ?? []).map((id) => shown(id, false))),
+    rows: computed(() => failed.value.map((failure) => ({ ...failure, ...shown(failure.id, failure.gone === true || (purges() && failure.written === true)) }))),
+    left: computed(() => (result.value?.left ?? []).map((id) => shown(id))),
   }
 }

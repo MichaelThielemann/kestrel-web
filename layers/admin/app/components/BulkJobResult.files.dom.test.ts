@@ -103,6 +103,22 @@ describe('the result of a job on files', () => {
     expect(headings(wrapper)).toEqual([en['bulkJob.heading.left']])
   })
 
+  it('does not call a file deleted that neither the library nor the trash lists', async () => {
+    failures = [failure('f8', { code: 'FORBIDDEN' })]
+    left = ['f9']
+    const wrapper = await show({ ...purged, state: 'stopped', stop: { code: 'right-withdrawn', message: 'raw', fix: 'raw' }, failed: 1, done: 22, open: 1 }, { kind: 'purge' })
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([]))
+    expect(wrapper.findAll('.bulk-result__row').map((row) => row.text().startsWith(en['bulkJob.files.unnamed']))).toEqual([true, true])
+    expect(textOf(wrapper)).not.toContain(en['bulkJob.files.deleted'])
+  })
+
+  it('calls a file deleted whose deletion is stored', async () => {
+    failures = [failure('f9', { code: 'INTERNAL', written: true })]
+    const wrapper = await show(purged, { kind: 'purge' })
+    expect(wrapper.find('.bulk-result__row').text().startsWith(en['bulkJob.files.deleted'])).toBe(true)
+    expect(links(wrapper)).toEqual([])
+  })
+
   it('shows no technical id while the names cannot be read', async () => {
     failures = [failure('f1', { step: 'media.move', details: { reason: 'name-taken' } })]
     const answered = api.getMockImplementation()
