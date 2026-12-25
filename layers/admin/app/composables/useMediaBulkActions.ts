@@ -8,8 +8,8 @@ import { trashItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps, BusyPort, RefreshPort } from '../actions/types'
 import { folderSubtreeTotals, holdsFolders } from '../utils/library'
-import { countMessage } from '../utils/count-message'
-import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, itemCountLabel, removalState, reportProblems, splitByRefusal, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
+import { bySort, countMessage } from '../utils/count-message'
+import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, itemCountLabel, removalState, reportProblems, splitByRefusal, staysFull, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { originalSrc } from '../utils/media-src'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
@@ -166,9 +166,10 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     finish(left ? { ...problems, outcome: counted } : null, 'trash')
   }
 
-  function trashMessage({ moved, emptied, folders, inFolders }: TrashOutcome): string {
-    const targetsText = countMessage(t, folders ? 'media.trash.movedItems' : 'media.trash.moved', moved)
-    const movedText = inFolders ? t('media.trash.movedInside', { moved: targetsText, files: itemCountLabel(t, inFolders, 0) }) : targetsText
+  function trashMessage({ moved, emptied, folders = 0, inFolders }: TrashOutcome): string {
+    const files = moved - folders
+    const targetsText = countMessage(t, bySort(files, folders, { files: 'media.trash.moved', folders: 'media.trash.movedFolders', items: 'media.trash.movedItems' }), moved)
+    const movedText = inFolders ? t(files ? 'media.trash.movedInsideItems' : 'media.trash.movedInside', { moved: targetsText, files: itemCountLabel(t, inFolders, 0) }) : targetsText
     const emptiedText = countMessage(t, 'media.trash.emptied', emptied)
     if (moved && emptied) return t('media.trash.summary', { moved: movedText, emptied: emptiedText })
     return moved ? movedText : emptiedText
@@ -180,7 +181,8 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const { free: unused, refused: inUse } = splitByRefusal(listed, isRefused)
     const folderRows = state.value?.folderRows ?? []
     const usedFolders = folderRows.filter((f) => f.refs.length)
-    const folderPaths = folderPathsOf(targets).filter((path) => !usedFolders.some((f) => f.path === path))
+    const fullFolders = folderRows.filter((f) => !f.refs.length && staysFull(f, recursive))
+    const folderPaths = folderPathsOf(targets).filter((path) => ![...usedFolders, ...fullFolders].some((f) => f.path === path))
     if (!unused.length && !folderPaths.length) return
     const started = jobs.purge(unused)
     if (started !== null) {
@@ -209,6 +211,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     const kept = [
       ...inUse.map((f) => ({ id: f.id, name: f.filename, reason: referenced, refs: uniquePages(refsOf(f.id)) })),
       ...usedFolders.map((f) => ({ id: f.path, name: f.path, reason: referenced, refs: f.refs })),
+      ...fullFolders.map((f) => ({ id: f.path, name: f.path, reason: t('reason.media.not-empty') })),
     ]
     const cancelled = result.files.cancelled === true || result.folders.cancelled === true
     const tried = new Set([...result.files.results, ...result.folders.results].map((item) => item.id))

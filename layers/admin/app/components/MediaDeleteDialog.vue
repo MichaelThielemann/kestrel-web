@@ -12,7 +12,8 @@ const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; er
 const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()
 
 const { t, lang } = useT()
-const view = computed(() => (props.state ? removalView(t, props.state) : null))
+const recursive = ref(false)
+const view = computed(() => (props.state ? removalView(t, props.state, recursive.value) : null))
 const facts = computed(() => (props.state && view.value?.blocked === false ? removalFacts(t, lang.value, props.state) : []))
 const progress = computed(() => props.state?.progress ?? null)
 const stoppable = computed(() => props.busy === true && props.state?.stoppable === true)
@@ -21,7 +22,6 @@ const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : c
 const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null))
 const outcome = computed(() => (view.value && props.state?.finished ? [view.value.title, held.value?.message].filter(Boolean).join('. ') : ''))
 
-const recursive = ref(false)
 const contentsId = useId()
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
@@ -67,7 +67,7 @@ watch(() => props.state, (next, prev) => {
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

@@ -791,11 +791,15 @@
   `media.remove.title.purge` without it. The context menu of the library counts files as files: `media.menu.deleteWhat`
   takes `{what}` and replaces `media.menu.deleteN`.
 - Admin: the dialog that deletes media names the folders and their files where it asks whether to delete the content too, and
-  says what stays without the tick. With the media trash it says that the content of a folder goes along, and so does the
-  message after the move. The final delete from the trash looks up the use of the chosen files, names and sends the unused
-  ones alone, and offers only closing where all are in use. New text keys `media.remove.contents*`,
-  `media.remove.someInUseTrash`, `.someInUseTrashOne` and `media.trash.movedInside`; `media.deleteRecursive` is gone. A file or folder that a final
-  delete without the trash could not remove shows the cause and the fix that lists show for a failed entry.
+  says what stays without the tick. Title and button follow the tick: without it a folder that is not empty is neither
+  counted nor sent, and where nothing else is chosen the button is blocked. With the media trash the dialog says that the
+  content of a folder goes along, and so does the message after the move. The final delete from the trash looks up the use
+  of the chosen files, names and sends the unused ones alone, and offers only closing where all are in use. A file or folder
+  that a final delete without the trash could not remove shows the cause and the fix that lists show for a failed entry.
+  Messages of the library say files or folders, and items only for both; `media.trash.restored` now says files. New text
+  keys: `media.remove.contents*`, `.someInUseTrash*`, `.someFoldersInUse*`, `.someFoldersFailed*`, `.keptFolders*`,
+  `.keptItems*`, `media.trash.movedFolders*`, `.movedInside*`, `media.deletedFolders_*` and `media.deletedItems_*`;
+  `media.deleteRecursive` is gone.
 - Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
   working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
   An entry that could not be checked is counted as possibly affected. A single entry that the page does not show no longer changes

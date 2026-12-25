@@ -237,9 +237,28 @@ describe('MediaLibrary undo after a move to the trash', () => {
     await select(wrapper, 'a.jpg')
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain('The contents of the folder go to the trash with it (2 files).'))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('The contents of the folder go to the trash with it (2\u00a0files).'))
     dialogButton('Delete 1 file and 1 folder')?.click()
     await vi.waitFor(() => expect(toast('2 items moved to the trash, along with 2 files from folders')?.action).toBeDefined())
+  })
+
+  it('calls a folder a folder after its move to the trash, and its files files when they come back', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg', 'docs'), media('f3', 'c.jpg', 'docs')]
+    folders = ['docs']
+    serveFolderTrash('docs', () => ({ ids: ['f2', 'f3'] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-docs"]').exists()).toBe(true))
+
+    await select(wrapper, 'docs')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    const undo = await vi.waitFor(() => {
+      const action = toast('1 folder moved to the trash, along with 2 files inside')?.action
+      if (!action) throw new Error('no undo')
+      return action
+    })
+    void undo.run()
+    await vi.waitFor(() => expect(toast('2 files restored')).toBeDefined())
   })
 
   it('reloads the trash view mounted after the library when the toast is undone there', async () => {
@@ -640,9 +659,9 @@ describe('MediaLibrary final delete without the trash', () => {
     await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
 
     const label = () => dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()
-    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the 2 folders (3 files)'))
+    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the 2 folders (3\u00a0files)'))
     answer()
-    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the folder (2 files)'))
+    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the folder (2\u00a0files)'))
     expect(dialog()?.textContent).toContain('Without the tick, the folder stays with its contents.')
   })
 
@@ -665,7 +684,30 @@ describe('MediaLibrary final delete without the trash', () => {
 
     await vi.waitFor(() => expect(refusedReads).toBeGreaterThan(0))
     await new Promise((resolve) => { setTimeout(resolve, 50) })
-    expect(dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()).toBe('Also delete the contents of the folder (2 files)')
+    expect(dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()).toBe('Also delete the contents of the folder (2\u00a0files)')
+  })
+
+  it('sends no folder that is not empty without the tick, and names it among what stayed when something else failed', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg'), media('f3', 'c.jpg', 'docs')]
+    folders = ['docs', 'empty']
+    const sent: string[] = []
+    for (const path of ['docs', 'empty']) unregisterAll.push(registerEndpoint(`/api/media/folders/${path}`, { method: 'DELETE', handler: () => { sent.push(path); return {} } }))
+    unregisterAll.push(registerEndpoint('/api/media/f2', { method: 'DELETE', handler: () => { sent.push('f2'); throw createError({ statusCode: 500, statusMessage: 'down' }) } }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-empty"]').exists()).toBe(true))
+
+    for (const name of ['docs', 'empty', 'b.jpg']) await select(wrapper, name)
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton('Delete 1 file and 1 folder permanently')?.hasAttribute('disabled')).toBe(false))
+    dialogButton('Delete 1 file and 1 folder permanently')?.click()
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')).toBeTruthy())
+    expect(sent).toEqual(['f2', 'empty'])
+    const rows = Array.from(dialog()?.querySelectorAll('.media-removal-list__row') ?? [], (row) => row.textContent)
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toContain('docs')
+    expect(rows[1]).toContain(en['media.remove.kept'])
+    expect(rows[1]).toContain(en['reason.media.not-empty'])
   })
 
   it('drops the picks below a deleted folder, so they are never confirmed into the field', async () => {
@@ -685,7 +727,8 @@ describe('MediaLibrary final delete without the trash', () => {
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
     await vi.waitFor(() => expect(document.body.querySelector('.media-remove__recursive input')).toBeTruthy())
     document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')?.click()
-    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.folders'] }))?.click()
+    await vi.waitFor(() => expect(dialogButton('Delete 1 folder permanently')?.hasAttribute('aria-disabled')).toBe(false))
+    dialogButton('Delete 1 folder permanently')?.click()
     await vi.waitFor(() => expect(dialog()).toBeNull())
 
     await wrapper.get('[data-test="file-f2"]').trigger('click')

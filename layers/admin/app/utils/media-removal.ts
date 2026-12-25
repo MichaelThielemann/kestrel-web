@@ -22,6 +22,9 @@ export interface RemovalEntry { id: string; name: string; path: string | null; c
 /** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. */
 export interface RemovalFolder { path: string; files: number; holdsFolders?: boolean; refs: ReferenceTo[] }
 
+/** Whether a final delete leaves the folder where it is because it is not empty: only `recursive` takes its contents along. */
+export const staysFull = (folder: RemovalFolder, recursive: boolean): boolean => !recursive && (folder.files > 0 || folder.holdsFolders === true)
+
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
 export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
 

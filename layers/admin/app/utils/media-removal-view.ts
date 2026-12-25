@@ -1,11 +1,12 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import { formatCount } from './count-format'
+import { bySort } from './count-message'
 import type { DisplayText } from './display-text'
 import type { IconName } from './icons'
 import { failedRowStatus, type ProgressRowStatus, type ProgressRowTone } from './progress-row'
 import { filesElsewhere } from './media-facts'
-import { itemCountLabel, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalProblem } from './media-removal'
+import { itemCountLabel, staysFull, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalProblem } from './media-removal'
 import { pluralRule } from './validation-text'
 
 /** Files listed in the dialog before the rest collapses into a count. */
@@ -42,6 +43,8 @@ export interface RemovalView {
   confirmLabel: string
   /** A final delete would only be refused: every selected file is in use. */
   blocked: boolean
+  /** Without their contents, a final delete has nothing left to send: the folders are not empty. */
+  nothingLeft: boolean
   rows: RemovalRow[]
   /** Entries past the preview. */
   more: number
@@ -59,21 +62,23 @@ function namedFile(state: RemovalDialogState): string | undefined {
 
 const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
 
-function asked(t: Translate, state: RemovalDialogState, mixed: boolean, part: 'title' | 'confirm'): string {
+interface Asked { mixed: boolean; staying: number }
+
+function asked(t: Translate, state: RemovalDialogState, { mixed, staying }: Asked, part: 'title' | 'confirm'): string {
   if (state.mode === 'empty') return t(`media.remove.${part}.empty`)
-  const chosen = itemCountLabel(t, state.files, state.folders)
+  const chosen = itemCountLabel(t, state.files, state.folders - staying)
   if (state.mode === 'trash') return t(`media.remove.${part}.delete`, { what: chosen })
   if (state.deletable === null) return t(`media.remove.${part}.purge`, { what: chosen })
-  const taken = itemCountLabel(t, state.deletable, state.deletableFolders ?? 0)
+  const taken = itemCountLabel(t, state.deletable, (state.deletableFolders ?? 0) - staying)
   if (state.undecided || state.unchecked > 0) return t(`media.remove.${part}.deleteUpTo`, { what: taken })
   if (mixed && state.folders === 0 && !sendsUsed(state)) return plural(t, `media.remove.${part}.deleteUnused`, state.deletable)
   return t(`media.remove.${part}.purge`, { what: mixed ? taken : chosen })
 }
 
-function title(t: Translate, state: RemovalDialogState, mixed: boolean): string {
+function title(t: Translate, state: RemovalDialogState, going: Asked): string {
   const name = namedFile(state)
   if (name !== undefined) return t(state.mode === 'trash' ? 'media.remove.title.named' : 'media.remove.title.purgeNamed', { name })
-  if (!state.finished) return asked(t, state, mixed, 'title')
+  if (!state.finished) return asked(t, state, going, 'title')
   const { outcome } = state
   if (state.mode === 'trash') return t(outcome?.done === 0 ? 'media.remove.title.noneMoved' : 'media.remove.title.partlyMoved')
   if (!outcome) return t(state.through === 0 ? 'media.remove.title.noFile' : 'media.remove.title.partial')
@@ -81,10 +86,10 @@ function title(t: Translate, state: RemovalDialogState, mixed: boolean): string 
   return t('media.remove.title.some', outcome)
 }
 
-function confirmLabel(t: Translate, state: RemovalDialogState, mixed: boolean): string {
+function confirmLabel(t: Translate, state: RemovalDialogState, going: Asked): string {
   if (state.mode === 'purge' && state.files === 1 && state.folders === 0) return t('trash.purge')
   if (state.mode === 'trash' && state.files + state.folders === 1) return t('media.remove.confirm.trash')
-  return asked(t, state, mixed, 'confirm')
+  return asked(t, state, going, 'confirm')
 }
 
 const inUseStatus = (t: Translate): ProgressRowStatus => ({ text: t('media.remove.inUseStatus'), icon: 'link', tone: 'warning' })
@@ -120,15 +125,20 @@ function someInUse(t: Translate, key: string, used: number, total: number): stri
   return used === 1 ? t(`${key}One`, { total }) : t(key, { used, total })
 }
 
-function inUseKey(state: RemovalDialogState): string {
-  if (state.mode === 'purge') return 'media.remove.someInUseTrash'
-  return state.folders === 0 ? 'media.remove.someInUse' : 'media.remove.someInUseItems'
+function partlyInUse(t: Translate, state: RemovalDialogState): string {
+  const files = state.files - (state.deletable ?? 0)
+  const folders = state.folders - (state.deletableFolders ?? 0)
+  return bySort(files, folders, {
+    files: () => someInUse(t, state.mode === 'purge' ? 'media.remove.someInUseTrash' : 'media.remove.someInUse', files, state.files),
+    folders: () => someInUse(t, 'media.remove.someFoldersInUse', folders, state.folders),
+    items: () => someInUse(t, 'media.remove.someInUseItems', files + folders, state.files + state.folders),
+  })()
 }
 
 function contentsOf(t: Translate, state: RemovalDialogState): FolderContents | null {
   const going = state.mode === 'delete' ? state.folderRows.filter((folder) => !folder.refs.length) : state.folderRows
   const files = going.reduce((sum, folder) => sum + folder.files, 0)
-  const worded = (key: string) => t(going.length === 1 ? key : `${key}Plural`, { n: going.length, files: itemCountLabel(t, files, 0) })
+  const worded = (key: string) => t(going.length === 1 ? key : `${key}Plural`, { n: going.length, files: itemCountLabel(t, files, 0).replaceAll(' ', '\u00a0') })
   if (state.mode === 'trash') return files === 0 ? null : { note: worded('media.remove.contentsTrashed') }
   if (files === 0 && !going.some((folder) => folder.holdsFolders)) return null
   return { offer: files === 0 ? t('media.remove.contentsFolders') : worded('media.remove.contentsDelete'), note: worded('media.remove.contentsStay') }
@@ -140,25 +150,25 @@ function hintOf(t: Translate, state: RemovalDialogState): string {
   return t(HINT_KEYS[state.mode])
 }
 
-function failedKey(state: RemovalDialogState): string {
-  const folder = state.failures.some((failure) => state.folderRows.some((row) => row.path === failure.id))
-  if (folder) return 'media.remove.someItemsNotMoved'
-  return state.mode === 'trash' ? 'media.remove.someNotMoved' : 'media.remove.someFailed'
+function counted(t: Translate, state: RemovalDialogState, problems: readonly RemovalProblem[], keys: { files: string; folders: string; items: string }): string {
+  const folders = problems.filter((problem) => state.folderRows.some((row) => row.path === problem.id)).length
+  return plural(t, bySort(problems.length - folders, folders, keys), problems.length)
 }
+
+const failedText = (t: Translate, state: RemovalDialogState): string =>
+  counted(t, state, state.failures, { files: state.mode === 'trash' ? 'media.remove.someNotMoved' : 'media.remove.someFailed', folders: 'media.remove.someFoldersFailed', items: 'media.remove.someItemsNotMoved' })
 
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
   const alerts: RemovalAlert[] = []
   if (state.finished) {
-    const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length).length : 0
-    if (kept) alerts.push({ variant: 'warning', text: plural(t, 'media.remove.keptInUse', kept) })
-    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : plural(t, failedKey(state), state.failures.length), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
+    const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length) : []
+    if (kept.length) alerts.push({ variant: 'warning', text: counted(t, state, kept, { files: 'media.remove.keptInUse', folders: 'media.remove.keptFolders', items: 'media.remove.keptItems' }) })
+    if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : failedText(t, state), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
     if (state.cancelled) alerts.push({ variant: 'info', text: t(state.mode === 'trash' ? 'media.remove.cancelledTrash' : 'media.remove.cancelled') })
     return alerts
   }
-  const items = state.files + state.folders
-  const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   if (blocked) alerts.push({ variant: 'warning', text: state.folders === 0 ? plural(t, 'media.remove.allInUse', state.files) : t('media.remove.allInUseItems') })
-  else if (partlyUsed) alerts.push({ variant: 'warning', text: someInUse(t, inUseKey(state), items - deletable, items) })
+  else if (partlyUsed) alerts.push({ variant: 'warning', text: partlyInUse(t, state) })
   if (state.checking) alerts.push({ variant: 'info', text: t('media.remove.checking') })
   if (state.mode === 'delete' && state.deletable !== null) {
     if (state.undecided) alerts.push({ variant: 'warning', text: t(sendsUsed(state) ? 'media.remove.undecidedUsed' : 'media.remove.undecided') })
@@ -179,24 +189,27 @@ export function removalFacts(t: Translate, lang: string, state: RemovalDialogSta
   ]
 }
 
-/** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete, from the trash too, that finds pages using some of the files offers to delete the rest, and one that finds every file in use is titled as not deleted and offers nothing but closing. */
-export function removalView(t: Translate, state: RemovalDialogState): RemovalView {
+/** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete, from the trash too, that finds pages using some of the files offers to delete the rest, and one that finds every file in use is titled as not deleted and offers nothing but closing. Without `recursive`, the tick for the contents, it counts no folder that is not empty. */
+export function removalView(t: Translate, state: RemovalDialogState, recursive = false): RemovalView {
   const final = (state.mode === 'delete' || state.mode === 'purge') && !state.finished
   const known = final && (!state.unverified || state.unchecked > 0) && state.deletable !== null && state.deletableFolders !== null
   const items = state.files + state.folders
   const deletable = (state.deletable ?? 0) + (state.deletableFolders ?? 0)
   const partlyUsed = known && deletable < items
   const blocked = known && items > 0 && deletable === 0
-  const mixed = partlyUsed && !blocked
+  const full = state.mode === 'delete' ? state.folderRows.filter((folder) => !folder.refs.length && staysFull(folder, recursive)).length : 0
+  const nothingLeft = final && !blocked && full > 0 && (state.deletable ?? state.files) + (state.deletableFolders ?? state.folders) === full
+  const going = { mixed: partlyUsed && !blocked, staying: nothingLeft ? 0 : full }
   const rows = state.finished
     ? [...state.failures.map((p) => problemRow(t, state, p, true)), ...state.skipped.map((p) => problemRow(t, state, p, false))]
     : previewRows(t, state)
   const showHint = !state.finished && !blocked
   return {
-    title: blocked ? t('media.remove.title.blocked') : title(t, state, mixed),
+    title: blocked ? t('media.remove.title.blocked') : title(t, state, going),
     ...(!blocked && namedFile(state) !== undefined ? { file: namedFile(state) } : {}),
-    confirmLabel: confirmLabel(t, state, mixed),
+    confirmLabel: confirmLabel(t, state, going),
     blocked,
+    nothingLeft,
     rows,
     more: state.finished ? 0 : Math.max(0, previewCount(state) - PREVIEW_ROWS),
     alerts: alertsOf(t, state, blocked, partlyUsed),

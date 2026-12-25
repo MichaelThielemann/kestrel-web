@@ -218,6 +218,18 @@ describe('deleteItems', () => {
     expect(reports.map((r) => [r.files.cancelled, r.files.succeeded, r.folders.cancelled, r.folders.succeeded])).toEqual([[true, 1, true, 0]])
   })
 
+  it.each<[string, string[], string[], string]>([
+    ['one folder', [], ['docs'], 'media.deletedFolders_one:{"n":1}'],
+    ['folders', [], ['docs', 'press'], 'media.deletedFolders_other:{"n":2}'],
+    ['files and folders', ['f1'], ['docs'], 'media.deletedItems_other:{"n":2}'],
+  ])('names what it deleted by its sort: %s', async (_case, files, folderPaths, message) => {
+    const { deps, toast } = fakeDeps([null, null])
+
+    await runAction(deleteItems, { deps, files: files.map((id) => file(id, `${id}.png`)), folderPaths, recursive: false, confirmed: true, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+
+    expect(toast.success).toHaveBeenCalledWith(message)
+  })
+
   it('counts the folders after the files in its progress', async () => {
     const { deps } = fakeDeps([null, null])
     const progress: [number, number][] = []

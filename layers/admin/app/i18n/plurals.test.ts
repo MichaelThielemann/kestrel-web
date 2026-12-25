@@ -8,6 +8,8 @@ const PLURAL_BASES = [
   'media.conflicts.desc',
   'media.conflictItems',
   'media.deleted',
+  'media.deletedFolders',
+  'media.deletedItems',
   'users.unknownRoles',
   'images.orphanedSizes',
   'images.variantFiles',

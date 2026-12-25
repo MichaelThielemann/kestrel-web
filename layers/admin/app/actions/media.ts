@@ -9,6 +9,7 @@ import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
 import { deleteFailure } from '../utils/bulk-files'
 import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
+import { bySort } from '../utils/count-message'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
 import { pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
@@ -249,8 +250,10 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     filesDeletedGuard,
     foldersDeletedGuard,
     toastSuccess<DeleteItemsInput, DeleteItemsResult>((ctx) => {
-      const n = (ctx.result?.files.succeeded ?? 0) + (ctx.result?.folders.succeeded ?? 0)
-      return n > 0 ? { key: `media.deleted_${pluralRule(ctx.input.deps.lang?.(), n)}`, params: { n } } : null
+      const [files, folders] = [ctx.result?.files.succeeded ?? 0, ctx.result?.folders.succeeded ?? 0]
+      const n = files + folders
+      const key = bySort(files, folders, { files: 'media.deleted', folders: 'media.deletedFolders', items: 'media.deletedItems' })
+      return n > 0 ? { key: `${key}_${pluralRule(ctx.input.deps.lang?.(), n)}`, params: { n } } : null
     }),
   ],
   always: [opsBusy<DeleteItemsInput, DeleteItemsResult>(false)],

@@ -1162,7 +1162,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     `peek<Name>Presence` pipeline is routed). Then Delete is offered to roles that hold `trashMedia` (and `trashMediaFolder` for folders),
     and a role without them gets no delete at all, never the final `deleteMedia`. With the trash, the
     selection moves to the trash at once
-    through `trashItems` (`actions/mediaTrash.ts`) and a toast says how many items moved (`trashOutcome()`
+    through `trashItems` (`actions/mediaTrash.ts`) and a toast says how many files or folders moved, "items" only for both (`trashOutcome()`
     in `utils/media-removal.ts`: a folder whose request moved nothing is named as an empty folder deleted,
     as are the empty folders below a trashed one, since a restore recreates only folders that hold
     files). It carries an "Undo" action for roles that hold `restoreMedia` and stays 8 seconds, longer
@@ -1202,7 +1202,9 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
     A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. The number of files in the
     chosen folders comes from the counts the folder tree has, until the lookup has read the files. Under the first sentence a
-    final delete offers to delete that content as well and says that a folder that is not empty stays without the tick; the
+    final delete offers to delete that content as well and says that a folder that is not empty stays without the tick. Title
+    and button follow the tick: without it such a folder is neither counted nor sent (`staysFull()` in `utils/media-removal.ts`),
+    and where nothing else is chosen the button stays focusable but blocked, described by that sentence. The
     dialog of a move to the trash says that the content goes along. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
     stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,

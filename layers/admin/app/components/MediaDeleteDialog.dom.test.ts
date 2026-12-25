@@ -46,13 +46,30 @@ describe('MediaDeleteDialog before it deletes', () => {
     const [hint, contents] = Array.from(document.body.querySelector('.ui-dialog__body')?.children ?? [])
     expect(hint?.textContent).toBe(en['media.deleteHint'])
     const box = contents?.querySelector('input[type="checkbox"]')
-    expect(contents?.querySelector('label')?.textContent?.trim()).toBe('Also delete the contents of the 3 folders (12 files)')
+    expect(contents?.querySelector('label')?.textContent?.trim()).toBe('Also delete the contents of the 3 folders (12\u00a0files)')
     expect(document.getElementById(box?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Without the tick, folders that are not empty stay.')
 
     await wrapper.setProps({ state: removalState('trash', { files: 480, folders: 3, folderRows }) })
     const second = document.body.querySelector('.ui-dialog__body')?.children[1]
-    expect(second?.textContent).toBe('The contents of the 3 folders go to the trash with them (12 files).')
+    expect(second?.textContent).toBe('The contents of the 3 folders go to the trash with them (12\u00a0files).')
     expect(document.body.querySelector('.ui-dialog__body input[type="checkbox"]')).toBeNull()
+  })
+
+  it('keeps the button in reach while only folders that are not empty are left, tied to why it does nothing, and lets the tick free it', async () => {
+    const wrapper = await shown({ state: removalState('delete', { folders: 1, folderRows: [{ path: 'a', files: 9, refs: [] }], deletable: 0, deletableFolders: 1 }) })
+    const confirm = () => document.body.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+
+    expect(confirm()?.getAttribute('aria-disabled')).toBe('true')
+    expect(confirm()?.disabled).toBe(false)
+    expect(document.getElementById(confirm()?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Without the tick, the folder stays with its contents.')
+    confirm()?.click()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+
+    document.body.querySelector<HTMLInputElement>('.media-remove__recursive input')?.click()
+    await vi.waitFor(() => expect(confirm()?.hasAttribute('aria-disabled')).toBe(false))
+    expect(confirm()?.hasAttribute('aria-describedby')).toBe(false)
+    confirm()?.click()
+    expect(wrapper.emitted('confirm')).toEqual([[true]])
   })
 
   it('brings a failure into view when it appears', async () => {
