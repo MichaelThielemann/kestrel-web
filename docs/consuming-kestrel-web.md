@@ -2090,7 +2090,8 @@ there is none. `mediaBulk` beside `collections` holds the same for files (`move`
 
 **In the admin.** From 21 entries on, publishing, withdrawing, a workflow step, deleting a selection and restoring one from
 the trash start a job, and so do dropping more than 20 files on a folder and deleting more than 20 files of the media trash for good; up to 20
-the browser does it itself. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
+the browser does it itself. It goes on after a refused entry or file, ends where a job would stop, and lists what failed in the
+same result. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
 (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`), the highest number the browser handles itself; anything but a whole number above 0
 counts as 20. Every entry is sent with the version it was listed with. A selection with an entry whose version the list does not
 know runs from the browser, which reports that entry as failed; of a selection larger than the largest page such entries are left
@@ -2104,14 +2105,14 @@ nobody knows whether it was moved or deleted stands under "Outcome unknown". A r
 lists each with its language, cause and fix.
 
 **Undo.** A job that moved entries to the trash keeps its line, also after the page was loaded again, with "Undo" for those who
-may restore in the collection. It restores what that job deleted and nothing else, as a job of its own. Closing the line removes
+may restore in the collection; beside a job that was cancelled or stopped it reads "Undo the delete". It restores what that job
+deleted and nothing else, also an entry whose delete went through before a later step failed, as a job of its own. Closing the line removes
 the job, and the entries are then restored one selection at a time in the trash. Undo and restoring a selection ask first where
 entries that were published would be public again. A delete of up to 20 entries has no undo.
 
 **Closing the line.** It hides the job until it ends or runs again or the page is loaded again. The job itself
 stays until `retentionDays` have passed. It goes at once where nothing failed, or every failed entry was listed in the opened result, and none can
-be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are. A run from
-the browser ends in the same result.
+be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are.
 
 **Choosing every entry of a list.** Once a row is chosen, the selection bar offers "Select all 480". The admin then reads the
 list once, up to 200 entries per request, and keeps the id, name, version and state of each. The choice stays while the list changes its

@@ -313,11 +313,11 @@
   entries are still to scroll to. When an entry did not go live the dialog stays open, its title states the result
   ("Publish: 2 of 3 failed"), and it lists only the entries that did not go live, each with its reason and error id,
   marked as a warning for a refusal and as an error otherwise, the refused ones under "Not possible"; it says how
-  many went live ("1 published, 2 failed"), and only the number that went live is toasted. "Retry 1" then
+  many went live ("1 published, 2 with errors"), and only the number that went live is toasted. "Retry 1" then
   sends again only the entries that were not refused, with the `updatedAt` each had when the dialog opened, so an
   entry saved elsewhere meanwhile comes back as a refusal; when only refused entries are left only "Close" is
   offered. A bulk take-back that failed for some entries toasts both counts
-  and the reasons by entry ("3 unpublished, 1 failed – "Directions": You do not have permission for
+  and the reasons by entry ("3 unpublished, 1 with errors – "Directions": You do not have permission for
   this."), one toast instead of one per reason; one that went through for every entry toasts the count. Taking
   entries back still runs at once. The admin action `bulkSetStatus` gains
   the required input `confirmed`, a `dialog.confirm` step that stops a publish without it, the input `inline` and
@@ -331,6 +331,11 @@
   `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
   `list.statusFailedMany`, `list.statusFailedUnnamed`, `toast.published` and `toast.unpublished` are removed. Upgrade rule: none, by hand; code that runs `bulkSetStatus` itself passes
   `confirmed: true` once the person agreed to publish, and an override of a removed string moves to the new ones.
+- Moving files or folders by dragging goes on after one that was refused and lists what failed, each with cause and fix, in a
+  dialog that can run those again; it stopped at the first failure and told it in a toast. The admin action `renameOrMove` is
+  split: `renameMedia` renames one file or folder, `moveItems` of `actions/media-move.ts` moves several and returns the
+  `failures` and what was `left`. The admin string `media.moveFailed` is removed. Upgrade rule: none, by hand; code that runs
+  `renameOrMove` itself calls the one it needs.
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
@@ -783,13 +788,14 @@
   good and restoring more than 20 entries from the trash of a collection start a job too. Restoring asks once, with the
   number, where entries would be public again. The result leads to the files in the library, says where the outcome for a
   file is unknown, and lists the translations of a restored entry that stayed in the trash with the cause of each.
-- Admin: a job that moved entries to the trash can be undone from its line and its result ("Undo"), also after the page was
-  loaded again, until the line is closed.
+- Admin: a job that moved entries to the trash can be undone from its line and its result ("Undo", or "Undo the delete" where the
+  job did not run to its end), also after the page was loaded again, until the line is closed.
 - Admin: the bell words `bulk.finished`, the message about a job that did not get everything done, and opens the result of the
   job (`/admin/<collection>?job=<id>`, `/admin/media?job=<id>`). New text keys `inbox.job.*`.
 - Admin: what keeps an entry in the trash (a taken address, a value that must be unique, missing entries or files) is told
-  as a cause, with the fix set apart. The texts `trash.refusal.path`, `.pathUnknown`, `.unique`, `.exists`, `.confirm`,
-  `.stale`, `.gone` and `.references` each gain a `.fix`; `trash.refusal.left` is new. Upgrade rule: none, by hand; a project that overrides
+  as a cause, with the fix set apart, also for a translation that stayed there when its entry came back. A taken value is named
+  with its field, and leads to the entry that has it. The texts `trash.refusal.path`, `.pathUnknown`, `.unique`, `.exists`, `.confirm`,
+  `.stale`, `.gone` and `.references` each gain a `.fix`; `trash.refusal.left` and `trash.refusal.uniqueField` are new. Upgrade rule: none, by hand; a project that overrides
   one of these texts moves the advice in it to the `.fix` key.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
