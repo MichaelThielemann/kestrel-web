@@ -77,6 +77,13 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     options.onCancelled?.(item)
   }
 
+  function dismiss(id: string): void {
+    const item = upload.queue.value.find((entry) => entry.id === id)
+    if (!item) return
+    upload.dismiss(id)
+    options.onCancelled?.(item)
+  }
+
   function retry(id: string): void {
     const item = upload.queue.value.find((entry) => entry.id === id)
     if (upload.retry(id) && item) options.onStarted?.(item)
@@ -122,5 +129,5 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
     refusal.value = null
   }
 
-  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry, canRetry: upload.canRetry, cancel, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
+  return { dialogOpen, pending, refusal, problem, dismissRefusal, unhandled, types, sending: upload.sending, queue: shown, offer, confirm, onDialogOpen, retry, canRetry: upload.canRetry, dismiss, cancel, canCancel, notice, maxUploadBytes: upload.maxUploadBytes }
 }

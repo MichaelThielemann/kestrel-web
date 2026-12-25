@@ -11,7 +11,8 @@ const props = withDefaults(defineProps<{
   message?: DisplayText
   tone?: ProgressRowTone
   truncate?: boolean
-}>(), { tone: 'default', truncate: false })
+  framed?: boolean
+}>(), { tone: 'default', truncate: false, framed: false })
 
 const slots = useSlots()
 const reasonTone = computed(() => {
@@ -21,7 +22,7 @@ const reasonTone = computed(() => {
 </script>
 
 <template>
-  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate, 'ui-progress-row--boxed': $slots.leading || $slots.actions }]">
+  <div class="ui-progress-row" :class="[`ui-progress-row--${tone}`, { 'ui-progress-row--truncate': truncate, 'ui-progress-row--framed': framed, 'ui-progress-row--boxed': $slots.leading || $slots.actions }]">
     <div class="ui-progress-row__body">
       <span v-if="$slots.leading" class="ui-progress-row__leading"><slot name="leading" /></span>
       <div class="ui-progress-row__main">
@@ -30,7 +31,7 @@ const reasonTone = computed(() => {
           <span v-if="meta" class="ui-progress-row__meta">{{ meta }}</span>
         </div>
         <KestrelUiProgress
-          v-if="progress"
+          v-if="progress && !framed"
           size="sm"
           :value="progress.value"
           :label="progress.label"
@@ -38,6 +39,15 @@ const reasonTone = computed(() => {
           :tone="progress.tone"
         />
       </div>
+      <KestrelUiProgress
+        v-if="progress && framed"
+        class="ui-progress-row__bar"
+        size="sm"
+        :value="progress.value"
+        :label="progress.label"
+        :value-text="progress.valueText"
+        :tone="progress.tone"
+      />
       <span
         v-if="$slots.status || status"
         class="ui-progress-row__status"
@@ -62,6 +72,7 @@ const reasonTone = computed(() => {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/media-row';
 @use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
@@ -197,6 +208,63 @@ const reasonTone = computed(() => {
     align-items: center;
     gap: var(--k-space-4);
     min-block-size: 2rem;
+  }
+
+  .ui-progress-row--framed {
+    @include media-row.box;
+
+    .ui-progress-row__body {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'leading main actions'
+        'bar bar bar'
+        'status status status'
+        'below below below';
+      align-items: center;
+    }
+
+    .ui-progress-row__leading {
+      @include media-row.thumb;
+    }
+
+    .ui-progress-row__line {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block: 0;
+    }
+
+    .ui-progress-row__title {
+      @include media-row.name;
+    }
+
+    .ui-progress-row__meta {
+      @include media-row.meta;
+      margin-inline-start: 0;
+    }
+
+    .ui-progress-row__actions {
+      grid-area: actions;
+      gap: var(--k-space-2);
+      min-block-size: 0;
+    }
+
+    .ui-progress-row__bar {
+      grid-area: bar;
+    }
+
+    .ui-progress-row__status {
+      grid-area: status;
+      justify-self: start;
+      margin-inline-start: 0;
+      min-block-size: 0;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+    }
+
+    .ui-progress-row__below {
+      grid-area: below;
+    }
   }
 
   @container (max-width: 28rem) {

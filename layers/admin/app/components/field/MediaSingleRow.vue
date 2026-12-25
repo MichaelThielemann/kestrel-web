@@ -72,6 +72,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
 </template>
 
 <style lang="scss" scoped>
+@use '../../assets/scss/media-row';
 @use '../../assets/scss/mixins';
 
 .field-media-row { display: flex; flex-direction: column; gap: var(--k-space-4); align-self: stretch; min-width: 0; }
@@ -81,28 +82,22 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
   align-items: center;
   gap: var(--k-space-8);
   min-width: 0;
-  padding: var(--k-space-4);
-  background: var(--k-bg-surface);
-  border: var(--k-line) solid var(--k-border);
-  border-radius: var(--k-radius-md);
+  @include media-row.box;
 }
 .field-media__item--readonly { background: var(--k-bg-subtle); }
 .field-media-row__thumb {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
   object-fit: cover;
-  border-radius: var(--k-radius-sm);
-  background: var(--k-bg-active);
   overflow: hidden;
+  @include media-row.thumb;
 
   :deep(svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
 }
 .field-media-row__text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.field-media-row__text :deep(.field-media__filename) { font-size: var(--k-text-md); line-height: var(--k-leading-md); font-weight: var(--k-weight-semibold); color: var(--k-text); }
-.field-media-row__meta { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-text-muted); }
+.field-media-row__text :deep(.field-media__filename) { @include media-row.name; }
+.field-media-row__meta { @include media-row.meta; }
 .field-media__trashed { font-size: var(--k-text-sm); line-height: var(--k-leading-sm); color: var(--k-warning-text); }
 .field-media-row__actions { display: flex; flex: none; align-items: center; gap: var(--k-space-2); }
 </style>

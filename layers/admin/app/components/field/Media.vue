@@ -319,8 +319,8 @@ async function onConfirm(picked: string[]) {
         </KestrelUiButton>
         <KestrelUiLiveStatus :message="intake.notice.value" />
         <KestrelMediaUploadRow
-          v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" :cancellable="intake.canCancel(item)"
-          @retry="intake.retry" @cancel="intake.cancel"
+          v-for="item in intake.queue.value" :key="item.id" class="field-media__upload" :item="item" :retryable="intake.canRetry(item)" :cancellable="intake.canCancel(item)" :dismissible="item.status === 'failed'" framed
+          @retry="intake.retry" @cancel="intake.cancel" @dismiss="intake.dismiss"
         />
       </div>
       <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="openingSizes" @saved="onFramed" />

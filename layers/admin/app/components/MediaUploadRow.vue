@@ -8,8 +8,8 @@ import { errorIdOf } from '#kestrel-admin/utils/api-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
 
-const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; cancellable?: boolean; variants?: UploadVariantPhase }>()
-const emit = defineEmits<{ retry: [id: string]; cancel: [id: string] }>()
+const props = defineProps<{ item: UploadItem; preview?: string; retryable?: boolean; cancellable?: boolean; dismissible?: boolean; framed?: boolean; variants?: UploadVariantPhase }>()
+const emit = defineEmits<{ retry: [id: string]; cancel: [id: string]; dismiss: [id: string] }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 const capabilities = useCapabilities()
@@ -29,18 +29,19 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
     :progress="view.progress"
     :message="view.message"
     :tone="view.tone"
+    :framed="framed"
   >
     <template #leading>
       <img v-if="preview && item.status !== 'skipped'" :src="preview" alt="">
       <KestrelUiIcon v-else :name="fallbackIcon" :size="16" />
     </template>
-    <template v-if="retryable || cancellable || errorId" #actions>
+    <template v-if="retryable || cancellable || dismissible || errorId" #actions>
       <KestrelErrorIdCopy v-if="errorId" :id="errorId" />
       <KestrelUiTooltip v-if="retryable">
         <KestrelUiButton
           class="media-upload-row__retry"
           variant="icon"
-          size="md"
+          :size="framed ? 'sm' : 'md'"
           icon="rotate-cw"
           :aria-label="t('media.upload.retryName', { name: item.filename })"
           @click="emit('retry', item.id)"
@@ -50,13 +51,23 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
       <KestrelUiTooltip v-if="cancellable">
         <KestrelUiButton
           variant="icon"
-          size="md"
+          :size="framed ? 'sm' : 'md'"
           icon="x"
           :aria-label="t('media.upload.cancelName', { name: item.filename })"
           :aria-disabled="item.status === 'processing' || undefined"
           @click="emit('cancel', item.id)"
         />
         <template #content>{{ t('common.cancel') }}</template>
+      </KestrelUiTooltip>
+      <KestrelUiTooltip v-if="dismissible">
+        <KestrelUiButton
+          variant="icon"
+          :size="framed ? 'sm' : 'md'"
+          icon="x"
+          :aria-label="t('media.upload.dismiss', { name: item.filename })"
+          @click="emit('dismiss', item.id)"
+        />
+        <template #content>{{ t('toast.dismiss') }}</template>
       </KestrelUiTooltip>
     </template>
   </KestrelUiProgressRow>

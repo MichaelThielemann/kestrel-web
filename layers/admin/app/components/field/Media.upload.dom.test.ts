@@ -154,6 +154,23 @@ describe('field/Media direct upload', () => {
     wrapper.unmount()
   })
 
+  it('takes a failed upload out of the field again, which then shows what it held before', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    await drop(wrapper, [png('hero.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.reject).not.toBeNull())
+    uploads.reject?.(new ApiError(0, 'The server is unreachable.', 'NETWORK', false))
+    const dismiss = () => wrapper.find(`button[aria-label="${interpolate(en['media.upload.dismiss'], { name: 'hero.png' })}"]`)
+    await vi.waitFor(() => expect(dismiss().exists()).toBe(true))
+    await dismiss().trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('.media-upload-row').exists()).toBe(false))
+    expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(true)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   async function startUpload(field: FieldDef = single) {
     const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'Image', locale: 'en', modelValue: field === single ? null : [] }, attachTo: document.body })
     await drop(wrapper, [png('hero.png')])

@@ -1,0 +1,26 @@
+@mixin box {
+  padding: var(--k-space-4);
+  background: var(--k-bg-surface);
+  border: var(--k-line) solid var(--k-border);
+  border-radius: var(--k-radius-md);
+}
+
+@mixin thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-active);
+}
+
+@mixin name {
+  font-size: var(--k-text-md);
+  line-height: var(--k-leading-md);
+  font-weight: var(--k-weight-semibold);
+  color: var(--k-text);
+}
+
+@mixin meta {
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  color: var(--k-text-muted);
+}
