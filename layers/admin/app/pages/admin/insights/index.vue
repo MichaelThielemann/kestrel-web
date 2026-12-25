@@ -79,9 +79,9 @@ function onTabSelect(id: string) {
       <KestrelInsightsBootWarnings v-if="manifest" :warnings="manifest.warnings" />
 
       <KestrelUiLoadingText v-if="view === 'loading'" class="insights__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
-      <p v-else-if="view === 'missing'" class="insights__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelBlockedView v-else-if="view === 'missing'" class="insights__missing" :title="t('capability.unavailable')" />
       <KestrelUiAlert v-else-if="view === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="view === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
+      <KestrelBlockedView v-else-if="view === 'forbidden'" :title="t('insights.forbidden')" />
       <KestrelUiAlert v-else-if="view === 'error'" variant="error">
         <KestrelUiMessageLines :text="error" />
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -138,10 +138,6 @@ function onTabSelect(id: string) {
       > .insights__loading {
         margin: var(--k-space-12);
       }
-    }
-
-    &__missing {
-      color: var(--k-text-secondary);
     }
 
     &__tabs {

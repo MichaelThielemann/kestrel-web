@@ -22,11 +22,11 @@ const message = computed(() => {
 <template>
   <div class="record-missing">
     <KestrelAdminBar :title="barTitle" />
-    <KestrelUiEmptyState class="record-missing__body" :icon="unavailable ? 'lock' : 'search'" :title="message">
+    <KestrelBlockedView :icon="unavailable ? 'lock' : 'search'" :title="message">
       <template #action>
         <KestrelUiButton :to="backPath" variant="secondary" icon="arrow-left">{{ unknownCollection ? t('editor.notFoundBackDashboard') : t('editor.notFoundBack', { list: backLabel }) }}</KestrelUiButton>
       </template>
-    </KestrelUiEmptyState>
+    </KestrelBlockedView>
   </div>
 </template>
 
@@ -37,11 +37,6 @@ const message = computed(() => {
   .record-missing {
     display: flex;
     flex-direction: column;
-
-    &__body {
-      margin: var(--k-space-16);
-      padding-block: var(--k-space-24);
-    }
   }
 }
 </style>

@@ -181,7 +181,7 @@ async function setTab(value: unknown) {
         </KestrelUiFactList>
       </div>
     </div>
-    <p v-else class="system__missing">{{ t('capability.unavailable') }}</p>
+    <KestrelBlockedView v-else class="system__missing" :title="t('capability.unavailable')" />
   </section>
 </template>
 
@@ -272,11 +272,6 @@ async function setTab(value: unknown) {
 
     &__loading {
       padding: var(--k-space-12);
-    }
-
-    &__missing {
-      padding: var(--k-space-12);
-      color: var(--k-text-secondary);
     }
   }
 }

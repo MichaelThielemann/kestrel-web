@@ -16,7 +16,7 @@ useAdminTitle(() => (showTrash.value ? `${t('media.trash.title')} · ${t('media.
   <section class="media-page">
     <template v-if="!available">
       <KestrelAdminBar :title="t('media.title')" />
-      <p class="media-page__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelBlockedView class="media-page__missing" :title="t('capability.unavailable')" />
     </template>
     <KestrelMediaTrash v-else-if="showTrash" />
     <KestrelMediaLibrary v-else :title="t('media.title')" />
@@ -30,11 +30,6 @@ useAdminTitle(() => (showTrash.value ? `${t('media.trash.title')} · ${t('media.
 #{$root} {
   .media-page {
     @include mixins.page-frame;
-
-    &__missing {
-      padding: var(--k-space-12);
-      color: var(--k-text-secondary);
-    }
   }
 }
 </style>

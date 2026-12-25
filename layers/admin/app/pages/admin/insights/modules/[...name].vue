@@ -58,10 +58,10 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     <div class="insights-module__body">
       <KestrelUiLiveStatus :message="recovered" />
-      <p v-if="!hasManifestCapability" class="insights-module__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelBlockedView v-if="!hasManifestCapability" class="insights-module__missing" :title="t('capability.unavailable')" />
       <KestrelUiLoadingText v-else-if="loading" class="insights-module__loading">{{ t('common.loading') }}</KestrelUiLoadingText>
       <KestrelUiAlert v-else-if="availability === 'notFound'" variant="info">{{ t('insights.notAvailable') }}</KestrelUiAlert>
-      <KestrelUiAlert v-else-if="availability === 'forbidden'" variant="warning">{{ t('insights.forbidden') }}</KestrelUiAlert>
+      <KestrelBlockedView v-else-if="availability === 'forbidden'" :title="t('insights.forbidden')" />
       <KestrelUiAlert v-else-if="availability === 'error'" variant="error">
         <KestrelUiMessageLines :text="error" />
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -218,11 +218,6 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
     &__loading {
       padding: var(--k-space-12);
-    }
-
-    &__missing {
-      padding: var(--k-space-8) var(--k-space-12);
-      color: var(--k-text-secondary);
     }
   }
 }

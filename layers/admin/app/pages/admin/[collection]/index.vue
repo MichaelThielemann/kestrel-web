@@ -47,7 +47,7 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     </template>
     <template v-else-if="!hasCapability">
       <KestrelAdminBar :title="pluralTitle" />
-      <p class="collection__missing">{{ t('capability.unavailable') }}</p>
+      <KestrelBlockedView :title="t('capability.unavailable')" />
     </template>
 
     <KestrelCollectionTrash v-else-if="showTrash" :collection="collection" :plural="pluralTitle" :locale="listLocale" :schema="def" />
