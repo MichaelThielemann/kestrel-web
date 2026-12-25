@@ -64,6 +64,7 @@ const states: Record<string, State> = {
     read: () => watch.entryFor('m1') === undefined,
   },
   'composables/useTransferTracker.ts:tracked': { fill: () => { holdAccount('u1'); useTransferTracker().track('job-1') }, read: () => useTransferTracker().id.value },
+  'composables/useTransferTracker.ts:uploadedFile': { fill: () => { holdAccount('u1'); useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) }) }, read: () => useTransferTracker().file.value },
   'composables/useTransferTracker.ts:latest': { fill: () => { useTransferTracker().job.value = boundaryCast<TransferJob>({ id: 'job-1', phase: 'staged' }, 'host') }, read: () => useTransferTracker().job.value },
   'composables/useTransferTracker.ts:known': { fill: () => { useTransferTracker().job.value = boundaryCast<TransferJob>({ id: 'job-1', phase: 'staged' }, 'host') }, read: () => useTransferTracker().phase.value },
   'composables/useTransferTracker.ts:loadedFor': { fill: () => { holdAccount('u1') }, read: () => { localStorage.clear(); useTransferTracker().track('x'); const kept = localStorage.getItem('kestrel-transfer-import:u1'); localStorage.clear(); return kept } },

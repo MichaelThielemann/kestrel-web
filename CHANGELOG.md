@@ -1255,11 +1255,13 @@
   overwritten, and the dialog says so.
 - A running upload in a media field has a button to cancel it.
 - Uploading a file for an import can be stopped. After a stop, a lost connection, a busy server or a reload, uploading
-  the same file goes on with the part that is missing instead of sending it from the beginning. The page says that an
-  upload is open and until when the server keeps it (`uploadTtlSeconds` of `transfer-default`, a day by default).
-  Uploading another file discards it. When an account has as many uploads open as `maxOpenUploads` allows, the page
-  lists them, and each can be discarded; before, somebody who left the page during two uploads could start no other
-  import for a day.
+  the same file goes on with the part that is missing instead of sending it from the beginning. The page names the file
+  of the open upload, as far as this browser knows it, how much of it has arrived and until when the server keeps it
+  (`uploadTtlSeconds` of `transfer-default`, a day by default). Before another file discards an upload that has partly
+  arrived, a dialog asks. When an account has as many uploads open as `maxOpenUploads` allows, the page lists them, and
+  each can be discarded; before, somebody who left the page during two uploads could start no other import for a day.
+  The page reads the state of an upload before it discards it and leaves one alone that another window completed in the
+  meantime. Going on with an upload emits `transfer.started` again, so with `audit` it writes one more record.
 - A save or a sign-in the server refused because it holds too many request bodies says so and when to try again.
 - `checkPreset()` reports a `media-default` `maxPixels` above the `limitInputPixels` of `images-default`
   (`preset/pixel-limit-differs`) and a `liveWhen` of `content-default` that differs from the one of its `site-default`

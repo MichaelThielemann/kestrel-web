@@ -51,7 +51,7 @@ describe('reasonText', () => {
     expect(reasonText(t, { step: 'content.update', details: { reason: 'body-budget' } })).toEqual(words)
 
     const refused = new ApiError(503, 'request body not accepted', 'TRANSIENT', true, 'r1', undefined, { reason: 'body-budget', pot: 'json', retryAfterSeconds: 5 }, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorDisplay(t, refused, 'The page was not saved.')).toMatchObject({ message: `The page was not saved — ${words.message}`, fix: words.fix })
+    expect(apiErrorDisplay(t, refused, 'The page was not saved.')).toMatchObject({ message: `The page was not saved. ${words.message}`, fix: words.fix })
   })
 
   it('leaves a failure alone that names no reason of a module', () => {

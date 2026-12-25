@@ -366,24 +366,114 @@ describe('useTransferImport and the uploads the server keeps', () => {
     wrapper.unmount()
   })
 
-  it('discards the open upload when another file is uploaded, before it opens the new one', async () => {
+  it.each([
+    ['another size', () => new File(['y'], 'other.zip'), [1]],
+    ['the same size', () => site(1), everyPartOnce],
+  ])('asks before a file of %s discards what has arrived, and opens the new upload after that', async (_what, other, parts) => {
     const { wrapper, api } = await stopAtSecondPart()
+    api.file.value = other()
+    await api.upload()
+    expect(api.replacing.value).toMatchObject({ id: 'job-1', received: 4 * MIB, size: 9 * MIB })
+    expect([requests, api.step.value]).toEqual([['job-1 opened'], 'choose'])
+
+    api.keepUpload()
+    expect([api.replacing.value, api.kept.value?.id, requests]).toEqual([null, 'job-1', ['job-1 opened']])
+
+    await api.upload()
+    await api.replaceUpload()
+    expect(requests).toEqual(['job-1 opened', 'job-1 cancelled', 'job-2 opened'])
+    expect(uploads[1]?.parts).toEqual(parts)
+    expect([api.replacing.value, api.step.value, useTransferTracker().id.value]).toEqual([null, 'staged', 'job-2'])
+    wrapper.unmount()
+  })
+
+  it('discards an open upload without asking when nothing of it has arrived', async () => {
+    refuse = () => Promise.reject(busy())
+    const { wrapper, api, done } = await begin()
+    await done
+    refuse = () => Promise.resolve()
     api.file.value = new File(['y'], 'other.zip')
     await api.upload()
-
+    expect(api.replacing.value).toBeNull()
     expect(requests).toEqual(['job-1 opened', 'job-1 cancelled', 'job-2 opened'])
-    expect(uploads[1]?.parts).toEqual([1])
+    wrapper.unmount()
+  })
+
+  it.each(['uploading', 'importing'] as const)('never cancels the import another window made of the open upload, seen here as %s', async (seen) => {
+    const { wrapper, api } = await stopAtSecondPart()
+    api.file.value = new File(['y'], 'other.zip')
+    if (seen === 'uploading') {
+      uploads[0]!.phase = 'importing'
+      await api.upload()
+    } else {
+      await api.upload()
+      expect(api.replacing.value?.id).toBe('job-1')
+      uploads[0]!.phase = 'importing'
+      await api.replaceUpload()
+    }
+    expect(api.replacing.value).toBeNull()
+    expect(requests).toEqual(['job-1 opened', 'job-2 opened'])
+    expect(uploads[0]?.phase).toBe('importing')
     expect([api.step.value, useTransferTracker().id.value]).toEqual(['staged', 'job-2'])
     wrapper.unmount()
   })
 
-  it('discards the open upload also when the other file has the same size', async () => {
+  it('discards nothing and says so when the state of the open upload cannot be read', async () => {
     const { wrapper, api } = await stopAtSecondPart()
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 500)
+        return { error: 'boom', code: 'INTERNAL', runId: 'r1' }
+      },
+    }))
+    api.file.value = new File(['y'], 'other.zip')
+    await api.upload()
+    expect(plainText(api.error.value ?? '')).toContain(en['transfer.error.upload'].replace(/\.$/, ''))
+    expect([requests, api.comparing.value, api.uploading.value]).toEqual([['job-1 opened'], false, false])
+    wrapper.unmount()
+  })
+
+  it('knows after the page was left which file the open upload is of, and forgets it once the file is staged', async () => {
+    const first = await stopAtSecondPart()
+    first.wrapper.unmount()
+    useTransferTracker().job.value = null
+
+    const { wrapper, api } = await mountImport()
+    await vi.waitFor(() => expect(api.kept.value?.id).toBe('job-1'))
+    expect(api.keptName.value).toBe('site.zip')
     api.file.value = site(1)
     await api.upload()
+    expect(api.replacing.value?.id).toBe('job-1')
+    api.keepUpload()
 
-    expect(requests).toEqual(['job-1 opened', 'job-2 opened', 'job-1 cancelled'])
-    expect(uploads.map((upload) => upload.phase)).toEqual(['cancelled', 'uploaded'])
+    api.file.value = site()
+    await api.upload()
+    expect(api.step.value).toBe('staged')
+    expect(useTransferTracker().file.value).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('asks also before the page has read the open upload after a reload', async () => {
+    const first = await stopAtSecondPart()
+    first.wrapper.unmount()
+    useTransferTracker().job.value = null
+
+    const { wrapper, api } = await mountImport()
+    expect(useTransferTracker().job.value).toBeNull()
+    api.file.value = new File(['y'], 'other.zip')
+    await api.upload()
+    expect([api.replacing.value?.id, requests]).toEqual(['job-1', ['job-1 opened']])
+    wrapper.unmount()
+  })
+
+  it('leaves an open upload alone when nothing tells whether the chosen file is another one', async () => {
+    const { wrapper, api } = await stopAtSecondPart()
+    useTransferTracker().track('job-1')
+    api.file.value = site(1)
+    await api.upload()
+    expect(requests).toEqual(['job-1 opened', 'job-2 opened'])
+    expect(uploads[0]?.phase).toBe('uploading')
     wrapper.unmount()
   })
 
@@ -406,9 +496,12 @@ describe('useTransferImport and the uploads the server keeps', () => {
     expect(api.error.value).toEqual({ message: `${en['transfer.error.upload']} ${en['reason.transfer.too-many-uploads']}`, fix: en['reason.transfer.too-many-uploads.fix'] })
     expect(api.openUploads.value).toEqual([1, 2].map((n) => ({ id: `job-${n}`, size: 100, received: 40, createdAt: 1, expiresAt: 2 })))
 
-    await expect(api.discard('job-2')).resolves.toBe(true)
-    expect([api.openUploads.value, api.error.value]).toEqual([[], null])
+    expect(api.limited.value).toBe(true)
+
+    await expect(api.discard('job-2')).resolves.toBe('discarded')
+    expect([api.openUploads.value.map((upload) => upload.id), api.error.value, api.limited.value]).toEqual([['job-1'], null, false])
     await api.upload()
+    expect(api.openUploads.value).toEqual([])
     expect(requests).toEqual(['job-2 cancelled', 'job-3 opened'])
     expect(api.step.value).toBe('staged')
     wrapper.unmount()
@@ -425,13 +518,33 @@ describe('useTransferImport and the uploads the server keeps', () => {
         return { error: 'boom', code: 'INTERNAL', runId: 'r1' }
       },
     }))
-    await expect(api.discard('job-1')).resolves.toBe(false)
+    await expect(api.discard('job-1')).resolves.toBeNull()
     expect(plainText(api.error.value ?? '')).toContain(en['transfer.error.discard'].replace(/\.$/, ''))
-    expect(api.openUploads.value).toHaveLength(2)
+    expect([api.openUploads.value.length, api.limited.value]).toEqual([2, false])
 
     uploads = uploads.slice(0, 1)
-    await expect(api.discard('job-2')).resolves.toBe(true)
-    expect([api.openUploads.value, api.error.value]).toEqual([[], null])
+    await expect(api.discard('job-2')).resolves.toBe('discarded')
+    expect([api.openUploads.value.map((upload) => upload.id), api.error.value]).toEqual([['job-1'], null])
+    wrapper.unmount()
+  })
+
+  it.each(['before it is read', 'after it was read'])('takes an upload off the list, and does not cancel it, when another window completed it %s', async (when) => {
+    uploads = ['a', 'b'].map((sha256, n) => ({ id: `job-${n + 1}`, size: 100, sha256, parts: [40], phase: 'uploading' }))
+    const { wrapper, api, done } = await begin()
+    await done
+    if (when === 'before it is read') uploads[0]!.phase = 'checking'
+    else {
+      unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1/cancel', {
+        method: 'POST',
+        handler: (event) => {
+          setResponseStatus(event, 409)
+          return { error: 'staging', code: 'CONFLICT', runId: 'r1', details: { reason: 'phase', phase: 'staging' } }
+        },
+      }))
+    }
+    await expect(api.discard('job-1')).resolves.toBe('completed')
+    expect(requests).toEqual([])
+    expect([api.openUploads.value.map((upload) => upload.id), api.error.value]).toEqual([['job-2'], null])
     wrapper.unmount()
   })
 })

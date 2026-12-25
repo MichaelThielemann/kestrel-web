@@ -445,7 +445,7 @@ describe('formMapErrors', () => {
   it('says that a save failed because the server was busy with other requests, with the fix apart', () => {
     const failure: SaveFailure = { status: 503, code: 'TRANSIENT', retryable: true, message: 'request body not accepted', requestId: 'a1b2c3d4e5f6', details: { reason: 'body-budget', retryAfterSeconds: 5 } }
     expect(runMapErrorsIn(de, failure).formError).toMatchObject({
-      message: 'Speichern fehlgeschlagen — Der Server war mit anderen Anfragen ausgelastet.',
+      message: 'Speichern fehlgeschlagen. Der Server war mit anderen Anfragen ausgelastet.',
       fix: 'In einigen Sekunden erneut versuchen.',
     })
   })

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAdminSearch } from './useAdminSearch'
 import { useAuth } from './useAuth'
 import { useToast } from './useToast'
-import { TRANSFER_IMPORT_KEY, useTransferTracker } from './useTransferTracker'
+import { TRANSFER_FILE_KEY, TRANSFER_IMPORT_KEY, useTransferTracker } from './useTransferTracker'
 
 import { useAccountChange } from './useAccountChange'
 
@@ -46,6 +46,25 @@ describe('a change of account', () => {
     await signIn('u1')
     expect(useTransferTracker().id.value).toBe('job-1')
     expect(localStorage.getItem(`${TRANSFER_IMPORT_KEY}:u1`)).toBe('job-1')
+  })
+
+  it('keeps the name of the file of an open upload for its account only, and no longer than the upload', async () => {
+    server()
+    await signIn('u1')
+    const file = { name: 'site.zip', sha256: 'a'.repeat(64) }
+    useTransferTracker().track('job-1', file)
+
+    await signIn('u2')
+    expect(useTransferTracker().file.value).toBeNull()
+    localStorage.setItem(`${TRANSFER_FILE_KEY}:u3`, '{"name":7}')
+    localStorage.setItem(`${TRANSFER_IMPORT_KEY}:u3`, 'job-3')
+    await signIn('u3')
+    expect([useTransferTracker().id.value, useTransferTracker().file.value]).toEqual(['job-3', null])
+
+    await signIn('u1')
+    expect(useTransferTracker().file.value).toEqual(file)
+    useTransferTracker().track(null)
+    expect([useTransferTracker().file.value, localStorage.getItem(`${TRANSFER_FILE_KEY}:u1`)]).toEqual([null, null])
   })
 
   it('removes toasts, closes the search and empties the dead-letter count', async () => {

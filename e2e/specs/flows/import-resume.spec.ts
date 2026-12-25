@@ -54,7 +54,17 @@ test("an import upload that was stopped goes on after a reload, with the part th
 
   hold = false;
   await page.reload();
-  await expect(page.getByText(/Ein Upload \(9,0\sMB\) ist noch nicht fertig\. Der Server behält ihn bis /)).toBeVisible();
+  const open = page.locator('[data-test="upload-kept"]');
+  await expect(open).toHaveText(/Offener Upload „website\.zip“: 4,0\sMB von 9,0\sMB hochgeladen\. Der Server behält ihn bis /);
+  await upload(page, file("other.zip", MIB, "o"));
+  const question = page.getByRole("dialog", { name: "Offenen Upload verwerfen?" });
+  await expect(question).toContainText("„website.zip“");
+  await expect(question).toContainText("„other.zip“ ist eine andere Datei");
+  await question.getByRole("button", { name: "Upload behalten" }).click();
+  await expect(page.getByRole("button", { name: "Hochladen", exact: true })).toBeFocused();
+  await expect(open).toBeVisible();
+  expect(parts).toEqual(["0", "1"]);
+
   await upload(page, file("website.zip", 9 * MIB, "k"));
   await expect(page.getByText("Die Datei kann nicht importiert werden")).toBeVisible({ timeout: 30_000 });
   expect(parts).toEqual(["0", "1", "1", "2"]);
@@ -71,7 +81,8 @@ test("too many open uploads can be discarded where the upload was refused", asyn
   const list = page.getByRole("region", { name: "Offene Uploads" });
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await list.getByRole("button", { name: /^Verwerfen: Upload vom / }).first().click();
-  await expect(list).toHaveCount(0);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(page.locator('[data-test="upload-discarded"]')).toHaveText("Der Upload wurde verworfen.");
   await expect(page.getByRole("button", { name: "Hochladen", exact: true })).toBeFocused();
   expect((await api.call("GET", `/admin/transfer/jobs/${first}`)).phase).toBe("cancelled");
   expect((await api.call("GET", `/admin/transfer/jobs/${second}`)).phase).toBe("uploading");

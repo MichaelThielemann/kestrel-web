@@ -22,6 +22,7 @@ export const RESET = [
   'composables/useReauth.ts:queue',
   'composables/useSharedVariantWatch.ts:pollers',
   'composables/useTransferTracker.ts:tracked',
+  'composables/useTransferTracker.ts:uploadedFile',
   'composables/useTransferTracker.ts:latest',
   'composables/useTransferTracker.ts:known',
   'composables/useTransferTracker.ts:loadedFor',

@@ -29,7 +29,8 @@ const REPORT_SHOWN = 1000
 export function useTransferImport(areaOf: (area: string) => string) {
   const deps = useActionDeps()
   const t = deps.t
-  const { id, job, track } = useTransferTracker()
+  const tracker = useTransferTracker()
+  const { id, job, track } = tracker
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
   const stale = ref(false)
@@ -43,7 +44,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
 
-  const uploads = useImportUpload({ id, job, track, error, read, fail })
+  const uploads = useImportUpload({ tracker, error, read, fail })
   const { uploading } = uploads
 
   const step = computed<ImportStep>(() => {

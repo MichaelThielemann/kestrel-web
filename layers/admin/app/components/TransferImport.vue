@@ -16,7 +16,7 @@ const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, repeat, stopped, kept, openUploads, discarding, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
+const { job, file, sent, uploading, repeat, stopped, kept, keptName, comparing, replacing, openUploads, limited, discarding, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -88,14 +88,22 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
-const discardedNotice = ref('')
+const openText = computed(() => {
+  const open = replacing.value ?? kept.value
+  if (open === null) return ''
+  const amounts = { sent: formatSize(open.received), size: formatSize(open.size) }
+  return keptName.value === null ? t('transfer.upload.open', amounts) : t('transfer.upload.openNamed', { name: keptName.value, ...amounts })
+})
+
+const ended = ref<'discarded' | 'completed' | null>(null)
+const endedText = computed(() => (ended.value === null ? '' : t(`transfer.openUploads.${ended.value}`)))
 function choose(files: File[]) {
-  discardedNotice.value = ''
+  ended.value = null
   transfer.choose(files[0] ?? null)
 }
 
 function startUpload() {
-  discardedNotice.value = ''
+  ended.value = null
   void transfer.upload()
 }
 
@@ -107,8 +115,9 @@ async function stopUpload() {
 }
 
 async function discardUpload(id: string) {
-  if (!await transfer.discard(id)) return
-  discardedNotice.value = t('transfer.openUploads.discarded')
+  ended.value = null
+  ended.value = await transfer.discard(id)
+  if (ended.value === null) return
   await nextTick()
   startButton.value?.focus()
 }
@@ -154,17 +163,19 @@ async function downloadReport() {
         <span v-if="file" class="transfer-import__name">{{ t('transfer.upload.chosen', { name: file.name, size: formatSize(file.size) }) }}</span>
         <span v-else class="transfer-import__muted">{{ t('transfer.upload.none') }}</span>
       </div>
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="limited ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-else-if="ended" :variant="ended === 'discarded' ? 'success' : 'info'" live="off" data-test="upload-discarded">{{ endedText }}</KestrelUiAlert>
+      <KestrelUiLiveStatus :message="endedText" />
       <KestrelTransferOpenUploads v-if="openUploads.length" :uploads="openUploads" :discarding="discarding" @discard="discardUpload" />
       <KestrelUiAlert v-else-if="kept" variant="info" :live="stopped ? 'auto' : 'off'" data-test="upload-kept">
         <template v-if="stopped" #title>{{ t('transfer.upload.stopped') }}</template>
-        {{ t('transfer.upload.kept', { size: formatSize(kept.size), until: formatDateTime(kept.expiresAt) }) }}
+        {{ openText }} {{ t('transfer.upload.kept', { until: formatDateTime(kept.expiresAt) }) }}
       </KestrelUiAlert>
       <KestrelUiAlert v-else-if="stopped" variant="info">{{ t('transfer.upload.stopped') }}</KestrelUiAlert>
-      <KestrelUiLiveStatus :message="discardedNotice" />
       <div class="transfer-import__actions">
-        <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" @click="startUpload">{{ t('transfer.upload.start') }}</KestrelUiButton>
+        <KestrelUiButton ref="startButton" variant="primary" icon="upload" :disabled="file === null" :loading="comparing" @click="startUpload">{{ t('transfer.upload.start') }}</KestrelUiButton>
       </div>
+      <KestrelTransferReplaceUpload :open="replacing !== null" :upload="openText" :chosen="file?.name ?? ''" @keep="transfer.keepUpload" @replace="transfer.replaceUpload" />
     </template>
 
     <template v-else-if="step === 'uploading'">

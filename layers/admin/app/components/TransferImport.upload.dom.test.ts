@@ -44,7 +44,8 @@ const opened: TransferJob = {
   summary: null, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
 }
 
-const kept = interpolate(en['transfer.upload.kept'], { size: humanizeSize(opened.size, 'en'), until: new Intl.DateTimeFormat('en', ADMIN_DATE_TIME).format(new Date(UNTIL)) })
+const until = interpolate(en['transfer.upload.kept'], { until: new Intl.DateTimeFormat('en', ADMIN_DATE_TIME).format(new Date(UNTIL)) })
+const openNamed = (name: string, received: number) => interpolate(en['transfer.upload.openNamed'], { name, sent: humanizeSize(received, 'en'), size: humanizeSize(opened.size, 'en') })
 
 const unregister: (() => void)[] = []
 afterEach(() => {
@@ -57,23 +58,25 @@ afterEach(() => {
 type Wrapper = Awaited<ReturnType<typeof mountImport>>
 const button = (wrapper: Wrapper, label: string) => wrapper.findAll('button').find((found) => found.text() === label)
 
-async function mountImport(open: (event: H3Event) => unknown = () => opened) {
+async function mountImport(open: (event: H3Event) => unknown = () => opened, stored: TransferJob = opened) {
   transport.sent = []
   transport.options = null
   unregister.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
   unregister.push(registerEndpoint('/api/limits', { method: 'GET', handler: () => ({ maxUploadBytes: null }) }))
   unregister.push(registerEndpoint('/api/admin/transfer/uploads', { method: 'POST', handler: open }))
-  unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => opened }))
+  unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-1', { method: 'GET', handler: () => stored }))
   await useSchema().load()
   const wrapper = await mountSuspended(TransferImport, { attachTo: document.body })
   return wrapper
 }
 
-async function chooseAndStart(wrapper: Wrapper) {
+async function chooseAndStart(wrapper: Wrapper, name = 'site.zip') {
   const input = wrapper.get<HTMLInputElement>('input[type="file"]')
-  Object.defineProperty(input.element, 'files', { value: [new File(['site'], 'site.zip')], configurable: true })
+  Object.defineProperty(input.element, 'files', { value: [new File(['site'], name)], configurable: true })
   await input.trigger('change')
-  await button(wrapper, en['transfer.upload.start'])?.trigger('click')
+  const start = button(wrapper, en['transfer.upload.start'])
+  start?.element.focus()
+  await start?.trigger('click')
 }
 
 async function startUpload() {
@@ -130,7 +133,7 @@ describe('TransferImport while a file is uploaded', () => {
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['transfer.upload.stopped']))
     expect(wrapper.text()).toContain('site.zip')
-    expect(wrapper.get('[data-test="upload-kept"]').text()).toContain(kept)
+    expect(wrapper.get('[data-test="upload-kept"]').text()).toContain(`${openNamed('site.zip', 0)} ${until}`)
     expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start'])
     expect(transport.options?.signal?.aborted).toBe(true)
 
@@ -140,11 +143,41 @@ describe('TransferImport while a file is uploaded', () => {
     wrapper.unmount()
   })
 
-  it('says after a reload that an upload is still open and until when the server keeps it', async () => {
+  it('says after a reload which file is still open, how much of it has arrived and until when the server keeps it', async () => {
+    useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) })
+    const wrapper = await mountImport(undefined, { ...opened, received: 3, parts: 1 })
+    await vi.waitFor(() => expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(`${openNamed('site.zip', 3)} ${until}`))
+    expect(wrapper.text()).not.toContain(en['transfer.upload.stopped'])
+    wrapper.unmount()
+  })
+
+  it('names no file when this browser does not know it', async () => {
     useTransferTracker().track('job-1')
     const wrapper = await mountImport()
-    await vi.waitFor(() => expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(kept))
-    expect(wrapper.text()).not.toContain(en['transfer.upload.stopped'])
+    const open = interpolate(en['transfer.upload.open'], { sent: humanizeSize(0, 'en'), size: humanizeSize(opened.size, 'en') })
+    await vi.waitFor(() => expect(wrapper.get('[data-test="upload-kept"]').text()).toBe(`${open} ${until}`))
+    wrapper.unmount()
+  })
+
+  it('asks in a dialog that names both files before another one discards what has arrived', async () => {
+    useTransferTracker().track('job-1', { name: 'site.zip', sha256: 'a'.repeat(64) })
+    const wrapper = await mountImport(undefined, { ...opened, size: 9, received: 3, parts: 1 })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="upload-kept"]').exists()).toBe(true))
+    await chooseAndStart(wrapper, 'other.zip')
+    const dialog = await vi.waitFor(() => {
+      const found = document.body.querySelector('[role="dialog"]')
+      if (!found) throw new Error('no dialog')
+      return found
+    })
+    expect(dialog.textContent).toContain(en['transfer.replaceUpload.title'])
+    expect(dialog.textContent).toContain('site.zip')
+    expect(dialog.textContent).toContain('other.zip')
+    expect(transport.sent).toEqual([])
+
+    Array.from(dialog.querySelectorAll('button')).find((found) => found.textContent?.trim() === en['transfer.replaceUpload.keep'])?.click()
+    await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull())
+    expect(wrapper.find('[data-test="upload-kept"]').exists()).toBe(true)
+    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start']))
     wrapper.unmount()
   })
 })
@@ -158,7 +191,7 @@ describe('TransferImport with too many open uploads', () => {
     }
   }
 
-  it('lists them and says what discarding does, then goes on with the chosen file', async () => {
+  it('warns, lists them and says what discarding does, then keeps the others and says that one was discarded', async () => {
     const wrapper = await mountImport(refused)
     const cancelled: string[] = []
     unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-9/cancel', {
@@ -168,10 +201,12 @@ describe('TransferImport with too many open uploads', () => {
         return { ...opened, id: 'job-9', phase: 'cancelled' }
       },
     }))
+    unregister.push(registerEndpoint('/api/admin/transfer/jobs/job-9', { method: 'GET', handler: () => ({ ...opened, id: 'job-9' }) }))
     await chooseAndStart(wrapper)
 
     const list = await vi.waitFor(() => wrapper.get('[data-test="open-uploads"]'))
-    expect(wrapper.text()).toContain(en['reason.transfer.too-many-uploads'])
+    expect(wrapper.get('.ui-alert--warning').text()).toContain(en['reason.transfer.too-many-uploads'])
+    expect(wrapper.find('.ui-alert--error').exists()).toBe(false)
     expect(list.text()).toContain(en['transfer.openUploads.note'])
     const rows = list.findAll('li')
     expect(rows).toHaveLength(2)
@@ -180,8 +215,11 @@ describe('TransferImport with too many open uploads', () => {
     expect(new Set(names).size).toBe(2)
 
     await list.findAll('button')[1]?.trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('[data-test="open-uploads"]').exists()).toBe(false))
+    await vi.waitFor(() => expect(wrapper.get('[data-test="open-uploads"]').findAll('li')).toHaveLength(1))
+    expect(wrapper.get('[data-test="open-uploads"]').text()).toContain(humanizeSize(4096, 'en'))
     expect(cancelled).toEqual(['job-9'])
+    expect(wrapper.get('[data-test="upload-discarded"]').text()).toBe(en['transfer.openUploads.discarded'])
+    expect(wrapper.find('.ui-alert--warning').exists()).toBe(false)
     expect(spoken(wrapper)).toContain(en['transfer.openUploads.discarded'])
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['transfer.upload.start']))
     expect(wrapper.text()).toContain('site.zip')

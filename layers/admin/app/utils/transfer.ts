@@ -16,6 +16,9 @@ const RUNNING: readonly TransferPhase[] = ['staging', 'checking', 'importing', '
 
 export const isTransferRunning = (phase: TransferPhase): boolean => RUNNING.includes(phase)
 
+/** Whether a job in `phase` is an upload the server keeps open: it takes parts, or waits to be staged. */
+export const isOpenUpload = (phase: TransferPhase): boolean => phase === 'uploading' || phase === 'uploaded'
+
 /** The summary key of a content collection, as the module counts it. */
 export const contentArea = (collection: string): string => `content.${collection}`
 
