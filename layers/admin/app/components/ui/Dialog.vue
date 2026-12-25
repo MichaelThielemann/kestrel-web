@@ -39,6 +39,17 @@ const pin = useDialogPin(() => props.open, () => props.anchor !== 'top' && props
 
 const fileAt = computed(() => (props.titleFile ? props.title.indexOf(props.titleFile) : -1))
 
+const FIELDS = '.ui-dialog__body :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea, [role="combobox"], [role="spinbutton"]):not(:disabled)'
+function onOpenAutoFocus(event: Event) {
+  emit('openAutoFocus', event)
+  const content = event.target
+  if (event.defaultPrevented || !(content instanceof HTMLElement) || !content.querySelector('.ui-button--danger-primary')) return
+  const start = content.querySelector<HTMLElement>(FIELDS) ?? content.querySelector<HTMLElement>('[data-dialog-cancel]')
+  if (!start) return
+  event.preventDefault()
+  start.focus()
+}
+
 let focused: HTMLElement | null = null
 function onFocusIn(e: Event) {
   if (e.target instanceof HTMLElement) focused = e.target
@@ -125,7 +136,7 @@ function onKeydown(e: KeyboardEvent) {
         @keydown.capture="pin"
         @keydown="onKeydown"
         @focusin="onFocusIn"
-        @open-auto-focus="emit('openAutoFocus', $event)"
+        @open-auto-focus="onOpenAutoFocus"
         @escape-key-down="onEscapeKeyDown"
         @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"

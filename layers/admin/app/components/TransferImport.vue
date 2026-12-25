@@ -304,7 +304,7 @@ async function downloadReport() {
     <KestrelTransferImportConfirm :open="confirming" :mode="job?.mode ?? 'migration'" :choice="choice" :replaced="replaced" :replacements="replacements" :area-of="areaOf" :broken="broken" :hidden-blocks="hiddenBlocks" :incomplete="incomplete" :revisions="features.has('revisions')" :busy="busy" :error="confirming ? error : null" :stale="stale" @close="closeConfirm" @confirm="confirm" />
     <KestrelUiDialog :open="cancelling" :title="t(cancelKey('title'))" :description="step === 'importing' ? t('transfer.cancel.importing') : t('transfer.cancel.checking')" :locked="busy" @update:open="(open) => { if (!open && !busy) cancelling = false }">
       <template #footer>
-        <KestrelUiButton variant="ghost" :disabled="busy" @click="cancelling = false">{{ t('transfer.cancel.keep') }}</KestrelUiButton>
+        <KestrelUiDialogCancel :disabled="busy" :label="t('transfer.cancel.keep')" @cancel="cancelling = false" />
         <KestrelUiButton variant="danger-primary" :loading="busy" @click="cancel">{{ t(cancelKey('confirm')) }}</KestrelUiButton>
       </template>
     </KestrelUiDialog>

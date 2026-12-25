@@ -12,5 +12,5 @@ defineExpose({ focus: () => button.value?.focus() })
 </script>
 
 <template>
-  <KestrelUiButton ref="button" :variant="alone ? 'secondary' : 'ghost'" :disabled="disabled" @click="emit('cancel')">{{ label ?? t('common.cancel') }}</KestrelUiButton>
+  <KestrelUiButton ref="button" data-dialog-cancel :variant="alone ? 'secondary' : 'ghost'" :disabled="disabled" @click="emit('cancel')">{{ label ?? t('common.cancel') }}</KestrelUiButton>
 </template>
