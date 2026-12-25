@@ -34,19 +34,12 @@ export interface MoveOutcome {
 const goesAgain = (item: EachItemResult<unknown>): boolean => isTriable(item) || stopsRun(item)
 
 interface Run {
+  drop: number
   moved: readonly MovedItem[]
   dest: string
   done: number
   failed: readonly EachItemResult<unknown>[]
   left: readonly string[]
-}
-
-function without(run: Run, keys: readonly string[]): Run[] {
-  const failed = run.failed.filter((item) => !keys.includes(item.id))
-  const left = run.left.filter((key) => !keys.includes(key))
-  if (failed.length === run.failed.length && left.length === run.left.length) return [run]
-  if (failed.length === 0 && left.length === 0) return []
-  return [{ ...run, failed, left }]
 }
 
 export interface UseMediaMoveOptions {
@@ -57,7 +50,7 @@ export interface UseMediaMoveOptions {
   links: boolean
 }
 
-/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done; those of several runs follow one another, and what a later run moved leaves the earlier ones. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
+/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done; those of several runs follow one another in the order of the drops, and what a later drop moved leaves the earlier ones. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
 export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions): {
   move: (moved: readonly MovedItem[], dest: string) => Promise<string[]>
   retry: () => Promise<string[]>
@@ -66,11 +59,17 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
 } {
   const { t } = deps
   const unfinished = shallowRef<readonly Run[]>([])
+  const movedBy = new Map<string, number>()
+  let drops = 0
 
-  function settle(before: Run, after?: Run, moved: readonly string[] = []): void {
-    const open = unfinished.value
-    const at = open.includes(before) ? open.indexOf(before) : open.length
-    unfinished.value = [...open.slice(0, at).flatMap((run) => without(run, moved)), ...(after === undefined ? [] : [after]), ...open.slice(at + 1)]
+  function settle({ drop }: Run, after?: Run, moved: readonly string[] = []): void {
+    for (const key of moved) movedBy.set(key, Math.max(drop, movedBy.get(key) ?? 0))
+    const open = [...unfinished.value.filter((run) => run.drop !== drop), ...(after === undefined ? [] : [after])]
+    const stays = (run: Run, key: string): boolean => (movedBy.get(key) ?? 0) <= run.drop
+    unfinished.value = open
+      .map((run) => ({ ...run, failed: run.failed.filter((item) => stays(run, item.id)), left: run.left.filter((key) => stays(run, key)) }))
+      .filter((run) => run.failed.length + run.left.length > 0)
+      .sort((a, b) => a.drop - b.drop)
   }
 
   const verbOf = ({ moved, dest }: Run): BulkVerb =>
@@ -91,7 +90,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     if (report === undefined) return []
     const failed = [...before.failed.filter((item) => !keys.includes(item.id)), ...report.results.filter((item) => !item.ok)]
     const after = { ...before, done: before.done + report.succeeded, failed, left: report.left ?? [] }
-    if (failed.length === 0 && unfinished.value.includes(before)) deps.toast.success(doneText(t, verbOf(after), after.done))
+    if (failed.length === 0 && unfinished.value.some(({ drop }) => drop === before.drop)) deps.toast.success(doneText(t, verbOf(after), after.done))
     const moved = report.results.filter((item) => item.ok).map((item) => item.id)
     settle(before, failed.length === 0 || (after.done === 0 && failed.every(isAccountRefusal)) ? undefined : after, moved)
     return moved
@@ -120,7 +119,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
   })
 
   return {
-    move: (moved, dest) => send({ moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
+    move: (moved, dest) => send({ drop: ++drops, moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
     async retry() {
       const run = unfinished.value[0]
       return run === undefined ? [] : send(run, [...run.failed.filter(goesAgain).map((item) => item.id), ...run.left])

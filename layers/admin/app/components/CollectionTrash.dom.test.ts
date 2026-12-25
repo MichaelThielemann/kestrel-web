@@ -435,6 +435,18 @@ describe('CollectionTrash', () => {
     expect(useToast().items).toEqual([])
   })
 
+  it('leaves a message about something else open when the result of a restore shows', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    const kept = { message: 'The picture was not saved.', fix: 'Save it again.' }
+    useToast().warning(kept)
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.problems.titleNone']))
+    expect(useToast().items.map((toast) => toast.message)).toEqual([kept])
+  })
+
   it('asks to publish again where a caller who may publish got an entry back offline', async () => {
     restoredStatus = 'draft'
     incomplete = { e2: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }

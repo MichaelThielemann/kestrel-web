@@ -19,7 +19,7 @@ const taken = () => refusal(409, 'CONFLICT', 'media.update', { reason: 'name-tak
 let wrapper: VueWrapper | undefined
 afterEach(() => { wrapper?.unmount() })
 
-async function drop(responses: unknown[], moved: readonly MovedItem[], links = true) {
+async function library(responses: unknown[], links = true) {
   const { deps, calls, toast } = fakeDeps(responses)
   const busy = ref(false)
   const held: { value?: ReturnType<typeof useMediaMove> } = {}
@@ -31,8 +31,12 @@ async function drop(responses: unknown[], moved: readonly MovedItem[], links = t
       return () => h(MediaMoveDialog, { outcome: outcome.value, busy: busy.value, onRetry: () => { void moving.retry() }, onClose: moving.close })
     },
   }), { attachTo: document.body })
-  const went = await held.value?.move(moved, 'trips/2026')
-  return { calls, toast, went, retry: () => held.value?.retry(), again: (more: readonly MovedItem[], dest: string) => held.value?.move(more, dest) }
+  return { calls, toast, retry: () => held.value?.retry(), again: (more: readonly MovedItem[], dest: string) => held.value?.move(more, dest) }
+}
+
+async function drop(responses: unknown[], moved: readonly MovedItem[], links = true) {
+  const used = await library(responses, links)
+  return { ...used, went: await used.again(moved, 'trips/2026') }
 }
 
 const dialog = () => document.body.querySelector('[role="dialog"]')
@@ -196,6 +200,62 @@ describe('what a move from the browser did not get done', () => {
     await expect(retry()).resolves.toEqual(['file:f1'])
     await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2027”: 1 of 1 with errors'))
     expect(text()).toContain('harbour.jpg')
+  })
+
+  describe('of two drops that run at the same time', () => {
+    const harbour = photos.slice(0, 1)
+    const refused = () => refusal(500, 'INTERNAL', 'media.update')
+
+    it('keeps the list of the later drop when the earlier one moves the file after it', async () => {
+      const early = Promise.withResolvers<unknown>()
+      const { again } = await library([early.promise, refused()])
+      const first = again(harbour, 'trips/2026')
+      await again(harbour, 'trips/2027')
+      early.resolve({})
+      await first
+
+      await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2027”: 1 of 1 with errors'))
+    })
+
+    it('lists nothing of the earlier drop that the later one has moved already', async () => {
+      const early = Promise.withResolvers<unknown>()
+      const { again, retry } = await library([early.promise, {}])
+      const first = again(harbour, 'trips/2026')
+      await again(harbour, 'trips/2027')
+      early.reject(unansweredFetchError('0a0b0c0d0e0f'))
+      await first
+
+      await nextTick()
+      expect(dialog()).toBeNull()
+      await expect(retry()).resolves.toEqual([])
+    })
+
+    it('shows the earlier drop first, whichever ends first', async () => {
+      const early = Promise.withResolvers<unknown>()
+      const { again } = await library([early.promise, refused()])
+      const first = again(harbour, 'trips/2026')
+      await again(photos.slice(1, 2), 'trips/2027')
+      early.reject(refused())
+      await first
+
+      await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2026”: 1 of 1 with errors'))
+      buttonNamed(en['common.close'])?.click()
+      await vi.waitFor(() => expect(title()).toBe('Move files to “trips/2027”: 1 of 1 with errors'))
+    })
+
+    it('lists a drop once whose second try runs while a later one moves a file of it', async () => {
+      const second = Promise.withResolvers<unknown>()
+      const { again, retry } = await drop([unansweredFetchError('0a0b0c0d0e0f'), second.promise, {}], photos.slice(0, 2))
+      const tried = retry()
+      await again(photos.slice(1, 2), 'trips/2027')
+      second.reject(unansweredFetchError('1a1b1c1d1e1f'))
+      await tried
+
+      await vi.waitFor(() => expect(text()).toContain('harbour.jpg'))
+      expect(text()).not.toContain('market.jpg')
+      buttonNamed(en['common.close'])?.click()
+      await vi.waitFor(() => expect(dialog()).toBeNull())
+    })
   })
 
   it('leaves a move another account refused outright to the dialog that says so', async () => {
