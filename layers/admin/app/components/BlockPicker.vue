@@ -120,7 +120,6 @@ watch(
           v-model="search"
           type="search"
           icon="search"
-          slim
           :aria-controls="resultsId"
           :aria-label="t('blocks.pickerSearchLabel')"
           :placeholder="t('blocks.pickerSearchPlaceholder')"

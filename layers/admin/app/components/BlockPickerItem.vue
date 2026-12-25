@@ -38,7 +38,7 @@ const detailsOpen = ref(false)
       @click="emit('pick', type.name)"
     >
       <img v-if="type.image" :src="type.image" alt="" loading="lazy" class="block-picker-item__img" >
-      <KestrelUiIcon v-else :name="type.icon ?? 'layout-grid'" :size="iconSize" class="block-picker-item__icon" />
+      <span v-else class="block-picker-item__media"><KestrelUiIcon :name="type.icon ?? 'layout-grid'" :size="iconSize" class="block-picker-item__icon" /></span>
       <span class="block-picker-item__text">
         <span class="block-picker-item__label">{{ label }}</span>
         <span v-if="view === 'list' && description" class="block-picker-item__meta">{{ description }}</span>
@@ -144,21 +144,29 @@ const detailsOpen = ref(false)
   .block-picker-item__info {
     right: var(--k-space-4);
   }
-  .block-picker__grid--grid .block-picker-item__favorite,
-  .block-picker__grid--grid .block-picker-item__info,
-  .block-picker__grid--large .block-picker-item__favorite,
-  .block-picker__grid--large .block-picker-item__info {
-    opacity: 0;
+  @media (hover: hover) {
+    .block-picker__grid--grid .block-picker-item__favorite,
+    .block-picker__grid--grid .block-picker-item__info,
+    .block-picker__grid--large .block-picker-item__favorite,
+    .block-picker__grid--large .block-picker-item__info {
+      opacity: 0;
+    }
+    .block-picker__grid--grid .block-picker-item:hover .block-picker-item__favorite,
+    .block-picker__grid--grid .block-picker-item:hover .block-picker-item__info,
+    .block-picker__grid--grid .block-picker-item__favorite:focus-visible,
+    .block-picker__grid--grid .block-picker-item__info:focus-visible,
+    .block-picker__grid--large .block-picker-item:hover .block-picker-item__favorite,
+    .block-picker__grid--large .block-picker-item:hover .block-picker-item__info,
+    .block-picker__grid--large .block-picker-item__favorite:focus-visible,
+    .block-picker__grid--large .block-picker-item__info:focus-visible {
+      opacity: 1;
+    }
   }
-  .block-picker__grid--grid .block-picker-item:hover .block-picker-item__favorite,
-  .block-picker__grid--grid .block-picker-item:hover .block-picker-item__info,
-  .block-picker__grid--grid .block-picker-item__favorite:focus-visible,
-  .block-picker__grid--grid .block-picker-item__info:focus-visible,
-  .block-picker__grid--large .block-picker-item:hover .block-picker-item__favorite,
-  .block-picker__grid--large .block-picker-item:hover .block-picker-item__info,
-  .block-picker__grid--large .block-picker-item__favorite:focus-visible,
-  .block-picker__grid--large .block-picker-item__info:focus-visible {
-    opacity: 1;
+  @media (hover: none) {
+    .block-picker__grid--grid .block-picker-item__pick,
+    .block-picker__grid--large .block-picker-item__pick {
+      padding-block-start: calc(var(--k-h-target-min) + var(--k-space-8));
+    }
   }
   .block-picker__grid--list .block-picker-item__pick {
     flex-direction: row;
@@ -176,6 +184,16 @@ const detailsOpen = ref(false)
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
+  }
+  .block-picker-item__media {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+  .block-picker__grid--grid .block-picker-item__media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
   }
   .block-picker-item__icon {
     flex-shrink: 0;
