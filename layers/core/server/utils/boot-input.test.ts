@@ -15,7 +15,7 @@ describe("layerBootInput warnings", () => {
     config: { ...source.config, modules: [{ use: "@michaelthielemann/kestrel-bulk-default" as const, defaults: { from: "preset", values: { routes } } }], triggers: [{ http: "DELETE /pages/:id", pipeline: "deletePage" }] },
     pipelines: [
       { name: "deletePage", steps: ["authn.requireUser", "authn.requireRecentAuth:300", { atomic: ["content.remove:pages"] }] },
-      { name: "startBulkPageDelete", steps: ["authn.requireUser", "bulk.start:bulkDeletePage?action=delete"] },
+      { name: "startBulkPageDelete", steps: ["authn.requireUser", "authz.require:pages.delete", "bulk.start:bulkDeletePage?action=delete"] },
     ],
   };
 

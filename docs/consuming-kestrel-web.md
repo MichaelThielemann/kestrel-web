@@ -2030,15 +2030,21 @@ compares both at every start. Every entry is checked against the account as it i
 audit log gets one entry per document or file, with the person who started the job, as for a single action but without a client address,
 since no request runs the entry; the job itself gets none. A right taken away while a job runs stops it.
 
-**When an action has no job.** The start then has no route, and a boot warning names the cause and the fix:
+**When an action has no job.** The preset then has no start route for it, and a boot warning names the cause and the fix:
 
 - `preset/bulk-not-derivable`: the pipeline of the single action cannot run without the request, for example because it asks for
   a recent password check (`authn.requireRecentAuth`).
 - `preset/bulk-source-unrouted`: no HTTP trigger runs the pipeline of the single action, because you removed the route or sent it
   to a pipeline with another name. A job would act past your route. Give your pipeline the preset's name (`deletePage`) in
   `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps. A job
-  stored before stops at the next start with the code `action-gone`, also when you wrote `routes` by hand; only a pipeline of
-  your own that starts the action keeps it.
+  stored before stops at the next start with the code `action-gone`, also when you wrote `routes` by hand.
+
+A pipeline of your own with a `bulk.start` step, one that replaces a `startBulk…` pipeline of the preset included, always stays
+with its trigger, whether the preset composed the `routes` or you wrote them. Without an HTTP trigger for the single action its
+jobs run, those stored before too, and act past your route; `preset/bulk-source-unrouted` then names your pipeline. When the
+pipeline of the single action is missing or cannot run without the request, your pipeline could start nothing, so the server
+does not start and names the cause. A pipeline with the name, the guards and the start step of the preset counts as the
+preset's.
 
 Restoring a page and restoring its translations are one action here: when one of the two pipelines has no job, `restore` has none.
 

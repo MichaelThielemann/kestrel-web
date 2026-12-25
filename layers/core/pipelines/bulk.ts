@@ -237,7 +237,7 @@ export interface BulkWiring<E extends Entry> {
   pipelines: readonly PipelineDefinition[];
 }
 
-/** An action the feature does not run as a job, with the cause in `message` and the fix in `hint`. */
+/** An action the preset does not start as a job, with the cause in `message` and the fix in `hint`. */
 export interface LeftBulkRoute {
   code: "preset/bulk-not-derivable" | "preset/bulk-source-unrouted";
   /** The pipeline each entry of a job would run. */
@@ -250,7 +250,26 @@ function notDerivable({ pipeline, message }: { pipeline: string; message: string
   return { code: "preset/bulk-not-derivable", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job, so the admin runs that action entry by entry from the browser: "${pipeline}" ${message}`, hint: `change the pipeline the message names, or exclude the pipelines that start "${pipeline}"` };
 }
 
-function unrouted({ pipeline, source }: BulkRoute): LeftBulkRoute {
+const START_GUARDS = ["authn.requireUser", "authz.requireRole"];
+const REQUIRE_STEP = "authz.require:";
+const START_RIGHTS: Partial<Record<BulkRoute["kind"], string>> = { delete: "delete", deleteMedia: "delete", moveMedia: "write", restore: "write" };
+
+function isPresetStart({ name, steps }: PipelineDefinition, routes: readonly BulkRoute[]): boolean {
+  const specs = pipelineSteps(steps);
+  const guards = specs.slice(0, -1).filter((spec) => !START_GUARDS.includes(spec));
+  const [target = "", query = ""] = (specs.at(-1) ?? "").slice(START_STEP.length).split("?");
+  const route = specs.at(-1)?.startsWith(START_STEP) === true ? routes.find(({ pipeline }) => pipeline === target) : undefined;
+  if (route === undefined || guards.length !== 1) return false;
+  const { kind, collection = MEDIA_COLLECTION } = route;
+  const right = START_RIGHTS[kind];
+  return name === startNameOf(collection, new URLSearchParams(query).get("action") ?? "") && (right === undefined ? guards[0]?.startsWith(REQUIRE_STEP) === true : guards[0] === `${REQUIRE_STEP}${collection}.${right}`);
+}
+
+function unrouted({ pipeline, source }: BulkRoute, own: readonly string[]): LeftBulkRoute {
+  if (own.length > 0) {
+    const named = own.map((name) => `"${name}"`).join(", ");
+    return { code: "preset/bulk-source-unrouted", pipeline, message: `preset: no HTTP trigger runs "${source}", the pipeline of the single action, so feature "bulk" starts no job that runs "${pipeline}"; ${named} of the project still ${own.length === 1 ? "does" : "do"}, and those jobs act past the route the project uses instead`, hint: `let the route of the single action run "${source}" and define that pipeline with your own steps in pipelines/index.ts, or remove the bulk.start step from ${named} if the jobs are not to run` };
+  }
   return { code: "preset/bulk-source-unrouted", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job: no HTTP trigger runs "${source}", the pipeline of the single action, so a job would act past the route the project uses instead`, hint: `let the route of the single action run "${source}" and define that pipeline with your own steps in pipelines/index.ts, or exclude the pipelines that start "${pipeline}"` };
 }
 
@@ -279,18 +298,21 @@ function queueFor<E extends Entry>(queue: E, kept: ReadonlySet<string>, gone: Re
 }
 
 /**
- * Adds the pipelines that run the entries of a job, derived with `deriveBulkPipelines` from `pipelines` (the final list:
- * the preset's and the project's own) for the routes of the `bulk-default` entry in `modules`, and the event triggers that
- * run them. A route the preset derived (not written in the entry's `config`) is left out of the entry, of its `bulk` lane
- * and with its start pipelines and their routes when its source is not in `pipelines`, when no pipeline starts it, or, which
- * `left` reports, when no HTTP trigger runs its source or its source cannot run for an entry of a job. A written route is
- * kept as it is, so the module's boot check names it, but without an HTTP trigger for its source the preset's start
- * pipelines go, and with them the route, unless a pipeline of the project's own starts it: a job stored before then stops
- * instead of acting past the route the project uses now. A restore and the route of its translations go together: a page
- * would come back without them, or they without the page. The lanes of a written queue entry lose the pipelines left out,
- * which the queue would refuse at boot. A route the preset derived names in `madeUpFor` the steps behind the write that the event queue or a
- * schedule makes up for. `describe` answers what the project knows of a step before the boot; a step it does not know is
- * judged by what the preset knows of it. Without such an entry everything is returned as given.
+ * Adds the pipelines that run the entries of a job, derived with `deriveBulkPipelines` from `pipelines` (the final
+ * list: the preset's and the project's own) for the routes of the `bulk-default` entry in `modules`, and the event
+ * triggers that run them. A route the preset derived (not written in the entry's `config`) is left out of the entry, of
+ * its `bulk` lane and with the preset's start pipelines and their routes when its source is not in `pipelines`, when no
+ * pipeline starts it, or, which `left` reports, when no HTTP trigger runs its source or its source cannot run for an
+ * entry of a job. A written route is kept as it is, so the module's boot check names it, but without an HTTP trigger
+ * for its source the preset's start pipelines go, and with them the route: a job stored before then stops instead of
+ * acting past the route the project uses now. A pipeline of the project's own always stays, and with it every route it
+ * starts: without an HTTP trigger for the source its jobs run and `left` names it, and a source that is missing or
+ * cannot run for an entry of a job fails the boot check of the module. A restore and the route of its translations go
+ * together: a page would come back without them, or they without the page. The lanes of a written queue entry lose the
+ * pipelines left out, which the queue would refuse at boot. A route the preset derived names in `madeUpFor` the steps
+ * behind the write that the event queue or a schedule makes up for. `describe` answers what the project knows of a step
+ * before the boot; a step it does not know is judged by what the preset knows of it. Without such an entry everything
+ * is returned as given.
  */
 export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, describe: NonNullable<Parameters<typeof deriveBulkPipelines>[2]>["describe"] = () => undefined): BulkWiring<E> & { left: LeftBulkRoute[] } {
   const entry = wiring.modules.find((candidate) => candidate.use === BULK_MODULE);
@@ -301,12 +323,14 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   const started = withTranslations(wiring.pipelines.flatMap((pipeline) => startedBy(pipeline.steps)), configured);
   const routed = new Set(wiring.triggers.flatMap((trigger) => ("http" in trigger ? [trigger.pipeline] : [])));
   const offered = configured.filter((route) => booted.has(route.source) && started.has(route.pipeline));
-  const ownStarts = withTranslations(wiring.pipelines.flatMap(({ name, steps }) => (name.startsWith(START_PREFIX) ? [] : startedBy(steps))), configured);
-  const bypassing = configured.filter((route) => booted.has(route.source) && !routed.has(route.source));
-  const past = bypassing.filter((route) => (written && !ownStarts.has(route.pipeline)) || started.has(route.pipeline));
-  const wanted = written ? configured.filter((route) => !past.includes(route) || ownStarts.has(route.pipeline)) : offered.filter((route) => !past.includes(route));
+  const presets = new Set(wiring.pipelines.filter((pipeline) => isPresetStart(pipeline, configured)).map(({ name }) => name));
+  const own = wiring.pipelines.filter(({ name }) => !presets.has(name)).map(({ name, steps }) => ({ name, starts: withTranslations(startedBy(steps), configured) }));
+  const ownStarts = ({ pipeline }: BulkRoute): string[] => own.filter(({ starts }) => starts.has(pipeline)).map(({ name }) => name);
+  const startedByOwn = new Set(own.flatMap(({ starts }) => [...starts]));
+  const past = configured.filter((route) => booted.has(route.source) && !routed.has(route.source) && (written || started.has(route.pipeline)));
+  const wanted = configured.filter((route) => startedByOwn.has(route.pipeline) || (!past.includes(route) && (written || offered.includes(route))));
   const derived = deriveBulkPipelines(wiring.pipelines, wanted, { describe: (spec) => describe(spec) ?? describeRequestBound(spec) });
-  const refused = new Set(written ? [] : derived.refused.map((problem) => problem.pipeline));
+  const refused = new Set(written ? [] : derived.refused.map((problem) => problem.pipeline).filter((pipeline) => !startedByOwn.has(pipeline)));
   const without = withCompanions(configured.filter((route) => refused.has(route.pipeline) || !wanted.includes(route)).map((route) => route.pipeline), configured);
   const routes = configured.filter((route) => !without.has(route.pipeline)).map((route): BulkRoute => {
     const covered = written ? [] : madeUpFor(derived.pipelines.find(({ name }) => name === route.pipeline), wiring);
@@ -315,7 +339,7 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   const kept = new Set(routes.map((route) => route.pipeline));
   const gone = new Set(configured.map((route) => route.pipeline).filter((pipeline) => !kept.has(pipeline)));
   const closed = withCompanions(past.map((route) => route.pipeline), configured);
-  const unstarted = new Set(wiring.pipelines.filter(({ name, steps }) => startedBy(steps).some((pipeline) => gone.has(pipeline) || (closed.has(pipeline) && name.startsWith(START_PREFIX)))).map((pipeline) => pipeline.name));
+  const unstarted = new Set(wiring.pipelines.filter(({ name, steps }) => presets.has(name) && startedBy(steps).some((pipeline) => gone.has(pipeline) || closed.has(pipeline))).map((pipeline) => pipeline.name));
   const modules = wiring.modules.map((candidate): E => {
     if (candidate === entry && written) return gone.size === 0 || !isRecord(candidate.config) ? candidate : { ...candidate, config: { ...candidate.config, routes } };
     if (candidate === entry) return candidate.defaults === undefined ? candidate : { ...candidate, defaults: { ...candidate.defaults, values: { ...candidate.defaults.values, routes } } };
@@ -325,7 +349,7 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
     modules,
     triggers: [...wiring.triggers.filter((trigger) => !unstarted.has(trigger.pipeline)), ...derived.triggers.filter((trigger) => !gone.has(trigger.pipeline))],
     pipelines: [...wiring.pipelines.filter((pipeline) => !unstarted.has(pipeline.name)), ...derived.pipelines.filter((pipeline) => !gone.has(pipeline.name))],
-    left: [...past.map(unrouted), ...derived.refused.filter((problem) => refused.has(problem.pipeline)).map(notDerivable)],
+    left: [...past.map((route) => unrouted(route, ownStarts(route))), ...derived.refused.filter((problem) => refused.has(problem.pipeline)).map(notDerivable)],
   };
 }
 

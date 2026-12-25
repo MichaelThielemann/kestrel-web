@@ -378,6 +378,31 @@ describe("the bulk feature", () => {
     expect(after.kestrel.describe().pipelines.map((pipeline) => pipeline.name)).not.toContain("bulkDeletePage");
   }, 60_000);
 
+  it("runs a job a pipeline of the project's own starts past the route the project guards, and says that it does", async () => {
+    const instance = await booted({
+      pipelines: (pipelines) => [
+        ...pipelines,
+        definePipeline({ name: "guardedDeletePage", steps: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] }),
+        definePipeline({ name: "clearPages", steps: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "bulk.start:bulkDeletePage?action=clear"] }),
+      ],
+      triggers: (triggers) => [...triggers.map((trigger) => ("http" in trigger && trigger.http === "DELETE /pages/:id" ? { ...trigger, pipeline: "guardedDeletePage" } : trigger)), { http: "POST /admin/pages/clear", pipeline: "clearPages" }],
+    });
+    const headers = await instance.login("admin", ADMIN_PASSWORD);
+    const started = await instance.call("clearPages", "POST /admin/pages/clear", { headers, body: { requestKey: "clear", selection: { kind: "entries", entries: await drafts(instance, headers, 2) } } });
+    expect(started.status, started.error).toBe(200);
+    expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ action: "clear", done: 2, state: "finished" });
+    const named = instance.kestrel.warnings.filter((warning) => warning.message.includes("bulkDeletePage"));
+    expect(named).toEqual([expect.objectContaining({ check: "preset/bulk-source-unrouted", pipeline: "bulkDeletePage" })]);
+    expect(named[0]?.message).toContain('"clearPages"');
+  }, 60_000);
+
+  it("does not start when a pipeline of the project's own starts an action no job can run, and says why", async () => {
+    const clearPages = definePipeline({ name: "clearPages", steps: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "bulk.start:bulkDeletePage?action=clear"] });
+    await expect(booted({
+      pipelines: (pipelines) => [...pipelines.map((pipeline) => (pipeline.name === "deletePage" ? definePipeline({ name: "deletePage", steps: [...pipeline.steps.slice(0, 2), "authn.requireRecentAuth:900", ...pipeline.steps.slice(2)] }) : pipeline)), clearPages],
+    })).rejects.toThrow('bulkDeletePage cannot be derived: the step authn.requireRecentAuth:900 of "deletePage" reads');
+  }, 60_000);
+
   it("starts with a step of the project's own that reads the request, and leaves that action to the browser", async () => {
     const shop = defineModule({
       name: "shop/default",
