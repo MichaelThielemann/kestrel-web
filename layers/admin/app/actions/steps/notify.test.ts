@@ -85,12 +85,12 @@ describe('notify steps', () => {
     const { deps, toast } = fakeDeps()
     const action = defineAction<WithDeps>({
       name: 'n',
-      steps: [toastError<WithDeps>(() => ({ message: 'database is busy', status: 503, requestId: 'b1b2b3b4b5b6', retryable: true, details: { retryAfterSeconds: 3 } }))],
+      steps: [toastError<WithDeps>(() => ({ key: 'editor.deleteFailed', message: 'database is busy', status: 503, requestId: 'b1b2b3b4b5b6', retryable: true, details: { retryAfterSeconds: 3 } }))],
     })
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith({ ...apart('editor.retryable', 'b1b2b3b4b5b6'), fix: 'editor.retryableIn:{"seconds":3}' }, FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith({ ...apart('error.detail:{"lead":"editor.deleteFailed","detail":"editor.retryable"}', 'b1b2b3b4b5b6'), fix: 'editor.retryableIn:{"seconds":3}' }, FAILURE_TOAST_MS)
   })
 
   it('toastFailure keeps the default lifetime for a failure without an id', () => {

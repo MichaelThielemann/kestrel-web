@@ -150,7 +150,8 @@ export function toastError<I extends WithDeps, R = unknown>(pick: (ctx: ActionCo
     const picked = pick(ctx)
     if (!picked) return
     const { t } = ctx.input.deps
-    const text = picked.retryable ? retryableMessage(t, picked.details) : picked.message || (picked.key ? t(picked.key, picked.params) : '')
+    const lead = picked.key ? t(picked.key, picked.params) : ''
+    const text = picked.retryable ? retryableMessage(t, picked.details, lead) : picked.message || lead
     if (!text) return
     toastFailure(ctx.input.deps, text, picked, picked.note)
   })

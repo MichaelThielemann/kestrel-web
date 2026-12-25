@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '../i18n/en'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
@@ -12,6 +13,19 @@ const pages: Pick<AdminCollection, 'name' | 'label'> = { name: 'pages', label: {
 function item(changes: Partial<TransferReportItem>): TransferReportItem {
   return { entry: 1, area: 'content', collection: 'pages', locale: 'en', label: 'About', check: 'new', outcome: 'created', reason: null, failure: null, notes: [], problems: {}, attempts: 1, passes: ['check', 'import'], sourceId: null, targetId: null, overwrite: null, ...changes }
 }
+
+describe('the step of a transfer failure', () => {
+  const de = catalogTranslate('de')
+
+  it('keeps the busy service apart from what to do', () => {
+    const entry = item({ area: 'media', collection: null, check: null, outcome: 'failed', failure: { code: 'TRANSIENT', message: 'x', step: 'transfer.item' } })
+    expect(transferEntryReason(entry, de, 'Medien')).toEqual({ message: 'Der Dienst ist vorübergehend nicht verfügbar.', fix: 'Die fehlgeschlagenen Einträge erneut versuchen.' })
+  })
+
+  it('says to upload a damaged file again', () => {
+    expect(transferFailureText({ reason: 'checksum' }, de, (area) => area, 'import')).toEqual({ message: 'Die Datei wurde unterwegs beschädigt.', fix: 'Die Datei erneut hochladen.' })
+  })
+})
 
 describe('transfer texts', () => {
   it('names a collection by its plural label and the other areas by their own word', () => {

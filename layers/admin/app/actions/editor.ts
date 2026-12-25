@@ -2,6 +2,7 @@ import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-a
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
+import { joinTexts } from '../utils/display-text'
 import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
 import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
@@ -304,14 +305,14 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
         if (!below && named.length > 0) {
           const removed = ctx.input.locale
           const refusals = named.map(({ reason, locale }) => ({ reason, step: '', type: ctx.input.collection, locale }))
-          ctx.input.ops.setError?.(translationRefusalTexts(t, refusals, removed, () => null).join(' '), 'warning')
+          ctx.input.ops.setError?.(joinTexts(translationRefusalTexts(t, refusals, removed, () => null)), 'warning')
           ctx.fail(err.message)
           return
         }
         if (below) {
           const locales = new Set((below.affected ?? []).map((a) => a.locale || ctx.input.locale))
           if (locales.size === 0) locales.add(ctx.input.locale)
-          ctx.input.ops.setError?.(t('editor.translationDeleteBelow', { locales: [...locales].map((l) => l.toUpperCase()).join(', ') }), 'warning')
+          ctx.input.ops.setError?.({ message: t('editor.translationDeleteBelow', { locales: [...locales].map((l) => l.toUpperCase()).join(', ') }), fix: t('editor.translationDeleteBelow.fix') }, 'warning')
           ctx.fail(err.message)
           return
         }

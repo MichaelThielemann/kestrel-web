@@ -19,6 +19,15 @@ describe('BootFailure before the role of the reader is known', () => {
   })
 })
 
+describe('BootFailure with a failure that names its own step', () => {
+  it('keeps that step instead of the general one', async () => {
+    const wrapper = await mountSuspended(BootFailure, { props: { error: { message: 'Too many requests.', fix: 'Wait a minute.' } } })
+
+    expect(wrapper.findAll('.fix-line')).toHaveLength(1)
+    expect(wrapper.get('.fix-line').text()).toContain('Wait a minute.')
+  })
+})
+
 describe('BootFailure with the text of the server', () => {
   it('says what to do before the folded server message, as every other place does', async () => {
     const wrapper = await mountSuspended(BootFailure, { props: { error: { message: 'Not ready.', technical: [{ text: 'rollback failed', server: true }], unworded: 'all' as const } } })

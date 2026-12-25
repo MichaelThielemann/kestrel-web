@@ -1,4 +1,5 @@
 import type { Translate } from '../actions/types'
+import type { DisplayText } from './display-text'
 import type { ReferenceTo, TranslationRefusal } from '../types/api'
 
 /** The most pages a sentence names; the rest is counted. */
@@ -36,31 +37,35 @@ function listed(t: Translate, names: readonly string[], rest: number): string {
   return quoted.length === 1 ? last : t('translationRefusal.and', { names: quoted.slice(0, -1).join(', '), last })
 }
 
-function belowText(t: Translate, refusals: readonly TranslationRefusal[], locale: string, titleOf: (ref: ReferenceTo) => string | null): string {
+function belowText(t: Translate, refusals: readonly TranslationRefusal[], locale: string, titleOf: (ref: ReferenceTo) => string | null): { key: string, params: Record<string, unknown> } {
   const total = refusals.reduce((sum, refusal) => sum + (refusal.count ?? refusal.ids?.length ?? 1), 0)
   const names = publishedBelowRefs(refusals).flatMap((ref) => titleOf(ref) ?? [])
   const params = { locale: locale.toUpperCase() }
-  if (names.length === 0) return total === 1 ? t('translationRefusal.belowOne', params) : t('translationRefusal.belowMany', { ...params, n: total })
+  if (names.length === 0) return total === 1 ? { key: 'translationRefusal.belowOne', params } : { key: 'translationRefusal.belowMany', params: { ...params, n: total } }
   const rest = total - names.length
-  return t(total === 1 ? 'translationRefusal.belowNamedOne' : 'translationRefusal.belowNamed', { ...params, names: listed(t, names, rest) })
+  return { key: total === 1 ? 'translationRefusal.belowNamedOne' : 'translationRefusal.belowNamed', params: { ...params, names: listed(t, names, rest) } }
 }
 
 /**
  * One sentence per reason the removal of the `removed` translation is refused for, in the admin language.
  * `titleOf` answers the title of a record the reader may read and `null` otherwise; such a record is only counted.
  */
-export function translationRefusalTexts(t: Translate, refusals: readonly TranslationRefusal[], removed: string, titleOf: (ref: ReferenceTo) => string | null): string[] {
-  const texts = new Set<string>()
+export function translationRefusalTexts(t: Translate, refusals: readonly TranslationRefusal[], removed: string, titleOf: (ref: ReferenceTo) => string | null): DisplayText[] {
+  const texts = new Map<string, DisplayText>()
+  const add = (key: string, params: Record<string, unknown>, message = t(key, params)): void => {
+    texts.set(message, key === 'translationRefusal.other' ? message : { message, fix: t(`${key}.fix`, params) })
+  }
   const below = refusals.filter((refusal) => refusal.reason === BELOW)
   for (const refusal of refusals) {
     if (refusal.reason === BELOW) {
       const locale = refusal.locale || removed
-      texts.add(belowText(t, below.filter((entry) => (entry.locale || removed) === locale), locale, titleOf))
+      const said = belowText(t, below.filter((entry) => (entry.locale || removed) === locale), locale, titleOf)
+      add(said.key, said.params)
       continue
     }
     const stays = refusal.reason === 'ownSlugMissing' || refusal.reason === 'translationIncomplete'
     const key = stays && refusal.locale === removed ? 'publishedInAll' : KNOWN.has(refusal.reason) ? refusal.reason : 'other'
-    texts.add(t(`translationRefusal.${key}`, { locale: (refusal.locale || removed).toUpperCase(), removed: removed.toUpperCase() }))
+    add(`translationRefusal.${key}`, { locale: (refusal.locale || removed).toUpperCase(), removed: removed.toUpperCase() })
   }
-  return [...texts]
+  return [...texts.values()]
 }

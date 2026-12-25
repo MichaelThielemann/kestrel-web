@@ -327,7 +327,6 @@ function restyled(): Found[] {
 }
 
 const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
-  'utils/api-failure.ts': 'defines both',
   'actions/steps/duplicate.ts': 'the error of the action result, which no view shows',
 }
 
@@ -346,7 +345,7 @@ const showsRawMessage = (code: string): boolean => /\bapiErrorMessage\b|\bsetErr
 const putsDisclosureInline = (code: string): boolean => /<(p|span)\b(?:[^>"]|"[^"]*")*(?<!\/)>(?:(?!<\/\1>)[\s\S])*?<KestrelUiMessageLines\b/.test(code)
   || [...code.matchAll(/<KestrelUiNoteLine\b((?:[^>"]|"[^"]*")*)>(?:(?!<\/KestrelUiNoteLine>)[\s\S])*?<KestrelUiMessageLines\b/g)].some(([, attributes = '']) => !/\bas="div"/.test(attributes))
 
-const wordsInOneLine = (code: string): boolean => /\b(apiErrorText|failureText)\(|\bidApart:\s*false\b/.test(code)
+const wordsInOneLine = (code: string): boolean => /\bfailureText\(|\bidApart:\s*false\b/.test(code)
 
 const PASSES_MESSAGES_ON: Readonly<Record<string, string>> = {
   'actions/steps/api.ts': 'hands the failed answer on to whoever words it',

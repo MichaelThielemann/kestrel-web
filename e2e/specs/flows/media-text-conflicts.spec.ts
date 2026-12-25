@@ -214,7 +214,7 @@ test("a file deleted while its texts were edited in the detail column says so, s
   await page.keyboard.type("x");
   await expect(alt).toHaveValue("Hafen bei Nacht");
   await expect(column.getByRole("alert")).toContainText(GONE);
-  await expect(column.getByText("Speichern oder verwerfen Sie sie zuerst")).toHaveCount(0);
+  await expect(column.getByText("Zuerst speichern oder verwerfen")).toHaveCount(0);
   await expect(column.getByRole("button", { name: "Speichern" })).toHaveCount(0);
   await expect(column.getByRole("button", { name: "Löschen" })).toBeDisabled();
   expect(await violations(page)).toEqual([]);

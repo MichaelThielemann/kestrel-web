@@ -115,7 +115,7 @@ with the status 401, 403, 404, 413, 415 or 429 (the six keys `error.status.401`,
 or 422. A 5xx answer and a message that is only a status phrase, such as "Bad Request", leave the lead alone.
 
 A failure kestrel marks as worth retrying reads as `editor.retryable` with the step `editor.retryable.fix`, or
-`editor.retryableIn` with the wait the answer names, except an atomic group that ran out of time (`details.reason`
+`editor.retryableIn` with the wait the answer names, after what failed where the place says it, except an atomic group that ran out of time (`details.reason`
 `scope-timeout`): it reads as `error.reason.scopeTimeout`, which says that the change was rolled back, and is not
 retried. After a save `error.scopeTimeoutKept` follows. The step is `error.scopeTimeoutSaveFix` after a save,
 `error.scopeTimeoutFix` after any other action, each with a `…NoId` variant for an answer without an error id. A technical line below names the pipeline (`error.scopeTimeoutPipeline`),

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
-import { answeredMessage, apiErrorDisplay, apiErrorText, itemMessage } from './api-failure'
+import { answeredMessage, apiErrorDisplay, itemMessage } from './api-failure'
 import { fixOf, messageOf, plainText, technicalOf } from './display-text'
 import { holdSystemManager } from './reason-text'
 
@@ -30,7 +30,6 @@ describe('text the admin has no wording for', () => {
       expect(messageOf(shown)).toContain('Saving failed')
       expect(fixOf(shown)).toBe(ask)
       expect(plainText(shown)).not.toContain(SECRET)
-      expect(apiErrorText(t, error, LEAD)).not.toContain(SECRET)
     })
 
     it('gives an administrator the text apart from the sentence', () => {

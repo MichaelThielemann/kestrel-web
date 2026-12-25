@@ -172,7 +172,7 @@ describe('MediaUploadPanel', () => {
     expect(wrapper.get('.ui-progress-row').text()).toContain(message)
     expect(wrapper.get('.ui-progress-row').text()).not.toContain('another tab')
     const link = wrapper.get('[role="alert"] a')
-    expect(link.text()).toBe(en['media.upload.signInNewTab'])
+    expect(link.text()).toBe(en['session.signInNewTab'])
     expect(link.attributes('href')).toBe('/admin/login')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener')

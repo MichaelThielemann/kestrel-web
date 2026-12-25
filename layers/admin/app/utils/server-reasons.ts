@@ -54,7 +54,7 @@ const REASONS = {
     'format-version': { cause: 'transfer.refused.format-version' },
     'invalid-entry': { cause: 'transfer.refused.invalid-entry' },
     'duplicate-id': { cause: 'transfer.refused.duplicate-id' },
-    checksum: { cause: 'transfer.refused.checksum' },
+    checksum: { cause: 'transfer.refused.checksum', fix: 'transfer.refused.checksum.fix' },
     limit: { cause: 'transfer.refused.limit', fix: 'transfer.refused.limit.fix' },
     unsupported: { cause: 'transfer.refused.unsupported' },
     phase: { cause: 'reason.transfer.phase', fix: 'reason.transfer.phase.fix' },

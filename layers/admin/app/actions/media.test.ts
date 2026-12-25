@@ -654,7 +654,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('skipped')
     expect(item.code).toBe('TOO_MANY_PIXELS')
-    expect(item.message).toBe('media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52","edge":"9.600"}')
+    expect(item.message).toMatchObject({ message: 'media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52"}', fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}' })
     expect(item.shortMessage).toBe('media.upload.tooManyPixelsShort:{"pixels":"133","limit":"52"}')
   })
 
@@ -1070,5 +1070,15 @@ describe('an upload refused without a reason', () => {
 
     expect(plainText(item.message!)).toContain(sentence)
     expect(plainText(item.message!)).not.toContain('reason.unknownCause')
+  })
+
+  it('keeps the step of an answered 429 beside its sentence', async () => {
+    const { deps } = fakeDeps()
+    const transport: UploadTransport = () => Promise.reject(apiError(429, 'x'))
+    const item: UploadItem = { id: 'u1', file: new File(['x'], 'a.bin'), filename: 'a.bin', folder: '', status: 'queued', progress: 0 }
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.message).toMatchObject({ message: 'error.status.429', fix: 'error.status.429.fix' })
   })
 })

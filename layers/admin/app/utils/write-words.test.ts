@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const APP = fileURLToPath(new URL('..', import.meta.url))
-const SHOWS = /(?<![\w.])(?<!function )(failureDisplay|failureText|failureParts|apiErrorDisplay|apiErrorText|toastFailure)\(/g
+const SHOWS = /(?<![\w.])(?<!function )(failureDisplay|failureText|failureParts|apiErrorDisplay|toastFailure)\(/g
 const NAMES_THE_WRITE = /\boutcome\b|\boutcomeWords\(|\bsentAs\(|\bsave: |\bwrite: false\b/
 
 const DEFINES = ['utils/api-failure.ts']

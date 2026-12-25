@@ -21,7 +21,7 @@ describe('inboxText', () => {
   it('words an account message without naming a person', () => {
     expect(inboxText(english, message('account.passwordSet')).text).toBe('Your password was changed by someone else. If you did not ask for this, contact an administrator.')
     expect(inboxText(english, message('account.secondFactorReset')).text).toBe('Your second factor was reset. If you did not ask for this, contact an administrator.')
-    expect(inboxText(german, message('account.updated')).text).toBe('Ihr Konto wurde von jemand anderem geändert. Wenn Sie das nicht veranlasst haben, wenden Sie sich an einen Administrator.')
+    expect(inboxText(german, message('account.updated')).text).toBe('Ihr Konto wurde von jemand anderem geändert. Wenn das nicht veranlasst war, einen Administrator informieren.')
   })
 
   it('words a job message by its kind, with the failed entries as a detail', () => {

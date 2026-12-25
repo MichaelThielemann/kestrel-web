@@ -4,7 +4,7 @@ import { createFolder } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
-import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
+import { fixOf, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 import type { FolderRename, PendingUpload } from '../utils/dnd'
 import type { DropResult } from './useMediaDnd'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -113,7 +113,8 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
       return t('list.outcomeGroup', { names: names.length > FOLDERS_NAMED ? t('list.outcomeMore', { names: named, n: names.length - FOLDERS_NAMED }) : named, reason })
     }).join(' ')
     const technical = failures.map((failure) => technicalOf(failure.text)).find((parts) => parts.length > 0)
-    return { text: technical ? { message, technical } : message, ...(failures.every((failure) => failure.tone === 'warning') ? { tone: 'warning' as const } : {}) }
+    const fix = [...new Set(failures.flatMap((failure) => fixOf(failure.text) ?? []))].join(' ')
+    return { text: technical || fix ? { message, ...(technical ? { technical } : {}), ...(fix ? { fix } : {}) } : message, ...(failures.every((failure) => failure.tone === 'warning') ? { tone: 'warning' as const } : {}) }
   }
 
   async function addDroppedFolders(paths: readonly string[]) {

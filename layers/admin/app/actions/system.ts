@@ -777,7 +777,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryAllRe
         const { deps, notice } = ctx.input
         const { skipped } = value
         if (value.retried > 0 || skipped === 0) deps.toast.success(deps.t(`events.retriedAll_${pluralRule(deps.lang?.(), value.retried)}`, { count: value.retried }))
-        if (skipped > 0) notice?.({ message: deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }), fix: deps.t('events.retrySkipped.fix') })
+        if (skipped > 0) notice?.({ message: deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }), fix: deps.t(`events.retrySkipped.fix_${pluralRule(deps.lang?.(), skipped)}`) })
       },
       onError: (ctx, err) => {
         const { deps, ops } = ctx.input

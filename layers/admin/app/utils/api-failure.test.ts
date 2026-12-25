@@ -4,8 +4,8 @@ import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
-import { answeredMessage, apiErrorDisplay, apiErrorText, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withDetail, withServerText } from './api-failure'
-import { plainText } from './display-text'
+import { answeredMessage, apiErrorDisplay, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withDetail, withServerText } from './api-failure'
+import { plainText, messageOf } from './display-text'
 
 const catalogs = { de, en }
 const unsaved = vi.hoisted(() => ({ value: false }))
@@ -159,8 +159,8 @@ describe('failureText', () => {
     try {
       expect(failureText(t, 'editor.deleteFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
         .toBe('error.sessionExpired error.sessionExpired.fix')
-      expect(apiErrorText(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
-        .toBe('error.sessionExpired error.sessionExpired.fix')
+      expect(apiErrorDisplay(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
+        .toEqual({ message: 'error.sessionExpired', fix: 'error.sessionExpired.fix' })
     } finally {
       unsaved.value = false
     }
@@ -293,39 +293,17 @@ describe('apiErrorDisplay', () => {
   })
 })
 
-describe('apiErrorText', () => {
+describe('answeredMessage', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
-  const reference = (id: string) => t('error.id', { id })
-
-  it('names what failed and the error id of an unexpected failure, without the English text of the server', () => {
-    const err = new ApiError(500, 'authn/multi: current password is wrong', 'INTERNAL', false, undefined, undefined, undefined, { requestId: '3f9a2c7b1e04' })
-    expect(apiErrorText(t, err, 'account.password.failed'))
-      .toBe(t('error.withReference', { message: serverError('account.password.failed'), reference: reference('3f9a2c7b1e04') }))
-  })
-
-  it('says whom to ask for an answered refusal that only names a field, with the error id to pass on and without the message or the HTTP status', () => {
-    const err = new ApiError(400, 'authn/multi: current password is wrong', 'VALIDATION', false, undefined, undefined, { field: 'current' }, { requestId: '3f9a2c7b1e04' })
-    expect(apiErrorText(t, err, 'account.password.failed')).toBe(`account.password.failed reason.details.editor ${t('error.idSegment', { id: '3f9a2c7b1e04' })}`)
-  })
-
-  it('takes the lead in front of the reference when the answer carries no message', () => {
-    const err = new ApiError(500, '', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' })
-    expect(apiErrorText(t, err, 'list.loadError')).toBe(t('error.withReference', { message: serverError('list.loadError'), reference: reference('a1b2c3d4e5f6') }))
-  })
-
-  it('says whom to ask after the lead for an error that no request threw', () => {
-    expect(apiErrorText(t, new Error('boom'), 'list.loadError')).toBe('list.loadError reason.details.editor')
-  })
 
   it('keeps the lead in front of the cause when no server answered', () => {
     const err = new ApiError(502, 'Request failed', 'INTERNAL', false, undefined, undefined, undefined, { requestId: 'f0e1d2c3b4a5', reached: false })
-    expect(apiErrorText(t, err, 'list.loadError.'))
-      .toBe(`${t('error.withReference', { message: t('error.detail', { lead: 'list.loadError', detail: 'error.unavailable' }), reference: reference('f0e1d2c3b4a5') })} error.unavailable.fix`)
+    expect(plainText(apiErrorDisplay(t, err, 'list.loadError.'))).toContain(t('error.detail', { lead: 'list.loadError', detail: 'error.unavailable' }))
   })
 
   it('shows the translated text of a host server refusal, without its status and error id, instead of the text the fetch error was built with', () => {
     const fetchError = { status: 403, data: { error: true, statusCode: 403, statusMessage: 'Forbidden' }, message: '[PATCH] "/api/pages/p1": 403 Forbidden', options: { headers: new Headers({ 'x-request-id': 'a1b2c3d4e5f6' }) }, response: { headers: new Headers() } }
-    expect(apiErrorText(t, fetchError, 'editor.saveFailed')).toBe(t('error.detail', { lead: 'editor.saveFailed', detail: 'error.status.403' }))
+    expect(apiErrorDisplay(t, fetchError, 'editor.saveFailed')).toBe(t('error.detail', { lead: 'editor.saveFailed', detail: 'error.status.403' }))
   })
 
   it.each([[401, 'error.status.401'], [403, 'error.status.403'], [404, 'error.status.404'], [413, 'error.status.413'], [415, 'error.status.415'], [429, 'error.status.429']])('puts the sentence of the catalog for a %i in place of the English text of the server', (status, key) => {
@@ -350,7 +328,7 @@ describe('apiErrorText', () => {
 describe('a step the server refuses for the fields of one language', () => {
   it('names that language, which the refusal carries one level further down', () => {
     const error = new ApiError(409, 'blocked', 'CONFLICT', false, undefined, undefined, { reason: 'blocked', code: 'incomplete', details: { locale: 'de' } })
-    expect(apiErrorText(catalogTranslate('en'), error, '')).toContain('DE')
+    expect(messageOf(answeredMessage(catalogTranslate('en'), error, ''))).toContain('DE')
   })
 })
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQuietDisclosure } from '#kestrel-admin/composables/useQuietDisclosure'
 import { useT } from '#kestrel-admin/composables/useT'
-import { withFix, type DisplayText } from '../utils/display-text'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
 
 defineProps<{ error: DisplayText | null }>()
 
@@ -18,7 +18,7 @@ const { quiet, onUse, onLeave } = useQuietDisclosure()
           <KestrelUiIcon name="circle-x" class="boot-failure__icon" :size="20" />
           <span>{{ t('bootFailure.title') }}</span>
         </h1>
-        <div v-if="error" class="boot-failure__message"><KestrelUiMessageLines :text="withFix(error, t('bootFailure.hint'))" /></div>
+        <div v-if="error" class="boot-failure__message"><KestrelUiMessageLines :text="fixOf(error) === undefined ? withFix(error, t('bootFailure.hint')) : error" /></div>
         <KestrelUiFixLine v-else :fix="t('bootFailure.hint')" />
       </div>
     </div>

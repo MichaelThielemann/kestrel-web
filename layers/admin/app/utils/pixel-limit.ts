@@ -1,3 +1,4 @@
+import type { FailureParts } from './display-text'
 import type { Translate } from '#kestrel-admin/actions/types'
 
 export interface ImageDimensions { width: number, height: number }
@@ -88,7 +89,7 @@ function count(value: number, lang: string | undefined): string {
 
 export interface PixelRefusal {
   /** The full sentence: the size, the limit and a smaller size to scale down to. */
-  message: string
+  message: FailureParts
   /** A line short enough for a tile: the megapixels of the image and the limit. */
   short: string
 }
@@ -100,7 +101,10 @@ export function pixelRefusal(t: Translate, lang: string | undefined, { width, he
   const pixels = megapixels(width * height, lang, Math.ceil)
   const limit = megapixels(maxPixels, lang, Math.floor)
   return {
-    message: t('media.upload.tooManyPixels', { width: count(width, lang), height: count(height, lang), pixels, limit, edge: count(edge, lang) }),
+    message: {
+      message: t('media.upload.tooManyPixels', { width: count(width, lang), height: count(height, lang), pixels, limit }),
+      fix: t('media.upload.tooManyPixels.fix', { edge: count(edge, lang) }),
+    },
     short: t('media.upload.tooManyPixelsShort', { pixels, limit }),
   }
 }

@@ -917,7 +917,7 @@ describe('deleteTranslation', () => {
 
     await runAction(deleteTranslation, input)
 
-    expect(ops.setError).toHaveBeenCalledWith(`editor.translationDeleteBelow:${JSON.stringify({ locales: 'DE' })}`, 'warning')
+    expect(ops.setError).toHaveBeenCalledWith({ message: `editor.translationDeleteBelow:${JSON.stringify({ locales: 'DE' })}`, fix: 'editor.translationDeleteBelow.fix' }, 'warning')
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -962,8 +962,8 @@ describe('deleteTranslation', () => {
     const second = translationInput(deps)
     await runAction(deleteTranslation, second.input)
 
-    expect(first.ops.setError).toHaveBeenCalledWith(`translationRefusal.live:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, 'warning')
-    expect(second.ops.setError).toHaveBeenCalledWith(`translationRefusal.taken:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, 'warning')
+    expect(first.ops.setError).toHaveBeenCalledWith(expect.objectContaining({ message: `translationRefusal.live:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, fix: `translationRefusal.live.fix:${JSON.stringify({ locale: 'EN', removed: 'EN' })}` }), 'warning')
+    expect(second.ops.setError).toHaveBeenCalledWith(expect.objectContaining({ message: `translationRefusal.taken:${JSON.stringify({ locale: 'EN', removed: 'EN' })}`, fix: `translationRefusal.taken.fix:${JSON.stringify({ locale: 'EN', removed: 'EN' })}` }), 'warning')
     expect(toast.error).not.toHaveBeenCalled()
   })
 

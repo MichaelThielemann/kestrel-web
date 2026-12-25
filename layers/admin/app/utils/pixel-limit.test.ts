@@ -55,7 +55,10 @@ describe('exceedsPixelLimit', () => {
 describe('pixelRefusal', () => {
   it('formats the numbers in the language and names a smaller size', () => {
     const refusal = pixelRefusal(t, 'de', { width: 15360, height: 8640 }, 52_000_000)
-    expect(refusal.message).toBe('media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52","edge":"9.600"}')
+    expect(refusal.message).toEqual({
+      message: 'media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52"}',
+      fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}',
+    })
     expect(refusal.short).toBe('media.upload.tooManyPixelsShort:{"pixels":"133","limit":"52"}')
   })
 

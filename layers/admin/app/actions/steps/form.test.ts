@@ -448,8 +448,8 @@ describe('formMapErrors', () => {
 
   it('offers a retry for retryable errors and names the Retry-After seconds when present', () => {
     expect(runMapErrors({ status: 503, code: 'TRANSIENT', retryable: true, message: 'database is busy', runId: 'run-2' }).formError)
-      .toEqual({ message: 'editor.retryable', fix: 'editor.retryable.fix', technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'run-2' })}`, errorId: 'run-2' }] })
-    expect(runMapErrors({ status: 429, code: 'RATE_LIMITED', retryable: true, message: 'too many requests', details: { retryAfterSeconds: 12 } }).formError).toMatchObject({ message: 'editor.retryable', fix: 'editor.retryableIn:{"seconds":12}' })
+      .toEqual({ message: 'error.detail:{"lead":"editor.saveFailed","detail":"editor.retryable"}', fix: 'editor.retryable.fix', technical: [{ text: `error.idSegment:${JSON.stringify({ id: 'run-2' })}`, errorId: 'run-2' }] })
+    expect(runMapErrors({ status: 429, code: 'RATE_LIMITED', retryable: true, message: 'too many requests', details: { retryAfterSeconds: 12 } }).formError).toMatchObject({ message: 'error.detail:{"lead":"editor.saveFailed","detail":"editor.retryable"}', fix: 'editor.retryableIn:{"seconds":12}' })
   })
 
   it('says that a save failed because the server was busy with other requests, with the fix apart', () => {
@@ -458,6 +458,11 @@ describe('formMapErrors', () => {
       message: 'Speichern fehlgeschlagen. Der Server war mit anderen Anfragen ausgelastet.',
       fix: 'In einigen Sekunden erneut versuchen.',
     })
+  })
+
+  it('says first that saving failed when the service is busy', () => {
+    const failure: SaveFailure = { status: 503, code: 'TRANSIENT', retryable: true, message: 'database is busy' }
+    expect(runMapErrorsIn(de, failure).formError).toEqual({ message: 'Speichern fehlgeschlagen. Der Dienst ist vorübergehend nicht verfügbar.', fix: de['editor.retryable.fix'] })
   })
 
   it('does nothing without a failure', () => {

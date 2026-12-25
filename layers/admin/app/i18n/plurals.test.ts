@@ -5,8 +5,6 @@ import { interpolate } from './translate'
 
 const PLURAL_BASES = [
   'refs.dashAlert',
-  'media.conflicts.desc',
-  'media.conflictItems',
   'media.deleted',
   'media.deletedFolders',
   'media.deletedItems',
@@ -24,7 +22,6 @@ const PLURAL_BASES = [
   'events.retriedAll',
   'list.result',
   'list.searchResult',
-  'list.quarantined',
   'editor.blocksHaveProblems',
 ]
 

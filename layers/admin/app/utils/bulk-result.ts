@@ -120,7 +120,7 @@ function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (isUnanswered(item)) return { message: t('list.entryUnanswered'), fix: t('list.entryUnanswered.fix'), ...proxyLine(t, item) }
   if (isUnexpectedServerError(item)) return unexpected(t, item)
   const said = withoutIds(itemReason(t, item))
-  if (said.message !== t('editor.retryable') && (said.fix !== undefined || said.unworded)) return said
+  if ((item.retryable !== true || isAnsweredRefusal(item)) && (said.fix !== undefined || said.unworded)) return said
   if (item.status === 403) return { ...said, fix: t('list.forbidden.fix') }
   if (isAnsweredRefusal(item) && item.retryable !== true) return said
   if (item.retryable === true) {

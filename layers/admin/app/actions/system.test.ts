@@ -1308,7 +1308,7 @@ describe('eventsRetryAll', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.success).not.toHaveBeenCalled()
-    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_other:{"count":2}', fix: 'events.retrySkipped.fix' })
+    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_other:{"count":2}', fix: 'events.retrySkipped.fix_other' })
   })
 
   it('toasts the retried count and warns about the skipped ones on a partial retry', async () => {
@@ -1319,7 +1319,7 @@ describe('eventsRetryAll', () => {
     await runAction(eventsRetryAll, { deps, ops, refresh: fakeRefresh().refresh, count: 3, notice })
 
     expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":2}')
-    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_one:{"count":1}', fix: 'events.retrySkipped.fix' })
+    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_one:{"count":1}', fix: 'events.retrySkipped.fix_one' })
   })
 
   it('fails the dialog guard and makes no request when count is 0', async () => {

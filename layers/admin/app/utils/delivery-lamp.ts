@@ -40,7 +40,7 @@ export function deliveredOnline(entry: DeliveryEntry | null | undefined): boolea
   return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
 }
 
-/** What is known about a failed render: the parts it failed on, or the support reference of any other failure. */
+/** What is known about a failed render: the parts it failed on, or the error id of any other failure. */
 export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderRights, blockName?: FailedBlockName): KnownFailure {
   const failure = renderFailureView(t, entry, rights, blockName)
   if (failure !== undefined) return { failure }

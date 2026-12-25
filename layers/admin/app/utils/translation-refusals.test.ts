@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import type { TranslationRefusal } from '../types/api'
+import { plainText } from './display-text'
 import { publishedBelowRefs, translationRefusalTexts } from './translation-refusals'
 
 const translator = (catalog: Record<string, string>) => (key: string, params: Record<string, unknown> = {}) =>
@@ -16,7 +17,7 @@ describe.each([['de', de], ['en', en]] as const)('why a translation cannot be re
   const t = translator(catalog)
 
   it('says one sentence of its own for every reason, without an id or a code', () => {
-    const texts = REASONS.map((reason) => translationRefusalTexts(t, [refusal(reason, { id: 'a1', count: 1, ids: ['a1'] })], 'de', () => null).join(' '))
+    const texts = REASONS.map((reason) => translationRefusalTexts(t, [refusal(reason, { id: 'a1', count: 1, ids: ['a1'] })], 'de', () => null).map(plainText).join(' '))
     for (const text of texts) {
       expect(text).not.toContain('translationRefusal.')
       expect(text).not.toContain('a1')
@@ -27,8 +28,8 @@ describe.each([['de', de], ['en', en]] as const)('why a translation cannot be re
 
   it('says the entry is published in all languages when the language to remove is the one that could not stay', () => {
     for (const reason of ['ownSlugMissing', 'translationIncomplete']) {
-      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'de' })], 'de', () => null)).toEqual([t('translationRefusal.publishedInAll')])
-      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'en' })], 'de', () => null)).toEqual([t(`translationRefusal.${reason}`, { locale: 'EN', removed: 'DE' })])
+      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'de' })], 'de', () => null)).toEqual([{ message: t('translationRefusal.publishedInAll'), fix: t('translationRefusal.publishedInAll.fix') }])
+      expect(translationRefusalTexts(t, [refusal(reason, { locale: 'en' })], 'de', () => null)).toEqual([{ message: t(`translationRefusal.${reason}`, { locale: 'EN', removed: 'DE' }), fix: t(`translationRefusal.${reason}.fix`, { locale: 'EN', removed: 'DE' }) }])
     }
   })
 
@@ -41,7 +42,7 @@ describe('the pages that would lose their address', () => {
   const t = translator(de)
   const titles: Record<string, string> = { a: 'Team', b: 'Kontakt', c: 'Presse', d: 'Jobs', e: 'Partner', f: 'Sechste' }
   const text = (refusals: TranslationRefusal[], titleOf: (id: string) => string | null = (id) => titles[id] ?? null) =>
-    translationRefusalTexts(t, refusals, 'de', (ref) => titleOf(ref.id))
+    translationRefusalTexts(t, refusals, 'de', (ref) => titleOf(ref.id)).map(plainText)
 
   it('names one page', () => {
     expect(text([below(1, ['a'])])).toEqual(['„Team“ würde in DE die Adresse verlieren. Diese Seite zuerst zurückziehen.'])

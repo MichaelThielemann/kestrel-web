@@ -4,7 +4,7 @@ import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { humanizeFieldName } from './humanize'
-import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf, withFix } from './display-text'
+import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf, withFix, withMessage } from './display-text'
 import { reasonText, seesServerDetail, type ReasonText } from './reason-text'
 import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
@@ -133,8 +133,7 @@ function fixKey(trace: FailureTrace): CatalogKey | undefined {
 
 /**
  * A failure message for an editor, as its sentence and its technical segments. An answered 4xx refusal reads as its message alone, with a generic sentence when
- * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request, the
- * support reference of an unexpected error. An answer of `isUnexpectedServerError` states, after what failed, the one
+ * there is none; the HTTP status never appears. Any other failure is followed by the error id of its request. An answer of `isUnexpectedServerError` states, after what failed, the one
  * cause of `unexpectedServerError`, with its pointer to the server log for accounts that may manage the system and
  * its fix for anybody else. Where something in front of the server refused the request (a status below
  * 500 with `reached: false`), the message is followed by that refusal, or by why the body was not taken (408, 413).
@@ -255,9 +254,12 @@ const STATUS_KEYS: Readonly<Record<number, CatalogKey>> = {
   429: 'error.status.429',
 }
 
-/** The catalog's sentence for an answer of status 401, 403, 404, 413, 415 or 429; undefined for any other. */
-export const statusSentence = (t: Translate, status: number): string | undefined =>
-  Object.hasOwn(STATUS_KEYS, status) ? t(STATUS_KEYS[status]!) : undefined
+/** The catalog's sentence for an answer of status 401, 403, 404, 413, 415 or 429, with the fix of a 429 apart; undefined for any other. */
+export function statusSentence(t: Translate, status: number): DisplayText | undefined {
+  if (!Object.hasOwn(STATUS_KEYS, status)) return undefined
+  const message = t(STATUS_KEYS[status]!)
+  return status === 429 ? { message, fix: t('error.status.429.fix') } : message
+}
 
 const BARE_STATUS_PHRASE = /^(?:bad request|unauthorized|forbidden|not found|conflict|unprocessable (?:entity|content)|payload too large|unsupported media type|too many requests)\.?$/i
 
@@ -420,7 +422,7 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
     if (referrers > 0) return withDetail(t, lead, t(referrers === 1 ? 'error.referenced_one' : 'error.referenced_other', { n: referrers }))
   }
   const sentence = statusSentence(t, status)
-  if (sentence !== undefined) return status === 429 ? { message: withDetail(t, lead, sentence), fix: t('error.status.429.fix') } : withDetail(t, lead, sentence)
+  if (sentence !== undefined) return withMessage(sentence, (message) => withDetail(t, lead, message))
   if (status >= 500) {
     if (!isUnexpectedServerError(err)) return withDetail(t, lead, '')
     const block = unexpectedServerError(t)
@@ -447,17 +449,8 @@ export function withDetail(t: Translate, lead: string, detail: string): string {
 
 /**
  * The text an inline error display shows for anything a request threw: `lead` and the message of the answer as
- * `answeredMessage` joins them, with the error id as `failureText` adds it. An answer of `isUnexpectedServerError`
- * gives the cause without its fix, since the page that shows the text names whom to ask itself.
+ * `answeredMessage` joins them, with the error id and any other technical segment kept apart.
  */
-export function apiErrorText(t: Translate, e: unknown, lead: string): string {
-  const err = toApiError(e)
-  const said = answeredMessage(t, err, lead)
-  const unexpected = isUnexpectedServerError(err)
-  return failureText(t, unexpected ? messageOf(said) : said, err, { causeStated: unexpected })
-}
-
-/** `apiErrorText` with the error id and any other technical segment kept apart, for a display that renders them. */
 export function apiErrorDisplay(t: Translate, e: unknown, lead: string, outcome?: OutcomeWords): DisplayText {
   const err = toApiError(e)
   return failureDisplay(t, answeredMessage(t, err, lead), outcome ? { ...err, outcome } : err)
@@ -475,5 +468,5 @@ export const retryableMessage = (t: Translate, details?: ApiErrorDetails, lead =
   if (busy) return { ...busy, message: withDetail(t, lead, busy.message) }
   const seconds = details?.retryAfterSeconds
   const fix = typeof seconds === 'number' && seconds > 0 ? t('editor.retryableIn', { seconds }) : t('editor.retryable.fix')
-  return { message: t('editor.retryable'), fix }
+  return { message: withDetail(t, lead, t('editor.retryable')), fix }
 }

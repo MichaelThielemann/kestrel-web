@@ -140,7 +140,7 @@ describe('useMediaUpload', () => {
       expect(statuses(api)).toEqual([['huge.png', 'skipped'], ['fits.png', 'done'], ['plain.bin', 'done']])
       expect(onError).not.toHaveBeenCalled()
       expect(api.queue.value[0]?.code).toBe('TOO_MANY_PIXELS')
-      expect(api.queue.value[0]?.message).toContain('8,000 × 7,000')
+      expect(plainText(api.queue.value[0]!.message!)).toContain('8,000 × 7,000')
       expect(api.queue.value[0]?.shortMessage).toBe(en['media.upload.tooManyPixelsShort'].replace('{pixels}', '56').replace('{limit}', '52'))
       wrapper.unmount()
     })

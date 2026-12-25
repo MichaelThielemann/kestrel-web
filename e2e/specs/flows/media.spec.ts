@@ -277,7 +277,7 @@ test("a dropped folder that exists in the library is announced as going into it,
   await expect(lines).toHaveText(["„Ablage“ wird in den vorhandenen Ordner „Ablage“ gelegt."]);
 });
 
-const REFUSAL = /Zu viele Pixel: Das Bild hat 8\.000 × 7\.000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\. Auf etwa 7\.700 Pixel an der längeren Seite verkleinern\./;
+const REFUSAL = /Zu viele Pixel: Das Bild hat 8\.000 × 7\.000 Pixel \(56 Megapixel\), erlaubt sind höchstens 52 Megapixel\.\s*Lösung: Auf etwa 7\.700 Pixel an der längeren Seite verkleinern\./;
 
 async function chooseBigAndSmall(page: Page): Promise<void> {
   await page.goto("/admin/media");

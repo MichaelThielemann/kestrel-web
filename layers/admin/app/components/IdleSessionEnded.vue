@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { sessionExpiredParts } from '../utils/api-failure'
 import { useIdleSessionEnded } from '#kestrel-admin/composables/useIdleSession'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const { t } = useT()
 const ended = useIdleSessionEnded()
+const text = computed(() => {
+  const expired = sessionExpiredParts(t)
+  return { ...expired, message: `${expired.message} ${t('session.idle.endedNotice')}` }
+})
 </script>
 
 <template>
   <div v-if="ended" class="idle-session-ended">
-    <KestrelSessionExpiredNotice band :text="t('session.idle.endedNotice')" />
+    <KestrelSessionExpiredNotice band :text="text" />
   </div>
 </template>
 

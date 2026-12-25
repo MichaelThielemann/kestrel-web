@@ -52,7 +52,7 @@ function retry() {
           <KestrelUiIcon :name="state.status.icon ?? 'minus'" :size="20" aria-hidden="true" />
           <span class="media-upload-tile__clamp">{{ item.shortMessage ?? fullMessage ?? state.status.text }}</span>
         </span>
-        <template #content>{{ fullMessage }}</template>
+        <template #content><KestrelUiMessageLines :text="state.message ?? ''" :copy-id="false" /></template>
       </KestrelUiTooltip>
       <p class="media-upload-tile__name">{{ item.filename }}</p>
       <KestrelUiDismissButton

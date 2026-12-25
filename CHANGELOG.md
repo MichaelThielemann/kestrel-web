@@ -12,6 +12,39 @@
   `relation.many: false` only. A thrown preset error that has a fix names it on a `hint:` line. Fix: remove `many`;
   declare the field as a `ref` to the target, or remove `type` and `relation` from the override. Lists stay possible
   in block props and repeater rows. Upgrade rule: none, by hand.
+- 138 admin strings that the admin no longer showed anywhere are removed: `combobox.toggle_options`, `common.help`,
+  `dash.mode.collection`, `deadRefs.blockBadge`, `deadRefs.fieldNote`, `deadRefs.listWarning`, `editor.editRecord`,
+  `editor.fixBlockContent`, `editor.publishDraft`, `editor.publishFailed`, `editor.publishNotGenerated`,
+  `editor.quarantined.desc`, `editor.quarantined.title`, `editorStatus.live.liveS3`, `editorStatus.live.notBuilt`,
+  `editorStatus.live.notPublished`, `editorStatus.live.outdated`, `editorStatus.live.pending`,
+  `editorStatus.word.generating`, `editorStatus.word.notBuilt`, `editorStatus.word.notPublished`,
+  `editorStatus.word.outdated`, `field.linkPicker.loadError`, `field.media.move_earlier`, `field.media.move_later`,
+  `field.media.moved`, `field.media.replace`, `field.media.select`, `filter.bool.false`, `filter.bool.true`,
+  `filter.op.contains`, `filter.op.eq`, `filter.op.gt`, `filter.op.gte`, `filter.op.lt`, `filter.op.lte`,
+  `filter.op.ne`, `filter.op.notContains`, `filter.opDate.gt`, `filter.opDate.gte`, `filter.opDate.lt`,
+  `filter.opDate.lte`, `filter.operator`, `gallery.lede.after`, `gallery.lede.before`, `gallery.title`,
+  `history.label`, `insights.configFilterPlaceholder`, `insights.secretBadge`, `list.actionConfirm`,
+  `list.actionDone`, `list.col.createdAt`, `list.col.id`, `list.columns`, `list.columnsReset`, `list.createLocale`,
+  `list.deadRefs`, `list.editLocale`, `list.filterPlaceholder`, `list.noFilters`, `list.noMatch.desc`,
+  `list.noMatch.title`, `list.opFailed`, `list.quarantined`, `list.refCheckFailed`, `list.removeFilter`,
+  `list.translations`, `localeBar.copyInto`, `media.clear`, `media.clipboardCopied`, `media.clipboardCut`,
+  `media.clipboardItem`, `media.clipboardItems`, `media.conflictFileExists`, `media.conflictFolderExists`,
+  `media.conflictTitleCopy`, `media.conflictTitleMove`, `media.conflicts.applyAll`, `media.conflicts.newName`,
+  `media.conflicts.overwrite`, `media.conflicts.overwriteAll`, `media.conflicts.rename`, `media.conflicts.renameAll`,
+  `media.conflicts.skip`, `media.conflicts.skipAll`, `media.conflicts.title`, `media.error.load`,
+  `media.error.relocate`, `media.error.relocateConflict`, `media.keepBoth`, `media.loadMore`, `media.menu.copy`,
+  `media.menu.cut`, `media.menu.paste`, `media.menu.pasteInto`, `media.pasteHere`, `media.skip`, `media.truncated`,
+  `media.upload.signInNewTab`, `media.usageWarning`, `mediaViewer.aiNote`, `mediaViewer.aiNoteHint`,
+  `mediaViewer.aiSourceType.algorithmicallyEnhanced`, `mediaViewer.aiSourceType.compositeWithTrainedAlgorithmicMedia`,
+  `mediaViewer.aiSourceType.trainedAlgorithmicMedia`, `mediaViewer.aiSourceTypeHint`, `mediaViewer.aiSourceTypeLabel`,
+  `pageSettings.slugAuto`, `pageSettings.slugHint`, `pageSettings.slugLabel`, `pageSettings.statusDraft`,
+  `pageSettings.statusHint`, `pageSettings.statusLabel`, `pageSettings.statusPublished`, `preview.label`,
+  `refs.colReason`, `refs.conflictAfterPrecheck`, `refs.lede`, `refs.reason.missing`, `refs.reason.unpublished`,
+  `richtext.alignCenter`, `richtext.alignLeft`, `richtext.alignRight`, `richtext.justify`, `richtext.redo`,
+  `richtext.undo`, `seo.author`, `seo.authorHint`, `seo.keywords`, `seo.keywordsHint`, `seo.publishedDate`,
+  `seo.publishedDateHint`, `seo.socialImage`, `seo.socialImageHint`, `tree.empty`, `users.changePassword`,
+  `users.roleAdd` and `users.roleName`. A text of your own for one of them is not used any more. Upgrade rule: none,
+  by hand; delete the override.
 - The admin strings `error.withHint` and `media.upload.sessionExpiredHelp` are removed, and the step that follows a
   failure is a string of its own, shown after "Fix:": `editor.fixPageFields.fix`, `editor.retryable.fix`,
   `login.tooMany.fix`, `users.reassignUnusable.fix`, `error.sessionExpired.fix` and the other keys ending in `.fix`.
@@ -2057,6 +2090,11 @@
 
 ### Changed
 
+- A failure because the service is temporarily unavailable says first what failed, and the same sentence everywhere.
+  More admin texts keep their step in a `.fix` string of its own (`translationRefusal.*`, `editor.translationDeleteBelow`,
+  `media.upload.tooManyPixels`, `transfer.failure.TRANSIENT`, `transfer.refused.checksum`), `events.retrySkipped.fix`
+  is now `events.retrySkipped.fix_one` and `events.retrySkipped.fix_other`, German asks in the infinitive, and the
+  delivery reference reads "Error ID". Check texts of your own for these keys.
 - Admin, German and English: every failure names what failed and its cause, and the step follows apart. Dashes between
   two parts of a sentence are en dashes, and a whole sentence ends with a period.
 - Admin: a publish of chosen entries and of one entry show in the same box that the change takes the page offline, and
@@ -2655,8 +2693,8 @@
   later, each with the request to report the error id when there is one. A technical line below names the pipeline,
   the step that ran and the error id, each kept whole on a line, with a button that copies the error id. The admin
   never repeats such a write by itself. New admin strings: `error.reason.scopeTimeout`,
-  `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveHint`, `error.scopeTimeoutSaveHintNoId`,
-  `error.scopeTimeoutHint`, `error.scopeTimeoutHintNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
+  `error.scopeTimeoutPipeline`, `error.scopeTimeoutStep`, `error.scopeTimeoutSaveFix`, `error.scopeTimeoutSaveFixNoId`,
+  `error.scopeTimeoutFix`, `error.scopeTimeoutFixNoId` and `error.idSegment`. `KestrelUiMessageLines` shows a
   failure, plain or with its technical line; the toast, inline error and progress row ports take either.
 - The editor's notice of a save that failed on the server, or got no answer, shows the error id once, on the technical
   line below the message with its copy button, instead of in brackets after "Save failed". Toasts, dialogs, forms,

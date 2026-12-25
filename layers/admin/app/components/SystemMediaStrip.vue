@@ -125,14 +125,14 @@ onUnmounted(() => {
       </KestrelUiAlert>
       <KestrelUiAlert v-if="result.copyFailed.length" variant="warning" live="off">
         <p class="strip__desc">{{ count('copyFailed', result.copyFailed.length) }} {{ t('media.strip.copyFailedHint') }}</p>
-        <template v-if="deps.capabilities.has('repairPublicMedia')">
-          <KestrelUiFixLine :fix="t('media.strip.copyFailedFix', { action: t('delivery.repairPublic'), tab: t('system.tabs.delivery') })" />
-          <NuxtLink to="/admin/system?tab=delivery" class="strip__link">{{ t('media.strip.openRepair', { tab: t('system.tabs.delivery') }) }}</NuxtLink>
-        </template>
         <ul class="strip__failures">
           <li v-for="item in listedCopyFailures" :key="item.id"><span class="strip__id"><template v-for="(part, n) in breakParts(nameOf(item.id))" :key="n">{{ part }}<wbr></template></span></li>
           <li v-if="hiddenCopyFailures">{{ t('media.strip.moreFailed', { n: hiddenCopyFailures }) }}</li>
         </ul>
+        <template v-if="deps.capabilities.has('repairPublicMedia')">
+          <KestrelUiFixLine :fix="t('media.strip.copyFailedFix', { action: t('delivery.repairPublic'), tab: t('system.tabs.delivery') })" />
+          <NuxtLink to="/admin/system?tab=delivery" class="strip__link">{{ t('media.strip.openRepair', { tab: t('system.tabs.delivery') }) }}</NuxtLink>
+        </template>
       </KestrelUiAlert>
       <p v-if="result.pages > 0 && result.pending !== null" class="strip__desc">{{ result.pending > 0 ? count('pending', result.pending) : t('media.strip.noneLeft') }}</p>
     </section>

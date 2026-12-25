@@ -203,7 +203,8 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
     if (language !== undefined) return { message: withDetail(t, t('transfer.failure.VALIDATION'), language.message), fix: language.fix }
     const fields = code === 'VALIDATION' ? refusedFields(refused, t, labelOf) : []
     if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
-    return t(`transfer.failure.${code}`, { area: areaLabel })
+    const message = t(`transfer.failure.${code}`, { area: areaLabel })
+    return code === 'TRANSIENT' ? { message, fix: t('transfer.failure.TRANSIENT.fix') } : message
   }
   const unknown = item.outcome === 'failed' ? 'transfer.reason.other' : replacing ? 'transfer.reason.replacing' : 'transfer.reason.unknownCheck'
   const matches = item.problems.matches?.length ?? 0
@@ -277,7 +278,8 @@ export function transferFailureText(
     : refusal.cause === undefined ? null : reasonText(t, { step: 'transfer', details: { reason: refusal.cause } })
   const lastRead = refusal.reason === 'expired' && refusal.progressAt !== undefined ? t('transfer.refused.expired.lastRead', { time: formatTime(refusal.progressAt) }) : undefined
   const message = [transferRefusalText(refusal, t, areaOf, kind), cause?.message, lastRead].filter((part) => part !== undefined).join(' ')
-  const fix = cause?.fix ?? (kind === 'export' || refusal.reason === 'limit' ? exportRefusalFix(refusal, t, areaOf) : undefined)
+  const damaged = kind === 'import' && refusal.reason === 'checksum' ? t('transfer.refused.checksum.fix') : undefined
+  const fix = cause?.fix ?? (kind === 'export' || refusal.reason === 'limit' ? exportRefusalFix(refusal, t, areaOf) : damaged)
   return { message, ...(fix === undefined ? {} : { fix }) }
 }
 

@@ -9,6 +9,15 @@ function item(over: Partial<UploadItem> = {}): UploadItem {
 }
 
 describe('MediaUploadTile', () => {
+  it('says what to do in the tooltip of a refused file', async () => {
+    const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', progress: 0, message: { message: 'The name is taken.', fix: 'Rename the file.' } }) }, attachTo: document.body })
+
+    await wrapper.get('.media-upload-tile__badge').trigger('focus')
+
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Rename the file.'))
+    wrapper.unmount()
+  })
+
   it('shows a determinate bar at 0% and "Waiting…" while queued', async () => {
     const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'queued', progress: 0 }) } })
 

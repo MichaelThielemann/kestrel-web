@@ -81,7 +81,7 @@ test("a suggestion needs the download confirmed, fills the empty texts as unsave
   await expect(viewer.getByRole("textbox", { name: de.alt })).toBeFocused();
   await expect(viewer.getByText("Vorschläge können falsch sein.")).toBeVisible();
   await expect(viewer.getByText(de.ai, { exact: true })).toHaveCount(2);
-  await expect(viewer.getByText("Vorschlag eingefügt. Bitte prüfen Sie den Text.")).toBeAttached();
+  await expect(viewer.getByText("Vorschlag eingefügt. Den Text prüfen.")).toBeAttached();
   await shoot(page, testInfo, "suggestion");
 
   await viewer.getByRole("button", { name: "Speichern" }).click();
@@ -123,7 +123,7 @@ test("a filled text is only replaced when the editor takes the suggestion, with 
   await offer.getByRole("button", { name: "Übernehmen: Vorschlag für Alternativtext" }).click();
   await expect(viewer.getByRole("textbox", { name: de.alt })).toHaveValue(/^Testvorschlag: several long offers/);
   await expect(viewer.getByRole("textbox", { name: de.alt })).toBeFocused();
-  await expect(viewer.getByText("Vorschlag übernommen. Bitte prüfen Sie den Text.")).toBeAttached();
+  await expect(viewer.getByText("Vorschlag übernommen. Den Text prüfen.")).toBeAttached();
   await expect(viewer.getByRole("group", { name: "Vorschlag für Alternativtext" })).toHaveCount(0);
   await shoot(page, testInfo, "offers-taken");
 });

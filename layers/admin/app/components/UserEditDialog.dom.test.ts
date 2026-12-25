@@ -111,7 +111,7 @@ describe('UserEditDialog', () => {
     expect(document.body.textContent).toContain(en['users.rolesNotConfiguredHint'])
     expect(roleLabels()).not.toContain('editor')
     expect(document.body.querySelectorAll('input[type="text"]')).toHaveLength(1)
-    expect(document.body.textContent).not.toContain(en['users.roleName'])
+    expect(document.body.textContent).not.toContain('Role name')
   })
 
   it('keeps the browser from capitalizing, correcting or spell-checking the username', async () => {
