@@ -203,7 +203,7 @@ describe('CollectionList bulk bar', () => {
       await vi.waitFor(() => expect(dialog()).not.toBeNull())
       ;[...(dialog()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === `${en['list.bulkPublish']} (2)`)?.click()
 
-      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishOutcome'].replace('{done}', '0').replace('{failed}', '2')))
+      await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['list.publishResultTitle'].replace('{n}', '2').replace('{total}', '2')))
       const row = dialog()?.querySelector('.bulk-result__row')
       expect(row?.textContent).toContain('One')
       expect(row?.querySelector('.bulk-result__reason')?.textContent).toContain(en['error.status.403'])

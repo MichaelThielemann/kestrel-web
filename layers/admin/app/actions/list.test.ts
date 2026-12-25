@@ -446,6 +446,16 @@ describe('bulkDelete', () => {
     expect(order).toEqual(['refresh', 'toast'])
   })
 
+  it('sends each entry the version it was listed with, and none for one whose version is unknown', async () => {
+    const { deps, calls } = fakeDeps([null])
+    const versions: Record<string, number | null> = { a: 11, b: null }
+
+    const result = await runAction(bulkDelete, { deps, collection: 'pages', ids: ['a', 'b'], confirmed: true, updatedAtOf: (id) => versions[id] ?? null, ops: fakeOps(), refresh: vi.fn() })
+
+    expect(calls.map((call) => [call.route.path, call.query])).toEqual([['/pages/a', { expectedUpdatedAt: 11 }]])
+    expect(result.ok && result.result?.results).toMatchObject([{ id: 'a', ok: true }, { id: 'b', ok: false, reached: false }])
+  })
+
   it('says deleted, not moved to the trash, where no trash catches the entries', async () => {
     const { deps, toast } = fakeDeps([null], noTrashCapabilities)
 

@@ -1,11 +1,11 @@
 import { ref, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
+import { apiErrorReached, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { runsAsJob } from '../utils/bulk-jobs'
 import { routeFrom } from '../utils/capabilities'
-import type { DisplayText } from '../utils/display-text'
+import { partsOf, type DisplayText } from '../utils/display-text'
 import { randomId } from '../utils/random-id'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBulkJobs } from '#kestrel-admin/composables/useBulkJobs'
@@ -66,7 +66,8 @@ export function useBulkStart(collection: () => AdminCollection | undefined): {
     } catch (e) {
       const status = apiErrorStatus(e)
       if (status >= 400 && status < 500) unanswered = null
-      failure.value = { text: apiErrorDisplay(t, e, t('bulkJob.startFailed')), signedOut: status === 401 }
+      const text = partsOf(apiErrorDisplay(t, e, t('bulkJob.startFailed')))
+      failure.value = { text: !apiErrorReached(e) && text.fix === undefined ? { ...text, fix: t('bulkJob.startUnreached.fix') } : text, signedOut: status === 401 }
       return false
     } finally {
       starting.value = false

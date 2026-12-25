@@ -13,7 +13,7 @@ describe('why an entry of a run failed', () => {
     ['a save elsewhere since', { details: { reason: 'stale', updatedAt: 9 } }, de['list.statusStale'], de['list.statusStale.fix']],
     ['a version the list does not know', { status: undefined, code: 'VERSION_UNKNOWN', message: undefined, reached: false }, de['list.statusVersionUnknown'], de['list.statusVersionUnknown.fix']],
     ['a missing right', { status: 403, code: 'FORBIDDEN' }, de['error.status.403'], de['list.forbidden.fix']],
-    ['an entry deleted meanwhile', { status: 404, code: 'NOT_FOUND' }, de['list.entryGone'], undefined],
+    ['an entry deleted meanwhile', { status: 404, code: 'NOT_FOUND' }, de['list.entryGone'], de['list.entryGone.fix']],
     ['a busy server', { status: 503, code: 'TRANSIENT', retryable: true }, de['list.entryBusy'], de['list.entryBusy.fix']],
     ['links from other entries', { details: { referrers: refs(['pages', ['body']], ['pages', ['body']]) } }, '2 andere Einträge verweisen noch darauf.', de['list.referenced.fix']],
     ['a collection below the page', { details: { referrers: refs(['settings', ['mounts.blog']]) } }, de['reason.site.mount'], de['reason.site.mount.fix']],

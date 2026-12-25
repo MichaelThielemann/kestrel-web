@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
 import type { EditorExpose } from '../utils/editor-expose'
 import { useRecordDelete } from './useRecordDelete'
@@ -80,5 +81,36 @@ describe('useRecordDelete of a page whose removal failed', () => {
     await form.confirmDelete()
 
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(`${key}editorStatus`))
+  })
+})
+
+describe('useRecordDelete of an entry saved elsewhere since it was opened', () => {
+  const setup = (answer: unknown) => {
+    const { deps, calls, toast } = fakeDeps([answer])
+    current.deps = deps
+    const checkFreshness = vi.fn(() => Promise.resolve())
+    const navigate = vi.fn(() => Promise.resolve())
+    const editor = boundaryCast<EditorExpose>({ pageUpdatedAt: 7, checkFreshness }, 'host')
+    const form = useRecordDelete({
+      collection: 'blog', id: 'b1', listPath: () => '/admin/blog', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => [], navigate, bypassGuard: () => {},
+    })
+    return { form, calls, toast, checkFreshness, navigate }
+  }
+
+  it('sends the version the editor holds', async () => {
+    const { form, calls, checkFreshness, navigate } = setup({})
+    await form.confirmDelete()
+    expect(calls.map((call) => [call.route.path, call.query])).toEqual([['/blog/b1', { expectedUpdatedAt: 7 }]])
+    expect(checkFreshness).not.toHaveBeenCalled()
+    expect(navigate).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the entry, says why and lets the editor show what is stored', async () => {
+    const { form, toast, checkFreshness, navigate } = setup(new ApiError(409, 'stale', 'CONFLICT', false, undefined, undefined, { reason: 'stale', updatedAt: 9 }))
+    await form.confirmDelete()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(checkFreshness).toHaveBeenCalledOnce()
+    expect(JSON.stringify([form.deleteError.value, toast.error.mock.calls])).toContain('editor.deleteStale.fix')
   })
 })

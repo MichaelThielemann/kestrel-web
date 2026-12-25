@@ -49,10 +49,12 @@ async function retry(entry: BulkJob): Promise<void> {
     <KestrelUiRowList v-else>
       <li v-for="row in rows" :key="row.entry.id" class="bulk-jobs__row">
         <KestrelUiProgressRow :title="row.title" :meta="row.meta" :progress="row.progress" :tone="row.tone" :message="row.message">
-          <template #actions>
-            <KestrelUiButton v-if="hasOutcomeToShow(row.entry) || row.entry.failed > 0" size="sm" @click="chosen = row.entry.id">{{ t('bulkJob.showResult') }}</KestrelUiButton>
-            <KestrelUiButton v-if="row.rerun" size="sm" :loading="jobs.requested(row.entry.id) === 'retry'" @click="retry(row.entry)">{{ row.rerun }}</KestrelUiButton>
-            <KestrelUiButton v-if="row.running" size="sm" :loading="row.entry.state === 'cancelling' || jobs.requested(row.entry.id) === 'cancel'" @click="jobs.cancel(row.entry)">{{ t('common.cancel') }}</KestrelUiButton>
+          <template #details>
+            <div class="bulk-jobs__actions">
+              <KestrelUiButton v-if="hasOutcomeToShow(row.entry) || row.entry.failed > 0" size="sm" @click="chosen = row.entry.id">{{ t('bulkJob.showResult') }}</KestrelUiButton>
+              <KestrelUiButton v-if="row.rerun" size="sm" :loading="jobs.requested(row.entry.id) === 'retry'" @click="retry(row.entry)">{{ row.rerun }}</KestrelUiButton>
+              <KestrelUiButton v-if="row.running" size="sm" :loading="row.entry.state === 'cancelling' || jobs.requested(row.entry.id) === 'cancel'" @click="jobs.cancel(row.entry)">{{ t('common.cancel') }}</KestrelUiButton>
+            </div>
           </template>
         </KestrelUiProgressRow>
       </li>
@@ -60,7 +62,7 @@ async function retry(entry: BulkJob): Promise<void> {
     <template #footer>
       <KestrelUiButton v-if="job && several" variant="ghost" @click="chosen = null">{{ t('bulkJob.showAll') }}</KestrelUiButton>
       <KestrelUiDialogCancel :alone="!rerun" :label="t('common.close')" @cancel="open = false" />
-      <KestrelUiButton v-if="job && rerun" variant="primary" :loading="jobs.requested(job.id) === 'retry'" @click="retry(job)">{{ rerun }}</KestrelUiButton>
+      <KestrelUiButton v-if="job && rerun" variant="primary" :icon="job.open > 0 ? undefined : 'rotate-cw'" :loading="jobs.requested(job.id) === 'retry'" @click="retry(job)">{{ rerun }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -68,5 +70,12 @@ async function retry(entry: BulkJob): Promise<void> {
 <style lang="scss" scoped>
 .bulk-jobs__row {
   padding-block: var(--k-space-8);
+}
+
+.bulk-jobs__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--k-space-6);
+  margin-block-start: var(--k-space-4);
 }
 </style>

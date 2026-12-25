@@ -190,7 +190,7 @@ describe('useListBatchActions', () => {
     await actions!.confirmPublish()
 
     expect(actions!.publishName('a')).toBe('Hafen')
-    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: { message: en['list.entryGone'] }, triable: false, gone: true }])
+    expect(actions!.publishFailures.value).toEqual([{ id: 'a', reason: { message: en['list.entryGone'], fix: en['list.entryGone.fix'] }, triable: false, gone: true }])
   })
 
   it('is busy while it reads what a delete takes offline, and reads it once for two clicks', async () => {

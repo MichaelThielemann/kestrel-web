@@ -6,7 +6,7 @@ import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
-import { bulkJobText, failedItem } from '../utils/bulk-jobs'
+import { bulkJobText, failedItem, isUnderWay } from '../utils/bulk-jobs'
 import type { BulkVerb } from '../utils/bulk-outcome'
 import { entryFailure } from '../utils/bulk-result'
 import { findCollection } from '../utils/collections'
@@ -30,7 +30,10 @@ const rows = computed(() => (result.value?.failures ?? []).map((failure) => {
   return { ...entryFailure(item, reasonOf(item)), ...shown(failure.id), triable: failure.retryable }
 }))
 const left = computed(() => (result.value?.left ?? []).map(shown))
-const line = computed(() => bulkJobText(t, props.job, props.verb))
+const line = computed(() => {
+  const { tone, text } = bulkJobText(t, props.job, props.verb)
+  return { tone, text: isUnderWay(props.job) && props.job.retryable > 0 ? { ...text, message: `${text.message} ${t('bulkJob.retryLater')}` } : text }
+})
 </script>
 
 <template>

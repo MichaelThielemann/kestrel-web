@@ -2049,7 +2049,18 @@ modules })` (`#kestrel/pipelines`); an entry without routes starts and offers no
 
 **In the admin schema.** Each collection has `bulk` with the start route per action the caller may run, taken from the
 routes the server booted, and `capabilities` holds the routes of the jobs. An action without an entry in `bulk` runs from the
-browser, one request per entry; without the feature no collection has `bulk`. The admin itself starts no jobs.
+browser, one request per entry; without the feature no collection has `bulk`.
+
+**In the admin.** From 21 entries on, publishing, withdrawing, a workflow step and deleting a selection start a job; up to 20
+the browser sends one request per entry. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
+(`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`), the highest number the browser handles itself; anything but a whole number above 0
+counts as 20. A selection with an entry whose version the list does not know runs from the browser too. Every entry is sent
+with the version it was listed with. While jobs run, a line at the foot of every admin page shows how far they are and offers
+to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
+under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
+one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
+what can go through. Closing the line removes the job only after its result was opened; otherwise the line comes back with
+the next load of the page, until `retentionDays` have passed. A run from the browser ends in the same result.
 
 #### Transitions, schedules and history (`workflow`)
 Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your

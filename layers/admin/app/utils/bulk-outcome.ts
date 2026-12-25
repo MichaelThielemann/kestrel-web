@@ -34,9 +34,9 @@ const action = (verb: BulkVerb): { action?: string } => (verb.kind === 'step' ? 
 export const outcomeTitle = (t: Translate, verb: BulkVerb, counts: { failed: number, total: number }): string =>
   t(TITLES[verb.kind], { n: counts.failed, total: counts.total, ...action(verb) })
 
-/** How many entries went through and how many did not. */
+/** How many entries went through and how many did not; as `outcomeTitle` where none did. */
 export const outcomeText = (t: Translate, verb: BulkVerb, counts: { done: number, failed: number }): string =>
-  t(OUTCOMES[verb.kind], { ...counts, ...action(verb) })
+  counts.done === 0 ? outcomeTitle(t, verb, { failed: counts.failed, total: counts.failed }) : t(OUTCOMES[verb.kind], { ...counts, ...action(verb) })
 
 /** The success message of an action that went through on every one of `n` entries. */
 export const doneText = (t: Translate, verb: BulkVerb, n: number): string => t(DONE[verb.kind], { n, ...action(verb) })

@@ -2037,7 +2037,7 @@ untouched — a document with extra sibling members (`_locales`, `_translations`
 
 Every write of an open record sends the record's `updatedAt` as `?expectedUpdatedAt=`
 (`withExpectedUpdatedAt` in `utils/save-conflict.ts`): `api.write`, `restoreRevision` and
-`deleteTranslation`; `bulkSetStatus` sends the `updatedAt` each entry was listed with (`updatedAtOf`, which
+`deleteRecord` and `deleteTranslation`; `bulkSetStatus` and `bulkDelete` send the `updatedAt` each entry was listed with (`updatedAtOf`, which
 `CollectionList.vue` reads from the search results across pages before the loaded page), and an entry saved
 elsewhere since reads `list.statusStale` as its reason. An entry whose listed `updatedAt` is unknown is never sent
 without it: `apiEach`'s `refuse` fails it as `versionUnknown` (`list.statusVersionUnknown`), as a refusal. Kestrel answers a write whose token no longer matches with `409` and
@@ -2128,8 +2128,6 @@ These writes carry no token:
 - `bulkSetStatus` sends a status-only `PATCH` per selected record from the list, which holds no form whose
   edits could be lost; an editor open on one of these records gets the `409` on its next save and rebases
   onto the new status.
-- `deleteRecord` deletes whatever is stored: kestrel's `remove` takes no precondition, and an editor still open
-  on the record meets the deletion on its next save.
 - Creating a record again after it was deleted: a `POST` for a multi type, a `PUT` for a single type.
 - Duplicating a record, which creates a new one with a `POST`.
 - The first `PUT` of a single type that was never stored, because kestrel has no precondition for "not stored
@@ -2143,13 +2141,13 @@ These writes carry no token:
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
 | `previewDeleteRecord` | `actions/editor.ts` | `guard.selection`, `references.precheck`, `delete.offline` | the delete dialog of `pages/admin/[collection]/[id].vue` |
-| `deleteRecord` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `delivery.deleteToast`, `guard.anySucceeded`, `toast.partialFailure`, `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's confirm |
+| `deleteRecord` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.each` (`DELETE /{collection}/{id}?expectedUpdatedAt=`; a stale 409 keeps the record and asks the editor to check it again), `delivery.deleteToast`, `guard.anySucceeded`, `toast.partialFailure`, `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's confirm |
 | `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}?expectedUpdatedAt=`; a stale 409 shows a warning in the dialog and asks the editor to check the record again; any other 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
 | `copyTranslation` | `actions/editor.ts` | `dialog.confirm` (only required when the form is dirty — the caller passes `confirmed`), `api.request` (`GET /admin/{collection}/{id}?locale={source}`; on success runs `translationSourceValues` and writes each entry through `form.setField`; toasts and fails on error), `toast.success` | `useEditForm.copyTranslation`, from `TranslationCopyBanner.vue`'s copy button |
 | `switchSystemTab` | `actions/editor.ts` | `guard.tab`, `guard.unsaved`, `route.navigate` | `pages/admin/system.vue::setTab` |
 | `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `dialog.confirm` (publishing passes only with `confirmed`; taking entries back needs none), `ops.busy:on`, `api.each` (`PATCH /{collection}/{id}?expectedUpdatedAt=` with the listed `updatedAt` of each entry; none sent without it), `toast.statusOutcome`, `toast.summary` (the number that changed, without failures and not under `inline`, where `useListBatchActions` reports the total once the dialog closes), `list.refresh`; always `ops.busy:off` | `useListBatchActions.setStatus` (taking back) and `confirmPublish`, after `CollectionPublishDialog.vue` listed the selected entries with their last change; the dialog stays open when an entry did not go live and lists only those, with `publishFailures` beside them and `publishDone` counted, and a second `confirmPublish` retries only the entries that were not refused. A publish sends the `updatedAt` each entry had when the dialog opened (`publishUpdatedAt`), on a retry too, never one re-read after `list.refresh` |
 | `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck`, `delete.offline` | `useListBatchActions.askDelete` |
-| `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each`, `guard.anySucceeded`, `toast.partialFailure`, `list.refresh`, `toast.success`; always `ops.busy:off` | `useListBatchActions.confirmDelete` |
+| `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each` (`DELETE /{collection}/{id}?expectedUpdatedAt=` with the listed `updatedAt` of each entry), `guard.anySucceeded`, `toast.partialFailure`, `list.refresh`, `toast.success` (the guard and the toasts not under `inline`, where `CollectionDeleteDialog.vue` lists the failed entries); always `ops.busy:off` | `useListDelete`, through `useListBatchActions.confirmDelete` |
 | `createFolder` | `actions/media.ts` | `ops.busy:on`, `api.request`, `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, new folder and drop |
 | `renameOrMove` | `actions/media.ts` | `ops.busy:on`, `media.applyTargets`; always `data.reload:media`, `ops.busy:off`, `toast.error` | `MediaLibrary.vue`, rename dialog and drag-and-drop |
 | `deleteItems` | `actions/media.ts` | `dialog.confirm`, `ops.busy:on`, `media.each:files` and `media.each:folders` (both try every item and hand the per-item report to the input's `report`), `data.reload:media`, `guard.filesDeleted`, `guard.foldersDeleted`, `toast.success`; always `ops.busy:off` | `useMediaBulkActions`, final delete without the trash |

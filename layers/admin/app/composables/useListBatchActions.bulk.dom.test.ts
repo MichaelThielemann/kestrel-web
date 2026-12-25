@@ -160,6 +160,7 @@ describe('an action on more than twenty entries', () => {
     await actions.setStatus(ids(21), true)
     answer = () => { throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }) }
     await actions.confirmPublish()
+    expect(fixOf(actions.startError.value?.text ?? '')).toBe(en['bulkJob.startUnreached.fix'])
     answer = () => job
     await actions.confirmPublish()
 

@@ -60,7 +60,7 @@ export const resultReason = (t: Translate, item: EachItemResult<unknown>): Failu
 function causeOf(t: Translate, item: EachItemResult<unknown>): FailureParts {
   if (ofJob(item)) return reasonText(t, { step: 'bulkEntry', details: item.details }) ?? unexpected(t, item)
   if (item.written === true) return { message: t('list.entryWritten'), fix: t(seesServerDetail() ? 'list.entryWritten.adminFix' : 'list.entryWritten.fix') }
-  if (item.code === 'NOT_FOUND') return { message: t('list.entryGone') }
+  if (item.code === 'NOT_FOUND') return { message: t('list.entryGone'), fix: t('list.entryGone.fix') }
   const refs = referrersOf(item.details)
   if (refs.length > 0 && refs.every(isMountOnlyReferrer)) return { message: t('reason.site.mount'), fix: t('reason.site.mount.fix') }
   const said = withoutIds(itemReason(t, item))

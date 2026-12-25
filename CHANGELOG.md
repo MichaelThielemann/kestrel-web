@@ -209,7 +209,7 @@
   `409 CONFLICT`. Two editors who open a single document never stored no longer overwrite each other: the admin sends
   `expectedUpdatedAt=0` for it, so the second save meets the conflict path. A bulk publish or take-back sends the
   `updatedAt` each entry was listed with, found by a search on another page too, and an entry saved elsewhere
-  meanwhile is named with `list.statusStale` ("Saved elsewhere meanwhile – open the entry to see the changes."); a
+  meanwhile is named with `list.statusStale` ("Saved elsewhere meanwhile.") and what to do; a
   toast that names one such entry offers "Open entry" (`list.openEntry`) on a row below the message, as every toast
   action now sits. An entry whose listed `updatedAt` is
   unknown is not sent and is named with `list.statusVersionUnknown`. New `definePreset()` option
@@ -314,7 +314,7 @@
   `itemReason` and `itemReasonDisplay` added. `useListBatchActions().setStatus(ids, true)` opens the dialog (`publishOpen`, `publishIds`,
   `publishLocale`, `publishFailures`, `publishDone`, `publishUpdatedAt`) and `confirmPublish()` runs it. New admin composable `useHiddenBelow` and
   strings `list.publishTitle`, `list.publishTitlePlural`, `list.publishIntro`, `list.publishLocale`,
-  `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`, `list.publishFailedSummary`,
+  `list.publishChangedLead`, `list.publishChangedLabel`, `list.publishChangedUnknown`,
   `list.publishResultTitle`, `list.publishRetryCount`, `list.publishRefusedHeading`,
   `list.publishMore`, `list.publishDone`, `list.unpublishDone`, `list.publishOutcome`, `list.unpublishOutcome`,
   `list.statusOutcome`, `list.outcomeGroup`, `list.outcomeName` and `list.outcomeMore`; `list.statusFailed`,
@@ -705,6 +705,11 @@
   `field.zone.siteMark` ("Default") behind it, on one line, and its list puts that zone under the heading
   `field.zone.siteUnset` ("Site default"). A text of your own for the old key is not shown any more. Upgrade rule:
   none, by hand; delete the override.
+- Deleting an entry in the admin, from its editor or from a list, sends the version it was shown with: an entry saved
+  elsewhere meanwhile stays and is named with the cause. The admin action `deleteRecord` gains the required input
+  `expectedUpdatedAt` (`null` when unknown) and the input `onStale`, `bulkDelete` the inputs `updatedAtOf` and `inline`.
+  The dialog of a delete over several entries lists the ones that stayed with the reason of each, in place of one text for
+  all of them. Upgrade rule: none, by hand; code that runs `deleteRecord` itself passes `expectedUpdatedAt`.
 
 ### Added
 
@@ -726,6 +731,11 @@
   `409 CONFLICT` with `details.reason` `stale`. Without the parameter it deletes as before. The preset runs
   `content.expect:<collection>?optional` first in the atomic group of every `delete<Name>`; an override of your own that leaves
   the step out ignores the parameter.
+- Admin: with the feature `bulk`, publishing, withdrawing, a workflow step or deleting more than 20 entries of a list
+  starts a job. A line at the foot of every admin page shows how far it is, also after the tab was closed and opened
+  again, and leads to the result with every failed entry, its cause and what to do. The limit is
+  `runtimeConfig.public.kestrelBulkThreshold` (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`). Up to it, and without the feature, the
+  browser sends one request per entry as before and ends in the same result. New text keys `bulkJob.*`.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`
