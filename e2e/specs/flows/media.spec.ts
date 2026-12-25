@@ -91,7 +91,7 @@ test("an uploaded file in use goes to the trash only after a warning, stays ther
   await page.getByRole("checkbox", { name: "teaser.png auswählen" }).check();
   await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
   const purge = page.getByRole("dialog", { name: "„teaser.png“ endgültig löschen?" });
-  await purge.getByRole("button", { name: "1 Datei endgültig löschen" }).click();
+  await purge.getByRole("button", { name: "Endgültig löschen", exact: true }).click();
   const report = page.getByRole("dialog", { name: "Keine Datei gelöscht" });
   await expect(report.getByText("Wird noch verwendet")).toBeVisible();
   await report.getByRole("button", { name: "Schließen" }).last().click();

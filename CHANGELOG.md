@@ -1964,7 +1964,8 @@
   unknown (`bulkJob.removeUnknown`).
 - Admin: the question before files go to the trash says "Delete", says in its text that they go to the trash and, like
   the question before a final delete, names a single file in its title (`media.remove.title.named`,
-  `media.remove.title.purgeNamed`). Changed defaults: `media.remove.title.trash`, `media.remove.title.noneMoved`,
+  `media.remove.title.purgeNamed`). The button that deletes one file from the trash reads as the one of an entry
+  (`trash.purge`). Changed defaults: `media.remove.title.trash`, `media.remove.title.noneMoved`,
   `media.remove.title.partlyMoved`, `media.remove.trashHint`, `media.remove.trashHintPlural`.
 - Admin: the dialog of a step that takes an entry offline says that the entry is no longer publicly reachable
   afterwards (`workflow.goesOffline`).

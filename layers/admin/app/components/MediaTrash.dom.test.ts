@@ -401,7 +401,7 @@ describe('MediaTrash', () => {
     const wrapper = await mountTrash()
     await select(wrapper, 'a.png')
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
-    dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
+    dialogButton(en['trash.purge'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.title.noFile']))
     const problems = dialog()?.querySelector('.media-remove__problems')
@@ -429,7 +429,7 @@ describe('MediaTrash', () => {
     } else {
       await select(wrapper, 'a.png')
       await button(wrapper, en['media.trash.purge'])?.trigger('click')
-      dialogButton(text('media.remove.confirm.purge', { what: en['media.remove.files'] }))?.click()
+      dialogButton(en['trash.purge'])?.click()
     }
 
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')).not.toBeNull())

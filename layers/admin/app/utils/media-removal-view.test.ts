@@ -86,6 +86,13 @@ describe('removalView before a final delete', () => {
     expect(view('delete', [entry('a'), entry('b')]).file).toBeUndefined()
   })
 
+  it('puts the words of the entry buttons on the button that purges one file, whose title names it', () => {
+    const view = (entries: RemovalEntry[]) => removalView(t, removalState('purge', { files: entries.length, entries, deletable: null, deletableFolders: null }))
+
+    expect(view([entry('a')]).confirmLabel).toBe(en['trash.purge'])
+    expect(view([entry('a'), entry('b')]).confirmLabel).toBe('Delete 2 files permanently')
+  })
+
   it('says of a file that stayed that it was not deleted, as the title does', () => {
     for (const key of ['media.remove.someNotMoved', 'media.remove.someNotMovedPlural', 'media.remove.someItemsNotMoved', 'media.remove.someItemsNotMovedPlural', 'media.remove.cancelledTrash'] as const) {
       expect(en[key]).toContain('deleted')

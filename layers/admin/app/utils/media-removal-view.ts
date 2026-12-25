@@ -64,6 +64,7 @@ function title(t: Translate, state: RemovalDialogState): string {
 const sendsUsed = (state: RemovalDialogState) => state.entries.some((e) => !e.inFolder && e.refs.length > 0 && !e.refused)
 
 function confirmLabel(t: Translate, state: RemovalDialogState, mixed: boolean): string {
+  if (state.mode === 'purge' && state.files === 1 && state.folders === 0) return t('trash.purge')
   if (state.mode === 'delete' && state.undecided && state.deletable !== null) return t('media.remove.confirm.deleteUpTo', { what: itemCountLabel(t, state.deletable, state.deletableFolders ?? 0) })
   if (!mixed || state.deletable === null) return t(`media.remove.confirm.${state.mode}`, { what: itemCountLabel(t, state.files, state.folders) })
   if (state.folders === 0 && !sendsUsed(state)) return plural(t, 'media.remove.confirm.deleteUnused', state.deletable)
