@@ -21,6 +21,15 @@ const cases: [string, string, string][] = [
   ['preformatted text', '<pre><code>\n  a\n\n  b  </code></pre>\n<p>x</p>', '<pre><code>\n  a\n\n  b  </code></pre><p>x</p>'],
 ]
 
+const unwrapped: [string, string, string][] = [
+  [
+    'an indented table, which the editor runs into one text',
+    '<table>\n  <caption>Open</caption>\n  <tbody>\n    <tr>\n      <td>Mon</td>\n      <td>9 to 5</td>\n    </tr>\n    <tr>\n      <th>Tue</th>\n      <td>closed</td>\n    </tr>\n  </tbody>\n</table>\n',
+    '<p>Open Mon 9 to 5 Tue closed</p>',
+  ],
+  ['terms of a list', '<dl>\n  <dt>a</dt>\n  <dt>b</dt>\n</dl>\n', '<p>a b</p>'],
+]
+
 async function mountWith(modelValue: string) {
   document.elementFromPoint ??= () => null
   const wrapper = await mountSuspended(UiRichtext, { props: { modelValue, locale: 'de' }, attachTo: document.body })
@@ -30,7 +39,7 @@ async function mountWith(modelValue: string) {
 }
 
 describe('ui/Richtext line breaks of the HTML source', () => {
-  it.each(cases)('are not content: %s', async (_name, source, shown) => {
+  it.each([...cases, ...unwrapped])('are not content: %s', async (_name, source, shown) => {
     const { wrapper, editor } = await mountWith(source)
     expect(editor.getHTML()).toBe(shown)
     await wrapper.setProps({ modelValue: '<p>other</p>' })
@@ -47,8 +56,14 @@ describe('ui/Richtext line breaks of the HTML source', () => {
     expect(richtextPlainText(bare)).toBe('One\nTwo')
   })
 
+  it.each(['<li>One\n<p>Two</p></li>', '<div>One<div>Two</div></div>', '<p>One</p><table><tbody><tr><td>Two</td></tr></tbody></table>'])('keep the words before a block apart from it, %s', (html) => {
+    expect(richtextPlainText(html)).toBe('One\nTwo')
+  })
+
   it('make no difference between two versions', () => {
     const body = { type: 'richtext' }
     for (const [, source, shown] of cases) expect(diffValue(boundaryCast(body, 'host'), source, shown)).toBeNull()
+    const table = unwrapped[0]?.[1] ?? ''
+    expect(richtextPlainText(table)).toBe('Open\nMon 9 to 5\nTue closed')
   })
 })

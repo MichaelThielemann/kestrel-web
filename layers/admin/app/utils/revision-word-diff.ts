@@ -152,11 +152,14 @@ export function splitEdges(text: string): { lead: string; core: string; trail: s
 
 const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 
+const BLOCK_NAMES = 'address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|ol|p|pre|section|table|tr|ul'
+const BLOCK_EDGE = new RegExp(`</(?:${BLOCK_NAMES})>|<(?=(?:${BLOCK_NAMES})\\b)`, 'gi')
+
 /** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends. */
 export function richtextPlainText(html: string): string {
   return withoutSourceBreaks(html)
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6]|blockquote|pre|tr)>|<(?=(ul|ol)\b)/gi, (tag) => (tag === '<' ? '\n<' : '\n'))
+    .replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n'))
     .replace(/<[^>]*>/g, '')
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
       if (name.startsWith('#')) {
