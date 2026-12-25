@@ -97,3 +97,21 @@ test("on a wide screen a long title keeps the status and the actions in its row"
     await adminApi.raw("DELETE", `/pages/${long.id}`);
   }
 });
+
+test("the translation note leaves the header as high as without it and names the language first", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "kopfhoehe-note", title: "Über uns und unsere Arbeit", status: "draft" }));
+  try {
+    for (const width of [1440, 1100, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/admin/pages/${id}?locale=de`);
+      const head = page.locator(".admin-bar__head");
+      await expect(head.locator(".record-title__heading")).toBeVisible();
+      const plain = (await head.boundingBox())?.height;
+      await page.goto(`/admin/pages/${id}?locale=en`);
+      await expect(page.locator(".record-title__note")).toContainText(/^DE: /);
+      expect((await head.boundingBox())?.height, `at ${String(width)} px`).toBe(plain);
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});

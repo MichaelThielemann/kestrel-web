@@ -3070,7 +3070,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.notFoundCollectionTitle': 'Bereich nicht gefunden',
   'editor.notFoundBackDashboard': 'Zurück zur Übersicht',
   'editor.notFoundBack': 'Zurück zu {list}',
-  'editor.translationOf': 'von „{title}“ [{loc}]',
+  'editor.translationOf': '{loc}: „{title}“',
   'editor.untranslatedNotice': 'Noch nicht auf {locale} übersetzt.',
   'editor.copyFrom': 'Aus {locale} übernehmen',
   'editor.copySource': 'Quellsprache',

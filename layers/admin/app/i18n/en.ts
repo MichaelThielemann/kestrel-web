@@ -3068,7 +3068,7 @@ export const en = {
   'editor.notFoundCollectionTitle': 'Area not found',
   'editor.notFoundBackDashboard': 'Back to the dashboard',
   'editor.notFoundBack': 'Back to {list}',
-  'editor.translationOf': 'of «{title}» [{loc}]',
+  'editor.translationOf': '{loc}: «{title}»',
   'editor.untranslatedNotice': 'Not translated into {locale} yet.',
   'editor.copyFrom': 'Copy from {locale}',
   'editor.copySource': 'Source language',
