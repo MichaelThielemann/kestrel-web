@@ -23,6 +23,11 @@ if (!openedDirectly) await loaded
 
 const name = computed(() => [route.params.name].flat().join('/'))
 const module = computed(() => moduleByName.value.get(name.value) ?? null)
+const contracts = computed(() => ([
+  ['provides', 'insights.colProvides', module.value?.provides ?? []],
+  ['requires', 'insights.colRequires', module.value?.requires ?? []],
+  ['optional', 'insights.colOptional', module.value?.optional ?? []],
+] as const).filter(([, , names]) => names.length > 0))
 const loading = computed(() => hasManifestCapability.value && !manifest.value && availability.value === 'unknown')
 const steps = computed(() => (manifest.value ? stepsOfModule(manifest.value, name.value) : []))
 const pipelines = computed(() => (manifest.value ? pipelinesUsingModule(manifest.value, name.value) : []))
@@ -52,7 +57,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       </template>
       <template v-if="module && hasManifestCapability" #context>
         {{ module.use }} · {{ module.version ? t('insights.moduleVersion') + ' ' + module.version : t('insights.moduleNoVersion') }}
-        · {{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}
+        · <span class="insights-module__fact">{{ t('insights.moduleCoreVersion') }} {{ manifest?.core.version }}</span>
       </template>
     </KestrelAdminBar>
 
@@ -76,18 +81,12 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
 
       <template v-else>
         <header v-if="module.provides.length || module.requires.length || module.optional.length || module.eventHook || module.atomicScope" class="insights-module__head">
-          <div v-if="module.provides.length" class="insights-module__chip-group">
-            <span class="insights-module__chip-group-label">{{ t('insights.colProvides') }}</span>
-            <KestrelInsightsContractChips kind="provides" :names="module.provides" />
-          </div>
-          <div v-if="module.requires.length" class="insights-module__chip-group">
-            <span class="insights-module__chip-group-label">{{ t('insights.colRequires') }}</span>
-            <KestrelInsightsContractChips kind="requires" :names="module.requires" />
-          </div>
-          <div v-if="module.optional.length" class="insights-module__chip-group">
-            <span class="insights-module__chip-group-label">{{ t('insights.colOptional') }}</span>
-            <KestrelInsightsContractChips kind="optional" :names="module.optional" />
-          </div>
+          <KestrelUiFactList v-if="contracts.length" labels="secondary">
+            <template v-for="[kind, column, names] in contracts" :key="kind">
+              <dt>{{ t(column) }}</dt>
+              <dd><div class="insights-chips"><KestrelInsightsContractChips :kind="kind" :names="names" /></div></dd>
+            </template>
+          </KestrelUiFactList>
           <KestrelUiBadge v-if="module.eventHook" variant="outline" tone="accent" class="insights-badge">{{ t('insights.eventHookBadge') }}</KestrelUiBadge>
           <KestrelUiBadge v-if="module.atomicScope" variant="outline" tone="accent" class="insights-badge">{{ t('insights.atomicScopeBadge') }}</KestrelUiBadge>
         </header>
@@ -115,7 +114,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
               </template>
               <template #body>
                 <tr v-for="p in pipelines" :key="p.name">
-                  <td><KestrelInsightsName :name="p.name" /></td>
+                  <td class="ui-table__cell--code"><KestrelInsightsName :name="p.name" /></td>
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
                       <template v-for="segment in segmentsOf(p.steps)" :key="segment.kind === 'group' ? `group-${segment.steps[0]!.spec}` : segment.step.spec">
@@ -140,9 +139,10 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                     </div>
                   </td>
                   <td class="insights-chip-cell">
-                    <div class="insights-chips">
+                    <div v-if="triggersOf(manifest!, p.name).length" class="insights-chips">
                       <KestrelUiBadge v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelUiBreakableText :text="tr.label" /></KestrelUiBadge>
                     </div>
+                    <KestrelUiEmptyText v-else as="span" />
                   </td>
                 </tr>
               </template>
@@ -187,18 +187,8 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
       }
     }
 
-    &__chip-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--k-space-4);
-    }
-
-    &__chip-group-label {
-      color: var(--k-text-secondary);
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      margin-inline-end: var(--k-space-4);
+    &__fact {
+      white-space: nowrap;
     }
 
     &__bar {

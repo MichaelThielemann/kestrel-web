@@ -3,8 +3,10 @@ import { computed } from 'vue'
 import { levelText } from '#kestrel-admin/utils/insights-levels'
 import { useT } from '#kestrel-admin/composables/useT'
 
+interface Connections { label: string; names: string[] }
+
 const props = defineProps<{
-  modules: { id: string; label: string; level: number; incoming: string[]; outgoing: string[] }[]
+  modules: { id: string; label: string; level: number; incoming: Connections[]; outgoing: Connections[] }[]
 }>()
 
 const { t } = useT()
@@ -20,8 +22,19 @@ const levels = computed(() => [...new Set(props.modules.map((module) => module.l
       <ul class="insights-graph-text__list" :aria-label="`${t('insights.graph.moduleAndConnections')}: ${group.title}`">
         <li v-for="module in group.modules" :key="module.id" class="insights-graph-text__item">
           <strong class="insights-graph-text__name">{{ module.label }}</strong>
-          <div>{{ t('insights.graph.incoming') }}: {{ module.incoming.join('; ') || t('insights.graph.noEdges') }}</div>
-          <div>{{ t('insights.graph.outgoing') }}: {{ module.outgoing.join('; ') || t('insights.graph.noEdges') }}</div>
+          <template v-for="direction in (['incoming', 'outgoing'] as const)" :key="direction">
+            <div>{{ t(`insights.graph.${direction}`) }}:<template v-if="module[direction].length === 0"> {{ t('insights.graph.noEdges') }}</template></div>
+            <KestrelUiFactList v-if="module[direction].length" class="insights-graph-text__connections" labels="secondary">
+              <template v-for="connection in module[direction]" :key="connection.label">
+                <dt>{{ connection.label }}</dt>
+                <dd>
+                  <div class="insights-chips">
+                    <KestrelUiBadge v-for="name in connection.names" :key="name" variant="outline" wrap class="insights-chip"><KestrelInsightsName :name="name" /></KestrelUiBadge>
+                  </div>
+                </dd>
+              </template>
+            </KestrelUiFactList>
+          </template>
         </li>
       </ul>
     </section>

@@ -71,13 +71,22 @@ watch(graph, (next) => {
   if (selectedId.value !== null && !next.nodes.some((n) => n.id === selectedId.value)) selectedId.value = null
 })
 
+function byConnection(edges: typeof graph.value.edges, arrow: '←' | '→', other: (edge: (typeof graph.value.edges)[number]) => string) {
+  const found = new Map<string, string[]>()
+  for (const edge of edges) {
+    const source = graph.value.nodes.find((n) => n.id === other(edge))
+    if (source) found.set(edge.label, [...(found.get(edge.label) ?? []), nodeLabel(source)])
+  }
+  return [...found].map(([label, names]) => ({ label: `${label} ${arrow}`, names }))
+}
+
 const textAlternative = computed(() =>
   graph.value.nodes.filter((n) => n.kind === 'module' && (matchIds.value === null || matchIds.value.has(n.id))).map((node) => ({
     id: node.id,
     label: nodeLabel(node),
     level: node.level,
-    incoming: graph.value.edges.filter((e) => e.target === node.id).map((e) => `${e.label} ← ${nodeLabel(graph.value.nodes.find((n) => n.id === e.source) ?? node)}`),
-    outgoing: graph.value.edges.filter((e) => e.source === node.id).map((e) => `${e.label} → ${nodeLabel(graph.value.nodes.find((n) => n.id === e.target) ?? node)}`),
+    incoming: byConnection(graph.value.edges.filter((e) => e.target === node.id), '←', (e) => e.source),
+    outgoing: byConnection(graph.value.edges.filter((e) => e.source === node.id), '→', (e) => e.target),
   })),
 )
 
