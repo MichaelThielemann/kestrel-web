@@ -131,6 +131,7 @@ defineExpose({ focus })
 
 $disabled: ':is(.ui-button--disabled, :disabled:not([aria-busy="true"]))';
 $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
+$pressed: ".ui-button[aria-pressed='true']";
 
 #{$root-where} {
   .ui-button {
@@ -391,17 +392,24 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   background: var(--ui-button-hover, var(--k-bg-subtle));
   color: var(--k-text);
 }
-#{$root} :where(.ui-button--icon[aria-pressed='true']) {
+#{$root} :where(.ui-button--icon[aria-pressed='true']),
+#{$root} #{$pressed}#{$idle} {
   background: var(--k-accent-tint);
   box-shadow: inset 0 0 0 var(--k-line-strong) var(--k-accent);
   color: var(--k-accent);
+}
+#{$root} #{$pressed}#{$idle} {
+  border-color: var(--k-accent);
+  box-shadow: inset 0 0 0 calc(var(--k-line-strong) - var(--k-line)) var(--k-accent);
+  font-weight: var(--k-weight-semibold);
 }
 @media (hover: hover) {
   #{$root} :where(.ui-button--icon:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
     background: var(--ui-button-hover, var(--k-bg-subtle));
     color: var(--k-text);
   }
-  #{$root} :where(.ui-button--icon[aria-pressed='true']:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+  #{$root} :where(.ui-button--icon[aria-pressed='true']:hover:not(:disabled, .ui-button--disabled, [aria-busy='true'])),
+  #{$root} #{$pressed}:hover#{$idle} {
     background: var(--k-accent-tint-hover);
     color: var(--k-accent);
   }
@@ -410,7 +418,8 @@ $idle: ':not(:disabled, .ui-button--disabled, [aria-busy="true"])';
   background: var(--k-bg-active);
   color: var(--k-text);
 }
-#{$root} :where(.ui-button--icon[aria-pressed='true']:active:not(:disabled, .ui-button--disabled, [aria-busy='true'])) {
+#{$root} :where(.ui-button--icon[aria-pressed='true']:active:not(:disabled, .ui-button--disabled, [aria-busy='true'])),
+#{$root} #{$pressed}:active#{$idle} {
   background: var(--k-accent-tint-active);
   color: var(--k-accent);
 }
