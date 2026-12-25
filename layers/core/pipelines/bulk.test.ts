@@ -1,4 +1,5 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { definePipeline, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
@@ -361,6 +362,32 @@ describe("withBulkPipelines", () => {
     expect(names(result.pipelines)).toEqual(expect.arrayContaining(["bulkDeletePage", "clearPages"]));
     expect(names(result.pipelines)).not.toContain("startBulkPageDelete");
     expect(result.left.map((entry) => entry.code)).toEqual(["preset/bulk-source-unrouted"]);
+  });
+
+  const writtenQueue = (entry: ModuleEntry): ModuleEntry => (entry.use === QUEUE ? { use: QUEUE, config: configOf([entry], QUEUE) } : entry);
+  const bulkLane = (modules: readonly ModuleEntry[]): unknown => boundaryCast<{ lanes: Record<string, string[]> }>(configOf(modules, QUEUE), "host").lanes[BULK_LANE];
+
+  it("takes a written route out of module and lane whose single route is gone and that only the preset starts, and keeps the others", () => {
+    const deletes = { pipeline: "bulkDeletePage", source: "deletePage", kind: "delete", collection: "pages" };
+    const updates = { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" };
+    const modules = modulesFor(FEATURES).map((entry) => (entry.use === BULK ? { use: BULK, config: { routes: [deletes, updates], maxAttempts: 2 } } : writtenQueue(entry)));
+    const preset = definePreset(optionsFor(FEATURES, modules));
+    const result = withBulkPipelines({ modules, triggers: rerouted(preset.triggers), pipelines: preset.pipelines });
+    expect(configOf(result.modules, BULK)).toEqual({ routes: [updates], maxAttempts: 2 });
+    expect(bulkLane(modules)).toContain("bulkDeletePage");
+    expect(bulkLane(result.modules)).not.toContain("bulkDeletePage");
+    expect(bulkLane(result.modules)).toContain("bulkUpdatePage");
+    expect(names(result.pipelines)).not.toContain("bulkDeletePage");
+    expect(result.left.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/bulk-source-unrouted", pipeline: "bulkDeletePage" }]);
+  });
+
+  it("takes a derived route it leaves out from the lane of a written queue entry, which would refuse the boot", () => {
+    const modules = modulesFor(FEATURES).map(writtenQueue);
+    const preset = definePreset(optionsFor(FEATURES, modules));
+    const result = withBulkPipelines({ modules, triggers: rerouted(preset.triggers), pipelines: preset.pipelines });
+    expect(bulkLane(modules)).toContain("bulkDeletePage");
+    expect(bulkLane(result.modules)).not.toContain("bulkDeletePage");
+    expect(bulkLane(result.modules)).toContain("bulkUpdatePage");
   });
 
   it("keeps a written route for the module to refuse at boot", () => {

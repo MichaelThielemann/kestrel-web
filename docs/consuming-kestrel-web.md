@@ -2014,7 +2014,9 @@ since no request runs the entry; the job itself gets none. A right taken away wh
   a recent password check (`authn.requireRecentAuth`).
 - `preset/bulk-source-unrouted`: no HTTP trigger runs the pipeline of the single action, because you removed the route or sent it
   to a pipeline with another name. A job would act past your route. Give your pipeline the preset's name (`deletePage`) in
-  `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps.
+  `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps. A job
+  stored before stops at the next start with the code `action-gone`, also when you wrote `routes` by hand; only a pipeline of
+  your own that starts the action keeps it.
 
 Excluding a `startBulk…` pipeline turns one action off, and excluding the pipeline of the single action takes the job with it. A
 module of your own whose `describe` needs the set-up instance tells nothing about its steps before the start. If one of them reads

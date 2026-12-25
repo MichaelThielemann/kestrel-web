@@ -5,7 +5,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import insights from "@michaelthielemann/kestrel-insights";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
-import { definePreset, presetModuleConfig, type ContentModelType, type Feature } from "#kestrel/pipelines";
+import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry } from "#kestrel/pipelines";
 import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";
@@ -45,6 +45,8 @@ export interface BootOptions {
   /** The `audit` option of `definePreset()`. */
   audit?: { recordChanges?: boolean };
   logger?: Logger;
+  /** Changes the module entries `presetModuleConfig()` composed, as a project that writes one by hand does. */
+  modules?: (preset: ModuleEntry[]) => ModuleEntry[];
   /** Changes the pipelines the preset composed before they are booted, as a project's `pipelines/index.ts` can. */
   pipelines?: (preset: PipelineDefinition[]) => PipelineDefinition[];
   /** Changes the triggers the preset composed before they are booted, as a project's `kestrel.config.ts` can. */
@@ -99,7 +101,8 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...(options.buildAssetsPath === undefined ? {} : { buildAssetsPath: options.buildAssetsPath }),
     ...(options.migrations === undefined ? {} : { migrations: options.migrations }),
   });
-  const moduleConfig = [...(options.translatedFieldsOptional === true ? withOptionalTranslatedFields(derivedConfig) : derivedConfig), ...Object.keys(options.ownModules ?? {}).map((use) => ({ use, config: {} }))];
+  const composedConfig = options.translatedFieldsOptional === true ? withOptionalTranslatedFields(derivedConfig) : derivedConfig;
+  const moduleConfig = [...(options.modules === undefined ? composedConfig : options.modules(composedConfig)), ...Object.keys(options.ownModules ?? {}).map((use) => ({ use, config: {} }))];
   const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: options.triggers === undefined ? preset.triggers : options.triggers(preset.triggers), http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights, ...options.ownModules });

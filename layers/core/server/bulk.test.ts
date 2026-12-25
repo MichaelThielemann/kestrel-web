@@ -4,13 +4,14 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { defineModule } from "@michaelthielemann/kestrel";
+import { defineModule, effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import type { Context } from "@michaelthielemann/kestrel/context";
 import { definePipeline } from "@michaelthielemann/kestrel/definePipeline";
 import { ok } from "@michaelthielemann/kestrel/result";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { BACKGROUND_HEADER } from "@michaelthielemann/kestrel-contracts/helpers/session-headers";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
-import type { Feature } from "#kestrel/pipelines";
+import type { Feature, ModuleEntry } from "#kestrel/pipelines";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 interface Job {
@@ -25,6 +26,8 @@ interface Job {
 
 type Headers = Record<string, string>;
 
+const BULK = "@michaelthielemann/kestrel-bulk-default";
+const QUEUE = "@michaelthielemann/kestrel-events-queue";
 const EDITOR_PASSWORD = "an editor's password";
 const ROLES = { roles: { admin: ["*"], editor: ["pages.*", "blog.*"] }, anonymous: ["media.read"] };
 
@@ -336,6 +339,31 @@ describe("the bulk feature", () => {
     expect(names).toContain("startBulkPagePublish");
     const named = instance.kestrel.warnings.filter((warning) => warning.message.includes("bulkDeletePage"));
     expect(named).toEqual([expect.objectContaining({ code: "host-warning", check: "preset/bulk-source-unrouted", pipeline: "bulkDeletePage" })]);
+  }, 60_000);
+
+  const byHand = (modules: ModuleEntry[]): ModuleEntry[] => modules.map((entry) => ([BULK, QUEUE].includes(entry.use) ? { use: entry.use, config: effectiveModuleConfig(entry) } : entry));
+
+  it.each([
+    ["composed by the preset", undefined],
+    ["written by hand", byHand],
+  ])("stops a stored job, and deletes no page past the route a project guards meanwhile, with the routes %s", async (_label, modules) => {
+    const shop = defineModule({ name: "shop/default", provides: [], requires: [], configSchema: z.object({}), setup: () => Promise.resolve({}), steps: () => ({ wait: (ctx: Context) => Promise.resolve(ctx.fail("TRANSIENT", "the shop is closed")) }), describe: () => ({ wait: { summary: "Wait for the shop", reads: [], writes: [], effect: "read" } }) });
+    const wiring = modules === undefined ? {} : { modules };
+    const before = await booted({ ...wiring, ownModules: { "./modules/shop/module.ts": shop }, pipelines: (pipelines) => pipelines.map((pipeline) => (pipeline.name === "deletePage" ? definePipeline({ name: "deletePage", steps: [...pipeline.steps.slice(0, 3), "shop.wait", ...pipeline.steps.slice(3)] }) : pipeline)) });
+    const admin = await before.login("admin", ADMIN_PASSWORD);
+    const pages = await drafts(before, admin, 2);
+    const { id } = valueOf<Job>((await start(before, admin, "delete", pages)).result);
+    await before.kestrel.stop();
+    const after = await booted({
+      ...wiring,
+      pipelines: (pipelines) => [...pipelines, definePipeline({ name: "guardedDeletePage", steps: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] })],
+      triggers: (triggers) => triggers.map((trigger) => ("http" in trigger && trigger.http === "DELETE /pages/:id" ? { ...trigger, pipeline: "guardedDeletePage" } : trigger)),
+    });
+    await after.kestrel.run("advanceBulkJobs", { trigger: { kind: "cron", name: "test" } });
+    const headers = await after.login("admin", ADMIN_PASSWORD);
+    expect(await ended(after, headers, id)).toMatchObject({ state: "stopped", stop: { code: "action-gone" }, done: 0, failed: 0 });
+    for (const page of pages) expect((await after.call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id: page.id } })).status).toBe(200);
+    expect(after.kestrel.describe().pipelines.map((pipeline) => pipeline.name)).not.toContain("bulkDeletePage");
   }, 60_000);
 
   it("starts with a step of the project's own that reads the request, and leaves that action to the browser", async () => {
