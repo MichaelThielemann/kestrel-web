@@ -40,7 +40,9 @@
     &__now { flex: none; }
     &__missing {
       flex: 1 0 100%;
+      contain: inline-size;
       margin: 0;
+      margin-inline-end: calc(-1 * var(--k-space-6));
     }
     &__segments {
       flex: 1;

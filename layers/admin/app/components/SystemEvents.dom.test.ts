@@ -146,6 +146,20 @@ describe('SystemEvents', () => {
     wrapper.unmount()
   })
 
+  it('lets the identifiers of a dead-letter row break between their words', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))
+    unregisterAll.push(registerEndpoint('/api/admin/events/dead', { method: 'GET', handler: () => ({ items: dead }) }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemEvents)
+
+    const [name, pipeline] = wrapper.findAll('tbody td.events__mono')
+    expect(name?.findAll('wbr').length).toBeGreaterThan(0)
+    expect(pipeline?.findAll('wbr').length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
   it('shows the worker state and the failed count as pills in the heads of their panels, with the retry as primary action', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/events/status', { method: 'GET', handler: () => status }))

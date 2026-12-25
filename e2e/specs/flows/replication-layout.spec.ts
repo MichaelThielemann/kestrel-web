@@ -53,3 +53,17 @@ for (const viewport of VIEWPORTS) {
     expect((await table.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TABLE_HEIGHT);
   });
 }
+
+test("the text that names a missing date leaves the date and time fields as wide as before", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/system?tab=replication");
+  const row = page.locator(".replication__restore-row");
+  const widths = () => row.evaluate((element) => [...element.querySelectorAll(".ui-datepicker__field, .ui-datepicker__clock, .ui-datepicker__now")].map((part) => part.getBoundingClientRect().width));
+  await expect(row.locator(".ui-datepicker__now")).toBeVisible();
+  const before = await widths();
+  await row.locator(".ui-time__input").fill("10:00");
+  await row.locator(".ui-time__input").blur();
+  await page.locator(".replication__restore-time-label").click();
+  await expect(row.locator(".ui-datepicker__missing")).toBeVisible();
+  expect(await widths()).toEqual(before);
+});

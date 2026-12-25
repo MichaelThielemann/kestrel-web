@@ -86,14 +86,14 @@ function onFocusOut(event: FocusEvent) {
   <div class="media-pathbar">
     <template v-if="!editing">
       <nav class="media-pathbar__segments" :aria-label="t('mediaPath.navAriaLabel')">
-        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :class="{ 'media-pathbar__seg--short': collapsed }" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')"><span class="ui-button__hideable media-pathbar__root-label">{{ t('media.topLevel') }}</span></KestrelUiButton>
+        <KestrelUiButton type="button" variant="ghost" size="sm" icon="folder" class="media-pathbar__seg media-pathbar__seg--root" :class="{ 'media-pathbar__seg--short': segments.length > 0 }" :aria-current="segments.length ? undefined : 'location'" @click="emit('navigate', '')"><KestrelUiClipped class="ui-button__hideable media-pathbar__root-label" :text="displayFolderPath(folder) || t('media.topLevel')" :focusable="false">{{ t('media.topLevel') }}</KestrelUiClipped></KestrelUiButton>
         <template v-if="middle.length">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
           <KestrelUiActionMenu :items="middle" :label="t('mediaPath.middleAriaLabel')" @select="(path: string) => emit('navigate', path)" />
         </template>
         <template v-for="seg in shown" :key="seg.path">
           <KestrelUiIcon name="chevron-right" :size="14" class="media-pathbar__sep" aria-hidden="true" />
-          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="seg.path === folder ? 'location' : undefined" @click="emit('navigate', seg.path)">{{ seg.label }}</KestrelUiButton>
+          <KestrelUiButton type="button" variant="ghost" size="sm" class="media-pathbar__seg" :aria-current="seg.path === folder ? 'location' : undefined" @click="emit('navigate', seg.path)"><KestrelUiClipped :text="displayFolderPath(folder)" :focusable="false">{{ seg.label }}</KestrelUiClipped></KestrelUiButton>
         </template>
       </nav>
       <KestrelUiButton ref="editButton" type="button" data-test="path-edit" variant="ghost" size="sm" icon="pencil" :aria-label="t('mediaPath.editAriaLabel')" @click="startEdit" />
@@ -161,7 +161,20 @@ function onFocusOut(event: FocusEvent) {
     display: flex;
     align-items: center;
     gap: 0;
-    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  &__seg {
+    min-inline-size: var(--k-h-target-min);
+
+    &:not([aria-current]) {
+      flex-shrink: 1000;
+    }
+
+    :deep(.ui-button__label) {
+      display: flex;
+      min-inline-size: 0;
+    }
   }
 
   &__end {
@@ -170,7 +183,7 @@ function onFocusOut(event: FocusEvent) {
   }
 
   @container (max-width: 48rem) {
-    &__seg--short .media-pathbar__root-label {
+    &__seg--short :deep(.media-pathbar__root-label) {
       @include mixins.sr-only;
     }
   }

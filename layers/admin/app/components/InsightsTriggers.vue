@@ -20,8 +20,8 @@ const { t } = useT()
           <template #body>
             <tr v-for="tr in manifest.triggers.http" :key="`${tr.method}:${tr.path}`">
               <td><KestrelUiBadge variant="outline" tone="accent" class="insights-badge">{{ tr.method }}</KestrelUiBadge></td>
-              <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.path }}</KestrelUiCode></td>
-              <td>{{ tr.pipeline }}</td>
+              <td class="insights-nowrap"><KestrelUiCode plain><KestrelUiBreakableText :text="tr.path" /></KestrelUiCode></td>
+              <td><KestrelUiBreakableText :text="tr.pipeline" /></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -38,8 +38,8 @@ const { t } = useT()
           </template>
           <template #body>
             <tr v-for="tr in manifest.triggers.events" :key="`${tr.event}:${tr.pipeline}`">
-              <td>{{ tr.event }}</td>
-              <td>{{ tr.pipeline }}</td>
+              <td><KestrelUiBreakableText :text="tr.event" /></td>
+              <td><KestrelUiBreakableText :text="tr.pipeline" /></td>
             </tr>
           </template>
         </KestrelUiTable>
@@ -60,7 +60,7 @@ const { t } = useT()
           <template #body>
             <tr v-for="tr in manifest.triggers.crons" :key="`${tr.expression}:${tr.pipeline}`">
               <td class="insights-nowrap"><KestrelUiCode plain>{{ tr.expression }}</KestrelUiCode></td>
-              <td>{{ tr.pipeline }}</td>
+              <td><KestrelUiBreakableText :text="tr.pipeline" /></td>
             </tr>
           </template>
         </KestrelUiTable>

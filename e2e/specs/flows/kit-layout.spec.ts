@@ -169,3 +169,17 @@ for (const width of [1440, 390]) {
     expect(lines).toEqual([]);
   });
 }
+
+for (const width of [320, 390, 700]) {
+  test(`search, bell and account stay on the title line under a title with a second line at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const top = async (path: string) => {
+      await page.goto(path);
+      await expect(page.locator(".admin-bar h1")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      return (await page.locator(".admin-account__trigger:visible").boundingBox())?.y;
+    };
+    const plain = await top("/admin");
+    expect(await top("/admin/insights/modules/delivery/static")).toBe(plain);
+  });
+}

@@ -141,7 +141,7 @@ function segmentsOf(steps: InsightsPipelineStep[]) {
                   </td>
                   <td class="insights-chip-cell">
                     <div class="insights-chips">
-                      <KestrelUiBadge v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip">{{ tr.label }}</KestrelUiBadge>
+                      <KestrelUiBadge v-for="tr in triggersOf(manifest!, p.name)" :key="`${tr.kind}:${tr.label}`" variant="outline" wrap class="insights-chip"><KestrelUiBreakableText :text="tr.label" /></KestrelUiBadge>
                     </div>
                   </td>
                 </tr>

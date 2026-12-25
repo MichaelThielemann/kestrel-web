@@ -82,3 +82,20 @@ test("a row the server refuses without words is named and opened", async ({ page
   await expect(page.locator(".editor__error")).toContainText(`Nicht gespeichert. 1 Zeile hat fehlerhafte Felder: Regeln › Zeile ${row}: Der Server nimmt diese Zeile nicht an.`);
   await leadsToTheLastRow(page, `Regeln › Zeile ${row}`);
 });
+
+test("the bin of a rule row is grey and the bin of a table row is red", async ({ page }) => {
+  await page.route("**/api/admin/redirects/auto", (route) => route.fulfill({ json: [{ from: "/alt", to: "/neu" }] }));
+  await page.goto("/admin/system?tab=redirects");
+  const add = page.getByRole("button", { name: "Zeile hinzufügen" });
+  await add.click();
+  const colour = (locator: ReturnType<typeof page.locator>) => locator.first().evaluate((element) => getComputedStyle(element).color);
+  const token = (name: string) => page.locator(".admin").first().evaluate((element, value) => {
+    const probe = element.appendChild(document.createElement("span"));
+    probe.style.color = `var(${value})`;
+    const found = getComputedStyle(probe).color;
+    probe.remove();
+    return found;
+  }, name);
+  expect(await colour(page.locator(".ui-sort-row__btn--remove:not(:disabled)"))).toBe(await token("--k-text-secondary"));
+  expect(await colour(page.locator(".redirects-auto td button"))).toBe(await token("--k-danger-text"));
+});

@@ -55,6 +55,10 @@
   --ui-table-sticky-top: calc(-1 * var(--k-space-12));
 }
 
+@mixin empty-inset {
+  margin: var(--k-space-8);
+}
+
 @mixin list-body {
   display: flex;
   flex-direction: column;
@@ -74,7 +78,7 @@
   }
 
   :where(.ui-empty:not(.ui-empty--page)) {
-    margin: var(--k-space-8);
+    @include empty-inset;
   }
 
   @media (max-width: 40rem) {

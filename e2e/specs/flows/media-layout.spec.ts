@@ -251,3 +251,26 @@ test("the desktop toolbar and file details take the measures of the design", asy
     expect(actions).toEqual({ start: 10, end: 6, gap: 2, below: "6px" });
   });
 });
+
+test("the media bar keeps its height and line in a folder with a long name", async ({ page, adminApi }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await withFiles(adminApi, ["bar-height.png"], `${FOLDER}/${ARCHIVE}`, async () => {
+    const measure = async (query: string) => {
+      await page.goto(`/admin/media${query}`);
+      await expect(page.locator(".media-toolbar__search")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      return { bar: (await box(page.locator(".media-library__tools"))).height, search: (await box(page.locator(".media-toolbar__search"))).y };
+    };
+    const root = await measure("");
+    expect(await measure(`?folder=${FOLDER}/${ARCHIVE}`)).toEqual(root);
+    await page.goto("/admin/media?folder=Archiv");
+    const short = page.locator(".media-pathbar__seg[aria-current] .ui-clipped");
+    await expect(short).toHaveText("Archiv");
+    expect(await short.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator(".media-pathbar__root-label").evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    await page.goto(`/admin/media?folder=${FOLDER}/${ARCHIVE}`);
+    const current = page.locator(".media-pathbar__seg[aria-current] .ui-clipped");
+    await current.hover();
+    await expect(page.getByRole("tooltip")).toContainText(ARCHIVE);
+  });
+});

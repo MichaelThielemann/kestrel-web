@@ -237,10 +237,32 @@
 
   .admin-bar:not(.admin-bar--tabbed):not(:has(.record-actions, .record-title--fit)) {
     @include one-row-head;
+    --admin-bar-row: calc(var(--k-h-bar) - var(--k-line) - 2 * var(--k-space-6));
     flex-wrap: nowrap;
+    align-items: flex-start;
+
+    > .admin-bar__head {
+      padding-block-start: calc((var(--admin-bar-row) - max(var(--k-leading-lg), var(--k-h-target-min))) / 2);
+    }
+
+    .admin-bar__actions,
+    .admin-bar__tools {
+      align-content: center;
+      min-block-size: var(--admin-bar-row);
+    }
+
+    .admin-bar__tools {
+      margin-block: 0;
+    }
+
+    .admin-bar__divider {
+      align-self: flex-start;
+      margin-block-start: calc((var(--admin-bar-row) - var(--ui-separator-length)) / 2);
+    }
 
     &[data-wrapped] {
       @include second-row;
+      padding-block-start: var(--k-space-6);
     }
   }
 

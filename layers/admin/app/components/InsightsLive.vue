@@ -120,7 +120,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
             </template>
             <template #body>
               <tr v-for="e in stats.events" :key="e.name">
-                <td>{{ e.name }}</td>
+                <td><KestrelUiBreakableText :text="e.name" /></td>
                 <td data-numeric>{{ e.count }}</td>
                 <td><KestrelUiRelativeTime :at="e.lastAt" /></td>
               </tr>

@@ -83,6 +83,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -106,7 +107,7 @@ const hasAtomicGroup = computed(() => props.manifest.pipelines.some((p) => stepS
     }
 
     > .ui-empty {
-      margin: var(--k-space-8) var(--k-space-10);
+      @include mixins.empty-inset;
     }
   }
 }

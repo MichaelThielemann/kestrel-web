@@ -83,6 +83,7 @@ const filtered = computed(() => {
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -94,7 +95,7 @@ const filtered = computed(() => {
     overflow: hidden;
 
     > .ui-empty {
-      margin: var(--k-space-8) var(--k-space-10);
+      @include mixins.empty-inset;
     }
   }
 }
