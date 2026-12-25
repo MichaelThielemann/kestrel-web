@@ -155,12 +155,12 @@ defineExpose({ focusTitle: () => title.value?.focus() })
       </section>
 
       <section v-if="canLabel" class="history-details__section">
-        <KestrelUiField :label="t('revisions.labelField')" :hint="t('revisions.labelHint')">
+        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')">
           <template #default="f">
             <KestrelUiTextInput v-model="labelDraft" :disabled="busy" maxlength="200" v-bind="f" />
           </template>
         </KestrelUiField>
-        <KestrelUiButton variant="secondary" size="sm" icon="check" :disabled="busy || !labelDirty" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
+        <KestrelUiButton variant="secondary" size="sm" icon="save" :disabled="busy || !labelDirty" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">
@@ -209,7 +209,8 @@ defineExpose({ focusTitle: () => title.value?.focus() })
   flex-wrap: wrap;
   gap: var(--k-space-6);
 }
-.history-details__compare {
+.history-details__compare,
+.history-details__label {
   align-self: stretch;
 }
 .history-details__actions {

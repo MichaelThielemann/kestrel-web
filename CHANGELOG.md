@@ -1956,6 +1956,8 @@
   that was not downloaded, or lose an enrollment code that was not copied. Closing the file picker over a running
   upload asks too.
 - Admin: creating, duplicating or deleting a record while a file is still uploading asks before anything is written.
+- Admin: the titles of the delete, reset, load, import, maintenance and workflow dialogs and of the question about
+  unsaved changes ask a question that names the object and, for several, their number.
 - Admin: in a question before something is lost the focus is on the button that loses nothing.
 - The admin asks for the required fields of blocks and repeater rows only when a save goes live; a draft or a working
   copy saves with them empty. A refusal names the empty places and each name leads to its field, a repeater row or block
@@ -3076,6 +3078,10 @@
   `trash.restoreDialog.fillFix` and `trash.restoredOfflineAll`. Changed defaults: `trash.restoredOffline*`.
 - A translation that is not ready to go online with an entry that is published says so when it is restored from the trash,
   with what to do: take the entry offline, then restore the translation.
+- Admin: the columns of the version list no longer shift with the time of day, the footer of the conflict dialog
+  matches the other dialogs, the list of active sessions keeps its distances, "Used in" of a file delete stands on a
+  line of its own, the name field and save button of a version match the rest, and the pager of the media picker
+  lines up with its tiles.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error
   id on lines of their own, with a button that copies the id. The dashboard alerts, the warnings of the media picker
   and the delete dialog, the notice of a translation source that did not load and the sign-in page do so too. The

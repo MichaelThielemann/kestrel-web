@@ -182,6 +182,10 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
     }
   }
 
+  .ui-reference-list__lead {
+    width: 100%;
+  }
+
   .ui-reference-list__lead,
   .ui-reference-list__more {
     color: var(--k-text-secondary);

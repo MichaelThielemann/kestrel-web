@@ -299,7 +299,10 @@ function onKeydown(e: KeyboardEvent) {
   }
   .ui-dialog__desc {
     margin: 0 0 var(--k-space-8);
-    color: var(--k-text-secondary);
+    color: var(--k-text);
+  }
+  .ui-dialog__desc:has(+ .ui-dialog__body:empty) {
+    margin-bottom: 0;
   }
   .ui-dialog__close {
     display: inline-flex;

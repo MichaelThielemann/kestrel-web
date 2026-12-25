@@ -19,7 +19,7 @@ function onOpenChange(open: boolean) {
 </script>
 
 <template>
-  <KestrelUiDialog :open="target !== null" :title="t('images.pruneOrphans')" :description="question" :locked="busy" @update:open="onOpenChange">
+  <KestrelUiDialog :open="target !== null" :title="t(count === 1 ? 'images.pruneTitle_one' : 'images.pruneTitle_other', { n: count })" :description="question" :locked="busy" @update:open="onOpenChange">
     <div v-if="target" class="ui-dialog__stack">
       <p class="prune-dialog__sizes">
         {{ t(count === 1 ? 'images.pruneSizes_one' : 'images.pruneSizes_other') }}

@@ -60,11 +60,17 @@ const blocked = computed(() => entryBlocked.value && (!canDeleteTranslationOnly.
 const reasonUnnamed = computed(() => translationRefused.value && !namesReason(props.report?.translation ?? []))
 const nothingLeft = computed(() => translationRefused.value && !props.canDeleteAll)
 const closeOnly = computed(() => refused.value || declined.value || blocked.value || nothingLeft.value)
+function deleteQuestion(): string {
+  const count = props.report?.count
+  if (count !== undefined && count > 1) return t('list.deleteTitleMany', { n: count })
+  if (props.name) return t('list.deleteTitleNamed', { name: props.name })
+  return t(count === 1 ? 'list.deleteTitleOne' : 'list.deleteTitlePending')
+}
 const title = computed(() => {
   if (props.failures.length) return outcomeTitle(t, verb.value, counts.value)
   if ((blocked.value || nothingLeft.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (declined.value) return t('list.deleteRefusedTitle')
-  if (!refused.value) return props.name && props.report?.count === 1 ? t('list.deleteTitleNamed', { name: props.name }) : t('common.delete')
+  if (!refused.value) return deleteQuestion()
   return t('list.deleteRefusedTitle')
 })
 

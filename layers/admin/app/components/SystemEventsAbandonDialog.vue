@@ -69,7 +69,7 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('events.abandonRun')" :locked="busy" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t('events.abandonTitle')" :locked="busy" @update:open="(v) => { if (!v) close() }">
     <div class="ui-dialog__stack">
       <template v-if="!gone">
         <KestrelSystemEventsNamed v-if="run && run.pipeline !== ''" text-key="events.abandonConfirmIn" :names="{ event: run.event, pipeline: run.pipeline }" />

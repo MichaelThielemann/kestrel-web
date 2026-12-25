@@ -94,7 +94,7 @@ test("a page that other pages link to is not deleted, and once the link is gone 
     await adminApi.write("PATCH", `/pages/${pair.linking}`, { locale: "de", body: [{ id: "v1", type: "prose", props: { body: "<p>Mehr dazu unter dem Ziel.</p>" } }] });
     await page.goto(`/admin/pages/${pair.target}?locale=de`);
     await headerAction(page, "Löschen");
-    dialog = page.getByRole("dialog", { name: /löschen$/ });
+    dialog = page.getByRole("dialog", { name: /löschen\?$/ });
     await expect(dialog.getByText("Verweis geloescht")).toBeHidden();
     const deleted = waitForPageWrite(page, "DELETE");
     await dialog.getByRole("button", { name: "Löschen", exact: true }).click();

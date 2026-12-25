@@ -64,6 +64,18 @@ describe('CollectionDeleteDialog', () => {
     expect(await render({ collection: 'pages', report: reportOf({}) })).toContain(en['list.trashSummaryOnly'])
   })
 
+  it.each([
+    ['one named entry', { name: 'Start', report: reportOf({ count: 1 }) }, en['list.deleteTitleNamed'].replace('{name}', 'Start')],
+    ['one entry without a name', { report: reportOf({ count: 1 }) }, en['list.deleteTitleOne']],
+    ['several entries', { name: 'Start', report: reportOf({ count: 3 }) }, en['list.deleteTitleMany'].replace('{n}', '3')],
+    ['a delete still being checked', { report: null }, en['list.deleteTitlePending']],
+  ])('asks in the title about %s', async (_case, props, title) => {
+    await render(props)
+
+    expect(title.endsWith('?')).toBe(true)
+    expect(document.body.querySelector('[role="dialog"] h2')?.textContent?.trim()).toBe(title)
+  })
+
   it('speaks of the one entry without a number', async () => {
     expect(await render({ report: reportOf({ count: 1, offline: 1 }) })).toContain(en['list.offline_single'])
   })

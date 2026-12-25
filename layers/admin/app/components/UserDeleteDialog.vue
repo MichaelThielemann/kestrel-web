@@ -64,7 +64,7 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.delete')" :locked="busy" @update:open="(v) => { if (!v) close() }">
+  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: user?.username ?? '' })" :locked="busy" @update:open="(v) => { if (!v) close() }">
     <div class="user-delete">
       <p>{{ t('users.deleteConfirm', { username: user?.username ?? '' }) }}</p>
       <p class="user-delete__note">{{ t('users.deleteKeepsContent') }}</p>

@@ -260,6 +260,8 @@ function onOpen(open: boolean): void {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .conflict {
   display: flex;
   flex-direction: column;
@@ -297,20 +299,22 @@ function onOpen(open: boolean): void {
   color: var(--k-text-secondary);
 }
 .conflict__footer {
-  display: flex;
   flex: 1 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--k-space-6);
+
+  @include mixins.dialog-actions;
 }
 .conflict__hint {
-  flex: 1 1 16rem;
+  flex: 0 0 100%;
   order: -1;
   margin: 0;
   align-self: center;
   color: var(--k-text-secondary);
   font-size: var(--k-text-md);
   line-height: var(--k-leading-md);
+
+  @media (max-width: 40rem) {
+    flex: 0 0 auto;
+  }
 }
 .conflict__label {
   margin: 0;

@@ -54,7 +54,7 @@ test("gives a blocked run up after a confirmation and moves focus to the note th
   await expect(page.getByRole("button", { name: "Lauf aufgeben: media.uploaded" })).toBeVisible();
 
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Lauf aufgeben" });
+  const dialog = page.getByRole("dialog", { name: "Diesen Lauf aufgeben?" });
   await expect(dialog).toContainText("page.saved");
   await expect(dialog).toContainText("rebuildIndexes");
   await expect(dialog).toContainText("Fehlgeschlagene Zustellungen");
@@ -84,7 +84,7 @@ test("shows a run that has ended meanwhile as a warning with its own text and of
   });
   await page.goto("/admin/system?tab=events");
   await page.getByRole("button", { name: "Lauf aufgeben: page.saved" }).click();
-  const dialog = page.getByRole("dialog", { name: "Lauf aufgeben" });
+  const dialog = page.getByRole("dialog", { name: "Diesen Lauf aufgeben?" });
   await dialog.getByRole("button", { name: "Lauf aufgeben" }).click();
 
   const warning = dialog.locator(".ui-alert--warning");
@@ -105,7 +105,7 @@ test("shows a server failure inside the dialog with its error id and keeps the r
   });
   await page.goto("/admin/system?tab=events");
   await page.getByRole("button", { name: "Lauf aufgeben: page.saved" }).click();
-  const dialog = page.getByRole("dialog", { name: "Lauf aufgeben" });
+  const dialog = page.getByRole("dialog", { name: "Diesen Lauf aufgeben?" });
   await dialog.getByRole("button", { name: "Lauf aufgeben" }).click();
 
   await expect(dialog.locator(".ui-alert--error")).toContainText("Der Lauf konnte nicht aufgegeben werden.");
@@ -132,7 +132,7 @@ test("fits a phone screen: the action and the dialog stay inside the viewport", 
   await serveQueue(page, { capability: true });
   await page.goto("/admin/system?tab=events");
   await page.getByRole("button", { name: "Lauf aufgeben: page.saved" }).click();
-  const dialog = page.getByRole("dialog", { name: "Lauf aufgeben" });
+  const dialog = page.getByRole("dialog", { name: "Diesen Lauf aufgeben?" });
   const box = await dialog.boundingBox();
   expect(box).not.toBeNull();
   expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= 390).toBe(true);

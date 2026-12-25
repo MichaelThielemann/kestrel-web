@@ -140,7 +140,7 @@ onUnmounted(() => {
     </section>
   </KestrelUiPanel>
 
-  <KestrelUiDialog :open="confirmOpen" :title="t('media.strip.run')" :locked="busy" @update:open="(v) => { if (!v && !busy) confirmOpen = false }">
+  <KestrelUiDialog :open="confirmOpen" :title="t('media.strip.confirmTitle')" :locked="busy" @update:open="(v) => { if (!v && !busy) confirmOpen = false }">
     <div class="ui-dialog__stack">
       <p>{{ t('media.strip.confirm') }}</p>
       <p class="strip__desc">{{ t('media.strip.confirmWalk') }}</p>
