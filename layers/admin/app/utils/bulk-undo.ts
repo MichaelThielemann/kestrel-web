@@ -5,7 +5,7 @@ import type { Question } from '../composables/useConfirmQuestion'
 import { worksOnFiles } from './bulk-files'
 import { isUnderWay } from './bulk-jobs'
 import type { BatchDeleteReport } from './collection-ops'
-import { trashComesBack } from './collection-trash'
+import { trashComesBack, type TrashComesBack } from './collection-trash'
 import { returnWarning } from './trash-draft'
 
 /** Whether what a job deleted can be restored as a whole: it ended, moves entries of `collection` to the trash, and the caller may restore there. */
@@ -29,12 +29,16 @@ export function publicBefore(collection: AdminCollection | undefined, report: Pi
 /** Whether the undo of a delete can make entries public again. `live` is how many of them were public, where that is known. */
 export const makesPublic = (collection: AdminCollection, live: number | undefined): boolean => live !== 0 && mayBePublic(collection)
 
+function publicAgain(t: Translate, comesBack: TrashComesBack, live: number, n: number): string {
+  if (live === n) return returnWarning(t, Array.from({ length: n }, () => ({ comesBack })))
+  return t(`bulkJob.undo.${comesBack}Of_${live === 1 ? 'one' : 'other'}`, { live, n })
+}
+
 /** The question before the undo of a delete that `makesPublic`; `n` is how many entries come back. */
 export function undoQuestion(t: Translate, job: Pick<BulkJob, 'total'>, n: number, collection: AdminCollection, live: number | undefined): Question {
   const comesBack = trashComesBack(collection.transitions, collection.workflow)
-  const counted = live !== undefined && n === job.total
   const warning = [
-    counted ? returnWarning(t, Array.from({ length: live }, () => ({ comesBack }))) : t(`bulkJob.undo.${comesBack}`),
+    live !== undefined && n === job.total ? publicAgain(t, comesBack, live, n) : t(`bulkJob.undo.${comesBack}`),
     ...(collection.workflow !== undefined && comesBack !== 'draft' ? [t('trash.restoreDialog.emptyNote')] : []),
   ]
   return { title: t('trash.restoreDialog.title', { n }), warning, confirm: t('trash.restore'), harmless: true }

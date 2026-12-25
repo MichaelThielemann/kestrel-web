@@ -74,7 +74,7 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await expect(notice.getByText(`${COUNT} Einträge aus „Seiten“ in den Papierkorb verschoben.`)).toBeVisible({ timeout: 60_000 });
     await notice.getByRole("button", { name: "Rückgängig" }).click();
     const question = page.getByRole("dialog", { name: `${COUNT} Einträge wiederherstellen?` });
-    await expect(question).toContainText("Diese 2 Einträge waren veröffentlicht.");
+    await expect(question).toContainText(`2 der ${COUNT} Einträge waren veröffentlicht.`);
     await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
     await question.getByRole("button", { name: "Abbrechen" }).click();
 
