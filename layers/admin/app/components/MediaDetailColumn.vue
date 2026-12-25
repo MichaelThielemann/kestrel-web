@@ -29,7 +29,7 @@ const ask = useConfirmQuestion()
 
 async function discardForClose(): Promise<boolean> {
   if (!props.dirty) return true
-  if (!await ask(fileQuestion(t, props.file?.filename ?? ''))) return false
+  if (!await ask(fileQuestion(t, props.file?.filename ?? '', props.gone))) return false
   emit('discard')
   return true
 }
