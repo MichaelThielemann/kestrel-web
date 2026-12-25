@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, ref, useAttrs } from 'vue'
 import {
   SelectRoot, SelectTrigger, SelectPortal, SelectContent, SelectViewport, SelectItem, SelectItemText, SelectItemIndicator,
@@ -96,7 +97,7 @@ function onCloseAutoFocus(event: Event) {
           class="ui-select__content"
           :class="{ 'is-keyboard': viaKeyboard }"
           position="popper"
-          :side-offset="4"
+          :side-offset="POPUP_GAP"
           :collision-padding="8"
           @pointermove="viaKeyboard = false"
           @keydown.capture="onContentKeydown"

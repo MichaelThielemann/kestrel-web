@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from 'reka-ui'
 import { computed, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
@@ -40,7 +41,7 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="anchor ? 4 : 6" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="POPUP_GAP" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
         <slot />
       </PopoverContent>
     </PopoverPortal>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { computed, nextTick, onUnmounted, ref, useAttrs, useId, watch } from 'vue'
 import {
@@ -181,7 +182,7 @@ onUnmounted(() => {
           class="ui-time__content"
           :aria-label="t('timeInput.list')"
           align="end"
-          :side-offset="4"
+          :side-offset="POPUP_GAP"
           :collision-padding="8"
           @open-auto-focus="onOpenAutoFocus"
           @close-auto-focus="onCloseAutoFocus"
@@ -256,7 +257,7 @@ onUnmounted(() => {
   .ui-time__content {
     z-index: var(--k-z-popover);
     box-sizing: border-box;
-    inline-size: max(var(--reka-popper-anchor-width), 8rem);
+    inline-size: max(var(--reka-popper-anchor-width), 6.5rem);
     padding: var(--k-space-4);
     background: var(--k-bg-surface);
     border: var(--k-line) solid var(--k-border-strong);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import UiTextInput from './TextInput.vue'
 import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, type ShallowRef } from 'vue'
 import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
@@ -333,7 +334,7 @@ function returnFocus(event: Event) {
           class="ui-datepicker__content"
           :aria-label="contentLabel"
           align="start"
-          :side-offset="4"
+          :side-offset="POPUP_GAP"
           :collision-padding="8"
           @open-auto-focus="focusInitialDay"
           @close-auto-focus="returnFocus"

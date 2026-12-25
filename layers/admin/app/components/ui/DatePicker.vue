@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import { noticeIcon } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
@@ -250,7 +251,7 @@ function clear() {
       :aria-label="withTime ? t('datePicker.chooseDateTime') : t('datePicker.chooseDate')"
       align="start"
       :reference="calendarAnchor"
-      :side-offset="4"
+      :side-offset="POPUP_GAP"
       :collision-padding="8"
       :portal="{ to: portalTarget }"
     >
