@@ -28,7 +28,16 @@
         flex-wrap: wrap;
         gap: var(--k-space-4);
 
-        .ui-combobox__chips + .ui-combobox__trigger { min-inline-size: var(--k-h-target-min); }
+        .ui-combobox__trigger::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+        }
+        .ui-combobox__chips + .ui-combobox__trigger {
+          position: absolute;
+          inset: 0;
+          min-inline-size: 0;
+        }
       }
     }
     &__chips {
@@ -36,8 +45,13 @@
       list-style: none;
     }
     &__chip {
+      position: relative;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow-wrap: anywhere;
       gap: var(--k-space-2);
       min-block-size: var(--k-h-target-min);
       padding: 0 var(--k-space-2) 0 var(--k-space-8);
@@ -87,8 +101,9 @@
     &__chip-move {
       opacity: 0;
       max-inline-size: 0;
+      margin-inline-end: calc(-1 * var(--k-space-2));
       overflow: hidden;
-      transition: max-inline-size var(--k-duration), opacity var(--k-duration);
+      transition: max-inline-size var(--k-duration), margin var(--k-duration), opacity var(--k-duration);
 
       &:disabled,
       &[aria-disabled='true'] {
@@ -101,12 +116,14 @@
     &__chip-move:focus {
       opacity: 1;
       max-inline-size: var(--k-h-target-min);
+      margin-inline-end: 0;
     }
     &__chip {
       @include hover {
         .ui-combobox__chip-move:not([aria-disabled='true']) {
           opacity: 1;
           max-inline-size: var(--k-h-target-min);
+          margin-inline-end: 0;
         }
       }
     }
@@ -114,6 +131,7 @@
       &__chip-move:not([aria-disabled='true']) {
         opacity: 1;
         max-inline-size: var(--k-h-target-min);
+        margin-inline-end: 0;
       }
     }
     &__trigger {
