@@ -2883,6 +2883,9 @@
 
 ### Fixed
 
+- Admin: in tabular figures comma, point, colon and semicolon have their own width instead of that of a digit, so a
+  value such as "1.6 s" no longer looks spaced out. The digits stay equally wide. The two Latin font files of the layer
+  changed for this.
 - Insights: the notifications and the account stay at the end of the header when the module list did not load or is
   not available. The configuration table and the trigger tables say that they scroll sideways when they do, and the
   header counts and the values of the configuration break between words, not inside them.

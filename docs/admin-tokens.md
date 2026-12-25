@@ -127,6 +127,10 @@ Schibsted Grotesk ships with the layer as variable WOFF2 files (Latin and Latin 
 `layers/admin/app/assets/fonts/`, under the SIL Open Font License 1.1 (`OFL.txt` next to them). The admin loads
 nothing from a font service.
 
+Tabular figures (`font-variant-numeric: tabular-nums`) make the digits, `#` and `%` equally wide; comma, point, colon
+and semicolon keep their own width. The upstream files widen these four too, so run
+`uv run scripts/untabulate-punctuation.py layers/admin/app/assets/fonts/*.woff2` after replacing them.
+
 ## Review in Storybook
 
 `pnpm storybook` shows every kit component and **Admin/Foundations** (colours, type, spacing, icons, mark). The
