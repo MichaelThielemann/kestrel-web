@@ -43,3 +43,33 @@ describe('a scrolling window says that there is more below, until its end', () =
     wrapper.unmount()
   })
 })
+
+describe('a field focused under the fade', () => {
+  const box = (top: number, bottom: number) => () => new DOMRect(0, top, 100, bottom - top)
+
+  async function focused(by: 'keyboard' | 'pointer'): Promise<number> {
+    const wrapper = await hosted(() => h(Dialog, { open: true, title: 'History' }, { default: () => h('input') }))
+    await marks('.ui-dialog__body')
+    const body = document.body.querySelector<HTMLElement>('.ui-dialog__body')!
+    body.scrollTop = 0
+    body.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    const field = body.querySelector('input')!
+    body.getBoundingClientRect = box(0, 100)
+    field.getBoundingClientRect = box(90, 120)
+    const scroll = vi.fn()
+    field.scrollIntoView = scroll
+    if (by === 'pointer') field.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    field.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    wrapper.unmount()
+    return scroll.mock.calls.length
+  }
+
+  it('is scrolled clear of it when the keyboard moved there', async () => {
+    expect(await focused('keyboard')).toBe(1)
+  })
+
+  it('stays where the pointer pressed it', async () => {
+    expect(await focused('pointer')).toBe(0)
+  })
+})

@@ -19,11 +19,29 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boo
     const changes = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watchSizes)
     changes?.observe(el, { childList: true, subtree: true, characterData: true })
     el.addEventListener('scroll', measure, { passive: true })
+    let pressed = false
+    const press = () => { pressed = true }
+    const release = () => { pressed = false }
+    const reveal = ({ target }: FocusEvent) => {
+      if (pressed || !more.value || !(target instanceof HTMLElement) || target === el) return
+      const frame = el.getBoundingClientRect()
+      const field = target.getBoundingClientRect()
+      const fade = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0
+      if (field.bottom > frame.bottom - fade && field.height < frame.height - fade) target.scrollIntoView({ block: 'nearest' })
+    }
+    el.addEventListener('pointerdown', press, true)
+    window.addEventListener('pointerup', release, true)
+    window.addEventListener('pointercancel', release, true)
+    el.addEventListener('focusin', reveal)
     watchSizes()
     return () => {
       sizes?.disconnect()
       changes?.disconnect()
       el.removeEventListener('scroll', measure)
+      el.removeEventListener('pointerdown', press, true)
+      window.removeEventListener('pointerup', release, true)
+      window.removeEventListener('pointercancel', release, true)
+      el.removeEventListener('focusin', reveal)
     }
   }
 
