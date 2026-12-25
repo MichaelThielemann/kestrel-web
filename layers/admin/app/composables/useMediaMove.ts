@@ -6,7 +6,7 @@ import type { ActionDeps, BusyPort, EachItemResult, RefreshPort } from '../actio
 import { fileReason, folderReason } from '../utils/bulk-files'
 import { bulkJobText, jobStateText, jobTitle, retryLabel } from '../utils/bulk-jobs'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
-import { entryFailure, isTriable, stopsRun, type ResultRow } from '../utils/bulk-result'
+import { entryFailure, isTriable, stopsRun, type ResultRow, type WaitingRow } from '../utils/bulk-result'
 import type { FailureParts } from '../utils/display-text'
 import { fileInLibrary } from '../utils/library'
 import { opItemKey, type OpItem } from '../utils/ops'
@@ -24,7 +24,7 @@ export interface MoveOutcome {
   /** How far the move got before a failure ended it. */
   state?: FailureParts
   rows: readonly ResultRow[]
-  left: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[]
+  left: readonly WaitingRow[]
   /** The button that sends again what can go through, what ended the run and what was left. */
   retry?: string
   /** What screen readers hear. */
@@ -92,7 +92,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     if (now === undefined) return null
     const job = jobOf(now)
     const verb = verbOf(now)
-    const named = ({ item, name }: MovedItem, gone = false) => ({ id: opItemKey(item), name, ...(links && !gone && item.type === 'file' ? { to: fileInLibrary(item.id) } : {}) })
+    const named = ({ item, name }: MovedItem, gone = false): WaitingRow => ({ id: opItemKey(item), name, ...(item.type === 'folder' ? { icon: 'folder' } : links && !gone ? { to: fileInLibrary(item.id) } : {}) })
     const retry = retryLabel(t, job)
     return {
       title: jobTitle(t, job, verb),

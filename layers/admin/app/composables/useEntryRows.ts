@@ -2,7 +2,7 @@ import { computed, type ComputedRef, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import { failedItem, jobLocale } from '../utils/bulk-jobs'
 import type { BulkVerb } from '../utils/bulk-outcome'
-import { entryFailure, type EntryFailure, type ResultRow } from '../utils/bulk-result'
+import { entryFailure, type EntryFailure, type ResultRow, type WaitingRow } from '../utils/bulk-result'
 import { findCollection } from '../utils/collections'
 import { referrerPath } from '../utils/referrer-label'
 import type { JobResult } from '#kestrel-admin/composables/useBulkJobResult'
@@ -23,7 +23,7 @@ export interface JobRowsOptions {
 /** The failed entries of a job and those it did not reach, each with the name it goes by and where it opens. */
 export interface JobRows {
   rows: ComputedRef<readonly ResultRow[]>
-  left: ComputedRef<readonly Pick<ResultRow, 'id' | 'name' | 'to'>[]>
+  left: ComputedRef<readonly WaitingRow[]>
 }
 
 /** Whether a verb removes entries, so that a stored change means the entry is gone. */

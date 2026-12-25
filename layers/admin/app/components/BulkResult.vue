@@ -2,17 +2,18 @@
 import { computed, ref } from 'vue'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
 import { useT } from '#kestrel-admin/composables/useT'
-import type { ResultRow } from '../utils/bulk-result'
+import type { ResultRow, WaitingRow } from '../utils/bulk-result'
 import { isUnworded } from '../utils/display-text'
 
-const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly Pick<ResultRow, 'id' | 'name' | 'to'>[], unloaded?: number, restores?: boolean }>(), { left: () => [], unloaded: 0, restores: false })
+const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly WaitingRow[], unloaded?: number, restores?: boolean }>(), { left: () => [], unloaded: 0, restores: false })
 
 const { t } = useT()
 const USED_ON_LIMIT = 3
 
+const itemOf = ({ id, name, to, icon }: WaitingRow) => ({ key: id, label: name, ...(to === undefined ? {} : { to }), ...(icon === undefined ? {} : { icon }) })
 const failed = computed(() => props.rows.map((row) => ({
   ...row,
-  item: { key: row.id, label: row.name, ...(row.to === undefined ? {} : { to: row.to }) },
+  item: itemOf(row),
   tone: !row.parts?.length && (row.triable || row.written === true || row.unknown === true || isUnworded(row.reason)) ? 'error' as const : 'warning' as const,
 })))
 const groups = computed(() => {
@@ -24,7 +25,7 @@ const groups = computed(() => {
   ].filter((group) => group.rows.length > 0)
   return found.map((group) => ({ ...group, heading: group.key !== 'retry' || found.length > 1 || props.left.length > 0 ? group.heading : undefined }))
 })
-const waiting = computed(() => props.left.map((entry) => ({ key: entry.id, label: entry.name, ...(entry.to === undefined ? {} : { to: entry.to }) })))
+const waiting = computed(() => props.left.map(itemOf))
 
 const list = ref<HTMLElement | null>(null)
 const track = () => [props.rows, props.left, props.unloaded]

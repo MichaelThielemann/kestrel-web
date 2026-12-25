@@ -3,6 +3,7 @@ import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
 import { answerTimedOut, errorIdPart, isAnsweredRefusal, isHeldBack, unwordedAnswer } from './api-failure'
 import { partsOf, technicalOf, type DisplayText, type FailureParts } from './display-text'
+import type { IconName } from './icons'
 import { reasonText, seesServerDetail } from './reason-text'
 import { referrersOf } from './references'
 import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
@@ -30,11 +31,16 @@ export interface ResultRow extends EntryFailure {
   name: string
   /** Where the entry opens. */
   to?: string
+  /** The icon of what is no document, such as a folder. */
+  icon?: IconName
   /** What `refs` are to the entry; without it they are what it is used on. */
   refsLabel?: string
   /** What failed for parts of the entry, each with its own reason. */
   parts?: readonly ResultPart[]
 }
+
+/** An entry a run did not reach, as the result names it. */
+export type WaitingRow = Pick<ResultRow, 'id' | 'name' | 'to' | 'icon'>
 
 /** A part of an entry that failed on its own, such as a translation. */
 export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>

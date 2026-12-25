@@ -41,6 +41,7 @@ const title = () => dialog()?.querySelector('h2')?.textContent
 const links = () => [...dialog()?.querySelectorAll('.bulk-result a') ?? []].map((link) => [link.textContent?.trim(), link.getAttribute('href')])
 const buttons = () => [...dialog()?.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button') ?? []]
 const headings = () => [...dialog()?.querySelectorAll('.bulk-result__group') ?? []].map((group) => [group.querySelector('h3'), ...group.querySelectorAll('a')].map((part) => part?.textContent?.trim()))
+const icons = () => [...dialog()?.querySelectorAll('.ui-reference-list__chip') ?? []].map((chip) => [chip.textContent?.trim(), chip.querySelector('.ui-icon')?.getAttribute('data-icon')])
 const buttonNamed = (name: string) => buttons().find((button) => button.textContent?.trim() === name)
 
 describe('what a move from the browser did not get done', () => {
@@ -120,6 +121,12 @@ describe('what a move from the browser did not get done', () => {
     expect(text()).toContain('summer')
     expect(text()).toContain(en['media.move.folderTaken'])
     expect(text()).toContain(en['media.move.folderTaken.fix'])
+  })
+
+  it('shows a folder as one, also where the run did not reach it', async () => {
+    await drop([refusal(409, 'CONFLICT', 'media.renameFolder', { reason: 'exists' }), unansweredFetchError('0a0b0c0d0e0f')], [folder('old/summer', 'summer'), photos[0] ?? file('f1', ''), folder('old/winter', 'winter')])
+
+    await vi.waitFor(() => expect(icons()).toEqual([['harbour.jpg', 'file-text'], ['summer', 'folder'], ['winter', 'folder']]))
   })
 
   it('leads nowhere from a picker, which the link would close', async () => {
