@@ -145,8 +145,8 @@ function goneFileField() {
 const detailWide = useMediaQuery('(min-width: 64rem)')
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
-watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value && textQuestionShown.value === null })
-watch(textQuestionShown, (shown) => {
+watch(detailWide, (wide) => { detailOpen.value = !wide && detail.dirty.value && textQuestion.value === null })
+watch(textQuestion, (shown) => {
   if (!shown && !detailWide.value && detail.dirty.value) detailOpen.value = true
 })
 watch(() => removal.state.value !== null, (open) => { if (open) usage.refresh() })

@@ -7,7 +7,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
-import { currentQuestion } from '../composables/useConfirmQuestion'
+import { answerQuestion, askQuestion, currentQuestion } from '../composables/useConfirmQuestion'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 import { tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -408,7 +408,9 @@ describe('leaving the library after the file with unsaved input was deleted else
 })
 
 describe('the message about a deleted file when the window narrows', () => {
-  it('is not covered by the file view, which opens with the input once the message is closed', async () => {
+  const dialogs = () => Array.from(document.body.querySelectorAll('[role="dialog"]'))
+
+  async function narrowWithMessage() {
     schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
     for (const method of ['GET', 'PATCH'] as const) {
       unregisterAll.push(registerEndpoint('/api/media/f1', {
@@ -424,18 +426,33 @@ describe('the message about a deleted file when the window narrows', () => {
     await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
     await altField(wrapper).setValue('Mine')
     await wrapper.get('form').trigger('submit')
-    const dialogs = () => Array.from(document.body.querySelectorAll('[role="dialog"]'))
     await vi.waitFor(() => expect(dialogs()[0]?.textContent).toContain(en['mediaConflict.goneTitle']))
-
     flipViewport(false)
-
     await nextTick()
+  }
+
+  it('is not covered by the file view, which opens with the input once the message is closed', async () => {
+    await narrowWithMessage()
+
     expect(dialogs()).toHaveLength(1)
     expect(dialogs()[0]?.textContent).toContain(en['mediaConflict.goneTitle'])
 
     document.body.querySelector<HTMLButtonElement>('.ui-dialog__footer button')?.click()
 
     await vi.waitFor(() => expect(document.body.querySelector<HTMLTextAreaElement>('[role="dialog"] .media-detail textarea')?.value).toBe('Mine'))
+  })
+
+  it('opens no file view behind a question that takes the place of the message', async () => {
+    await narrowWithMessage()
+
+    const answered = askQuestion({ title: 'Leave?', text: 'Input is lost.', confirm: 'Leave', keep: 'Stay' })
+    await nextTick()
+    await nextTick()
+
+    expect(document.body.querySelector('[role="dialog"] .media-detail')).toBeNull()
+    answerQuestion(false)
+    await answered
+    await vi.waitFor(() => expect(dialogs()[0]?.textContent).toContain(en['mediaConflict.goneTitle']))
   })
 })
 
