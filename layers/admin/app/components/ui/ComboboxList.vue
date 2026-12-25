@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { countMessage } from '../../utils/count-message'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import UiBadge from './Badge.vue'
 import UiComboboxDetail from './ComboboxDetail.vue'
 import UiSpinner from './Spinner.vue'
@@ -54,7 +54,15 @@ const more = useMoreBelow(computed(() => (props.moreBelow ? list.value : null)))
 function resetActive() {
   const first = flat.value.find((o) => props.chosen.includes(o.value)) ?? flat.value[0]
   activeValue.value = first?.value ?? null
+  void nextTick(showChosen)
 }
+
+function showChosen() {
+  const el = list.value
+  const option = el?.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (el && option && props.chosen.includes(activeValue.value ?? '')) el.scrollTop = option.offsetTop - (el.clientHeight - option.offsetHeight) / 2
+}
+onMounted(showChosen)
 watch(() => flat.value.map((o) => o.value).join('\0'), () => {
   if (props.activeFirst === true || !flat.value.some((o) => o.value === activeValue.value)) resetActive()
 }, { immediate: true })
