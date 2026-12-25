@@ -46,7 +46,7 @@ export class Api {
     const [route = "", search = ""] = path.split("?", 2);
     const locale = new URLSearchParams(search).get("locale");
     const multi = /^\/([^/]+)\/([^/]+)(?:\/translations\/[^/]+)?$/.exec(route);
-    const read = multi === null ? route : `/admin/${multi[1]}/${multi[2]}`;
+    const read = multi === null || multi[1] === "media" ? route : `/admin/${multi[1]}/${multi[2]}`;
     const answer = await this.raw("GET", locale === null ? read : `${read}?locale=${locale}`);
     if (answer.status === 404) return 0;
     if (answer.status >= 400) throw new Error(`GET ${read} answered ${answer.status}: ${answer.text.slice(0, 400)}`);

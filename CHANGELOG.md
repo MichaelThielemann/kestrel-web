@@ -219,6 +219,16 @@
   New upgrade rule `preset/write-precondition`; `preset/translation-delete-permission` reads the collection of a
   step by the part before `?`. The admin action `bulkSetStatus` gains the required input `updatedAtOf` and the
   input `open`; `apiEach` the option `refuse`, `ToastPort` the optional `warningWithAction`.
+- A change of the alternative text, title or description of a file requires the stored version, as a content write
+  does. The preset runs `media.expectTexts` before `media.update` in `updateMedia`: `PATCH /media/:id` with one of these
+  texts is answered `400 VALIDATION` without `?expectedUpdatedAt=` and `409 CONFLICT` with a stale value. A request
+  that only renames or moves the file, or stores its origin, needs none. A script or service of your own sends the
+  `updatedAt` of the file as it read it; where the last write may win, list `media` in `lastWriteWins`. An override of
+  `updateMedia` without the step throws `preset/write-without-precondition`. A role whose `authz.fields:media` grant
+  leaves out `updatedAt` cannot save these texts in the admin any more; grant the field. The admin action `setMediaMeta`
+  gains the required input `expectedUpdatedAt`, `useMediaDetail()` and `useMediaViewerState()` the required option
+  `texts`, and the `save` event of `KestrelMediaViewer` the required member `meta.base`. An import keeps a text
+  that somebody typed for an uploaded file before the import wrote its own. Upgrade rule: `preset/write-precondition`.
 - The broken-links and broken-references reports list only the rows of collections the caller may manage. The preset
   gives `kestrel-links-default` and `kestrel-references-default` `reportVerb: "manage"`, so a role that grants
   `pages.manage` but not `blog.manage` no longer sees the broken links and references of `blog`; a role with `*`, or

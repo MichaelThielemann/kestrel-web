@@ -67,7 +67,7 @@ import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY, m
 import { WORKFLOW_MODULE, deliveryLiveFindings, resolveWorkflowDefinitions, unheldPermissions, workflowConsistencyFindings, workflowLiveValues, workflowPipelineNames, workflowProblems } from "./workflow";
 import type { WorkflowDefinitions } from "./workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
-import { expectStep, guardedWriteTarget, guardedWriteTargets, PRECONDITION_REQUIRED, servedPipelines as servedBy, transitionTarget, unguardedWrites, withPreconditions } from "./precondition";
+import { guardedWriteTarget, guardedWriteTargets, precedingExpect, PRECONDITION_REQUIRED, servedPipelines as servedBy, unguardedWrites, withPreconditions } from "./precondition";
 import { textOf } from "../text-of";
 
 export type { CollectionModel } from "./collections";
@@ -217,9 +217,11 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * `content.update:` and `content.removeTranslation:` step of a pipeline served over HTTP requires it
    * (`?expectedUpdatedAt=required`), and a request without it is refused with `400 VALIDATION`. A hand-written
    * override that writes a collection not listed here without requiring it is reported as
-   * `preset/write-without-precondition`; `requirePrecondition()` writes the step for it.
+   * `preset/write-without-precondition`; `requirePrecondition()` writes the step for it. `media` stands for the alt
+   * text, title and description of a file: unless it is listed, `media.expectTexts` before `media.update` refuses a
+   * change of them without the parameter. Renaming and moving a file never needs it.
    */
-  lastWriteWins?: readonly (Extract<keyof C, string> | "settings" | "redirects")[];
+  lastWriteWins?: readonly (Extract<keyof C, string> | "settings" | "redirects" | "media")[];
   exclude?: readonly PresetPipelineName<C>[];
   schedules?: Partial<Record<CronPipelineName, string>>;
   exportDir?: string;
@@ -1605,9 +1607,9 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, entries] of Object.entries(pipelines)) {
     if (!servedPipelines.has(name)) continue;
     for (const step of unguardedWrites(entries, lastWriteWins)) {
-      const transition = transitionTarget(step);
-      const target = transition ?? guardedWriteTarget(step) ?? "";
-      const fix = transition === undefined ? `write "${step}?${PRECONDITION_REQUIRED}" (requirePrecondition())` : `put "${expectStep(transition)}" before it`;
+      const expected = precedingExpect(step);
+      const target = expected?.target ?? guardedWriteTarget(step) ?? "";
+      const fix = expected === undefined ? `write "${step}?${PRECONDITION_REQUIRED}" (requirePrecondition())` : `put "${expected.step}" before it`;
       sink.report({
         code: "preset/write-without-precondition",
         pipeline: name,

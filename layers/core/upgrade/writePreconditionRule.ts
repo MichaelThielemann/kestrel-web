@@ -1,6 +1,6 @@
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { Finding, Rule } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { guardedWriteTarget, requiresPrecondition, servedPipelines } from "../pipelines/precondition";
+import { EXPECT_TEXTS, guardedWriteTarget, MEDIA_WRITE, requiresPrecondition, servedPipelines, unguardedWrites } from "../pipelines/precondition";
 import { docsAnchor, presetOptionsCast } from "./ruleHelpers";
 
 const RULE = "preset/write-precondition";
@@ -10,7 +10,8 @@ const RULE = "preset/write-precondition";
  * finding: the admin sends it, an API client of the project's own has to send the `updatedAt` it read. A pipeline
  * served over HTTP that writes content without requiring it, which the preset reports for its overrides but cannot
  * know for the project's own pipelines, is one warning: there the last write silently wins. A collection in
- * `lastWriteWins` is left out. Never changed
+ * `lastWriteWins` is left out. The pipelines that change the texts of a media item are two findings of their own, by
+ * whether `media.expectTexts` stands before `media.update`. Never changed
  * automatically, which collections may go without it is the project's choice (`lastWriteWins`).
  */
 export const writePreconditionRule: Rule = {
@@ -49,6 +50,37 @@ export const writePreconditionRule: Rule = {
         where: { file: ctx.project.configFile },
         message: `${open.join(", ")} write content over HTTP without requiring expectedUpdatedAt, so a save silently replaces what another editor saved meanwhile`,
         suggestion: "write the content step with requirePrecondition() from #kestrel/pipelines, unless the last write may win there",
+        fix: { kind: "none" },
+        docs: docsAnchor("preset-write-precondition"),
+      });
+    }
+    const mediaGuarded = pipelines.filter((pipeline) => pipelineSteps(pipeline.steps).includes(EXPECT_TEXTS)).map((pipeline) => pipeline.name).sort();
+    const mediaOpen = pipelines
+      .filter((pipeline) => served.has(pipeline.name) && unguardedWrites(pipeline.steps, lastWriteWins).includes(MEDIA_WRITE))
+      .map((pipeline) => pipeline.name)
+      .sort();
+    if (mediaGuarded.length > 0) {
+      findings.push({
+        id: `${RULE}:media`,
+        rule: RULE,
+        severity: "info",
+        tier: "source",
+        where: { file: ctx.project.configFile },
+        message: `${mediaGuarded.join(", ")} ${mediaGuarded.length === 1 ? "refuses" : "refuse"} a change of the alt text, title or description of a file without expectedUpdatedAt (400 VALIDATION); the admin sends it`,
+        suggestion: "a script or service of your own that writes these texts sends the updatedAt of the file as it read it; renaming and moving need nothing; list \"media\" in lastWriteWins of definePreset() only where the last write may silently win",
+        fix: { kind: "none" },
+        docs: docsAnchor("preset-write-precondition"),
+      });
+    }
+    if (mediaOpen.length > 0) {
+      findings.push({
+        id: `${RULE}:media-open`,
+        rule: RULE,
+        severity: "warning",
+        tier: "source",
+        where: { file: ctx.project.configFile },
+        message: `${mediaOpen.join(", ")} ${mediaOpen.length === 1 ? "writes" : "write"} the alt text, title or description of a file over HTTP without requiring expectedUpdatedAt, so a save silently replaces what another editor saved meanwhile`,
+        suggestion: `put "${EXPECT_TEXTS}" before "${MEDIA_WRITE}", unless the last write may win there`,
         fix: { kind: "none" },
         docs: docsAnchor("preset-write-precondition"),
       });

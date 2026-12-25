@@ -40,10 +40,10 @@ export function servedPipelines(triggers: readonly TriggerConfig[]): Set<string>
   return new Set(triggers.flatMap((trigger) => ("http" in trigger && !runByHost.has(trigger.pipeline) ? [trigger.pipeline] : [])));
 }
 
-/** The collections the guarded content writes of `pipelines` write. */
+/** The collections the guarded content writes of `pipelines` write, and `media` where one writes a media item. */
 export function guardedWriteTargets(pipelines: Partial<Record<string, readonly PresetEntry[]>>): Set<string> {
   return new Set(Object.values(pipelines).flatMap((entries) => (entries ?? []).flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]))).flatMap((step) => {
-    const target = guardedWriteTarget(step);
+    const target = step === MEDIA_WRITE ? MEDIA_TARGET : guardedWriteTarget(step);
     return target === undefined ? [] : [target];
   }));
 }
@@ -60,11 +60,24 @@ export function transitionTarget(step: string): string | undefined {
   return TRANSITION_WRITE.exec(step)?.[1];
 }
 
-function transitionsOf(entry: PresetEntry): string[] {
-  return (isAtomicGroup(entry) ? [...entry.atomic] : [entry]).flatMap((step) => {
-    const target = transitionTarget(step);
-    return target === undefined ? [] : [target];
-  });
+/** The step that writes a media item, and the name it has in `lastWriteWins`. */
+export const MEDIA_WRITE = "media.update";
+const MEDIA_TARGET = "media";
+
+/** The step that makes a change of the texts of a media item refuse a request without `expectedUpdatedAt`. */
+export const EXPECT_TEXTS = "media.expectTexts";
+
+/** The step a write relies on to be refused without `expectedUpdatedAt`, and the name in `lastWriteWins` that leaves it out. */
+export interface PrecedingExpect {
+  target: string;
+  step: string;
+}
+
+/** What has to stand before `step`, a workflow transition or a write of a media item; `undefined` for any other step. */
+export function precedingExpect(step: string): PrecedingExpect | undefined {
+  if (step === MEDIA_WRITE) return { target: MEDIA_TARGET, step: EXPECT_TEXTS };
+  const target = transitionTarget(step);
+  return target === undefined ? undefined : { target, step: expectStep(target) };
 }
 
 function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
@@ -76,7 +89,8 @@ function guarded(step: string, lastWriteWins: ReadonlySet<string>): string {
 
 /**
  * `pipelines` with every guarded content write of a collection not in `lastWriteWins`, in a pipeline of `served`,
- * requiring `expectedUpdatedAt`. A pipeline run by an event or a schedule never carries the parameter, so its writes
+ * requiring `expectedUpdatedAt`, and the step that requires it before a workflow transition and before the write of a
+ * media item. A pipeline run by an event or a schedule never carries the parameter, so its writes
  * stay as they are.
  */
 export function withPreconditions(pipelines: Record<string, PresetEntry[]>, lastWriteWins: ReadonlySet<string>, served: ReadonlySet<string>): Record<string, PresetEntry[]> {
@@ -88,16 +102,17 @@ export function withPreconditions(pipelines: Record<string, PresetEntry[]>, last
 
 function withExpect(entry: PresetEntry, all: readonly PresetEntry[], lastWriteWins: ReadonlySet<string>): PresetEntry[] {
   const before = all.slice(0, all.indexOf(entry)).flatMap((other) => (isAtomicGroup(other) ? [...other.atomic] : [other]));
-  const missing = transitionsOf(entry).filter((target) => !lastWriteWins.has(target) && !before.includes(expectStep(target)));
-  return [...[...new Set(missing)].map(expectStep), entry];
+  const expected = (isAtomicGroup(entry) ? [...entry.atomic] : [entry]).flatMap((step) => precedingExpect(step) ?? []);
+  const missing = expected.filter(({ target, step }) => !lastWriteWins.has(target) && !before.includes(step));
+  return [...new Set(missing.map(({ step }) => step)), entry];
 }
 
-/** The guarded content writes of `entries` whose collection is not in `lastWriteWins` and that do not require `expectedUpdatedAt`. */
+/** The guarded writes of `entries`, of content and of media items, whose collection is not in `lastWriteWins` and that do not require `expectedUpdatedAt`. */
 export function unguardedWrites(entries: readonly PresetEntry[], lastWriteWins: ReadonlySet<string>): string[] {
   const steps = entries.flatMap((entry) => (isAtomicGroup(entry) ? [...entry.atomic] : [entry]));
   return steps.filter((step, index) => {
-    const transition = transitionTarget(step);
-    if (transition !== undefined) return !lastWriteWins.has(transition) && !steps.slice(0, index).includes(expectStep(transition));
+    const expected = precedingExpect(step);
+    if (expected !== undefined) return !lastWriteWins.has(expected.target) && !steps.slice(0, index).includes(expected.step);
     const target = guardedWriteTarget(step);
     return target !== undefined && !lastWriteWins.has(target) && !requiresPrecondition(step);
   });

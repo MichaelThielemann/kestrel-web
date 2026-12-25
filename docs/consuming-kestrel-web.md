@@ -2415,14 +2415,17 @@ use it, and that the new file must be of the same type; only then does it ask fo
   only there. The recording ties accounts to deletions and changes: clear it with the employee representation, where
   one exists, before switching it on.
 - `lastWriteWins` — the collections, single documents by their name and the base's `settings` and `redirects` among
-  them, whose writes may go without the stored version. Every other `content.set:`, `content.update:`,
+  them, and `media` for the texts of files, whose writes may go without the stored version. Every other `content.set:`, `content.update:`,
   `content.removeTranslation:` and `content.markTranslationCurrent:` step of a pipeline served over HTTP, and run by no event or schedule, runs as
   `<step>?expectedUpdatedAt=required`: a request without `?expectedUpdatedAt=` is refused with `400 VALIDATION` naming
   `$.expectedUpdatedAt`, and one whose value is not the stored `updatedAt` with `409 CONFLICT` (`reason: "stale"`), so
   a save never silently replaces what another editor saved meanwhile. The admin always sends it, `0` for a single
   document never stored. A listed collection keeps the plain step, and the last write wins. An override written by
   hand writes `requirePrecondition("content.update:news")` (from `#kestrel/pipelines`) for the same step; a name no
-  pipeline writes is reported as `preset/last-write-wins-unknown`.
+  pipeline writes is reported as `preset/last-write-wins-unknown`. For files the preset puts `media.expectTexts`
+  before `media.update`: a request that carries `alt`, `title` or `description` needs `?expectedUpdatedAt=` as well,
+  while a new name, folder or origin of the file goes without. An override of `updateMedia` written by hand runs the
+  same step; with `media` in `lastWriteWins` the preset leaves it out.
 - `exclude` removes a preset pipeline **and** its trigger(s) — same for collection-derived names.
 - Keep `overrides`, `dropGuards` and `exclude` in one `PresetPipelineChanges` object that `presetModuleConfig({ pipelines
   })` gets too (§3): the anonymous field grants follow which public reads survive them (§4, "What a visitor
@@ -2477,7 +2480,8 @@ stay checked alongside your addition.
   always adds it.
 - A pipeline served over HTTP, an override included, that runs `content.set:`, `content.update:`,
   `content.removeTranslation:` or `content.markTranslationCurrent:` without `?expectedUpdatedAt=required` for a collection not in `lastWriteWins` →
-  throws `preset/write-without-precondition`, naming the pipeline and the step. A `lastWriteWins` entry that names
+  throws `preset/write-without-precondition`, naming the pipeline and the step. The same goes for `media.update`
+  without `media.expectTexts` before it, unless `lastWriteWins` lists `media`. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
@@ -5032,7 +5036,7 @@ without its filter, and `preset/replica-site-id-unset` for a `replication` featu
 module list without `kestrel-ratelimit-memory` (`preset/missing-ratelimit`), which every preset needs since the rate
 limits are part of the base (§4, "Features"). It also reports an override whose content write does not require the
 stored version (`preset/write-without-precondition`): every content write of the preset refuses a request without
-`?expectedUpdatedAt=` since 4.0, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
+`?expectedUpdatedAt=` since 4.0, as does a write of the texts of a file, and `preset/write-precondition` names the pipelines. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 New database files and their copies are readable by their owner only since 4.0, and so are the replica and the transfer
@@ -5463,6 +5467,13 @@ win, list the collection in `lastWriteWins` of `definePreset()`; an override wri
 `requirePrecondition()`, or `definePreset()` reports `preset/write-without-precondition`. A pipeline of your own that
 an HTTP trigger reaches and that writes content without requiring the parameter is a warning of the same rule: the
 preset cannot tell whether the last write may win there, so write its step with `requirePrecondition()` unless it may.
+
+The rule names `updateMedia` as well: a `PATCH /media/:id` that carries `alt`, `title` or `description` is answered
+`400 VALIDATION` without `?expectedUpdatedAt=` and `409 CONFLICT` with a stale one. A script or service of your own that
+writes these texts sends the `updatedAt` of the file as it read it; a request that only renames or moves the file, or
+stores its origin, stays as it is. Where the last write may win, list `media` in `lastWriteWins`. A pipeline of your own
+that runs `media.update` behind an HTTP trigger puts `media.expectTexts` before it, or the rule warns. An import
+keeps a text that somebody typed for an uploaded file before the import wrote its own, and names it in the report.
 
 ## Keeping your styles out of the admin
 

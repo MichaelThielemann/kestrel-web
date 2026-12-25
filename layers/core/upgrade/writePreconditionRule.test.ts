@@ -35,6 +35,25 @@ describe("preset/write-precondition", () => {
     expect(findings[0]?.suggestion).toContain("lastWriteWins");
   });
 
+  it("names a pipeline that refuses a text of a media item without the version, with what a client has to send", async () => {
+    const findings = await writePreconditionRule.check(contextFor([{ name: "updateMedia", steps: ["authn.requireUser", "media.expectTexts", "media.update"] }], ["updateMedia"]));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ id: "preset/write-precondition:media", severity: "info", fix: { kind: "none" }, where: { file: FILE } });
+    expect(findings[0]?.message).toMatch(/^updateMedia refuses a change of the alt text, title or description of a file without expectedUpdatedAt/);
+    expect(findings[0]?.suggestion).toContain('"media" in lastWriteWins');
+  });
+
+  it("warns about a pipeline served over HTTP that writes a media item without media.expectTexts, and not about an import", async () => {
+    const findings = await writePreconditionRule.check(contextFor([
+      { name: "saveCaption", steps: ["authn.requireUser", "media.update"] },
+      { name: "importCaptions", steps: ["media.update"] },
+    ], ["saveCaption"]));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ id: "preset/write-precondition:media-open", severity: "warning" });
+    expect(findings[0]?.message).toMatch(/^saveCaption writes/);
+    expect(findings[0]?.suggestion).toContain("media.expectTexts");
+  });
+
   it("says nothing when no write requires it and none is served over HTTP", async () => {
     expect(await writePreconditionRule.check(contextFor([{ name: "importRedirects", steps: ["content.set:redirects"] }]))).toEqual([]);
   });

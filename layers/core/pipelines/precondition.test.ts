@@ -75,6 +75,30 @@ describe("content writes require the stored version", () => {
   });
 });
 
+describe("texts of a media item require the stored version", () => {
+  const stepsOf = (preset: ReturnType<typeof definePreset>, name: string) => pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []);
+  const BARE: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.update", "events.emit:media.updated"];
+
+  it("puts media.expectTexts directly before media.update, and leaves it out with media in lastWriteWins", () => {
+    const steps = stepsOf(definePreset(base), "updateMedia");
+    expect(steps.indexOf("media.expectTexts")).toBeGreaterThan(steps.indexOf("authz.require:media.write"));
+    expect(steps.indexOf("media.update")).toBe(steps.indexOf("media.expectTexts") + 1);
+    const { problems, preset } = checkPreset({ ...base, lastWriteWins: ["media"] });
+    expect(problems).toEqual([]);
+    expect(stepsOf(preset, "updateMedia")).not.toContain("media.expectTexts");
+    expect(writes(preset).get("updatePage")).toEqual(["content.update:pages?expectedUpdatedAt=required"]);
+  });
+
+  it("reports an override that writes a media item without media.expectTexts, naming both ways out, and accepts one with it", () => {
+    const reported = checkPreset({ ...base, overrides: { updateMedia: BARE } }).problems.filter((problem) => problem.code === "preset/write-without-precondition");
+    expect(reported.map((problem) => problem.pipeline)).toEqual(["updateMedia"]);
+    expect(reported[0]?.message).toContain('put "media.expectTexts" before it, or list "media" in lastWriteWins');
+    const guarded = BARE.flatMap((step): PresetEntry<PresetStep>[] => (step === "media.update" ? ["media.expectTexts", step] : [step]));
+    expect(checkPreset({ ...base, overrides: { updateMedia: guarded } }).problems.filter((problem) => problem.code === "preset/write-without-precondition")).toEqual([]);
+    expect(checkPreset({ ...base, overrides: { updateMedia: BARE }, lastWriteWins: ["media"] }).problems.filter((problem) => problem.code === "preset/write-without-precondition")).toEqual([]);
+  });
+});
+
 describe("requirePrecondition", () => {
   it("adds the parameter once", () => {
     expect(requirePrecondition("content.update:pages")).toBe("content.update:pages?expectedUpdatedAt=required");

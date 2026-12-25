@@ -279,6 +279,12 @@ describe("withTransferPipelines", () => {
     expect(result.pipelines.find((pipeline) => pipeline.name === "exportSettings")?.steps).toContain("project.narrow");
   });
 
+  it("imports the texts of a medium with the step that keeps what somebody typed", () => {
+    const update = [definePipeline({ name: "updateMedia", steps: ["authn.requireUser", "authz.require:media.write", "media.expectTexts", "media.update", "events.emit:media.updated"] })];
+    const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: [{ pipeline: "importMediaDetails", save: "updateMedia", kind: "details" }], exports: [] } }], triggers: [], pipelines: update }, definitions);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "importMediaDetails")?.steps).toEqual(["transfer.loadEntry:importMediaDetails", "authn.identifyActor", "authz.require:media.write", "media.importTexts", "events.emit:media.updated"]);
+  });
+
   it("returns everything as given without a transfer module", () => {
     const wiring = { modules: [{ use: QUEUE, config: {} }], triggers: [], pipelines: save };
     expect(withTransferPipelines(wiring, definitions)).toBe(wiring);

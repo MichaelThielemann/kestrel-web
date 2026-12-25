@@ -106,7 +106,7 @@ test("a suggestion needs the download confirmed, fills the empty texts as unsave
 test("a filled text is only replaced when the editor takes the suggestion, with several long offers at once", async ({ page, adminApi }, testInfo) => {
   const name = "several-long-offers-harbour-view-with-an-extremely-long-file-name-that-keeps-going.png";
   const id = await upload(adminApi, name);
-  await adminApi.call("PATCH", `/media/${id}`, { locale: "de", alt: "Ein Hafen", title: "Hafen", description: "Ein kleiner Hafen am Morgen." });
+  await adminApi.write("PATCH", `/media/${id}`, { locale: "de", alt: "Ein Hafen", title: "Hafen", description: "Ein kleiner Hafen am Morgen." });
   const viewer = await openViewer(page, name);
 
   await ask(viewer);
@@ -196,7 +196,7 @@ test("a provider that has nothing usable or refuses says so in plain words", asy
 
 test("the library's detail column shows the mark of a stored text and keeps it as edited when the text changes", async ({ page, adminApi }, testInfo) => {
   const marked = await upload(adminApi, "detail-marked.png");
-  await adminApi.call("PATCH", `/media/${marked}`, { locale: "de", alt: "Ein Hafen", textOrigin: { alt: { kind: "ai", ...TOOL } } });
+  await adminApi.write("PATCH", `/media/${marked}`, { locale: "de", alt: "Ein Hafen", textOrigin: { alt: { kind: "ai", ...TOOL } } });
   const form = '[data-test="media-detail"] form';
   const openDetail = async (edit?: string) => {
     await page.goto("/admin/media");
@@ -226,7 +226,7 @@ test("the library's detail column shows the mark of a stored text and keeps it a
 
 test("a viewer that cannot save still shows the stored mark", async ({ page, adminApi, freshAdminApi }, testInfo) => {
   const id = await upload(adminApi, "readonly-marked.png");
-  await adminApi.call("PATCH", `/media/${id}`, { locale: "de", alt: "Ein Hafen", textOrigin: { alt: { kind: "ai", ...TOOL } } });
+  await adminApi.write("PATCH", `/media/${id}`, { locale: "de", alt: "Ein Hafen", textOrigin: { alt: { kind: "ai", ...TOOL } } });
   await freshAdminApi.call("POST", "/users", { username: "media-reader", password: "media reader passphrase", roles: ["viewer"] });
   await page.context().clearCookies();
   await page.goto("/admin/login");

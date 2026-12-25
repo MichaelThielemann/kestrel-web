@@ -1891,6 +1891,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "media.expectTexts",
       "media.update",
       "events.emit:media.updated",
       "events.relay"

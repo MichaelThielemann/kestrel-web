@@ -494,6 +494,30 @@
       }
     ]
   },
+  "updateMedia": {
+    "reason": "the preset refuses a change of the texts without expectedUpdatedAt",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.expectTexts",
+      "media.update",
+      "events.emit:media.updated",
+      "events.relay"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:media.write",
+          "media.update",
+          "events.emit:media.updated",
+          "events.relay"
+        ]
+      }
+    ]
+  },
   "updatePage": {
     "reason": "the playground has the accent field and its validation; the preset requires expectedUpdatedAt on the write",
     "preset": [
