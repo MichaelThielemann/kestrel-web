@@ -52,7 +52,7 @@ test("leaving the editor with an unsaved change asks first: declining keeps the 
         hyphens: getComputedStyle(title).hyphens,
       };
     });
-    expect(look).toEqual({ gap: 10, sameColour: true, hyphens: "manual" });
+    expect(look).toEqual({ gap: 10, sameColour: true, hyphens: "auto" });
     await keep(page).click();
     await expect(question(page)).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/admin/pages/${id}`));
@@ -74,6 +74,49 @@ test("leaving the editor with an unsaved change asks first: declining keeps the 
     expect((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).title).toBe("Gesicherter Titel");
     await page.goto(`/admin/pages/${id}?locale=de`);
     await expect(title).toHaveValue("Gesicherter Titel");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a title over several lines on a phone splits only very long words, with a hyphen, and keeps the close button at its first line", async ({ page, adminApi }) => {
+  const name = "Änderungen am Nachbarschaftsbeteiligungsverfahren";
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "langer-name", title: "Kurz", status: "draft" }));
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill(name);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(question(page)).toHaveAccessibleName(`Änderungen an „${name}“ verwerfen?`);
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    const title = await question(page).evaluate((dialog) => {
+      const heading = dialog.querySelector<HTMLElement>(".ui-dialog__title");
+      const close = dialog.querySelector(".ui-dialog__close");
+      const text = [...(heading?.childNodes ?? [])].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+      if (!heading || !close || !text) return null;
+      const linesOf = (word: string) => {
+        const range = document.createRange();
+        const from = text.textContent?.indexOf(word) ?? 0;
+        range.setStart(text, from);
+        range.setEnd(text, from + word.length);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      };
+      const first = document.createRange();
+      first.setStart(text, 0);
+      first.setEnd(text, 1);
+      const line = first.getBoundingClientRect();
+      const button = close.getBoundingClientRect();
+      return {
+        severalLines: heading.getBoundingClientRect().height > 2 * line.height,
+        shortWordLines: linesOf("Änderungen"),
+        longWordSplit: linesOf("Nachbarschaftsbeteiligungsverfahren") > 1,
+        closeOffFirstLine: Math.abs(Math.round(button.top + button.height / 2 - (line.top + line.height / 2))),
+        fits: heading.scrollWidth <= heading.clientWidth,
+      };
+    });
+    expect(title).toEqual({ severalLines: true, shortWordLines: 1, longWordSplit: true, closeOffFirstLine: expect.any(Number), fits: true });
+    expect(title?.closeOffFirstLine).toBeLessThanOrEqual(2);
+    await discard(page).click();
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

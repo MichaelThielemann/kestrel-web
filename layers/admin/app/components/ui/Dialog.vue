@@ -291,6 +291,9 @@ function onKeydown(e: KeyboardEvent) {
   .ui-dialog__title {
     flex: 1 1 auto;
     min-width: 0;
+    padding-block: max(0px, calc((var(--ui-control-h, var(--k-h-target-min)) - var(--k-leading-lg)) / 2));
+    hyphens: auto;
+    hyphenate-limit-chars: 16 6 6;
     overflow-wrap: anywhere;
     font-size: var(--k-text-lg);
     line-height: var(--k-leading-lg);
@@ -307,6 +310,7 @@ function onKeydown(e: KeyboardEvent) {
   .ui-dialog__close {
     display: inline-flex;
     flex: none;
+    align-self: flex-start;
     align-items: center;
     justify-content: center;
     min-inline-size: var(--ui-control-h, var(--k-h-target-min));

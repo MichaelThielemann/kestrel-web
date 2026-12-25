@@ -39,7 +39,7 @@ $tracked: '.admin-account__avatar, .block-picker-details__heading, .block-picker
   visibility: inherit;
 }
 
-#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title, .block-fields__title, .transfer-entries__title)) {
+#{$root} :where(*:not(.ui-field__title, .ui-fieldset__title, .block-fields__title, .transfer-entries__title, .ui-dialog__title)) {
   hyphens: inherit;
 }
 

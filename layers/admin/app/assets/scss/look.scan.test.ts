@@ -19,6 +19,7 @@ describe('hyphenation', () => {
       'components/BlockFields.vue',
       'components/RecordName.vue',
       'components/TransferEntryList.vue',
+      'components/ui/Dialog.vue',
       'components/ui/Field.vue',
       'components/ui/Fieldset.vue',
       'components/ui/ReferenceList.vue',
