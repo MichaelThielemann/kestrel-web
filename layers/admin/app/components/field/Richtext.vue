@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, useTemplateRef } from 'vue'
+import UiTextarea from '../ui/Textarea.vue'
 import UiField from '../ui/Field.vue'
 import UiRichtext from '../ui/Richtext.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -33,7 +34,9 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
 <template>
   <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter">
     <template #default="f">
+      <UiTextarea v-if="viewOnly && (!model || model === '<p></p>')" model-value="" readonly v-bind="f" />
       <UiRichtext
+        v-else
         ref="richtext"
         v-model="model"
         :disabled="disabled"

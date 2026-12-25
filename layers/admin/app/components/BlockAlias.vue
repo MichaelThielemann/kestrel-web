@@ -19,9 +19,6 @@ watch(() => props.error, (error) => {
 <template>
   <div class="block-alias-row">
     <span v-if="!viewOnly" class="block-alias-row__sizer" :data-label="t('blocks.aliasLabel')" aria-hidden="true"><KestrelUiIcon name="chevron-right" :size="14" /></span>
-    <span v-if="!viewOnly" class="block-alias-row__help">
-      <KestrelUiFieldHelp :name="t('blocks.aliasLabel')">{{ t('blocks.aliasHint') }}</KestrelUiFieldHelp>
-    </span>
     <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
       <template #summary>
         <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
@@ -42,6 +39,9 @@ watch(() => props.error, (error) => {
         </template>
       </KestrelUiField>
     </KestrelUiDisclosure>
+    <span v-if="!viewOnly" class="block-alias-row__help">
+      <KestrelUiFieldHelp :name="t('blocks.aliasLabel')">{{ t('blocks.aliasHint') }}</KestrelUiFieldHelp>
+    </span>
   </div>
 </template>
 
