@@ -1,9 +1,9 @@
 import { computed, reactive, type ComputedRef } from 'vue'
 import type { BulkJob, BulkJobPage } from '#kestrel-admin/types/api'
-import { toastFailure } from '../actions/steps/notify'
+import { toastFailure, toastFailureText } from '../actions/steps/notify'
 import type { CatalogKey } from '../i18n/define'
 import type { JobTrouble } from '../utils/bulk-job-poll'
-import { hasOutcomeToShow, isUnderWay, jobRequestFailure } from '../utils/bulk-jobs'
+import { hasOutcomeToShow, isUnderWay, jobRequestFailure, removalUnknown } from '../utils/bulk-jobs'
 import { noteAdminWrite } from '../utils/record-lists'
 import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -120,7 +120,7 @@ export function useBulkJobs(): BulkJobs {
     hold(held.jobs.filter((job) => job.id !== id))
   }
 
-  async function ask(job: BulkJob, request: JobRequest, send: () => Promise<void>, failed?: (error: ApiError) => CatalogKey): Promise<void> {
+  async function ask(job: BulkJob, request: JobRequest, send: () => Promise<void>, failed?: (error: ApiError) => void): Promise<void> {
     if (held.asked[job.id] !== undefined) return
     held.asked = { ...held.asked, [job.id]: request }
     try {
@@ -128,20 +128,22 @@ export function useBulkJobs(): BulkJobs {
     } catch (e) {
       const error = toApiError(e)
       if (error.status === 404) drop(job.id)
-      else if (failed !== undefined) toastFailure({ t, toast }, jobRequestFailure(t, error, t(failed(error))), error)
+      else failed?.(error)
       held.changes += 1
     } finally {
       held.asked = without(held.asked, job.id)
     }
   }
 
+  const refused = (lead: CatalogKey) => (error: ApiError) => { toastFailure({ t, toast }, jobRequestFailure(t, error, t(lead)), error) }
+
   const cancel = (job: BulkJob) => ask(job, 'cancel', async () => {
     note(await api<BulkJob>(capabilities.route('cancelBulkJob', { id: job.id })))
-  }, () => 'bulkJob.cancelFailed')
+  }, refused('bulkJob.cancelFailed'))
 
   const retry = (job: BulkJob) => ask(job, 'retry', async () => {
     note(await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id })))
-  }, () => 'bulkJob.retryFailed')
+  }, refused('bulkJob.retryFailed'))
 
   const remove = (job: BulkJob) => ask(job, 'remove', async () => {
     drop(job.id)
@@ -152,7 +154,10 @@ export function useBulkJobs(): BulkJobs {
 
   const removeUnchanged = (job: BulkJob, background: boolean) => {
     let removing = false
-    const failed = (error: ApiError): CatalogKey => (removing && !error.reached ? 'bulkJob.removeUnknown' : 'bulkJob.removeFailed')
+    const failed = (error: ApiError) => {
+      if (removing && !error.reached) toastFailureText({ toast }, removalUnknown(t, error), error)
+      else refused('bulkJob.removeFailed')(error)
+    }
     return ask(job, 'remove', async () => {
       const now = await api<BulkJob>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: 1 }, background })
       if (runOf(now) !== runOf(job)) {

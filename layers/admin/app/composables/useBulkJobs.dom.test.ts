@@ -194,6 +194,7 @@ describe('taking a job off that has entries left', () => {
     expect(said).toContain(en['bulkJob.removeUnknown'])
     expect(said).not.toContain(en['bulkJob.removeFailed'])
     expect(said).toContain(en['bulkJob.unreached.fix'])
+    expect(said).not.toContain(en['error.unreached'].split(' (')[0])
   })
 
   it('says the job stayed where the request never got as far as removing it', async () => {

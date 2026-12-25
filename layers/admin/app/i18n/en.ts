@@ -690,7 +690,7 @@ export const en = {
   'bulkJob.cancelFailed': 'The job was not cancelled.',
   'bulkJob.retryFailed': 'The job was not continued.',
   'bulkJob.removeFailed': 'The job was not removed.',
-  'bulkJob.removeUnknown': 'It is unknown whether the job was removed.',
+  'bulkJob.removeUnknown': 'It is unknown whether the job was removed. The server did not answer.',
   'bulkJob.progress': '{settled} of {total}',
   'bulkJob.several_one': '1 of {n} jobs is still running. You can close the tab.',
   'bulkJob.several_other': '{running} of {n} jobs are still running. You can close the tab.',

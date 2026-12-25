@@ -5,7 +5,7 @@ import type { EachItemResult, Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
 import { actionLabel, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
-import { answeredMessage, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer } from './api-failure'
+import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer, type FailureTrace } from './api-failure'
 import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
@@ -132,6 +132,12 @@ export function jobRequestFailure(t: Translate, err: Answer & { retryable?: bool
   if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
   const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')
   return withFix(withMessage(said, (message) => withDetail(t, message, cause)), t(seesServerDetail() ? 'bulkJob.serverError.adminFix' : 'bulkJob.serverError.fix'))
+}
+
+/** Says that no answer came to removing a job, so that it may be gone or not; names the error id itself, for `toastFailureText`. */
+export function removalUnknown(t: Translate, err: FailureTrace): DisplayText {
+  const id = errorIdPart(t, err)
+  return { message: t('bulkJob.removeUnknown'), fix: t('bulkJob.unreached.fix'), ...(id === undefined ? {} : { technical: [id] }) }
 }
 
 const STATUS: ReadonlyMap<string, number> = new Map(Object.entries({

@@ -692,7 +692,7 @@ export const de: Record<CatalogKey, string> = {
   'bulkJob.cancelFailed': 'Der Auftrag wurde nicht abgebrochen.',
   'bulkJob.retryFailed': 'Der Auftrag wurde nicht fortgesetzt.',
   'bulkJob.removeFailed': 'Der Auftrag wurde nicht entfernt.',
-  'bulkJob.removeUnknown': 'Ob der Auftrag entfernt wurde, ist unbekannt.',
+  'bulkJob.removeUnknown': 'Ob der Auftrag entfernt wurde, ist unbekannt. Der Server hat nicht geantwortet.',
   'bulkJob.progress': '{settled} von {total}',
   'bulkJob.several_one': '1 von {n} Aufträgen läuft noch. Sie können den Tab schließen.',
   'bulkJob.several_other': '{running} von {n} Aufträgen laufen noch. Sie können den Tab schließen.',
