@@ -31,8 +31,8 @@ async function drop(responses: unknown[], moved: readonly MovedItem[], links = t
       return () => h(MediaMoveDialog, { outcome: outcome.value, busy: busy.value, onRetry: () => { void moving.retry() }, onClose: moving.close })
     },
   }), { attachTo: document.body })
-  await held.value?.move(moved, 'trips/2026')
-  return { calls, toast }
+  const went = await held.value?.move(moved, 'trips/2026')
+  return { calls, toast, went, retry: () => held.value?.retry() }
 }
 
 const dialog = () => document.body.querySelector('[role="dialog"]')
@@ -78,6 +78,18 @@ describe('what a move from the browser did not get done', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
     expect(calls.map(({ route }) => route.path)).toEqual(['/media/f1', '/media/f2', '/media/f2', '/media/f3'])
     expect(toast.success).toHaveBeenCalledWith('3 files moved to “trips/2026”')
+  })
+
+  it('answers with what it moved, also where a failure ended it, and a second try with what went then', async () => {
+    const { went, retry } = await drop([{}, unansweredFetchError('0a0b0c0d0e0f')], [photos[0] ?? file('f1', ''), photos[1] ?? file('f2', ''), folder('old/summer', 'summer')])
+
+    expect(went).toEqual(['file:f1'])
+    await expect(retry()).resolves.toEqual(['file:f2', 'folder:old/summer'])
+    await expect(retry()).resolves.toEqual([])
+  })
+
+  it('answers with nothing where nothing was moved', async () => {
+    expect((await drop([taken()], photos.slice(0, 1))).went).toEqual([])
   })
 
   it('says of a folder that the target has one by its name', async () => {

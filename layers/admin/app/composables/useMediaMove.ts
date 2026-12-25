@@ -47,10 +47,10 @@ export interface UseMediaMoveOptions {
   links: boolean
 }
 
-/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done. */
+/** Moves files and folders from the browser. A run that did not get everything done leaves an `outcome` to show, until it is closed or `retry` gets the rest done. `move` and `retry` resolve with the `opItemKey` of everything they moved, also where a failure ended the run. */
 export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions): {
-  move: (moved: readonly MovedItem[], dest: string) => Promise<void>
-  retry: () => Promise<void>
+  move: (moved: readonly MovedItem[], dest: string) => Promise<string[]>
+  retry: () => Promise<string[]>
   close: () => void
   outcome: ComputedRef<MoveOutcome | null>
 } {
@@ -67,12 +67,12 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
     }
   }
 
-  async function send(before: Run, keys: readonly string[]): Promise<void> {
+  async function send(before: Run, keys: readonly string[]): Promise<string[]> {
     const items = before.moved.filter(({ item }) => keys.includes(opItemKey(item))).map(({ item }) => item)
     const result = await runAction(moveItems, { deps, items, dest: before.dest, ops, refresh })
     toastUnexpected(deps, result)
     const report = result.ok ? result.result : undefined
-    if (report === undefined) return
+    if (report === undefined) return []
     const failed = [...before.failed.filter((item) => !keys.includes(item.id)), ...report.results.filter((item) => !item.ok)]
     const after = { ...before, done: before.done + report.succeeded, failed, left: report.left ?? [] }
     if (failed.length > 0) run.value = after.done === 0 && failed.every(isAccountRefusal) ? null : after
@@ -80,6 +80,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
       run.value = null
       deps.toast.success(doneText(t, verbOf(after), after.done))
     }
+    return report.results.filter((item) => item.ok).map((item) => item.id)
   }
 
   const outcome = computed((): MoveOutcome | null => {
@@ -106,9 +107,7 @@ export function useMediaMove({ deps, ops, refresh, links }: UseMediaMoveOptions)
 
   return {
     move: (moved, dest) => send({ moved, dest, done: 0, failed: [], left: [] }, moved.map(({ item }) => opItemKey(item))),
-    retry: async () => {
-      if (run.value !== null) await send(run.value, [...run.value.failed.filter(isTriable).map((item) => item.id), ...run.value.left])
-    },
+    retry: async () => (run.value === null ? [] : send(run.value, [...run.value.failed.filter(isTriable).map((item) => item.id), ...run.value.left])),
     close: () => { run.value = null },
     outcome,
   }
