@@ -3128,6 +3128,17 @@
 
 ### Fixed
 
+- System and Insights: every box keeps the same room from the edge, a view an account may not open is the same box
+  with a lock everywhere, technical names stand fixed-width without a box, empty cells show a dash, and long ids and
+  messages wrap between words or scroll the table sideways. The configuration of a module uses the table of the
+  configuration tab; the text connections of the module graph are grouped by contract. The new component
+  `KestrelBlockedView` replaces the classes `.record-missing__body` and the plain text of `.system__missing`,
+  `.media-page__missing`, `.insights__missing` and `.insights-module__missing`. The classes `insights-config__path`,
+  `__nowrap`, `__status` and `__value--wrap` of the module configuration are now those of `insights-config-table`, and
+  `events__mono` and `events__run` are gone. Removed text keys: `insights.colVariable`, `insights.colValue`,
+  `insights.colType`, `insights.colRequired`, `insights.required`, `insights.optional`, `migrations.durationMs`,
+  `users.roleAdmin`, `users.roleEditor`.
+
 - Admin: what is typed while the editor reads an entry back, such as after a workflow step or after a version was
   restored, stays in the form as unsaved. It was replaced by the stored values without a word. The question about a
   status that changed meanwhile no longer says that this happened elsewhere, as it may have been the reader's own step.

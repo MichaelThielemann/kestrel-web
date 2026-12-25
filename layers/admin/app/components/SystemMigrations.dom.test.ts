@@ -52,7 +52,7 @@ describe('SystemMigrations', () => {
   }
 
   it('names the collection of a pending migration as the rest of the admin names it', async () => {
-    const labelled: AdminSchema = { ...schema, collections: [{ name: 'pages', label: { singular: 'Page', plural: 'Pages' }, mode: 'multi', fields: {} }] }
+    const labelled = { ...schema, collections: [{ name: 'pages', label: { singular: 'Page', plural: 'Pages' }, mode: 'multi', fields: {} }] }
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => labelled }))
     unregisterAll.push(registerEndpoint('/api/admin/migrations', { method: 'GET', handler: () => ({ pending: [{ id: 'a', collection: 'pages' }], applied: [] }) }))
     await useSchema().load()
