@@ -125,35 +125,16 @@ test("the media viewer scrolls only its details panel while the preview and the 
   await expect(footer).toBeInViewport({ ratio: 1 });
 });
 
-test("the insights variable table sizes its columns to the content, keeps short cells on one line and bounds wrapping values", async ({ page }) => {
+test("the insights variable table of a module has the columns of the configuration of all modules and keeps a value on one line", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin/insights/modules/authn/multi");
-  const table = page.locator(".insights-table").first();
+  const table = page.locator(".insights-config-table").first();
   await expect(table).toBeVisible();
 
-  expect((await styles(table, ["table-layout"]))["table-layout"]).toBe("auto");
-  for (const selector of [".insights-config__path", ".insights-config__nowrap", ".insights-config__status"]) {
-    const whiteSpace = await page.locator(selector).evaluateAll((elements) => elements.map((element) => getComputedStyle(element).whiteSpace));
-    expect(whiteSpace.length, selector).toBeGreaterThan(0);
-    expect(new Set(whiteSpace), selector).toEqual(new Set(["nowrap"]));
-  }
-
-  const text = page.locator(".insights-config__value--wrap .insights-value__text").first();
-  await expect(text).toBeAttached();
-  const wrapping = await text.evaluate((element) => {
-    const computed = getComputedStyle(element);
-    const probe = document.createElement("span");
-    probe.style.cssText = "position:absolute;visibility:hidden;width:40ch;font:inherit";
-    element.append(probe);
-    const forty = probe.getBoundingClientRect().width;
-    probe.remove();
-    return { whiteSpace: computed.whiteSpace, overflowWrap: computed.overflowWrap, wordBreak: computed.wordBreak, maxWidth: parseFloat(computed.maxWidth), forty, width: element.getBoundingClientRect().width };
-  });
-  expect(wrapping.whiteSpace).toBe("normal");
-  expect(wrapping.overflowWrap).toBe("break-word");
-  expect(wrapping.wordBreak).toBe("normal");
-  expect(wrapping.maxWidth).toBeCloseTo(wrapping.forty, 0);
-  expect(wrapping.width).toBeLessThanOrEqual(wrapping.forty + 1);
+  await expect(table.locator("thead th")).toHaveText(["Schlüssel", "Standard", "Gesetzter Wert", "Status"]);
+  const lines = await table.locator(".insights-value__text").evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().height)));
+  expect(lines.length).toBeGreaterThan(0);
+  expect(new Set(lines)).toEqual(new Set([20]));
 });
 
 test("the insights variable table stacks its rows into labelled cards at 390 px, without sideways page scrolling", async ({ page }) => {
@@ -164,8 +145,8 @@ test("the insights variable table stacks its rows into labelled cards at 390 px,
 
   expect((await styles(table, ["display"])).display).toBe("block");
   const cell = table.locator("tbody td").first();
-  expect(await cell.getAttribute("data-label")).toBe("Pfad");
-  expect(await cell.evaluate((element) => getComputedStyle(element, "::before").content)).toBe('"Pfad"');
+  expect(await cell.getAttribute("data-label")).toBe("Schlüssel");
+  expect(await cell.evaluate((element) => getComputedStyle(element, "::before").content)).toBe('"Schlüssel"');
   const width = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
   expect(width.scroll).toBeLessThanOrEqual(width.client);
   const box = await table.boundingBox();

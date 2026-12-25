@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { InsightsManifest } from '#kestrel-admin/types/api'
-import { configCounts, configHasDefault, configRowMatches, configRows, configSetText, type ConfigFilter } from '#kestrel-admin/utils/insights-config'
-import { isConfigRedacted, moduleRoute, sortedModules } from '#kestrel-admin/utils/insights-format'
+import { configCounts, configRowMatches, configRows, type ConfigFilter } from '#kestrel-admin/utils/insights-config'
+import { moduleRoute, sortedModules } from '#kestrel-admin/utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ manifest: InsightsManifest }>()
@@ -58,37 +58,7 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     </KestrelInsightsListBar>
 
     <KestrelUiTableScroll class="insights-config-tab__body" :label="t('insights.tabs.config')">
-      <KestrelUiTable v-if="visible.length > 0" class="insights-table insights-config-table" stack>
-        <template #head>
-          <th scope="col" class="insights-config-table__col-module">{{ t('insights.colModule') }}</th>
-          <th scope="col" class="insights-config-table__col-key">{{ t('insights.config.colKey') }}</th>
-          <th scope="col" class="insights-config-table__col-value">{{ t('insights.colDefault') }}</th>
-          <th scope="col" class="insights-config-table__col-value">{{ t('insights.config.colSet') }}</th>
-          <th scope="col" class="insights-config-table__col-status">{{ t('insights.colStatus') }}</th>
-        </template>
-        <template #body>
-          <tr v-for="row in visible" :key="`${row.module}:${row.variable.path}`" :class="{ 'insights-config-table__row--danger': row.category === 'notOk' }">
-            <td class="insights-config-table__module"><NuxtLink :to="moduleRoute(row.module)">{{ row.module }}</NuxtLink></td>
-            <td class="insights-config-table__key">
-              <div class="insights-config-table__key-line">
-                <KestrelUiCode plain class="insights-config-table__path"><KestrelUiClipped :text="row.variable.path"><KestrelUiBreakableText :text="row.variable.path" /></KestrelUiClipped></KestrelUiCode>
-                <KestrelUiBadge v-if="row.variable.required" variant="outline" tone="strong" class="insights-config-table__required">{{ t('insights.config.required') }}</KestrelUiBadge>
-                <span class="insights-config-table__type">{{ row.variable.type }}</span>
-              </div>
-            </td>
-            <td class="insights-config-table__value">
-              <KestrelInsightsConfigValue v-if="configHasDefault(row.variable)" :variable="row.variable" :field="row.category === 'default' ? 'effective' : 'default'" clamp />
-              <KestrelUiEmptyText v-else as="span">{{ t('insights.config.noDefault') }}</KestrelUiEmptyText>
-            </td>
-            <td class="insights-config-table__value">
-              <KestrelInsightsConfigValue v-if="(isConfigRedacted(row.variable) && row.variable.set && row.category !== 'default') || configSetText(row.variable) !== null" :variable="row.variable" clamp />
-              <KestrelUiEmptyText v-else-if="row.variable.set" as="span" />
-              <KestrelUiEmptyText v-else as="span">{{ t('insights.config.notSet') }}</KestrelUiEmptyText>
-            </td>
-            <td class="insights-config-table__status"><KestrelInsightsConfigStatus :variable="row.variable" :category="row.category" /></td>
-          </tr>
-        </template>
-      </KestrelUiTable>
+      <KestrelInsightsConfigTable v-if="visible.length > 0" :rows="visible" show-module sticky />
 
       <KestrelUiEmptyState v-else-if="rows.length === 0" icon="sliders" :title="t('insights.config.noVariables')" :description="t('insights.config.noVariablesHint')" />
       <KestrelUiEmptyState v-else icon="sliders" :title="t('insights.noConfigVariables')" :description="t('insights.noConfigVariablesHint')" />
@@ -163,74 +133,5 @@ const countKey = computed(() => (rows.value.length === 1 ? 'insights.configCount
     }
   }
 
-  .insights-config-table {
-    @media (min-width: 40.0625rem) {
-      min-inline-size: 48rem;
-      table-layout: fixed;
-    }
-
-    &__col-module {
-      width: 10rem;
-    }
-
-    &__col-key {
-      width: 28%;
-    }
-
-    &__col-status {
-      width: 12rem;
-    }
-
-    &__module,
-    &__status {
-      white-space: nowrap;
-    }
-
-    &__module {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    &__key-line {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: var(--k-space-4) var(--k-space-6);
-
-      > .ui-badge {
-        align-self: center;
-      }
-
-      code {
-        font-size: var(--k-text-md);
-        line-height: var(--k-leading-md);
-      }
-    }
-
-    &__path {
-      display: inline-flex;
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      max-inline-size: 100%;
-    }
-
-    &__type {
-      color: var(--k-text-muted);
-      font-family: var(--k-font-mono);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-    }
-
-    &__value {
-      @media (min-width: 40.01rem) {
-        max-width: 0;
-      }
-    }
-
-    &__row--danger,
-    &__row--danger:hover {
-      background: var(--k-danger-tint);
-    }
-  }
 }
 </style>

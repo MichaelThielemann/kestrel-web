@@ -2,23 +2,13 @@
 import { computed } from 'vue'
 import type { InsightsConfigVariable } from '#kestrel-admin/types/api'
 import { configCategory } from '../utils/insights-config'
-import { configSourceLabel } from '../utils/insights-format'
 import { useT } from '#kestrel-admin/composables/useT'
 import UiTableScroll from './ui/TableScroll.vue'
 
 const props = withDefaults(defineProps<{ variables: InsightsConfigVariable[], labelledBy?: string, scroll?: boolean }>(), { scroll: true })
 const { t } = useT()
 
-function statusHint(v: InsightsConfigVariable): string | undefined {
-  if (configCategory(v) !== 'default') return undefined
-  return v.source === undefined ? t('insights.defaultHint') : t('insights.defaultHintFromSource', { source: configSourceLabel(v.source, t) })
-}
-
-const WRAPPING_TYPES = new Set(['object', 'array', 'record', 'union', 'unknown'])
-
-function valueClass(v: InsightsConfigVariable): string | undefined {
-  return WRAPPING_TYPES.has(v.type) ? 'insights-config__value--wrap' : undefined
-}
+const rows = computed(() => props.variables.map((variable) => ({ module: '', variable, category: configCategory(variable) })))
 
 const regionLabel = computed(() => (props.labelledBy === undefined ? t('insights.configScrollRegion') : undefined))
 const wrapper = computed(() => (props.scroll
@@ -30,31 +20,7 @@ const wrapper = computed(() => (props.scroll
   <div class="insights-config">
     <KestrelUiEmptyState v-if="variables.length === 0" icon="sliders" :title="t('insights.noVariables')" />
     <component :is="scroll ? UiTableScroll : 'div'" v-else v-bind="wrapper">
-      <KestrelUiTable class="insights-table" stack :sticky="scroll" :aria-labelledby="labelledBy">
-        <template #head>
-          <th scope="col" class="insights-config__col-path">{{ t('insights.colVariable') }}</th>
-          <th scope="col" class="insights-config__col-type">{{ t('insights.colType') }}</th>
-          <th scope="col" class="insights-config__col-required">{{ t('insights.colRequired') }}</th>
-          <th scope="col">{{ t('insights.colValue') }}</th>
-          <th scope="col" class="insights-config__col-default">{{ t('insights.colDefault') }}</th>
-          <th scope="col" class="insights-config__col-status">{{ t('insights.colStatus') }}</th>
-        </template>
-        <template #body>
-          <tr v-for="v in variables" :key="v.path">
-            <td class="insights-config__path"><KestrelUiCode plain><KestrelInsightsName :name="v.path" /></KestrelUiCode></td>
-            <td class="insights-config__nowrap">{{ v.type }}</td>
-            <td class="insights-config__nowrap">{{ v.required ? t('insights.required') : t('insights.optional') }}</td>
-            <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" /></td>
-            <td class="insights-config__value" :class="valueClass(v)"><KestrelInsightsConfigValue :variable="v" field="default" /></td>
-            <td class="insights-config__status">
-              <KestrelUiTooltip touch :disabled="!statusHint(v)">
-                <KestrelInsightsConfigStatus :variable="v" :category="configCategory(v)" :tabindex="statusHint(v) ? 0 : undefined" />
-                <template #content>{{ statusHint(v) }}</template>
-              </KestrelUiTooltip>
-            </td>
-          </tr>
-        </template>
-      </KestrelUiTable>
+      <KestrelInsightsConfigTable :rows="rows" status-hints :sticky="scroll" :aria-labelledby="labelledBy" />
     </component>
   </div>
 </template>
@@ -63,52 +29,14 @@ const wrapper = computed(() => (props.scroll
 @use '../assets/scss/scope' as *;
 
 #{$root} {
-  .insights-config {
-    &__col-path {
-      width: 22%;
-    }
-    &__col-type {
-      width: 7rem;
-    }
-    &__col-required {
-      width: 7rem;
-    }
-    &__col-default {
-      width: 18%;
-    }
-    &__col-status {
-      width: 10rem;
-      white-space: nowrap;
-    }
+  .insights-config__scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
 
-    &__path,
-    &__nowrap,
-    &__status {
-      white-space: nowrap;
-    }
-
-    &__scroll {
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-
-      &:focus-visible {
-        outline: var(--k-focus-width) solid var(--k-focus-ring);
-        outline-offset: calc(-1 * var(--k-focus-width));
-      }
-    }
-
-    &__value--wrap {
-      min-width: 14rem;
-
-      .insights-value__text {
-        display: inline-block;
-        max-width: 40ch;
-        overflow: visible;
-        white-space: normal;
-        overflow-wrap: break-word;
-        text-overflow: clip;
-      }
+    &:focus-visible {
+      outline: var(--k-focus-width) solid var(--k-focus-ring);
+      outline-offset: calc(-1 * var(--k-focus-width));
     }
   }
 }

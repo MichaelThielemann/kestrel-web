@@ -22,7 +22,7 @@ describe('InsightsConfigVariables', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(variables.length)
 
-    const pill = (row: (typeof rows)[number]) => row.get('.insights-config__status .ui-badge')
+    const pill = (row: (typeof rows)[number]) => row.get('.insights-config-table__status .ui-badge')
 
     expect(pill(rows[0]!).attributes('data-variant')).toBe('success')
     expect(pill(rows[0]!).text()).toBe(en['insights.config.statusOk'])
@@ -54,11 +54,11 @@ describe('InsightsConfigVariables', () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: withValues } })
 
     const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
-    expect(cells[3]!.text()).toBe('"/var/lib/kestrel"')
-    expect(cells[4]!.text()).toBe('"/tmp"')
+    expect(cells[1]!.text()).toBe('"/tmp"')
+    expect(cells[2]!.text()).toBe('"/var/lib/kestrel"')
 
     const secretRow = wrapper.findAll('tbody tr')[1]!
-    expect(secretRow.findAll('td')[3]!.text()).toBe(en['insights.redacted'])
+    expect(secretRow.findAll('td')[2]!.text()).toBe(en['insights.redacted'])
     expect(secretRow.text()).not.toContain('hunter')
   })
 
@@ -76,7 +76,7 @@ describe('InsightsConfigVariables', () => {
 
   it('marks every status with the same pill as the configuration of all modules', async () => {
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
-    const pills = wrapper.findAll('tbody tr').map((row) => row.get('.insights-config__status .ui-badge'))
+    const pills = wrapper.findAll('tbody tr').map((row) => row.get('.insights-config-table__status .ui-badge'))
     expect(pills).toHaveLength(variables.length)
     for (const [index, variable] of variables.entries()) {
       const status = await mountSuspended(InsightsConfigStatus, { props: { variable, category: configCategory(variable) } })
@@ -86,13 +86,14 @@ describe('InsightsConfigVariables', () => {
     }
   })
 
-  it('keeps a short scalar value (number, boolean, enum) on one line instead of breaking it apart', async () => {
-    const scalar: InsightsConfigVariable[] = [
-      { path: 'busyTimeoutMs', type: 'integer', required: false, secret: false, set: true, status: 'set', value: 20000 },
-    ]
-    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: scalar } })
-    const valueCell = wrapper.findAll('tbody tr')[0]!.findAll('td')[3]!
-    expect(valueCell.classes()).not.toContain('insights-config__value--wrap')
+  it('draws the same columns as the configuration of all modules, without the module', async () => {
+    const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables } })
+
+    expect(wrapper.findAll('thead th').map((head) => head.text())).toEqual([en['insights.config.colKey'], en['insights.colDefault'], en['insights.config.colSet'], en['insights.colStatus']])
+    const first = wrapper.findAll('tbody tr')[0]!
+    expect(first.get('.insights-config-table__required').text()).toBe(en['insights.config.required'])
+    expect(first.get('.insights-config-table__type').text()).toBe('string')
+    expect(first.findAll('td')[2]!.text()).toBe(`—${en['common.noValue']}`)
   })
 
   it('gives the embedded (non-sticky) table its own horizontal scroll region, separate from the page vertical scroll', async () => {
@@ -116,7 +117,7 @@ describe('InsightsConfigVariables', () => {
     ]
     const wrapper = await mountSuspended(InsightsConfigVariables, { props: { variables: fromPreset }, attachTo: document.body })
     const row = wrapper.findAll('tbody tr')[0]!
-    const pill = row.get('.insights-config__status .ui-badge')
+    const pill = row.get('.insights-config-table__status .ui-badge')
 
     expect(pill.attributes('data-variant')).toBe('muted')
     expect(row.text()).toContain(en['insights.config.statusDefaultFrom'].replace('{source}', en['insights.source.preset']))
