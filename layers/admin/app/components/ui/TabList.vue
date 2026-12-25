@@ -327,7 +327,7 @@ export type { TabListItem } from '../../utils/tab-list'
     align-items: center;
     justify-content: center;
     inline-size: var(--k-h-target-min);
-    padding: 0;
+    padding: 0 0 var(--k-line-strong);
     border: 0;
     --_cue-bg: var(--ui-tabs-cue-bg, var(--k-bg-surface));
     --_cue-fade: var(--k-space-24);
@@ -343,7 +343,6 @@ export type { TabListItem } from '../../utils/tab-list'
       gap: var(--k-space-4);
       inline-size: auto;
       padding-inline: var(--k-space-4);
-      padding-block-end: var(--k-line-strong);
     }
 
     &::after {
