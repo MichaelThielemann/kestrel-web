@@ -55,7 +55,7 @@ function viewsOf(seed: Seed, page: string): View[] {
   return [
     { name: "dashboard", url: "/admin" },
     { name: "account menu", url: "/admin", act: (p) => p.locator(".admin-account__trigger:visible").click() },
-    { name: "notifications", url: "/admin", act: (p) => p.locator(".admin-bell:visible").click() },
+    { name: "notifications", url: "/admin", act: openMessages },
     { name: "search", url: "/admin", act: (p) => p.keyboard.press("Control+k") },
     { name: "page tree", url: "/admin/pages?locale=de", act: choose("Baum") },
     { name: "page list", url: "/admin/pages?locale=de", act: async (p) => { await choose("Liste")(p); await p.getByRole("checkbox").nth(1).check({ force: true }); } },
@@ -98,6 +98,13 @@ function fields(seed: Seed): Record<string, unknown> {
     align: "left", tone: "calm", share: ["mail", "print"], target, picture: seed.photo, pictures: [seed.photo, seed.spare], page: seed.about, pages: [seed.about, seed.team],
     rows: [{ title: "Eins", count: 1, when: from, target, active: true }, { title: "Zwei", count: 2, when: null, target: { type: "external", url: "https://example.com" }, active: false }],
   };
+}
+
+async function openMessages(page: Page): Promise<void> {
+  const items = ["shop.short", "transfer.finished"].map((type, n) => ({ id: `line-${n}`, type, params: { kind: "import", failed: 0, total: 9 }, createdAt: Date.UTC(2026, 0, 5), read: n > 0 }));
+  await page.route((url) => url.pathname === "/api/admin/inbox", (route) => route.fulfill({ json: { items, total: items.length, unread: 1 } }));
+  await page.locator(".admin-bell:visible").click();
+  await expect(page.locator(".bell-row")).toHaveCount(items.length);
 }
 
 test("controls in one row share their edges, and what stands beside them shares their centre", async ({ page, seed, adminApi }) => {

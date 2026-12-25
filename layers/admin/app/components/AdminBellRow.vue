@@ -54,7 +54,7 @@ function choose(value: string): void {
     &__dot {
       display: grid;
       place-items: center;
-      block-size: var(--k-space-20);
+      block-size: var(--k-h-control-sm);
     }
 
     &--unread {
@@ -76,7 +76,7 @@ function choose(value: string): void {
       justify-content: space-between;
       gap: var(--k-space-8);
       inline-size: 100%;
-      padding: var(--k-space-4) var(--k-space-6);
+      padding: calc((var(--k-h-control-sm) - var(--k-leading-sm)) / 2) var(--k-space-6);
       text-align: start;
       color: var(--k-text);
       font-size: var(--k-text-sm);
@@ -96,7 +96,6 @@ function choose(value: string): void {
     &__link,
     &__loading {
       flex: none;
-      margin-block-start: var(--k-space-2);
       color: var(--k-text-secondary);
     }
 
