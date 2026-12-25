@@ -120,6 +120,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           </DropdownMenuItem>
         </template>
 
+        <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions') || accountCollections.length" class="ui-menu__sep" />
         <DropdownMenuItem class="ui-menu__item ui-menu__item--danger" @select="signOut">
           <UiMenuItemBody :item="entry(t('nav.signOut'), 'log-out')" />
         </DropdownMenuItem>

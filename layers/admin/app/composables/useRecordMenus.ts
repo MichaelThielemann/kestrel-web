@@ -97,7 +97,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
     ...(transitionLayout.value?.more ?? []).map((view) => ({ label: view.label, value: `transition:${view.transition.name}`, disabled: stepsBusy.value || !view.available, ...(view.available ? {} : { hint: view.reason }) })),
     ...(transitionLayout.value?.schedulable ?? []).map((view) => ({ label: t('workflow.scheduleItem', { action: view.label }), value: `schedule:${view.transition.name}`, disabled: stepsBusy.value })),
   ])
-  const copyItems = computed(() => (source.props.copy?.canDiscard ? [{ label: t('workingCopy.discard'), value: 'discardCopy', disabled: source.props.saving || source.props.gone, danger: true, separatorBefore: true }] : []))
+  const copyItems = computed(() => (source.props.copy?.canDiscard ? [{ label: t('workingCopy.discard'), value: 'discardCopy', disabled: source.props.saving || source.props.gone, danger: true }] : []))
   const publishFirst = computed(() => source.props.transitions === undefined
     ? source.props.workflow !== undefined && source.props.canPublish && !source.props.published
     : source.props.transitions.some((view) => view.transition.to === source.props.workflow?.live && view.available))
@@ -110,7 +110,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
 
   const historyItem = computed(() => (source.props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: source.props.saving }] : []))
   const duplicateItem = computed(() => (source.props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: source.props.saving || source.props.duplicating }] : []))
-  const deleteItem = computed(() => (source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting, danger: true, separatorBefore: true }] : []))
+  const deleteItem = computed(() => (source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting, danger: true }] : []))
   const cancelItem = computed(() => ({ label: source.props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: source.props.saving }))
 
   const cancelFolded = computed(() => !phone.value && source.folded.value.cancel && (source.props.showHistory || source.props.canDuplicate || source.props.canDelete))

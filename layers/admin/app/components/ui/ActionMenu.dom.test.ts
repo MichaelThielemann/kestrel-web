@@ -116,6 +116,31 @@ describe('ActionMenu separators', () => {
   })
 })
 
+describe('ActionMenu entries in the danger colour', () => {
+  it('stand together at the end behind one rule, in their own order', async () => {
+    const host = await mountSuspended(PortalHost, { attachTo: document.body })
+    onTestFinished(() => host.unmount())
+    const menu = await mountSuspended(ActionMenu, {
+      props: {
+        items: [
+          { label: 'Delete', value: 'delete', danger: true, separatorBefore: true },
+          { label: 'Edit', value: 'edit' },
+          { label: 'Discard', value: 'discard', danger: true },
+          { label: 'Plan', value: 'plan' },
+        ],
+        label: 'Actions',
+      },
+      attachTo: document.body,
+    })
+    onTestFinished(() => menu.unmount())
+
+    await menu.get('button').trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const rows = Array.from(document.querySelectorAll('.ui-menu > *'), (row) => (row.matches('.ui-menu__sep') ? '-' : row.textContent))
+    expect(rows).toEqual(['Edit', 'Plan', '-', 'Delete', 'Discard'])
+  })
+})
+
 describe('ActionMenu hints', () => {
   it('writes the hint of an entry under its label and leaves other entries without one', async () => {
     const host = await mountSuspended(PortalHost, { attachTo: document.body })

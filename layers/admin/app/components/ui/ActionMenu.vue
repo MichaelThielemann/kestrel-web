@@ -5,6 +5,7 @@ import UiButton from './Button.vue'
 import UiMenuItemBody from './MenuItemBody.vue'
 import UiTooltip from './Tooltip.vue'
 import type { MenuItem } from './Menu.vue'
+import { dangerLast } from '../../utils/menu-order'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
 export interface ActionMenuSlots {
@@ -73,7 +74,7 @@ function returnFocus(event: Event) {
     </component>
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent class="ui-menu" :reference="tooltip ? trigger?.$el : undefined" align="end" :side-offset="4" :collision-padding="8" @close-auto-focus="returnFocus">
-        <template v-for="it in items" :key="it.value">
+        <template v-for="it in dangerLast(items)" :key="it.value">
           <DropdownMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <DropdownMenuCheckboxItem
             v-if="selection && (selection !== 'toggle' || it.checked !== undefined)"
