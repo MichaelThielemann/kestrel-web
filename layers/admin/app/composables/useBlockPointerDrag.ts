@@ -45,6 +45,9 @@ export function useBlockPointerDrag(opts: { disabled: () => boolean; count: () =
   }
 
   watch(() => JSON.stringify(opts.keys?.()), endDrag)
+  watch(opts.disabled, (locked) => {
+    if (locked) endDrag()
+  })
 
   function onHandleUp(event: PointerEvent): void {
     if (dragIndex.value === null || event.pointerId !== activePointerId) return
