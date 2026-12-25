@@ -58,7 +58,7 @@ test.describe("saving an entry that a job changed while it was open", () => {
     const id = await edited(page, adminApi, "auftrag-zurueckgezogen", "published", "unpublish");
     await saveButton(page).click();
     const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
-    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen an anderer Stelle zurückgezogen und ist nicht mehr live")).toBeVisible();
+    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen zurückgezogen und ist nicht mehr live")).toBeVisible();
     expect(await stored(adminApi, id)).toMatchObject({ title: "Ausgangstitel", status: "draft" });
     await dialog.getByRole("button", { name: "Entwurf", exact: true }).click();
     await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
@@ -121,7 +121,7 @@ test.describe("the same where a live entry is saved into a working copy", () => 
     const id = await edited(page, api, "kopie-zurueckgezogen", "published", "unpublish");
     await saveButton(page).click();
     const dialog = page.getByRole("dialog", { name: "Inzwischen geändert" });
-    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen an anderer Stelle zurückgezogen und ist nicht mehr live")).toBeVisible();
+    await expect(dialog.getByText("Dieser Eintrag wurde inzwischen zurückgezogen und ist nicht mehr live")).toBeVisible();
     await dialog.getByRole("button", { name: "Entwurf", exact: true }).click();
     await dialog.getByRole("button", { name: "Übernehmen und speichern" }).click();
     await expect.poll(async () => (await stored(api, id)).title).toBe(TYPED);
