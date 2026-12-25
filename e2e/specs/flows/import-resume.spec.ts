@@ -60,7 +60,7 @@ test("an import upload that was stopped goes on after a reload, with the part th
   const question = page.getByRole("dialog", { name: "Offenen Upload verwerfen?" });
   await expect(question).toContainText("„website.zip“");
   await expect(question).toContainText("„other.zip“ ist eine andere Datei");
-  await question.getByRole("button", { name: "Hochladen behalten" }).click();
+  await question.getByRole("button", { name: "Upload behalten" }).click();
   await expect(page.getByRole("button", { name: "Hochladen", exact: true })).toBeFocused();
   await expect(open).toBeVisible();
   expect(parts).toEqual(["0", "1"]);
