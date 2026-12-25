@@ -169,7 +169,7 @@ function moveChip(from: number, to: number) {
               :aria-disabled="i === 0 ? 'true' : undefined"
               @click="moveChip(i, i - 1)"
             ><UiIcon name="chevron-left" :size="14" /></button>
-            <span :class="{ 'ui-combobox__placeholder': s.placeholder }">{{ s.label }}</span>
+            <span :class="{ 'ui-combobox__placeholder': s.placeholder }" :lang="textLang">{{ s.label }}</span>
             <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
             <button
               v-if="!viewOnly"

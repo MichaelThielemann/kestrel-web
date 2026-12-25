@@ -76,6 +76,7 @@ test("the entries of a multi select lie in rows of their own, with the chevron b
       await expect(anchor.locator(".ui-combobox__chip"), at).toHaveCount(entry.ids.length);
       await anchor.scrollIntoViewIfNeeded();
       const closed = await measure(page);
+      if (entry.ids.includes(word)) await expect(anchor.locator(".ui-combobox__chip > span").first(), at).toHaveCSS("hyphens", "auto");
       expect.soft(closed.wrappedNarrow, at).toBe(0);
       expect.soft(closed.covered, at).toBe(0);
       expect.soft(Math.abs(closed.above - closed.below), at).toBeLessThanOrEqual(0.5);
