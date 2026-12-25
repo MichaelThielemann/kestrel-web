@@ -77,7 +77,7 @@ describe('the action of a job', () => {
     expect(verbOf(job({ action: 'unpublish' }), pages, t, 'de')).toEqual({ kind: 'unpublish' })
     expect(verbOf(job({ action: 'delete' }), pages, t, 'de')).toEqual({ kind: 'delete' })
     expect(verbOf(job({ action: 'delete' }), { ...pages, capabilities: { trash: { method: 'GET', path: '/x' } } }, t, 'de')).toEqual({ kind: 'trash', from: 'Pages' })
-    expect(verbOf(job({ action: 'restore' }), pages, t, 'de')).toEqual({ kind: 'restore' })
+    expect(verbOf(job({ action: 'restore' }), pages, t, 'de')).toEqual({ kind: 'restore', to: 'Pages' })
     expect(verbOf(job({ action: 'transition-publish' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
     expect(verbOf(job({ action: 'transition-sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
   })

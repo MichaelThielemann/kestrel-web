@@ -12,7 +12,8 @@ describe('the outcome of an action on several entries', () => {
     [{ kind: 'trash' }, 'Löschen: 3 von 25 mit Fehlern', '22 in den Papierkorb verschoben, 3 mit Fehlern', '25 in den Papierkorb verschoben'],
     [{ kind: 'delete' }, 'Löschen: 3 von 25 mit Fehlern', '22 gelöscht, 3 mit Fehlern', '25 gelöscht'],
     [{ kind: 'step', label: 'Freigeben' }, 'Freigeben: 3 von 25 mit Fehlern', 'Freigeben: 22 ausgeführt, 3 mit Fehlern', 'Freigeben: 25 ausgeführt'],
-    [{ kind: 'restore' }, 'Wiederherstellen: 3 von 25 mit Fehlern', '22 wiederhergestellt, 3 mit Fehlern', '25 wiederhergestellt'],
+    [{ kind: 'trash', from: 'Seiten' }, 'Löschen: 3 von 25 mit Fehlern', '22 Einträge aus „Seiten“ in den Papierkorb verschoben, 3 mit Fehlern', '25 Einträge aus „Seiten“ in den Papierkorb verschoben'],
+    [{ kind: 'restore', to: 'Seiten' }, 'Wiederherstellen: 3 von 25 mit Fehlern', '22 Einträge in „Seiten“ wiederhergestellt, 3 mit Fehlern', '25 Einträge in „Seiten“ wiederhergestellt'],
     [{ kind: 'move', folder: 'reisen/2026' }, 'Dateien nach „reisen/2026“ verschieben: 3 von 25 mit Fehlern', '22 Dateien nach „reisen/2026“ verschoben, 3 mit Fehlern', '25 Dateien nach „reisen/2026“ verschoben'],
     [{ kind: 'move', folder: '' }, 'Dateien nach „Alle Medien“ verschieben: 3 von 25 mit Fehlern', '22 Dateien nach „Alle Medien“ verschoben, 3 mit Fehlern', '25 Dateien nach „Alle Medien“ verschoben'],
     [{ kind: 'purge' }, 'Dateien endgültig löschen: 3 von 25 mit Fehlern', '22 Dateien endgültig gelöscht, 3 mit Fehlern', '25 Dateien endgültig gelöscht'],
@@ -29,9 +30,11 @@ describe('the outcome of an action on several entries', () => {
     expect(doneText(t, { kind: 'purge' }, 1)).toBe('1 Datei endgültig gelöscht')
   })
 
-  it('names the collection of a delete where the text stands on another page', () => {
-    expect(doneText(t, { kind: 'trash', from: 'Seiten' }, 24)).toBe('24 Einträge aus „Seiten“ in den Papierkorb verschoben')
+  it('counts a single entry as one', () => {
     expect(doneText(t, { kind: 'trash', from: 'Seiten' }, 1)).toBe('1 Eintrag aus „Seiten“ in den Papierkorb verschoben')
+    expect(outcomeText(t, { kind: 'trash', from: 'Seiten' }, { done: 1, failed: 24 })).toBe('1 Eintrag aus „Seiten“ in den Papierkorb verschoben, 24 mit Fehlern')
+    expect(doneText(t, { kind: 'restore', to: 'Seiten' }, 1)).toBe('1 Eintrag in „Seiten“ wiederhergestellt')
+    expect(outcomeText(t, { kind: 'restore', to: 'Seiten' }, { done: 1, failed: 24 })).toBe('1 Eintrag in „Seiten“ wiederhergestellt, 24 mit Fehlern')
   })
 
   it('has a short name without the folder for a text that quotes it', () => {

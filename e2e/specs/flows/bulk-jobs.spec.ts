@@ -93,7 +93,7 @@ test("a job that failed on some entries says which and why until the notice is c
     await dialog.getByRole("button", { name: `${LABEL.delete} (24)` }).click();
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText("22 in den Papierkorb verschoben, 2 mit Fehlern.")).toBeVisible({ timeout: 30_000 });
+    await expect(notice.getByText("22 Einträge aus „Seiten“ in den Papierkorb verschoben, 2 mit Fehlern.")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("#admin-main tbody tr")).toHaveCount(2);
 
     await notice.getByRole("button", { name: "Ergebnis ansehen" }).click();

@@ -37,7 +37,7 @@ test("restoring more than 20 entries asks before pages are public again, says wh
     await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
 
     const notice = page.locator(".bulk-notice");
-    await expect(notice.getByText(`${COUNT - 1} wiederhergestellt, 1 mit Fehlern.`)).toBeVisible({ timeout: 60_000 });
+    await expect(notice.getByText(`${COUNT - 1} Einträge in „Seiten“ wiederhergestellt, 1 mit Fehlern.`)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("row", { name: /Rückkehr/ })).toHaveCount(1);
     await expect.poll(async () => (await visitor.get("/rueckkehr-0")).status()).toBe(200);
 
@@ -84,7 +84,7 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await expect(question).not.toContainText("Einträge waren veröffentlicht");
     expect(await violations(page)).toEqual([]);
     await question.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
-    await expect(page.locator(".ui-toasts").getByText(`${COUNT} wiederhergestellt`)).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator(".ui-toasts").getByText(`${COUNT} Einträge in „Seiten“ wiederhergestellt`)).toBeVisible({ timeout: 60_000 });
     await expect(notice).toHaveCount(0);
     for (const [n, id] of ids.entries()) expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ id, status: n < 2 ? "published" : "draft" });
     expect(await adminApi.call("GET", "/admin/bulk-jobs")).toMatchObject({ total: 0 });

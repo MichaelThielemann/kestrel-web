@@ -60,8 +60,10 @@ export function verbOf(job: Pick<BulkJob, 'action' | 'collection' | 'body'>, col
   if (collection !== undefined) {
     const transition = collection.transitions?.find(({ name }) => transitionBulkAction(name) === action)
     if (transition !== undefined) return { kind: 'step', label: transitionLabel(collection, transition.name, t, lang) }
-    if (action === 'publish' || action === 'unpublish' || action === 'restore') return { kind: action }
-    if (action === 'delete') return collection.capabilities.trash === undefined ? { kind: 'delete' } : { kind: 'trash', from: collectionTypeLabel(collection, collection.name, lang) }
+    if (action === 'publish' || action === 'unpublish') return { kind: action }
+    const name = collectionTypeLabel(collection, collection.name, lang)
+    if (action === 'restore') return { kind: 'restore', to: name }
+    if (action === 'delete') return collection.capabilities.trash === undefined ? { kind: 'delete' } : { kind: 'trash', from: name }
   }
   return { kind: 'step', label: t('bulkJob.action') }
 }

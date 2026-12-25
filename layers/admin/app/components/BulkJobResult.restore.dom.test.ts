@@ -42,7 +42,7 @@ let unmount = () => {}
 afterEach(() => unmount())
 
 async function show(origin?: JobOrigin): Promise<VueWrapper> {
-  const wrapper = await mountSuspended(BulkJobResult, { props: { job: restored, verb: { kind: 'restore' }, ...(origin === undefined ? {} : { origin }) } })
+  const wrapper = await mountSuspended(BulkJobResult, { props: { job: restored, verb: { kind: 'restore', to: 'Pages' }, ...(origin === undefined ? {} : { origin }) } })
   unmount = () => wrapper.unmount()
   await vi.waitFor(() => expect(wrapper.find('.bulk-result').exists()).toBe(true))
   return wrapper

@@ -3,21 +3,23 @@ import type { CatalogKey } from '../i18n/define'
 
 /**
  * What an action did to several entries, for the texts that report it: `trash` where a trash catches the deleted
- * entries, with the collection they come `from` where the page around the text does not tell it, `step` for a workflow
- * step under its own label. `move` into `folder` (empty for the top level) and `purge` are about files.
+ * entries, with the collection they come `from` where the page around the text does not tell it, `restore` with the
+ * collection they go back `to`, `step` for a workflow step under its own label. `move` into `folder` (empty for the top
+ * level) and `purge` are about files.
  */
-export type BulkVerb = { kind: 'publish' | 'unpublish' | 'delete' | 'restore' } | { kind: 'trash', from?: string } | FilesVerb | { kind: 'step', label: string }
+export type BulkVerb = { kind: 'publish' | 'unpublish' | 'delete' } | { kind: 'trash', from?: string } | RestoreVerb | FilesVerb | { kind: 'step', label: string }
+
+type RestoreVerb = { kind: 'restore', to: string }
 
 type FilesVerb = { kind: 'purge' } | { kind: 'move', folder: string }
 
-type EntryKind = Exclude<BulkVerb['kind'], 'move' | 'purge'>
+type EntryKind = Exclude<BulkVerb['kind'], 'restore' | 'move' | 'purge'>
 
 const OUTCOMES: Readonly<Record<EntryKind, CatalogKey>> = {
   publish: 'list.publishOutcome',
   unpublish: 'list.unpublishOutcome',
   trash: 'list.trashOutcome',
   delete: 'list.deleteOutcome',
-  restore: 'list.restoreOutcome',
   step: 'list.stepOutcome',
 }
 
@@ -26,7 +28,6 @@ const DONE: Readonly<Record<EntryKind, CatalogKey>> = {
   unpublish: 'list.unpublishDone',
   trash: 'list.trashDone',
   delete: 'list.deleteDone',
-  restore: 'list.restoreDone',
   step: 'list.stepDone',
 }
 
@@ -51,9 +52,21 @@ const folderName = (t: Translate, folder: string): string => (folder === '' ? t(
 export const actionLabel = (t: Translate, verb: BulkVerb): string =>
   verb.kind === 'move' ? t('bulkJob.files.moveTo', { folder: folderName(t, verb.folder) }) : shortLabel(t, verb)
 
-function filesText(t: Translate, verb: FilesVerb, n: number, failed = 0): string {
+function filesText(t: Translate, verb: FilesVerb, n: number, failed: number): string {
   const what = verb.kind === 'move' ? 'moved' : 'purged'
   return t(`bulkJob.files.${what}${failed > 0 ? 'Partly' : ''}_${n === 1 ? 'one' : 'other'}`, { n, failed, ...(verb.kind === 'move' ? { folder: folderName(t, verb.folder) } : {}) })
+}
+
+function entriesText(t: Translate, restores: boolean, collection: string, n: number, failed: number): string {
+  const what = restores ? 'restoredTo' : 'trashedFrom'
+  return t(`bulkJob.${what}${failed > 0 ? 'Partly' : ''}_${n === 1 ? 'one' : 'other'}`, { n, failed, collection })
+}
+
+function settledText(t: Translate, verb: BulkVerb, done: number, failed: number): string {
+  if (verb.kind === 'move' || verb.kind === 'purge') return filesText(t, verb, done, failed)
+  if (verb.kind === 'restore') return entriesText(t, true, verb.to, done, failed)
+  if (verb.kind === 'trash' && verb.from !== undefined) return entriesText(t, false, verb.from, done, failed)
+  return failed > 0 ? t(OUTCOMES[verb.kind], { done, failed, ...action(verb) }) : t(DONE[verb.kind], { n: done, ...action(verb) })
 }
 
 /** The title over the entries an action failed on. */
@@ -61,18 +74,11 @@ export const outcomeTitle = (t: Translate, verb: BulkVerb, counts: { failed: num
   t('list.resultTitle', { action: actionLabel(t, verb), n: counts.failed, total: counts.total })
 
 /** How many entries went through and how many failed; as `outcomeTitle` where none went through. */
-export function outcomeText(t: Translate, verb: BulkVerb, counts: { done: number, failed: number }): string {
-  if (counts.done === 0) return outcomeTitle(t, verb, { failed: counts.failed, total: counts.failed })
-  if (verb.kind === 'move' || verb.kind === 'purge') return filesText(t, verb, counts.done, counts.failed)
-  return t(OUTCOMES[verb.kind], { ...counts, ...action(verb) })
-}
+export const outcomeText = (t: Translate, verb: BulkVerb, { done, failed }: { done: number, failed: number }): string =>
+  done === 0 ? outcomeTitle(t, verb, { failed, total: failed }) : settledText(t, verb, done, failed)
 
 /** The success message of an action that went through on every one of `n` entries. */
-export function doneText(t: Translate, verb: BulkVerb, n: number): string {
-  if (verb.kind === 'move' || verb.kind === 'purge') return filesText(t, verb, n)
-  if (verb.kind === 'trash' && verb.from !== undefined) return t(`bulkJob.trashedFrom_${n === 1 ? 'one' : 'other'}`, { n, collection: verb.from })
-  return t(DONE[verb.kind], { n, ...action(verb) })
-}
+export const doneText = (t: Translate, verb: BulkVerb, n: number): string => settledText(t, verb, n, 0)
 
 /** How far a run got that ended before it reached every entry; `open` are the entries it did not reach. */
 export const partlyDone = (t: Translate, counts: { done: number, failed: number, open: number }): string =>
