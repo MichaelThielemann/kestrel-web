@@ -27,6 +27,8 @@
       &[data-multiple] {
         flex-wrap: wrap;
         gap: var(--k-space-4);
+
+        .ui-combobox__chips + .ui-combobox__trigger { min-inline-size: var(--k-h-target-min); }
       }
     }
     &__chips {
