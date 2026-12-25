@@ -22,19 +22,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
   }
 
   function showLimit(place: LimitPlace) {
-    if (place.pointer !== undefined) {
-      leadTo(place.pointer)
-      return
-    }
-    if (place.blockId !== undefined) {
-      opts.revealBlock(place.blockId)
-      return
-    }
-    const cell = formEl.value?.querySelector<HTMLElement>(`[data-field-key="${CSS.escape(place.field ?? '')}"]`)
-    const target = cell?.querySelector<HTMLElement>('button:not([disabled]), input, select, textarea, [tabindex]')
-    if (!target) return
-    target.focus({ preventScroll: true })
-    afterToastsPainted(() => void revealAboveToasts(target))
+    leadTo(place.pointer)
   }
 
   async function focusFirstInvalid() {

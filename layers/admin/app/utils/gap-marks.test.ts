@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { nestedGaps } from './gap-marks'
+import { nestedGaps, rowPlace } from './gap-marks'
 
 const t = catalogTranslate('en')
 const field = (type: string, over: Partial<SerializedField> = {}): SerializedField => ({ type, required: true, unique: false, localized: false, ...over })
@@ -36,5 +36,24 @@ describe('the marks of empty required places', () => {
     const marks = marked({ when: { from: '2026-01-01', to: '2026-01-02' }, from: '', to: '' })
     expect(marks.rows.dates).toEqual({ 0: { fields: { from: required, to: required } } })
     expect(marks.blocks.get('b1')).toEqual([{ field: 'from', message: required }, { field: 'to', message: required }])
+  })
+})
+
+describe('rowPlace', () => {
+  const steps = field('repeater', { options: { fields: { title: field('text'), files: field('media') } } })
+  const fields = { facts: field('repeater', { options: { fields: { fact: field('text') } } }), links: field('repeater', { options: { fields: { label: field('text'), link: field('link'), steps } } }), title: field('text') }
+  const at = (path: string, name = 'links') => rowPlace(fields, name, path.split('/').slice(1))?.join('/') ?? null
+
+  it('is the row or its field, also in a list inside a row', () => {
+    expect(['/2', '/2/label', '/2/steps', '/2/steps/0', '/2/steps/0/title'].map((path) => at(path))).toEqual(['2', '2/label', '2/steps', '2/steps/0', '2/steps/0/title'])
+  })
+
+  it('is the field for a path into its value', () => {
+    expect(['/0/link/url', '/0/steps/1/files/3'].map((path) => at(path))).toEqual(['0/link', '0/steps/1/files'])
+  })
+
+  it('is nothing for a path to no row or to no field of the row', () => {
+    expect(['/label', '/0/fact', '/0/steps/title', '/0/steps/0/label'].map((path) => at(path))).toEqual([null, null, null, null])
+    expect([at('/0/label', 'facts'), at('/0/label', 'title'), at('/0/label', 'notes')]).toEqual([null, null, null])
   })
 })

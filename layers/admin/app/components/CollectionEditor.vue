@@ -149,7 +149,7 @@ provide(editorFormContextKey, {
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid, kept: f.kept, uploads: f.uploads, localeHref: ((router) => (locale: string) => router.resolve(recordAddress(props.collection, props.id, f.mode.value, locale)).href)(useRouter()),
-  limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock,
+  limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock, writtenKeys: f.writtenKeys,
   blockReveal: f.blockReveal,
   failedBlocks: computed(() => failedBlockTexts(t, failedEntry.value, renderRights.value)),
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),

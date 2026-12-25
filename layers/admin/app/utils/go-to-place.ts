@@ -11,7 +11,8 @@ export interface PlaceForm {
   showBlock: (id: string) => void
 }
 
-const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled]), [contenteditable="true"], [tabindex]'
+const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled], .ui-field-help), [contenteditable="true"], [tabindex]'
+const MARK = 'data-place-mark'
 
 function located(pointer: string, form: PlaceForm): { block: string, path: string[] } {
   const tokens = pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
@@ -32,6 +33,23 @@ function cellOf(scope: Element, row: Element | null, name: string): HTMLElement 
   return [...scope.querySelectorAll<HTMLElement>(`[data-field-key="${CSS.escape(name)}"]`)].find((cell) => cell.closest('.ui-repeater__row') === row)
 }
 
+function rowAt(list: Element, index: number): Element | null | undefined {
+  const entry = list.querySelector('.ui-repeater__rows, .ui-sort-list__rows')?.children[index]
+  return entry?.matches('.ui-sort-row') ? entry : entry?.querySelector('.ui-repeater__row')
+}
+
+function mark(root: Element, place: Element): void {
+  for (const before of root.querySelectorAll(`[${MARK}]`)) before.removeAttribute(MARK)
+  place.setAttribute(MARK, '')
+  const release = (event: Event) => {
+    const next = event instanceof FocusEvent ? event.relatedTarget : null
+    if (next instanceof Node ? place.contains(next) : !document.hasFocus()) return
+    place.removeAttribute(MARK)
+    root.removeEventListener('focusout', release)
+  }
+  root.addEventListener('focusout', release)
+}
+
 const reveal = (target: Element) => target.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true }))
 
 const FRAMES = 60
@@ -47,7 +65,10 @@ async function rendered<T>(find: () => T | null | undefined): Promise<T | undefi
 
 let chosen = 0
 
-/** Takes the editor to the place a JSON Pointer of the document names: its block, the rows around it, its field or, where it ends at a row, that row. */
+/**
+ * Takes the editor to the place a JSON Pointer of the document names and marks it until the focus leaves it: its block,
+ * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open.
+ */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
   const choice = ++chosen
   const { block, path } = located(pointer, form)
@@ -60,7 +81,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   let cell = path[0] === undefined ? undefined : await rendered(() => cellOf(scope, null, path[0] ?? ''))
   for (let at = 1; cell && at < path.length; at += 2) {
     const list: Element = cell
-    const next: Element | undefined = await rendered(() => list.querySelector('.ui-repeater__rows')?.children[Number(path[at])]?.querySelector('.ui-repeater__row'))
+    const next: Element | undefined = await rendered(() => rowAt(list, Number(path[at])))
     if (!next) break
     reveal(next)
     await nextTick()
@@ -75,11 +96,14 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   if (cell && !ended) reveal(cell)
   await nextTick()
   const held: Element | undefined = ended ?? cell
-  const control = held && await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS))
+  const cause = ended?.matches('.ui-repeater__row') ? null : ended?.querySelector<HTMLElement>('.ui-sort-row__warning')
+  const control = held && (cause ?? await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS)))
   const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
   const retry = held?.querySelector<HTMLElement>('.media-upload-row__retry')
-  const target = invalid ?? retry ?? control ?? scope.querySelector<HTMLElement>('.block-fields__title')
+  const title = scope.querySelector<HTMLElement>('.block-fields__title')
+  const target = invalid ?? retry ?? control ?? title
   if (!target || choice !== chosen) return
+  mark(root, held ?? target.closest('[data-field-key]') ?? target)
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
 }

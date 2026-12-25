@@ -47,17 +47,23 @@ export function useMediaTrashCount() {
 const TRASH_SCAN_PAGE = 100
 const TRASH_SCAN_PAGES = 10
 
-/** Looks the ids up in the media trash and answers the filename of each one found there; reads at most the 1000 most recently trashed items. */
-export async function findTrashed(api: ApiClient, capabilities: CapabilityResolver, ids: readonly string[]): Promise<Map<string, string>> {
+/** What a search of the media trash found: the filename of each file by id, and whether it covered every item, so that a file not found is not in the trash. */
+export interface TrashSearch {
+  found: Map<string, string>
+  whole: boolean
+}
+
+/** Looks the ids up in the media trash; reads at most the 1000 most recently trashed items. */
+export async function searchTrash(api: ApiClient, capabilities: CapabilityResolver, ids: readonly string[]): Promise<TrashSearch> {
   const found = new Map<string, string>()
-  if (!ids.length || !capabilities.has('listMediaTrash')) return found
+  if (!ids.length || !capabilities.has('listMediaTrash')) return { found, whole: true }
   const wanted = new Set(ids)
   for (let page = 0; page < TRASH_SCAN_PAGES && found.size < wanted.size; page++) {
     const res = await api<MediaTrashPage>(capabilities.route('listMediaTrash'), { query: { limit: TRASH_SCAN_PAGE, offset: page * TRASH_SCAN_PAGE } })
     for (const item of res.items) if (wanted.has(item.id)) found.set(item.id, item.filename)
-    if ((page + 1) * TRASH_SCAN_PAGE >= res.total) break
+    if ((page + 1) * TRASH_SCAN_PAGE >= res.total) return { found, whole: true }
   }
-  return found
+  return { found, whole: false }
 }
 
 /** Where a file is: in the library or in the trash, with its name. */
@@ -66,12 +72,21 @@ export interface MediaLocation {
   trashed: boolean
 }
 
-/** Looks each of `ids` up in the library, then in the trash; `null` for a file in neither. An account that may not list one of the two finds nothing there. */
+/**
+ * Looks each of `ids` up in the library, then in the 1000 most recently trashed items; `null` for a file in neither, no
+ * entry for one that may lie among the older items of a longer trash. An account that may not list one of the two finds
+ * nothing there.
+ */
 export async function locateMedia(api: ApiClient, capabilities: CapabilityResolver, ids: readonly string[]): Promise<Map<string, MediaLocation | null>> {
   const places = new Map<string, MediaLocation | null>()
   if (capabilities.has('listMedia')) for (const item of await lookUpMedia(api, capabilities.route('listMedia'), ids)) places.set(item.id, { name: item.filename, trashed: false })
-  const trashed = await findTrashed(api, capabilities, ids.filter((id) => !places.has(id)))
-  for (const id of ids) if (!places.has(id)) places.set(id, trashed.has(id) ? { name: trashed.get(id) ?? '', trashed: true } : null)
+  const elsewhere = ids.filter((id) => !places.has(id))
+  const { found, whole } = await searchTrash(api, capabilities, elsewhere)
+  for (const id of elsewhere) {
+    const name = found.get(id)
+    if (name !== undefined) places.set(id, { name, trashed: true })
+    else if (whole) places.set(id, null)
+  }
   return places
 }
 
@@ -239,7 +254,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   async function nameKept(report: BulkReport) {
     const unknown = report.skipped.map((s) => s.id).filter((id) => id !== WHOLE_TRASH && knownName(id) === undefined)
     try {
-      for (const [id, filename] of await findTrashed(api, capabilities, unknown)) names.set(id, filename)
+      for (const [id, filename] of (await searchTrash(api, capabilities, unknown)).found) names.set(id, filename)
     } catch {
       return
     }

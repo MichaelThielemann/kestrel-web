@@ -50,10 +50,11 @@ export function useRecordOptions(
 
   const pending = ref<ReadonlySet<string>>(new Set())
   const notLoaded = ref<ReadonlySet<string>>(new Set())
+  const absent = ref<ReadonlySet<string>>(new Set())
 
   function standIn(value: string): FieldOption {
     if (loading.value || pending.value.has(value)) return { value, label: t('combobox.loading'), placeholder: true }
-    return { value, label: t(notLoaded.value.has(value) ? 'combobox.not_loaded' : 'combobox.not_found'), placeholder: true }
+    return { value, label: t(notLoaded.value.has(value) ? 'combobox.not_loaded' : 'combobox.not_found'), placeholder: true, ...(absent.value.has(value) ? { missing: true } : {}) }
   }
 
   const selected = computed<FieldOption[]>(() => ids.value.map((value) => cache.value.get(value) ?? standIn(value)))
@@ -119,10 +120,11 @@ export function useRecordOptions(
     for (const id of missing) requested.add(id)
     pending.value = new Set([...pending.value, ...missing])
     const failedIds: string[] = []
+    const absentIds: string[] = []
     const entries = await Promise.all(missing.map(async (id): Promise<Entry | null> => {
       const read = await readOne(name, id, locale.value)
       if (!('doc' in read)) {
-        if ('failed' in read) failedIds.push(id)
+        ;('failed' in read ? failedIds : absentIds).push(id)
         return null
       }
       const { doc } = read
@@ -136,6 +138,7 @@ export function useRecordOptions(
     if (current !== run) return
     fetchedDocs.value = [...fetchedDocs.value, ...entries.filter((e): e is Entry => e !== null)]
     notLoaded.value = new Set([...notLoaded.value, ...failedIds])
+    absent.value = new Set([...absent.value, ...absentIds])
     pending.value = new Set([...pending.value].filter((id) => !missing.includes(id)))
   }
 
@@ -147,6 +150,7 @@ export function useRecordOptions(
     requested = new Set()
     pending.value = new Set()
     notLoaded.value = new Set()
+    absent.value = new Set()
     fetchedDocs.value = []
     let reads: Promise<void> | undefined
     const startReads = (firstPage: ListedRecord[]) => {
@@ -189,6 +193,7 @@ export function useRecordOptions(
       error.value = false
       pending.value = new Set()
       notLoaded.value = new Set()
+      absent.value = new Set()
       fetchedDocs.value = []
     }
   }, { immediate: true })

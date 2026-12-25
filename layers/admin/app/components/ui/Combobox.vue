@@ -58,7 +58,7 @@ const current = computed(() => (!props.multiple && typeof model.value === 'strin
 
 const loadErrorId = useId()
 const triggerDescribedby = computed(() => [props.describedby, props.loadFailed ? loadErrorId : undefined].filter(Boolean).join(' ') || undefined)
-const showsPlaceholder = computed(() => !current.value || current.value.placeholder === true)
+const showsPlaceholder = computed(() => !current.value || (current.value.placeholder === true && !current.value.missing))
 const triggerText = computed(() => current.value?.label ?? (props.multiple && props.selected.length ? '' : (props.placeholder ?? '')))
 
 watch(open, (isOpen) => {
@@ -169,7 +169,7 @@ function moveChip(from: number, to: number) {
               :aria-disabled="i === 0 ? 'true' : undefined"
               @click="moveChip(i, i - 1)"
             ><UiIcon name="chevron-left" :size="14" /></button>
-            <span :class="{ 'ui-combobox__placeholder': s.placeholder }" :lang="textLang">{{ s.label }}</span>
+            <span :class="{ 'ui-combobox__placeholder': s.placeholder && !s.missing }" :lang="textLang">{{ s.label }}</span>
             <UiBadge v-if="s.hint">{{ s.hint }}</UiBadge>
             <button
               v-if="!viewOnly"

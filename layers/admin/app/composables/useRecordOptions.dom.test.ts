@@ -278,7 +278,7 @@ describe('useRecordOptions paging and label backfill', () => {
   it('names a chosen record that cannot be read as not found instead of showing its id', async () => {
     const { host, api } = await setup({ lists: { de: news(3) }, readable: {}, ids: ['gone'] })
     await expect.poll(() => api.selected[0]?.label).toBe('Entry not found')
-    expect(api.selected).toEqual([{ value: 'gone', label: 'Entry not found', placeholder: true }])
+    expect(api.selected).toEqual([{ value: 'gone', label: 'Entry not found', placeholder: true, missing: true }])
     host.unmount()
   })
 

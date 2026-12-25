@@ -9,6 +9,8 @@ export function useMediaCapabilities() {
   const { schema } = useSchema()
   const trash = computed(() => schema.value?.mediaTrash === true)
 
+  const seesEveryFile = computed(() => capabilities.has('listMedia') && (!trash.value || capabilities.has('listMediaTrash')))
+
   const canUpload = computed(() => capabilities.has('uploadMedia'))
   const canCreateFolder = computed(() => capabilities.has('createMediaFolder'))
   const canDeleteFile = computed(() => capabilities.has(trash.value ? 'trashMedia' : 'deleteMedia'))
@@ -21,6 +23,8 @@ export function useMediaCapabilities() {
 
   return {
     trash,
+    /** Whether a file in neither the library nor the trash is known not to exist: the account may look into both. */
+    seesEveryFile,
     canUpload,
     canCreateFolder,
     canDeleteFile,

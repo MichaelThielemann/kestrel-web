@@ -1,33 +1,40 @@
 import { computed, onScopeDispose, shallowRef, watch, type ComputedRef } from 'vue'
 import type { EditorFormContext } from '../utils/editor-form-context'
-import { placeName } from '../utils/gap-places'
-import { MEDIA_TARGET, rowReferences } from '../utils/row-references'
+import { documentReferences, referencePlace, type DocumentForm, type ReferencePlace } from '../utils/document-references'
+import { MEDIA_TARGET, refusedWhenMissing } from '#kestrel-core/held-references'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
 import { locateMedia } from '#kestrel-admin/composables/useMediaTrash'
 import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 
-/** A field in a row that holds the id of a file or an entry the server does not have. */
-export interface MissingPlace {
+/** A field that holds the id of a file or an entry the server does not have. */
+export interface MissingPlace extends ReferencePlace {
   key: string
-  /** The place in the words of the admin. */
-  where: string
-  /** The JSON Pointer of the field in the document. */
-  pointer: string
+  /** What is missing. */
+  kind: 'file' | 'entry'
+  /** Whether the server refuses the next write because of it. */
+  blocking: boolean
 }
 
+type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys'>
+
 /**
- * The places in the repeater rows of `form` whose file or entry does not exist. A file in the trash exists. An id the
- * account may not look up, or whose lookup failed, is not listed, nor is a file where the account may not see the trash.
+ * The places of the document in `form` whose file or entry does not exist: in its fields, in repeater rows and in
+ * blocks, also where a condition hides the field. A file in the trash exists. An id the account may not look up, or
+ * whose lookup failed, is not listed, nor is a file the account may not look for in the trash or that may lie in a part
+ * of the trash that is not read.
  */
-export function useMissingReferences(form: Pick<EditorFormContext, 'fields' | 'values'>): ComputedRef<MissingPlace[]> {
+export function useMissingReferences(form: MissingForm): ComputedRef<MissingPlace[]> {
   const api = useAdminApi()
   const capabilities = useCapabilities()
-  const { trash } = useMediaCapabilities()
+  const { seesEveryFile } = useMediaCapabilities()
   const { t, lang } = useT()
-  const references = computed(() => rowReferences(form.fields.value, form.values))
+  const { blocks } = useBlocks()
+  const documentForm = (): DocumentForm => ({ fields: form.fields.value, values: form.values, blocksField: form.blocksField.value, blocks: form.blocksField.value ? blocks.value : [] })
+  const references = computed(() => documentReferences(documentForm()))
 
   const entries = computed(() => references.value.filter(({ target }) => target !== MEDIA_TARGET).map(({ target, id }) => ({ type: target, id, fields: [] })))
   const { isGone } = useReferrerLabels(entries, () => true)
@@ -47,12 +54,24 @@ export function useMissingReferences(form: Pick<EditorFormContext, 'fields' | 'v
   const files = computed(() => [...new Set(references.value.filter(({ target }) => target === MEDIA_TARGET).map(({ id }) => id))])
   watch(files, (ids) => {
     const wanted = ids.filter((id) => !asked.has(id))
-    if (wanted.length > 0 && capabilities.has('listMedia') && (!trash.value || capabilities.has('listMediaTrash'))) void lookUp(wanted)
+    if (wanted.length > 0 && seesEveryFile.value) void lookUp(wanted)
   }, { immediate: true })
   onScopeDispose(() => { there = false })
 
   return computed(() => {
-    const gone = references.value.filter(({ target, id }) => (target === MEDIA_TARGET ? goneFiles.value.has(id) : isGone({ type: target, id, fields: [] })))
-    return [...new Set(gone.map(({ pointer }) => pointer))].map((pointer) => ({ key: pointer, pointer, where: placeName(pointer, form.values, { fields: form.fields.value, blocks: [] }, lang.value, t) }))
+    const written = form.writtenKeys?.value ?? []
+    const byField = new Map<string, MissingPlace>()
+    for (const reference of references.value) {
+      const { target, id, pointer, carrier } = reference
+      const missing = target === MEDIA_TARGET ? goneFiles.value.has(id) : isGone({ type: target, id, fields: [] })
+      if (!missing || byField.has(pointer)) continue
+      byField.set(pointer, {
+        ...referencePlace(reference, documentForm(), lang.value, t),
+        key: pointer,
+        kind: target === MEDIA_TARGET ? 'file' : 'entry',
+        blocking: refusedWhenMissing(reference) && written.includes(carrier),
+      })
+    }
+    return [...byField.values()]
   })
 }

@@ -10,6 +10,8 @@ export interface FieldOption {
   detail?: string
   /** Marks a stand-in label (loading, not found, not loaded) that is not a record title; it is shown in a muted tone. */
   placeholder?: boolean
+  /** Marks the stand-in for a record that does not exist; it is shown in the tone of a value, not muted. */
+  missing?: boolean
   /** Heading the option is listed under in the open list; options without one come first, without a heading. */
   group?: string
 }

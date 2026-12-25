@@ -54,8 +54,13 @@ const { options, selected, loading, error: loadFailed, errorText: loadError, onS
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
-const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true })) : selected.value))
+const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true, missing: true })) : selected.value))
 const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !selected.value.some((s) => s.value === o.value)) : options.value))
+const missing = computed(() => {
+  const n = selected.value.filter((option) => option.missing).length
+  if (n === 0) return undefined
+  return cfg.value.many ? t(`field.relation.missingInList_${pluralRule(lang.value, n)}`, { n }) : t('field.relation.missing')
+})
 const { collections } = useCollections()
 const max = computed(() => entryLimits(props.field).max)
 const counter = computed(() => {
@@ -79,7 +84,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
   <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
     <UiValueChips :labels="selectedLabels" />
   </UiFieldset>
-  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="gap" :required="required">
+  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="missing ?? gap" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"

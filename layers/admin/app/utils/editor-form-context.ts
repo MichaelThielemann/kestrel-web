@@ -86,6 +86,8 @@ export interface EditorFormContext {
   translatable: Ref<boolean>
 
   blocksField: ComputedRef<string>
+  /** The keys of the fields the next write carries. */
+  writtenKeys?: ComputedRef<readonly string[]>
 
   renderable: ComputedRef<Record<string, FieldDef>>
   undo: () => void

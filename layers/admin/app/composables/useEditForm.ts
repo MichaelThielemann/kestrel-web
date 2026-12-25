@@ -1045,6 +1045,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowMemory,
     limitBlocks,
     limitPlaces,
+    writtenKeys,
     limitBlocked,
     blockReveal,
     revealLimitBlock,

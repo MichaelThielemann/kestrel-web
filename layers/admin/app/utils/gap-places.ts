@@ -53,7 +53,8 @@ function sharedLabel(blocks: readonly SerializedBlock[], name: string, lang: str
 
 const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
 
-const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
+/** The label of the field `name` in the admin language, or its name in words where it has none. */
+export const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
 
 function hidingFields(pointer: string, document: GapDocument, schema: GapSchema, lang: string): string {
   const field = schema.fields[tokensOf(pointer)[0] ?? '']

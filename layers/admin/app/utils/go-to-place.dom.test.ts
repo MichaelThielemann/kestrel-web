@@ -106,4 +106,52 @@ describe('going to a place a notice names', () => {
 
     expect(document.activeElement).toBe(form.querySelector('[data-field-key="title"] input'))
   })
+
+  const markedIn = (form: HTMLElement) => [...form.querySelectorAll('[data-place-mark]')]
+  const plainForm = (html: string) => {
+    const form = document.createElement('form')
+    form.innerHTML = html
+    document.body.append(form)
+    unmount.push(() => form.remove())
+    return form
+  }
+  const there = { blocksField: '', values: {}, showBlock: () => {} }
+
+  it('goes to the file a place names in a list, not to the first one, and marks its row', async () => {
+    const file = (id: string, warning = '') => `<li class="ui-sort-row" id="${id}"><button class="ui-sort-row__grip"></button>${warning}<button data-sort="remove"></button></li>`
+    const form = plainForm(`<div data-field-key="gallery"><ul class="ui-sort-list__rows">${file('a')}${file('b', '<span class="ui-sort-row__warning" tabindex="0">missing</span>')}${file('c')}</ul></div>`)
+
+    await goToPlace(form, '/gallery/1', there)
+    expect(document.activeElement).toBe(form.querySelector('#b .ui-sort-row__warning'))
+    expect(markedIn(form).map((element) => element.id)).toEqual(['b'])
+
+    await goToPlace(form, '/gallery/2', there)
+    expect(document.activeElement).toBe(form.querySelector('#c .ui-sort-row__grip'))
+    expect(markedIn(form).map((element) => element.id)).toEqual(['c'])
+  })
+
+  it('marks the field a place names until the focus leaves it', async () => {
+    const form = plainForm('<div data-field-key="office"><button id="choose"></button><button id="clear"></button></div><input id="next">')
+
+    await goToPlace(form, '/office', there)
+    expect(document.activeElement?.id).toBe('choose')
+    expect(markedIn(form)).toEqual([form.querySelector('[data-field-key="office"]')])
+
+    form.querySelector<HTMLElement>('#clear')?.focus()
+    expect(markedIn(form)).toHaveLength(1)
+    form.querySelector<HTMLElement>('#next')?.focus()
+    expect(markedIn(form)).toEqual([])
+  })
+
+  it('marks the row or the block a place ends in', async () => {
+    const wrapper = await mountForm()
+    const root = wrapper.get<HTMLElement>('form').element
+    await goToPlace(root, '/rules/4', there)
+    expect(markedIn(root)).toEqual([wrapper.findAll('.ui-repeater__row')[4]!.element])
+
+    const form = plainForm('<div class="block-fields" data-history-panel="b1"><h3 class="block-fields__title" tabindex="-1">Hero</h3><input></div>')
+    await goToPlace(form, '/body/0', { blocksField: 'body', values: { body: [{ id: 'b1' }] }, showBlock: () => {} })
+    expect(document.activeElement).toBe(form.querySelector('h3'))
+    expect(markedIn(form)).toEqual([form.querySelector('h3')])
+  })
 })

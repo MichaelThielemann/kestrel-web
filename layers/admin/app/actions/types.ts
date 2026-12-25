@@ -134,8 +134,10 @@ export interface EditFormPort {
   /** The names of the blocks that are marked, as places. */
   markedBlockPlaces?: () => string
   markedBlockLinks?: () => PlaceLink[]
-  /** The rows the form marks: how many, their places for a sentence and the same places to lead to. */
-  markedRows?: () => { count: number, text: string, links: PlaceLink[] }
+  /** The way out of everything the marked blocks hold, where one text covers it. */
+  markedBlockFix?: () => string | undefined
+  /** The rows the form marks: how many, their places for a sentence, the same places to lead to and the way out, where one text covers them all. */
+  markedRows?: () => { count: number, text: string, links: PlaceLink[], fix?: string }
   /** The values of the open form. */
   values?: () => Record<string, unknown>
   /** The empty required places for which the form refused this save, as JSON Pointers. */

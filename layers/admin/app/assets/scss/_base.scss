@@ -40,6 +40,12 @@
   outline-offset: var(--k-focus-offset);
 }
 
+#{$root} [data-place-mark] {
+  border-radius: var(--k-radius-sm);
+  outline: var(--k-focus-width) solid var(--k-focus-ring);
+  outline-offset: var(--k-focus-offset);
+}
+
 body.admin-body {
   margin: 0;
 }

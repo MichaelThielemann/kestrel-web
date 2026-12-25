@@ -6,6 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
 import EditorMissingNotice from './EditorMissingNotice.vue'
@@ -15,6 +16,9 @@ const panels = field('repeater', { label: 'Panels', options: { fields: {
   picture: field('media', { label: 'Picture' }),
   office: field('relation', { label: 'Office', relation: { collection: 'offices', many: false } }),
 } } })
+
+const hero = { name: 'hero', label: 'Hero', fields: { image: field('media', { label: 'Image' }) } }
+vi.mock('#kestrel-admin/composables/useBlocks', () => ({ useBlocks: () => ({ blocks: { value: [hero] }, load: () => [hero] }) }))
 
 const { stored, routes, asked } = vi.hoisted(() => ({
   stored: { library: new Set<string>(), trash: new Set<string>(), offices: new Set<string>(), failing: false },
@@ -35,25 +39,37 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { ids?: string } }) => {
+mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { query?: { ids?: string, limit?: number, offset?: number } }) => {
   asked.push(route.path)
   if (stored.failing) return Promise.reject(new ApiError(500, 'INTERNAL', 'no answer', false))
   if (route.path === '/admin/media') {
     const items = (options?.query?.ids ?? '').split(',').filter((id) => stored.library.has(id)).map((id) => ({ id, filename: `${id}.png`, contentType: 'image/png' }))
     return Promise.resolve({ items, total: items.length })
   }
-  if (route.path === '/admin/media/trash') return Promise.resolve({ items: [...stored.trash].map((id) => ({ id, filename: `${id}.png` })), total: stored.trash.size })
+  if (route.path === '/admin/media/trash') {
+    const from = options?.query?.offset ?? 0
+    return Promise.resolve({ items: [...stored.trash].slice(from, from + (options?.query?.limit ?? 100)).map((id) => ({ id, filename: `${id}.png` })), total: stored.trash.size })
+  }
   const id = route.path.split('/').at(-1) ?? ''
   return stored.offices.has(id) ? Promise.resolve({ id }) : Promise.reject(new ApiError(404, 'NOT_FOUND', 'not found', false))
 })
 
-async function mounted(rows: Record<string, unknown>[]) {
-  const values = reactive<Record<string, unknown>>({ panels: rows })
-  const context = boundaryCast<EditorFormContext>({ fields: ref({ panels }), values }, 'host')
+interface Opened { fields?: Record<string, SerializedField>, written?: string[], blocksField?: string }
+
+async function opened(values: Record<string, unknown>, { fields = { panels }, written = [], blocksField = '' }: Opened = {}) {
+  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, blocksField: computed(() => blocksField), writtenKeys: computed(() => written) }, 'host')
   const wrapper = await mountSuspended(EditorMissingNotice, { global: { provide: { [editorFormContextKey]: context } } })
   await flushPromises()
-  return { wrapper, values }
+  return wrapper
 }
+
+async function mounted(rows: Record<string, unknown>[]) {
+  const values = reactive<Record<string, unknown>>({ panels: rows })
+  return { wrapper: await opened(values), values }
+}
+
+const linksOf = (wrapper: Awaited<ReturnType<typeof opened>>) => wrapper.findAll('a.ui-place-link').map((link) => link.text())
+const leadOf = (wrapper: Awaited<ReturnType<typeof opened>>) => wrapper.get('.editor__limits-lead').text()
 
 describe('EditorMissingNotice', () => {
   beforeEach(() => {
@@ -68,8 +84,8 @@ describe('EditorMissingNotice', () => {
   it('names each place whose file or entry does not exist, says what a save does and leads there', async () => {
     const { wrapper } = await mounted([{ picture: 'here', office: 'open' }, { picture: 'gone', office: 'closed' }])
     expect(wrapper.findAll('a.ui-place-link').map((link) => link.text())).toEqual(['Panels › Row 2 › Picture', 'Panels › Row 2 › Office'])
-    expect(wrapper.get('.editor__limits-lead').text()).toBe(en['editor.missing.lead_other'].replace('{count}', '2'))
-    expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix'])
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.lead_other'], { count: 2, target: en['editor.missing.target.any'] }))
+    expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix.any'])
     await wrapper.findAll('a.ui-place-link')[1]?.trigger('click')
     expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/panels/1/office' }]])
     wrapper.unmount()
@@ -77,7 +93,8 @@ describe('EditorMissingNotice', () => {
 
   it('goes once the place holds another file, and says so', async () => {
     const { wrapper, values } = await mounted([{ picture: 'gone' }])
-    expect(wrapper.get('.editor__limits-lead').text()).toBe(en['editor.missing.lead_one'].replace('{count}', '1'))
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.lead_one'], { count: 1, target: en['editor.missing.target.file'] }))
+    expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix.file'])
     values.panels = [{ picture: 'here' }]
     await flushPromises()
     expect(wrapper.find('.editor__limits-alert').exists()).toBe(false)
@@ -105,5 +122,47 @@ describe('EditorMissingNotice', () => {
       expect(asked).toEqual([])
       barred.wrapper.unmount()
     }
+  })
+
+  it('names them in the fields of the document and in blocks too, and leads to the file in a list', async () => {
+    const fields = { gallery: field('media', { label: 'Gallery', options: { multiple: true } }), office: field('relation', { label: 'Office', single: true, relation: { collection: 'offices', many: false } }), body: field('blocks') }
+    const wrapper = await opened({ gallery: ['here', 'gone', 'gone too'], office: 'closed', body: [{ id: 'b1', type: 'hero', props: { image: 'gone' } }] }, { fields, blocksField: 'body', written: ['gallery', 'body'] })
+    expect(linksOf(wrapper)).toEqual(['Gallery', 'Office', 'Hero (position 1) › Image'])
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.lead_other'], { count: 3, target: en['editor.missing.target.any'] }))
+    for (const link of wrapper.findAll('a.ui-place-link')) await link.trigger('click')
+    expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/gallery/1' }], [{ pointer: '/office' }], [{ pointer: '/body/0/props/image' }]])
+    wrapper.unmount()
+  })
+
+  it('says that the save is refused, and only where, once it carries a field of the document that points at a missing entry', async () => {
+    const office = field('relation', { label: 'Office', single: true, relation: { collection: 'offices', many: false } })
+    const wrapper = await opened({ office: 'closed', panels: [{ picture: 'gone' }] }, { fields: { office, panels }, written: ['office', 'panels'] })
+    expect(linksOf(wrapper)).toEqual(['Office'])
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.refused_one'], { count: 1, target: en['editor.missing.target.entry'] }))
+    expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix.entry'])
+    wrapper.unmount()
+  })
+
+  it('names a field a condition hides and leads to its row', async () => {
+    const shown = field('repeater', { label: 'Panels', options: { fields: { kind: field('text', { label: 'Kind' }), picture: field('media', { label: 'Picture', condition: { field: 'kind', is: 'image' } }) } } })
+    const wrapper = await opened({ panels: [{ kind: 'image' }, { kind: 'text', picture: 'gone' }] }, { fields: { panels: shown } })
+    expect(linksOf(wrapper)).toEqual(['Panels › Row 2 › Picture (hidden, depends on Kind)'])
+    expect(wrapper.get('.fix-line').text()).toContain(interpolate(en['editor.places.fix.hidden'], { fields: 'Kind' }))
+    await wrapper.get('a.ui-place-link').trigger('click')
+    expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/panels/1' }]])
+    wrapper.unmount()
+  })
+
+  it('says nothing about a file that may lie in the part of a long trash that is not read', async () => {
+    const filled = (count: number) => new Set(Array.from({ length: count }, (_, index) => `trashed-${index}`))
+    stored.trash = filled(1001)
+    const long = await mounted([{ picture: 'trashed-1000' }, { picture: 'gone' }])
+    expect(long.wrapper.text()).toBe('')
+    long.wrapper.unmount()
+
+    stored.trash = filled(1000)
+    const read = await mounted([{ picture: 'trashed-999' }, { picture: 'gone' }])
+    expect(linksOf(read.wrapper)).toEqual(['Panels › Row 2 › Picture'])
+    read.wrapper.unmount()
   })
 })

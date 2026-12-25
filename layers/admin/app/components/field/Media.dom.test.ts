@@ -1,4 +1,5 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, provide, ref } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
@@ -620,10 +621,49 @@ describe('field/Media order of a multiple field', () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f9', 'f2'] }, attachTo: document.body })
     await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', en['field.media.notFound'], 'f2.jpg']))
     const row = wrapper.get('li[data-key="f9"]')
-    expect(row.get('.ui-sort-row__warning').text()).toBe(en['sortList.warning'])
+    expect(row.get('.ui-sort-row__warning').text()).toBe(en['field.media.missing'])
+    expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.media.missingInList_one'], { n: 1 }))
     expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
     await row.get('[data-sort="down"]').trigger('click')
     expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.moved'], { label: en['field.media.notFound'], pos: 3, total: 3 }))
+    wrapper.unmount()
+  })
+
+  it('says that the file of a single field does not exist any more, with the way out, unless it lies in the trash or in a part of it that is not read', async () => {
+    schema.capabilities.listMediaTrash = { method: 'GET', path: '/media/trash' }
+    let trash = { items: [] as { id: string, filename: string }[], total: 0 }
+    apiHandler.fn = (route) => Promise.resolve(JSON.stringify(route).includes('/media/trash') ? trash : { items: [], total: 0 })
+    const warningOf = async () => {
+      const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+      await flushPromises()
+      const warning = wrapper.find('.ui-field__warning')
+      const text = warning.exists() ? warning.text() : ''
+      wrapper.unmount()
+      return text
+    }
+    try {
+      expect(await warningOf()).toBe(en['field.media.missing'])
+      trash = { items: [{ id: 'f1', filename: 'hero.jpg' }], total: 1 }
+      expect(await warningOf()).toBe('')
+      trash = { items: [], total: 5000 }
+      expect(await warningOf()).toBe('')
+    } finally {
+      Reflect.deleteProperty(schema.capabilities, 'listMediaTrash')
+    }
+  })
+
+  it('marks every file of a list whose type the field does not accept with the cause', async () => {
+    apiHandler.fn = (_path, options) => {
+      const items = (queryIds(options) ?? '').split(',').filter(Boolean).map((id) => mediaItem({ id, filename: id, alt: 'x', available: true, contentType: id.startsWith('p') ? 'application/pdf' : 'image/jpeg' }))
+      return Promise.resolve({ items, total: items.length })
+    }
+    const images: FieldDef = { type: 'media', label: 'Gallery', options: { multiple: true, accept: 'image' } }
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: images, name: 'Gallery', locale: 'en', modelValue: ['p1', 'i1', 'p2'] } })
+    await vi.waitFor(() => expect(wrapper.findAll('.ui-sort-row__warning')).toHaveLength(2))
+    const cause = interpolate(en['field.media.typeNotAccepted'], { types: 'images', type: 'PDF' })
+    expect(wrapper.get('li[data-key="p1"] .ui-sort-row__warning').text()).toContain(cause)
+    expect(wrapper.get('li[data-key="p2"] .ui-sort-row__warning').text()).toContain(cause)
+    expect(wrapper.get('.ui-field__warning').text()).toBe(`${cause} ${en['field.media.typeNotAccepted.fix']}`)
     wrapper.unmount()
   })
 

@@ -342,6 +342,42 @@ describe('useEditFormValidation stored limits', () => {
     ])
   })
 
+  it('counts every field with a file of a type it does not accept, and leads to the first such file of a list', async () => {
+    const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
+    const files = field('media', { label: 'Files', options: { accept: 'image', multiple: true } })
+    const defs = { panels: field('repeater', { label: 'Panels', options: { fields: { icon, files } } }), gallery: { ...files, label: 'Gallery' } }
+    const values = reactive<Record<string, unknown>>({ panels: [{ icon: 'pdf' }, { files: ['png', 'pdf', 'pdf2'] }, { icon: 'pdf' }], gallery: ['png', 'pdf'] })
+    const mediaTypes = () => Promise.resolve({ pdf: 'application/pdf', pdf2: 'application/pdf', png: 'image/png' })
+    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [], mediaTypes })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(4))
+    expect(validation.limitPlaces.value.map(({ where, pointer, field: carrier, fieldLabel }) => [where, pointer, carrier, fieldLabel])).toEqual([
+      ['Panels › Row 1 › Icon', '/panels/0/icon', 'panels', 'Panels'],
+      ['Panels › Row 2 › Files', '/panels/1/files/1', 'panels', 'Panels'],
+      ['Panels › Row 3 › Icon', '/panels/2/icon', 'panels', 'Panels'],
+      ['Gallery', '/gallery/1', 'gallery', 'Gallery'],
+    ])
+    expect(new Set(validation.limitPlaces.value.map(({ key }) => key)).size).toBe(4)
+  })
+
+  it('names a stored file of a type its field does not accept also where a condition hides the field', async () => {
+    const defs = { kind: field('text', { label: 'Kind' }), cover: field('media', { label: 'Cover', options: { accept: 'image' }, condition: { field: 'kind', is: 'image' } }) }
+    const values = reactive<Record<string, unknown>>({ kind: '', cover: 'f1' })
+    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => ['cover'], mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(1))
+    expect(validation.limitPlaces.value).toMatchObject([{ where: 'Cover (hidden, depends on Kind)', pointer: '/kind', hiddenBy: ['Kind'], blocking: true }])
+  })
+
+  it('gives each text of a block once, however many of its fields break the same rule', async () => {
+    blocks.definitions.length = 0
+    const icon = field('media', { label: 'Icon', options: { accept: 'image' } })
+    blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { rows: field('repeater', { label: 'Rows', options: { fields: { icon } } }) } })
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 'h1', type: 'hero', props: { rows: [{ icon: 'f1' }, { icon: 'f1' }] } }] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => [], mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(2))
+    expect(validation.limitPlaces.value.map(({ fieldLabel }) => fieldLabel)).toEqual(['Blocks', 'Blocks'])
+    expect(validation.limitBlocks.value.get('h1')).toHaveLength(1)
+  })
+
   it('lists the stored file of a block field that its field no longer accepts, whether or not the block is shown', async () => {
     blocks.definitions.length = 0
     blocks.definitions.push({ name: 'hero', label: 'Hero', fields: { image: field('media', { label: 'Image', options: { accept: 'image' } }) } })

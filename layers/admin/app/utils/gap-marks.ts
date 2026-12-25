@@ -22,6 +22,24 @@ function fieldIn(fields: FormDefinitions['fields'], path: readonly string[]): Fo
   return path.length <= 1 ? field : fieldIn(boundaryCast<FormDefinitions['fields']>(field?.options?.fields ?? {}, 'json'), deeper)
 }
 
+/**
+ * The place a form marks for `path` into the rows of its repeater `name`: a row, or the field of a row that holds the
+ * refused value; `null` where the path leads to no field of a row.
+ */
+export function rowPlace(fields: FormDefinitions['fields'], name: string, path: readonly string[]): string[] | null {
+  for (const [at, part] of path.entries()) {
+    if (at % 2 === 0) {
+      if (!/^\d+$/.test(part)) return null
+      continue
+    }
+    const place = path.slice(0, at + 1)
+    const field = fieldIn(fields, [name, ...place])
+    if (field === undefined) return null
+    if (field.type !== 'repeater') return place
+  }
+  return [...path]
+}
+
 function fieldAt(form: MarkedForm, blocks: BlockRow[], path: readonly string[]) {
   const [name = '', index, ...rest] = path
   if (name !== form.blocksField) return fieldIn(form.fields, path)

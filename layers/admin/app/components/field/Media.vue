@@ -13,7 +13,8 @@ import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
 import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
 import { apiErrorDisplay, withOwnFix } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { findTrashed } from '#kestrel-admin/composables/useMediaTrash'
+import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
+import { searchTrash } from '#kestrel-admin/composables/useMediaTrash'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -37,6 +38,7 @@ const model = defineModel<string | string[] | null>()
 
 const api = useAdminApi()
 const capabilities = useCapabilities()
+const { seesEveryFile } = useMediaCapabilities()
 const { t, lang } = useT()
 const options = computed(() => {
   const field = props.field
@@ -57,6 +59,7 @@ const ids = computed<string[]>(() => {
 
 const meta = ref<Record<string, MediaItem | null>>({})
 const trashed = ref<Record<string, string>>({})
+const absent = ref<ReadonlySet<string>>(new Set())
 const processingError = ref<DisplayText>('')
 const loadFailure = ref<DisplayText | null>(null)
 
@@ -71,10 +74,11 @@ async function resolve(missing: string[]) {
   for (const id of missing) meta.value[id] = null
   if (!capabilities.has('listMedia')) return
   try {
-    const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { ids: missing.join(','), locale: props.locale } })
-    for (const item of page.items) meta.value[item.id] = item
+    for (const item of await lookUpMedia(api, capabilities.route('listMedia'), missing, props.locale)) meta.value[item.id] = item
     const unresolved = missing.filter((id) => !meta.value[id])
-    for (const [id, filename] of await findTrashed(api, capabilities, unresolved)) trashed.value[id] = filename
+    const { found, whole } = await searchTrash(api, capabilities, unresolved)
+    for (const [id, filename] of found) trashed.value[id] = filename
+    if (whole && seesEveryFile.value) absent.value = new Set([...absent.value, ...unresolved.filter((id) => !found.has(id))])
   } catch (e) {
     meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
     loadFailure.value = apiErrorDisplay(t, e, t('field.media.loadFailed'))
@@ -91,6 +95,7 @@ function reresolve(changed: readonly string[]) {
   const keep = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([id]) => !held.includes(id)))
   meta.value = keep(meta.value)
   trashed.value = keep(trashed.value)
+  absent.value = new Set([...absent.value].filter((id) => !held.includes(id)))
   return resolve(held)
 }
 onMediaRemoved(reresolve)
@@ -114,12 +119,17 @@ const limitWarning = computed(() => {
   if (limit.value.over) return t('field.media.over_limit', { n: ids.value.length, max: max.value })
   return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
-const typeWarning = computed(() => {
-  if (viewOnly.value) return null
+const refusals = computed(() => {
   const patterns = mediaAcceptPatterns(accept.value)
-  const refused = resolved.value.find((r) => r.item !== null && !matchesMediaAccept(r.item.contentType, patterns))
-  return refused?.item ? mediaTypeText(t, patterns ?? [], refused.item.contentType) : null
+  return Object.fromEntries(resolved.value.flatMap(({ id, item }) => (item === null || matchesMediaAccept(item.contentType, patterns) ? [] : [[id, mediaTypeText(t, patterns ?? [], item.contentType)]])))
 })
+const typeWarning = computed(() => (viewOnly.value ? undefined : resolved.value.map(({ id }) => refusals.value[id]).find((text) => text !== undefined)))
+const missingWarning = computed(() => {
+  const n = ids.value.filter((id) => absent.value.has(id)).length
+  if (n === 0 || viewOnly.value) return undefined
+  return multiple.value ? t(`field.media.missingInList_${pluralRule(lang.value, n)}`, { n }) : t('field.media.missing')
+})
+const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap)
 const altMissing = (id: string) => {
   const item = meta.value[id]
   return !!item && item.contentType.startsWith('image/') && !(item.alt ?? '').trim()
@@ -200,9 +210,14 @@ onMediaFramed(onFramed)
 const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t('field.media.notFound')
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
-const missingIds = computed(() => listed.value.filter((r) => r.item === null).map((r) => r.id))
-const altLabels = computed(() => Object.fromEntries(listed.value.filter((r) => altMissing(r.id)).map((r) => [r.id, t('media.altMissing')])))
-const warnedIds = computed(() => [...missingIds.value, ...Object.keys(altLabels.value)])
+function problemOf({ id, item }: { id: string, item: MediaItem | null }): string | undefined {
+  if (item === null) return t(absent.value.has(id) ? 'field.media.missing' : trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
+  return refusals.value[id] ?? (altMissing(id) ? t('media.altMissing') : undefined)
+}
+const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {
+  const text = problemOf(entry)
+  return text === undefined ? [] : [[entry.id, text]]
+})))
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
   model.value = reorderShown(ids.value, listed.value.map((r) => r.id), from, to)
@@ -246,7 +261,7 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="limitWarning ?? typeWarning ?? gap" :required="required" :counter="counter">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter">
     <template #default="f">
       <div ref="root" class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
@@ -266,8 +281,8 @@ async function onConfirm(picked: string[]) {
           :disabled="disabled"
           reorderable
           removable
-          :warnings="warnedIds"
-          :warning-labels="altLabels"
+          :warnings="Object.keys(warnings)"
+          :warning-labels="warnings"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           @move="moveItem"

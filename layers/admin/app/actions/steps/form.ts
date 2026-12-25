@@ -16,7 +16,7 @@ import type { BlockRow } from '../../utils/block-tree'
 import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../../utils/schema-messages'
 import { mediaTypeText } from '../../utils/media-type-text'
-import { gapMarks } from '../../utils/gap-marks'
+import { gapMarks, rowPlace } from '../../utils/gap-marks'
 import { gapGroups, type PlaceLink } from '../../utils/gap-places'
 import { placesElsewhere, answeredLinks, answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { pluralRule } from '../../utils/validation-text'
@@ -56,12 +56,12 @@ function beforeAdministrator(t: Translate, text: DisplayText, alone: boolean): D
   return alone || fix === undefined ? rest : { ...rest, fix: withReferral(t, fix) }
 }
 
-function placesText(t: Translate, said: string, places: PlaceLink[] | undefined, lead: string | undefined): DisplayText {
-  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: t(places?.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix'), places }
+function placesText(t: Translate, said: string, places: PlaceLink[] | undefined, lead: string | undefined, fix: string | undefined): DisplayText {
+  return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), fix: fix ?? t(places?.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix'), places }
 }
 
 function blocksProblemText(t: Translate, lang: string | undefined, form: EditFormPort, n: number, lead?: string): DisplayText {
-  return placesText(t, t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n, blocks: form.markedBlockPlaces?.() ?? '' }), form.markedBlockLinks?.(), lead)
+  return placesText(t, t(`editor.blocksHaveProblems_${pluralRule(lang, n)}`, { n, blocks: form.markedBlockPlaces?.() ?? '' }), form.markedBlockLinks?.(), lead, form.markedBlockFix?.())
 }
 
 const causesOf = (marks: BlockErrors): string[] => [...marks.values()].flatMap((list) => list.map((mark) => mark.message))
@@ -111,15 +111,14 @@ const fixPageFields = (t: Translate, one: boolean): DisplayText =>
   ({ message: t(one ? 'editor.fixPageField' : 'editor.fixPageFields'), fix: t(one ? 'editor.fixPageField.fix' : 'editor.fixPageFields.fix') })
 
 function rowsText(t: Translate, lang: string | undefined, form: EditFormPort, lead: string | undefined): DisplayText | undefined {
-  const marked = form.markedRows?.() ?? { count: 0, text: '', links: [] }
-  if (marked.count === 0) return undefined
-  return placesText(t, t(`editor.rowsHaveProblems_${pluralRule(lang, marked.count)}`, { n: marked.count, rows: marked.text }), marked.links, lead)
+  const marked = form.markedRows?.()
+  if (!marked?.count) return undefined
+  return placesText(t, t(`editor.rowsHaveProblems_${pluralRule(lang, marked.count)}`, { n: marked.count, rows: marked.text }), marked.links, lead, marked.fix)
 }
 
-function rowFieldPath(path: readonly (string | number)[] | undefined): string[] {
-  const steps = path ?? []
-  return steps.slice(0, steps.findLastIndex((step) => typeof step === 'string') + 1).map(String)
-}
+const isList = (form: EditFormPort, field: string): boolean => form.gapSchema?.().fields[field]?.type === 'repeater'
+
+const placeIn = (form: EditFormPort, field: string, path: readonly string[]) => rowPlace(form.gapSchema?.().fields ?? {}, field, path)
 
 function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined, change: Change): boolean {
   const refs = (details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
@@ -134,8 +133,9 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
       if (!resolved) continue
       blockErrors.set(resolved.blockId, [...(blockErrors.get(resolved.blockId) ?? []), { field: resolved.field, message: resolved.message, path: resolved.path }])
     } else if (form.fieldKeys().includes(ref.field)) {
-      const steps = rowFieldPath(ref.path)
-      if (steps.length > 0) insert(rowErrors[ref.field] ??= {}, steps, message)
+      const path = (ref.path ?? []).map(String)
+      const place = isList(form, ref.field) && path.length > 0 ? placeIn(form, ref.field, path) : []
+      if (place?.length) insert(rowErrors[ref.field] ??= {}, place, message)
       else form.setFieldError(ref.field, message)
       fieldMessages.push(message)
     }

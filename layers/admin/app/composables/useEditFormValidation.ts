@@ -2,7 +2,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { keptInputs } from '../utils/kept-inputs'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldShownAt, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
@@ -13,8 +13,9 @@ import { placeName } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import type { BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
-import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
+import { documentReferences, referencePlace, type DocumentForm } from '../utils/document-references'
 import { mediaTypeText } from '../utils/media-type-text'
+import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { resolveLocalized } from '../utils/localized'
 import type { RowErrorMap } from '../utils/row-errors'
 import { BLOCK_SCOPE_PREFIX, type BlockReveal } from '../utils/editor-form-context'
@@ -46,20 +47,25 @@ export interface UseEditFormValidationOptions {
   mediaTypes?: (ids: string[]) => Promise<Record<string, string>>
 }
 
-/** A place where stored content holds more than its field allows. */
+/** A place where stored content breaks the rules of its field. */
 export interface LimitPlace {
   key: string
-  /** The page field, or the field of the block, in the words of the admin. */
+  /** The place in the words of the admin. */
   where: string
-  /** What the field says about its limit. */
+  /** What the field says about its rule. */
   message: string
-  field?: string
+  /** The field of the document a write carries the place with. */
+  field: string
+  /** The label of that field. */
+  fieldLabel: string
   blockId?: string
-  /** The JSON Pointer of the field in the document, for one that stands in a row. */
-  pointer?: string
+  /** The JSON Pointer a link to the place leads to. */
+  pointer: string
+  /** The labels of the fields whose values hide the place; empty for a place on screen. */
+  hiddenBy: readonly string[]
   /** What the place breaks: the maximum of its list, or the file types its field accepts. */
   kind: 'limit' | 'type'
-  /** Whether the next write carries this place, so the server would refuse it. */
+  /** Whether the next write carries the place, which the server then refuses. */
   blocking: boolean
 }
 
@@ -276,12 +282,12 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
   const fieldName = (name: string, field: SerializedField) => resolveLocalized(field.label, lang?.() ?? 'en') ?? humanizeFieldName(name)
 
-  interface Spot { name: string, field: SerializedField, value: unknown, block?: BlockRow, def?: SerializedBlock, pointer?: string }
+  interface Spot { name: string, field: SerializedField, value: unknown, pointer: string, block?: BlockRow }
 
   function spots(): Spot[] {
     const found: Spot[] = []
     for (const [name, field] of Object.entries(fields.value)) {
-      if (name !== blocksField.value && isFieldVisible(field, values)) found.push({ name, field, value: values[name] })
+      if (name !== blocksField.value && isFieldVisible(field, values)) found.push({ name, field, value: values[name], pointer: `/${name}` })
     }
     if (!blocksField.value) return found
     const byName = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d]))
@@ -292,7 +298,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         const props = block.props ?? {}
         const shown = withPropDefaults(props, def?.fields ?? {})
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, def, pointer: `${here}/props/${name}` })
+          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, pointer: `${here}/props/${name}` })
         }
         if (block.slots) for (const [slot, sub] of Object.entries(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'), `${here}/slots/${slot}`)
       }
@@ -301,9 +307,11 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return found
   }
 
+  const documentForm = (): DocumentForm => ({ fields: fields.value, values, blocksField: blocksField.value, blocks: blocksField.value ? useBlocks().blocks.value : [] })
+  const references = computed(() => documentReferences(documentForm()))
   const contentTypes = reactive(new Map<string, string | null>())
   const asked = new Set<string>()
-  const mediaIds = computed(() => [...new Set(spots().flatMap((spot) => mediaRefsOf(spot.field, spot.value).flatMap((refs) => refs.ids)))])
+  const mediaIds = computed(() => [...new Set(references.value.flatMap(({ accept, id }) => (accept === null ? [] : [id])))])
   watch(mediaIds, (ids) => {
     const missing = ids.filter((id) => !asked.has(id))
     if (!missing.length || !mediaTypes) return
@@ -315,23 +323,41 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     })
   }, { immediate: true })
 
-  const limitPlaces = computed(() => {
-    const found: LimitPlace[] = []
-    const writtenKeys = new Set(written())
-    const blocksWritten = blocksField.value !== '' && writtenKeys.has(blocksField.value)
-    const named = (pointer: string) => placeName(pointer, values, { fields: fields.value, blocks: useBlocks().blocks.value }, lang?.() ?? 'en', t)
-    for (const spot of spots()) {
-      const { block, name, field, pointer } = spot
-      const where = pointer ? named(pointer) : fieldName(name, field)
-      const place = { where, blocking: block ? blocksWritten : writtenKeys.has(name), ...(block ? { blockId: block.id } : { field: name }) }
-      const key = block ? `${block.id}/${name}` : name
-      const message = overLimit(field, spot.value)
-      if (message !== undefined) found.push({ ...place, key, message, kind: 'limit' })
-      const refused = refusedMedia(mediaRefsOf(field, spot.value), contentTypes)
-      const inRow = refused?.path ? `${pointer ?? `/${name}`}${refused.path}` : undefined
-      if (refused) found.push({ ...place, ...(inRow === undefined ? {} : { where: named(inRow), pointer: inRow }), key: `${key}/type`, message: mediaTypeText(t, refused.patterns, refused.contentType), kind: 'type' })
+  function typePlaces(): LimitPlace[] {
+    const form = documentForm()
+    const byField = new Map<string, LimitPlace>()
+    for (const reference of references.value) {
+      const { accept, id, carrier, blockId } = reference
+      const contentType = contentTypes.get(id)
+      if (accept === null || !contentType || byField.has(reference.pointer) || matchesMediaAccept(contentType, accept)) continue
+      byField.set(reference.pointer, {
+        ...referencePlace(reference, form, lang?.() ?? 'en', t),
+        ...carried(carrier),
+        ...(blockId === undefined ? {} : { blockId }),
+        key: `${reference.pointer}/type`,
+        message: mediaTypeText(t, accept, contentType),
+        kind: 'type',
+      })
     }
-    return found
+    return [...byField.values()]
+  }
+
+  function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'blocking'> {
+    const field = fields.value[name]
+    return { field: name, fieldLabel: name === blocksField.value || !field ? t('error.blocksField') : fieldName(name, field), blocking: written().includes(name) }
+  }
+
+  const limitPlaces = computed(() => {
+    const form = documentForm()
+    const types = typePlaces()
+    const found: LimitPlace[] = []
+    for (const { block, name, field, value, pointer } of spots()) {
+      const message = overLimit(field, value)
+      const where = block ? placeName(pointer, values, { fields: form.fields, blocks: form.blocks }, lang?.() ?? 'en', t) : fieldName(name, field)
+      if (message !== undefined) found.push({ where, message, ...carried(block ? blocksField.value : name), ...(block ? { blockId: block.id } : {}), key: pointer, pointer, hiddenBy: [], kind: 'limit' })
+      found.push(...types.filter(({ key, hiddenBy }) => hiddenBy.length === 0 && key.startsWith(`${pointer}/`)))
+    }
+    return [...found, ...types.filter(({ hiddenBy }) => hiddenBy.length > 0)]
   })
   const blockReveal = ref<BlockReveal | null>(null)
   const reveal = (id: string, inStructure: boolean) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1, inStructure } }
@@ -340,7 +366,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const limitBlocked = computed(() => limitPlaces.value.some((place) => place.blocking))
   const limitBlocks = computed(() => {
     const byBlock = new Map<string, string[]>()
-    for (const place of limitPlaces.value) if (place.blockId !== undefined) byBlock.set(place.blockId, [...(byBlock.get(place.blockId) ?? []), place.message])
+    for (const { blockId, message } of limitPlaces.value) if (blockId !== undefined) byBlock.set(blockId, [...new Set([...(byBlock.get(blockId) ?? []), message])])
     return byBlock
   })
 

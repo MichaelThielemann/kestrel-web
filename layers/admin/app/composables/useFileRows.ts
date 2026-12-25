@@ -31,8 +31,9 @@ export function useFileRows({ verb, origin, result }: JobRowsOptions): JobRows {
 
   const stop = watch(() => unnamed.value.join(), async (asked) => {
     if (asked === '') return
-    const names = await locateMedia(api, capabilities, asked.split(',')).catch(() => undefined)
-    if (there && names !== undefined) found.value = new Map([...found.value, ...names])
+    const ids = asked.split(',')
+    const names = await locateMedia(api, capabilities, ids).catch(() => undefined)
+    if (there && names !== undefined) found.value = new Map([...found.value, ...ids.map((id): [string, MediaLocation | null] => [id, names.get(id) ?? null])])
   }, { immediate: true })
   onUnmounted(() => {
     there = false

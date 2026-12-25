@@ -1,10 +1,11 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import type { LimitPlace } from '../composables/useEditFormValidation'
 import EditorLimitNotice from './EditorLimitNotice.vue'
 
-const place: LimitPlace = { key: 'title', where: 'Title', message: 'Too long', kind: 'limit', blocking: false }
+const place: LimitPlace = { key: 'title', where: 'Title', message: 'Too long', kind: 'limit', blocking: false, field: 'title', fieldLabel: 'Title', pointer: '/title', hiddenBy: [] }
 
 describe('EditorLimitNotice', () => {
   it('says that the last limit is cleared as soon as it is, for six seconds', async () => {
@@ -28,5 +29,29 @@ describe('EditorLimitNotice', () => {
     await link.trigger('click')
     expect(wrapper.emitted('jump')).toEqual([[place]])
     wrapper.unmount()
+  })
+
+  const mounted = async (places: LimitPlace[], blocked = false) => {
+    const wrapper = await mountSuspended(EditorLimitNotice, { props: { places, blocked } })
+    const said = { lead: wrapper.get('.editor__limits-lead').text(), fix: wrapper.get('.fix-line').text() }
+    wrapper.unmount()
+    return said
+  }
+  const picture: LimitPlace = { ...place, key: 'panels/1', where: 'Panels › Row 2 › Picture', kind: 'type', field: 'panels', fieldLabel: 'Panels', pointer: '/panels/1/picture' }
+
+  it('names the fields whose changes wait, once each, and the way out below it', async () => {
+    const two = await mounted([picture, { ...picture, key: 'panels/2', pointer: '/panels/2/picture' }])
+    expect(two.lead).toBe(interpolate(en['editor.limit.saveable_other'], { count: 2, fields: '“Panels”' }))
+    expect(two.fix).toContain(en['editor.limit.fix.type_other'])
+    const mixed = await mounted([picture, place])
+    expect(mixed.lead).toBe(interpolate(en['editor.limit.saveable_other'], { count: 2, fields: '“Panels” and “Title”' }))
+    expect(mixed.fix).toContain(en['editor.limit.fix.mixed'])
+  })
+
+  it('says why a change waits and how to go on, and which field to change for a hidden one', async () => {
+    const said = await mounted([place, { ...picture, blocking: true, hiddenBy: ['Kind'] }], true)
+    expect(said.lead).toBe(interpolate(en['editor.limit.blocked_one'], { count: 1 }))
+    expect(said.fix).toContain(`${en['editor.limit.fix.type_one']} ${interpolate(en['editor.places.fix.hidden'], { fields: 'Kind' })}`)
+    expect((await mounted([place])).fix).toContain(en['editor.limit.fix.limit_one'])
   })
 })

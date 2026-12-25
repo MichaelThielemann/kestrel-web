@@ -16,6 +16,7 @@ import { formMapErrors, formReset, showApplyFailure } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { plainText, technicalOf, type DisplayText, fixOf, messageOf } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
@@ -27,16 +28,17 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string, localizedSlug?: boolean }
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string, localizedSlug?: boolean, fields?: Record<string, SerializedField>, markedFix?: string }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
     markedBlockPlaces: () => options.blockPlaces ?? '',
+    markedBlockFix: () => options.markedFix,
     markedRows: () => {
       const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })) }
+      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })), fix: options.markedFix }
     },
     id: 'p1',
     mode: 'multi',
@@ -49,6 +51,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     fieldKeys: () => options.fieldKeys ?? ['title', 'slug', 'status'],
     locales: () => ({ locale: 'de', locales: ['de', 'en'] }),
     ...(options.localizedSlug === undefined ? {} : { gapSchema: () => ({ fields: { slug: { type: 'slug', required: true, unique: false, localized: options.localizedSlug === true } }, blocks: [] }) }),
+    ...(options.fields === undefined ? {} : { gapSchema: () => ({ fields: options.fields ?? {}, blocks: [] }) }),
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
@@ -630,9 +633,30 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field, path }) => ({ field, path }))])).toEqual([['b1', [{ field: 'period', path: ['to'] }]]])
   })
 
+  const plainField = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
+  const files = plainField('media', { options: { multiple: true } })
+  const panelFields = { title: plainField('text'), panels: plainField('repeater', { options: { fields: { picture: plainField('media'), card: plainField('card'), steps: plainField('repeater', { options: { fields: { files } } }) } } }) }
+
+  it('marks the whole field of a declared type whose value holds a file of another type, also inside a row', () => {
+    const refused = (field: string, path: (string | number)[]): SaveFailure => ({
+      status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused',
+      details: { refs: [{ field, path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] },
+    })
+    const options = { fieldKeys: ['title', 'teaser', 'panels'], fields: { ...panelFields, teaser: plainField('card') } }
+    const own = runMapErrors(refused('teaser', ['cover']), fullAccessCapabilities, options)
+    expect(own.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
+    expect(own.rowErrors).toEqual({})
+    expect(own.formError).toEqual({ message: 'editor.fixPageField', fix: 'editor.fixPageField.fix' })
+    const listed = runMapErrors(refused('teaser', [0, 'cover']), fullAccessCapabilities, options)
+    expect(listed.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
+    expect(listed.rowErrors).toEqual({})
+    const inRow = runMapErrors(refused('panels', [1, 'card', 'cover']), fullAccessCapabilities, options)
+    expect(inRow.rowErrors).toEqual({ panels: { 1: { fields: { card: own.fieldErrors.teaser } } } })
+  })
+
   it('marks a file of another type at the field of its row, also in a list of files and below a nested row', () => {
     const at = (path: (string | number)[]) => ({ field: 'panels', path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] })
-    const state = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at([1, 'picture']), at([0, 'steps', 2, 'files', 3])] } }, fullAccessCapabilities, { fieldKeys: ['title', 'panels'] })
+    const state = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at([1, 'picture']), at([0, 'steps', 2, 'files', 3])] } }, fullAccessCapabilities, { fieldKeys: ['title', 'panels'], fields: panelFields })
     const marked = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ ...at([]), field: 'title' }] } }).fieldErrors.title
     expect(marked).toBeTruthy()
     expect(state.fieldErrors).toEqual({})
@@ -655,9 +679,18 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(block.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
   })
 
+  it('gives the way out of the marked rows or blocks where the form knows one for all of them, else the general one', () => {
+    const at = (field: string, path: (string | number)[]): SaveFailure => ({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field, path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
+    const rows = { fieldKeys: ['title', 'panels'], fields: panelFields }
+    const inBlock = { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] }
+    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, { ...rows, markedFix: 'another file' }).formError)).toBe('another file')
+    expect(fixOf(runMapErrors(at('body', [0, 'props', 'image']), fullAccessCapabilities, { ...inBlock, markedFix: 'another file' }).formError)).toBe('another file')
+    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, rows).formError)).toBe('editor.invalidFields.fix_one')
+  })
+
   it('names the types a media field takes and the type of the file in the admin language', () => {
     const state = runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
-    expect(state.fieldErrors.title).toBe(en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF'))
+    expect(state.fieldErrors.title).toBe(`${en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF')} ${en['field.media.typeNotAccepted.fix']}`)
     expect(state.fieldErrors.title).not.toContain('application/pdf')
     expect(runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/x-unknown-thing', accept: ['image/*'] }] } }).fieldErrors.title).toContain('the file is File.')
   })

@@ -1,5 +1,6 @@
 import { computed, reactive } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { createError } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, PageTreeNode } from '#kestrel-admin/types/api'
@@ -12,6 +13,8 @@ import { de } from '#kestrel-admin/i18n/de'
 import { useAdminLang } from '../../composables/useAdminLang'
 import UiCombobox from '../ui/Combobox.vue'
 import FieldRelation from './Relation.vue'
+import { interpolate } from '#kestrel-admin/composables/useT'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 
 const field = boundaryCast<FieldDef>({ type: 'relation', label: 'Parent page', relation: { collection: 'pages' } }, 'json')
 
@@ -107,7 +110,7 @@ describe('field/Relation as the parent field of a page whose parent is gone', ()
   it('shows the picked page as not found, keeping the value, once the field carries the reason that the page does not exist', async () => {
     const wrapper = await mounted('any wording', { parent: 'parentMissing' })
     const combobox = wrapper.getComponent(UiCombobox)
-    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
+    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true, missing: true }]))
     expect(boundaryCast<{ value: string }[]>(combobox.props('options'), 'host').map((o) => o.value)).not.toContain('contact')
     expect(combobox.props('modelValue')).toBe('contact')
     wrapper.unmount()
@@ -119,7 +122,7 @@ describe('field/Relation as the parent field of a page whose parent is gone', ()
     const wrapper = await mounted(de['field.slug.reason.parentMissing'], { parent: 'parentMissing' })
     await vi.waitFor(() => expect(selectedOf(wrapper)[0]?.label).toBe(de['combobox.not_found']))
     lang.value = 'en'
-    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true }]))
+    await vi.waitFor(() => expect(selectedOf(wrapper)).toEqual([{ value: 'contact', label: en['combobox.not_found'], placeholder: true, missing: true }]))
     wrapper.unmount()
   })
 
@@ -127,5 +130,57 @@ describe('field/Relation as the parent field of a page whose parent is gone', ()
     const wrapper = await mounted(en['field.slug.reason.parentMissing'], {})
     await vi.waitFor(() => expect(selectedOf(wrapper).map((o) => o.label)).toEqual(['Contact']))
     wrapper.unmount()
+  })
+})
+
+describe('field/Relation that points at an entry that does not exist', () => {
+  const unregisterAll: (() => void)[] = []
+  const offices: AdminSchema = {
+    ...schema,
+    collections: [{ ...schema.collections[0]!, name: 'offices', routed: false, published: false, hasSlug: false, capabilities: { listAll: { method: 'GET', path: '/admin/offices' }, readAny: { method: 'GET', path: '/admin/offices/:id' } } }],
+  }
+
+  afterEach(() => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    useSchema().clear()
+  })
+
+  async function mounted(modelValue: string | string[], { many = false, readOnly = false, status = 404 } = {}) {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => offices }))
+    unregisterAll.push(registerEndpoint('/api/admin/offices', { method: 'GET', handler: () => ({ items: [{ id: 'open', title: 'Harbour', createdAt: 0, updatedAt: 0 }], total: 1 }) }))
+    for (const id of ['closed', 'moved']) unregisterAll.push(registerEndpoint(`/api/admin/offices/${id}`, { method: 'GET', handler: () => { throw createError({ statusCode: status }) } }))
+    await useSchema().load()
+    const office = boundaryCast<FieldDef>({ type: 'relation', label: 'Office', relation: { collection: 'offices', many } }, 'json')
+    return mountSuspended(FieldRelation, { props: { field: office, name: 'Office', locale: 'de', modelValue }, global: { provide: { [viewOnlyKey]: computed(() => readOnly) } } })
+  }
+
+  it('says so below the field with the way out, and shows the stand-in as a value, not as a placeholder', async () => {
+    const wrapper = await mounted('closed')
+    await vi.waitFor(() => expect(wrapper.find('.ui-field__warning').exists()).toBe(true))
+    expect(wrapper.get('.ui-field__warning').text()).toBe(en['field.relation.missing'])
+    expect(wrapper.get('.ui-combobox__trigger').text()).toContain(en['combobox.not_found'])
+    expect(wrapper.find('.ui-combobox__value--placeholder').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('counts them where the field takes several', async () => {
+    const wrapper = await mounted(['open', 'closed', 'moved'], { many: true })
+    await vi.waitFor(() => expect(wrapper.find('.ui-field__warning').exists()).toBe(true))
+    expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.relation.missingInList_other'], { n: 2 }))
+    expect(wrapper.find('.ui-combobox__placeholder').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('says nothing where the entry could not be read for another reason, nor in a view that cannot be changed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failed = await mounted('closed', { status: 503 })
+    await vi.waitFor(() => expect(failed.text()).toContain(en['combobox.not_loaded']))
+    expect(failed.find('.ui-field__warning').exists()).toBe(false)
+    failed.unmount()
+
+    const read = await mounted('closed', { readOnly: true })
+    await vi.waitFor(() => expect(read.get('input').element.value).toBe(en['combobox.not_found']))
+    expect(read.find('.ui-field__warning').exists()).toBe(false)
+    read.unmount()
   })
 })

@@ -2,6 +2,7 @@ import { blockPointers } from '../utils/gap-marks'
 import type { UploadRef } from './useUploadOutcomes'
 import { findInTree } from '../utils/block-tree'
 import { problemPlaces } from '../utils/gap-places'
+import { typeFixApart } from '../utils/media-type-text'
 import { rowProblems } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import type { ComputedRef, Ref } from 'vue'
@@ -140,13 +141,14 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause: mark.message }
       })
     })
-    return problemPlaces(problems, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t)
+    const { problems: causes, fix } = typeFixApart(deps.t, problems)
+    return { ...problemPlaces(causes, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t), fix }
   }
 
   function markedRows() {
-    const problems = Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
+    const { problems, fix } = typeFixApart(deps.t, Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)))
     const count = Object.values(rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0)
-    return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t) }
+    return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t), ...(fix === undefined ? {} : { fix }) }
   }
 
   function port(): EditFormPort {
@@ -189,6 +191,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       values: () => values,
       markedBlockPlaces: () => markedProblems().text,
       markedBlockLinks: () => markedProblems().links,
+      markedBlockFix: () => markedProblems().fix,
       markedRows,
       refusedGaps,
       repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
