@@ -16,11 +16,9 @@ import { humanizeFieldName } from '../utils/humanize'
 import { mediaRefsOf, refusedMedia } from '../utils/media-type-refs'
 import { mediaTypeText } from '../utils/media-type-text'
 import { resolveLocalized } from '../utils/localized'
-import type { BlockReveal } from '../utils/editor-form-context'
 import type { RowErrorMap } from '../utils/row-errors'
+import { BLOCK_SCOPE_PREFIX, type BlockReveal } from '../utils/editor-form-context'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-
-const BLOCK_SCOPE_PREFIX = 'blocks:'
 
 /** The key under which the fields of one block report `markInvalid`; no field name starts with it. */
 export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockId}`

@@ -2111,6 +2111,9 @@ export const en = {
   'field.media.uploadKept': 'The field changed while the file was uploading, so your choice stays. The uploaded file is in the library.',
   'field.media.uploadFailed': 'Upload failed: {name}.',
   'field.media.oneFile': 'This field takes one file. Choose or drop a single file.',
+  'field.media.uploadGone_one': '“{name}” was not added to “{field}”: its block or row no longer exists. The file is in the media library.',
+  'field.media.uploadGone_other': '{count} files were not added to “{field}”: its block or row no longer exists. They are in the media library: {name}.',
+  'field.media.uploadGone.fix': 'Choose it from the media library where it is needed.',
 
   'combobox.moved': 'Moved {label} to position {pos} of {total}',
   'combobox.move_earlier': 'Move {label} earlier',

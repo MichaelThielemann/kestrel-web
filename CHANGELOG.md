@@ -3064,6 +3064,11 @@
 
 ### Fixed
 
+- Admin: an upload into a media field goes on when another block is chosen or its field leaves the screen, and writes
+  the file into the field it was started in, as one undo step. It was aborted without a word before. The block or row
+  shows the running or failed upload when it is shown again; where the block or row is deleted meanwhile, a message says
+  that the file is in the media library. New texts: `field.media.uploadGone_one`, `field.media.uploadGone_other` and
+  `field.media.uploadGone.fix`.
 - Admin: a changed search text or filter clears the selection of a collection list and says so to screen readers. Entries
   that were no longer listed stayed selected before.
 - A project with the feature `transfer` and a collection whose name has an underscore, such as `case_studies`, no longer fails at the start.

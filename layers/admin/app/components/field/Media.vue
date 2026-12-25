@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { fixOf, withFix, type DisplayText } from '#kestrel-admin/utils/display-text'
-import { ref, computed, inject, watch } from 'vue'
+import { ref, computed, inject, onBeforeUnmount, watch } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -19,7 +19,11 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { rowPathKey } from '../../utils/row-memory'
+import { fitNotice, uploadedEntries } from '../../utils/uploaded-entries'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
+import type { UploadField } from '#kestrel-admin/composables/useFieldUploads'
 import { useUploadRowFocus } from '#kestrel-admin/composables/useUploadRowFocus'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { uploadQuestion } from '../../utils/questions'
@@ -137,37 +141,43 @@ const trashedHint = computed(() => (resolved.value.some((r) => r.item === null &
 
 const initialFolder = computed(() => (resolved.value.length ? commonFolder(resolved.value.map((r) => r.item?.folder ?? '')) : undefined))
 
-const uploadNotice = ref('')
-const intake = useMediaFieldUpload({
+const uploadField: UploadField = {
+  name: () => props.name,
   accept: () => accept.value,
   multiple: () => multiple.value,
+  max: () => max.value,
   folder: () => initialFolder.value ?? '',
   snapshot: () => JSON.stringify(model.value ?? null),
-  onUploaded(items, unchanged) {
+  apply(items, unchanged) {
     processingError.value = ''
     for (const item of items) meta.value[item.id] = item
-    if (multiple.value) {
-      const added = items.map((item) => item.id).filter((id) => !ids.value.includes(id))
-      const room = max.value === undefined ? added.length : Math.max(0, max.value - ids.value.length)
-      model.value = [...ids.value, ...added.slice(0, room)]
-      if (added.length > room && max.value !== undefined) uploadNotice.value = fitNotice(room, max.value, 'upload', added.length)
-    } else if (unchanged) model.value = items[items.length - 1]?.id ?? null
-    else uploadNotice.value = t('field.media.uploadKept')
+    const result = uploadedEntries(t, lang.value, ids.value, items.map((item) => item.id), { multiple: multiple.value, max: max.value, unchanged })
+    if (result.value !== undefined) model.value = result.value
+    if (result.notice !== undefined) uploadNotice.value = result.notice
   },
+}
+const uploads = inject(editorFormContextKey, null)?.uploads
+const address = props.fieldKey === undefined ? null : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
+const session = uploads && address !== null ? uploads.session(address, uploadField) : null
+const uploadNotice = ref(session?.left.value ?? '')
+if (session) {
+  session.left.value = ''
+  onBeforeUnmount(session.attach(uploadField))
+}
+const intake = session?.intake ?? useMediaFieldUpload({
+  accept: uploadField.accept,
+  multiple: uploadField.multiple,
+  folder: uploadField.folder,
+  snapshot: uploadField.snapshot,
+  onUploaded: uploadField.apply,
 })
 const root = ref<HTMLElement | null>(null)
 useUploadRowFocus(root, () => intake.queue.value.map((item) => `${item.id}:${item.status}`).join())
-useUnsavedGuard(() => intake.sending.value, () => uploadQuestion(t), { updateDrops: leavesContent })
+if (!session) useUnsavedGuard(() => intake.sending.value, () => uploadQuestion(t), { updateDrops: leavesContent })
 
 function onFiles(files: File[]) {
   uploadNotice.value = ''
   intake.offer(files)
-}
-
-function fitNotice(room: number, limit: number, source: 'upload' | 'pick', total = 0): string {
-  if (room === 0) return t(`field.media.${source}Full`, { max: limit })
-  const form = pluralRule(lang.value, source === 'upload' ? total - room : room)
-  return t(`field.media.${source}Capped_${form}`, { count: room, max: limit, total })
 }
 
 const cropItem = ref<MediaItem | null>(null)
@@ -226,7 +236,7 @@ async function onConfirm(picked: string[]) {
     if (max.value !== undefined && next.length > max.value && next.length > ids.value.length) {
       const room = Math.max(0, max.value - kept.length)
       model.value = [...kept, ...next.slice(kept.length, kept.length + room)]
-      uploadNotice.value = fitNotice(room, max.value, 'pick')
+      uploadNotice.value = fitNotice(t, lang.value, room, max.value, 'pick')
       return
     }
     model.value = next

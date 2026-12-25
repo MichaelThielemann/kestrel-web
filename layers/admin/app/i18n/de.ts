@@ -2113,6 +2113,9 @@ export const de: Record<CatalogKey, string> = {
   'field.media.uploadKept': 'Das Feld wurde geändert, während die Datei hochgeladen wurde. Ihre Auswahl bleibt bestehen, die hochgeladene Datei liegt in der Mediathek.',
   'field.media.uploadFailed': 'Upload fehlgeschlagen: {name}.',
   'field.media.oneFile': 'Dieses Feld nimmt eine Datei. Bitte eine einzelne Datei wählen oder ablegen.',
+  'field.media.uploadGone_one': '„{name}“ wurde nicht in „{field}“ eingetragen: Den Block oder die Zeile dafür gibt es nicht mehr. Die Datei liegt in der Mediathek.',
+  'field.media.uploadGone_other': '{count} Dateien wurden nicht in „{field}“ eingetragen: Den Block oder die Zeile dafür gibt es nicht mehr. Sie liegen in der Mediathek: {name}.',
+  'field.media.uploadGone.fix': 'Datei an der gewünschten Stelle aus der Mediathek wählen.',
 
   'combobox.moved': '{label} an Position {pos} von {total} verschoben',
   'combobox.move_earlier': '{label} nach vorne verschieben',

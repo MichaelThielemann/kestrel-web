@@ -6,7 +6,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, writeKeys } from '../utils/edit-form'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
@@ -34,6 +34,7 @@ import { knownTitles } from '../utils/known-titles'
 import { useEditFormFreshness } from './useEditFormFreshness'
 import { useWorkingCopy } from './useWorkingCopy'
 import { useCopyLoad } from './useCopyLoad'
+import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
@@ -366,6 +367,14 @@ export function useEditForm(opts: UseEditFormOptions) {
     for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) { errors[n] = ''; Reflect.deleteProperty(errorReasons, n) }
     if (!gapRefusal.follow()) formError.value = ''
   }
+
+  const uploads = useFieldUploads({
+    values,
+    blocksField: () => blocksField.value,
+    memory: rowMemory,
+    propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
+    write: (name, value, step) => ownStep(() => setField(name, value, step)),
+  })
 
   function loadSnapshot(snapshot: Record<string, unknown>): void {
     const next = formValuesOf(snapshot)
@@ -911,6 +920,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateAll,
     markInvalid,
     kept,
+    uploads,
     rowMemory,
     limitBlocks,
     limitPlaces,

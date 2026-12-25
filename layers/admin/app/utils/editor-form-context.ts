@@ -7,6 +7,7 @@ import type { RowErrorMap } from './row-errors'
 import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
+import type { FieldUploads } from '../composables/useFieldUploads'
 
 /** A request to show a block: in its fields on a phone, or in the structure; `n` tells repeated requests for one block apart. */
 export interface BlockReveal {
@@ -112,6 +113,8 @@ export interface EditorFormContext {
   followRetry?: () => void
   /** Holds that input while its field is off the screen. */
   kept?: KeptInputs
+  /** The uploads into media fields, which go on while their field is off the screen. */
+  uploads?: FieldUploads
   /** The primary-language document of the record while a translation is open, else `null`. */
   translationSource?: ComputedRef<TranslationSourceView | null>
   /** Writes the source's value of the field `name` into the form, as an edit that can be undone. */
@@ -122,6 +125,9 @@ export interface EditorFormContext {
 
 /** The address of a record in the language `locale`. */
 export const recordAddress = (collection: string, id: string, mode: 'single' | 'multi', locale: string): string => `/admin/${collection}${mode === 'single' ? '' : `/${id}`}?locale=${encodeURIComponent(locale)}`
+
+/** Starts the scope of the fields of a block, followed by the block's id. */
+export const BLOCK_SCOPE_PREFIX = 'blocks:'
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */
 export const fieldScopeKey = Symbol('kestrel.fieldScope') as InjectionKey<string>
