@@ -24,9 +24,10 @@
     &__field[data-active]:not([aria-invalid='true'], [data-warning], [data-disabled]) {
       &,
       &:hover {
-        border-color: var(--k-accent);
-        box-shadow: inset 0 0 0 var(--k-line) var(--k-accent);
+        @include field-open;
       }
+
+      .ui-datepicker__trigger { color: var(--k-accent); }
     }
     &__popover-label {
       margin-block-end: var(--k-space-4);

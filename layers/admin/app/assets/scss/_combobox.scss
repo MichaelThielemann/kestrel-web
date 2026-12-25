@@ -8,8 +8,18 @@
       flex-wrap: nowrap;
       align-items: center;
       gap: 0;
+      position: relative;
       padding-block: var(--k-space-2);
-      padding-inline: var(--k-space-8) var(--k-space-4);
+      padding-inline: var(--k-space-8) calc(var(--k-space-24) + var(--k-space-2));
+
+      &:has([aria-expanded='true']) {
+        @include field-open;
+
+        .ui-combobox__chevron,
+        .ui-link-settings__trigger[aria-expanded='true'] {
+          color: var(--k-accent);
+        }
+      }
 
       &[data-invalid]:has(.ui-combobox__trigger:focus-visible) {
         @include field-ring;
@@ -139,8 +149,9 @@
       text-overflow: ellipsis;
     }
     &__chevron {
-      flex: none;
-      margin-inline-end: var(--k-space-4);
+      position: absolute;
+      inset-inline-end: calc(var(--k-space-8) - var(--k-line));
+      inset-block-end: calc((var(--k-h-control) - var(--k-icon-sm)) / 2 - var(--k-line));
       color: var(--k-text-secondary);
     }
     &__trigger:disabled .ui-combobox__chevron { color: var(--k-disabled-text); }
@@ -166,7 +177,7 @@
       box-shadow: var(--k-shadow-popover);
 
       @media (max-width: 30rem) {
-        inline-size: calc(100vw - 2 * var(--k-space-8));
+        inline-size: max(var(--reka-popper-anchor-width), 12rem);
       }
     }
     &__content--anchored {
@@ -266,16 +277,10 @@
       &.is-multiple[data-state='checked'] { font-weight: var(--k-weight-regular); }
     }
     &__box {
-      flex: none;
+      @include check-box;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-sizing: border-box;
-      inline-size: 16px;
-      block-size: 16px;
-      border: var(--k-line) solid var(--k-border-strong);
-      border-radius: var(--k-radius-sm);
-      background: var(--k-bg-surface);
       color: var(--k-on-accent);
     }
     &__item[data-state='checked'] .ui-combobox__box {
@@ -358,10 +363,10 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      &[data-active] .ui-badge {
-        outline: var(--k-line) solid var(--k-border-strong);
-        outline-offset: calc(-1 * var(--k-line));
-      }
+    }
+    &__item[data-active] .ui-badge {
+      outline: var(--k-line) solid var(--k-border-strong);
+      outline-offset: calc(-1 * var(--k-line));
     }
     &__check { color: var(--k-accent); }
   }

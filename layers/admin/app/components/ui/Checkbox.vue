@@ -59,15 +59,9 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
 
 #{$root} {
   .ui-checkbox {
+    @include mixins.check-box;
     position: relative;
-    flex: none;
-    box-sizing: border-box;
-    width: 18px;
-    height: 18px;
     margin: 0;
-    border: var(--k-line-strong) solid var(--k-border-strong);
-    border-radius: var(--k-radius-sm);
-    background: var(--k-bg-surface);
     appearance: none;
     cursor: pointer;
 

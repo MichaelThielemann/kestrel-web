@@ -40,7 +40,7 @@ const reference = computed(() => props.anchor ?? (props.tooltip === undefined ? 
       <slot name="trigger" />
     </PopoverTrigger>
     <PopoverPortal :to="portalTarget">
-      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="6" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
+      <PopoverContent class="ui-popover u-stack" :data-more="more || undefined" :class="{ 'ui-popover--anchored': anchor }" :aria-label="label" :reference="reference" :side="side" :align="align" :side-offset="anchor ? 4 : 6" :collision-padding="8" @open-auto-focus="onOpenAutoFocus" @close-auto-focus="emit('closeAutoFocus', $event)">
         <slot />
       </PopoverContent>
     </PopoverPortal>

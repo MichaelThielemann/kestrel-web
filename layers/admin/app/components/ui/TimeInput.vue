@@ -216,6 +216,10 @@ onUnmounted(() => {
   }
   .ui-time__control {
     position: relative;
+
+    &:has(.ui-time__toggle[data-state='open']) .ui-time__input {
+      @include mixins.field-open;
+    }
   }
   .ui-time__input {
     @include mixins.input-base;
@@ -229,7 +233,7 @@ onUnmounted(() => {
     @include mixins.focus-ring;
     position: absolute;
     inset-block: 0;
-    inset-inline-end: var(--k-space-2);
+    inset-inline-end: 3px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -251,7 +255,8 @@ onUnmounted(() => {
   }
   .ui-time__content {
     z-index: var(--k-z-popover);
-    min-inline-size: max(8rem, var(--reka-popover-trigger-width, 0px));
+    box-sizing: border-box;
+    inline-size: max(var(--reka-popper-anchor-width), 8rem);
     padding: var(--k-space-4);
     background: var(--k-bg-surface);
     border: var(--k-line) solid var(--k-border-strong);

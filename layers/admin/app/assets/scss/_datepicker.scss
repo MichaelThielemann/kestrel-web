@@ -13,6 +13,11 @@
       font-size: var(--k-text-md);
       line-height: var(--k-leading-md);
 
+      &:has(.ui-datepicker__trigger[data-state='open']) {
+        @include field-open;
+
+        .ui-datepicker__trigger[data-state='open'] { color: var(--k-accent); }
+      }
       &:has(.ui-datepicker__segment:focus) {
         @include field-ring;
         border-color: var(--k-accent);
@@ -72,6 +77,8 @@
     &__empty-text { @include sr-only; }
     &__grid {
       border-collapse: collapse;
+      inline-size: 100%;
+      table-layout: fixed;
 
       td { padding: 0; }
     }
@@ -101,6 +108,10 @@
       border: var(--k-line) solid var(--k-border-strong);
       border-radius: var(--k-radius-md);
       box-shadow: var(--k-shadow-popover);
+      box-sizing: border-box;
+      inline-size: var(--reka-popper-anchor-width);
+      min-inline-size: 16rem;
+      max-inline-size: calc(100vw - 2 * var(--k-space-8));
       padding: var(--k-space-8);
       z-index: var(--k-z-popover);
     }
@@ -141,9 +152,8 @@
     }
     &__heading { font-weight: var(--k-weight-semibold); font-size: var(--k-text-md); line-height: var(--k-leading-md); }
     &__weekday {
-      min-inline-size: 36px;
       text-align: center;
-      padding: var(--k-space-4);
+      padding: var(--k-space-4) 0;
       color: var(--k-text-muted);
       font-size: var(--k-text-sm);
       font-weight: var(--k-weight-semibold);
@@ -154,7 +164,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
+      width: 100%;
       height: var(--k-h-control);
       border: 0;
       border-radius: var(--k-radius-md);

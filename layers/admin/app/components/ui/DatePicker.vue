@@ -59,6 +59,7 @@ const inlineDate = shallowRef<DateValue | undefined>(restored?.date ? parseDate(
 const inlineTime = ref<string | null>(restored?.time ?? null)
 const rejected = ref<string | null>(restored?.rejected ?? null)
 const inlineTimeInvalid = ref(rejected.value !== null)
+const column = ref<HTMLElement | null>(null)
 const inlineTimeInput = ref<{ showModel: () => void } | null>(null)
 
 function composed(date: DateValue | undefined, time: string | null): string | null {
@@ -181,7 +182,7 @@ function clear() {
     :readonly="readonly"
     :locale="displayLocale"
   >
-    <div class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut" @focusin="leftPair = false">
+    <div ref="column" class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut" @focusin="leftPair = false">
       <DatePickerField
         v-slot="{ segments }"
         class="ui-datepicker__field"
@@ -236,7 +237,8 @@ function clear() {
       class="ui-datepicker__content"
       :aria-label="withTime ? t('datePicker.chooseDateTime') : t('datePicker.chooseDate')"
       align="start"
-      :side-offset="6"
+      :reference="column ?? undefined"
+      :side-offset="4"
       :collision-padding="8"
       :portal="{ to: portalTarget }"
     >

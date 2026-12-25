@@ -45,9 +45,9 @@ describe('the lists of select and combobox, and the calendar', () => {
     expect(rule(combobox, '.ui-combobox__content')).toContain('max-inline-size: calc(100vw')
   })
 
-  it('fill the viewport width on a phone', () => {
-    expect(select).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-select__content\s*\{\s*inline-size: calc\(100vw/)
-    expect(combobox).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: calc\(100vw/)
+  it('are as wide as their field on a phone', () => {
+    expect(select).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-select__content\s*\{\s*inline-size: max\(var\(--reka-select-trigger-width\), 12rem\)/)
+    expect(combobox).toMatch(/@media \(max-width: 30rem\)[\s\S]*?\.ui-combobox__content\s*\{\s*inline-size: max\(var\(--reka-popper-anchor-width\), 12rem\)/)
   })
 
   it('ring the highlighted option of a select only for keyboard use', () => {

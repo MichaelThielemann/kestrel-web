@@ -141,9 +141,17 @@ function onCloseAutoFocus(event: Event) {
     text-align: start;
     font-family: inherit;
     cursor: pointer;
+    padding-inline-end: calc(var(--k-space-8) - var(--k-line));
 
     &:disabled {
       cursor: not-allowed;
+    }
+    &[data-state='open'] {
+      @include mixins.field-open;
+
+      .ui-select__icon {
+        color: var(--k-accent);
+      }
     }
   }
   .ui-select__value {
@@ -180,7 +188,7 @@ function onCloseAutoFocus(event: Event) {
     box-shadow: var(--k-shadow-popover);
 
     @media (max-width: 30rem) {
-      inline-size: calc(100vw - 2 * var(--k-space-8));
+      inline-size: max(var(--reka-select-trigger-width), 12rem);
     }
   }
   .ui-select__viewport {

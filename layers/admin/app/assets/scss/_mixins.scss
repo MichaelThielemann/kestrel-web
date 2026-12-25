@@ -240,6 +240,22 @@
   outline-offset: var(--k-focus-offset);
 }
 
+@mixin field-open {
+  @include field-ring;
+
+  border-color: var(--k-accent);
+}
+
+@mixin check-box {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: var(--k-line-strong) solid var(--k-border-strong);
+  border-radius: var(--k-radius-sm);
+  background: var(--k-bg-surface);
+}
+
 @mixin invalid-frame($shadow: true, $focus: false) {
   border-color: var(--k-danger);
 

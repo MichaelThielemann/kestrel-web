@@ -333,7 +333,7 @@ function returnFocus(event: Event) {
           class="ui-datepicker__content"
           :aria-label="contentLabel"
           align="start"
-          :side-offset="6"
+          :side-offset="4"
           :collision-padding="8"
           @open-auto-focus="focusInitialDay"
           @close-auto-focus="returnFocus"
