@@ -3413,16 +3413,25 @@ the bounds and the rules of `x-kestrel-rules`.
 without a derived schema as `preset/field-bounds-schema`, and a references entry with other media types than
 `collectionsUi` accepts as `preset/references-needs-accept`.
 
-The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them are in the
-reference index, so the server refuses to delete what a row uses, and "Used in" names the entry. The index rebuilds at the
-start after such a field is added, changed or removed, so stored rows count without being saved again. A row that names a
-file or an entry which does not exist, for example one deleted before the field was declared, does not stop a save, and the
-id stays as it is. The editor lists each such place of a collection's repeater above the form, with a link that opens the
-row, and `kestrel upgrade data` lists them as `data/missing-reference`. A file in the trash still exists here; an entry in the
-trash does not.
+The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them, and the
+positions the schema of a declared field type marks with `x-kestrel-ref`, are in the reference index, so the server refuses
+to delete what a row uses, and "Used in" names the entry. The index rebuilds at the start after such a field is added,
+changed or removed, so stored rows count without being saved again.
+
+A declared type that marks references cannot hold a `$ref` where a row uses it, because its schema becomes a part of the
+schema of the rows. The start stops then and names the field; write the part in place of the `$ref`. The type may hold one
+where a collection uses it as a field of its own. An `$id` in it has no effect in a row.
+
+Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
+block and in a list the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
+`DANGLING_REF` by a write that carries it. The editor lists each such place above the form, on pages too, with a link that
+leads there and marks it. A field that a condition hides is listed as well; its link leads to the row or the block it
+stands in, or to the field the condition depends on. A file in the trash still exists here, an entry in the trash does
+not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
+is not listed. `kestrel upgrade data` lists the places of all stored content as `data/missing-reference`.
 
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
-bound, `data/media-type` for a file of another type than a collection field, a field in its rows or a block prop accepts, and `data/block-body`
+bound, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
 for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and restoring a version of such a document or importing it is refused, naming the field. Correct those documents in the
 admin. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
@@ -5278,6 +5287,12 @@ what else a consumer changes by hand.
 Two admin strings of 3.x are gone: `seo.descriptionPlaceholder` and `richtext.linkUrl`. A text of your own for one
 of them in your `shared/admin-i18n.ts` overrides is not shown any more and `nuxt typecheck` rejects the key; delete it. The
 visible label of the link address is `richtext.linkTarget`.
+
+The first start after the update rebuilds the reference index, because the rows of the collections' repeaters are in it now.
+`/api/ready` answers 503 until that is done, and `/api/health` answers 200 meanwhile. With 80 references per entry it took
+3.1 s for 2,000 entries and 19.5 s for 10,000; every later start skips it. A platform that waits for `/api/ready` before
+it keeps a new instance needs a timeout above that for this start, or it stops the instance in the middle and the next one
+begins again.
 
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a

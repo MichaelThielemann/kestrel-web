@@ -751,12 +751,16 @@
   row's field does not accept is refused with `MEDIA_TYPE_NOT_ACCEPTED`, naming the row. Before, both went through. Stored
   rows count without being saved again: the reference index rebuilds at the first start. A stored file of another type stays readable
   and is delivered; only a write that carries the repeater is refused. A row that names a file or an entry which does not exist is saved
-  and keeps the id, as in a block; the editor lists each such place with a link above the form. The start now stops with
+  and keeps the id, as in a block. The start now stops with
   `preset/media-accept-invalid` for an `accept` list of a media field in a row that is empty or names something other than a media
   type. A module list written by hand passes the same `collectionsUi` and `fieldTypes` to `presetSchemas()` and `referenceSchemas()`; an entry without the
   row schemas is reported as `preset/field-bounds-schema`. The bounds of the fields in a row (`max`, `maxLength`, `min`)
   stay with the admin. Upgrade rules: `kestrel upgrade data` lists the files of another type as `data/media-type` and the files and entries
   that do not exist as `data/missing-reference`.
+- A declared field type whose schema marks references with `x-kestrel-ref` stops the start when a row of a collection's
+  repeater uses it and the schema holds a `$ref`. The message names the field and the `$ref`; write the part it names in
+  its place in `shared/field-types.ts`. A type without `x-kestrel-ref`, and one used only by blocks or as a field of the
+  collection itself, is not affected. Upgrade rule: none, `kestrel check` reports it.
 - A field component of your own gets `null` in a collection field that is stored empty, also when its type declares
   `empty` in `defineFieldTypes()`. Before, the form put the `empty` value in its place, so a component that reads a
   property of the value (`model.value.x`) never met `null`; now it fails when such an entry opens. The way out is to
@@ -3232,8 +3236,11 @@
 
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
-- The notice about stored content outside the rules of its field, and the refusal of a file of another type, name and open the row
-  the file stands in instead of the whole repeater.
+- The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait
+  and how to correct them. It and the refusal of a file of another type lead to the row and the file, not to the whole repeater.
+- The editor lists the files and entries an entry or a page names although they do not exist, in its fields, rows and
+  blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
+  relation field say so too, and the mark on a file in a list names its cause.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
@@ -4250,8 +4257,11 @@
   `data/block-body` in the admin: the server refuses a write that carries a field above its bound, the restore of such a
   version or its import, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
   other files `accept: "any"` in its `collectionsUi` override.
-- Look at what `kestrel upgrade data` lists as `data/missing-reference`: rows of a collection's repeater whose file or entry was
-  deleted while nothing guarded it. Choose another one or clear the field in the admin; the entry can be saved either way.
+- Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
+  exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
+  only one that carries it.
+- Allow more time for the first start on a large site: it rebuilds the reference index, and `/api/ready` answers 503 until
+  then. With 80 references per entry it took 3.1 s for 2,000 entries and 19.5 s for 10,000. Later starts skip it.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them
