@@ -684,13 +684,15 @@
   warnings: each is logged once with the fix as `hint`, listed under Insights and in `GET /admin/insights/manifest`
   as `host-warning` with its `check`, and reported by `kestrel check`. Needs `kestrel` 7. The messages state cause and
   fix apart, and `PresetProblem` has `hint`. See `docs/consuming-kestrel-web.md` §4, "What the server says at start".
-- Insights → Live answers first whether the server has a problem: a line above the figures says that no value is over its
-  warning level, or lists what is, with the cause, a link to the pipeline, step or group that ran longest and, where it
-  is known, the fix. Below, "Server load" shows memory, CPU, event loop and database as figures with an explanation each,
-  as curves of the last 60 minutes or since the start, and as a table. A minute the server could not measure is a marked
-  gap, never a zero. A table of the atomic groups shows which one holds the database longest, and the tables of pipelines
-  and steps have a column for the longest run. The `insights` feature adds the pipeline `insightsLoad`
-  (`GET /admin/insights/load`, `insights.read`); the warning levels are in `docs/insights.md`.
+- Insights → Live answers first whether the server has a problem: a line above the figures says that no value is over
+  its warning level, or lists what was wrong in the last 60 minutes, with what followed from it, a link to the pipeline,
+  step or group that may be the cause and, where it is known, the fix. A call or an atomic group the database gave up on
+  is reported from the first one on, for an hour. It also says when the server has stopped measuring. Below, "Server
+  load" shows memory, CPU, event loop and database as figures with an explanation each, as curves of the last 60 minutes
+  or since the start, and as a table. A minute the server could not measure is a marked gap, never a zero. A table of
+  the atomic groups shows which one holds the database longest, and the tables of pipelines and steps have a column for
+  the longest run. The `insights` feature adds the pipeline `insightsLoad` (`GET /admin/insights/load`,
+  `insights.read`); the warning levels are in `docs/insights.md`.
 - `KestrelUiTrendLine` draws a small curve with gaps, a bound, a limit and a text alternative, `KestrelUiTrendKey` explains
   its marks, and `KestrelUiStat` has a `help` slot for an explanation behind a button beside its label. A row of
   `KestrelUiTable` with the class `ui-table__row--marked` is the one a link led to.

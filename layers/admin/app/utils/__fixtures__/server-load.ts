@@ -6,7 +6,7 @@ export const MB = 1024 * 1024
 
 /** The sample that ends `minute` minutes after the start, of a calm server. */
 export function loadSample(minute: number, patch: Partial<InsightsLoadSample> = {}): InsightsLoadSample {
-  return { at: START + minute * MINUTE, ms: MINUTE, rssBytes: 200 * MB, heapUsedBytes: 90 * MB, externalBytes: 12 * MB, cpuShare: 0.1, loopShare: 0.1, loopDelayP99Ms: 2, loopDelayMaxMs: 30, groupShare: 0.05, busyShare: 0.08, ...patch }
+  return { at: START + minute * MINUTE, ms: MINUTE, rssBytes: 200 * MB, heapUsedBytes: 90 * MB, externalBytes: 12 * MB, cpuShare: 0.1, loopShare: 0.1, loopDelayP99Ms: 2, loopDelayMaxMs: 30, groupShare: 0.05, busyShare: 0.08, timedOutCalls: 0, abortedGroups: 0, ...patch }
 }
 
 /** The load of a calm server five minutes after its start; `recent` stands for the whole time unless `sinceStart` is given. */

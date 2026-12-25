@@ -112,7 +112,7 @@ describe('the server load', () => {
 
   it('says that calls gave up waiting', async () => {
     const view = await panel(serverLoad({ waits: { count: 100, over10Ms: 1, timedOut: 3, totalMs: 10, maxMs: 5000 } }))
-    expect(view.get('.ui-stat__error').text()).toBe('3 given up')
+    expect(view.get('.ui-stat__error').text()).toBe('3 given up since the start')
   })
 
   it('offers no choice before the first sample and says when it comes, or that none came', async () => {
@@ -126,8 +126,8 @@ describe('the server load', () => {
 })
 
 describe('the findings', () => {
-  const findings = async (load: Load, patch: { counters?: ReturnType<typeof liveCounters>; now?: number | null; complete?: boolean } = {}) => {
-    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, counters: liveCounters(), now: null, complete: true, ...patch } })
+  const findings = async (load: Load, patch: { counters?: ReturnType<typeof liveCounters>; now?: number | null; complete?: boolean; loadFailed?: boolean } = {}) => {
+    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, counters: liveCounters(), now: null, complete: true, loadFailed: false, ...patch } })
     return wrapper
   }
   const cutOff = (timeout: number) => ({ begin: 0, commit: 0, rollback: 0, timeout })
@@ -137,7 +137,7 @@ describe('the findings', () => {
     wrapper?.unmount()
     expect((await findings(serverLoad({ recent: [] }))).find('.ui-alert').exists()).toBe(false)
     wrapper?.unmount()
-    expect((await findings(serverLoad(), { now: START + 25 * MINUTE })).find('.ui-alert').exists()).toBe(false)
+    expect((await findings(serverLoad(), { now: START + 25 * MINUTE })).find('.ui-alert--success').exists()).toBe(false)
     wrapper?.unmount()
     expect((await findings(serverLoad(), { complete: false })).find('.ui-alert').exists()).toBe(false)
   })
@@ -151,14 +151,22 @@ describe('the findings', () => {
     expect(one?.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en['insights.load.finding.memoryFix']}`)
   })
 
-  it('names the group, how often it was cut off since the start and how many more there are, and leads to it and to its slowest step', async () => {
-    const cut = groupStats({ pipeline: 'updatePage', group: 2, failed: cutOff(3) })
-    const view = await findings(serverLoad(), { counters: liveCounters({ groups: [cut, groupStats({ holdMaxMs: 1500 }), groupStats({ pipeline: 'login', failed: cutOff(1) })] }) })
-    expect(view.get('li').text()).toContain('Cut off since the start, 3×: updatePage, group 2.')
-    expect(view.get('.ui-message-lines__line').text()).toBe('1 more group was cut off, see "Atomic groups".')
+  it('leads with what an aborted group left behind, says when, and leads to the group and to a step long enough to be the cause', async () => {
+    const cut = groupStats({ pipeline: 'updatePage', group: 2, holdMaxMs: 690, failed: cutOff(3) })
+    const recent = [loadSample(1, { abortedGroups: 1 }), loadSample(2)]
+    const view = await findings(serverLoad({ recent }), { counters: liveCounters({ groups: [cut, groupStats({ holdMaxMs: 1500 }), groupStats({ pipeline: 'login', failed: cutOff(1) })] }) })
+    expect(view.get('.ui-alert__title').text()).toBe(en['insights.load.failed'])
+    expect(view.get('strong').text()).toBe('Changes were not saved')
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/^In the last 60 minutes 1 atomic group did not get its turn or ran into the time limit, last at \d+:\d\d.*\. Most often since the start: updatePage, group 2\. Since the start the step content\.update:pages ran longest in this pipeline \(700 ms\): this may be the cause\.$/)
+    expect(view.get('.ui-message-lines__line').text()).toBe('1 more group was aborted since the start, see "Atomic groups".')
     expect(view.findAll('.ui-place-link').map((link) => link.text())).toEqual(['updatePage, group 2', 'content.update:pages'])
     for (const link of view.findAll('.ui-place-link')) await link.trigger('click')
     expect(view.emitted('show')).toEqual([['group:updatePage:2'], ['step:updatePage:content.update:pages']])
+  })
+
+  it('leaves an abort of an earlier hour to the figure and the table', async () => {
+    const view = await findings(serverLoad({ waits: { count: 100, over10Ms: 1, timedOut: 7, totalMs: 10, maxMs: 5000 } }), { counters: liveCounters({ groups: [groupStats({ failed: cutOff(3) })] }) })
+    expect(view.get('.ui-alert').text()).toBe(en['insights.load.ok'])
   })
 
   it('says nothing above the figures about a group that only ran for over a second', async () => {
@@ -167,15 +175,48 @@ describe('the findings', () => {
 
   it('names the slowest pipeline of a busy server and leads to its row', async () => {
     const view = await findings(serverLoad({ recent: [1, 2, 3].map((minute) => loadSample(minute, { loopShare: 0.95 })) }))
-    expect(view.get('.ui-message-lines__message').text()).toMatch(/The pipeline listPages ran longest \(1\.9 sec\)\.$/)
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/ Since the start the pipeline listPages ran longest \(1\.9 sec\): this may be the cause\.$/)
     await view.get('.ui-place-link').trigger('click')
     expect(view.emitted('show')).toEqual([['pipeline:listPages']])
   })
 
-  it('says that calls to the database failed because they waited too long', async () => {
-    const view = await findings(serverLoad({ waits: { count: 100, over10Ms: 1, timedOut: 7, totalMs: 10, maxMs: 5000 } }))
-    expect(view.get('strong').text()).toBe(en['insights.load.finding.waitTimeoutTitle'])
-    expect(view.get('.ui-message-lines__message').text()).toContain('7 calls')
+  it('says that calls to the database failed because they waited too long, and does not call them a value', async () => {
+    const recent = [loadSample(1, { timedOutCalls: 4 }), loadSample(2, { timedOutCalls: 3 })]
+    const view = await findings(serverLoad({ recent }))
+    expect(view.get('.ui-alert__title').text()).toBe(en['insights.load.failed'])
+    expect(view.get('strong').text()).toBe(en['insights.load.finding.timedOutCallsTitle'])
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/^In the last 60 minutes 7 calls waited too long for the database and gave up, last at \d+:\d\d/)
+  })
+
+  it('counts only measured values in the heading when something failed as well', async () => {
+    const recent = [1, 2, 3].map((minute) => loadSample(minute, { loopShare: 0.95, timedOutCalls: 1 }))
+    expect((await findings(serverLoad({ recent }))).get('.ui-alert__title').text()).toBe('1 value is over its warning level, and something failed')
+  })
+
+  it('names no step after a pause that none of them was long enough for', async () => {
+    const view = await findings(serverLoad({ recent: [1, 2, 3].map((minute) => loadSample(minute, { loopDelayMaxMs: 2600 })) }))
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/2\.6 sec\.$/)
+    expect(view.find('.ui-place-link').exists()).toBe(false)
+  })
+
+  it('says when measuring stopped, in place of the all-clear and above older findings, and announces it once', async () => {
+    const view = await findings(serverLoad(), { now: START + 6 * MINUTE })
+    const spoken = () => view.get('[role="status"]').text()
+    expect(spoken()).toBe(en['insights.load.ok'])
+    await view.setProps({ now: START + 12 * MINUTE })
+    expect(view.findAll('.ui-alert').map((alert) => alert.text())).toEqual(['No current measurement, the last one was 7 minutes ago. When the server could not measure, the cause is in its log.'])
+    expect(view.get('.ui-alert').classes()).toContain('ui-alert--info')
+    expect(spoken()).toBe(en['insights.load.staleSpoken'])
+    await view.setProps({ now: START + 14 * MINUTE })
+    expect(view.get('.ui-alert').text()).toContain('9 minutes ago')
+    expect(spoken()).toBe(en['insights.load.staleSpoken'])
+    await view.setProps({ load: serverLoad({ recent: [loadSample(5, { timedOutCalls: 1 })] }) })
+    expect(view.findAll('.ui-alert').map((alert) => alert.classes().find((name) => /--(info|warning)$/.test(name)))).toEqual(['ui-alert--info', 'ui-alert--warning'])
+    expect(spoken()).toContain(en['insights.load.finding.timedOutCallsTitle'])
+  })
+
+  it('leaves the reason to the error when the load cannot be read', async () => {
+    expect((await findings(serverLoad(), { now: START + 12 * MINUTE, complete: false, loadFailed: true })).find('.ui-alert').exists()).toBe(false)
   })
 
   it('announces the findings politely, and again only when another one comes or one goes', async () => {

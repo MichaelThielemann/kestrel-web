@@ -6,6 +6,7 @@ import { liveRowAttrs } from '#kestrel-admin/composables/useLiveRows'
 import { LOAD_BOUNDS, liveRowKey } from '#kestrel-admin/utils/insights-load'
 
 const props = defineProps<{ groups: readonly InsightsGroupStats[]; marked: string | null }>()
+const emit = defineEmits<{ back: [] }>()
 
 const { t, lang } = useT()
 
@@ -33,7 +34,7 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
         </template>
         <template #body>
           <tr v-for="g in rows" :key="`${g.pipeline}:${g.group}`" v-bind="liveRowAttrs(liveRowKey.group(g), marked)">
-            <td><KestrelInsightsName :name="g.pipeline" /></td>
+            <td><KestrelInsightsRowName :name="g.pipeline" :marked="marked === liveRowKey.group(g)" @back="emit('back')" /></td>
             <td data-numeric>{{ g.group }}</td>
             <td data-numeric>{{ g.count }}</td>
             <td data-numeric>{{ g.rollbacks }}</td>

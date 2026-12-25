@@ -1,4 +1,5 @@
 import { useInsights } from '#kestrel-admin/composables/useInsights'
+import { isStale } from '#kestrel-admin/utils/insights-load'
 
 const STATS_EVERY_MS = 5000
 const LOAD_EVERY_MS = 60_000
@@ -107,8 +108,8 @@ export function useInsightsLive() {
       const last = load.value?.recent.at(-1)
       return last === undefined || loadReadAt.value === null ? null : last.at + clock.value - loadReadAt.value
     }),
-    /** Whether both the counters and the load were read and neither failed since. */
-    complete: computed(() => lastUpdatedAt.value !== null && load.value !== null && !statsError.value && !serverLoadError.value),
+    /** Whether both the counters and the load were read, neither failed since, and the counters are not old because their read does not end. */
+    complete: computed(() => lastUpdatedAt.value !== null && !isStale(lastUpdatedAt.value, clock.value) && load.value !== null && !statsError.value && !serverLoadError.value),
     refresh,
   }
 }

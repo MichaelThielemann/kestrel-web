@@ -80,20 +80,24 @@ The field is optional in `InsightsStats`, so an admin built against an older bac
 without `recentFailures` renders the empty state instead of failing.
 
 ## Server load
-The live tab says first whether a value is over its warning level, and if so what is wrong, why it matters and
-what to do. Where the cause is not known from the numbers, the text names the entry that ran longest and links to
-its row. The all-clear needs a sample of the last three minutes, and it is taken back as soon as the counters or
-the load cannot be read. A screen reader hears the findings again only when another one comes or one goes. The
-warning levels are in `LOAD_BOUNDS` of `utils/insights-load.ts`:
+The live tab says first what was wrong in the last 60 minutes, why it matters and what to do. Every line reads the
+samples of `recent` only, so it goes away by itself; what lies further back stays at the figures and in the tables,
+with its number since the start. Where the cause is not known from the numbers, the text names the entry that ran or
+held longest since the start as a possible one and links to its row, from where a link leads back; an entry that is
+shorter than the pause, the hold or the wait it would have to explain is not named. The all-clear needs counters and a
+sample of the last three minutes, and it is taken back as soon as the counters or the load cannot be read. When the
+load is read but has no sample of the last three minutes, a line says so and points to the log of the server. A screen
+reader hears the lines again only when another one comes or one goes. The warning levels are in `LOAD_BOUNDS` of
+`utils/insights-load.ts`:
 
 | reported | when |
 |---|---|
-| memory | the last sample, or the highest value since the start, reaches 85 % of the memory limit; never without a limit |
-| atomic group | a group was cut off at the time limit since the start |
-| failed calls | a call to the database gave up waiting since the start |
+| memory | the last sample, or the highest of the last 60 minutes, reaches 85 % of the memory limit; never without a limit |
+| changes not saved | one atomic group did not begin or was aborted at the time limit (`abortedGroups`) |
+| failed calls | one call to the database gave up waiting (`timedOutCalls`) |
 | event loop | busy for at least 90 % of the time in at least 3 of the last 60 samples |
 | standstill | a pause of at least one second in at least 3 of the last 60 samples |
-| database | atomic groups held it for more than half of the time in at least 3 of the last 60 samples, or more than 5 % of at least 1000 waits since the start took longer than 10 ms |
+| database | atomic groups held it for more than half of the time in at least 3 of the last 60 samples |
 
 The panel shows the last sample as figures, each with an explanation behind its button, and the samples as
 curves or as a table. A minute without a measurement is a gap: the line breaks, the stretch is hatched, and
@@ -104,8 +108,8 @@ the time of the server, which goes on while it does not answer, the figures show
 measurement was. After a restart the page reads the load again at once and drops that of the process before.
 Before the first sample, one minute after the start, the panel says that there are none yet.
 
-The table of the atomic groups marks a group that held the database for more than one second or was cut off; only the
-second is reported above the figures.
+The table of the atomic groups marks a group that held the database for more than one second or was cut off, both since
+the start. The share of the waits over 10 ms is only known since the start and stands at the figure.
 
 The database figures count the calls of all modules that report their use. The replication reads through a
 connection of its own and is not counted. The memory is that of the server process: with

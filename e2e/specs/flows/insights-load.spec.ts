@@ -52,11 +52,26 @@ test("a gap stays a gap in the curves and in the table", async ({ page }) => {
 test("high load is reported above the figures, the memory first and with what to do", async ({ page }) => {
   await open(page, "high");
   const notice = page.locator(".insights-live > .ui-alert--warning");
-  await expect(notice).toContainText("5 Messwerte liegen über ihrem Warnwert");
+  await expect(notice).toContainText("4 Messwerte liegen über ihrem Warnwert, außerdem ist etwas fehlgeschlagen");
   await expect(notice.locator("li").first()).toContainText("Der Speicher ist fast voll");
   await expect(notice.locator("li").first()).toContainText("Lösung: Speichergrenze des Servers erhöhen");
   const [above, below] = await Promise.all([notice.boundingBox(), page.getByRole("heading", { name: "Serverlast" }).boundingBox()]);
   expect(above?.y ?? Number.NaN).toBeLessThan(below?.y ?? Number.NaN);
+});
+
+test("an abort is reported above the figures for an hour, then only at the figure and in the table", async ({ page }) => {
+  await open(page, "aborted");
+  const notice = page.locator(".insights-live > .ui-alert--warning");
+  await expect(notice.locator(".ui-alert__title")).toHaveText("In den letzten 60 Minuten ist etwas fehlgeschlagen");
+  await expect(notice.locator("li")).toHaveCount(2);
+  await expect(notice).toContainText(/kamen 3 atomare Gruppen nicht an die Reihe oder liefen in die Zeitgrenze, zuletzt um \d\d:\d\d\./);
+
+  await page.unrouteAll();
+  await open(page, "abortedEarlier");
+  await expect(page.locator(".insights-live > .ui-alert--success")).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator(".ui-stat", { hasText: "Max. Wartezeit" })).toContainText("7 abgebrochen seit Start");
+  await expect(page.locator(".ui-panel", { has: page.getByRole("heading", { name: "Atomare Gruppen" }) }).locator(".ui-badge", { hasText: /^3$/ })).toHaveCount(1);
 });
 
 for (const width of [1440, 390]) {
@@ -71,10 +86,18 @@ for (const width of [1440, 390]) {
     await expect(row).toHaveCount(1);
     await expect(row).toBeFocused();
     await expect(row).toBeInViewport({ ratio: 1 });
-    await expect(row.locator("td").first()).toHaveText(name);
+    await expect(row.locator(".insights-name").first()).toHaveText(name);
     const marks = await row.evaluate((el) => [el, el.querySelector("td")].map((node) => node !== null && getComputedStyle(node).backgroundImage !== "none"));
     expect(marks).toEqual(width === 390 ? [true, false] : [false, true]);
     await expect(page).toHaveURL(/tab=live$/);
+    await page.keyboard.press("Tab");
+    const back = row.getByRole("link", { name: "Zurück zum Hinweis" });
+    await expect(back).toBeFocused();
+    expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+    await page.keyboard.press("Enter");
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(row).toHaveCount(0);
   });
 }
 

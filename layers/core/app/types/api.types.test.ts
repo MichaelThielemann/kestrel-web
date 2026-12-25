@@ -241,6 +241,8 @@ interface ExpectedInsightsLoadSample {
   loopDelayMaxMs: number
   groupShare: number
   busyShare: number
+  timedOutCalls: number
+  abortedGroups: number
 }
 
 interface ExpectedInsightsLoad {

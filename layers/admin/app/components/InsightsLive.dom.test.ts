@@ -175,6 +175,16 @@ describe('InsightsLive', () => {
       expect(green(live)).toBe(false)
     })
 
+    it('gives none on old counters while only their read does not end', async () => {
+      answers()
+      const live = await mountLive()
+      loadStats.mockImplementation(() => new Promise(() => {}))
+      await vi.advanceTimersByTimeAsync(2 * MINUTE)
+      expect(green(live)).toBe(true)
+      await vi.advanceTimersByTimeAsync(1.5 * MINUTE)
+      expect([green(live), memory(live)]).toEqual([false, '200 MB'])
+    })
+
     it('gives none without the counters, and its figures get old all the same', async () => {
       answers()
       failStats()
@@ -223,23 +233,49 @@ describe('InsightsLive', () => {
       expect(loadServerLoad).toHaveBeenCalledTimes(3)
     })
 
-    it('leads from a finding to its row, marks it and puts the focus on it', async () => {
+    it('leads from a finding to its row, marks it, puts the focus on it, and leads back from there', async () => {
       answers()
       loadServerLoad.mockImplementation(() => {
-        serverLoad.value = loadOf({ recent: [3, 4, 5].map((minute) => loadSample(minute, { loopDelayMaxMs: 1500 })) })
+        serverLoad.value = loadOf({ recent: [3, 4, 5].map((minute) => loadSample(minute, { loopShare: 0.95 })) })
         return Promise.resolve(serverLoad.value)
       })
       vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval'] })
       const live = await mountSuspended(InsightsLive, { props: { manifest }, attachTo: document.body })
       onTestFinished(() => { live.unmount() })
       await flushPromises()
-      await live.get('.insights-live > .ui-alert--warning .ui-place-link').trigger('click')
+      const link = live.get<HTMLElement>('.insights-live > .ui-alert--warning .ui-place-link')
+      link.element.focus()
+      await link.trigger('click')
       await flushPromises()
       const marked = live.findAll('.ui-table__row--marked')
       expect(marked).toHaveLength(1)
-      expect(marked[0]?.text()).toContain('authn.login')
+      expect(marked[0]?.get('td .insights-name').text()).toBe('login')
       expect(marked[0]?.attributes('aria-current')).toBe('true')
       expect(document.activeElement).toBe(marked[0]?.element)
+      expect(live.findAll('tbody .ui-place-link')).toHaveLength(1)
+      await marked[0]?.get('.ui-place-link').trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(link.element)
+      expect(live.find('.ui-table__row--marked').exists()).toBe(false)
+    })
+
+    it('leads back to the top when the finding is gone meanwhile', async () => {
+      answers()
+      const busy = loadOf({ recent: [3, 4, 5].map((minute) => loadSample(minute, { loopShare: 0.95 })) })
+      loadServerLoad.mockImplementation(() => { serverLoad.value = busy; return Promise.resolve(busy) })
+      vi.useFakeTimers({ now: START, toFake: ['Date', 'setInterval', 'clearInterval'] })
+      const live = await mountSuspended(InsightsLive, { props: { manifest }, attachTo: document.body })
+      onTestFinished(() => { live.unmount() })
+      await flushPromises()
+      const link = live.get<HTMLElement>('.insights-live > .ui-alert--warning .ui-place-link')
+      link.element.focus()
+      await link.trigger('click')
+      await flushPromises()
+      serverLoad.value = loadOf()
+      await flushPromises()
+      await live.get('.ui-table__row--marked .ui-place-link').trigger('click')
+      await flushPromises()
+      expect(document.activeElement).toBe(live.get('.insights-live').element)
     })
 
     it('holds the place of the load while it is read for the first time', async () => {

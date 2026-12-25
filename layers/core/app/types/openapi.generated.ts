@@ -8692,6 +8692,8 @@ export interface operations {
                         peakRssBytes: number;
                         /** @description The newest samples of about a minute, at most 60, oldest first */
                         recent: {
+                            /** @description Atomic groups that did not begin or were aborted at the time limit */
+                            abortedGroups: number;
                             /** @description When it ended, in epoch milliseconds */
                             at: number;
                             /** @description Share of the time calls of the modules that report their usage ran, added up */
@@ -8712,9 +8714,13 @@ export interface operations {
                             ms: number;
                             /** @description Resident memory of the process at its end */
                             rssBytes: number;
+                            /** @description Calls outside an atomic group that gave up waiting for their turn */
+                            timedOutCalls: number;
                         }[];
                         /** @description The whole time since the start in at most 360 samples, oldest first */
                         sinceStart: {
+                            /** @description Atomic groups that did not begin or were aborted at the time limit */
+                            abortedGroups: number;
                             /** @description When it ended, in epoch milliseconds */
                             at: number;
                             /** @description Share of the time calls of the modules that report their usage ran, added up */
@@ -8735,6 +8741,8 @@ export interface operations {
                             ms: number;
                             /** @description Resident memory of the process at its end */
                             rssBytes: number;
+                            /** @description Calls outside an atomic group that gave up waiting for their turn */
+                            timedOutCalls: number;
                         }[];
                         /** @description How long calls waited for their turn since the start, over all modules that report their usage, without the waits of atomic groups */
                         waits: {
