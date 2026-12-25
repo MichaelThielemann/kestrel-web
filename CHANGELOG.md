@@ -4,9 +4,11 @@
 
 ### Breaking
 
-- The preset refuses at start two `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
-  (`preset/relation-many`, a collection field stores one id) and `type: "relation"` on a field that is no `ref` to a
-  collection (`preset/relation-without-reference`, the relation has no target). The type of `fieldOverrides` allows
+- The preset refuses at start `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
+  on a `ref` to a collection (`preset/relation-many`, a collection field stores one id), and `type: "relation"` on a
+  field that is no such `ref` (`preset/relation-without-reference`; `preset/relation-without-target` for a `ref` without
+  `to`). `relation` settings on a field that is no such `ref` and not shown as a relation have no effect, and the preset
+  warns with `preset/relation-settings-unused`. The type of `fieldOverrides` allows
   `relation.many: false` only. A thrown preset error that has a fix names it on a `hint:` line. Fix: remove `many`;
   declare the field as a `ref` to the target, or remove `type` and `relation` from the override. Lists stay possible
   in block props and repeater rows. Upgrade rule: none, by hand.

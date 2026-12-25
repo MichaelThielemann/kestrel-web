@@ -2694,13 +2694,16 @@ stay checked alongside your addition.
   without `media.expectTexts` before it, and for `images.setFraming` without `images.expectFraming`, unless
   `lastWriteWins` lists `media`. A `lastWriteWins` entry that names
   a collection no pipeline writes → throws `preset/last-write-wins-unknown`.
-- A collection field in `collectionsUi.<collection>.fieldOverrides` that sets `relation.many: true` → throws
+- A `ref` to a collection whose `collectionsUi.<collection>.fieldOverrides` entry sets `relation.many: true` → throws
   `preset/relation-many`, naming the collection and the field: a collection field stores one id. Remove `many`; a list
   works as a block prop or in a repeater row.
 - A collection field that `fieldOverrides` shows as `type: "relation"` although the model is no `ref` to a
   collection (`json`, `text`, `ref` to `media`) → throws `preset/relation-without-reference`, naming the collection
   and the field: the relation would have no target. A custom field type counts by its `storage`. Declare the field
-  as a `ref`, or remove `type` and `relation` from the override.
+  as a `ref`, or remove `type` and `relation` from the override. A `ref` without `to` shown that way throws
+  `preset/relation-without-target`: set `to` on the model field.
+- `relation` settings on a field that is no `ref` to a collection and is not shown as a relation →
+  `preset/relation-settings-unused`, a warning: they have no effect. Remove them.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
 - `audit: { recordChanges: true }` set without the `audit` feature → throws `preset/audit-changes-unused`; a value
@@ -5246,7 +5249,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift` and `preset/data-public-beyond-grants` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -5267,7 +5270,9 @@ module list without `kestrel-ratelimit-memory` (`preset/missing-ratelimit`), whi
 limits are part of the base (§4, "Features"). It also reports an override whose content write does not require the
 stored version (`preset/write-without-precondition`): every content write of the preset refuses a request without
 `?expectedUpdatedAt=` since 4.0, as does a write of the texts of a file or of the focus and crops of an image, and `preset/write-precondition` names
-the pipelines. A project that set `unlimitedLogin: true` passes it to
+the pipelines. It reports the relation settings of a `fieldOverrides` entry that never worked as well
+(`preset/relation-many`, `preset/relation-without-reference`, `preset/relation-without-target`, §4, "Errors and
+warnings"), and `preset/relation-settings-unused` warns about those without effect. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 New database files and their copies are readable by their owner only since 4.0, and so are the replica and the transfer
@@ -5646,6 +5651,12 @@ data files"). Nothing is changed: read the list when you review what the site ma
 `preset/problem` (error, manual) forwards a problem that the preset's own composition check reports, using the
 problem's code as the rule name and its message verbatim. Resolve the
 override or configuration the message names, then run `check` again.
+
+#### preset-relation-settings-unused
+
+`preset/relation-settings-unused` (warning, manual) names a collection field whose `fieldOverrides` entry sets
+`relation` although the field is no `ref` to a collection and is not shown as a relation, so the settings have no
+effect. Remove `relation` from the override.
 
 #### runtime-access-defaults
 

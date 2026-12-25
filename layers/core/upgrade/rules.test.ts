@@ -1,7 +1,7 @@
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { describe, expect, it } from "vitest";
 import type { LoadedProject, RuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
-import { overrideDriftRule, presetProblemsRule } from "./rules";
+import { overrideDriftRule, presetProblemsRule, relationSettingsRule } from "./rules";
 
 const FILE = "/fake/kestrel.config.ts";
 
@@ -66,6 +66,19 @@ describe("presetProblemsRule", () => {
     expect(await presetProblemsRule.check(contextFor({}))).toEqual([]);
     const bare = contextFor({});
     expect(await presetProblemsRule.check({ ...bare, project: { ...bare.project, data: undefined } })).toEqual([]);
+  });
+});
+
+describe("relationSettingsRule", () => {
+  it("reports the relation settings without effect the composition warns about, as a warning with its fix", async () => {
+    const context = contextFor({});
+    const presetWarnings = [
+      { code: "preset/relation-settings-unused", message: "preset: a cause", hint: "a fix" },
+      { code: "preset/media-accept-legacy", message: "preset: another", hint: "another fix" },
+    ];
+    const findings = await relationSettingsRule.check({ ...context, project: { ...context.project, data: { presetProblems: [], presetWarnings } } });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ rule: "preset/relation-settings-unused", severity: "warning", message: "preset: a cause", suggestion: "a fix", fix: { kind: "manual" } });
   });
 });
 

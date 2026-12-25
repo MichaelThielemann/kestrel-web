@@ -50,6 +50,27 @@ export const presetProblemsRule: Rule = {
   },
 };
 
+const RELATION_SETTINGS_UNUSED = "preset/relation-settings-unused";
+
+/** The `relation` settings of a `fieldOverrides` entry that the preset's composition warns have no effect. */
+export const relationSettingsRule: Rule = {
+  id: RELATION_SETTINGS_UNUSED,
+  check(ctx) {
+    const warnings = layerProjectData(ctx.project)?.presetWarnings ?? [];
+    return warnings.filter((warning) => warning.code === RELATION_SETTINGS_UNUSED).map((warning, index): Finding => ({
+      id: `${RELATION_SETTINGS_UNUSED}:${index}`,
+      rule: RELATION_SETTINGS_UNUSED,
+      severity: "warning",
+      tier: "source",
+      where: {},
+      message: warning.message,
+      suggestion: warning.hint ?? "remove relation from the override",
+      fix: { kind: "manual" },
+      docs: docsAnchor("preset-relation-settings-unused"),
+    }));
+  },
+};
+
 function isFieldStep(step: string): boolean {
   return step.startsWith("authz.fields:");
 }
@@ -103,7 +124,7 @@ export const overrideDriftRule: Rule = {
 /**
  * The layer's rules for `kestrel upgrade`. A rule carries the layer version in which the change it guards
  * against arrived, so a run that names the layer version the project comes from (`--from-host`) leaves out
- * the rules that version has already passed. `preset/problem`, `preset/override-drift` and `preset/data-public-beyond-grants` carry none: they
+ * the rules that version has already passed. `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, cronTimeZoneRule, publicDataRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, relationSettingsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, cronTimeZoneRule, publicDataRule];
