@@ -5,7 +5,6 @@ import { itemKey, type LibraryItem } from '../utils/library'
 import { isPickGated } from '../utils/media-insert'
 import { acceptLabel, acceptTypeFilter } from '../utils/media-accept'
 import { matchesMediaAccept, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
-import type { SelectMods } from '../composables/useMediaSelection'
 import { focusLost, gridCells, gridColumns } from '../composables/useMediaKeyboard'
 import { onMediaChanged } from '../composables/useMediaChanges'
 import { useMediaViewSwitch } from '../composables/useMediaViewSwitch'
@@ -17,6 +16,7 @@ import { useFocusAfterQuestion } from '#kestrel-admin/composables/useFocusAfterQ
 import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useMediaBulkActions } from '#kestrel-admin/composables/useMediaBulkActions'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
+import { useMediaClicks } from '#kestrel-admin/composables/useMediaClicks'
 import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
 import { useMediaFocusReturn } from '#kestrel-admin/composables/useMediaFocusReturn'
 import { useMediaIntake } from '#kestrel-admin/composables/useMediaIntake'
@@ -166,26 +166,7 @@ onMediaChanged(async ({ restored }) => {
   focusReturn.restored(restored)
 })
 
-let deselectedByClick: string | null = null
-
-function onOpenItem(item: LibraryItem, pointer = false) {
-  if (item.type !== 'file') return
-  const reselect = pointer && deselectedByClick === itemKey(item) && !selection.isSelected(item)
-  deselectedByClick = null
-  if (props.pick) { onSelect(item, { toggle: false, range: false }); return }
-  if (reselect) selection.toggle(item)
-  openViewer(item.file)
-}
-
-function onSelect(item: LibraryItem, mods: SelectMods) {
-  pickState.resetNotice()
-  const wasSelected = selection.isSelected(item)
-  if (mode === 'library' && detailWide.value && !mods.toggle && !mods.range) selection.select(item)
-  else selection.activate(item, mods)
-  deselectedByClick = mode === 'library' && wasSelected && !selection.isSelected(item) ? itemKey(item) : null
-}
-
-function onBackgroundClick() { if (mode !== 'pick-multi') selection.clear() }
+const { onSelect, onOpenItem, onBackgroundClick } = useMediaClicks({ mode, selection, showsDetail: () => detailWide.value, onChoose: pickState.resetNotice, open: openViewer })
 function onBarClear() {
   selection.clearListed()
   void nextTick(() => { if (focusLost()) focusReturn.refocus() })
