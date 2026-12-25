@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { messageOf } from '#kestrel-admin/utils/display-text'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
@@ -22,6 +22,7 @@ const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null
 const outcome = computed(() => (view.value && props.state?.finished ? [view.value.title, held.value?.message].filter(Boolean).join('. ') : ''))
 
 const recursive = ref(false)
+const contentsId = useId()
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
 const errorBox = ref<HTMLElement | null>(null)
@@ -42,15 +43,19 @@ watch(() => props.state, (next, prev) => {
   <KestrelUiDialog :open="state !== null" nested :title="view?.title ?? ''" :title-file="view?.file" :locked="busy && !stoppable" @update:open="(v) => { if (!v) emit('cancel') }" @open-auto-focus="onOpenAutoFocus">
     <template v-if="state && view">
       <p v-if="view.hint" class="media-remove__hint">{{ view.hint }}</p>
+      <div v-if="view.contents?.offer" class="media-remove__contents">
+        <label class="media-remove__recursive">
+          <KestrelUiCheckbox v-model="recursive" :aria-describedby="contentsId" :disabled="busy" />
+          <span>{{ view.contents.offer }}</span>
+        </label>
+        <p :id="contentsId" class="media-remove__muted">{{ view.contents.note }}</p>
+      </div>
+      <p v-else-if="view.contents" class="media-remove__hint">{{ view.contents.note }}</p>
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" class="media-remove__alert" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" class="media-remove__alert"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
       <KestrelUiFactsBox v-if="facts.length" :lines="facts" class="media-remove__alert" />
       <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
-      <label v-if="state.mode === 'delete' && state.nonEmptyFolders && !state.finished && !view.blocked" class="media-remove__recursive">
-        <KestrelUiCheckbox v-model="recursive" :disabled="busy" />
-        <span>{{ t('media.deleteRecursive') }}</span>
-      </label>
       <KestrelUiProgress v-if="progress && busy" class="media-remove__progress" :value="(progress.done / progress.total) * 100"
         :label="t('media.remove.progress')" :value-text="t('media.remove.progressText', { done: progress.done, total: progress.total })" />
       <p v-if="progress && busy" class="media-remove__muted" aria-hidden="true">{{ t('media.remove.progressText', { done: progress.done, total: progress.total }) }}</p>
@@ -62,7 +67,7 @@ watch(() => props.state, (next, prev) => {
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" data-test="remove-confirm" @click="emit('confirm', recursive)">{{ view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy" :disabled="busy || state?.checking" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>
@@ -87,8 +92,8 @@ watch(() => props.state, (next, prev) => {
   display: flex;
   align-items: center;
   gap: var(--k-space-6);
-  margin-top: var(--k-space-6);
 }
+.media-remove__contents { margin-bottom: var(--k-space-8); }
 .media-remove__start,
 .media-remove__progress,
 .media-remove__moved { margin-top: var(--k-space-8); }

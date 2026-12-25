@@ -4,15 +4,17 @@ import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestr
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../utils/in-blocks'
+import { needsWarning } from '../actions/mediaPrecheck'
 import { WHOLE_TRASH, emptyTrash, purgeItems, restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
-import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState } from '../utils/media-removal'
+import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState, type RemovalEntry } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { onMediaChanged } from './useMediaChanges'
 import { useMediaJobs } from './useMediaJobs'
+import { useMediaPrecheck } from './useMediaPrecheck'
 import { useMediaUndo } from './useMediaUndo'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -80,6 +82,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const toasts = useToast()
   const undo = useMediaUndo({ inline: false })
   const jobs = useMediaJobs()
+  const { tracksUse, precheck } = useMediaPrecheck(() => deps)
   const { t } = useT()
   const { primary } = useContentLocales()
 
@@ -99,6 +102,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   let pending: string[] = []
   let controller: AbortController | null = null
   let token = 0
+  let asked = 0
 
   const canRestore = computed(() => capabilities.has('restoreMedia'))
   const canPurge = computed(() => capabilities.has('purgeMedia'))
@@ -148,16 +152,28 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     opts.onSettled?.()
   }
 
-  function askPurge(ids: string[]) {
+  async function askPurge(ids: string[]) {
     if (!ids.length || !canPurge.value) return
+    const my = ++asked
     pending = ids
     jobs.failure.value = null
     names = new Map(items.value.map((item) => [item.id, item.filename]))
-    const entries = ids.map((id) => {
+    const entries = ids.map((id): RemovalEntry => {
       const item = items.value.find((i) => i.id === id)
       return { id, name: item?.filename ?? id, path: null, contentType: item?.contentType, refs: [] }
     })
-    dialog.value = removalState('purge', { files: ids.length, entries })
+    dialog.value = removalState('purge', { files: ids.length, entries, checking: tracksUse() })
+    if (!tracksUse()) return
+    const report = await precheck({ fileIds: ids })
+    if (my !== asked || dialog.value?.mode !== 'purge') return
+    const checked = entries.map((entry) => ({ ...entry, refs: report.references.get(entry.id) ?? [] }))
+    const unused = checked.filter((entry) => !entry.refs.length).map((entry) => entry.id)
+    pending = unused
+    const known = report.checked || report.unchecked > 0
+    dialog.value = {
+      ...dialog.value, entries: checked.map((entry) => ({ ...entry, refused: entry.refs.length > 0 })), checking: false, ...(known ? { deletable: unused.length, deletableFolders: 0 } : {}),
+      unverified: needsWarning(report) && !report.checked, unchecked: report.unchecked, checkFailure: report.failure,
+    }
   }
 
   function askEmpty() {
@@ -173,7 +189,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
 
   async function confirm() {
     const current = dialog.value
-    if (!current || current.finished || busy.value) return
+    if (!current || current.finished || current.checking || busy.value) return
     busy.value = true
     const purging = current.mode !== 'empty'
     const started = purging ? jobs.purge(pending.map((id) => ({ id, filename: nameOf(id) }))) : null

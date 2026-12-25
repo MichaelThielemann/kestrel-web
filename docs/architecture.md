@@ -1199,7 +1199,10 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     those pages; a file the answer leaves open makes the button say "Delete up to" with a note that the
     server decides on delete. "Delete" stays disabled while the check runs. The site's own refusal after a passed check (a `409`
     naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
-    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
+    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach. The number of files in the
+    chosen folders comes from the counts the folder tree has, until the lookup has read the files. Under the first sentence a
+    final delete offers to delete that content as well and says that a folder that is not empty stays without the tick; the
+    dialog of a move to the trash says that the content goes along. Real failures keep both and an error notice. A check that did not finish blocks nothing, since the server
     stays the authority. The title counts what was deleted ("2 of 3 deleted", "No file deleted"). An item
     the server reports as `not_found` is gone already: it counts as removed, opens no report by itself and,
     when the report opens for another item, is listed without the "Kept" status. When a run ends in a dialog
@@ -1231,7 +1234,9 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     and skipped items in a toast, and failed ones by file name with the error id of
     their request in an error toast that stays until it is dismissed, "Delete permanently" and "Empty trash" go through `MediaDeleteDialog.vue`,
     which keeps items still in use listed as kept, named by file name also when they are not on the page
-    shown (looked up with `findTrashed()`); a failed "Empty trash" is reported under "Trash". A failed
+    shown (looked up with `findTrashed()`); a failed "Empty trash" is reported under "Trash". "Delete permanently" first looks up
+    the use of the chosen files (`useMediaPrecheck()`), as the final delete of the library does: the dialog names the unused
+    ones, sends only those, and offers nothing but closing where all are in use. A failed
     delete for good or empty names what failed and the error id like the library's
     dialog, and so does the view when its page of trashed items cannot be loaded. With
     `mediaReferrersMany`, the rows of items that pages still use say "In use, stays" in place of a date,

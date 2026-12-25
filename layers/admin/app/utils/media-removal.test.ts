@@ -25,7 +25,7 @@ describe('trashOutcome', () => {
       new Map([['events', 3]]),
     )
 
-    expect(outcome).toEqual({ moved: 3, emptied: 0, folders: 1, undoIds: ['a', 'new1', 'new2'] })
+    expect(outcome).toEqual({ moved: 3, emptied: 0, folders: 1, inFolders: 2, undoIds: ['a', 'new1', 'new2'] })
   })
 
   it('counts only the targets that were sent and succeeded after a stop', () => {
@@ -45,7 +45,7 @@ describe('trashOutcome', () => {
       new Map([['drafts', 0], ['events', 1], ['events/empty', 0], ['events/full', 0], ['events/full/deep', 2]]),
     )
 
-    expect(outcome).toEqual({ moved: 1, emptied: 2, folders: 1, undoIds: ['e1'] })
+    expect(outcome).toEqual({ moved: 1, emptied: 2, folders: 1, inFolders: 1, undoIds: ['e1'] })
   })
 
   it('does not count a failed folder at all', () => {
@@ -326,7 +326,7 @@ describe('copyRetryMessages when the request fails', () => {
 describe('trashOutcome with folders', () => {
   it('counts the folders among what moved', () => {
     const outcome = trashOutcome([{ type: 'file', id: 'a' }, { type: 'folder', path: 'events' }], report({ done: ['a', 'e'], folders: [{ path: 'events', moved: ['e'] }] }), new Map([['events', 1]]))
-    expect(outcome).toMatchObject({ moved: 2, folders: 1 })
+    expect(outcome).toMatchObject({ moved: 2, folders: 1, inFolders: 1 })
   })
 })
 

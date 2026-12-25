@@ -41,7 +41,7 @@ const focus = useListFocusReturn({
   heading: () => heading.value,
 })
 function onRestore(ids: string[], leftOut = 0) { focus.acted(ids); void trash.restore(ids, leftOut) }
-function onPurge(ids: string[]) { focus.acted(ids); trash.askPurge(ids) }
+function onPurge(ids: string[]) { focus.acted(ids); void trash.askPurge(ids) }
 function onClear() {
   selection.clear()
   focus.cleared()

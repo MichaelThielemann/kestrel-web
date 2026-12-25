@@ -165,11 +165,13 @@ export function folderCounts(list: MediaFolder[]): Map<string, number> {
   return new Map(list.map(({ folder, count }) => [folder, count]))
 }
 
-export function folderIsEmpty(path: string, counts: Map<string, number>): boolean {
-  if ((counts.get(path) ?? 0) > 0) return false
-  for (const key of counts.keys()) if (key !== path && key.startsWith(`${path}/`)) return false
-  return true
+/** Whether there is a folder below `path`. */
+export function holdsFolders(path: string, counts: ReadonlyMap<string, number>): boolean {
+  for (const key of counts.keys()) if (key.startsWith(`${path}/`)) return true
+  return false
 }
+
+export const folderIsEmpty = (path: string, counts: ReadonlyMap<string, number>): boolean => (counts.get(path) ?? 0) === 0 && !holdsFolders(path, counts)
 
 /** The tabindex of a roving tile or row: 0 for the active one, -1 for the rest, 0 for every one when there is no roving key. */
 export function rovingTabindex(key: string, rovingKey: string | null | undefined): 0 | -1 {

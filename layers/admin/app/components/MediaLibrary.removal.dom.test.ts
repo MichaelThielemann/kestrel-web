@@ -223,6 +223,25 @@ describe('MediaLibrary undo after a move to the trash', () => {
     expect(toast(message)?.action).toBeUndefined()
   })
 
+  it('says how many files in the folders go to the trash with them, in the dialog and after the move', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg', 'docs'), media('f3', 'c.jpg', 'docs')]
+    folders = ['docs']
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => guarded({ f3: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }) }))
+    serveFolderTrash('docs', () => ({ ids: ['f2', 'f3'] }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'docs')
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('The contents of the folder go to the trash with it (2 files).'))
+    dialogButton('Delete 1 file and 1 folder')?.click()
+    await vi.waitFor(() => expect(toast('2 items moved to the trash, along with 2 files from folders')?.action).toBeDefined())
+  })
+
   it('reloads the trash view mounted after the library when the toast is undone there', async () => {
     files = [media('f1', 'a.jpg')]
     const library = await mountLibrary()
@@ -603,6 +622,50 @@ describe('MediaLibrary final delete without the trash', () => {
     expect(Array.from(dialog()?.querySelectorAll('.ui-dialog__footer button') ?? []).map((b) => b.textContent?.trim())).toEqual([en['media.remove.close']])
     expect(dialog()?.textContent).not.toContain(en['media.deleteHint'])
     expect(dialog()?.querySelector('.media-remove__recursive')).toBeNull()
+  })
+
+  it('asks about the contents of the chosen folders with their files, before the files are read, and leaves out a folder in use', async () => {
+    files = [media('f1', 'a.jpg'), media('f2', 'b.jpg', 'docs'), media('f3', 'c.jpg', 'docs/old'), media('f4', 'd.jpg', 'press')]
+    folders = ['docs', 'docs/old', 'press']
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    let answer = () => {}
+    const answered = new Promise<void>((resolve) => { answer = resolve })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: async () => { await answered; return guarded({ f4: [{ type: 'pages', fields: ['hero'], id: 'p1' }] }) } }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-press"]').exists()).toBe(true))
+
+    await select(wrapper, 'docs')
+    await select(wrapper, 'press')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    const label = () => dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()
+    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the 2 folders (3 files)'))
+    answer()
+    await vi.waitFor(() => expect(label()).toBe('Also delete the contents of the folder (2 files)'))
+    expect(dialog()?.textContent).toContain('Without the tick, the folder stays with its contents.')
+  })
+
+  it('keeps the number of files when the folders cannot be read', async () => {
+    files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
+    folders = ['docs']
+    let refusedReads = 0
+    unregisterAll.push(registerEndpoint('/api/media', { method: 'GET', handler: (event) => {
+      if (getQuery(event).recursive) {
+        refusedReads += 1
+        throw createError({ statusCode: 500, statusMessage: 'down' })
+      }
+      return { items: [], total: 0 }
+    } }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="folder-docs"]').exists()).toBe(true))
+
+    await select(wrapper, 'docs')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(refusedReads).toBeGreaterThan(0))
+    await new Promise((resolve) => { setTimeout(resolve, 50) })
+    expect(dialog()?.querySelector('.media-remove__recursive')?.textContent?.trim()).toBe('Also delete the contents of the folder (2 files)')
   })
 
   it('drops the picks below a deleted folder, so they are never confirmed into the field', async () => {

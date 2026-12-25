@@ -18,8 +18,8 @@ export type RemovalMode = 'delete' | 'trash' | 'purge' | 'empty'
 /** One file the removal dialog lists; `refused` marks one whose final delete the server says it would refuse, `path` is null for an item without a public copy, which shows its type icon, and `inFolder` marks a file found below a selected folder. */
 export interface RemovalEntry { id: string; name: string; path: string | null; contentType?: string; refs: ReferenceTo[]; refused?: boolean; inFolder?: boolean }
 
-/** A folder the removal dialog lists: how many files it holds (null while not looked up) and the pages that use any of them. */
-export interface RemovalFolder { path: string; files: number | null; refs: ReferenceTo[] }
+/** A folder the removal dialog lists: how many files it and the folders below it hold, whether there are any below it, and the pages that use any of the files. */
+export interface RemovalFolder { path: string; files: number; holdsFolders?: boolean; refs: ReferenceTo[] }
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
 export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
@@ -43,7 +43,6 @@ export interface RemovalDialogState {
   inTab: boolean
   /** Why the check failed, worded by `failureText`; null when no request failed. */
   checkFailure: DisplayText | null
-  nonEmptyFolders: boolean
   /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
   deletable: number | null
   /** The selected folders. */
@@ -68,7 +67,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, nonEmptyFolders: false, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */
@@ -287,8 +286,8 @@ export function restoreMessages(t: Translate, report: BulkReport, nameOf: (id: s
   return messages
 }
 
-/** What a trash run did to its targets: `moved` targets are in the trash, `folders` of them folders, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */
-export interface TrashOutcome { moved: number; emptied: number; undoIds: string[]; folders?: number }
+/** What a trash run did to its targets: `moved` targets are in the trash, `folders` of them folders with `inFolders` files, `emptied` folders held nothing to trash and are gone, and `undoIds` are the ids the run moved, which an undo brings back. */
+export interface TrashOutcome { moved: number; emptied: number; undoIds: string[]; folders?: number; inFolders?: number }
 
 /** Reads a trash report against its targets; `counts` are the folder counts from before the run. */
 export function trashOutcome(targets: readonly OpItem[], report: BulkReport, counts: Map<string, number>): TrashOutcome {
@@ -298,6 +297,7 @@ export function trashOutcome(targets: readonly OpItem[], report: BulkReport, cou
   let moved = 0
   let emptied = 0
   let movedFolders = 0
+  let inFolders = 0
   for (const target of targets) {
     if (target.type === 'file') {
       if (done.has(target.id)) moved++
@@ -308,8 +308,9 @@ export function trashOutcome(targets: readonly OpItem[], report: BulkReport, cou
     if (ids.length) {
       moved++
       movedFolders++
+      inFolders += ids.length
     } else emptied++
     emptied += emptyFoldersBelow(target.path, counts).length
   }
-  return { moved, emptied, undoIds: report.done.filter((id) => !unchanged.has(id)), ...(movedFolders ? { folders: movedFolders } : {}) }
+  return { moved, emptied, undoIds: report.done.filter((id) => !unchanged.has(id)), ...(movedFolders ? { folders: movedFolders, inFolders } : {}) }
 }

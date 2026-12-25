@@ -167,7 +167,7 @@ for (const setup of SETUPS) {
 
     test("a folder and a file, with the option to delete the content", async ({ page }) => {
       const dialog = await openDelete(page, ["Entwuerfe", FILE_FREE]);
-      await expect(dialog.getByText("Auch den Inhalt löschen")).toBeVisible();
+      await expect(dialog.getByRole("checkbox", { name: /^Auch den Inhalt des Ordners löschen \(\d+ Datei(en)?\)$/ })).toBeVisible();
       await expect(dialog.locator(".media-removal-list__row")).toHaveCount(2);
       await shot(dialog, "folder-recursive");
     });
@@ -308,6 +308,7 @@ for (const setup of SETUPS) {
       await page.getByRole("toolbar").getByRole("button", { name: "Endgültig löschen" }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog.locator(".media-removal-list__row")).toHaveCount(3);
+      await expect(dialog.locator("[data-test=remove-confirm]")).toBeEnabled();
       await expect(dialog).toHaveScreenshot(`purge-confirm-${setup.name}.png`);
       await dialog.locator("[data-test=remove-confirm]").click();
       await expect(page.getByRole("dialog", { name: "Nicht alles wurde entfernt" })).toBeVisible();

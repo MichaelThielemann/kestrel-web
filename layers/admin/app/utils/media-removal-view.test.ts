@@ -317,8 +317,82 @@ describe('removalView after a move to the trash that left something behind', () 
 describe('removalView after a folder could not be moved', () => {
   it('counts items rather than files and draws the folder row as a folder', () => {
     const failure = { id: 'events', name: 'events', reason: 'no' }
-    const view = removalView(t, removalState('trash', { folders: 1, folderRows: [{ path: 'events', files: null, refs: [] }], failures: [failure], finished: true, outcome: { done: 1, total: 2 } }))
+    const view = removalView(t, removalState('trash', { folders: 1, folderRows: [{ path: 'events', files: 2, refs: [] }], failures: [failure], finished: true, outcome: { done: 1, total: 2 } }))
     expect(view.alerts.map((a) => a.text)).toEqual([t('media.remove.someItemsNotMoved')])
     expect(view.rows[0]?.folder).toBe(true)
+  })
+
+  it('calls no folder a file that a final delete left either', () => {
+    const failure = { id: 'events', name: 'events', reason: 'no' }
+    const view = removalView(t, removalState('delete', { folders: 1, folderRows: [{ path: 'events', files: 2, refs: [] }], failures: [failure], finished: true, outcome: { done: 0, total: 1 } }))
+    expect(view.alerts.map((a) => a.text)).toEqual([t('media.remove.someItemsNotMoved')])
+  })
+})
+
+describe('removalView on what the chosen folders hold', () => {
+  const folder = (path: string, files: number, init: { holdsFolders?: boolean; refs?: RemovalEntry['refs'] } = {}) => ({ path, files, refs: [], ...init })
+  const contents = (mode: 'delete' | 'trash', folderRows: RemovalDialogState['folderRows'], init: Partial<RemovalDialogState> = {}) =>
+    removalView(t, removalState(mode, { files: 1, folders: folderRows.length, entries: [entry('x')], folderRows, deletable: 1, deletableFolders: folderRows.filter((f) => !f.refs.length).length, ...init })).contents
+
+  it('names the folders and their files on the tick box of a final delete, and what stays without it', () => {
+    expect(contents('delete', [folder('a', 7), folder('b', 5), folder('c', 0)])).toEqual({
+      offer: 'Also delete the contents of the 3 folders (12 files)', note: 'Without the tick, folders that are not empty stay.',
+    })
+    expect(contents('delete', [folder('a', 1)])).toEqual({ offer: 'Also delete the contents of the folder (1 file)', note: 'Without the tick, the folder stays with its contents.' })
+  })
+
+  it('offers the empty subfolders where the folders hold no file', () => {
+    expect(contents('delete', [folder('a', 0, { holdsFolders: true })])?.offer).toBe('Also delete the empty subfolders')
+  })
+
+  it('offers nothing for folders that are empty', () => {
+    expect(contents('delete', [folder('a', 0), folder('b', 0)])).toBeNull()
+    expect(contents('trash', [folder('a', 0, { holdsFolders: true })])).toBeNull()
+  })
+
+  it('leaves out the folders a final delete does not send, as its title does', () => {
+    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 5)])?.offer).toBe('Also delete the contents of the folder (5 files)')
+    expect(contents('delete', [folder('a', 7, { refs: [page('p1')] }), folder('b', 0)])).toBeNull()
+  })
+
+  it('says that the trash takes the files in the folders along, those in use too', () => {
+    expect(contents('trash', [folder('a', 7), folder('b', 5, { refs: [page('p1')] }), folder('c', 0)])).toEqual({ note: 'The contents of the 3 folders go to the trash with them (12 files).' })
+    expect(contents('trash', [folder('a', 1)])).toEqual({ note: 'The contents of the folder go to the trash with it (1 file).' })
+  })
+
+  it('says nothing of them once the run is over', () => {
+    expect(contents('trash', [folder('a', 7)], { finished: true })).toBeNull()
+    expect(contents('delete', [folder('a', 7)], { finished: true })).toBeNull()
+  })
+})
+
+describe('removalView before a final delete from the trash', () => {
+  const used = (id: string): RemovalEntry => entry(id, [page('p1')])
+  const purge = (entries: RemovalEntry[], init: Partial<RemovalDialogState> = {}) =>
+    removalView(t, removalState('purge', { files: entries.length, entries, deletable: entries.filter((e) => !e.refs.length).length, deletableFolders: 0, ...init }))
+
+  it('asks for the unused files alone and says how many stay in the trash', () => {
+    const view = purge([entry('a'), entry('b'), used('c'), entry('d'), entry('e')])
+
+    expect(view).toMatchObject({ title: 'Delete 4 unused files permanently?', confirmLabel: 'Delete 4 unused files permanently', blocked: false, hint: 'This cannot be undone.' })
+    expect(view.alerts).toEqual([{ variant: 'warning', text: '1 of 5 files is still in use and stays in the trash.' }])
+    expect(view.rows[0]).toMatchObject({ id: 'c', status: { text: 'In use' }, refs: [page('p1')] })
+    expect(purge([entry('a'), used('b'), used('c')]).alerts).toEqual([{ variant: 'warning', text: '2 of 3 files are still in use and stay in the trash.' }])
+  })
+
+  it('offers nothing but closing when every file is in use', () => {
+    expect(purge([used('a')])).toMatchObject({ blocked: true, title: 'Not deleted', alerts: [{ variant: 'warning', text: 'This file is still in use and cannot be deleted.' }], hint: null })
+    expect(purge([used('a'), used('b')]).blocked).toBe(true)
+  })
+
+  it('keeps the words of the entry buttons for one file that no page uses', () => {
+    expect(purge([entry('a')])).toMatchObject({ confirmLabel: en['trash.purge'], alerts: [], hint: 'This cannot be undone.' })
+  })
+
+  it('says of files it could not check that the used ones stay, and counts none of them as unused', () => {
+    const view = purge([entry('a'), entry('b')], { deletable: null, unverified: true, checkFailure: 'No answer' })
+
+    expect(view).toMatchObject({ title: 'Delete 2 files permanently?', blocked: false, hint: en['media.remove.purgeHint'], alerts: [{ variant: 'warning', text: 'No answer' }] })
+    expect(purge([entry('a'), used('b'), entry('c')], { unverified: true, unchecked: 1, checkFailure: 'No answer' })).toMatchObject({ title: 'Delete up to 2 files permanently?', hint: en['media.remove.purgeHint'] })
   })
 })
