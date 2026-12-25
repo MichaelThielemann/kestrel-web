@@ -38,7 +38,7 @@ const submit = guard(async () => {
   if (password.value === '') { passwordError.value = t('reauth.required'); focusPassword(); return }
   busy.value = true
   try {
-    await api(capabilities.route('confirmPassword'), { body: { password: password.value }, repeatSafe: true })
+    await api(capabilities.route('confirmPassword'), { body: { password: password.value }, changesNothing: true })
     reauth.settle(true)
   } catch (e) {
     if (isWrongPassword(e)) {

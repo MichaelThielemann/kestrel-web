@@ -28,6 +28,8 @@ export function toApiFailure(e: unknown): ApiFailure {
   }
 }
 
+const named = (failure: ApiFailure, call: ApiCall): ApiFailure => (call.outcome ? { ...failure, outcome: call.outcome } : failure)
+
 /** Sends the form's write once, with the record's `expectedUpdatedAt` (the working copy's when the write goes into one), `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. */
 export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveOutcome): Promise<void> {
   const single = form.mode === 'single'
@@ -72,11 +74,11 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
   return defineUiStep<I, R>(name, async (ctx) => {
     const call = opts.call(ctx)
     try {
-      const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.repeatSafe ? { repeatSafe: true } : {}) })
+      const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.changesNothing ? { changesNothing: true } : {}) })
       opts.onSuccess(ctx, value)
     } catch (e) {
       if (!opts.onError) throw e
-      opts.onError(ctx, toApiFailure(e))
+      opts.onError(ctx, named(toApiFailure(e), call))
     }
   })
 }
@@ -116,7 +118,7 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
       try {
         return { id, ok: true, value: await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query }) }
       } catch (e) {
-        return { id, ok: false, ...toApiFailure(e) }
+        return { id, ok: false, ...named(toApiFailure(e), call) }
       }
     }
 

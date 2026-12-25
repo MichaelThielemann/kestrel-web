@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
 import { isTransferProblem, isTransferRunning, transferFailedDisplay, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
@@ -131,7 +131,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     return tick()
   }
 
-  function fail(e: unknown, lead: string) {
+  function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
     if (isServerBusy(e)) {
@@ -144,7 +144,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       void read(true).catch(() => undefined)
       return
     }
-    error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead)
+    error.value = typeof reason === 'string' && reason !== 'phase' ? transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'import', details)) : apiErrorDisplay(t, e, lead, outcome ?? undefined)
   }
 
   async function showEnded(asked: TransferJob): Promise<void> {
@@ -158,7 +158,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     stale.value = true
   }
 
-  async function run(action: () => Promise<void>, lead: string) {
+  async function run(action: () => Promise<void>, lead: string, outcome: OutcomeWords | null) {
     if (busy.value) return
     busy.value = true
     error.value = null
@@ -167,7 +167,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       await action()
     } catch (e) {
       if (job.value !== null && apiErrorDetails(e)?.reason === 'file-missing') await showEnded(job.value)
-      else fail(e, lead)
+      else fail(e, lead, outcome)
     } finally {
       busy.value = false
     }
@@ -175,16 +175,16 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const check = (mode: TransferMode, omitHiddenBlocks: boolean) => run(async () => {
     if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) }, repeatSafe: true }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('checkTransferJob', { id: id.value }), { body: { mode, ...(omitHiddenBlocks ? { omitHiddenBlocks: true } : {}) } }))
     poll()
-  }, t('transfer.error.check'))
+  }, t('transfer.error.check'), outcomeWords(t, 'importCheck'))
 
   const confirm = (choice: ImportChoice) => run(async () => {
     if (id.value === null) return
     apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } }))
     items.value = []
     poll()
-  }, t('transfer.error.confirm'))
+  }, t('transfer.error.confirm'), outcomeWords(t, 'importConfirm'))
 
   const cancel = () => run(async () => {
     if (id.value === null) return
@@ -196,14 +196,14 @@ export function useTransferImport(areaOf: (area: string) => string) {
       throw e
     }
     await loadProblems()
-  }, t('transfer.error.cancel'))
+  }, t('transfer.error.cancel'), outcomeWords(t, 'importCancel'))
 
   const retry = () => run(async () => {
     if (id.value === null) return
     apply(await deps.api<TransferJob>(deps.capabilities.route('retryTransferJob', { id: id.value })))
     items.value = []
     poll()
-  }, t('transfer.error.retry'))
+  }, t('transfer.error.retry'), outcomeWords(t, 'importRetry'))
 
   async function reportPages(limit: number): Promise<TransferReportItem[]> {
     const items: TransferReportItem[] = []
@@ -227,7 +227,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
       const found = await reportPages(REPORT_SHOWN)
       if (id.value === asked) items.value = found
     } catch (e) {
-      if (id.value === asked) fail(e, t('transfer.error.report'))
+      if (id.value === asked) fail(e, t('transfer.error.report'), null)
     }
   }
 
@@ -236,7 +236,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
     await run(async () => {
       const items = await reportPages(Number.MAX_SAFE_INTEGER)
       file.blob = new Blob([JSON.stringify({ job: job.value, items }, null, 2)], { type: 'application/json' })
-    }, t('transfer.error.reportFile'))
+    }, t('transfer.error.reportFile'), null)
     return file.blob
   }
 
@@ -272,7 +272,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
         await read()
       } catch (e) {
         if (apiErrorCode(e) === 'NOT_FOUND') track(null)
-        else fail(e, t('transfer.error.load'))
+        else fail(e, t('transfer.error.load'), null)
         return
       }
     }

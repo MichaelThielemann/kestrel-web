@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { outcomeWords } from '../utils/api-failure'
 import { apiErrorCode, apiErrorDetails } from '#kestrel-core/app/utils/api-error'
 import type { ApiErrorDetails, OpenTransferUpload, TransferJob } from '../types/api'
 import { isOpenUpload } from '../utils/transfer'
@@ -55,7 +56,7 @@ export function useOpenUploads({ tracker, error, read, fail }: ImportUploadOptio
       }
       return ended
     } catch (e) {
-      fail(e, deps.t('transfer.error.discard'))
+      fail(e, deps.t('transfer.error.discard'), outcomeWords(deps.t, 'importCancel'))
       return null
     } finally {
       discarding.value = null

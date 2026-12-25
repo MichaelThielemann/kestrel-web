@@ -72,7 +72,7 @@ describe('the write mark of a failed request', () => {
 
   it.each([
     ['a write', {}, true],
-    ['a request that may be repeated', { repeatSafe: true }, false],
+    ['a request that changes nothing', { changesNothing: true }, false],
   ])('of %s', async (_case, options, write) => {
     unregisterAll.push(registerEndpoint('/api/write-mark', {
       method: 'POST',

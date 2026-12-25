@@ -3,13 +3,13 @@ import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import { routeFrom } from '../utils/capabilities'
 import { referrersOf } from '../utils/references'
-import { deleteLead, isReferenced, previewDeleteAction } from './shared'
+import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
 import { apiEach } from './steps/api'
 import { dialogConfirm, guardAnySucceeded, guardSelection } from './steps/guard'
 import { isAccountRefusal, itemReason, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { compactText, fixOf, joinTexts, messageOf, technicalOf, type DisplayText, type TechnicalPart } from '../utils/display-text'
 import { listRefresh } from './steps/route'
-import { errorIdPart, isAnsweredRefusal, type FailureTrace } from '../utils/api-failure'
+import { errorIdPart, isAnsweredRefusal, type FailureTrace, outcomeWords } from '../utils/api-failure'
 import { isStaleConflict, isVersionUnknown, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import type { BusyPort, EachItemResult, EachReport, RefreshPort, Translate, WithDeps } from './types'
@@ -151,9 +151,10 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
       call: (ctx, id) => {
         const { transition, locale, comment } = ctx.input
         const expected = ctx.input.updatedAtOf(id)
-        if (transition?.run) return { route: routeFrom(transition.run, { id }), query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) }, ...(comment ? { body: { comment } } : {}) }
+        const outcome = outcomeWords(ctx.input.deps.t, 'listStatus')
+        if (transition?.run) return { route: routeFrom(transition.run, { id }), outcome, query: { ...(locale ? { locale } : {}), ...(expected === null ? {} : { expectedUpdatedAt: expected }) }, ...(comment ? { body: { comment } } : {}) }
         const query = withExpectedUpdatedAt(undefined, expected)
-        const call = { route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }), body: statusBody(ctx.input) }
+        const call = { route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'update', { id }), outcome, body: statusBody(ctx.input) }
         return query === undefined ? call : { ...call, query }
       },
       policy: 'continue',
@@ -186,7 +187,8 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
       call: (ctx, id) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.updatedAtOf?.(id) ?? null)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
-        return query === undefined ? { route } : { route, query }
+        const outcome = deleteOutcome(ctx.input.deps.t, ctx.input.names, id)
+        return query === undefined ? { route, outcome } : { route, outcome, query }
       },
       policy: 'continue',
       defer: (ctx, item, pending) => {

@@ -1,4 +1,5 @@
 import type { UploadRef } from '../composables/useUploadOutcomes'
+import type { OutcomeWords } from '../utils/api-failure'
 import type { RefusedWrite } from '../utils/gap-notice'
 import type { GapGroup, PlaceLink, GapSchema } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
@@ -28,8 +29,8 @@ export interface ApiRequestOptions {
   timeout?: number
   /** Ends the request when aborted. */
   signal?: AbortSignal
-  /** The request changes nothing or may be sent again without harm, so a missing answer leaves nothing unknown. */
-  repeatSafe?: boolean
+  /** The request changes nothing on the server, so a missing answer leaves nothing unknown. */
+  changesNothing?: boolean
   /** Reads the answer as a `Blob` instead of JSON, for a route that answers a file. */
   responseType?: 'blob'
 }
@@ -219,13 +220,17 @@ export interface ApiFailure {
   reached?: boolean
   /** True for a request that changes something on the server. */
   write?: boolean
+  /** The words for this write, should no answer to it have come. */
+  outcome?: OutcomeWords
 }
 
 export interface ApiCall {
   route: ApiRoute
   body?: Record<string, unknown> | FormData
   query?: Record<string, unknown>
-  repeatSafe?: boolean
+  /** What to say when a write gets no answer; `null` for a request that changes nothing. */
+  outcome: OutcomeWords | null
+  changesNothing?: boolean
 }
 
 export interface EachItemResult<T> {

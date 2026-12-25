@@ -263,7 +263,7 @@ function restoreFailures(t: Translate, failed: readonly BulkFailure[], nameOf: (
     const first = worded(t, original)
     const names = group.map((f) => nameOf(f.id)).join(', ')
     const lead = t('media.trash.restoreFailed', { names })
-    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), { ...first, outcome: outcomeWords(t, 'filesRestore', { names }) })
+    const message = failureDisplay(t, first === original ? itemMessage(t, original, lead) : withDetail(t, lead, first.message), { ...first, outcome: outcomeWords(t, group.length === 1 ? 'filesRestore_one' : 'filesRestore_other', { names }) })
     return [{ type: 'error' as const, message, ...(shownErrorId(message, errorIdOf(first)) ? { timeout: FAILURE_TOAST_MS } : {}) }]
   })
 }

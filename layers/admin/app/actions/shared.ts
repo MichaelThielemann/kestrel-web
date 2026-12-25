@@ -1,4 +1,5 @@
 import { defineAction, type ActionDefinition, type ActionStep } from '#kestrel-core/app/utils/actions'
+import type { OutcomeWords } from '../utils/api-failure'
 import { defineUiStep } from './define'
 import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
@@ -9,8 +10,8 @@ import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-o
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
 import { referrersOf } from '../utils/references'
-import { namedLead, type ItemNames } from './steps/notify'
-import type { EachItemResult, WithDeps } from './types'
+import { itemLead, namedLead, type ItemNames } from './steps/notify'
+import type { EachItemResult, Translate, WithDeps } from './types'
 
 export interface PreviewDeleteInput extends WithDeps {
   collection: string
@@ -155,6 +156,12 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
 
 /** The lead of a failed delete, which names the record by its title. */
 export const deleteLead = (input: { names?: ItemNames }) => namedLead('editor.deleteFailed', 'editor.deleteFailedUnnamed', input.names)
+
+/** What to say when the deletion of the record `id` gets no answer. */
+export function deleteOutcome(t: Translate, names: ItemNames | undefined, id: string): OutcomeWords {
+  const key = names && !names(id) ? 'outcome.unnamedEntryDelete' : 'outcome.entryDelete'
+  return { message: itemLead(t, namedLead('outcome.entryDelete', 'outcome.unnamedEntryDelete', names), id), fix: t(`${key}.fix`) }
+}
 
 /** Whether the server refused to delete the record because other records refer to it; the refused view reports that. */
 export const isReferenced = (item: EachItemResult<unknown>): boolean => item.code === 'CONFLICT' && referrersOf(item.details).length > 0

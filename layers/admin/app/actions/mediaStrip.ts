@@ -1,7 +1,7 @@
 import type { MediaStripPage } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, outcomeWords } from '../utils/api-failure'
 import { lookUpMedia } from '../utils/media-lookup'
 import { defineUiStep } from './define'
 import { dialogConfirm } from './steps/guard'
@@ -96,7 +96,7 @@ const walk = defineUiStep<StripMediaInput, StripReport>('media.strip', async (ct
   } catch (e) {
     const err = toApiError(e)
     const message = answeredMessage(deps.t, err, deps.t('media.strip.failed'))
-    ops.setError?.(failureDisplay(deps.t, message, err))
+    ops.setError?.(failureDisplay(deps.t, message, { ...err, outcome: outcomeWords(deps.t, 'mediaStrip') }))
     ctx.fail(messageOf(message))
   } finally {
     await nameFailures(deps, report)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay, outcomeWords } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { useOwnSessions } from '#kestrel-admin/composables/useOwnSessions'
@@ -70,7 +70,7 @@ async function run() {
       await load()
       focusAfterEnd(index)
     } else {
-      failure.value = apiErrorDisplay(t, e, t('account.sessions.endFailed'))
+      failure.value = apiErrorDisplay(t, e, t('account.sessions.endFailed'), outcomeWords(t, 'sessionEnd'))
     }
   } finally {
     busy.value = false

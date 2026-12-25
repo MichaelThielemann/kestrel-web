@@ -1,4 +1,5 @@
 import { computed, reactive, type ComputedRef } from 'vue'
+import { outcomeWords, type OutcomeName } from '../utils/api-failure'
 import type { BulkJob, BulkJobPage } from '#kestrel-admin/types/api'
 import { toastFailure, toastFailureText } from '../actions/steps/notify'
 import type { CatalogKey } from '../i18n/define'
@@ -139,15 +140,15 @@ export function useBulkJobs(): BulkJobs {
     }
   }
 
-  const refused = (lead: CatalogKey) => (error: ApiError) => { toastFailure({ t, toast }, jobRequestFailure(t, error, t(lead)), error) }
+  const refused = (lead: CatalogKey, write: OutcomeName) => (error: ApiError) => { toastFailure({ t, toast }, jobRequestFailure(t, error, t(lead)), { ...error, outcome: outcomeWords(t, write) }) }
 
   const cancel = (job: BulkJob) => ask(job, 'cancel', async () => {
     note(await api<BulkJob>(capabilities.route('cancelBulkJob', { id: job.id })))
-  }, refused('bulkJob.cancelFailed'))
+  }, refused('bulkJob.cancelFailed', 'jobCancel'))
 
   const retry = (job: BulkJob) => ask(job, 'retry', async () => {
     note(await api<BulkJob>(capabilities.route('retryBulkJob', { id: job.id })))
-  }, refused('bulkJob.retryFailed'))
+  }, refused('bulkJob.retryFailed', 'jobRetry'))
 
   const remove = (job: BulkJob) => ask(job, 'remove', async () => {
     drop(job.id)
@@ -160,7 +161,7 @@ export function useBulkJobs(): BulkJobs {
     let removing = false
     const failed = (error: ApiError) => {
       if (removing && !error.reached) toastFailureText({ toast }, removalUnknown(t, error), error)
-      else refused('bulkJob.removeFailed')(error)
+      else refused('bulkJob.removeFailed', 'jobRemove')(error)
     }
     return ask(job, 'remove', async () => {
       const now = await api<BulkJob>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: 1 }, background })

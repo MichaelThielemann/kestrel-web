@@ -223,7 +223,7 @@ export const publishAll = defineAction<PublishAllInput, MarkedReport>({
         for (const route of routes) marked += (await deps.api<MarkedReport>(route)).marked
       } catch (e) {
         const err = toApiError(e)
-        toastFailure(deps, answeredMessage(deps.t, err, deps.t('delivery.failed')), err)
+        toastFailure(deps, answeredMessage(deps.t, err, deps.t('delivery.failed')), { ...err, outcome: outcomeWords(deps.t, 'publishAll') })
         return ctx.fail(err.message || 'delivery.failed')
       }
       ctx.result = { marked }
@@ -239,7 +239,7 @@ export const retryStale = defineAction<RetryStaleInput, RetryStaleReport>({
   steps: [
     opsBusy<RetryStaleInput, RetryStaleReport>(true),
     apiRequest<RetryStaleInput, RetryStaleReport, RetryStaleReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryStalePages') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryStalePages'), outcome: outcomeWords(ctx.input.deps.t, 'renderRetry') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(staleCountText(ctx.input.deps.t, 'retried', value.retried))
@@ -260,7 +260,7 @@ export const rerenderRecord = defineAction<RerenderRecordInput>({
   steps: [
     opsBusy<RerenderRecordInput>(true),
     apiRequest<RerenderRecordInput>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'rerender', { id: ctx.input.id }), repeatSafe: true }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'rerender', { id: ctx.input.id }), outcome: outcomeWords(ctx.input.deps.t, 'rerender') }),
       onSuccess: () => undefined,
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('delivery.failed')), err)
@@ -277,7 +277,7 @@ export const exportMedia = defineAction<ExportMediaInput, MediaExportReport>({
   steps: [
     opsBusy<ExportMediaInput, MediaExportReport>(true),
     apiRequest<ExportMediaInput, MediaExportReport, MediaExportReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('exportMedia') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('exportMedia'), outcome: outcomeWords(ctx.input.deps.t, 'filesExport') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t(`delivery.exportDone_${pluralRule(ctx.input.deps.lang?.(), value.variants.written)}`, {
@@ -306,8 +306,9 @@ export const replicationSnapshot = defineAction<SnapshotInput, ReplicationSnapsh
     apiRequest<SnapshotInput, ReplicationSnapshotResult, ReplicationSnapshotResult>('api.request', {
       call: (ctx) => {
         const route = ctx.input.deps.capabilities.route('replicationSnapshot')
+        const outcome = outcomeWords(ctx.input.deps.t, 'snapshot')
         const { expected } = ctx.input
-        return expected === undefined ? { route } : { route, body: { expectedNewerGeneration: expected } satisfies ReplicationSnapshotRequest }
+        return expected === undefined ? { route, outcome } : { route, outcome, body: { expectedNewerGeneration: expected } satisfies ReplicationSnapshotRequest }
       },
       onSuccess: (ctx, value) => {
         ctx.result = value
@@ -333,7 +334,7 @@ export const replicationRestore = defineAction<RestoreInput, ReplicationRestoreR
     dialogConfirm<RestoreInput, ReplicationRestoreResult>((ctx) => ctx.input.confirmed && ctx.input.point !== null),
     opsBusy<RestoreInput, ReplicationRestoreResult>(true),
     apiRequest<RestoreInput, ReplicationRestoreResult, ReplicationRestoreResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('replicationRestore'), body: ctx.input.point ?? undefined }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('replicationRestore'), outcome: outcomeWords(ctx.input.deps.t, 'backupRestore'), body: ctx.input.point ?? undefined }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         if (err.code === 'NOT_FOUND') toastFailure(ctx.input.deps, ctx.input.deps.t('replication.restoreNotFound'), err)
@@ -352,7 +353,7 @@ export const migrationsDryRun = defineAction<MigrationsDryRunInput, MigrationsDr
   steps: [
     opsBusy<MigrationsDryRunInput, MigrationsDryRunResult>(true),
     apiRequest<MigrationsDryRunInput, MigrationsDryRunResult, MigrationsDryRunResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), body: { dry: true }, repeatSafe: true }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), outcome: null, body: { dry: true }, changesNothing: true }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('migrations.dryRunFailed')), err)
@@ -370,7 +371,7 @@ export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsAppl
     dialogConfirm<MigrationsApplyInput, MigrationsApplyResult>((ctx) => ctx.input.confirmed),
     opsBusy<MigrationsApplyInput, MigrationsApplyResult>(true),
     apiRequest<MigrationsApplyInput, MigrationsApplyResult, MigrationsApplyResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), body: { dry: false } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('applyMigrations'), outcome: outcomeWords(ctx.input.deps.t, 'migrations'), body: { dry: false } }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t(`migrations.applyDone_${pluralRule(ctx.input.deps.lang?.(), value.applied.length)}`, { count: value.applied.length }))
@@ -399,7 +400,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
     opsBusy<UserCreateInput, undefined>(true),
     apiRequest<UserCreateInput, undefined, unknown>('api.request', {
       call: (ctx) => ({
-        route: ctx.input.deps.capabilities.route('createUser'),
+        route: ctx.input.deps.capabilities.route('createUser'), outcome: outcomeWords(ctx.input.deps.t, 'userCreate'),
         body: { username: ctx.input.username.trim(), password: ctx.input.password, roles: ctx.input.roles },
       }),
       onSuccess: (ctx) => { ctx.input.deps.toast.success(ctx.input.deps.t('users.created')) },
@@ -409,7 +410,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
           showUsernameError(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
-        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), { ...err, outcome: outcomeWords(t, 'userCreate') }))
+        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
         ctx.fail(err.message || 'users.createFailed')
       },
     }),
@@ -423,7 +424,7 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
   steps: [
     opsBusy<UserToggleInput, undefined>(true),
     apiRequest<UserToggleInput, undefined, unknown>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route(ctx.input.active ? 'deactivateUser' : 'activateUser', { id: ctx.input.userId }) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route(ctx.input.active ? 'deactivateUser' : 'activateUser', { id: ctx.input.userId }), outcome: outcomeWords(ctx.input.deps.t, ctx.input.active ? 'userDeactivate' : 'userActivate') }),
       onSuccess: () => {},
       onError: (ctx, err) => {
         const message = userErrorMessage(ctx.input.deps.t, ctx.input.active ? 'deactivate' : 'activate', err, ctx.input.deps.lang?.())
@@ -448,7 +449,7 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
     if (operation === 'update' && isNameTaken(err)) showUsernameError(ctx.input, messageOf(message))
-    else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, err))
+    else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, { ...err, ...(call.outcome ? { outcome: call.outcome } : {}) }))
     ctx.fail(messageOf(message))
   }
 }
@@ -471,19 +472,19 @@ const userUpdatePatch: ActionStep<UserUpdateInput, undefined> = defineUiStep('us
   const rerolled = rolesChanged(roles, initial.roles)
   if (!renamed && !rerolled) return
   const body = { ...(renamed ? { username: name } : {}), ...(rerolled ? { roles: [...roles] } : {}) }
-  await callUser(ctx, 'update', { route: deps.capabilities.route('updateUser', { id: userId }), body })
+  await callUser(ctx, 'update', { route: deps.capabilities.route('updateUser', { id: userId }), outcome: outcomeWords(deps.t, 'userUpdate'), body })
 })
 
 const userUpdateActive: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.active', async (ctx) => {
   const { userId, active, initial, deps } = ctx.input
   if (active === initial.active) return
-  await callUser(ctx, active ? 'activate' : 'deactivate', { route: deps.capabilities.route(active ? 'activateUser' : 'deactivateUser', { id: userId }) })
+  await callUser(ctx, active ? 'activate' : 'deactivate', { route: deps.capabilities.route(active ? 'activateUser' : 'deactivateUser', { id: userId }), outcome: outcomeWords(deps.t, active ? 'userActivate' : 'userDeactivate') })
 })
 
 const userUpdatePassword: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.password', async (ctx) => {
   const { userId, password, deps } = ctx.input
   if (password.length === 0) return
-  await callUser(ctx, 'password', { route: deps.capabilities.route('setPassword', { id: userId }), body: { password } })
+  await callUser(ctx, 'password', { route: deps.capabilities.route('setPassword', { id: userId }), outcome: outcomeWords(deps.t, 'userPassword'), body: { password } })
 })
 
 export const userUpdate = defineAction<UserUpdateInput, undefined>({
@@ -508,7 +509,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
-    ops.setError?.(failureDisplay(deps.t, message, { ...err, ...(reassignTo === null ? { outcome: outcomeWords(deps.t, 'userDelete') } : {}) }))
+    ops.setError?.(failureDisplay(deps.t, message, { ...err, outcome: outcomeWords(deps.t, 'userDelete') }))
     ctx.fail(messageOf(message))
   }
 })
@@ -545,7 +546,7 @@ export const referencesRebuild = defineAction<ReferencesRebuildInput, RebuildRep
   steps: [
     opsBusy<ReferencesRebuildInput, RebuildReport>(true),
     apiRequest<ReferencesRebuildInput, RebuildReport, RebuildReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildReferences'), repeatSafe: true }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildReferences'), outcome: outcomeWords(ctx.input.deps.t, 'refsRebuild') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('refs.rebuildDone', { documents: value.documents, entries: value.entries }))
@@ -566,7 +567,7 @@ export const linksRebuild = defineAction<LinksRebuildInput, RebuildReport>({
   steps: [
     opsBusy<LinksRebuildInput, RebuildReport>(true),
     apiRequest<LinksRebuildInput, RebuildReport, RebuildReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildLinks'), repeatSafe: true }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('rebuildLinks'), outcome: outcomeWords(ctx.input.deps.t, 'linksRebuild') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('references.links.rebuildDone', { documents: value.documents, entries: value.entries }))
@@ -585,7 +586,7 @@ export const previewPrune = defineAction<PreviewPruneInput, PrunePreview>({
   name: 'previewPrune',
   steps: [
     apiRequest<PreviewPruneInput, PrunePreview, ImagesStatus>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('imagesStatus') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('imagesStatus'), outcome: null }),
       onSuccess: (ctx, value) => {
         ctx.result = { sizes: [...value.orphaned.sizes], variants: value.orphaned.variants }
       },
@@ -605,7 +606,7 @@ export const prune = defineAction<ImagesPruneInput, ImagesPruneResult>({
     dialogConfirm<ImagesPruneInput, ImagesPruneResult>((ctx) => ctx.input.confirmed && ctx.input.sizes.length > 0),
     opsBusy<ImagesPruneInput, ImagesPruneResult>(true),
     apiRequest<ImagesPruneInput, ImagesPruneResult, ImagesPruneResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('pruneImages'), body: { sizes: [...ctx.input.sizes] } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('pruneImages'), outcome: outcomeWords(ctx.input.deps.t, 'imagesPrune'), body: { sizes: [...ctx.input.sizes] } }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('images.pruneDone'))
@@ -628,7 +629,7 @@ export const imagesRetryFailed = defineAction<ImagesRetryFailedInput, ImagesRetr
     dialogConfirm<ImagesRetryFailedInput, ImagesRetryFailedResult>((ctx) => ctx.input.confirmed && ctx.input.variants > 0),
     opsBusy<ImagesRetryFailedInput, ImagesRetryFailedResult>(true),
     apiRequest<ImagesRetryFailedInput, ImagesRetryFailedResult, ImagesRetryFailedResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryFailedImages') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('retryFailedImages'), outcome: outcomeWords(ctx.input.deps.t, 'imagesRetry') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('images.retryFailedQueued', {
@@ -654,7 +655,7 @@ export const mediaReconcile = defineAction<MediaReconcileInput, MediaReconcileRe
   steps: [
     opsBusy<MediaReconcileInput, MediaReconcileReport>(true),
     apiRequest<MediaReconcileInput, MediaReconcileReport, MediaReconcileReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaReport'), repeatSafe: true }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaReport'), outcome: null }),
       onSuccess: (ctx, value) => {
         ctx.result = value
       },
@@ -682,7 +683,7 @@ export const mediaReconcileDelete = defineAction<MediaReconcileDeleteInput, Medi
     dialogConfirm<MediaReconcileDeleteInput, MediaReconcileReport>((ctx) => ctx.input.confirmed && ctx.input.orphans > 0),
     opsBusy<MediaReconcileDeleteInput, MediaReconcileReport>(true),
     apiRequest<MediaReconcileDeleteInput, MediaReconcileReport, MediaReconcileReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaDelete') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('reconcileMediaDelete'), outcome: outcomeWords(ctx.input.deps.t, 'reconcileDelete') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t(value.blobsWithoutRow.length === 1 ? 'media.reconcile.deleteDone_one' : 'media.reconcile.deleteDone_other', { count: value.blobsWithoutRow.length }))
@@ -709,7 +710,7 @@ export const repairPublicMedia = defineAction<RepairPublicMediaInput, MediaRepai
   steps: [
     opsBusy<RepairPublicMediaInput, MediaRepairPublicReport>(true),
     apiRequest<RepairPublicMediaInput, MediaRepairPublicReport, MediaRepairPublicReport>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('repairPublicMedia') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('repairPublicMedia'), outcome: outcomeWords(ctx.input.deps.t, 'publicRepair') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         const written = value._publicMedia.written + value._publicVariants.written
@@ -733,13 +734,13 @@ const registerSizes: ActionStep<ImagesRegisterInput, ImagesJob> = defineUiStep('
   } catch (e) {
     if (apiErrorCode(e) === 'CONFLICT') return
     const err = toApiError(e)
-    toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.registerFailed')), err)
+    toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('images.registerFailed')), { ...err, outcome: outcomeWords(ctx.input.deps.t, 'imagesRegister') })
     ctx.fail(err.message || 'images.registerFailed')
   }
 })
 
 const syncAfterRegister: ActionStep<ImagesRegisterInput, ImagesJob> = apiRequest<ImagesRegisterInput, ImagesJob, ImagesJob>('api.request:sync', {
-  call: (ctx) => ({ route: ctx.input.deps.capabilities.route('syncImages'), repeatSafe: true }),
+  call: (ctx) => ({ route: ctx.input.deps.capabilities.route('syncImages'), outcome: outcomeWords(ctx.input.deps.t, 'imagesSync') }),
   onSuccess: (ctx, value) => {
     ctx.result = value
     ctx.input.deps.toast.success(ctx.input.deps.t('images.syncStarted'))
@@ -770,7 +771,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryAllRe
     dialogConfirm<EventsRetryAllInput, EventsRetryAllResult>((ctx) => ctx.input.count > 0),
     opsBusy<EventsRetryAllInput, EventsRetryAllResult>(true),
     apiRequest<EventsRetryAllInput, EventsRetryAllResult, EventsRetryAllResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryDead') }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryDead'), outcome: outcomeWords(ctx.input.deps.t, 'eventsRetryAll') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         const { deps, notice } = ctx.input
@@ -798,7 +799,7 @@ export const eventsAbandon = defineAction<EventsAbandonInput, EventsAbandonResul
   steps: [
     opsBusy<EventsAbandonInput, EventsAbandonResult>(true),
     apiRequest<EventsAbandonInput, EventsAbandonResult, EventsAbandonResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsAbandon', { id: ctx.input.id }) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsAbandon', { id: ctx.input.id }), outcome: outcomeWords(ctx.input.deps.t, 'eventAbandon') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('events.abandoned', { list: ctx.input.deps.t('events.dead') }))
@@ -822,7 +823,7 @@ export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResul
   steps: [
     opsBusy<EventsRetryOneInput, EventsRetryResult>(true),
     apiRequest<EventsRetryOneInput, EventsRetryResult, EventsRetryResult>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryOne', { id: ctx.input.id }) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('eventsRetryOne', { id: ctx.input.id }), outcome: outcomeWords(ctx.input.deps.t, 'eventRetry') }),
       onSuccess: (ctx, value) => {
         ctx.result = value
         ctx.input.deps.toast.success(ctx.input.deps.t('events.retriedOne'))

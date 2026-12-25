@@ -2,7 +2,7 @@ import { computed, onMounted, onUnmounted, type Ref } from 'vue'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
-import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay, outcomeWords } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { INBOX_PAGE_LIMIT, type InboxMessage, type InboxPage } from '../utils/inbox'
 
@@ -177,7 +177,7 @@ export function useInbox(open: Ref<boolean>) {
       return true
     } catch (e) {
       if (account.value !== asked) return false
-      const shown = apiErrorDisplay(t, e, t('inbox.actionFailed'))
+      const shown = apiErrorDisplay(t, e, t('inbox.actionFailed'), outcomeWords(t, 'inbox'))
       await readList(false)
       if (account.value === asked) actionFailure.value = shown
       return false
@@ -187,14 +187,14 @@ export function useInbox(open: Ref<boolean>) {
   function markRead(ids: string[]): Promise<boolean> {
     const chosen = new Set(ids)
     return act(
-      () => api<Changed>(capabilities.route('markInboxRead'), { body: { ids: [...chosen] }, repeatSafe: true }),
+      () => api<Changed>(capabilities.route('markInboxRead'), { body: { ids: [...chosen] } }),
       () => { items.value = items.value.map((message) => (chosen.has(message.id) ? { ...message, read: true } : message)) },
     )
   }
 
   function markAllRead(): Promise<boolean> {
     return act(
-      () => api<Changed>(capabilities.route('markInboxRead'), { body: { all: true }, repeatSafe: true }),
+      () => api<Changed>(capabilities.route('markInboxRead'), { body: { all: true } }),
       () => { items.value = items.value.map((message) => ({ ...message, read: true })) },
     )
   }
@@ -202,7 +202,7 @@ export function useInbox(open: Ref<boolean>) {
   function remove(ids: string[]): Promise<boolean> {
     const chosen = new Set(ids)
     return act(
-      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { ids: [...chosen] }, repeatSafe: true }),
+      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { ids: [...chosen] } }),
       () => {
         const kept = items.value.filter((message) => !chosen.has(message.id))
         total.value = Math.max(kept.length, total.value - (items.value.length - kept.length))
@@ -213,7 +213,7 @@ export function useInbox(open: Ref<boolean>) {
 
   function removeAll(): Promise<boolean> {
     return act(
-      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { all: true }, repeatSafe: true }),
+      () => api<Changed>(capabilities.route('removeInboxMessages'), { body: { all: true } }),
       () => {
         items.value = []
         total.value = 0

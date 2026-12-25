@@ -1,4 +1,5 @@
 import { defineAction } from '#kestrel-core/app/utils/actions'
+import { outcomeWords } from '../utils/api-failure'
 import { stopsRun } from '../utils/bulk-result'
 import { joinFolder } from '../utils/library'
 import { opItemKey, type OpItem } from '../utils/ops'
@@ -34,7 +35,7 @@ export const moveItems = defineAction<MoveItemsInput, EachReport<unknown>>({
         const { capabilities } = input.deps
         const item = input.items.find((entry) => opItemKey(entry) === key)
         if (item === undefined) throw new Error(`moveItems: no item goes by ${key}`)
-        return item.type === 'file' ? { route: capabilities.route('updateMedia', { id: item.id }), body: { folder: input.dest } } : { route: capabilities.route('renameMediaFolder', { path: item.path }), body: { path: pathIn(input.dest, item.path) } }
+        return item.type === 'file' ? { route: capabilities.route('updateMedia', { id: item.id }), outcome: outcomeWords(input.deps.t, 'fileMove'), body: { folder: input.dest } } : { route: capabilities.route('renameMediaFolder', { path: item.path }), outcome: outcomeWords(input.deps.t, 'folderMove'), body: { path: pathIn(input.dest, item.path) } }
       },
       policy: 'continue',
       stops: stopsRun,

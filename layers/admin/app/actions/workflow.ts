@@ -60,7 +60,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
         const { transition, id, locale, expectedUpdatedAt, comment } = ctx.input
         const capability = transition.run
         if (capability === undefined) return ctx.fail('workflow.noCapability')
-        return { route: routeFrom(capability, { id }), query: query(locale, expectedUpdatedAt), body: comment === undefined || comment === '' ? {} : { comment } }
+        return { route: routeFrom(capability, { id }), outcome: outcomeWords(ctx.input.deps.t, 'workflowRun', { action: ctx.input.action }), query: query(locale, expectedUpdatedAt), body: comment === undefined || comment === '' ? {} : { comment } }
       },
       onSuccess: (ctx, document) => {
         ctx.result = document
@@ -72,7 +72,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
           ctx.input.onStale?.()
           ctx.fail(err.message)
         }
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowRun', { action }) })
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.runFailedLead', { action })), sentence), err)
         ctx.fail(err.message)
       },
     }),
@@ -88,12 +88,12 @@ export const scheduleTransition = defineAction<ScheduleInput, unknown>({
         const { transition, id, locale, at } = ctx.input
         const capability = transition.schedule
         if (capability === undefined) return ctx.fail('workflow.noCapability')
-        return { route: routeFrom(capability, { id }), query: query(locale), body: { at } }
+        return { route: routeFrom(capability, { id }), outcome: outcomeWords(ctx.input.deps.t, 'workflowSchedule', { action: ctx.input.action }), query: query(locale), body: { at } }
       },
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps, action } = ctx.input
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowSchedule', { action }) })
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.scheduleFailedLead', { action })), sentence), err)
         ctx.fail(err.message)
       },
     }),
@@ -109,12 +109,12 @@ export const unscheduleTransition = defineAction<UnscheduleInput, unknown>({
         const { transition, id, locale } = ctx.input
         const capability = transition.unschedule
         if (capability === undefined) return ctx.fail('workflow.noCapability')
-        return { route: routeFrom(capability, { id }), query: query(locale) }
+        return { route: routeFrom(capability, { id }), outcome: outcomeWords(ctx.input.deps.t, 'workflowUnschedule'), query: query(locale) }
       },
       onSuccess: () => {},
       onError: (ctx, err) => {
         const { deps } = ctx.input
-        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), sentence), { ...err, outcome: outcomeWords(deps.t, 'workflowUnschedule') })
+        toastFailure(deps, withMessage(answeredMessage(deps.t, err, deps.t('workflow.unscheduleFailedLead')), sentence), err)
         ctx.fail(err.message)
       },
     }),

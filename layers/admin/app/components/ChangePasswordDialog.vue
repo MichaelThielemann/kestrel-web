@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { isWrongCurrentPassword } from '../utils/login-errors'
-import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { apiErrorDisplay, outcomeWords } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
@@ -61,7 +61,7 @@ const submit = guard(async () => {
       currentError.value = t('account.password.currentWrong')
       focusCurrent()
     } else {
-      error.value = apiErrorDisplay(t, e, t('account.password.failed'))
+      error.value = apiErrorDisplay(t, e, t('account.password.failed'), outcomeWords(t, 'passwordChange'))
     }
   } finally {
     busy.value = false

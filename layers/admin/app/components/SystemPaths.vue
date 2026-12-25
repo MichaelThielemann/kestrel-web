@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PathsRebuildReport } from '#kestrel-admin/types/api'
-import { answeredMessage } from '../utils/api-failure'
+import { answeredMessage, outcomeWords } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { toastFailure } from '../actions/steps/notify'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -30,11 +30,11 @@ async function rebuild() {
   if (busy.value) return
   busy.value = true
   try {
-    report.value = await deps.api<PathsRebuildReport>(deps.capabilities.route('rebuildPaths'), { repeatSafe: true })
+    report.value = await deps.api<PathsRebuildReport>(deps.capabilities.route('rebuildPaths'))
     deps.toast.success(t('paths.rebuilt', { n: report.value.indexed }))
   } catch (e) {
     const err = toApiError(e)
-    toastFailure(deps, answeredMessage(t, err, t('paths.rebuildFailed')), err)
+    toastFailure(deps, answeredMessage(t, err, t('paths.rebuildFailed')), { ...err, outcome: outcomeWords(t, 'pathsRebuild') })
   } finally {
     busy.value = false
     confirmOpen.value = false

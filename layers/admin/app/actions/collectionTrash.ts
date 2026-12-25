@@ -176,10 +176,10 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
 
 function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, raw }: ProblemLines): DisplayText {
   const lead = deps.t('trash.refusal.other')
-  if (lines.length === 0) return apiErrorDisplay(deps.t, e, lead)
+  if (lines.length === 0) return apiErrorDisplay(deps.t, e, lead, outcomeWords(deps.t, 'entryRestore'))
   if (!unsaid) return lead
   const err = toApiError(e)
-  const said = failureDisplay(deps.t, withUnworded(deps.t, lead, err.message, raw), err)
+  const said = failureDisplay(deps.t, withUnworded(deps.t, lead, err.message, raw), { ...err, outcome: outcomeWords(deps.t, 'entryRestore') })
   return named || typeof said === 'string' ? said : { ...said, unworded: 'all' }
 }
 

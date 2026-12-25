@@ -4,7 +4,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import type { BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { interpolate } from '../i18n/translate'
-import { failureDisplay } from './api-failure'
+import { failureDisplay, outcomeWords } from './api-failure'
 import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, jobStateText, jobTitle, runsAsJob, severalText, troubleText, verbOf } from './bulk-jobs'
 import { actionLabel } from './bulk-outcome'
 import { fixOf } from './display-text'
@@ -28,7 +28,7 @@ describe('why a request about a job failed', () => {
   })
 
   it('takes the fix of the caller where no answer came', () => {
-    expect(fixOf(jobRequestFailure(t, { status: 0, reached: false }, lead, 'bulkJob.startUnreached.fix'))).toBe(de['bulkJob.startUnreached.fix'])
+    expect(fixOf(failureDisplay(t, jobRequestFailure(t, { status: 0, reached: false }, lead), { status: 0, reached: false, write: true, outcome: outcomeWords(t, 'jobStart') }))).toBe(de['outcome.jobStart.fix'])
   })
 
   it.each([
@@ -37,7 +37,7 @@ describe('why a request about a job failed', () => {
   ])('does not advise checking the connection after %s', (_case, status, fix) => {
     const answer = { status, reached: false }
 
-    expect(fixOf(failureDisplay(t, jobRequestFailure(t, answer, lead, 'bulkJob.startUnreached.fix'), answer))).toBe(fix)
+    expect(fixOf(failureDisplay(t, jobRequestFailure(t, answer, lead), answer))).toBe(fix)
   })
 })
 

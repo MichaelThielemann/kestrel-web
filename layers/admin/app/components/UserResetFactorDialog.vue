@@ -4,7 +4,7 @@ import { userErrorMessage } from '../utils/user-errors'
 import { beforeAccountLeave } from '../utils/account-state'
 import { enrollmentCodeQuestion } from '../utils/questions'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
-import { failureDisplay } from '#kestrel-admin/utils/api-failure'
+import { failureDisplay, outcomeWords } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
@@ -62,7 +62,7 @@ async function confirm() {
     emit('reset')
   } catch (e) {
     const err = toApiError(e)
-    error.value = failureDisplay(t, userErrorMessage(t, text.value.operation, err), err)
+    error.value = failureDisplay(t, userErrorMessage(t, text.value.operation, err), { ...err, outcome: outcomeWords(t, 'factorReset') })
   } finally {
     busy.value = false
   }

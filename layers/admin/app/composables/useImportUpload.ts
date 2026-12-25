@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref, shallowRef, type Ref } from 'vue'
 import { beforeAccountLeave } from '../utils/account-state'
+import { outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferJob } from '../types/api'
@@ -18,7 +19,7 @@ export interface ImportUploadOptions {
   /** Reads the followed import again. */
   read: () => Promise<void>
   /** Puts a failure into `error`; `lead` says what failed. */
-  fail: (e: unknown, lead: string) => void
+  fail: (e: unknown, lead: string, outcome: OutcomeWords) => void
 }
 
 const PART_BYTES = 4 * 1024 * 1024
@@ -186,7 +187,7 @@ export function useImportUpload(options: ImportUploadOptions) {
     } catch (unread) {
       if (apiErrorCode(unread) === 'NOT_FOUND') track(null)
     }
-    if (job.value?.phase !== 'failed') fail(e, deps.t('transfer.error.upload'))
+    if (job.value?.phase !== 'failed') fail(e, deps.t('transfer.error.upload'), outcomeWords(deps.t, 'importUpload'))
   }
 
   function halt() {

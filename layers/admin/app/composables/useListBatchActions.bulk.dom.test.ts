@@ -205,9 +205,10 @@ describe('an action on more than twenty entries', () => {
   it('repeats the request under the same key when the answer was lost, so that no second job starts', async () => {
     const actions = await list('pages')
     await actions.setStatus(ids(21), true)
-    answer = () => { throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false }) }
+    answer = () => { throw new ApiError(0, 'no answer', 'INTERNAL', true, undefined, undefined, undefined, { reached: false, write: true }) }
     await actions.confirmPublish()
-    expect(fixOf(actions.startError.value?.text ?? '')).toBe(en['bulkJob.startUnreached.fix'])
+    expect(messageOf(actions.startError.value?.text ?? '')).toContain(en['outcome.jobStart'])
+    expect(fixOf(actions.startError.value?.text ?? '')).toBe(en['outcome.jobStart.fix'])
     expect(actions.startError.value?.refused).toBe(false)
     answer = () => job
     await actions.confirmPublish()

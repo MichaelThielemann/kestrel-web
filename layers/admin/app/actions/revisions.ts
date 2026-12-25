@@ -2,7 +2,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { BLOCKS_FIELD } from '../utils/block-fields'
 import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, withDetail, withUnworded } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, withDetail, withUnworded, outcomeWords } from '../utils/api-failure'
 import { messageOf, withFix, type DisplayText, compactText, fixOf, linesOf, partsOf } from '../utils/display-text'
 import { apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
@@ -76,6 +76,7 @@ export const loadRevisions = defineAction<LoadRevisionsInput, RevisionPage>({
   steps: [
     apiRequest<LoadRevisionsInput, RevisionPage, RevisionPage>('api.request:revisions', {
       call: (ctx) => ({
+        outcome: null,
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'revisions', { id: ctx.input.id }),
         query: { locale: ctx.input.locale, limit: ctx.input.limit, offset: ctx.input.offset },
       }),
@@ -95,6 +96,7 @@ export const readRevision = defineAction<ReadRevisionInput, RevisionDetail>({
   steps: [
     apiRequest<ReadRevisionInput, RevisionDetail, RevisionDetail>('api.request:revision', {
       call: (ctx) => ({
+        outcome: null,
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'revision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
         query: { locale: ctx.input.locale },
       }),
@@ -123,6 +125,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
     apiRequest<RestoreRevisionInput, RestoreReport | null, RevisionRestoreResponse>('api.request:restore', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
+        outcome: outcomeWords(ctx.input.deps.t, 'revisionRestore'),
         query: withExpectedUpdatedAt({ locale: ctx.input.locale }, ctx.input.expectedUpdatedAt),
       }),
       onSuccess: (ctx, response) => {
@@ -211,6 +214,7 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
     apiRequest<LabelRevisionInput, RevisionSummary, RevisionSummary>('api.request:label', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'labelRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
+        outcome: outcomeWords(ctx.input.deps.t, 'revisionLabel'),
         body: { label: ctx.input.label },
       }),
       onSuccess: (ctx, summary) => {

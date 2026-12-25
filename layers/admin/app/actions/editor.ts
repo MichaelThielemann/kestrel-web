@@ -2,7 +2,7 @@ import type { EventRelayStatus, ReferenceTo, TranslationState } from '#kestrel-a
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { defineAction, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
-import { deleteLead, isReferenced, previewDeleteAction } from './shared'
+import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './shared'
 import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
@@ -252,7 +252,8 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
       call: (ctx, id) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
-        return query === undefined ? { route } : { route, query }
+        const outcome = deleteOutcome(ctx.input.deps.t, ctx.input.names, id)
+        return query === undefined ? { route, outcome } : { route, outcome, query }
       },
       policy: 'continue',
       onItemError: (ctx, item) => {
@@ -285,7 +286,8 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', { id: ctx.input.id, locale: ctx.input.locale })
-        return query === undefined ? { route } : { route, query }
+        const outcome = outcomeWords(ctx.input.deps.t, 'translationDelete')
+        return query === undefined ? { route, outcome } : { route, outcome, query }
       },
       onSuccess: () => {},
       onError: (ctx, err) => {
@@ -313,7 +315,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
           ctx.fail(err.message)
           return
         }
-        toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), { ...err, outcome: outcomeWords(t, 'translationDelete') })
+        toastFailure(ctx.input.deps, answeredMessage(t, err, t('editor.translationDeleteFailed')), err)
         ctx.fail(err.message)
       },
     }),
@@ -332,7 +334,8 @@ export const markTranslationCurrent = defineAction<MarkTranslationCurrentInput, 
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'markTranslationCurrent', { id: ctx.input.id, locale: ctx.input.locale })
-        return query === undefined ? { route } : { route, query }
+        const outcome = outcomeWords(ctx.input.deps.t, 'translationCurrent')
+        return query === undefined ? { route, outcome } : { route, outcome, query }
       },
       onSuccess: (ctx, state) => ctx.input.onDone(state),
       onError: (ctx, err) => {
@@ -357,7 +360,7 @@ export const copyTranslation = defineAction<CopyTranslationInput, undefined>({
   steps: [
     dialogConfirm<CopyTranslationInput, undefined>((ctx) => ctx.input.confirmed),
     apiRequest<CopyTranslationInput, undefined, Record<string, unknown>>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }), query: { locale: ctx.input.source } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }), outcome: null, query: { locale: ctx.input.source } }),
       onSuccess: (ctx, doc) => {
         const values = translationSourceValues(ctx.input.fields, doc, ctx.input.homeSlug)
         for (const [name, value] of Object.entries(values)) ctx.input.form.setField(name, value)
@@ -393,6 +396,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
     apiRequest<DuplicateRecordInput, DuplicateOutcome, Record<string, unknown>>('api.request', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'readAny', { id: ctx.input.id }),
+        outcome: null,
         ...(ctx.input.translatable ? { query: { locale: ctx.input.locale } } : {}),
       }),
       onSuccess: (ctx, source) => {

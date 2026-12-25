@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from 'vue'
 import { apiErrorDetails } from '#kestrel-core/app/utils/api-error'
-import { apiErrorDisplay } from '../utils/api-failure'
+import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferExportDescription, TransferExportJob } from '../types/api'
 import { isTransferRunning, transferFailedDisplay, transferRequestText } from '../utils/transfer'
@@ -82,12 +82,12 @@ export function useTransferExport(areaOf: (area: string) => string) {
     if (isTransferRunning(answer.phase)) poll()
   }
 
-  function fail(e: unknown, lead: string) {
+  function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
     if (typeof reason === 'string' && (reason !== 'phase' || details?.phase === 'cancelled')) {
       error.value = transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'export', details))
-    } else error.value = apiErrorDisplay(t, e, lead)
+    } else error.value = apiErrorDisplay(t, e, lead, outcome ?? undefined)
   }
 
   async function start(choice: ExportChoice) {
@@ -98,7 +98,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
       job.value = await deps.api<TransferExportJob>(deps.capabilities.route('startTransferExport'), { body: exportBody(choice) })
       poll()
     } catch (e) {
-      fail(e, t('transfer.error.exportStart'))
+      fail(e, t('transfer.error.exportStart'), outcomeWords(t, 'exportStart'))
     } finally {
       busy.value = false
     }
@@ -111,7 +111,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
     try {
       job.value = await deps.api<TransferExportJob>(deps.capabilities.route('cancelTransferExport', { id: job.value.id }))
     } catch (e) {
-      fail(e, t('transfer.error.cancel'))
+      fail(e, t('transfer.error.cancel'), outcomeWords(t, 'exportCancel'))
     } finally {
       busy.value = false
     }
@@ -132,7 +132,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
       saveBlob(new Blob(parts, { type: 'application/zip' }), `kestrel-export-${new Date().toISOString().slice(0, 10)}.zip`)
       saved.value = true
     } catch (e) {
-      fail(e, t('transfer.error.download'))
+      fail(e, t('transfer.error.download'), null)
     } finally {
       busy.value = false
     }

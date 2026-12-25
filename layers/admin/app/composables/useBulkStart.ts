@@ -2,7 +2,7 @@ import { ref, shallowRef, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { failureDisplay, isAnsweredRefusal } from '../utils/api-failure'
+import { failureDisplay, isAnsweredRefusal, outcomeWords } from '../utils/api-failure'
 import { isMany, jobRequestFailure, runsAsJob } from '../utils/bulk-jobs'
 import { routeFrom } from '../utils/capabilities'
 import type { DisplayText } from '../utils/display-text'
@@ -84,14 +84,14 @@ export function useBulkStart(): {
     starting.value = true
     failure.value = null
     try {
-      const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) }, repeatSafe: true })
+      const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) } })
       unanswered = null
       jobs.note(job, origin)
       return true
     } catch (e) {
       const error = toApiError(e)
       if (error.status >= 400 && error.status < 500) unanswered = null
-      failure.value = { text: failureDisplay(t, jobRequestFailure(t, error, t('bulkJob.startFailed'), 'bulkJob.startUnreached.fix'), error), signedOut: error.status === 401, refused: isAnsweredRefusal(error) }
+      failure.value = { text: failureDisplay(t, jobRequestFailure(t, error, t('bulkJob.startFailed')), { ...error, outcome: outcomeWords(t, 'jobStart') }), signedOut: error.status === 401, refused: isAnsweredRefusal(error) }
       return false
     } finally {
       starting.value = false

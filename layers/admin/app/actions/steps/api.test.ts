@@ -23,7 +23,7 @@ describe('api.request', () => {
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
       steps: [apiRequest<WithDeps, unknown, { ok: number }>('api.request', {
-        call: () => ({ route: { method: 'POST', path: '/admin/publish-all/pages' } }),
+        call: () => ({ outcome: null, route: { method: 'POST', path: '/admin/publish-all/pages' } }),
         onSuccess: (ctx, value) => { ctx.result = value },
       })],
     })
@@ -40,7 +40,7 @@ describe('api.request', () => {
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
       steps: [apiRequest<WithDeps, unknown>('api.request', {
-        call: () => ({ route: { method: 'GET', path: '/x' } }),
+        call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }),
         onSuccess: () => {},
         onError: (_ctx, err) => { seen.push(err) },
       })],
@@ -57,7 +57,7 @@ describe('api.request', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const action = defineAction<WithDeps, unknown>({
       name: 'request',
-      steps: [apiRequest<WithDeps, unknown>('api.request', { call: () => ({ route: { method: 'GET', path: '/x' } }), onSuccess: () => {} })],
+      steps: [apiRequest<WithDeps, unknown>('api.request', { call: () => ({ outcome: null, route: { method: 'GET', path: '/x' } }), onSuccess: () => {} })],
     })
 
     const result = await runAction(action, { deps })
@@ -73,7 +73,7 @@ describe('api.each', () => {
       name: 'each',
       steps: [apiEach<WithDeps & { ids: string[] }, EachReport<unknown>>('api.each', {
         items: (ctx) => ctx.input.ids,
-        call: (_ctx, id) => ({ route: { method: 'DELETE', path: `/pages/${id}` } }),
+        call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/pages/${id}` } }),
         policy,
         onItemError: (_ctx, item) => { itemErrors.push(item.message ?? '') },
         onDone: (ctx, report) => { ctx.result = report },
@@ -128,7 +128,7 @@ describe('api.each', () => {
       name: 'each',
       steps: [apiEach<WithDeps, EachReport<unknown>>('api.each', {
         items: () => ['docs'],
-        call: (_ctx, path) => ({ route: { method: 'DELETE', path: `/media/folders/${path}` }, query: { recursive: true } }),
+        call: (_ctx, path) => ({ outcome: null, route: { method: 'DELETE', path: `/media/folders/${path}` }, query: { recursive: true } }),
         policy: 'stop',
         onDone: (ctx, report) => { ctx.result = report },
       })],
@@ -147,7 +147,7 @@ describe('api.each', () => {
       name: 'each',
       steps: [apiEach<WithDeps, EachReport<unknown>>('api.each', {
         items: () => ['a', 'b', 'c'],
-        call: (_ctx, id) => ({ route: { method: 'DELETE', path: `/media/${id}` } }),
+        call: (_ctx, id) => ({ outcome: null, route: { method: 'DELETE', path: `/media/${id}` } }),
         policy: 'continue',
         onProgress: (_ctx, done, total) => progress(done, total),
         signal: () => controller.signal,

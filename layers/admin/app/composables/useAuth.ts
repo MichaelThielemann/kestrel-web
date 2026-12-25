@@ -9,7 +9,7 @@ import type { ApiRequestOptions, ToastPort, Translate } from '../actions/types'
 import { toastFailure } from '../actions/steps/notify'
 import type { ApiRoute } from '../utils/capabilities'
 import { apiErrorCode, apiErrorStatus, toApiError } from '#kestrel-core/app/utils/api-error'
-import { answeredMessage, failureDisplay } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, outcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { useApi } from '#kestrel-core/app/composables/useApi'
 import { useCapabilities } from './useCapabilities'
@@ -46,7 +46,7 @@ export async function logoutAndReset(deps: LogoutDeps): Promise<void> {
   deps.reset()
   if (failure !== null) {
     console.error('logout request failed', failure.error)
-    toastFailure(deps, deps.t('toast.logoutFailed'), toApiError(failure.error))
+    toastFailure(deps, deps.t('toast.logoutFailed'), { ...toApiError(failure.error), outcome: outcomeWords(deps.t, 'signOut') })
   }
   await deps.navigate('/admin/login')
 }
@@ -138,7 +138,7 @@ export function useAuth() {
       if (code === 'ACCOUNT_CHANGED') return
       if (code === 'ACCOUNT_UNCHECKED') {
         const failure = toApiError(e)
-        toastFailure({ toast, t }, answeredMessage(t, failure, t('toast.logoutFailed')), failure)
+        toastFailure({ toast, t }, answeredMessage(t, failure, t('toast.logoutFailed')), { ...failure, outcome: outcomeWords(t, 'signOut') })
         return
       }
     }
@@ -161,7 +161,7 @@ export function useAuth() {
         const code = apiErrorCode(e) ?? ''
         if (!SIGN_OUT_REFUSALS.has(code)) return false
         signingOut.value = false
-        if (code !== 'ACCOUNT_CHANGED') toastFailure({ toast, t }, answeredMessage(t, toApiError(e), t('toast.logoutFailed')), toApiError(e))
+        if (code !== 'ACCOUNT_CHANGED') toastFailure({ toast, t }, answeredMessage(t, toApiError(e), t('toast.logoutFailed')), { ...toApiError(e), outcome: outcomeWords(t, 'signOut') })
         return true
       },
       toast,

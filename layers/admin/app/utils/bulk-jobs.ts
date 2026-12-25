@@ -3,11 +3,10 @@ import type { AdminCollection, Capability } from '#kestrel-admin/types/kestrel'
 import { transitionBulkAction } from '#kestrel-core/app/utils/bulk-action'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
-import type { CatalogKey } from '../i18n/define'
 import { filesVerb, worksOnFiles } from './bulk-files'
 import { actionLabel, doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
-import { answeredMessage, errorIdPart, isAnsweredRefusal, isAway, isScopeTimeout, lacksAnswer, withDetail, type Answer, type FailureTrace } from './api-failure'
+import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, withDetail, type Answer, type FailureTrace } from './api-failure'
 import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
@@ -138,10 +137,10 @@ export function retryLabel(t: Translate, job: BulkJob): string | undefined {
  * `lead` with why a request about a job failed and what to do about it, for `failureDisplay` or `toastFailure` of the
  * same error. `unreachedFix` is what to do where no answer came.
  */
-export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string, unreachedFix?: CatalogKey): DisplayText {
+export function jobRequestFailure(t: Translate, err: Answer & { retryable?: boolean }, lead: string): DisplayText {
   const said = answeredMessage(t, err, lead)
   if (fixOf(said) !== undefined || isUnworded(said)) return said
-  if (err.reached === false) return unreachedFix !== undefined && lacksAnswer(err) && !isAway(err.status) ? withFix(said, t(unreachedFix)) : said
+  if (err.reached === false) return said
   if (isScopeTimeout(err) || reasonText(t, err)?.fix !== undefined) return said
   if (isAnsweredRefusal(err)) return err.status === 403 ? withFix(said, t('list.forbidden.fix')) : said
   const cause = t(err.retryable === true ? 'list.entryBusy' : 'bulkJob.serverError')

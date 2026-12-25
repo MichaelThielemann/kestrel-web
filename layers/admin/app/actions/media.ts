@@ -104,12 +104,12 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
   steps: [
     opsBusy<CreateFolderInput, MediaFolder>(true),
     apiRequest<CreateFolderInput, MediaFolder, MediaFolder>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('createMediaFolder'), body: { path: ctx.input.path } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('createMediaFolder'), outcome: outcomeWords(ctx.input.deps.t, 'folderCreate'), body: { path: ctx.input.path } }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         const said = folderErrorMessage(t, err, t('media.folderCreateFailed'))
-        ctx.input.ops.setError?.(withFix(failureDisplay(t, said, { ...err, outcome: outcomeWords(t, 'folderCreate') }), said.fix), ...warning(isConflict(err) && !isUnworded(said)))
+        ctx.input.ops.setError?.(withFix(failureDisplay(t, said, err), said.fix), ...warning(isConflict(err) && !isUnworded(said)))
         ctx.fail(said.message)
       },
     }),
@@ -179,7 +179,7 @@ const applyRename = defineUiStep<RenameInput, RenameResult>('media.rename', asyn
     const { err, ...said } = renameFailure(deps.t, e)
     const message = compactText(said)
     const refused = e instanceof FolderRequestError ? isConflict(err) : isNameTaken(err)
-    ops.setError?.(withFix(failureDisplay(deps.t, message, err), said.fix), ...warning(refused && !isUnworded(message)))
+    ops.setError?.(withFix(failureDisplay(deps.t, message, { ...err, outcome: outcomeWords(deps.t, target.kind === 'file-rename' ? 'fileRename' : 'folderRename') }), said.fix), ...warning(refused && !isUnworded(message)))
     ctx.fail(messageOf(message), target.kind === 'file-rename' ? { request: err } : undefined)
   }
 })
@@ -219,7 +219,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     opsBusy<DeleteItemsInput, DeleteItemsResult>(true),
     apiEach<DeleteItemsInput, DeleteItemsResult, unknown>('media.each:files', {
       items: (ctx) => ctx.input.files.map((f) => f.id),
-      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.route('deleteMedia', { id }) }),
+      call: (ctx, id) => ({ route: ctx.input.deps.capabilities.route('deleteMedia', { id }), outcome: outcomeWords(ctx.input.deps.t, 'fileDelete', { name: ctx.input.files.find((f) => f.id === id)?.filename ?? id }) }),
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(done, ctx.input.files.length + ctx.input.folderPaths.length),
@@ -229,7 +229,7 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
         const name = ctx.input.files.find((f) => f.id === item.id)?.filename ?? item.id
         const said = itemMessage(t, item, t('media.remove.deleteFailed'))
         const message = withMessage(said, (reason) => (reason ? t('media.deleteBlocked', { name, reason }) : name))
-        ctx.input.ops.setError?.(failureDisplay(t, message, { ...item, outcome: outcomeWords(t, 'fileDelete', { name }) }))
+        ctx.input.ops.setError?.(failureDisplay(t, message, item))
       },
       onDone: (ctx, report) => {
         ctx.result = { files: report, folders: EMPTY_EACH_REPORT }
@@ -237,13 +237,13 @@ export const deleteItems = defineAction<DeleteItemsInput, DeleteItemsResult>({
     }),
     apiEach<DeleteItemsInput, DeleteItemsResult, unknown>('media.each:folders', {
       items: (ctx) => ctx.input.folderPaths,
-      call: (ctx, path) => ({ route: ctx.input.deps.capabilities.route('deleteMediaFolder', { path }), query: ctx.input.recursive ? { recursive: true } : undefined }),
+      call: (ctx, path) => ({ route: ctx.input.deps.capabilities.route('deleteMediaFolder', { path }), outcome: outcomeWords(ctx.input.deps.t, 'folderDelete', { name: path }), query: ctx.input.recursive ? { recursive: true } : undefined }),
       policy: 'continue',
       signal: (ctx) => ctx.input.signal,
       onProgress: (ctx, done) => ctx.input.onProgress?.(ctx.input.files.length + done, ctx.input.files.length + ctx.input.folderPaths.length),
       onItemError: (ctx, item) => {
         const { t } = ctx.input.deps
-        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), { ...item, outcome: outcomeWords(t, 'folderDelete', { name: item.id }) }))
+        ctx.input.ops.setError?.(failureDisplay(t, itemMessage(t, item, t('media.folderDeleteFailed', { name: item.id })), item))
       },
       onDone: (ctx, report) => {
         const result = { files: ctx.result?.files ?? EMPTY_EACH_REPORT, folders: report }
@@ -472,7 +472,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
   steps: [
     opsBusy<SetMediaMetaInput, MediaItem>(true),
     apiRequest<SetMediaMetaInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) }, query: expecting(ctx.input.expectedUpdatedAt) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) }, outcome: outcomeWords(ctx.input.deps.t, 'fileTexts'), query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
@@ -491,7 +491,7 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
   steps: [
     opsBusy<SetMediaProvenanceInput, MediaItem>(true),
     apiRequest<SetMediaProvenanceInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { provenance: ctx.input.provenance }, query: expecting(ctx.input.expectedUpdatedAt) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { provenance: ctx.input.provenance }, outcome: outcomeWords(ctx.input.deps.t, 'fileProvenance'), query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
@@ -519,7 +519,7 @@ export const setMediaFraming = defineAction<SetMediaFramingInput, MediaItem>({
   steps: [
     opsBusy<SetMediaFramingInput, MediaItem>(true),
     apiRequest<SetMediaFramingInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('setMediaFraming', { id: ctx.input.id }), body: { focus: ctx.input.framing.focus, crops: ctx.input.framing.crops }, query: expecting(ctx.input.expectedUpdatedAt) }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('setMediaFraming', { id: ctx.input.id }), outcome: outcomeWords(ctx.input.deps.t, 'fileFraming'), body: { focus: ctx.input.framing.focus, crops: ctx.input.framing.crops }, query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
