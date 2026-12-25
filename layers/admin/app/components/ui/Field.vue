@@ -10,6 +10,7 @@ const props = defineProps<{
   label?: string
   hint?: string
   hintVisible?: boolean
+  hintElsewhere?: boolean
   counter?: string
   error?: string | null
   warning?: string | null
@@ -21,7 +22,7 @@ const { fieldId, hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
 const viewOnly = useViewOnly()
 const showRequired = computed(() => !!props.required && !viewOnly.value)
 
-const hintBehindHelp = computed(() => !!props.hint && !!props.label && !props.hintVisible)
+const hintBehindHelp = computed(() => !!props.hint && (!!props.label || !!props.hintElsewhere) && !props.hintVisible)
 
 const warnId = computed(() => `${fieldId.value}-warning`)
 const showWarning = computed(() => !!props.warning && !props.error)
@@ -42,7 +43,7 @@ const slotProps = computed(() => ({
       <span class="ui-field__title">
         <label :for="fieldId" class="ui-field__label">
           {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
-        </label><template v-if="hintBehindHelp">&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template>
+        </label><template v-if="hintBehindHelp && label">&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template>
       </span>
       <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': showWarning }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>

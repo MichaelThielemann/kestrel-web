@@ -17,12 +17,16 @@ watch(() => props.error, (error) => {
 </script>
 
 <template>
+  <div class="block-alias-row">
+    <span v-if="!viewOnly" class="block-alias-row__sizer" aria-hidden="true"><KestrelUiIcon name="chevron-right" :size="14" />{{ t('blocks.aliasLabel') }}</span>
+    <KestrelUiFieldHelp v-if="!viewOnly" :name="t('blocks.aliasLabel')" class="block-alias-row__help">{{ t('blocks.aliasHint') }}</KestrelUiFieldHelp>
   <KestrelUiDisclosure v-model:open="open" class="block-alias" plain>
     <template #summary>
       <span :id="labelId" class="block-alias__label">{{ t('blocks.aliasLabel') }}</span>
+      <span v-if="!viewOnly" class="block-alias__help-room" aria-hidden="true" />
       <span v-if="alias && !open" class="block-alias__value">{{ alias }}</span>
     </template>
-    <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" :error="error">
+    <KestrelUiField :hint="viewOnly ? undefined : t('blocks.aliasHint')" hint-elsewhere :error="error">
       <template #default="f">
         <KestrelUiTextInput
           :model-value="alias ?? ''"
@@ -36,19 +40,58 @@ watch(() => props.error, (error) => {
       </template>
     </KestrelUiField>
   </KestrelUiDisclosure>
+  </div>
 </template>
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .block-alias-row {
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    column-gap: var(--k-space-2);
+    min-inline-size: 0;
+
+    > .block-alias {
+      grid-area: 1 / 1 / 2 / -1;
+    }
+
+    &__sizer {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      gap: var(--k-space-4);
+      block-size: 0;
+      overflow: hidden;
+      margin-inline-start: calc(-1 * var(--k-space-4));
+      color: transparent;
+      user-select: none;
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
+      font-weight: var(--k-weight-semibold);
+    }
+
+    &__help {
+      grid-area: 1 / 2;
+      z-index: 1;
+      align-self: start;
+      margin-block: 0;
+    }
+  }
+
   .block-alias {
     > .ui-disclosure__toggle {
       max-inline-size: 100%;
+      font-weight: var(--k-weight-semibold);
     }
 
-    > .ui-disclosure__body {
+    &[data-plain] > .ui-disclosure__body {
       margin-block-start: var(--k-space-4);
+    }
+
+    &__help-room {
+      flex: none;
+      inline-size: var(--k-h-target-min);
     }
 
     &__label {
