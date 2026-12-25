@@ -53,7 +53,7 @@ async function start() {
 }
 
 const unsaved = () => job.value?.phase === 'finished' && !saved.value
-useUnsavedGuard(() => running.value || unsaved(), () => exportQuestion(t))
+useUnsavedGuard(() => running.value || unsaved(), () => exportQuestion(t, { running: running.value, leaving: true }))
 
 const ask = useConfirmQuestion()
 async function again() {

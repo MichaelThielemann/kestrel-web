@@ -42,7 +42,7 @@ export function fileReplaceQuestion(t: Translate): Question {
 }
 
 export function importUploadQuestion(t: Translate): Question {
-  return { ...uploadQuestion(t), title: t('ask.importUpload.title'), text: t('ask.importUpload.text') }
+  return { ...uploadQuestion(t), title: t('ask.importUpload.title'), text: t('ask.importUpload.text'), harmless: true }
 }
 
 /** A file other than the one of the open upload, `open`, was started: uploading it discards that upload. */
@@ -58,8 +58,9 @@ export function enrollmentCodeQuestion(t: Translate): Question {
   return { title: t('ask.enrollmentCode.title'), text: t('ask.enrollmentCode.text'), confirm: t('ask.enrollmentCode.confirm'), keep: t('ask.enrollmentCode.keep') }
 }
 
-export function exportQuestion(t: Translate): Question {
-  return { title: t('ask.export.title'), text: t('ask.export.text'), confirm: t('ask.export.confirm'), keep: t('ask.codes.keep') }
+/** Before an export is given up: `running` says that the server goes on with it, `leaving` that the page is left. */
+export function exportQuestion(t: Translate, { running = false, leaving = false } = {}): Question {
+  return { title: t('ask.export.title'), text: t(running ? 'ask.export.runningText' : 'ask.export.text'), confirm: t(leaving ? 'ask.upload.confirm' : 'ask.export.confirm'), keep: t('ask.codes.keep') }
 }
 
 export function pickerUploadQuestion(t: Translate): Question {
