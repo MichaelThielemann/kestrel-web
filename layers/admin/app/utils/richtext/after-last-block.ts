@@ -23,11 +23,21 @@ function keepWritten(state: EditorState): Transaction | null {
   return tr.docChanged ? tr.setMeta('preventUpdate', true) : null
 }
 
-/** The HTML of the value: the document without the block a press opened, as long as that holds nothing. */
-export function valueHtml(editor: { state: EditorState, isEmpty: boolean, getHTML: () => string }): string {
+function isBlank(node: ProseMirrorNode): boolean {
+  if (node.isText || node.isLeaf || node.childCount > 1) return false
+  const only = node.firstChild
+  return !only || isBlank(only)
+}
+
+/**
+ * The HTML of the value: the document as typed, without the block a press opened as long as that holds nothing. `''`
+ * only for a document with no text, line break or other leaf and no block that has more than one child.
+ */
+export function valueHtml(editor: { state: EditorState }): string {
+  const { doc, schema } = editor.state
   const opened = openedEmpty(editor.state)
-  if (opened) return getHTMLFromFragment(editor.state.doc.content.cut(0, opened.from), editor.state.schema)
-  return editor.isEmpty ? '' : editor.getHTML()
+  const written = opened ? doc.cut(0, opened.from) : doc
+  return isBlank(written) ? '' : getHTMLFromFragment(written.content, schema)
 }
 
 /**

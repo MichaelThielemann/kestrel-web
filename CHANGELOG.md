@@ -3161,6 +3161,8 @@
 
 ### Fixed
 
+- Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
+  only empty lines, a space or a line break is no longer stored empty.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
 - A block drag begun before a save no longer changes the content while the save runs.
 - The publication state no longer moves when the delivery badge appears after publishing.

@@ -33,6 +33,8 @@ const props = withDefaults(
 const model = defineModel<string | null>()
 const emit = defineEmits<{ words: [count: number] }>()
 
+const PARSE = { preserveWhitespace: true }
+
 const resolved = props.config ?? resolveRichtextConfig(undefined)
 const { t } = useT()
 
@@ -58,6 +60,7 @@ function forgetHistory(e: Editor): void {
 
 const editor = useEditor({
   content: model.value ?? '',
+  parseOptions: PARSE,
   editable: !props.disabled && !props.readonly,
 
   extensions: buildRichtextExtensions(resolved),
@@ -83,7 +86,7 @@ watch(model, (value) => {
 
   if (next !== valueHtml(e)) {
     refreshLoss(e, next)
-    e.commands.setContent(next, { emitUpdate: false })
+    e.commands.setContent(next, { emitUpdate: false, parseOptions: PARSE })
     forgetHistory(e)
     syncWords(e)
   }
