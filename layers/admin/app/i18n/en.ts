@@ -1733,7 +1733,7 @@ export const en = {
   'revisions.restoredWithoutFields': 'Version restored without {fields}',
   'revisions.alreadyHead': 'This is the current version.',
 
-  'blocks.empty': 'No blocks yet.',
+  'blocks.empty': 'No blocks yet',
   'blocks.more': 'More actions for block {n}: {name}',
   'blocks.menuDuplicate': 'Duplicate',
   'blocks.menuCopy': 'Copy',
@@ -3068,7 +3068,7 @@ export const en = {
   'editor.notFoundCollectionTitle': 'Area not found',
   'editor.notFoundBackDashboard': 'Back to the dashboard',
   'editor.notFoundBack': 'Back to {list}',
-  'editor.translationOf': 'Translation of «{title}» [{loc}]',
+  'editor.translationOf': 'of «{title}» [{loc}]',
   'editor.untranslatedNotice': 'Not translated into {locale} yet.',
   'editor.copyFrom': 'Copy from {locale}',
   'editor.copySource': 'Source language',

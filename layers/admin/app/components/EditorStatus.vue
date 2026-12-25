@@ -135,16 +135,16 @@ function onClosed(event: Event): void {
       </a>
     </span>
 
-    <span v-if="copy || copySlot" class="editor-status-copy" :class="{ 'editor-status-copy--empty': !copy }" :aria-hidden="copy ? undefined : true" :inert="!copy">
-      <KestrelUiBadge class="editor-status-copy__badge" variant="warning">{{ t('workingCopy.word.saved') }}</KestrelUiBadge>
-    </span>
-
     <KestrelUiTooltip v-if="lamp" side="bottom" :disabled="!hideLiveWord">
       <KestrelUiBadge class="editor-status-live" :wordless="hideLiveWord" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
         <span class="editor-status__word">{{ lamp.word }}</span>
       </KestrelUiBadge>
       <template #content>{{ lamp.word }}</template>
     </KestrelUiTooltip>
+
+    <span v-if="copy || copySlot" class="editor-status-copy" :class="{ 'editor-status-copy--empty': !copy }" :aria-hidden="copy ? undefined : true" :inert="!copy">
+      <KestrelUiBadge class="editor-status-copy__badge" variant="warning">{{ t('workingCopy.word.saved') }}</KestrelUiBadge>
+    </span>
 
     <KestrelUiBadge v-if="behind && absent !== 'gone'" class="editor-status-behind" variant="warning">{{ t('editorStatus.word.behind') }}</KestrelUiBadge>
   </span>
@@ -229,14 +229,21 @@ function onClosed(event: Event): void {
   display: inline-flex;
   align-items: center;
   gap: var(--k-space-4);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  color: var(--k-text-secondary);
+  font-size: var(--k-text-md);
+  font-weight: var(--k-weight-medium);
+  line-height: var(--k-leading-md);
+  color: var(--k-accent);
   text-decoration: none;
   border-radius: var(--k-radius-sm);
 
+  &:visited {
+    color: var(--k-link-visited);
+  }
   @include mixins.hover {
-    color: var(--k-text);
+    color: var(--k-accent-hover);
+  }
+  &:active {
+    color: var(--k-accent-active);
   }
 
   @media (max-width: 40rem) {

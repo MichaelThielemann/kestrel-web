@@ -1735,7 +1735,7 @@ export const de: Record<CatalogKey, string> = {
   'revisions.restoredWithoutFields': 'Version ohne {fields} wiederhergestellt',
   'revisions.alreadyHead': 'Das ist die aktuelle Version.',
 
-  'blocks.empty': 'Noch keine Blöcke.',
+  'blocks.empty': 'Noch keine Blöcke',
   'blocks.more': 'Mehr Aktionen für Block {n}: {name}',
   'blocks.menuDuplicate': 'Duplizieren',
   'blocks.menuCopy': 'Kopieren',
@@ -3070,7 +3070,7 @@ export const de: Record<CatalogKey, string> = {
   'editor.notFoundCollectionTitle': 'Bereich nicht gefunden',
   'editor.notFoundBackDashboard': 'Zurück zur Übersicht',
   'editor.notFoundBack': 'Zurück zu {list}',
-  'editor.translationOf': 'Übersetzung von „{title}“ [{loc}]',
+  'editor.translationOf': 'von „{title}“ [{loc}]',
   'editor.untranslatedNotice': 'Noch nicht auf {locale} übersetzt.',
   'editor.copyFrom': 'Aus {locale} übernehmen',
   'editor.copySource': 'Quellsprache',

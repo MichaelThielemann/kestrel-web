@@ -600,13 +600,13 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       wrapper.unmount()
     })
 
-    it('stand in one order: the state, its details, the page, the change that is not live, the delivery, the older version', async () => {
+    it('stand in one order: the state, its details, the page, the delivery, the change that is not live, the older version', async () => {
       const wrapper = await mountSuspended(EditorStatus, {
         props: { dirty: false, behind: true, copy: true, workflow: { field: 'status', live: 'published', draft: 'draft' }, status: 'published', deliveryEnabled: true, locale: 'en', publicUrl: 'https://example.test/about', delivery: [entry({ stale: true, staleFailed: true })] },
       })
       const found = wrapper.findAll('.editor-status-pill, button.editor-status, a.editor-status-open, .editor-status-copy, .editor-status-live, .editor-status-behind')
         .map((node) => node.classes().find((name) => name.startsWith('editor-status')))
-      expect(found).toEqual(['editor-status-pill', 'editor-status', 'editor-status-open', 'editor-status-copy', 'editor-status-live', 'editor-status-behind'])
+      expect(found).toEqual(['editor-status-pill', 'editor-status', 'editor-status-open', 'editor-status-live', 'editor-status-copy', 'editor-status-behind'])
       expect(wrapper.get('a.editor-status-open').element.parentElement).toBe(wrapper.get('button.editor-status').element.parentElement)
       expect(wrapper.get('.editor-status-pill').element.parentElement).toBe(wrapper.get('button.editor-status').element.parentElement)
       wrapper.unmount()

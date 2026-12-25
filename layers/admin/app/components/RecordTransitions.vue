@@ -14,6 +14,7 @@ const reasonId = useId()
 
 const mainIcon = computed(() => (layout.value.main === undefined ? undefined : transitionIcon(layout.value.main.transition, props.live)))
 const mainPrimary = computed(() => layout.value.main !== undefined && !layout.value.main.transition.from.includes(props.live ?? ''))
+const publishes = computed(() => mainPrimary.value && layout.value.main?.transition.to === props.live)
 </script>
 
 <template>
@@ -24,7 +25,7 @@ const mainPrimary = computed(() => layout.value.main !== undefined && !layout.va
           type="button"
           :variant="mainPrimary ? 'primary' : 'secondary'"
           size="md"
-          :icon="mainIcon"
+          :icon="publishes ? undefined : mainIcon"
           :loading="running === layout.main.transition.name"
           :disabled="busy || !layout.main.available"
           :aria-describedby="layout.main.available ? undefined : reasonId"

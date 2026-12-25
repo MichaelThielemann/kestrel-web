@@ -152,7 +152,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           </KestrelUiTooltip>
         </span>
         <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
-          <KestrelUiButton variant="danger" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger" size="md" icon="trash" class="record-actions__delete" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
         </span>
         <KestrelUiActionMenu
           v-if="moreMenu.length"
@@ -163,7 +163,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           @select="onOverflowSelect"
         >
           <template #trigger>
-            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more" :class="{ 'record-actions__more--after-text': inRow(canDelete, folded.delete) && !folded.delete }"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
           </template>
         </KestrelUiActionMenu>
         <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
@@ -228,7 +228,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           />
           <KestrelUiDisabledHint v-if="!isPhone && copy && offersApply" :reason="applyOff ? applyHint || undefined : undefined">
             <KestrelUiTooltip side="bottom" :disabled="applyOff">
-              <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.applyIcon" #default>{{ t('common.publish') }}</template></KestrelUiButton>
+              <KestrelUiButton type="button" variant="primary" size="md" :icon="folded.applyIcon ? 'upload' : undefined" :loading="copy.applying" :disabled="applyOff" data-test="working-copy-apply" :aria-label="t('workingCopy.applyName')" @click="emit('apply')"><template v-if="!folded.applyIcon" #default>{{ t('common.publish') }}</template></KestrelUiButton>
               <template #content>{{ t('workingCopy.apply') }}</template>
             </KestrelUiTooltip>
           </KestrelUiDisabledHint>
@@ -238,7 +238,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
         </span>
         <template v-else-if="!isPhone">
           <KestrelUiDisabledHint v-if="publishFirst" :reason="publishBlocked ? t('editor.publishNeedsTranslation') : undefined">
-            <KestrelUiButton type="button" variant="primary" size="md" icon="upload" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
+            <KestrelUiButton type="button" variant="primary" size="md" :loading="stepping === 'publish'" :disabled="saving || publishBlocked || gone" :aria-describedby="publishBlocked ? PUBLISH_BLOCKED_ID : undefined" @click="emit('publish')">{{ t('common.publish') }}</KestrelUiButton>
           </KestrelUiDisabledHint>
           <span v-else-if="unpublishes" v-show="!folded.secondary" class="record-actions__fold">
             <KestrelUiButton type="button" variant="secondary" size="md" icon="globe-off" :loading="stepping === 'unpublish'" :disabled="saving || gone" @click="emit('unpublish')">{{ t('common.unpublish') }}</KestrelUiButton>
@@ -274,14 +274,12 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
   .record-actions {
     display: flex;
     align-items: center;
-    --ui-bar-gap: var(--k-space-4);
+    --ui-bar-gap: var(--k-space-2);
     gap: var(--ui-bar-gap);
     min-width: 0;
     margin-inline-start: auto;
 
-    &__fold {
-      display: contents;
-    }
+    &__fold { display: contents; }
 
     &__room {
       display: inline-flex;
@@ -289,8 +287,12 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
       pointer-events: none;
     }
 
+    &__delete { border-color: transparent; }
+
     &__more {
       flex-shrink: 0;
+
+      &--after-text { margin-inline-start: calc(var(--k-space-8) - var(--ui-bar-gap)); }
     }
 
     &__menu-phone {
@@ -353,7 +355,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           flex-wrap: wrap;
         }
 
-        .editor-status-copy {
+        .editor-status-copy--empty {
           order: 1;
         }
       }
@@ -370,10 +372,6 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
 
       .editor-status-group {
         position: relative;
-      }
-
-      .editor-status-copy {
-        order: -1;
       }
 
       .editor-status-copy--empty {

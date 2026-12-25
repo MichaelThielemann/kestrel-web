@@ -78,6 +78,7 @@ defineExpose({ element: titleEl })
       @include mixins.focus-ring;
       margin: 0;
       min-width: 0;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -114,19 +115,20 @@ defineExpose({ element: titleEl })
       .record-title__text {
         display: flex;
         flex: 1 1 0;
+        flex-wrap: wrap;
+        align-content: center;
         align-items: center;
+        column-gap: var(--k-space-6);
         min-width: 12ch;
         contain: inline-size;
       }
 
       .record-title__note {
         container-type: inline-size;
-        flex: 1 1 0;
+        flex: 1 1 14rem;
       }
 
       .record-title__note-text {
-        padding-inline-start: var(--k-space-6);
-
         @container (max-width: 12ch) {
           @include mixins.sr-only;
         }
