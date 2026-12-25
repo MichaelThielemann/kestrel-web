@@ -144,6 +144,7 @@ describe('restoring many entries from the trash', () => {
     dialogButton(en['trash.restore'])?.click()
     await vi.waitFor(() => expect(textOf(dialog())).toContain(en['reason.bulk.too-many-jobs']))
     expect(textOf(dialog())).toContain(en['reason.bulk.too-many-jobs.fix'])
+    expect(textOf(dialog()).indexOf(en['reason.bulk.too-many-jobs'])).toBeLessThan(textOf(dialog()).indexOf(en['trash.restoreDialog.status']))
     expect(wrapper.text()).toContain('24 selected')
   })
 

@@ -73,10 +73,10 @@ const confirmLabel = computed(() => (mode.value === 'restore' ? t(onlyDrafts.val
           <p>{{ returnWarning(t, returning) }}</p>
           <p v-if="state.emptyNote">{{ t('trash.restoreDialog.emptyNote') }}</p>
         </KestrelUiAlert>
+        <KestrelBulkStartFailure v-if="state.startFailure" :failure="state.startFailure" />
         <KestrelCollectionTrashRows :rows="rows" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
         <KestrelUiNoteLine v-if="state.restored > 0" tone="success">{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</KestrelUiNoteLine>
-        <KestrelBulkStartFailure v-if="state.startFailure" :failure="state.startFailure" />
       </template>
       <template v-else-if="state.mode === 'outcome' && outcome">
         <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>
