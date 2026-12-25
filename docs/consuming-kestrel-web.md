@@ -2084,14 +2084,14 @@ modules })` (`#kestrel/pipelines`); an entry without routes starts and offers no
 routes the server booted, and `capabilities` holds the routes of the jobs. A transition names its own as `bulk` in
 `transitions`, so a transition may be called `delete` or `restore` without being taken for that action; its jobs carry the
 `action` `transition-<t>`. An action without a start route runs from the browser, one request per entry; without the feature
-there is none. `mediaBulk` beside `collections` holds the same for
-files (`move`, `delete`).
+there is none. `mediaBulk` beside `collections` holds the same for files (`move`, `delete`), and `bulkMaxEntries` names
+`maxEntries` of `bulk-default`.
 
 **In the admin.** From 21 entries on, publishing, withdrawing, a workflow step and deleting a selection start a job; up to 20
 the browser sends one request per entry. Change the limit with `runtimeConfig.public.kestrelBulkThreshold`
 (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`), the highest number the browser handles itself; anything but a whole number above 0
-counts as 20. A selection with an entry whose version the list does not know runs from the browser too. Every entry is sent
-with the version it was listed with. While jobs run, a line at the foot of every admin page shows how far they are and offers
+counts as 20. A selection with an entry whose version the list does not know runs from the browser too, up to the largest
+page size. Every entry is sent with the version it was listed with. While jobs run, a line at the foot of every admin page shows how far they are and offers
 to cancel; the tab can be closed. The list of the collection reloads in the background, at most every five seconds and never
 under a selection or an open dialog. A job without failures ends in a toast and is removed. One with failures, a cancelled
 one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
@@ -2099,6 +2099,22 @@ what can go through. Closing the line hides it until the job ends or runs again 
 stays until `retentionDays` have passed. It goes at once where every failed entry was listed in the opened result and none can
 be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are. A run from
 the browser ends in the same result.
+
+**Choosing every entry of a list.** Once a row is chosen, the selection bar offers "Select all 480". The admin then reads the
+list once, up to 200 entries per request, and keeps the id, name, version and state of each. The choice stays while the list changes its
+page, page size or order, and the bar says how many chosen entries the page does not show; a search, another language and
+the filter "With working copy" clear it. The offer needs a start route for publishing, withdrawing, deleting or a transition and goes by `bulkMaxEntries`: for a longer list
+the bar names the limit and the ways around it. What is chosen is a fixed set of entries, not a filter: entries added
+later stay out, and one that was saved meanwhile is left as it is and reported.
+
+An action without a start route runs in the open tab and takes at most as many entries as the largest page (200, or less where
+the list route allows less); above that its button is off and the bar says why.
+
+Before a job starts, the dialog counts what is about to happen: the entries that change, those the page does not show, those that
+stay as they are, those that go off the public site with their languages, those that cannot be deleted, and those with a working
+copy. The numbers are read when the dialog opens. What could not be checked is counted as possibly affected. Of the entries on the
+page the dialog also counts how many other people have open, from the presence marks of the list; it does not ask about the rest
+and names nobody.
 
 #### Transitions, schedules and history (`workflow`)
 Turn it on by adding `"workflow"` to `features` and `@michaelthielemann/kestrel-workflow-default` to your

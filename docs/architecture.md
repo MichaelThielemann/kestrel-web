@@ -1229,6 +1229,23 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   request per folder, no per-item loop); file rename/move stays `PATCH /media/:id`. On disk a file's blob
   key is `<folder>/<filename>` (no folder → `<filename>`), so a folder rename moves every blob under it.
 
+### Choosing entries of a list
+
+`useListSelection` holds the ids a person chose and, per id, what the list last said about the entry (`ListedEntry` in
+`utils/listed-entry.ts`: name, version, state, working copy). An entry that shows again takes over what the list says now.
+`CollectionList.vue` keeps the choice across pages, page sizes and orders and clears it with the search, the language, the
+collection and the filter for working copies. The two trash views and the media library clear it when they change the page.
+
+`useListSelectAll` offers every entry of the list and reads them with `readEntries` (`utils/list-reader.ts`), the one place that
+reads a whole list: sorted by `id`, so that a save meanwhile moves nothing, and once more from the start where the count changed.
+Escape and "Clear selection" abort the requests; until the last answer the earlier choice stands. It goes by `bulkMaxEntries` of
+the schema and offers nothing without it. After a search every hit is on the page already, so the box in the table head is enough.
+
+Both dialogs take their numbers from one snapshot made when they open (`useListBatchActions`): `ShownFacts` from the list, such as the
+entries it does not show and those with a presence mark, and the report of the checks. `utils/selection-facts.ts` puts them into
+sentences, `CollectionSelectionFacts.vue` shows them. Something that could not be read is a count of its own, never part of the
+unaffected ones, and nothing asks for the presence of an entry the list does not show.
+
 ### A page that waits for its data
 
 `useOpenedDirectly()` tells whether a page is the first one of the visit. A list of entries, a singleton and the
@@ -1311,7 +1328,9 @@ Kit inventory:
   are 26 px without it, a switch 28 px; an icon button keeps the height of its `size`.
 - `BulkBar.vue` — the toolbar shown while rows or tiles are selected: the count as text that also names the
   toolbar, an `extra` slot (e.g. "select all on this page"), the actions in the default slot and a clear
-  button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. An action may carry `short`, a
+  button last, with an optional shortcut in its tooltip and `aria-keyshortcuts`. The `note` slot takes a line under the
+  actions, such as a limit and what to do about it, and describes the toolbar. An action with `progress` shows that text in
+  place of its label while it loads. An action may carry `short`, a
   shorter label with an accessible name that contains it, which the bar shows where the labels do not fit two
   lines. What still does not fit goes into the "More actions" menu, from the last action to the second and the
   destructive one at the end; padding and gaps stay the same at every width. When an action leaves the bar
@@ -1983,6 +2002,7 @@ listed name is never registered.
 | `guard.bypass` | `steps/guard.ts` | Calls `bypassGuard()`, the page's own skip flag for the router guard. |
 | `guard.selection` | `steps/guard.ts` | Fails on an empty selection. |
 | `delete.offline` | `shared.ts` | Adds to the report what the delete takes off the public site. With a publishing step: reads each entry that can be deleted (`readAny`, every language with a state of its own, except the shown one where the view already shows it as public). Without one, for a collection with `previewPath`: every entry with an address, read from `tree` where there is one. An entry that cannot be read is counted as unknown. |
+| `delete.copies` | `shared.ts` | Adds to the report how many of the entries that go have a working copy in any language. The list knows it for the language it shows; every other language is one read of `listWorkingCopies`. Where a read fails, the entries without a known copy count as unknown. |
 | `guard.tab` | `steps/guard.ts` | Fails on an unknown tab id or the already-active tab. |
 | `guard.status` | `steps/guard.ts` | Fails while a save runs, without a status field, or when the record already has that status. |
 | `dialog.confirm` | `steps/guard.ts` | Fails when the dialog's already-collected answer is false. It does not open anything. |
@@ -2045,8 +2065,8 @@ untouched — a document with extra sibling members (`_locales`, `_translations`
 
 Every write of an open record sends the record's `updatedAt` as `?expectedUpdatedAt=`
 (`withExpectedUpdatedAt` in `utils/save-conflict.ts`): `api.write`, `restoreRevision` and
-`deleteRecord` and `deleteTranslation`; `bulkSetStatus` and `bulkDelete` send the `updatedAt` each entry was listed with (`updatedAtOf`, which
-`CollectionList.vue` reads from the search results across pages before the loaded page), and an entry saved
+`deleteRecord` and `deleteTranslation`; `bulkSetStatus` and `bulkDelete` send the `updatedAt` each entry was listed with (`updatedAtOf`, from
+`useListSelection`, also for a chosen entry the page does not show), and an entry saved
 elsewhere since reads `list.statusStale` as its reason. An entry whose listed `updatedAt` is unknown is never sent
 without it: `apiEach`'s `refuse` fails it as `versionUnknown` (`list.statusVersionUnknown`), as a refusal. Kestrel answers a write whose token no longer matches with `409` and
 `details: { reason: "stale", updatedAt }`, and an update of a deleted record with `404`. `updatedAt`
@@ -2148,13 +2168,13 @@ These writes carry no token:
 | `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps; always `form.restoreStatus`, then `saveRecord`'s | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
-| `previewDeleteRecord` | `actions/editor.ts` | `guard.selection`, `references.precheck`, `delete.offline` | the delete dialog of `pages/admin/[collection]/[id].vue` |
+| `previewDeleteRecord` | `actions/editor.ts` | `guard.selection`, `references.precheck`, `delete.offline`, `delete.copies` (adds nothing here, the page passes no `copies`) | the delete dialog of `pages/admin/[collection]/[id].vue` |
 | `deleteRecord` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.each` (`DELETE /{collection}/{id}?expectedUpdatedAt=`; a stale 409 keeps the record and asks the editor to check it again), `delivery.deleteToast`, `guard.anySucceeded`, `toast.partialFailure`, `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's confirm |
 | `deleteTranslation` | `actions/editor.ts` | `dialog.confirm`, `ops.busy:on`, `api.request` (`DELETE /{collection}/{id}/translations/{locale}?expectedUpdatedAt=`; a stale 409 shows a warning in the dialog and asks the editor to check the record again; any other 409 — last remaining translation — toasts the backend message and fails), `guard.bypass`, `route.navigate`, `toast.success`; always `ops.busy:off` | the delete dialog's "delete only this translation" confirm |
 | `copyTranslation` | `actions/editor.ts` | `dialog.confirm` (only required when the form is dirty — the caller passes `confirmed`), `api.request` (`GET /admin/{collection}/{id}?locale={source}`; on success runs `translationSourceValues` and writes each entry through `form.setField`; toasts and fails on error), `toast.success` | `useEditForm.copyTranslation`, from `TranslationCopyBanner.vue`'s copy button |
 | `switchSystemTab` | `actions/editor.ts` | `guard.tab`, `guard.unsaved`, `route.navigate` | `pages/admin/system.vue::setTab` |
 | `bulkSetStatus` | `actions/list.ts` | `guard.selection`, `dialog.confirm` (publishing passes only with `confirmed`; taking entries back needs none), `ops.busy:on`, `api.each` (`PATCH /{collection}/{id}?expectedUpdatedAt=` with the listed `updatedAt` of each entry; none sent without it), `toast.statusOutcome`, `toast.summary` (the number that changed, without failures and not under `inline`, where `useListBatchActions` reports the total once the dialog closes), `list.refresh`; always `ops.busy:off` | `useListBatchActions.setStatus` (taking back) and `confirmPublish`, after `CollectionPublishDialog.vue` listed the selected entries with their last change; the dialog stays open when an entry did not go live and lists only those, with `publishFailures` beside them and `publishDone` counted, and a second `confirmPublish` retries only the entries that were not refused. A publish sends the `updatedAt` each entry had when the dialog opened (`publishUpdatedAt`), on a retry too, never one re-read after `list.refresh` |
-| `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck`, `delete.offline` | `useListBatchActions.askDelete` |
+| `previewBulkDelete` | `actions/list.ts` | `guard.selection`, `references.precheck`, `delete.offline`, `delete.copies` | `useListBatchActions.askDelete` |
 | `bulkDelete` | `actions/list.ts` | `dialog.confirm`, `ops.busy:on`, `api.each` (`DELETE /{collection}/{id}?expectedUpdatedAt=` with the listed `updatedAt` of each entry), `guard.anySucceeded`, `toast.partialFailure`, `list.refresh`, `toast.success` (the guard and the toasts not under `inline`, where `CollectionDeleteDialog.vue` lists the failed entries); always `ops.busy:off` | `useListDelete`, through `useListBatchActions.confirmDelete` |
 | `createFolder` | `actions/media.ts` | `ops.busy:on`, `api.request`, `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, new folder and drop |
 | `renameOrMove` | `actions/media.ts` | `ops.busy:on`, `media.applyTargets`; always `data.reload:media`, `ops.busy:off`, `toast.error` | `MediaLibrary.vue`, rename dialog and drag-and-drop |

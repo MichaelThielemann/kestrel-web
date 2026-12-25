@@ -721,6 +721,19 @@
   `expectedUpdatedAt` (`null` when unknown) and the input `onStale`, `bulkDelete` the inputs `updatedAtOf` and `inline`.
   The dialog of a delete over several entries lists the ones that stayed with the reason of each, in place of one text for
   all of them. Upgrade rule: none, by hand; code that runs `deleteRecord` itself passes `expectedUpdatedAt`.
+- The selection of a collection list stays when the list changes its page, its page size or its order, and an action then reaches
+  chosen entries the page does not show; the bar and the dialog say how many. A search, another language and the filter for working
+  copies clear it. An action that runs in the browser, because the project has no job route for it, takes at most as many entries
+  as the largest page of the list, also after a search. Upgrade rule: none, by hand; tell your editors.
+- The dialog that deletes several entries asks in its title with the number of those that can go, "Bis zu 24 Einträge löschen?" where that
+  is not certain (`list.deleteTitleUpTo_one`, `list.deleteTitleUpTo_other`), and names it on its button, "Löschen (24)". `list.trashSummaryPlural`
+  takes no number any more, and `list.deleteBrokenLinks`, `list.deleteRefsUndecided` and `list.deleteRefsUnverified` have the forms `_one`
+  and `_other`. The text keys `list.deleteSummaryPlural`, `list.deleteSummaryUpTo`, `list.deleteSummaryUpToOne`,
+  `list.deleteSummaryPart`, `list.deleteSummaryPartOne`, `list.trashSummaryUpTo`, `list.trashSummaryUpToOne`, `list.trashSummaryPart`,
+  `list.trashSummaryPartOne` and `list.deleteRefsUnverifiedPlural` are removed. A browser test that presses "Delete" in that dialog needs the new
+  name. Upgrade rule: none, by hand; delete the overrides.
+- The internal composable `useListBatchActions` takes the facts of the list as one object, `(collection, refetch, workflow, listed,
+  { open, onStarted })`, in place of single functions. Upgrade rule: none, by hand.
 
 ### Added
 
@@ -757,6 +770,14 @@
   `runtimeConfig.public.kestrelBulkThreshold` (`NUXT_PUBLIC_KESTREL_BULK_THRESHOLD`). Up to it, and without the feature, the
   browser sends one request per entry as before and ends in the same result. New text keys `bulkJob.*`; a line that was
   closed is back once the page is loaded again, until "Remove job" in the result takes the job off the server.
+- Admin: with the feature `bulk`, the selection bar of a list offers to choose every entry of it, "Select all 480", up to `maxEntries` of
+  `bulk-default`. `GET /admin/schema` names that limit as `bulkMaxEntries`; for a longer list the bar says what to do instead.
+  Single entries can be taken out again on any page. See "Choosing every entry of a list" in `docs/consuming-kestrel-web.md`.
+- Admin: the dialogs that publish, withdraw or delete chosen entries say how many of them the page does not show, how many have a
+  working copy and what happens to it, how many on the page other people have open, and what becomes of their input.
+  An entry that could not be checked is counted as possibly affected.
+- Admin: `KestrelUiBulkBar` has the slot `note` for a line under its actions, and an action takes `progress`, a text shown in place
+  of the label while it loads.
 - Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
   failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - `kestrel backup`, `status`, `restore` and `update` learn from the project where the site keeps its files: the layer's `ops`
