@@ -90,6 +90,8 @@ function move(step: number) {
 }
 
 function onInput(event: Event) {
+  settled()
+  if (list.value) list.value.scrollTop = 0
   if (event.target instanceof HTMLInputElement) emit('update:query', event.target.value)
 }
 
