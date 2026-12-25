@@ -36,7 +36,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
       <KestrelUiIcon v-else :name="fallbackIcon" :size="16" />
     </template>
     <template v-if="retryable || cancellable || dismissible || errorId" #actions>
-      <KestrelErrorIdCopy v-if="errorId" :id="errorId" />
+      <KestrelErrorIdCopy v-if="errorId" :id="errorId" :size="framed ? 'sm' : 'md'" />
       <KestrelUiTooltip v-if="retryable">
         <KestrelUiButton
           class="media-upload-row__retry"
@@ -59,7 +59,7 @@ const errorId = computed(() => (props.item.status === 'failed' ? errorIdOf(props
         />
         <template #content>{{ t('common.cancel') }}</template>
       </KestrelUiTooltip>
-      <KestrelUiDismissButton v-if="dismissible" :label="t('media.upload.dismiss', { name: item.filename })" @dismiss="emit('dismiss', item.id)" />
+      <KestrelUiDismissButton v-if="dismissible" variant="icon" :label="t('media.upload.dismiss', { name: item.filename })" @dismiss="emit('dismiss', item.id)" />
     </template>
   </KestrelUiProgressRow>
 </template>
