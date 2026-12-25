@@ -8,9 +8,11 @@ const props = withDefaults(
     variant?: NoticeTone
     live?: 'auto' | 'off'
     band?: boolean
+    dismissible?: boolean
   }>(),
-  { variant: 'info', live: 'auto', band: false },
+  { variant: 'info', live: 'auto', band: false, dismissible: false },
 )
+const emit = defineEmits<{ dismiss: [] }>()
 
 const { quiet, onUse, onLeave } = useQuietDisclosure()
 
@@ -28,6 +30,7 @@ const role = computed(() => {
       <div class="ui-alert__body"><slot /></div>
       <div v-if="$slots.actions" class="ui-alert__actions"><slot name="actions" /></div>
     </div>
+    <KestrelUiDismissButton v-if="dismissible" class="ui-alert__dismiss" @dismiss="emit('dismiss')" />
   </div>
 </template>
 
@@ -58,6 +61,12 @@ const role = computed(() => {
     &__content {
       flex: 1 1 auto;
       min-width: 0;
+    }
+
+    &__dismiss {
+      flex: 0 0 auto;
+      margin-block: calc(var(--k-space-4) * -1);
+      margin-inline-end: calc(var(--k-space-4) * -1);
     }
 
     &__title {

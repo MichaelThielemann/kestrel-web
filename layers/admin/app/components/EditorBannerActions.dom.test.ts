@@ -24,7 +24,10 @@ describe('editor banner actions', () => {
     onTestFinished(() => wrapper.unmount())
 
     expect(iconOf(wrapper, en['editor.storedChangeReload'])).toBe('rotate-cw')
-    expect(iconOf(wrapper, en['common.close'])).toBe('x')
+    const close = wrapper.get(`.ui-alert > button[aria-label="${en['toast.dismiss']}"]`)
+    expect(close.get('.ui-button__icon').attributes('data-icon')).toBe('x')
+    await close.trigger('click')
+    expect(wrapper.emitted('dismiss')).toHaveLength(1)
   })
 
   it('draws the copy action of a translation with the copy icon', async () => {
