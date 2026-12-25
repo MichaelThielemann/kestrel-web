@@ -359,7 +359,8 @@ function onMenu(action: string): void {
       display: block;
       overflow-wrap: anywhere;
     }
-    &__node--error .block-tree__node-name {
+    &__node--error .block-tree__node-name,
+    &__node--error .block-tree__node-label .block-tree__node-name {
       color: var(--k-danger-text);
     }
 

@@ -65,7 +65,7 @@ const { t } = useT()
     @include mixins.focus-ring;
     display: flex;
     align-items: center;
-    gap: var(--k-space-6);
+    gap: var(--k-space-4);
     min-block-size: var(--k-h-row);
     min-inline-size: 0;
     padding-inline: var(--k-space-2);

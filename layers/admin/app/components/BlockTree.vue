@@ -151,7 +151,7 @@ function onKeydown(event: KeyboardEvent): void {
 
     <p v-if="root && unmarkedFailures" class="block-tree__unmarked">{{ t(unmarkedFailures === 1 ? 'blocks.renderFailedUnmarkedOne' : 'blocks.renderFailedUnmarked', { count: unmarkedFailures }) }}</p>
 
-    <KestrelUiEmptyText v-if="root && !blocks.length" class="block-tree__empty">{{ t('blocks.empty') }}</KestrelUiEmptyText>
+    <KestrelUiEmptyState v-if="root && !blocks.length" class="block-tree__empty" icon="layout-grid" :title="t('blocks.empty')" />
 
     <ul
       v-if="blocks.length"
@@ -377,9 +377,7 @@ function onKeydown(event: KeyboardEvent): void {
     }
 
     &__empty {
-      margin: 0;
-      padding: var(--k-space-4) var(--k-space-6);
-      padding-inline-start: var(--block-tree-text-inset);
+      margin: var(--k-space-4);
     }
 
     &__unmarked {
