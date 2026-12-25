@@ -237,7 +237,7 @@ async function onCopyTranslation(source: string) {
         <KestrelPresenceNotice :names="present" />
         <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
         <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
-        <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" :text="t('editor.sessionExpiredHelp')" />
+        <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" />
         <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
         <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />
         <KestrelTranslationSourceFailed v-if="f.sourceFailure.value" :text="f.sourceFailure.value" @retry="f.retrySource" />

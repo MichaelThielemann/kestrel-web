@@ -12,7 +12,7 @@ import { apiErrorDisplay, failureDisplay } from './api-failure'
 export function signInErrorMessage(t: Translate, e: unknown, code?: string): DisplayText {
   const reason = apiErrorCode(e)
   if (reason === 'UNAUTHENTICATED') return code === undefined ? t('login.invalid') : t('secondFactor.invalid')
-  if (reason === 'RATE_LIMITED') return t('login.tooMany')
+  if (reason === 'RATE_LIMITED') return { message: t('login.tooMany'), fix: t('login.tooMany.fix') }
   if (isServerBusy(e)) return withFix(failureDisplay(t, t('login.busy'), toApiError(e)), t('reason.server.body-budget.fix'))
   return failureDisplay(t, t('login.error'), toApiError(e, { write: false }))
 }

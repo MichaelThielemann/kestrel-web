@@ -3,7 +3,8 @@ import { isAccountChanged, isOtherAccountStored } from '../utils/account-state'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import type { ApiClient, ApiRequestOptions, Translate } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
-import { apiErrorText } from '../utils/api-failure'
+import { apiErrorDisplay } from '../utils/api-failure'
+import type { DisplayText } from '../utils/display-text'
 import { holdSystemManager } from '../utils/reason-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useAccountGuard } from './useAccountGuard'
@@ -14,7 +15,7 @@ export type SchemaOutcome = 'ok' | 'unauthenticated' | 'forbidden' | 'failed'
 
 export interface SchemaState {
   schema: AdminSchema | null
-  error: string | null
+  error: DisplayText | null
   generation: number
   forbidden?: boolean
 }
@@ -48,7 +49,7 @@ export function loadSchemaInto(state: { value: SchemaState }, api: ApiClient, sc
   if (running?.generation === generation) return running.answer
   const load = fetchSchema(api).then((result) => {
     if (state.value.generation !== generation) return 'ok' as const
-    const error = result.outcome === 'failed' ? apiErrorText(t, result.failure, t('bootFailure.schemaLoadError')) : null
+    const error = result.outcome === 'failed' ? apiErrorDisplay(t, result.failure, t('bootFailure.schemaLoadError')) : null
     holdSystemManager(result.schema?.capabilities?.eventsDeliveryStatus !== undefined)
     state.value = { schema: result.schema, error, generation, forbidden: result.outcome === 'forbidden' }
     return result.outcome

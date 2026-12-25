@@ -84,3 +84,8 @@ export function noAnswerFailure(message: string, id: string): DisplayText {
   const detail = 'error.unreached'
   return { message: message ? `error.detail:${JSON.stringify({ lead: message, detail })}` : detail, fix: 'error.unreached.fix', technical: [apartId(id)] }
 }
+
+/** A catalog sentence with the step under its `.fix` key, as a fake translator words both. */
+export function askFix(key: string): { message: string, fix: string } {
+  return { message: key, fix: `${key}.fix` }
+}

@@ -54,7 +54,7 @@ export function userErrorMessage(t: Translate, operation: UserOperation, failure
   const unknownRoles = unknownRolesMessage(t, failure, lang)
   if (unknownRoles !== undefined) return unknownRoles
   if (operation === 'reassign' && failure.status === 404) return t('users.reassignUnknown')
-  if (operation === 'reassign' && failure.status === 400) return t('users.reassignUnusable')
+  if (operation === 'reassign' && failure.status === 400) return { message: t('users.reassignUnusable'), fix: t('users.reassignUnusable.fix') }
   if (failure.status === 404) return t('users.notFound')
   const selfKey = SELF_KEY[operation]
   if (failure.status === 400 && selfKey !== undefined) return t(selfKey)

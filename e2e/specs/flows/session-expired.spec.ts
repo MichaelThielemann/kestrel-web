@@ -38,7 +38,8 @@ test("a save after the session expired keeps the editor's input and goes through
   const signInLink = page.getByRole("link", { name: "In neuem Tab anmelden" });
   const notice = page.getByRole("alert").filter({ has: signInLink });
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("Anmeldung abgelaufen – in einem anderen Tab neu anmelden, dann erneut versuchen");
+  await expect(notice).toContainText("Die Anmeldung ist abgelaufen.");
+  await expect(notice).toContainText("In einem anderen Tab neu anmelden, dann erneut versuchen.");
   await expect(page).toHaveURL(new RegExp(`/admin/pages/${id}`));
   await expect(title).toHaveValue("Sitzungsprobe, überarbeitet");
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeEnabled();

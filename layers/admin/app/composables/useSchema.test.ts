@@ -90,7 +90,7 @@ describe('loadSchemaInto', () => {
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     expect(state.value.schema).toBeNull()
-    expect(state.value.error).toBe(`error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })}`)
+    expect(state.value.error).toEqual({ message: `error.detail:${JSON.stringify({ lead: 'bootFailure.schemaLoadError', detail: 'reason.serverError' })}`, fix: 'reason.details.editor' })
   })
 
   it('shows the translated note with the status and the error id when the request did not reach the server', async () => {
@@ -99,7 +99,7 @@ describe('loadSchemaInto', () => {
 
     expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
     const detail = echo('error.unavailable')
-    expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.unavailable.fix')}`)
+    expect(state.value.error).toEqual({ message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), fix: echo('error.unavailable.fix'), technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }] })
   })
 
   it('never reads a 401 or 403 that a proxy or gateway wrote in front of the server as a missing session or role', async () => {
@@ -111,7 +111,7 @@ describe('loadSchemaInto', () => {
       expect(await loadSchemaInto(state, api, scope(), echo)).toBe('failed')
       expect(state.value.forbidden).toBe(false)
       const detail = echo('error.refusedInFront')
-      expect(state.value.error).toBe(`${echo('error.withReference', { message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), reference: echo('error.id', { id: 'f0e1d2c3b4a5' }) })} ${echo('error.refusedInFront.fix')}`)
+      expect(state.value.error).toEqual({ message: echo('error.detail', { lead: 'bootFailure.schemaLoadError', detail }), fix: echo('error.refusedInFront.fix'), technical: [{ text: echo('error.idSegment', { id: 'f0e1d2c3b4a5' }), errorId: 'f0e1d2c3b4a5' }] })
     }
   })
 

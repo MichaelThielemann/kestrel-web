@@ -20,7 +20,7 @@ describe('signInErrorMessage', () => {
   })
 
   it('names too many attempts', () => {
-    expect(signInErrorMessage(t, new ApiError(429, 'slow down', 'RATE_LIMITED'))).toBe('login.tooMany')
+    expect(signInErrorMessage(t, new ApiError(429, 'slow down', 'RATE_LIMITED'))).toEqual({ message: 'login.tooMany', fix: 'login.tooMany.fix' })
   })
 
   it('says that the server was busy and when to try again', () => {

@@ -90,7 +90,7 @@ const sessionExpired = computed(() => props.items.some((item) => item.status ===
         <KestrelUiButton size="sm" variant="secondary" :aria-label="endAction.label" @click="endAction.run">{{ endAction.text }}</KestrelUiButton>
       </div>
       <KestrelUiProgress class="media-upload-panel__overall" :value="run.bar.value" :label="t('media.upload.overall')" :value-text="countText" :tone="run.bar.tone" />
-      <KestrelSessionExpiredNotice v-if="sessionExpired" class="media-upload-panel__alert" :text="t('media.upload.sessionExpiredHelp')" />
+      <KestrelSessionExpiredNotice v-if="sessionExpired" class="media-upload-panel__alert" />
     </header>
     <KestrelUiRowList ref="listRows" class="media-upload-panel__list" tabindex="0" :aria-label="t('media.upload.panelLabel')">
       <li v-for="item in items" :key="item.id" :data-upload-id="item.id" tabindex="-1">

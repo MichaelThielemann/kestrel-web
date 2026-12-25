@@ -30,7 +30,7 @@ import {
 } from './system'
 import type { BusyPort } from './types'
 import { capabilityResolver } from '../utils/capabilities'
-import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure } from './__fixtures__/fake-deps'
+import { fakeDeps as sharedFakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError, askFailure, serverFailure, askFix } from './__fixtures__/fake-deps'
 import { messageOf, technicalOf, type DisplayText } from '../utils/display-text'
 
 const CODE_OF: Record<number, string> = {
@@ -991,7 +991,7 @@ describe('userDelete', () => {
     const result = await runAction(userDelete, { deps, userId: 'u1', reassignTo: 'u2', confirmed: true, ops, refresh })
 
     expect(result.ok).toBe(false)
-    expect(errors).toContain(referencedFailure('users.reassignUnusable', 400))
+    expect(errors).toContainEqual(askFix('users.reassignUnusable'))
     expect(refreshCalls.length).toBe(0)
   })
 
@@ -1308,7 +1308,7 @@ describe('eventsRetryAll', () => {
 
     expect(result.ok).toBe(true)
     expect(toast.success).not.toHaveBeenCalled()
-    expect(notice).toHaveBeenCalledWith('events.retrySkipped_other:{"count":2}')
+    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_other:{"count":2}', fix: 'events.retrySkipped.fix' })
   })
 
   it('toasts the retried count and warns about the skipped ones on a partial retry', async () => {
@@ -1319,7 +1319,7 @@ describe('eventsRetryAll', () => {
     await runAction(eventsRetryAll, { deps, ops, refresh: fakeRefresh().refresh, count: 3, notice })
 
     expect(toast.success).toHaveBeenCalledWith('events.retriedAll_other:{"count":2}')
-    expect(notice).toHaveBeenCalledWith('events.retrySkipped_one:{"count":1}')
+    expect(notice).toHaveBeenCalledWith({ message: 'events.retrySkipped_one:{"count":1}', fix: 'events.retrySkipped.fix' })
   })
 
   it('fails the dialog guard and makes no request when count is 0', async () => {
@@ -1467,7 +1467,7 @@ describe('eventsRetryOne', () => {
     const result = await runAction(eventsRetryOne, { deps: { ...deps, toast: { ...toast, warning } }, ops, refresh, id: 'evt-1', event: 'page.saved', notice })
 
     expect(result.ok).toBe(false)
-    expect(notice).toHaveBeenCalledWith('events.retryRunAlive:{"event":"page.saved"}')
+    expect(notice).toHaveBeenCalledWith({ message: 'events.retryRunAlive:{"event":"page.saved"}', fix: 'events.retryRunAlive.fix' })
     expect(warning).not.toHaveBeenCalled()
     expect(toast.error).not.toHaveBeenCalled()
     expect(refreshCalls.length).toBe(0)

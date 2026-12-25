@@ -328,7 +328,6 @@ function restyled(): Found[] {
 
 const ONE_LINE_FAILURES: Readonly<Record<string, string>> = {
   'utils/api-failure.ts': 'defines both',
-  'composables/useSchema.ts': 'the boot failure page, a paragraph of its own',
   'actions/steps/duplicate.ts': 'the error of the action result, which no view shows',
 }
 

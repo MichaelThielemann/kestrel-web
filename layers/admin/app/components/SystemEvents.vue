@@ -9,11 +9,11 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { pluralRule } from '../utils/validation-text'
 import { deadFailure } from '../utils/dead-reason'
 import { humanizeRelativeTime } from '../utils/humanize'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
-import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const { t, lang } = useT()
 const { formatDateTime } = useAdminFormat()
@@ -36,7 +36,7 @@ const retryOneBusy = ref<string | null>(null)
 const confirmRetryAll = ref(false)
 const retryAllError = ref<DisplayText | null>(null)
 const retryAllTone = ref<'warning' | null>(null)
-const retryNotice = ref<string | null>(null)
+const retryNotice = ref<DisplayText | null>(null)
 
 let inFlight = false
 
@@ -176,7 +176,7 @@ async function retryOne(event: DeadEvent) {
             {{ t('events.retryAll') }}
           </KestrelUiButton>
         </template>
-        <KestrelUiAlert v-if="retryNotice" variant="warning" band>{{ retryNotice }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="retryNotice" variant="warning" band><KestrelUiMessageLines :text="retryNotice" /></KestrelUiAlert>
         <KestrelUiEmptyState v-if="canDead && dead.length === 0" icon="check" :title="t('events.noDead')" />
         <KestrelUiTableScroll v-else-if="canDead" :label="t('system.tabs.events')">
           <KestrelUiTable stack>

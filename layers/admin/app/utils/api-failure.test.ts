@@ -61,12 +61,12 @@ describe('retryableMessage', () => {
   const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key)
 
   it('names the Retry-After seconds when the body carries them', () => {
-    expect(retryableMessage(t, { retryAfterSeconds: 12 })).toBe('editor.retryableIn:{"seconds":12}')
+    expect(retryableMessage(t, { retryAfterSeconds: 12 })).toEqual({ message: 'editor.retryable', fix: 'editor.retryableIn:{"seconds":12}' })
   })
 
   it('falls back to the plain message without them', () => {
-    expect(retryableMessage(t, undefined)).toBe('editor.retryable')
-    expect(retryableMessage(t, { retryAfterSeconds: 0 })).toBe('editor.retryable')
+    expect(retryableMessage(t, undefined)).toEqual({ message: 'editor.retryable', fix: 'editor.retryable.fix' })
+    expect(retryableMessage(t, { retryAfterSeconds: 0 })).toEqual({ message: 'editor.retryable', fix: 'editor.retryable.fix' })
   })
 
   it('says that the server was busy with other requests, after what failed and with the fix apart', () => {
@@ -97,22 +97,22 @@ describe('failureText', () => {
   ]
 
   it('words an atomic group that ran out of time with its next step, and gives pipeline, step and error id as technical segments', () => {
-    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout, { save: true })).toEqual({ message: 'error.reason.scopeTimeout. error.scopeTimeoutSaveHint', technical })
-    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout)).toEqual({ message: 'error.reason.scopeTimeout. error.scopeTimeoutHint', technical })
+    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout, { save: true })).toEqual({ message: 'error.reason.scopeTimeout. error.scopeTimeoutKept', fix: 'error.scopeTimeoutSaveFix', technical })
+    expect(failureParts(t, 'error.reason.scopeTimeout.', timeout)).toEqual({ message: 'error.reason.scopeTimeout.', fix: 'error.scopeTimeoutFix', technical })
   })
 
   it('leaves out what the answer does not carry, and asks to report no error id where there is none', () => {
     const trace = { status: 503, details: { reason: 'scope-timeout' } }
-    expect(failureParts(t, 'x', trace, { save: true })).toEqual({ message: 'x. error.scopeTimeoutSaveHintNoId' })
+    expect(failureParts(t, 'x', trace, { save: true })).toEqual({ message: 'x. error.scopeTimeoutKept', fix: 'error.scopeTimeoutSaveFixNoId' })
     expect(failureParts(t, 'x', { ...trace, step: 'content.remove:pages' }))
-      .toEqual({ message: 'x. error.scopeTimeoutHintNoId', technical: [{ text: t('error.scopeTimeoutStep', { step: 'content.remove:pages' }) }] })
-    expect(failureParts(t, 'x', { ...trace, requestId: 'a1b2c3d4e5f6' }, { id: false })).toEqual({ message: 'x. error.scopeTimeoutHint' })
+      .toEqual({ message: 'x.', fix: 'error.scopeTimeoutFixNoId', technical: [{ text: t('error.scopeTimeoutStep', { step: 'content.remove:pages' }) }] })
+    expect(failureParts(t, 'x', { ...trace, requestId: 'a1b2c3d4e5f6' }, { id: false })).toEqual({ message: 'x.', fix: 'error.scopeTimeoutFix' })
   })
 
   it('keeps a failure without technical segments a plain string for a display, and one line where only a string fits', () => {
-    expect(failureDisplay(t, 'x', { ...timeout, step: undefined, requestId: undefined, details: { reason: 'scope-timeout' } })).toBe('x. error.scopeTimeoutHintNoId')
-    expect(failureDisplay(t, 'x', timeout)).toEqual({ message: 'x. error.scopeTimeoutHint', technical })
-    expect(failureText(t, 'x', timeout)).toBe(`x. error.scopeTimeoutHint ${technical.map((part) => part.text).join(' · ')}`)
+    expect(failureDisplay(t, 'x', { ...timeout, step: undefined, requestId: undefined, details: { reason: 'scope-timeout' } })).toEqual({ message: 'x.', fix: 'error.scopeTimeoutFixNoId' })
+    expect(failureDisplay(t, 'x', timeout)).toEqual({ message: 'x.', fix: 'error.scopeTimeoutFix', technical })
+    expect(failureText(t, 'x', timeout)).toBe(`x. error.scopeTimeoutFix ${technical.map((part) => part.text).join(' · ')}`)
   })
 
   it('keeps the error id of a display apart unless its caller asks for the sentence', () => {
@@ -158,9 +158,9 @@ describe('failureText', () => {
     unsaved.value = true
     try {
       expect(failureText(t, 'editor.deleteFailed — not authenticated', { status: 401, code: 'UNAUTHENTICATED', requestId: 'a1b2c3d4e5f6' }))
-        .toBe('error.sessionExpired')
+        .toBe('error.sessionExpired error.sessionExpired.fix')
       expect(apiErrorText(t, new ApiError(401, 'not authenticated', 'UNAUTHENTICATED', false, undefined, undefined, undefined, { requestId: 'a1b2c3d4e5f6' }), 'editor.deleteFailed'))
-        .toBe('error.sessionExpired')
+        .toBe('error.sessionExpired error.sessionExpired.fix')
     } finally {
       unsaved.value = false
     }
@@ -329,7 +329,7 @@ describe('apiErrorText', () => {
   })
 
   it.each([[401, 'error.status.401'], [403, 'error.status.403'], [404, 'error.status.404'], [413, 'error.status.413'], [415, 'error.status.415'], [429, 'error.status.429']])('puts the sentence of the catalog for a %i in place of the English text of the server', (status, key) => {
-    expect(answeredMessage(t, { status, message: 'forbidden: nope', reached: true }, 'lead')).toBe(t('error.detail', { lead: 'lead', detail: key }))
+    expect(answeredMessage(t, { status, message: 'forbidden: nope', reached: true }, 'lead')).toEqual(status === 429 ? { message: t('error.detail', { lead: 'lead', detail: key }), fix: 'error.status.429.fix' } : t('error.detail', { lead: 'lead', detail: key }))
   })
 
   it('counts the records that refer to the target of a 409 instead of quoting their ids', () => {

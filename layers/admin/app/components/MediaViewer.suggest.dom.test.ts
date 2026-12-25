@@ -286,9 +286,9 @@ describe('MediaViewer text suggestions', () => {
     })
 
     it.each([
-      ['storage', new TextSuggestionError('storage'), en['mediaSuggest.failure.storage']],
-      ['unsupported', new TextSuggestionError('unsupported'), en['mediaSuggest.failure.unsupported']],
-      ['memory', new TextSuggestionError('memory'), en['mediaSuggest.failure.memory']],
+      ['storage', new TextSuggestionError('storage'), `${en['mediaSuggest.failure.storage']}Fix: ${en['mediaSuggest.failure.storage.fix']}`],
+      ['unsupported', new TextSuggestionError('unsupported'), `${en['mediaSuggest.failure.unsupported']}Fix: ${en['mediaSuggest.failure.unsupported.fix']}`],
+      ['memory', new TextSuggestionError('memory'), `${en['mediaSuggest.failure.memory']}Fix: ${en['mediaSuggest.failure.memory.fix']}`],
     ])('shows %s as an expected refusal in a warning without an error id', async (_name, error, text) => {
       const calls = fakeProvider()
       const wrapper = await mountViewer()
@@ -329,7 +329,7 @@ describe('MediaViewer text suggestions', () => {
       await vi.waitFor(() => expect(q('[data-test="suggest-failed"]')).not.toBeNull())
       const alert = q('[data-test="suggest-failed"]')
       expect(alert?.classList.contains('ui-alert--error')).toBe(true)
-      expect(alert?.textContent?.trim()).toBe(en['mediaSuggest.failure.unavailable'])
+      expect(alert?.textContent?.trim()).toBe(`${en['mediaSuggest.failure.unavailable']}Fix: ${en['mediaSuggest.failure.unavailable.fix']}`)
       expect(alert?.textContent).not.toContain('0x12')
       expect(error).toHaveBeenCalled()
       wrapper.unmount()

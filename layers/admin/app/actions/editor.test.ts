@@ -9,9 +9,9 @@ import type { ActionDeps, EditFormPort } from './types'
 import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
-import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly, serverFailure } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly, serverFailure, askFix } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
-import { messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
+import { fixOf, messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 
 type RelayEntry = EventRelayStatus['pipelines'][number]
 
@@ -176,7 +176,7 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect(calls).toEqual([])
     expect(state.savingLog).toEqual([])
-    expect(state.formError).toBe('editor.fixPageFields')
+    expect(state.formError).toEqual(askFix('editor.fixPageFields'))
     expect(state.revealed).toBe(1)
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -215,7 +215,7 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
     expect(state.formError).toBe('')
-    expect(warning).toHaveBeenCalledWith('editor.limit.refused')
+    expect(warning).toHaveBeenCalledWith(askFix('editor.limit.refused'))
     expect(toast.error).not.toHaveBeenCalled()
   })
 
@@ -587,7 +587,7 @@ describe('setStatus', () => {
     expect(calls).toEqual([])
     expect(state.values.status).toBe('draft')
     expect(written).toEqual([['status', 'published'], ['status', 'draft']])
-    expect(state.formError).toBe('editor.publishFailedLead editor.fixPageFields')
+    expect(state.formError).toMatchObject({ message: 'editor.publishFailedLead editor.fixPageFields', fix: 'editor.fixPageFields.fix' })
   })
 
   it('puts the previous status back when the server refuses the write, and says the entry is still live', async () => {
@@ -1202,7 +1202,7 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(21)
-    expect(toast.info).toHaveBeenCalledWith('duplicate.slugTaken')
+    expect(toast.info).toHaveBeenCalledWith(askFix('duplicate.slugTaken'))
     expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
@@ -1322,7 +1322,7 @@ describe('duplicateRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(1)
-    expect(toast.info).toHaveBeenCalledWith('duplicate.untranslated:{"locale":"EN"}')
+    expect(toast.info).toHaveBeenCalledWith({ message: 'duplicate.untranslated:{"locale":"EN"}', fix: 'duplicate.untranslated.fix' })
     expect(toast.error).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
@@ -1533,7 +1533,7 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(3)
     expect(rebased.map((entry) => entry.updatedAt)).toEqual([9, 10])
-    expect(state.formError).toBe('editor.conflictStale')
+    expect(state.formError).toEqual(askFix('editor.conflictStale'))
     expect(state.formErrorTone).toBe('warning')
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -1545,7 +1545,8 @@ describe('saving a record changed or deleted meanwhile', () => {
 
     await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
 
-    expect(messageOf(state.formError)).toBe('editor.publishFailedLead editor.conflictElsewhere editor.publishRetry')
+    expect(messageOf(state.formError)).toBe('editor.publishFailedLead editor.conflictElsewhere')
+    expect(fixOf(state.formError ?? '')).toBe('editor.publishRetry')
   })
 
   it('keeps the message of a path conflict, which is no version conflict', async () => {
@@ -1569,7 +1570,7 @@ describe('deleteTranslation of a record changed meanwhile', () => {
     const result = await runAction(deleteTranslation, { deps, collection: 'pages', id: 'p1', locale: 'en', expectedUpdatedAt: 7, onStale, confirmed: true, ops, navigate, bypassGuard: vi.fn(), to: '/admin/pages/p1?locale=de' })
 
     expect(result.ok).toBe(false)
-    expect(ops.setError).toHaveBeenCalledWith('editor.translationDeleteStale', 'warning')
+    expect(ops.setError).toHaveBeenCalledWith(askFix('editor.translationDeleteStale'), 'warning')
     expect(onStale).toHaveBeenCalledOnce()
     expect(navigate).not.toHaveBeenCalled()
   })

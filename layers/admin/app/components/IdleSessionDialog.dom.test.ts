@@ -140,7 +140,7 @@ describe('IdleSessionDialog', () => {
   it('names a failed extension without an error id when the answer had the wrong shape', async () => {
     idle.failure = { error: undefined }
     const wrapper = await mountDialog()
-    expect(document.body.querySelector('.idle-session .ui-alert--error')?.textContent).toBe(en['session.idle.extendFailed'])
+    expect(document.body.querySelector('.idle-session .ui-alert--error')?.textContent).toBe(`${en['session.idle.extendFailed']}Fix: ${en['session.idle.extendFailed.fix']}`)
     wrapper.unmount()
   })
 

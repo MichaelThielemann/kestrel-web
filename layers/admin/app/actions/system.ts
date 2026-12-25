@@ -1,5 +1,5 @@
 import type { ApiErrorDetails, EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotRequest, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
-import { messageOf, withFix, withMessage } from '../utils/display-text'
+import { messageOf, withFix, withMessage, type DisplayText } from '../utils/display-text'
 import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, isAnsweredRefusal, outcomeWords } from '../utils/api-failure'
@@ -188,7 +188,7 @@ export interface EventsRetryAllInput extends WithDeps {
   refresh: RefreshPort
   count: number
   /** Where the warning about dead events left out of the retry is shown; without it, nothing is shown. */
-  notice?: (message: string) => void
+  notice?: (message: DisplayText) => void
 }
 
 export interface EventsRetryOneInput extends WithDeps {
@@ -198,7 +198,7 @@ export interface EventsRetryOneInput extends WithDeps {
   /** The name of the event, which the refusal names. */
   event: string
   /** Where a refusal because the abandoned run is still going is shown; without it, a toast shows it. */
-  notice?: (message: string) => void
+  notice?: (message: DisplayText) => void
 }
 
 export interface EventsAbandonInput extends WithDeps {
@@ -777,7 +777,7 @@ export const eventsRetryAll = defineAction<EventsRetryAllInput, EventsRetryAllRe
         const { deps, notice } = ctx.input
         const { skipped } = value
         if (value.retried > 0 || skipped === 0) deps.toast.success(deps.t(`events.retriedAll_${pluralRule(deps.lang?.(), value.retried)}`, { count: value.retried }))
-        if (skipped > 0) notice?.(deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }))
+        if (skipped > 0) notice?.({ message: deps.t(`events.retrySkipped_${pluralRule(deps.lang?.(), skipped)}`, { count: skipped }), fix: deps.t('events.retrySkipped.fix') })
       },
       onError: (ctx, err) => {
         const { deps, ops } = ctx.input
@@ -830,8 +830,11 @@ export const eventsRetryOne = defineAction<EventsRetryOneInput, EventsRetryResul
       },
       onError: (ctx, err) => {
         if (err.code === 'NOT_FOUND') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryNotFound'), err)
-        else if (err.code === 'RUN_ALIVE' && ctx.input.notice) ctx.input.notice(ctx.input.deps.t('events.retryRunAlive', { event: ctx.input.event }))
-        else if (err.code === 'RUN_ALIVE') toastFailure(ctx.input.deps, ctx.input.deps.t('events.retryRunAlive', { event: ctx.input.event }), err)
+        else if (err.code === 'RUN_ALIVE') {
+          const alive = { message: ctx.input.deps.t('events.retryRunAlive', { event: ctx.input.event }), fix: ctx.input.deps.t('events.retryRunAlive.fix') }
+          if (ctx.input.notice) ctx.input.notice(alive)
+          else toastFailure(ctx.input.deps, alive, err)
+        }
         else toastFailure(ctx.input.deps, answeredMessage(ctx.input.deps.t, err, ctx.input.deps.t('events.retryFailed')), err)
         ctx.fail(err.message || 'events.retryFailed')
       },

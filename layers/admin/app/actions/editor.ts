@@ -160,7 +160,7 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
       const failure = ctx.result.failure ?? {}
       if (isStaleConflict(failure) || isAccountRefusal(failure)) return
       if (form.limitsBlock() && !form.formError()) {
-        const refused = deps.t('editor.limit.refused')
+        const refused = { message: deps.t('editor.limit.refused'), fix: deps.t('editor.limit.refused.fix') }
         if (deps.toast.warning) deps.toast.warning(refused)
         else deps.toast.error(refused)
         return
@@ -293,7 +293,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         if (isStaleConflict(err)) {
-          ctx.input.ops.setError?.(t('editor.translationDeleteStale'), 'warning')
+          ctx.input.ops.setError?.({ message: t('editor.translationDeleteStale'), fix: t('editor.translationDeleteStale.fix') }, 'warning')
           void ctx.input.onStale?.()
           ctx.fail(err.message)
           return

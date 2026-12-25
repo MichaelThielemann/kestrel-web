@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withoutFinalPeriod, withServerText, isUnexpectedServerError } from '../../utils/api-failure'
+import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withServerText, isUnexpectedServerError, withOwnFix } from '../../utils/api-failure'
 import { withReferral } from '../../utils/server-error'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
@@ -102,10 +102,13 @@ function textsOf(entry: unknown): string[] {
   return typeof entry === 'object' && entry !== null ? Object.values(entry).flatMap(textsOf) : []
 }
 
-function markedLead(t: Translate, marked: readonly string[], saveFailed: string): string {
+function markedLead(t: Translate, marked: readonly string[], saveFailed: string): DisplayText {
   if (marked.length > 0 && wordless(t, marked)) return saveFailed
-  return t(marked.length === 1 ? 'editor.fixPageField' : 'editor.fixPageFields')
+  return fixPageFields(t, marked.length === 1)
 }
+
+const fixPageFields = (t: Translate, one: boolean): DisplayText =>
+  ({ message: t(one ? 'editor.fixPageField' : 'editor.fixPageFields'), fix: t(one ? 'editor.fixPageField.fix' : 'editor.fixPageFields.fix') })
 
 function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, details: ApiErrorDetails | undefined, change: Change): boolean {
   const refs = (details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
@@ -338,7 +341,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
 
 function invalidText(t: Translate, form: EditFormPort, changesStatus: boolean): DisplayText {
   const fields = form.refusedFields?.() ?? []
-  if (fields.length === 0) return t('editor.fixPageFields')
+  if (fields.length === 0) return fixPageFields(t, false)
   const lead = changesStatus ? [] : [t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved')]
   return { message: [...lead, t('editor.invalidFields', { fields: fields.join(', ') })].join(' '), fix: t(fields.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix') }
 }
@@ -529,13 +532,13 @@ function showSaveFailure(
   }
 
   if (isStaleConflict(failure)) {
-    const stale = retry === undefined ? t('editor.conflictStale') : `${t('editor.conflictElsewhere')} ${retry}`
+    const stale = retry === undefined ? { message: t('editor.conflictStale'), fix: t('editor.conflictStale.fix') } : { message: t('editor.conflictElsewhere'), fix: retry }
     form.setFormError(change.conflict === 'overlap' ? t('editor.conflictOverlap') : stale, 'warning')
     return
   }
 
   if (code === 'CONFLICT' && details?.reason === 'workingCopy') {
-    setFormError(t('workingCopy.liveRefused'), 'warning')
+    setFormError({ message: t('workingCopy.liveRefused'), fix: t('workingCopy.liveRefused.fix') }, 'warning')
     void form.liveRefused?.()
     return
   }
@@ -575,11 +578,8 @@ function showSaveFailure(
     form.setFormError(withFix(failureDisplay(t, detail, failure), again))
     return
   }
-  const hint = retry === undefined
-    ? t(hasId ? 'editor.saveFailedServerHint' : 'editor.saveFailedRetryHint')
-    : [retry, ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
-  const text = failureDisplay(t, detail || hint, failure)
-  form.setFormError(detail ? withMessage(text, (message) => t('error.withHint', { message: withoutFinalPeriod(message), hint })) : text)
+  const hint = [retry ?? t('editor.saveFailedRetryHint'), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
+  form.setFormError(withOwnFix(failureDisplay(t, detail, failure), failure, hint))
 }
 
 export function formMapErrors<I extends WithDeps & { form: EditFormPort, status?: string, previousStatus?: string }>(): ActionStep<I, SaveOutcome> {

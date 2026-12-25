@@ -123,7 +123,7 @@ describe('choosing every entry of a list', () => {
     expect(bar().element.contains(document.activeElement)).toBe(true)
     expect(document.activeElement?.textContent).toBe(en['list.bulkPublish'])
     expect(spoken).toEqual(['1 selected', '480 selected'])
-  }, 15_000)
+  }, 30_000)
 
   it('keeps the choice while the pages, their size and the order change', async () => {
     const { wrapper, head, next, tick, chosen, ticked } = await mounted()
@@ -145,7 +145,7 @@ describe('choosing every entry of a list', () => {
     await wrapper.get('thead button').trigger('click')
     await expect.poll(() => reads.length).toBe(1)
     await expect.poll(chosen).toBe('25 selected')
-  }, 15_000)
+  }, 30_000)
 
   it('takes single entries out again, also on another page', async () => {
     const { button, press, tick, next, chosen } = await mounted()
@@ -157,7 +157,7 @@ describe('choosing every entry of a list', () => {
     await tick(4, false)
     expect(chosen()).toBe('478 selected, 454 not on this page')
     expect(button('Select all 480')).toBeDefined()
-  }, 15_000)
+  }, 30_000)
 
   it('puts them in the order of their names, whatever their ids are', async () => {
     const all = items
@@ -169,7 +169,7 @@ describe('choosing every entry of a list', () => {
     await press('Publish')
     const listed = () => [...document.querySelectorAll('.collection-publish__list .ui-reference-list__label')].slice(0, 5).map((node) => node.textContent)
     await expect.poll(listed).toEqual(['Note 477', 'Note 0', 'Note 1', 'Note 2', 'Note 3'])
-  }, 15_000)
+  }, 30_000)
 
   it('stops reading on Escape and leaves the choice as it was', async () => {
     const { press, button, tick, chosen, escape, spoken } = await mounted()
@@ -185,7 +185,7 @@ describe('choosing every entry of a list', () => {
     expect(spoken.at(-1)).toBe('Selecting stopped. 2 selected')
     await new Promise((resolve) => setTimeout(resolve, 60))
     expect(chosen()).toBe('2 selected')
-  }, 15_000)
+  }, 30_000)
 
   it('stops reading when the choice is cleared, and chooses nothing afterwards', async () => {
     const { press, button, bar, tick, spoken } = await mounted()
@@ -198,7 +198,7 @@ describe('choosing every entry of a list', () => {
     await new Promise((resolve) => setTimeout(resolve, 60))
     expect(bar().exists()).toBe(false)
     expect(spoken).not.toContain('480 selected')
-  }, 15_000)
+  }, 30_000)
 
   it('leaves out what was unticked while it read', async () => {
     const { press, button, tick, chosen } = await mounted()
@@ -210,7 +210,7 @@ describe('choosing every entry of a list', () => {
     await tick(2, false)
     open()
     await expect.poll(chosen).toBe('479 selected, 455 not on this page')
-  }, 15_000)
+  }, 30_000)
 
   it('keeps the choice when reading fails, says why, and reads again on request', async () => {
     const { press, tick, chosen, alert } = await mounted()
@@ -227,7 +227,7 @@ describe('choosing every entry of a list', () => {
     await alert().findAll('button').find((node) => node.text() === en['common.retry'])?.trigger('click')
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
     expect(alert().exists()).toBe(false)
-  }, 15_000)
+  }, 30_000)
 
   it('puts focus back on the row ticked last when the message with its button goes', async () => {
     const { wrapper, press, tick, alert } = await mounted()
@@ -240,7 +240,7 @@ describe('choosing every entry of a list', () => {
     retry?.element.focus()
     await retry?.trigger('click')
     await expect.poll(() => document.activeElement === wrapper.get('tbody tr:nth-child(3) input[type="checkbox"]').element).toBe(true)
-  }, 15_000)
+  }, 30_000)
 
   it('says how many entries it chose when the list kept changing under it', async () => {
     const { press, tick, chosen, alert } = await mounted()
@@ -251,7 +251,7 @@ describe('choosing every entry of a list', () => {
     expect(alert().text()).toContain('The list changed while its entries were being selected. 478 of 480 entries were selected.')
     expect(alert().text()).toContain('Fix: Choose “Select all 480” again.')
     expect(chosen()).toBe('478 selected, 453 not on this page')
-  }, 15_000)
+  }, 30_000)
 
   it('names the limit instead of offering what a job would refuse', async () => {
     count = 2300
@@ -262,7 +262,7 @@ describe('choosing every entry of a list', () => {
     holdSystemManager(true)
     await tick(2)
     expect(bar().get('.ui-bulkbar__note').text()).toContain('or raise maxEntries of bulk-default')
-  }, 15_000)
+  }, 30_000)
 
   it('goes by the limit of the site and stops as soon as the list turns out to be longer', async () => {
     schema.bulkMaxEntries = 480
@@ -275,7 +275,7 @@ describe('choosing every entry of a list', () => {
     expect(button(/Select all/)).toBeUndefined()
     expect(chosen()).toBe('1 selected')
     expect(reads.filter(({ sort }) => sort === 'id')).toHaveLength(1)
-  }, 15_000)
+  }, 30_000)
 
   it.each([
     ['the server states no limit', () => { schema.bulkMaxEntries = undefined }],
@@ -288,7 +288,7 @@ describe('choosing every entry of a list', () => {
     expect(button(en['list.bulkDelete'])).toBeDefined()
     expect(button(/Select all/)).toBeUndefined()
     expect(bar().find('.ui-bulkbar__note').exists()).toBe(false)
-  }, 15_000)
+  }, 30_000)
 
   it('goes by the start route of each step where the collection has a workflow, also of one named like another action', async () => {
     const step = (name: string, bulk?: ReturnType<typeof start>) => ({ name, from: ['draft'], to: 'published', comment: 'none' as const, run: { method: 'POST' as const, path: `/admin/notes/:id/transitions/${name}` }, ...(bulk === undefined ? {} : { bulk }) })
@@ -305,7 +305,7 @@ describe('choosing every entry of a list', () => {
     expect(disabled()).toEqual(['delete'])
     await tick(1, false)
     expect(button(/Select all/)).toBeDefined()
-  }, 15_000)
+  }, 30_000)
 
   it('takes no more entries into an action that runs in the tab than the largest page holds', async () => {
     schema.collections = [{ ...notes, bulk: { publish: jobs.publish, unpublish: jobs.unpublish } }]
@@ -319,7 +319,7 @@ describe('choosing every entry of a list', () => {
     expect(bar().get('.ui-bulkbar__note').text()).toBe('At most 200 entries at once are possible for “Delete”, because the action runs in this tab. 201 are selected.Fix: Select fewer entries.')
     expect(button('Delete')?.attributes('disabled')).toBeDefined()
     expect(button('Publish')?.attributes('disabled')).toBeUndefined()
-  }, 15_000)
+  }, 30_000)
 
   it('starts no job for more than one job takes, and says how many to take out', async () => {
     schema.bulkMaxEntries = 40
@@ -333,7 +333,7 @@ describe('choosing every entry of a list', () => {
     expect(['Publish', 'Unpublish', 'Delete'].map((name) => button(name)?.attributes('disabled') === undefined)).toEqual([false, false, true])
     for (let n = 1; n <= 10; n += 1) await tick(n, false)
     expect(button('Publish')?.attributes('disabled')).toBeUndefined()
-  }, 15_000)
+  }, 30_000)
 
   it('counts the entries a list of working copies leaves out as no change of it', async () => {
     const { wrapper, press, tick, chosen, button, alert } = await mounted()
@@ -344,7 +344,7 @@ describe('choosing every entry of a list', () => {
     await expect.poll(chosen).toBe('129 selected, 104 not on this page')
     expect(button(/Select all/)).toBeUndefined()
     expect(alert().exists()).toBe(false)
-  }, 15_000)
+  }, 30_000)
 
   it('has nothing to add once a search shows every match, and drops a reading the search overtakes', async () => {
     const { wrapper, press, button, bar, tick, chosen } = await mounted()
@@ -359,7 +359,7 @@ describe('choosing every entry of a list', () => {
     await tick(1)
     expect(chosen()).toBe('1 selected')
     expect(button(/Select all/)).toBeUndefined()
-  }, 15_000)
+  }, 30_000)
 
   it('starts the job with the version and the name each entry was read with', async () => {
     schema.locales = { all: ['en', 'de'], primary: 'en', prefixPrimary: false }

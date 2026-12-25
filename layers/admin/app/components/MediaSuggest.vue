@@ -40,9 +40,10 @@ const bar = computed(() => ({
   ...(downloading.value && percent.value !== undefined ? { value: percent.value, valueText: [t('mediaSuggest.progressValue', { percent: percent.value }), sizeText.value].filter(Boolean).join(', ') } : {}),
 }))
 const failureText = computed<DisplayText>(() => {
-  const message = t(`mediaSuggest.failure.${props.refused ? 'unsupported' : props.failure.kind}`)
+  const key = `mediaSuggest.failure.${props.refused ? 'unsupported' : props.failure.kind}`
+  const said = { message: t(key), fix: t(`${key}.fix`) }
   const id = props.failure.errorId
-  return id ? { message, technical: [{ text: t('error.idSegment', { id }), errorId: id }] } : message
+  return id ? { ...said, technical: [{ text: t('error.idSegment', { id }), errorId: id }] } : said
 })
 const refusal = computed(() => props.refused || props.failure.kind !== 'unavailable')
 </script>

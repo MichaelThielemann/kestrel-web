@@ -159,14 +159,14 @@ describe('MediaUploadPanel', () => {
 
     const alerts = wrapper.findAll('[role="alert"]')
     expect(alerts).toHaveLength(1)
-    expect(alerts[0]?.text()).toContain(en['media.upload.sessionExpiredHelp'])
+    expect(alerts[0]?.text()).toContain(en['error.sessionExpired.fix'])
   })
 
   it('sends the user to sign in again in another tab, so the files to retry stay on this page', async () => {
     const message = en['media.upload.sessionExpired']
     const wrapper = await mount([item({ status: 'failed', code: 'UNAUTHENTICATED', message })])
 
-    const help = en['media.upload.sessionExpiredHelp']
+    const help = en['error.sessionExpired.fix']
     expect(help).toContain('another tab')
     expect(wrapper.get('[role="alert"]').text()).toContain(help)
     expect(wrapper.get('.ui-progress-row').text()).toContain(message)

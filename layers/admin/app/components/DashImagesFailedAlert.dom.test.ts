@@ -29,8 +29,8 @@ const plain = (text: string) => text.replaceAll('`', '')
 
 describe('DashImagesFailedAlert', () => {
   it('names the variants in the words of the list it links to', () => {
-    expect(en['images.dashFailed_other']).toBe('{n} failed variants — review')
-    expect(de['images.dashFailed_other']).toBe('{n} fehlgeschlagene Varianten — prüfen')
+    expect(en['images.dashFailed_other']).toBe('{n} failed variants – review')
+    expect(de['images.dashFailed_other']).toBe('{n} fehlgeschlagene Varianten – prüfen')
   })
 
   const unregisterAll: (() => void)[] = []

@@ -295,7 +295,7 @@ describe('SystemEvents', () => {
       if (!shown.exists()) throw new Error('the refusal is not shown yet')
       return shown
     })
-    expect(notice.text()).toBe(`The abandoned run of \u201cuser.deleted\u201d is still going. Try again once it has ended.`)
+    expect(notice.text()).toBe(`The abandoned run of \u201cuser.deleted\u201d is still going.Fix: ${en['events.retryRunAlive.fix']}`)
 
     await wrapper.findAll('button').find((button) => button.text() === en['events.refresh'])?.trigger('click')
     await settle()

@@ -81,7 +81,7 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
 
     if (!hasTranslation(source, locale, translatable)) {
       const text = deps.t('duplicate.untranslated', { locale: locale.toUpperCase() })
-      deps.toast.info(text)
+      deps.toast.info({ message: text, fix: deps.t('duplicate.untranslated.fix') })
       ctx.fail(text)
     }
 
@@ -102,7 +102,7 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
         if (isPathConflict(failure) && attempt < attempts) continue
         if (isPathConflict(failure)) {
           const text = deps.t('duplicate.slugTaken')
-          deps.toast.info(text)
+          deps.toast.info({ message: text, fix: deps.t('duplicate.slugTaken.fix') })
           ctx.fail(text)
         }
         ctx.fail(toastDuplicateFailure(deps, failure, fields, true))

@@ -699,7 +699,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (plan.kind === 'merge') {
       rebaseOnto(page, plan.keep)
       formErrorTone.value = 'warning'
-      formError.value = deps.t('workingCopy.liveRefused')
+      formError.value = { message: deps.t('workingCopy.liveRefused'), fix: deps.t('workingCopy.liveRefused.fix') }
     } else {
       conflict.value = { ...plan, kind: 'overlap', stored: page }
     }

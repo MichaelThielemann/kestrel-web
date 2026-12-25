@@ -583,13 +583,14 @@ describe('upload', () => {
     await runAction(upload, { deps, item, transport })
 
     expect(item.status).toBe(status === 422 ? 'failed' : 'skipped')
-    expect(item.message).toEqual(expected)
+    if (typeof expected === 'string') expect(item.message).toBe(expected)
+    else expect(item.message).toMatchObject(expected)
   })
 
   it.each([
-    ['asks to convert a format whose metadata cannot be removed', { reason: 'metadata-format', format: 'image/heic' }, 'photo.heic', 'media.upload.metadataFormat:{"type":"HEIC"}'],
-    ['names a JPEG XL image by the format the bytes sniff as, not by its extension', { reason: 'metadata-format', format: 'image/jxl' }, 'a.jpg', 'media.upload.metadataFormat:{"type":"JPEG XL"}'],
-    ['asks to save a damaged image again', { reason: 'metadata-unreadable' }, 'a.png', 'media.upload.metadataDamaged'],
+    ['asks to convert a format whose metadata cannot be removed', { reason: 'metadata-format', format: 'image/heic' }, 'photo.heic', { message: 'media.upload.metadataFormat:{"type":"HEIC"}', fix: 'media.upload.metadataFormat.fix' }],
+    ['names a JPEG XL image by the format the bytes sniff as, not by its extension', { reason: 'metadata-format', format: 'image/jxl' }, 'a.jpg', { message: 'media.upload.metadataFormat:{"type":"JPEG XL"}', fix: 'media.upload.metadataFormat.fix' }],
+    ['asks to save a damaged image again', { reason: 'metadata-unreadable' }, 'a.png', { message: 'media.upload.metadataDamaged', fix: 'media.upload.metadataDamaged.fix' }],
     ['falls back to the ending when the refusal names no known format', { reason: 'metadata-format', format: 'image/unknown' }, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
     ['falls back to the ending when the refusal carries no reason, whatever its sentence says', undefined, 'a.png', 'media.upload.endingRefused:{"ending":".png"}'],
   ])('%s', async (_title, details, name, expected) => {
@@ -599,7 +600,8 @@ describe('upload', () => {
 
     await runAction(upload, { deps, item, transport })
 
-    expect(item.message).toEqual(expected)
+    if (typeof expected === 'string') expect(item.message).toBe(expected)
+    else expect(item.message).toMatchObject(expected)
   })
 
   it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
@@ -622,7 +624,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('skipped')
     expect(item.code).toBe('NAME_TAKEN')
-    expect(item.message).toBe('media.upload.exists')
+    expect(item.message).toEqual({ message: 'media.upload.exists', fix: 'media.upload.exists.fix' })
     expect(item.shortMessage).toBe('media.upload.existsShort')
     expect(item.requestId).toBeUndefined()
     expect(item.runId).toBeUndefined()

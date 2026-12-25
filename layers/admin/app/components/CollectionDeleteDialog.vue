@@ -12,7 +12,7 @@ import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { namesReason } from '../utils/translation-refusals'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
-import { plainText, type DisplayText } from '#kestrel-admin/utils/display-text'
+import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import KestrelCollectionCopyLoss from './CollectionCopyLoss.vue'
 import KestrelCollectionDeleteTranslationReasons from './CollectionDeleteTranslationReasons.vue'
@@ -163,7 +163,7 @@ onUnmounted(() => {
       </KestrelUiAlert>
       <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
     </div>
-    <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error ? plainText(error) : t('error.sessionExpired')" />
+    <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error || undefined" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <div v-else class="ui-dialog__stack">
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
@@ -172,14 +172,14 @@ onUnmounted(() => {
         <p v-else-if="canDeleteTranslationOnly && !translationRefused">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <p v-else-if="!canDeleteTranslationOnly && !blocked">{{ t('list.deleteLastTranslationNote') }}</p>
         <KestrelCollectionDeleteTranslationReasons v-if="translationRefused && report?.translation" :refusals="report.translation" :locale="translation.locale" />
-        <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning">{{ t('list.deleteTranslationLive') }}</KestrelUiAlert>
+        <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning"><KestrelUiMessageLines :text="{ message: t('list.deleteTranslationLive'), fix: t('list.deleteTranslationLive.fix') }" /></KestrelUiAlert>
         <p v-if="translationRefused && canDeleteAll && !closeOnly">{{ trash ? t('list.trashWholeNote') : t('list.deleteWholeIrreversible') }}</p>
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
       <KestrelCollectionCopyLoss v-if="facts && !trash && !closeOnly" :count="facts.copies ?? 0" :unknown="facts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
-      <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" :text="t('error.sessionExpired')" />
+      <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" />
       <KestrelUiAlert v-else-if="caution" variant="warning" class="collection-delete__caution">
         <KestrelUiMessageLines :text="caution" />
       </KestrelUiAlert>

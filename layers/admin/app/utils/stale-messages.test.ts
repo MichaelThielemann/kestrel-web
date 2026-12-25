@@ -46,8 +46,8 @@ describe('staleCountText', () => {
       de: ['1 Seite erneut eingereiht.', '2 Seiten erneut eingereiht.'],
     },
     dashboardFailed: {
-      en: ['1 page could not be rendered — review', '2 pages could not be rendered — review'],
-      de: ['1 Seite konnte nicht gerendert werden — prüfen', '2 Seiten konnten nicht gerendert werden — prüfen'],
+      en: ['1 page could not be rendered – review', '2 pages could not be rendered – review'],
+      de: ['1 Seite konnte nicht gerendert werden – prüfen', '2 Seiten konnten nicht gerendert werden – prüfen'],
     },
   }
 

@@ -88,7 +88,7 @@ function onOpenAutoFocus(event: Event): void {
         <p class="media-replace__muted" aria-hidden="true">{{ t('mediaReplace.progress', { percent }) }}</p>
         <KestrelUploadBusyNote :retry="repeat" />
       </div>
-      <KestrelSessionExpiredNotice v-if="signedOut" :text="t('media.upload.sessionExpiredHelp')" data-test="media-replace-session" />
+      <KestrelSessionExpiredNotice v-if="signedOut" data-test="media-replace-session" />
       <KestrelUiAlert v-else-if="error" :variant="tone ?? 'error'" data-test="media-replace-error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>

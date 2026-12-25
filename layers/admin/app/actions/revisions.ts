@@ -138,7 +138,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         if (isStaleConflict(err)) {
           const stale = t('revisions.restoreStale')
           ctx.input.ops.setRefused(false)
-          ctx.input.ops.setError?.(stale, 'warning')
+          ctx.input.ops.setError?.({ message: stale, fix: t('revisions.restoreStale.fix') }, 'warning')
           void ctx.input.onStale?.()
           ctx.fail(stale)
           return
@@ -184,7 +184,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           refused = (conflict || brokenRules) && lines.length > 0
           const named = paths.texts.length > 0 || (err.details?.refs?.length ?? 0) > 0 || [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some((entry) => schemaMessageProblem(entry.message) !== null)
           if (lines.length > 0) message = { message: brokenRules && paths.texts.length === 0 ? t('revisions.restoreRulesRefused') : lead, lines }
-          else if (conflict && err.details?.reason === 'claimed-concurrently') message = withDetail(t, lead, t('revisions.pathClaimed'))
+          else if (conflict && err.details?.reason === 'claimed-concurrently') message = { message: withDetail(t, lead, t('revisions.pathClaimed')), fix: t('revisions.pathClaimed.fix') }
           else message = answeredMessage(t, err, lead)
           if (unsaid) {
             const said = withUnworded(t, message, err.message, unwordedEntries(paths.rest, err.details?.problems ?? [], err.message))

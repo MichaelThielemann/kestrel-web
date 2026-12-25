@@ -123,7 +123,7 @@ const CARRIES_WORDS_OR_ANSWERED = [
   'actions/mediaReplace.ts: mediaReplace.gone',
   'actions/steps/duplicate.ts: deps, lead, sent',
   'actions/steps/duplicate.ts: deps.t, lead, sent',
-  'actions/steps/form.ts: t, detail || hint, failure',
+  'actions/steps/form.ts: t, detail, failure',
   'actions/steps/form.ts: t, detail, failure',
   'actions/steps/notify.ts: ctx.input.deps, text, picked, picked.note',
   'actions/steps/notify.ts: deps.t, message, trace',

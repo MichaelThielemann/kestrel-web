@@ -528,7 +528,7 @@ describe('CollectionEditor when a working copy could not be discarded', () => {
     boundaryCast<{ $emit: (name: 'discard') => void }>(wrapper.findComponent(WorkingCopyDialogs).vm, 'json').$emit('discard')
 
     await vi.waitFor(() => expect(wrapper.find('.editor__session').exists()).toBe(true))
-    expect(wrapper.get('.editor__session').text()).toContain(en['editor.sessionExpiredHelp'])
+    expect(wrapper.get('.editor__session').text()).toContain(en['error.sessionExpired.fix'])
     expect(wrapper.get('.editor__error').text()).toContain(en['workingCopy.discardFailed'])
     expect(wrapper.get('.editor__notices').text()).not.toContain(en['workingCopy.discardFailedRetry'])
     expect(document.body.querySelector('[data-test="working-copy-discard-confirm"]')).toBeNull()

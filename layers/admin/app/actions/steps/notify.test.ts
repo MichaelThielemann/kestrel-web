@@ -90,7 +90,7 @@ describe('notify steps', () => {
 
     await runAction(action, { deps })
 
-    expect(toast.error).toHaveBeenCalledWith(apart('editor.retryableIn:{"seconds":3}', 'b1b2b3b4b5b6'), FAILURE_TOAST_MS)
+    expect(toast.error).toHaveBeenCalledWith({ ...apart('editor.retryable', 'b1b2b3b4b5b6'), fix: 'editor.retryableIn:{"seconds":3}' }, FAILURE_TOAST_MS)
   })
 
   it('toastFailure keeps the default lifetime for a failure without an id', () => {

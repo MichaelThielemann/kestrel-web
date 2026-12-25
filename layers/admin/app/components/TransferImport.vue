@@ -253,7 +253,7 @@ async function downloadReport() {
       <label v-if="broken > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.includeBroken" :disabled="busy" /><span>{{ t('transfer.checked.includeBroken') }}</span></label>
       <label v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeHiddenBlocks" :disabled="busy" /><span>{{ t('transfer.checked.removeHiddenBlocks') }}</span></label>
       <KestrelUiAlert v-if="overwrites && replaced > 0" variant="warning" live="off">{{ t(replaced === 1 ? 'transfer.confirm.replaced_one' : 'transfer.confirm.replaced_other', { n: replaced }) }}</KestrelUiAlert>
-      <KestrelUiAlert v-if="blocked" variant="warning" live="off">{{ t(blocking === 1 ? 'transfer.checked.stopBlocked_one' : 'transfer.checked.stopBlocked_other', { n: blocking }) }}</KestrelUiAlert>
+      <KestrelUiAlert v-if="blocked" variant="warning" live="off"><KestrelUiMessageLines :text="{ message: t(blocking === 1 ? 'transfer.checked.stopBlocked_one' : 'transfer.checked.stopBlocked_other', { n: blocking }), fix: t('transfer.checked.stopBlocked.fix') }" /></KestrelUiAlert>
       <div class="transfer-import__actions">
         <KestrelUiButton variant="primary" :disabled="blocked" @click="confirming = true">{{ t('transfer.checked.import') }}</KestrelUiButton>
         <KestrelUiButton variant="ghost" :disabled="busy" @click="cancelling = true">{{ t(cancelKey('open')) }}</KestrelUiButton>

@@ -521,8 +521,8 @@ describe('CollectionTrash', () => {
     await select(wrapper, 'Home')
     await button(wrapper, en['trash.restore'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect(dialog()?.textContent).toContain(en['trash.problems.stayServer'])
-    expect(dialog()?.textContent).not.toContain(en['trash.problems.stay'])
+    expect(dialog()?.textContent).toContain(en['trash.problems.stayServer.fix'])
+    expect(dialog()?.textContent).not.toContain(en['trash.problems.stay.fix'])
   })
 
   it('tells why an entry could not come back and keeps it in the list', async () => {
@@ -545,7 +545,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stay']])
+    expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed'], `Fix: ${en['trash.problems.stay.fix']}`])
     expect(dialog()?.querySelector('.ui-progress-row__status')).toBeNull()
   })
 
@@ -557,7 +557,6 @@ describe('CollectionTrash', () => {
 
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     expect([...dialog()!.querySelectorAll('.ui-dialog__stack > p')].map((p) => p.textContent)).toEqual([en['trash.problems.stayNamed']])
-    expect(en['trash.problems.stayServer'].startsWith(en['trash.problems.stayNamed'])).toBe(true)
   })
 
   it('shows a refusal without any known reason as an error and not as a warning', async () => {

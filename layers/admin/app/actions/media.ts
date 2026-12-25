@@ -287,10 +287,10 @@ function metadataRefusal(e: ApiError): MetadataRefusal | undefined {
   return type === undefined ? undefined : { kind: 'format', type }
 }
 
-function unsupportedMessage(t: Translate, e: ApiError, file: File): string {
+function unsupportedMessage(t: Translate, e: ApiError, file: File): string | FailureParts {
   const metadata = metadataRefusal(e)
-  if (metadata?.kind === 'damaged') return t('media.upload.metadataDamaged')
-  if (metadata) return t('media.upload.metadataFormat', { type: metadata.type })
+  if (metadata?.kind === 'damaged') return { message: t('media.upload.metadataDamaged'), fix: t('media.upload.metadataDamaged.fix') }
+  if (metadata) return { message: t('media.upload.metadataFormat', { type: metadata.type }), fix: t('media.upload.metadataFormat.fix') }
   return typeRefusalMessage(t, e, file)
 }
 
@@ -345,7 +345,7 @@ function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): s
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
-  if (isNameTaken(e)) return t('media.upload.exists')
+  if (isNameTaken(e)) return { message: t('media.upload.exists'), fix: t('media.upload.exists.fix') }
   if (isServerBusy(e)) return { message: t('media.upload.busyFailed'), fix: t('upload.busy.fix') }
   const worded = wordedRefusal(t, e)
   if (worded !== undefined) return worded

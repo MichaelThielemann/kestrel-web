@@ -123,7 +123,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh, onStale })
 
     expect(result).toEqual({ ok: false, error: 'revisions.restoreStale' })
-    expect(errors).toEqual([null, 'revisions.restoreStale'])
+    expect(errors).toEqual([null, { message: 'revisions.restoreStale', fix: 'revisions.restoreStale.fix' }])
     expect(tones.at(-1)).toBe('warning')
     expect(refused).toEqual([false])
     expect(onStale).toHaveBeenCalledOnce()
@@ -229,7 +229,7 @@ describe('restoreRevision', () => {
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
     expect(result.ok).toBe(false)
-    expect(errors[1]).toBe(ledFailure('revisions.restoreFailed', 'revisions.pathClaimed'))
+    expect(errors[1]).toEqual({ message: ledFailure('revisions.restoreFailed', 'revisions.pathClaimed'), fix: 'revisions.pathClaimed.fix' })
     expect(JSON.stringify(errors)).not.toContain('claimed by a concurrent')
   })
 

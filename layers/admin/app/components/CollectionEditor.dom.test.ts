@@ -309,7 +309,7 @@ describe('CollectionEditor', () => {
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(en['editor.fixPageField']))
+    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(`${en['editor.fixPageField']}Fix: ${en['editor.fixPageField.fix']}`))
     expect(wrapper.findAll('.editor__error button').some((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))).toBe(false)
   })
 
@@ -548,7 +548,8 @@ describe('CollectionEditor when the session expired while editing', () => {
 
     const notice = wrapper.get('.editor__session')
     expect(notice.attributes('role')).toBe('alert')
-    expect(notice.text()).toContain(en['editor.sessionExpiredHelp'])
+    expect(notice.text()).toContain(en['error.sessionExpired'])
+    expect(notice.text()).toContain(en['error.sessionExpired.fix'])
     const link = notice.get('a')
     expect(link.attributes('href')).toBe('/admin/login')
     expect(link.attributes('target')).toBe('_blank')

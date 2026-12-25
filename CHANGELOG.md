@@ -12,6 +12,12 @@
   `relation.many: false` only. A thrown preset error that has a fix names it on a `hint:` line. Fix: remove `many`;
   declare the field as a `ref` to the target, or remove `type` and `relation` from the override. Lists stay possible
   in block props and repeater rows. Upgrade rule: none, by hand.
+- The admin strings `error.withHint` and `media.upload.sessionExpiredHelp` are removed, and the step that follows a
+  failure is a string of its own, shown after "Fix:": `editor.fixPageFields.fix`, `editor.retryable.fix`,
+  `login.tooMany.fix`, `users.reassignUnusable.fix`, `error.sessionExpired.fix` and the other keys ending in `.fix`.
+  `editor.retryable` now names only that the service is unavailable, and `editor.retryableIn` is only the step. A text
+  of your own for a removed key is not shown any more, and one for a key that lost its instruction shows it twice.
+  Upgrade rule: none, by hand; delete or shorten the override.
 - Menus of `KestrelUiMenu` and `KestrelUiActionMenu` show entries with `danger` last, behind one rule, also the menus a
   site adds itself. Upgrade rule: none, by hand.
 - The admin strings `seo.descriptionPlaceholder` and `richtext.linkUrl` are removed: the empty meta description shows
@@ -2051,6 +2057,10 @@
 
 ### Changed
 
+- Admin, German and English: every failure names what failed and its cause, and the step follows apart. Dashes between
+  two parts of a sentence are en dashes, and a whole sentence ends with a period.
+- Admin: a publish of chosen entries and of one entry show in the same box that the change takes the page offline, and
+  the error id of a start that failed stands on its own line with a button that copies it.
 - Admin: the alternative text in the file view of the media library behaves as in the detail column, and Enter saves it
   in both.
 - Admin: every scrolling window fades out at its lower edge while there is more below, and a field reached with the

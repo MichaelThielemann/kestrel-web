@@ -17,10 +17,10 @@ const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
-const stayKey = computed(() => {
+const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
-  if (!problems.every((problem) => problem.server === true)) return 'trash.problems.stay'
-  return problems.some((problem) => problem.named) ? 'trash.problems.stayNamed' : 'trash.problems.stayServer'
+  if (!problems.every((problem) => problem.server === true)) return 'trash.problems.stay.fix'
+  return problems.some((problem) => problem.named) ? undefined : 'trash.problems.stayServer.fix'
 })
 const running = computed(() => props.busy && !props.state?.startFailure && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
@@ -73,7 +73,8 @@ const confirmLabel = computed(() => {
         <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
         <KestrelUiNoteLine v-else-if="state.offline" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.offline.message" :fix="state.offline.fix" /></KestrelUiNoteLine>
         <KestrelCollectionTrashRows :rows="problemRows" />
-        <p>{{ t(stayKey) }}</p>
+        <p>{{ t('trash.problems.stayNamed') }}</p>
+        <KestrelUiFixLine v-if="stayFix" :fix="t(stayFix)" />
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">

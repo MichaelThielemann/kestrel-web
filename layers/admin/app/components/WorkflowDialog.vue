@@ -128,7 +128,7 @@ async function close(): Promise<void> {
         <p v-if="result" class="workflow-dialog__result" aria-live="polite">{{ result }}</p>
       </template>
       <template v-else>
-        <p v-if="request.takesOffline" class="workflow-dialog__result">{{ t('workflow.goesOffline') }}</p>
+        <KestrelUiAlert v-if="request.takesOffline" variant="warning">{{ t('workflow.goesOffline') }}</KestrelUiAlert>
         <template v-if="request.refused">
           <KestrelUiAlert :variant="isUnworded(request.refused) ? 'error' : 'warning'"><KestrelUiMessageLines :text="request.refused" /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>

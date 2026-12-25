@@ -96,13 +96,14 @@ export function errorIdPart(t: Translate, trace: FailureTrace): TechnicalPart | 
 
 function scopeTimeoutParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   const id = errorIdPart(t, trace)
-  const hint = options.save ? (id ? 'error.scopeTimeoutSaveHint' : 'error.scopeTimeoutSaveHintNoId') : (id ? 'error.scopeTimeoutHint' : 'error.scopeTimeoutHintNoId')
+  const fix = t(options.save ? (id ? 'error.scopeTimeoutSaveFix' : 'error.scopeTimeoutSaveFixNoId') : (id ? 'error.scopeTimeoutFix' : 'error.scopeTimeoutFixNoId'))
   const technical: TechnicalPart[] = []
   if (trace.details?.pipeline) technical.push({ text: t('error.scopeTimeoutPipeline', { pipeline: trace.details.pipeline }) })
   if (trace.step) technical.push({ text: t('error.scopeTimeoutStep', { step: trace.step }) })
   if (id && options.id !== false) technical.push(id)
-  const lead = message ? `${withoutFinalPeriod(message)}. ` : ''
-  return technical.length ? { message: `${lead}${t(hint)}`, technical } : { message: `${lead}${t(hint)}` }
+  const lead = message ? `${withoutFinalPeriod(message)}.` : t('error.reason.scopeTimeout')
+  const said = options.save ? `${lead} ${t('error.scopeTimeoutKept')}` : lead
+  return technical.length ? { message: said, fix, technical } : { message: said, fix }
 }
 
 /** The message without its final full stop, for joining it with a hint. */
@@ -169,7 +170,7 @@ function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: F
 const isCut = (trace: FailureTrace): boolean => trace.reached === false || isOutcomeUnknown(trace)
 
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
-  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return { message: t(hasUnsavedChanges() ? 'error.sessionExpired' : 'error.sessionExpiredShort') }
+  if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return hasUnsavedChanges() ? sessionExpiredParts(t) : { message: t('error.sessionExpiredShort') }
   if (trace.code === 'ACCOUNT_CHANGED') return { message, silent: true }
   if (isCut(trace)) return unreachedParts(t, message, trace, options)
   if (isAnsweredRefusal(trace)) {
@@ -184,6 +185,9 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
   if (id) return { message: failureSentence(t, said, trace, { ...options, id: false }), ...fix, technical: [id] }
   return { message: failureSentence(t, said, trace, options), ...fix }
 }
+
+/** That the session expired, and to sign in again in another tab. */
+export const sessionExpiredParts = (t: Translate): FailureParts => ({ message: t('error.sessionExpired'), fix: t('error.sessionExpired.fix') })
 
 /** `failureParts` for a toast, an alert or a progress row, with the error id apart unless `idApart` is false: a plain string unless the failure has technical segments. */
 export const failureDisplay = (t: Translate, message: DisplayText, trace: FailureTrace, options: FailureTextOptions = {}): DisplayText =>
@@ -416,7 +420,7 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
     if (referrers > 0) return withDetail(t, lead, t(referrers === 1 ? 'error.referenced_one' : 'error.referenced_other', { n: referrers }))
   }
   const sentence = statusSentence(t, status)
-  if (sentence !== undefined) return withDetail(t, lead, sentence)
+  if (sentence !== undefined) return status === 429 ? { message: withDetail(t, lead, sentence), fix: t('error.status.429.fix') } : withDetail(t, lead, sentence)
   if (status >= 500) {
     if (!isUnexpectedServerError(err)) return withDetail(t, lead, '')
     const block = unexpectedServerError(t)
@@ -470,5 +474,6 @@ export const retryableMessage = (t: Translate, details?: ApiErrorDetails, lead =
   const busy = details?.reason === 'body-budget' ? reasonText(t, { details }) : null
   if (busy) return { ...busy, message: withDetail(t, lead, busy.message) }
   const seconds = details?.retryAfterSeconds
-  return typeof seconds === 'number' && seconds > 0 ? t('editor.retryableIn', { seconds }) : t('editor.retryable')
+  const fix = typeof seconds === 'number' && seconds > 0 ? t('editor.retryableIn', { seconds }) : t('editor.retryable.fix')
+  return { message: t('editor.retryable'), fix }
 }

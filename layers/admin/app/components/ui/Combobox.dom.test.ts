@@ -222,9 +222,9 @@ describe('KestrelUiCombobox load failure', () => {
   it('keeps the failure visible and described on the closed field and announces it', async () => {
     const wrapper = await mountBox({ options: [], loadFailed: true, describedby: 'picker-help' })
     const error = wrapper.get('.ui-combobox__error')
-    expect(error.get('.ui-message-lines__message').text()).toBe('Could not load options')
+    expect(error.get('.ui-message-lines__message').text()).toBe('Could not load options.')
     expect(wrapper.get('.ui-combobox__trigger').attributes('aria-describedby')).toBe(`picker-help ${error.attributes('id')}`)
-    expect(wrapper.get('.ui-combobox__live').text()).toBe('Could not load options')
+    expect(wrapper.get('.ui-combobox__live').text()).toBe('Could not load options.')
   })
 
   it('shows the technical segment of the failure next to its message', async () => {

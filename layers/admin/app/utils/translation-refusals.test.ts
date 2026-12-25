@@ -44,24 +44,24 @@ describe('the pages that would lose their address', () => {
     translationRefusalTexts(t, refusals, 'de', (ref) => titleOf(ref.id))
 
   it('names one page', () => {
-    expect(text([below(1, ['a'])])).toEqual(['„Team“ würde in DE die Adresse verlieren. Ziehen Sie diese Seite zuerst zurück.'])
+    expect(text([below(1, ['a'])])).toEqual(['„Team“ würde in DE die Adresse verlieren. Diese Seite zuerst zurückziehen.'])
   })
 
   it('names two pages', () => {
-    expect(text([below(2, ['a', 'b'])])).toEqual(['„Team“ und „Kontakt“ würden in DE ihre Adresse verlieren. Ziehen Sie diese Seiten zuerst zurück.'])
+    expect(text([below(2, ['a', 'b'])])).toEqual(['„Team“ und „Kontakt“ würden in DE ihre Adresse verlieren. Diese Seiten zuerst zurückziehen.'])
   })
 
   it('names at most five and counts the rest', () => {
-    expect(text([below(17, ['a', 'b', 'c', 'd', 'e'])])).toEqual(['„Team“, „Kontakt“, „Presse“, „Jobs“, „Partner“ und 12 weitere würden in DE ihre Adresse verlieren. Ziehen Sie diese Seiten zuerst zurück.'])
+    expect(text([below(17, ['a', 'b', 'c', 'd', 'e'])])).toEqual(['„Team“, „Kontakt“, „Presse“, „Jobs“, „Partner“ und 12 weitere würden in DE ihre Adresse verlieren. Diese Seiten zuerst zurückziehen.'])
   })
 
   it('counts a page the reader may not read towards the number only', () => {
-    expect(text([below(3, ['a', 'x', 'b'])])).toEqual(['„Team“, „Kontakt“ und eine weitere Seite würden in DE ihre Adresse verlieren. Ziehen Sie diese Seiten zuerst zurück.'])
+    expect(text([below(3, ['a', 'x', 'b'])])).toEqual(['„Team“, „Kontakt“ und eine weitere Seite würden in DE ihre Adresse verlieren. Diese Seiten zuerst zurückziehen.'])
   })
 
   it('only counts when no page may be named', () => {
-    expect(text([below(1, ['x'])])).toEqual(['Eine Seite darunter würde in DE die Adresse verlieren. Ziehen Sie diese Seite zuerst zurück.'])
-    expect(text([below(4, ['x'])])).toEqual(['4 Seiten darunter würden in DE ihre Adresse verlieren. Ziehen Sie diese Seiten zuerst zurück.'])
+    expect(text([below(1, ['x'])])).toEqual(['Eine Seite darunter würde in DE die Adresse verlieren. Diese Seite zuerst zurückziehen.'])
+    expect(text([below(4, ['x'])])).toEqual(['4 Seiten darunter würden in DE ihre Adresse verlieren. Diese Seiten zuerst zurückziehen.'])
   })
 
   it('adds up the counts of several types', () => {

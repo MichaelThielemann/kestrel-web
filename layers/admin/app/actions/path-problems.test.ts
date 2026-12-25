@@ -21,16 +21,16 @@ const words = (catalog: Record<string, string>, field: Partial<ApiFieldError> & 
 
 describe('the sentences for a save that would make the page tree invalid', () => {
   it.each([
-    [{ field: 'slug', reason: 'homeHasSubpages', count: 1 }, 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseite.'],
-    [{ field: 'slug', reason: 'homeHasSubpages', count: 3 }, 'Diese Seite hat 3 Unterseiten und kann deshalb nicht die Startseite werden. Verschieben Sie zuerst die Unterseiten.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, 'Hier läge diese Seite zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
+    [{ field: 'slug', reason: 'homeHasSubpages', count: 1 }, 'Diese Seite hat eine Unterseite und kann deshalb nicht die Startseite werden. Zuerst die Unterseite verschieben.'],
+    [{ field: 'slug', reason: 'homeHasSubpages', count: 3 }, 'Diese Seite hat 3 Unterseiten und kann deshalb nicht die Startseite werden. Zuerst die Unterseiten verschieben.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 16 }, 'Hier läge diese Seite zu tief. Erlaubt sind 16 Ebenen. Eine höhere Seite wählen.'],
     [{ field: 'slug', reason: 'cascadeTooLarge', cost: 1203, maxCascade: 1000 }, 'Diese Änderung würde 1203 Pfade verschieben (Einträge × Sprachen), erlaubt sind 1000.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Entfernen Sie die übergeordnete Seite.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Wählen Sie eine höhere Seite.'],
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Unter der Startseite dürfen keine Seiten liegen. Wählen Sie eine andere übergeordnete Seite.'],
-    [{ field: 'parent', reason: 'homeHasNoParent' }, 'Die Startseite kann keine übergeordnete Seite haben. Entfernen Sie die übergeordnete Seite.'],
-    [{ field: 'slug', reason: 'homeHoldsMount', collection: 'blog' }, 'An dieser Seite ist die Sammlung „Blog“ eingehängt, deshalb kann sie nicht die Startseite werden. Hängen Sie die Sammlung in den Einstellungen zuerst an eine andere Seite.'],
-    [{ field: 'mounts', reason: 'homeHoldsMount', collection: 'blog' }, 'Die Sammlung „Blog“ lässt sich nicht an der Startseite einhängen. Wählen Sie eine andere Seite.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 1, maxDepth: 1 }, 'Hier läge eine Unterseite zu tief. Erlaubt ist eine Ebene. Die übergeordnete Seite entfernen.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Eine höhere Seite wählen.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Unter der Startseite dürfen keine Seiten liegen. Eine andere übergeordnete Seite wählen.'],
+    [{ field: 'parent', reason: 'homeHasNoParent' }, 'Die Startseite kann keine übergeordnete Seite haben. Die übergeordnete Seite entfernen.'],
+    [{ field: 'slug', reason: 'homeHoldsMount', collection: 'blog' }, 'An dieser Seite ist die Sammlung „Blog“ eingehängt, deshalb kann sie nicht die Startseite werden. Die Sammlung zuerst in den Einstellungen an eine andere Seite hängen.'],
+    [{ field: 'mounts', reason: 'homeHoldsMount', collection: 'blog' }, 'Die Sammlung „Blog“ lässt sich nicht an der Startseite einhängen. Eine andere Seite wählen.'],
   ])('words %o in German', (field, sentence) => {
     expect(words(de, field)).toEqual([sentence])
   })
@@ -49,9 +49,9 @@ describe('the sentences for a save that would make the page tree invalid', () =>
   })
 
   it.each([
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', '„Über uns“ ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Geben Sie ihr zuerst eine andere Adresse.'],
-    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Geben Sie ihr zuerst eine andere Adresse.'],
-    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Verschieben Sie zuerst „Über uns“ weiter nach oben.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, 'Über uns', '„Über uns“ ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Ihr zuerst eine andere Adresse geben.'],
+    [{ field: 'parent', reason: 'homeHasNoChildren' }, null, 'Die übergeordnete Seite ist jetzt die Startseite, darunter dürfen keine Seiten liegen. Ihr zuerst eine andere Adresse geben.'],
+    [{ field: 'parent', reason: 'tooDeep', count: 2, maxDepth: 16 }, 'Über uns', 'Hier lägen 2 Unterseiten zu tief. Erlaubt sind 16 Ebenen. Zuerst „Über uns“ weiter nach oben verschieben.'],
     [{ field: 'parent', reason: 'tooDeep', count: 0, maxDepth: 1 }, 'Über uns', 'Solange nur eine Ebene erlaubt ist, lässt sich diese Seite nicht unter einer anderen wiederherstellen.'],
     [{ field: 'parent', reason: 'homeHasNoParent' }, 'Über uns', 'Nicht wiederherstellbar: Die Startseite darf unter keiner anderen Seite liegen.'],
   ])('words %o for an entry in the trash with the parent %s', (field, parent, sentence) => {

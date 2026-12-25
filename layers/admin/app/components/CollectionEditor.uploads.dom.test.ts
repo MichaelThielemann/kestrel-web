@@ -927,7 +927,7 @@ describe('what an upload that ends says', () => {
     await refuse()
 
     await vi.waitFor(() => expect(shown()).toHaveLength(1))
-    expect(shown()[0]!.slice(0, 2)).toEqual([`${words('field.media.uploadRefused_one', { name: 'cover.png' })} ${words('media.upload.endingRefused', { ending: '.png' })}.`, en['field.media.uploadRefused.type']])
+    expect(shown()[0]!.slice(0, 2)).toEqual([`${words('field.media.uploadRefused_one', { name: 'cover.png' })} ${words('media.upload.endingRefused', { ending: '.png' })}`, en['field.media.uploadRefused.type']])
     expect(useToast().items[0]!.type).toBe('warning')
   })
 

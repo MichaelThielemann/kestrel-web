@@ -206,6 +206,7 @@ function relative(ms: number | null): string { return ms === null ? '—' : huma
         <div v-if="notes" class="images__notes">
           <KestrelUiAlert v-if="missingSizes.length" variant="info">
             {{ t(`images.registryMissing_${pluralRule(lang, missingSizes.length)}`, { count: missingSizes.length }) }}
+            <KestrelUiFixLine v-if="canSync" :fix="t('images.registryMissing.fix')" />
           </KestrelUiAlert>
           <KestrelUiAlert v-if="conflictingSizes.length" variant="warning">
             {{ t(`images.registryConflict_${pluralRule(lang, conflictingSizes.length)}`, { count: conflictingSizes.length }) }}: {{ conflictingSizes.map((d) => d.name).join(', ') }}

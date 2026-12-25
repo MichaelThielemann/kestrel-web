@@ -330,7 +330,7 @@ describe('MediaViewer replace entry', () => {
 
     await choose('new.png')
     ;confirmButton().click()
-    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-replace-session"]')?.textContent).toContain(en['media.upload.sessionExpiredHelp']))
+    await vi.waitFor(() => expect(document.body.querySelector('[data-test="media-replace-session"]')?.textContent).toContain(en['error.sessionExpired.fix']))
     expect(confirmButton().disabled).toBe(true)
     expect(document.body.querySelector('[data-test="media-replace-error"]')).toBeNull()
     await choose('again.png')
