@@ -493,3 +493,22 @@ test("the settings keep their save button in the System bar after switching to a
     await adminApi.write("PUT", "/settings", { locale: "de", ...before });
   }
 });
+
+test("an older version stands before the publication state on a wide screen and after it below", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "aeltere-fassung", title: "Ursprünglich", status: "published" }));
+  try {
+    await openPage(page, id);
+    await page.getByRole("textbox", { name: "Titel", exact: true }).fill("Eigene Fassung");
+    await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Fremde Fassung" });
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    const behind = page.locator(".record-actions .editor-status-behind");
+    const state = page.locator(".record-actions .editor-status-pill");
+    await expect(behind).toBeVisible();
+    for (const [width, first] of [[1440, true], [1100, true], [800, false]] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(async () => ((await behind.boundingBox())?.x ?? 0) < ((await state.boundingBox())?.x ?? 0), `at ${String(width)} px`).toBe(first);
+    }
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});

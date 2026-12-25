@@ -152,7 +152,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           </KestrelUiTooltip>
         </span>
         <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
-          <KestrelUiButton variant="danger" size="md" icon="trash" class="record-actions__delete" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-ghost" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
         </span>
         <KestrelUiActionMenu
           v-if="moreMenu.length"
@@ -287,8 +287,6 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
       pointer-events: none;
     }
 
-    &__delete { border-color: transparent; }
-
     &__more {
       flex-shrink: 0;
 
@@ -373,6 +371,8 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
       .editor-status-group {
         position: relative;
       }
+
+      .editor-status-copy, .editor-status-behind { order: -1; }
 
       .editor-status-copy--empty {
         position: absolute;

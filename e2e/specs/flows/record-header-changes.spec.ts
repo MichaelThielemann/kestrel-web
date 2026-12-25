@@ -377,9 +377,7 @@ test("gives the title the room of the change badge until that badge is there, wi
   const after = await settled(page);
   expect(await positions(page)).toEqual(buttons);
   expect(after.actions).toEqual(before.actions);
-  const state = await page.locator(".record-actions .editor-status-pill").boundingBox();
-  expect(state!.x, "the state badge stays first and moves toward the title").toBeLessThan(badge!.x);
-  expect(state!.x + state!.width).toBeLessThanOrEqual((await slot.boundingBox())!.x);
+  expect((await page.locator(".record-actions .editor-status-pill").boundingBox())?.x).toBe(badge?.x);
   expect(after.title, "the title gives way").toBeLessThan(before.title);
 });
 

@@ -92,6 +92,7 @@ describe('RecordHeaderActions', () => {
 
     expect(wrapper.text()).toContain(en['common.cancel'])
     expect(wrapper.text()).toContain(en['common.delete'])
+    expect(wrapper.findAll('button').find((el) => el.text() === en['common.delete'])?.classes()).toContain('ui-button--danger-ghost')
     expect(wrapper.text()).toContain(en['common.save'])
     expect(wrapper.text()).toContain(en['common.publish'])
 
