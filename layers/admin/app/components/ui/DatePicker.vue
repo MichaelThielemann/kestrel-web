@@ -60,6 +60,18 @@ const inlineTime = ref<string | null>(restored?.time ?? null)
 const rejected = ref<string | null>(restored?.rejected ?? null)
 const inlineTimeInvalid = ref(rejected.value !== null)
 const column = ref<HTMLElement | null>(null)
+const calendarAnchor = computed(() => {
+  const root = column.value
+  if (!root) return undefined
+  return {
+    contextElement: root,
+    getBoundingClientRect: () => {
+      const box = root.getBoundingClientRect()
+      const field = root.querySelector('.ui-datepicker__field')?.getBoundingClientRect() ?? box
+      return new DOMRect(box.x, field.y, box.width, field.height)
+    },
+  }
+})
 const inlineTimeInput = ref<{ showModel: () => void } | null>(null)
 
 function composed(date: DateValue | undefined, time: string | null): string | null {
@@ -237,7 +249,7 @@ function clear() {
       class="ui-datepicker__content"
       :aria-label="withTime ? t('datePicker.chooseDateTime') : t('datePicker.chooseDate')"
       align="start"
-      :reference="column ?? undefined"
+      :reference="calendarAnchor"
       :side-offset="4"
       :collision-padding="8"
       :portal="{ to: portalTarget }"
