@@ -10,10 +10,10 @@ const file = (id: string): OpItem => ({ type: 'file', id })
 const folder = (path: string): OpItem => ({ type: 'folder', path })
 const refusal = (status: number, code: string, details?: ApiErrorDetails) => new ApiError(status, 'refused', code, false, undefined, 'media.update', details)
 
-async function move(responses: unknown[], items: readonly OpItem[], dest = 'dst') {
+async function move(responses: unknown[], items: readonly OpItem[], dest = 'dst', reload: () => Promise<void> = () => Promise.resolve()) {
   const { deps, calls, toast } = fakeDeps(responses)
   const order: string[] = []
-  const refresh = vi.fn(() => { order.push('reload') })
+  const refresh = vi.fn(() => { order.push('reload'); return reload() })
   let busy = false
   const ops = { setBusy: (on: boolean) => { busy = on; order.push(on ? 'busy:on' : 'busy:off') }, busy: () => busy, setError: vi.fn() }
   const result = await runAction(moveItems, { deps, items, dest, ops, refresh })
@@ -53,6 +53,7 @@ describe('moving files and folders from the browser', () => {
     ['the session is gone', refusal(401, 'UNAUTHENTICATED')],
     ['the right is gone', refusal(403, 'FORBIDDEN')],
     ['another account signed in', new ApiError(400, 'account.write.changed', 'ACCOUNT_CHANGED')],
+    ['the account could not be checked', new ApiError(400, 'account.write.unchecked', 'ACCOUNT_UNCHECKED')],
     ['the browser was signed out', new ApiError(400, 'account.write.signedOut', 'SIGNED_OUT')],
     ['no answer comes', unansweredFetchError('0a0b0c0d0e0f')],
   ])('ends when %s and names what it left', async (_what, error) => {
@@ -61,6 +62,13 @@ describe('moving files and folders from the browser', () => {
     expect(calls).toHaveLength(2)
     expect(report).toMatchObject({ succeeded: 1, failed: 1, left: ['file:f3', 'folder:a'] })
     expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('reports what it moved and frees the library where the reload fails', async () => {
+    const { report, order } = await move([{}, {}], [file('f1'), file('f2')], 'dst', () => Promise.reject(new Error('the list did not load')))
+
+    expect(report).toMatchObject({ succeeded: 2, failed: 0 })
+    expect(order).toEqual(['busy:on', 'reload', 'busy:off'])
   })
 
   it('does not reload where the first request already ended it', async () => {

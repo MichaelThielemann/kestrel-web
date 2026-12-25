@@ -334,7 +334,7 @@
 - Moving files or folders by dragging goes on after one that was refused and lists what failed, each with cause and fix, in a
   dialog that can run those again; it stopped at the first failure and told it in a toast. The admin action `renameOrMove` is
   split: `renameMedia` renames one file or folder, `moveItems` of `actions/media-move.ts` moves several and returns the
-  `failures` and what was `left`. The admin string `media.moveFailed` is removed. Upgrade rule: none, by hand; code that runs
+  `results`, one per file or folder, and the keys of what was `left`. The admin string `media.moveFailed` is removed. Upgrade rule: none, by hand; code that runs
   `renameOrMove` itself calls the one it needs.
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
