@@ -5244,7 +5244,7 @@ project with the installed layer and run for every starting version. The `### Br
 what else a consumer changes by hand.
 
 Two admin strings of 3.x are gone: `seo.descriptionPlaceholder` and `richtext.linkUrl`. A text of your own for one
-of them in your `admin.i18n` overrides is not shown any more and `nuxt typecheck` rejects the key; delete it. The
+of them in your `shared/admin-i18n.ts` overrides is not shown any more and `nuxt typecheck` rejects the key; delete it. The
 visible label of the link address is `richtext.linkTarget`.
 
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
