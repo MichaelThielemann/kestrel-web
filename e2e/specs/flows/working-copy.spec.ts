@@ -34,7 +34,7 @@ test("the working copy filter lists the matching pages flat and brings the tree 
   const admin = await new Api(SERVER_URL).login(ADMIN.username, ADMIN.password);
   const create = async (slug: string, title: string): Promise<string> => idOf(await admin.call("POST", "/pages", { locale: "de", slug, title, status: "draft", body: [] }));
   await create("unveraendert", "Unverändert");
-  const id = await create("geaendert", "Geändert");
+  const id = await create("geaendert", "Geändert nach der Veröffentlichung, mit einem Titel, der die Spalte bei schmalem Fenster ganz für sich braucht");
 
   await signIn(page, ADMIN);
   await page.goto("/admin/pages?locale=de");
@@ -59,6 +59,12 @@ test("the working copy filter lists the matching pages flat and brings the tree 
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Geändert");
   await expect(rows.locator('[data-test="working-copy-badge"]').filter({ visible: true })).toBeVisible();
+  const badgeTops = async (): Promise<number[]> => Promise.all(["Veröffentlicht", "Arbeitskopie"].map(async (name) => (await rows.getByText(name, { exact: true }).filter({ visible: true }).boundingBox())?.y ?? -1));
+  const [wideLive = 0, wideCopy = 0] = await badgeTops();
+  expect(wideCopy).toBe(wideLive);
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect.poll(async () => { const [live = 0, copy = 0] = await badgeTops(); return copy > live; }).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await views.getByRole("button", { name: "Baum" }).click();
   await expect(page.getByRole("treegrid")).toBeVisible();
   await expect(filter).toHaveAttribute("aria-pressed", "false");

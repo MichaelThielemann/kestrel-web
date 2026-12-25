@@ -297,6 +297,12 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
     gap: var(--k-space-4);
   }
 
+  @container table-scroll (max-width: 64rem) {
+    .list-table__status {
+      flex-wrap: wrap;
+    }
+  }
+
   .list-table__status--card {
     flex-wrap: wrap;
     row-gap: var(--k-space-4);
