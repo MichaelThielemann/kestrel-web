@@ -7,6 +7,8 @@ export interface BulkAction {
   short?: { label: string; name: string }
   icon?: IconName
   danger?: boolean
+  /** Drawn beside the count instead of among the actions, for one that changes what is selected. */
+  beside?: boolean
   disabled?: boolean
   loading?: boolean
   /** Shown next to the spinner instead of the label, at every width, while the action runs. */

@@ -33,7 +33,16 @@ function chooseFromMenu(key: string) {
   if (action) runListed(action)
 }
 
-const shortened = (action: BulkAction) => (form.value.short && action.progress === undefined ? action.short : undefined)
+const beside = computed(() => (props.actions ?? []).filter((action) => action.beside === true))
+const inRow = computed(() => (props.actions ?? []).filter((action) => action.beside !== true))
+const drawn = (action: BulkAction) => ({ action, side: form.value.stacked ? 'bottom' as const : 'top' as const, busy: props.busy, short: form.value.short, bare: form.value.bare, cut: cut.value.has(action.key) })
+
+const head = ref<HTMLElement | null>(null)
+const heldWidth = ref<number>()
+function runBeside(action: BulkAction, event: MouseEvent) {
+  if (event.detail > 0) heldWidth.value = head.value?.offsetWidth
+  runListed(action)
+}
 
 function dropRepeatedEnter(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !event.repeat) return
@@ -76,6 +85,7 @@ onMounted(async () => {
     const next = bar.value?.parentElement?.clientWidth
     if (next !== room) {
       room = next
+      heldWidth.value = undefined
       void fit()
     }
     keepTickedRowInView()
@@ -102,35 +112,24 @@ onUnmounted(() => {
     :data-fold="actions?.length ? '' : undefined"
     :data-bare="form.bare || undefined"
     :data-tight="form.tight || undefined"
+    :data-short="form.short || undefined"
     data-toast-clear
+    @pointerleave="heldWidth = undefined"
     @keydown.capture="dropRepeatedEnter"
   >
-    <KestrelUiSelectionCount class="ui-bulkbar__count">{{ text }}</KestrelUiSelectionCount>
+    <div ref="head" class="ui-bulkbar__head" :style="{ minInlineSize: heldWidth === undefined || form.stacked ? undefined : `${heldWidth}px` }">
+      <KestrelUiSelectionCount class="ui-bulkbar__count">{{ text }}</KestrelUiSelectionCount>
+      <KestrelUiBulkBarAction v-for="action in beside" :key="action.key" v-bind="drawn(action)" @run="runBeside(action, $event)" />
+    </div>
     <div class="ui-bulkbar__actions">
       <slot name="extra" />
-      <template v-for="(action, index) in actions" :key="action.key">
+      <template v-for="(action, index) in inRow" :key="action.key">
         <KestrelUiActionMenu v-if="menuUsed && action.key === menuAt" :ref="setMenu" :items="menuItems" :label="t('editor.moreActions')" @select="chooseFromMenu" @close-auto-focus="onMenuCloseFocus">
           <template #trigger>
             <KestrelUiButton type="button" size="sm" variant="secondary" icon="more-horizontal" class="ui-bulkbar__more" :class="{ 'ui-bulkbar__away': !form.folded }" :data-bulk-key="BULK_MORE" :aria-label="t('editor.moreActions')" :disabled="busy" />
           </template>
         </KestrelUiActionMenu>
-        <KestrelUiTooltip :side="form.stacked ? 'bottom' : 'top'" :disabled="!action.shortcut && !cut.has(action.key) && !shortened(action)">
-          <KestrelUiButton
-            type="button"
-            size="sm"
-            :variant="action.danger ? 'danger' : 'secondary'"
-            :icon="action.icon"
-            :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0, 'ui-bulkbar__over': action.loading && action.progress === undefined && (!action.icon || form.bare) }"
-            :data-bulk-key="action.key"
-            :disabled="(busy && !action.loading) || action.disabled"
-            :loading="action.loading"
-            :aria-keyshortcuts="action.shortcut?.keys"
-            :aria-label="shortened(action)?.name"
-            :data-test="action.test"
-            @click="runListed(action)"
-          >{{ action.progress ?? shortened(action)?.label ?? action.label }}</KestrelUiButton>
-          <template #content><span class="ui-bulkbar__tip"><span v-if="cut.has(action.key) || shortened(action)">{{ action.label }}</span> <KestrelUiKbd v-if="action.shortcut">{{ action.shortcut.label }}</KestrelUiKbd></span></template>
-        </KestrelUiTooltip>
+        <KestrelUiBulkBarAction v-bind="drawn(action)" :class="{ 'ui-bulkbar__away': folded.has(action.key), 'ui-bulkbar__first': index === 0 }" @run="runListed(action)" />
       </template>
       <slot />
     </div>
@@ -149,7 +148,7 @@ onUnmounted(() => {
   inset-block-end: var(--k-space-8);
   z-index: 2;
   display: grid;
-  grid-template-areas: 'count actions clear';
+  grid-template-areas: 'head actions clear';
   grid-template-columns: repeat(3, auto);
   flex: 0 0 auto;
   align-items: center;
@@ -167,10 +166,18 @@ onUnmounted(() => {
 
   &[data-stacked] {
     grid-template-areas:
-      'count clear'
+      'head clear'
       'actions actions';
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--k-space-4);
+  }
+
+  &__head {
+    display: flex;
+    grid-area: head;
+    align-items: center;
+    gap: var(--k-space-8);
+    min-width: 0;
   }
 
   &__actions {
@@ -186,6 +193,8 @@ onUnmounted(() => {
   }
 
   &:not([data-stacked]) &__count,
+  &:not([data-short]) &__head:has(.ui-button) &__count,
+  &__head :deep(.ui-button),
   &__actions :deep(.ui-button) {
     white-space: nowrap;
   }
@@ -195,6 +204,7 @@ onUnmounted(() => {
     transition-property: none;
   }
 
+  &__head :deep(.ui-button),
   &__actions :deep(.ui-button) {
     flex: 0 0 auto;
   }
@@ -217,6 +227,7 @@ onUnmounted(() => {
     opacity: 0;
   }
 
+  &[data-short] &__head :deep(.ui-button__icon),
   &[data-bare] &__actions :deep(.ui-button:not(.ui-bulkbar__more) .ui-button__icon) {
     display: none;
   }
@@ -251,9 +262,12 @@ onUnmounted(() => {
   }
 
   &__count {
-    grid-area: count;
     margin: 0;
-    padding-inline-end: var(--k-space-6);
+
+    &:last-child,
+    .ui-bulkbar:not([data-stacked]) & {
+      padding-inline-end: var(--k-space-6);
+    }
   }
 }
 </style>

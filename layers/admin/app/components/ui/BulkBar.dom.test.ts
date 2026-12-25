@@ -153,6 +153,48 @@ describe('BulkBar', () => {
     wrapper.unmount()
   })
 
+  describe('with an action beside the count', () => {
+    const all = (over: Partial<BulkAction> = {}): BulkAction => ({ key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, beside: true, run: () => {}, ...over })
+    const rest: BulkAction[] = [{ key: 'publish', label: 'Publish', run: () => {} }, { key: 'purge', label: 'Delete', danger: true, run: () => {} }]
+    const labels = (part: Element) => Array.from(part.querySelectorAll('button'), (button) => button.textContent?.trim())
+
+    it('draws it there and not among the others, first in the order of the keyboard', async () => {
+      const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] } })
+      expect(labels(wrapper.get('.ui-bulkbar__head').element)).toEqual(['Select all 480'])
+      expect(labels(wrapper.get('.ui-bulkbar__actions').element)).toEqual(['Publish', 'Delete'])
+      wrapper.unmount()
+    })
+
+    it('keeps the room of the count until the pointer leaves the bar, so that no action comes under it', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(270)
+      onTestFinished(() => width.mockRestore())
+      const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      const room = () => wrapper.get<HTMLElement>('.ui-bulkbar__head').element.style.minInlineSize
+      expect(room()).toBe('')
+      await wrapper.get('[data-bulk-key="all"]').trigger('click', { detail: 1 })
+      await wrapper.setProps({ count: 480, actions: rest })
+      expect(room()).toBe('270px')
+      await wrapper.get('[role="toolbar"]').trigger('pointerleave')
+      expect(room()).toBe('')
+
+      await wrapper.setProps({ count: 1, actions: [all(), ...rest] })
+      await wrapper.get('[data-bulk-key="all"]').trigger('click', { detail: 0 })
+      expect(room()).toBe('')
+    })
+
+    it('hands its focus to the next action when it goes', async () => {
+      const wrapper = await mountSuspended(BulkBar, { props: { count: 1, actions: [all(), ...rest] }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      const button = wrapper.get<HTMLElement>('[data-bulk-key="all"]')
+      button.element.focus()
+      await button.trigger('click')
+      await wrapper.setProps({ count: 480, actions: rest })
+      await flushPromises()
+      expect(document.activeElement).toBe(wrapper.get('[data-bulk-key="publish"]').element)
+    })
+  })
+
   it('takes a held Enter once: its repeats neither press a button nor reach it', async () => {
     const reached: boolean[] = []
     const actions = [
@@ -222,6 +264,16 @@ describe('BulkBar', () => {
       const all = { key: 'all', label: 'Select all 57 on this page', short: { label: 'Select all', name: 'Select all (57 on this page)' }, run: () => {} }
       const { shown } = await squeezed(340, [{ key: 'details', label: 'Details', run: () => {} }, all, { ...purge(), label: 'Delete' }])
       expect(shown()).toEqual(['Details', 'Select all', 'Delete'])
+    })
+
+    it('shortens an action beside the count, but never folds it', async () => {
+      const beside: BulkAction = { key: 'all', label: 'Select all 480', short: { label: 'All 480', name: 'Select all 480' }, beside: true, run: () => {} }
+      const { wrapper, shown } = await squeezed(200, [beside, { key: 'publish', label: 'Publish', run: () => {} }, { key: 'unpublish', label: 'Unpublish', run: () => {} }, { ...purge(), label: 'Delete' }])
+      expect(wrapper.get('.ui-bulkbar__head').text()).toContain('All 480')
+      expect(shown()).toEqual(['Publish', en['editor.moreActions'], 'Delete'])
+      await wrapper.get('.ui-bulkbar__more').trigger('click')
+      await flushPromises()
+      expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Unpublish'])
     })
 
     it('takes an action out of the menu while it shows its progress, spelled out beside the spinner', async () => {
