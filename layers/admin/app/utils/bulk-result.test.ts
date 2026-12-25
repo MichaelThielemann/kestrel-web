@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import type { EachItemResult } from '../actions/types'
+import { de } from '../i18n/de'
+import { interpolate } from '../i18n/translate'
+import { isTriable, resultReason } from './bulk-result'
+
+const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
+const item = (over: Partial<EachItemResult<unknown>> = {}): EachItemResult<unknown> => ({ id: 'a', ok: false, status: 409, code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, reached: true, ...over })
+const refs = (...of: [string, string[]][]) => of.map(([type, fields], i) => ({ type, id: `r${i}`, fields }))
+
+describe('why an entry of a run failed', () => {
+  it.each<[string, Partial<EachItemResult<unknown>>, string, string | undefined]>([
+    ['a save elsewhere since', { details: { reason: 'stale', updatedAt: 9 } }, de['list.statusStale'], de['list.statusStale.fix']],
+    ['a version the list does not know', { status: undefined, code: 'VERSION_UNKNOWN', message: undefined, reached: false }, de['list.statusVersionUnknown'], de['list.statusVersionUnknown.fix']],
+    ['a missing right', { status: 403, code: 'FORBIDDEN' }, de['error.status.403'], de['list.forbidden.fix']],
+    ['an entry deleted meanwhile', { status: 404, code: 'NOT_FOUND' }, de['list.entryGone'], undefined],
+    ['a busy server', { status: 503, code: 'TRANSIENT', retryable: true }, de['list.entryBusy'], de['list.entryBusy.fix']],
+    ['links from other entries', { details: { referrers: refs(['pages', ['body']], ['pages', ['body']]) } }, '2 andere Einträge verweisen noch darauf.', de['list.referenced.fix']],
+    ['a collection below the page', { details: { referrers: refs(['settings', ['mounts.blog']]) } }, de['reason.site.mount'], de['reason.site.mount.fix']],
+    ['a run of the job that was lost', { status: 503, code: 'TRANSIENT', retryable: true, details: { reason: 'run-lost' } }, de['reason.bulkEntry.run-lost'], de['reason.bulkEntry.run-lost.fix']],
+    ['a job without the version', { status: 400, code: 'VALIDATION', details: { reason: 'version-missing' } }, de['reason.bulkEntry.version-missing'], de['reason.bulkEntry.version-missing.fix']],
+    ['a run lost after the change', { status: 503, code: 'TRANSIENT', written: true, details: { reason: 'written-before-lost-outcome' } }, de['reason.bulkEntry.written-before-lost-outcome'], de['reason.bulkEntry.written-before-lost-outcome.fix']],
+    ['a step that failed after the change', { status: 500, code: 'INTERNAL', written: true, runId: 'r1', step: 'delivery.mark' }, de['list.entryWritten'], de['list.entryWritten.fix']],
+  ])('names cause and fix of %s', (_case, over, message, fix) => {
+    expect(resultReason(t, item(over))).toEqual({ message, ...(fix === undefined ? {} : { fix }) })
+  })
+
+  it('names neither the run nor the text of the server to an editor', () => {
+    expect(resultReason(t, item({ status: 500, code: 'INTERNAL', message: 'content/default: boom', runId: 'r1' }))).toEqual({ message: de['list.entryFailed'], fix: de['reason.details.editor'], unworded: 'all' })
+  })
+
+  it('asks to check the connection where no answer came', () => {
+    expect(resultReason(t, item({ status: 0, code: 'INTERNAL', reached: false, requestId: 'r1' })).fix).toBe(de['list.entryUnreached.fix'])
+  })
+
+  it('offers another try only where one can go through', () => {
+    expect(isTriable(item({ retryable: true, status: 503 }))).toBe(true)
+    expect(isTriable(item({ status: 500 }))).toBe(true)
+    expect(isTriable(item({ reached: false, status: 0 }))).toBe(true)
+    expect(isTriable(item())).toBe(false)
+    expect(isTriable(item({ status: 500, written: true }))).toBe(false)
+    expect(isTriable(item({ reached: false, code: 'VERSION_UNKNOWN' }))).toBe(false)
+  })
+})

@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
+import type { BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
+import { de } from '../i18n/de'
+import { interpolate } from '../i18n/translate'
+import { actionLabel, bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, runsAsJob, verbOf } from './bulk-jobs'
+
+const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
+const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
+const failure = (over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id: 'a', code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, ...over })
+const pages = boundaryCast<AdminCollection>({ name: 'pages', capabilities: {} }, 'host')
+
+describe('which way an action takes', () => {
+  const routes = { bulk: { publish: { method: 'POST', path: '/admin/pages/bulk/publish' } } } as const
+
+  it('is a job above the limit, where the action has a start route', () => {
+    expect(runsAsJob(routes, 'publish', 21, 20)).toBe(true)
+    expect(runsAsJob(routes, 'publish', 20, 20)).toBe(false)
+    expect(runsAsJob(routes, 'delete', 21, 20)).toBe(false)
+    expect(runsAsJob({}, 'publish', 21, 20)).toBe(false)
+  })
+
+  it.each([['40', 40], [1, 1], [0, 20], [-1, 20], ['', 20], ['many', 20], [undefined, 20]])('takes the limit %j of the runtime config as %i', (value, limit) => {
+    expect(runsAsJob(routes, 'publish', limit, value)).toBe(false)
+    expect(runsAsJob(routes, 'publish', limit + 1, value)).toBe(true)
+  })
+})
+
+describe('the state of a job', () => {
+  it.each([
+    ['running', {}, true],
+    ['cancelling', {}, true],
+    ['finished', { expiresAt: 5 }, false],
+    ['cancelled', { expiresAt: 5 }, false],
+    ['stopped', {}, false],
+    ['a state of a newer server', {}, true],
+    ['a state of a newer server', { expiresAt: 5 }, false],
+  ])('%s with %j is under way: %s', (state, over, expected) => {
+    expect(isUnderWay(job({ state, ...over }))).toBe(expected)
+  })
+
+  it('has something to look at once it ended with failures or with entries left', () => {
+    expect(hasOutcomeToShow(job({ state: 'finished', done: 25, open: 0, expiresAt: 5 }))).toBe(false)
+    expect(hasOutcomeToShow(job({ state: 'finished', done: 24, failed: 1, open: 0, expiresAt: 5 }))).toBe(true)
+    expect(hasOutcomeToShow(job({ state: 'cancelled', expiresAt: 5 }))).toBe(true)
+    expect(hasOutcomeToShow(job({ state: 'stopped' }))).toBe(true)
+    expect(hasOutcomeToShow(job({ failed: 1 }))).toBe(false)
+  })
+})
+
+describe('the action of a job', () => {
+  const withSteps = boundaryCast<AdminCollection>({ ...pages, transitions: [{ name: 'publish', from: ['draft'], to: 'live', comment: 'none' }, { name: 'sendBack', from: ['live'], to: 'draft', comment: 'none' }], workflowLabels: { transitions: { sendBack: { de: 'Zurückgeben' } } } }, 'host')
+
+  it('is worded as the list words it', () => {
+    expect(verbOf(job(), pages, t, 'de')).toEqual({ kind: 'publish' })
+    expect(verbOf(job({ action: 'unpublish' }), pages, t, 'de')).toEqual({ kind: 'unpublish' })
+    expect(verbOf(job({ action: 'delete' }), pages, t, 'de')).toEqual({ kind: 'delete' })
+    expect(verbOf(job({ action: 'delete' }), { ...pages, capabilities: { trash: { method: 'GET', path: '/x' } } }, t, 'de')).toEqual({ kind: 'trash' })
+    expect(verbOf(job(), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
+    expect(verbOf(job({ action: 'sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
+  })
+
+  it('never shows the name of an action this admin does not know', () => {
+    const verb = verbOf(job({ action: 'purgeAll' }), pages, t, 'de')
+    expect(verb).toEqual({ kind: 'step', label: 'Sammelaktion' })
+    expect(verbOf(job({ action: 'purgeAll' }), undefined, t, 'de')).toEqual(verb)
+  })
+
+  it('has a name for a line and a button', () => {
+    expect(actionLabel(t, { kind: 'trash' })).toBe('Löschen')
+    expect(actionLabel(t, { kind: 'step', label: 'Zurückgeben' })).toBe('Zurückgeben')
+  })
+})
+
+describe('the line of a job', () => {
+  const said = (over: Partial<BulkJob>) => bulkJobText(t, job(over), { kind: 'publish' })
+
+  it('says how far it is and that the tab may close', () => {
+    expect(said({ done: 78, failed: 2, open: 120, total: 200 })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen: 80 von 200. Sie können den Tab schließen.' } })
+  })
+
+  it('says that the entry under way still ends', () => {
+    expect(said({ state: 'cancelling' })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen wird abgebrochen: 10 von 25. Der laufende Eintrag endet noch.' } })
+  })
+
+  it('says what a cancelled job left', () => {
+    expect(said({ state: 'cancelled', total: 200, done: 120, open: 80 })).toEqual({ tone: 'warning', text: { message: 'Veröffentlichen abgebrochen: 120 erledigt, 80 nicht ausgeführt.' } })
+  })
+
+  it('gives cause and fix of a halted one', () => {
+    expect(said({ state: 'stopped', done: 4, open: 21, stop: { code: 'right-withdrawn', message: 'server text', fix: 'server fix' } })).toEqual({
+      tone: 'warning',
+      text: { message: `Veröffentlichen angehalten: 4 erledigt, 21 nicht ausgeführt. ${de['reason.bulkStop.right-withdrawn']}`, fix: de['reason.bulkStop.right-withdrawn.fix'] },
+    })
+  })
+
+  it('keeps a cause without words from an editor and says whom to ask', () => {
+    const stop = { code: 'quota', message: 'the quota is used up', fix: 'raise it' }
+    const parts = said({ state: 'stopped', done: 4, open: 21, stop }).text
+    expect(JSON.stringify(parts)).not.toContain('quota')
+    expect(parts.fix).toBe(de['reason.details.editor'])
+  })
+
+  it('counts a finished one like the list does', () => {
+    expect(said({ state: 'finished', done: 22, failed: 3, open: 0 })).toEqual({ tone: 'warning', text: { message: '22 veröffentlicht, 3 nicht veröffentlicht.' } })
+  })
+
+  it('says why a job on a copy of the data does not move', () => {
+    const rests = { code: 'local-start', message: 'server text', fix: 'server fix' }
+    expect(said({ rests, done: 0, open: 25 })).toEqual({ tone: 'warning', text: { message: `Veröffentlichen ruht. ${de['reason.bulk.local-start']}`, fix: de['reason.askAdministrator'] } })
+  })
+
+  it('takes a state it does not know for one that says no more than the counts', () => {
+    expect(said({ state: 'paused', expiresAt: 5 })).toEqual({ tone: 'info', text: { message: 'Veröffentlichen: 10 erledigt, 15 nicht ausgeführt.' } })
+  })
+})
+
+describe('a failed entry of a job', () => {
+  it('has the shape of an entry the browser sent itself', () => {
+    expect(failedItem(failure({ step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 } }))).toEqual({
+      id: 'a', ok: false, status: 409, code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, reached: true,
+    })
+  })
+
+  it.each([
+    ['VALIDATION', {}, 400],
+    ['FORBIDDEN', {}, 403],
+    ['NOT_FOUND', {}, 404],
+    ['CONFLICT', {}, 409],
+    ['INTERNAL', {}, 500],
+    ['TRANSIENT', {}, 503],
+    ['LOCKED', {}, 409],
+    ['BROKEN', { runId: 'r1' }, 500],
+    ['BUSY', { retryable: true }, 503],
+  ])('counts the code %s with %j as status %i', (code, over, status) => {
+    expect(failedItem(failure({ code, ...over })).status).toBe(status)
+  })
+})

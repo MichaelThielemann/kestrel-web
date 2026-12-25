@@ -18,6 +18,7 @@ export const RESET = [
   'composables/systemAttentionState.ts:running',
   'kestrel-admin-search-open',
   'kestrel-account-change',
+  'composables/useBulkJobs.ts:held',
   'composables/useToast.ts:store',
   'composables/useReauth.ts:queue',
   'composables/useSharedVariantWatch.ts:pollers',

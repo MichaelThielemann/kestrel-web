@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { de } from '../i18n/de'
+import { interpolate } from '../i18n/translate'
+import { doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+
+const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
+
+describe('the outcome of an action on several entries', () => {
+  it.each<[BulkVerb, string, string, string]>([
+    [{ kind: 'publish' }, '3 von 25 nicht veröffentlicht', '22 veröffentlicht, 3 nicht veröffentlicht', '25 veröffentlicht'],
+    [{ kind: 'unpublish' }, '3 von 25 nicht zurückgezogen', '22 zurückgezogen, 3 nicht zurückgezogen', '25 zurückgezogen'],
+    [{ kind: 'trash' }, '3 von 25 nicht gelöscht', '22 in den Papierkorb verschoben, 3 nicht gelöscht', '25 in den Papierkorb verschoben'],
+    [{ kind: 'delete' }, '3 von 25 nicht gelöscht', '22 gelöscht, 3 nicht gelöscht', '25 gelöscht'],
+    [{ kind: 'step', label: 'Freigeben' }, 'Freigeben: 3 von 25 nicht ausgeführt', 'Freigeben: 22 ausgeführt, 3 nicht ausgeführt', 'Freigeben: 25 ausgeführt'],
+  ])('is worded for %o', (verb, title, text, done) => {
+    expect(outcomeTitle(t, verb, { failed: 3, total: 25 })).toBe(title)
+    expect(outcomeText(t, verb, { done: 22, failed: 3 })).toBe(text)
+    expect(doneText(t, verb, 25)).toBe(done)
+  })
+
+  it('says how far a run got that ended before every entry', () => {
+    expect(partlyDone(t, { done: 120, failed: 0, open: 80 })).toBe('120 erledigt, 80 nicht ausgeführt')
+    expect(partlyDone(t, { done: 120, failed: 3, open: 77 })).toBe('120 erledigt, 3 fehlgeschlagen, 77 nicht ausgeführt')
+  })
+})

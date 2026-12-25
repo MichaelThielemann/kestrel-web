@@ -2,6 +2,7 @@ import { holdAccount, runAccountResets } from '../utils/account-state'
 import { clearRecordLists } from '../utils/record-lists'
 import { useAdminSearch } from './useAdminSearch'
 import { useAccountChange } from './useAccountChange'
+import { clearBulkJobs } from './useBulkJobs'
 import { clearInboxState } from './useInbox'
 import { clearInsightsState } from './useInsights'
 import { useReauth } from './useReauth'
@@ -29,6 +30,7 @@ export function useAccountReset(): () => void {
     clearRecordLists()
     clearSystemAttention()
     clearTransferTracker()
+    clearBulkJobs()
     runAccountResets()
     change.clear()
     useToast().clear()

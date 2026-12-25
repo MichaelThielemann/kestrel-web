@@ -232,6 +232,8 @@ export interface EachItemResult<T> {
   requestId?: string
   /** False when the request got no answer from kestrel or the host server. */
   reached?: boolean
+  /** The change is stored and what failed came after it; only a job of the server knows that. */
+  written?: boolean
 }
 
 export interface EachReport<T> {

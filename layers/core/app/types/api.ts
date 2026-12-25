@@ -479,6 +479,18 @@ export type TransferOverwritePlan = NonNullable<TransferReportItem['overwrite']>
 /** How many entries an overwrite replaces under each choice of `includeBroken` and `removeHiddenBlocks`. */
 export type TransferOverwriteCounts = NonNullable<TransferJob['overwrite']>['total']
 
+/** The caller's jobs of actions on many entries, newest first, as `listBulkJobs` answers them. */
+export type BulkJobPage = ResponseOf<'listBulkJobs', 200>
+
+/** One of these jobs: its counts and its state, an open list. */
+export type BulkJob = BulkJobPage['items'][number]
+
+/** A job with one page of its failed entries and one of those without an outcome, as `readBulkJob` answers it. */
+export type BulkJobDetail = ResponseOf<'readBulkJob', 200>
+
+/** A failed entry of a job, with what the action on this entry alone would have answered. */
+export type BulkJobFailure = BulkJobDetail['failures']['items'][number] & { step?: string, written?: true }
+
 /** The jobs of one kind that have not ended yet, oldest first, as `readRunningTransferJobs` and `readRunningTransferExports` answer them. */
 export type TransferRunning = ResponseOf<'readRunningTransferJobs', 200>
 

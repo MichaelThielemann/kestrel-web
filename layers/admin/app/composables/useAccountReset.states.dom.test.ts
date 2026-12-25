@@ -8,6 +8,7 @@ import { heldAccount, heldAccountName, holdAccount, isAccountChanged, isAccountS
 import { sharedRecordList } from '../utils/record-lists'
 import { runningSystemRequests } from './systemAttentionState'
 import { useAccountReset } from './useAccountReset'
+import { useBulkJobs } from './useBulkJobs'
 import { useReauth } from './useReauth'
 import { useSchema } from './useSchema'
 import { useSharedVariantWatch } from './useSharedVariantWatch'
@@ -35,6 +36,7 @@ const listLoaded = (): number => {
 }
 
 let watch: ReturnType<typeof useSharedVariantWatch>
+let jobs: ReturnType<typeof useBulkJobs>
 
 const states: Record<string, State> = {
   'kestrel-schema': stored('kestrel-schema', { schema: { collections: [] }, error: null, generation: 0 }, (value) => boundaryCast<{ schema: unknown }>(value, 'host').schema),
@@ -58,6 +60,7 @@ const states: Record<string, State> = {
   },
   'kestrel-admin-search-open': stored('kestrel-admin-search-open', true),
   'kestrel-account-change': stored('kestrel-account-change', { name: 'b', previous: 'a', items: [], open: true }),
+  'composables/useBulkJobs.ts:held': { fill: () => { jobs.note({ id: 'j1', action: 'publish', collection: 'pages', total: 25, done: 0, failed: 0, open: 25, retryable: 0, state: 'running' }) }, read: () => jobs.jobs.value.length },
   'composables/useToast.ts:store': { fill: () => { useToast().success('saved', 0) }, read: () => useToast().items.length },
   'composables/useReauth.ts:queue': { fill: () => { void useReauth().request() }, read: () => useReauth().open.value },
   'composables/useSharedVariantWatch.ts:pollers': {
@@ -92,7 +95,7 @@ describe('a reset for a change of account', () => {
       registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: 'm1', available: [], variantCounts: { pending: 1, ready: 0, error: 0, failed: 0 } }] }) }),
     ]
     let reset!: () => void
-    const host = await mountSuspended(defineComponent({ setup: () => { reset = useAccountReset(); watch = useSharedVariantWatch(); return () => h('div') } }))
+    const host = await mountSuspended(defineComponent({ setup: () => { reset = useAccountReset(); watch = useSharedVariantWatch(); jobs = useBulkJobs(); return () => h('div') } }))
     const problems: string[] = []
 
     for (const [name, state] of Object.entries(states)) {
