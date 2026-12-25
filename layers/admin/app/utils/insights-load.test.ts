@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample } from '#kestrel-admin/types/api'
-import { groupStats as group, liveCounters as counters, loadSample as sample, MB, MINUTE, serverLoad as load, START } from './__fixtures__/server-load'
+import { groupStats as group, liveCounters as counters, loadSample as sample, manifestPipeline, MB, MINUTE, serverLoad as load, START } from './__fixtures__/server-load'
 import { currentSample, loadFindings, loadSeries, minutesOver } from './insights-load'
 
-const kinds = (over: InsightsLoad, groups: InsightsGroupStats[] = []) => loadFindings(over, counters({ groups }), null).map((finding) => finding.kind)
+const kinds = (over: InsightsLoad, groups: InsightsGroupStats[] = []) => loadFindings(over, counters({ groups }), null, pipelines).map((finding) => finding.kind)
+const pipelines = [manifestPipeline('updatePage', ['authn.requireUser', ['content.update:pages', 1], 'events.relay'])]
 const cutOff = (timeout: number) => ({ begin: 0, commit: 0, rollback: 0, timeout })
 
 describe('loadSeries', () => {
@@ -83,15 +84,15 @@ describe('loadFindings', () => {
 
   it('reports a peak near the limit after the memory went down again, while it lies in the last 60 minutes', () => {
     const recent = [sample(1, { rssBytes: 480 * MB }), sample(2)]
-    expect(loadFindings(load({ peakRssBytes: 500 * MB, recent }), counters(), START + 60 * MINUTE)).toEqual([{ kind: 'memoryPeak', bytes: 480 * MB, limitBytes: 512 * MB }])
-    expect(loadFindings(load({ peakRssBytes: 500 * MB, recent }), counters(), START + 61 * MINUTE)).toEqual([])
-    expect(loadFindings(load({ peakRssBytes: 500 * MB }), counters(), null)).toEqual([])
+    expect(loadFindings(load({ peakRssBytes: 500 * MB, recent }), counters(), START + 60 * MINUTE, pipelines)).toEqual([{ kind: 'memoryPeak', bytes: 480 * MB, limitBytes: 512 * MB }])
+    expect(loadFindings(load({ peakRssBytes: 500 * MB, recent }), counters(), START + 61 * MINUTE, pipelines)).toEqual([])
+    expect(loadFindings(load({ peakRssBytes: 500 * MB }), counters(), null, pipelines)).toEqual([])
   })
 
   it('reads the minutes of the last 60 minutes only, however long ago the server measured last', () => {
     const recent = [1, 2, 3, 4].map((minute) => sample(minute, { loopShare: 0.95 }))
-    expect(loadFindings(load({ recent }), counters(), START + 61 * MINUTE)).toMatchObject([{ kind: 'loop', minutes: 3, of: 3 }])
-    expect(loadFindings(load({ recent }), counters(), START + 62 * MINUTE)).toEqual([])
+    expect(loadFindings(load({ recent }), counters(), START + 61 * MINUTE, pipelines)).toMatchObject([{ kind: 'loop', minutes: 3, of: 3 }])
+    expect(loadFindings(load({ recent }), counters(), START + 62 * MINUTE, pipelines)).toEqual([])
   })
 
   it('takes a minute over its bound three times before it counts', () => {
@@ -106,7 +107,7 @@ describe('loadFindings', () => {
 
   it('names the measured minutes it speaks of and the worst of them', () => {
     const recent = [sample(1, { loopDelayMaxMs: 1200 }), sample(2, { loopDelayMaxMs: 3400 }), sample(3, { loopDelayMaxMs: 1000 }), sample(4)]
-    expect(loadFindings(load({ recent }), counters(), null)).toMatchObject([{ kind: 'stall', minutes: 3, of: 4, longestMs: 3400 }])
+    expect(loadFindings(load({ recent }), counters(), null, pipelines)).toMatchObject([{ kind: 'stall', minutes: 3, of: 4, longestMs: 3400 }])
   })
 
   it('says nothing about waits, whose share is only known since the start', () => {
@@ -116,10 +117,10 @@ describe('loadFindings', () => {
   it('reports a single call that gave up in the last 60 minutes, and none of an earlier hour', () => {
     const waits = { count: 100, over10Ms: 1, timedOut: 7, totalMs: 10, maxMs: 5000 }
     const recent = [sample(1, { timedOutCalls: 2 }), sample(2), sample(3, { timedOutCalls: 1 }), sample(4)]
-    expect(loadFindings(load({ waits, recent }), counters(), START + 5 * MINUTE)).toMatchObject([{ kind: 'timedOutCalls', count: 3, lastAt: START + 3 * MINUTE }])
-    expect(loadFindings(load({ waits, recent }), counters(), START + 62 * MINUTE)).toMatchObject([{ kind: 'timedOutCalls', count: 1 }])
-    expect(loadFindings(load({ waits, recent }), counters(), START + 63 * MINUTE)).toEqual([])
-    expect(loadFindings(load({ waits }), counters(), START + 5 * MINUTE)).toEqual([])
+    expect(loadFindings(load({ waits, recent }), counters(), START + 5 * MINUTE, pipelines)).toMatchObject([{ kind: 'timedOutCalls', count: 3, lastAt: START + 3 * MINUTE }])
+    expect(loadFindings(load({ waits, recent }), counters(), START + 62 * MINUTE, pipelines)).toMatchObject([{ kind: 'timedOutCalls', count: 1 }])
+    expect(loadFindings(load({ waits, recent }), counters(), START + 63 * MINUTE, pipelines)).toEqual([])
+    expect(loadFindings(load({ waits }), counters(), START + 5 * MINUTE, pipelines)).toEqual([])
   })
 
   it('reports groups aborted in the last 60 minutes, names the one aborted most often since the start and counts the others', () => {
@@ -128,35 +129,66 @@ describe('loadFindings', () => {
     const cutOnce = group({ pipeline: 'restorePage', group: 2, holdMaxMs: 5000, failed: cutOff(2) })
     const groups = [slow, cutOnce, aborted]
     const recent = [sample(1), sample(2, { abortedGroups: 1 }), sample(3)]
-    expect(loadFindings(load({ recent }), counters({ groups }), null)).toMatchObject([{ kind: 'abortedGroups', count: 1, lastAt: START + 2 * MINUTE, group: aborted, others: 1 }])
-    expect(loadFindings(load({ recent }), counters({ groups: [slow] }), null)).toMatchObject([{ kind: 'abortedGroups', group: null, others: 0, step: null }])
+    expect(loadFindings(load({ recent }), counters({ groups }), null, pipelines)).toMatchObject([{ kind: 'abortedGroups', count: 1, lastAt: START + 2 * MINUTE, group: aborted, others: 1 }])
+    expect(loadFindings(load({ recent }), counters({ groups: [slow] }), null, pipelines)).toMatchObject([{ kind: 'abortedGroups', group: null, others: 0, step: null }])
     expect(kinds(load(), groups)).toEqual([])
   })
 
   it('names the entry that ran longest since the start, where the counters are there', () => {
     const recent = [1, 2, 3].map((minute) => sample(minute, { loopShare: 0.97, loopDelayMaxMs: 1500, groupShare: 0.8 }))
     const groups = [group(), group({ pipeline: 'importRows', group: 2, holdMaxMs: 640 })]
-    expect(loadFindings(load({ recent }), counters({ groups }), null)).toMatchObject([
+    expect(loadFindings(load({ recent }), counters({ groups }), null, pipelines)).toMatchObject([
       { kind: 'loop', pipeline: { name: 'listPages' } },
       { kind: 'stall', step: { pipeline: 'listPages', step: 'content.list:pages' } },
       { kind: 'queue', group: { pipeline: 'importRows', group: 2 } },
     ])
-    expect(loadFindings(load({ recent }), { groups: [], pipelines: [], steps: [] }, null)).toMatchObject([{ pipeline: null }, { step: null }, { group: null }])
+    expect(loadFindings(load({ recent }), { groups: [], pipelines: [], steps: [] }, null, pipelines)).toMatchObject([{ pipeline: null }, { step: null }, { group: null }])
   })
 
   it('names none that is too short to be the cause', () => {
-    const stalled = (ms: number) => loadFindings(load({ recent: [1, 2, 3].map((minute) => sample(minute, { loopDelayMaxMs: ms })) }), counters(), null)
+    const stalled = (ms: number) => loadFindings(load({ recent: [1, 2, 3].map((minute) => sample(minute, { loopDelayMaxMs: ms })) }), counters(), null, pipelines)
     expect(stalled(1880)).toMatchObject([{ step: { step: 'content.list:pages' } }])
     expect(stalled(1881)).toMatchObject([{ step: null }])
 
-    const cut = (holdMaxMs: number, failed = cutOff(1)) => loadFindings(load({ recent: [sample(1, { abortedGroups: 1 })] }), counters({ groups: [group({ holdMaxMs, failed })] }), null)
+    const cut = (holdMaxMs: number, failed = cutOff(1)) => loadFindings(load({ recent: [sample(1, { abortedGroups: 1 })] }), counters({ groups: [group({ holdMaxMs, failed })] }), null, pipelines)
     expect(cut(700)).toMatchObject([{ step: { step: 'content.update:pages' } }])
     expect(cut(701)).toMatchObject([{ step: null }])
     expect(cut(700, { begin: 1, commit: 0, rollback: 0, timeout: 0 })).toMatchObject([{ step: null }])
+  })
 
-    const waited = (maxMs: number) => loadFindings(load({ waits: { count: 9, over10Ms: 1, timedOut: 1, totalMs: maxMs, maxMs }, recent: [sample(1, { timedOutCalls: 1 })] }), counters({ groups: [group({ holdMaxMs: 5000 })] }), null)
-    expect(waited(5000)).toMatchObject([{ group: { pipeline: 'updatePage' } }])
-    expect(waited(5001)).toMatchObject([{ group: null }])
+  it('names of a group cut off at the time limit only a step that stands in it and nowhere else in its pipeline', () => {
+    const timing = { count: 3, failed: 0, errors: 0, p50Ms: 2, p95Ms: 4 }
+    const steps = [
+      { pipeline: 'updatePage', step: 'content.update:pages', ...timing, maxMs: 5100 },
+      { pipeline: 'updatePage', step: 'references.index', ...timing, maxMs: 5200 },
+      { pipeline: 'updatePage', step: 'audit.record', ...timing, maxMs: 7000 },
+      { pipeline: 'updatePage', step: 'events.relay', ...timing, maxMs: 9000 },
+      { pipeline: 'restorePage', step: 'content.restore:pages', ...timing, maxMs: 9500 },
+    ]
+    const grouped = manifestPipeline('updatePage', ['authn.requireUser', ['content.update:pages', 1], ['audit.record', 1], ['references.index', 2], 'audit.record', 'events.relay'])
+    const stepOf = (ordinal: number, manifest = [grouped]) => {
+      const cut = group({ group: ordinal, holdMaxMs: 5004, failed: cutOff(1) })
+      return loadFindings(load({ recent: [sample(1, { abortedGroups: 1 })] }), counters({ groups: [cut], steps }), null, manifest).flatMap((finding) => (finding.kind === 'abortedGroups' ? [finding.step?.step ?? null] : []))
+    }
+    expect(stepOf(1)).toEqual(['content.update:pages'])
+    expect(stepOf(2)).toEqual(['references.index'])
+    expect(stepOf(3)).toEqual([null])
+    expect(stepOf(1, [])).toEqual([null])
+  })
+
+  it('names the group that held longest where calls gave up, however much longer they waited than it held', () => {
+    const waits = { count: 9, over10Ms: 1, timedOut: 1, totalMs: 15_000, maxMs: 15_000 }
+    const recent = [sample(1, { timedOutCalls: 1 })]
+    expect(loadFindings(load({ waits, recent }), counters({ groups: [group(), group({ pipeline: 'importRows', holdMaxMs: 5000 })] }), null, pipelines)).toMatchObject([{ kind: 'timedOutCalls', group: { pipeline: 'importRows' } }])
+  })
+
+  it('leaves out what lies after the present time of a server whose clock was set back, and allows some seconds between two clocks', () => {
+    const over = { rssBytes: 500 * MB, loopShare: 0.97, loopDelayMaxMs: 1500, groupShare: 0.8, timedOutCalls: 1, abortedGroups: 1 }
+    const recent = [sample(28, over), sample(29, over), sample(30, over), sample(1)]
+    expect(loadFindings(load({ recent }), counters(), START + 2 * MINUTE, pipelines)).toEqual([])
+    expect(loadFindings(load({ recent: recent.slice(0, 3) }), counters(), START + 2 * MINUTE, pipelines)).toEqual([])
+    expect(loadFindings(load({ recent: [sample(2, { timedOutCalls: 1 })] }), counters(), START + 2 * MINUTE - 4000, pipelines)).toMatchObject([{ kind: 'timedOutCalls' }])
+    expect(loadFindings(load({ recent: [sample(2, { timedOutCalls: 1 })] }), counters(), START + 2 * MINUTE - 6000, pipelines)).toEqual([])
   })
 
   it('puts what can end the server first, then what failed', () => {

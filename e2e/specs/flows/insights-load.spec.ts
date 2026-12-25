@@ -11,10 +11,10 @@ const LOAD = "**/api/admin/insights/load";
 const STATS = "**/api/admin/insights/stats";
 const PIPELINES = [{ name: "updatePage", steps: ["authn.requireUser", "content.update:pages"] }, { name: "listPages", steps: ["content.list:pages"] }, { name: "publishPage", steps: ["delivery.publish:pages"] }];
 
-async function open(page: Page, state: LoadState, width = 1440): Promise<void> {
+async function open(page: Page, state: LoadState, width = 1440, pipelines = PIPELINES): Promise<void> {
   const now = Date.now();
   await page.route(LOAD, (route) => route.fulfill({ json: loadAnswer(state, now) }));
-  await page.route(STATS, (route) => route.fulfill({ json: statsAnswer(state, now, PIPELINES) }));
+  await page.route(STATS, (route) => route.fulfill({ json: statsAnswer(state, now, pipelines) }));
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/admin/insights?tab=live");
   await expect(page.getByRole("heading", { name: "Serverlast" })).toBeVisible();
@@ -52,7 +52,7 @@ test("a gap stays a gap in the curves and in the table", async ({ page }) => {
 test("high load is reported above the figures, the memory first and with what to do", async ({ page }) => {
   await open(page, "high");
   const notice = page.locator(".insights-live > .ui-alert--warning");
-  await expect(notice).toContainText("4 Messwerte liegen über ihrem Warnwert, außerdem ist etwas fehlgeschlagen");
+  await expect(notice).toContainText("4 Messwerte lagen in den letzten 60 Minuten über ihrem Warnwert, außerdem ist etwas fehlgeschlagen");
   await expect(notice.locator("li").first()).toContainText("Der Speicher ist fast voll");
   await expect(notice.locator("li").first()).toContainText("Lösung: Speichergrenze des Servers erhöhen");
   const [above, below] = await Promise.all([notice.boundingBox(), page.getByRole("heading", { name: "Serverlast" }).boundingBox()]);
@@ -142,6 +142,23 @@ test("a marked figure ends where the other figures of its column end", async ({ 
   await badge.scrollIntoViewIfNeeded();
   const [cell, mark, inset] = await Promise.all([column.first().boundingBox(), badge.boundingBox(), column.first().evaluate((td) => Number.parseFloat(getComputedStyle(td).paddingRight))]);
   expect((mark?.x ?? 0) + (mark?.width ?? 0)).toBeCloseTo((cell?.x ?? 0) + (cell?.width ?? 0) - inset, 0);
+});
+
+test("the names of the atomic groups take two lines at most at 1100 px, and no heading is cut off", async ({ page }) => {
+  const names = ["createPage", "updateTeam", "publishBlog", "restorePageTranslationFromTrash", "restoreTeamTranslationFromTrash", "restoreDepartmentsFromTrash", "rebuildReferences"];
+  await open(page, "high", 1100, names.map((name) => ({ name, steps: ["content.update:pages"] })));
+  await quiet(page);
+  const table = page.locator(".ui-panel", { has: page.getByRole("heading", { name: "Atomare Gruppen" }) }).locator("table");
+  const lines = await table.locator("tbody .insights-name").evaluateAll((all) =>
+    all.map((name) => {
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      return new Set(Array.from(text.getClientRects(), (rect) => Math.round(rect.top))).size;
+    }),
+  );
+  expect(lines).toHaveLength(names.length);
+  expect(Math.max(...lines)).toBeLessThanOrEqual(2);
+  expect(await table.locator("thead th").evaluateAll((heads) => heads.filter((head) => head.scrollWidth > head.clientWidth).length)).toBe(0);
 });
 
 test("pointing at one curve names the value of that minute in all of them", async ({ page }) => {

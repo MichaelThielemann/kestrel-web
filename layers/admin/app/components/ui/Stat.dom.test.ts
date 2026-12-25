@@ -30,6 +30,13 @@ describe('Stat', () => {
     expect(wrapper.get('.ui-stat__error').text()).toBe('Count unavailable')
   })
 
+  it('shows a short warning with the icon of a warning, which is no error', async () => {
+    const wrapper = await mountSuspended(Stat, { props: { label: 'Pages', value: 3, warning: '2 stale' } })
+    expect(wrapper.get('.ui-stat__warning').text()).toBe('2 stale')
+    expect(wrapper.get('.ui-stat__warning .ui-icon').attributes('data-icon')).toBe('triangle-alert')
+    expect(wrapper.find('.ui-stat__error').exists()).toBe(false)
+  })
+
   it('tracks and aligns only numeric values', async () => {
     const number = await mountSuspended(Stat, { props: { label: 'Pages', value: 12 } })
     expect(number.get('.ui-stat__value').classes()).toContain('ui-stat__value--number')

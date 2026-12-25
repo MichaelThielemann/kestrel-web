@@ -12,6 +12,7 @@ const meta = {
       <Stat label="Mediathek" :value="3482" />
       <Stat label="Startseite" value="Einzeleintrag" plain />
       <Stat label="Beiträge" :value="null" error="Anzahl nicht verfügbar" />
+      <Stat label="Wartezeit" value="5 Sek." warning="7 abgebrochen" />
       <Stat label="Letztes Rendering" value="vor 12 Min" hint="3 Seiten in 4 s" />
     </StatStrip>`,
   }),

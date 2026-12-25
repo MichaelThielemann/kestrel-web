@@ -45,7 +45,7 @@ const figures = computed(() => {
     { key: 'cpu', value: now && share(now.cpuShare), hint: now ? t('insights.load.cpuHint') : stale },
     { key: 'loop', value: now && share(now.loopShare), hint: now ? t('insights.load.loopHint', { time: formatMs(now.loopDelayMaxMs, lang.value) }) : stale },
     { key: 'database', value: now && share(now.busyShare), hint: now ? t('insights.load.databaseHint', { share: share(now.groupShare) }) : stale },
-    { key: 'wait', value: formatMs(waits.maxMs, lang.value), hint: t('insights.load.waitHint', { share: share(slowWaitShare(load)) }), error: waits.timedOut > 0 ? t('insights.load.waitTimedOut', { count: waits.timedOut }) : null },
+    { key: 'wait', value: formatMs(waits.maxMs, lang.value), hint: t('insights.load.waitHint', { share: share(slowWaitShare(load)) }), warning: waits.timedOut > 0 ? t('insights.load.waitTimedOut', { count: waits.timedOut }) : null },
   ]
 })
 </script>
@@ -63,7 +63,7 @@ const figures = computed(() => {
     <KestrelUiEmptyState v-else-if="!series" icon="activity" :title="t('insights.load.empty')" :description="emptyText" />
     <template v-else>
       <KestrelUiStatStrip :label="t('insights.load.title')">
-        <KestrelUiStat v-for="figure in figures" :key="figure.key" :label="t(`insights.load.${figure.key}`)" :value="figure.value" :hint="figure.hint" :error="figure.error">
+        <KestrelUiStat v-for="figure in figures" :key="figure.key" :label="t(`insights.load.${figure.key}`)" :value="figure.value" :hint="figure.hint" :warning="figure.warning">
           <template #help>{{ t(`insights.load.${figure.key}Help`) }}</template>
         </KestrelUiStat>
       </KestrelUiStatStrip>

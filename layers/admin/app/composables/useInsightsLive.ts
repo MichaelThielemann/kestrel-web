@@ -87,6 +87,7 @@ export function useInsightsLive() {
   })
 
   const load = computed(() => (loadReadAt.value === null ? null : serverLoad.value))
+  const countersStale = computed(() => lastUpdatedAt.value !== null && isStale(lastUpdatedAt.value, clock.value))
 
   return {
     stats,
@@ -109,7 +110,9 @@ export function useInsightsLive() {
       return last === undefined || loadReadAt.value === null ? null : last.at + clock.value - loadReadAt.value
     }),
     /** Whether both the counters and the load were read, neither failed since, and the counters are not old because their read does not end. */
-    complete: computed(() => lastUpdatedAt.value !== null && !isStale(lastUpdatedAt.value, clock.value) && load.value !== null && !statsError.value && !serverLoadError.value),
+    complete: computed(() => lastUpdatedAt.value !== null && !countersStale.value && load.value !== null && !statsError.value && !serverLoadError.value),
+    /** Whether the counters are old because the read of new ones does not end. */
+    countersOld: computed(() => countersStale.value && inFlight.value && !statsError.value),
     refresh,
   }
 }

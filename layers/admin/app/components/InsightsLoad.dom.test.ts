@@ -3,7 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { InsightsLoad as Load } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
-import { groupStats, liveCounters, loadSample, MB, MINUTE, serverLoad, START } from '../utils/__fixtures__/server-load'
+import { groupStats, liveCounters, loadSample, manifestPipeline, MB, MINUTE, serverLoad, START } from '../utils/__fixtures__/server-load'
 import InsightsGroups from './InsightsGroups.vue'
 import InsightsLoad from './InsightsLoad.vue'
 import InsightsLoadFindings from './InsightsLoadFindings.vue'
@@ -112,7 +112,8 @@ describe('the server load', () => {
 
   it('says that calls gave up waiting', async () => {
     const view = await panel(serverLoad({ waits: { count: 100, over10Ms: 1, timedOut: 3, totalMs: 10, maxMs: 5000 } }))
-    expect(view.get('.ui-stat__error').text()).toBe('3 given up since the start')
+    expect(view.get('.ui-stat__warning').text()).toBe('3 given up since the start')
+    expect(view.find('.ui-stat__error').exists()).toBe(false)
   })
 
   it('offers no choice before the first sample and says when it comes, or that none came', async () => {
@@ -126,10 +127,11 @@ describe('the server load', () => {
 })
 
 describe('the findings', () => {
-  const findings = async (load: Load, patch: { counters?: ReturnType<typeof liveCounters>; now?: number | null; complete?: boolean; loadFailed?: boolean } = {}) => {
-    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, counters: liveCounters(), now: null, complete: true, loadFailed: false, ...patch } })
+  const findings = async (load: Load, patch: { counters?: ReturnType<typeof liveCounters>; now?: number | null; complete?: boolean; loadFailed?: boolean; oldCountersAt?: number | null } = {}) => {
+    wrapper = await mountSuspended(InsightsLoadFindings, { props: { load, counters: liveCounters(), now: null, complete: true, loadFailed: false, oldCountersAt: null, pipelines, ...patch } })
     return wrapper
   }
+  const pipelines = [manifestPipeline('updatePage', [['content.create:pages', 1], ['content.update:pages', 2]])]
   const cutOff = (timeout: number) => ({ begin: 0, commit: 0, rollback: 0, timeout })
 
   it('gives the all-clear only on a sample of now and with everything read', async () => {
@@ -144,7 +146,7 @@ describe('the findings', () => {
 
   it('leads with what is wrong, then the cause and what to do', async () => {
     const view = await findings(serverLoad({ peakRssBytes: 470 * MB, recent: [loadSample(1, { rssBytes: 460 * MB })] }), { complete: false })
-    expect(view.get('.ui-alert--warning .ui-alert__title').text()).toBe('1 value is over its warning level')
+    expect(view.get('.ui-alert--warning .ui-alert__title').text()).toBe('1 value was over its warning level in the last 60 minutes')
     const [one] = view.findAll('li')
     expect(one?.get('strong').text()).toBe(en['insights.load.finding.memoryTitle'])
     expect(one?.get('.ui-message-lines__message').text()).toContain('460 MB of 512 MB are in use (90%)')
@@ -157,7 +159,7 @@ describe('the findings', () => {
     const view = await findings(serverLoad({ recent }), { counters: liveCounters({ groups: [cut, groupStats({ holdMaxMs: 1500 }), groupStats({ pipeline: 'login', failed: cutOff(1) })] }) })
     expect(view.get('.ui-alert__title').text()).toBe(en['insights.load.failed'])
     expect(view.get('strong').text()).toBe('Changes were not saved')
-    expect(view.get('.ui-message-lines__message').text()).toMatch(/^In the last 60 minutes 1 atomic group did not get its turn or ran into the time limit, last at \d+:\d\d.*\. Most often since the start: updatePage, group 2\. Since the start the step content\.update:pages ran longest in this pipeline \(700 ms\): this may be the cause\.$/)
+    expect(view.get('.ui-message-lines__message').text()).toMatch(/^In the last 60 minutes 1 atomic group did not get its turn or ran into the time limit, last at \d+:\d\d.*\. Most often since the start: updatePage, group 2\. Since the start the step content\.update:pages ran longest in this group \(700 ms\): this may be the cause\.$/)
     expect(view.get('.ui-message-lines__line').text()).toBe('1 more group was aborted since the start, see "Atomic groups".')
     expect(view.findAll('.ui-place-link').map((link) => link.text())).toEqual(['updatePage, group 2', 'content.update:pages'])
     for (const link of view.findAll('.ui-place-link')) await link.trigger('click')
@@ -190,7 +192,7 @@ describe('the findings', () => {
 
   it('counts only measured values in the heading when something failed as well', async () => {
     const recent = [1, 2, 3].map((minute) => loadSample(minute, { loopShare: 0.95, timedOutCalls: 1 }))
-    expect((await findings(serverLoad({ recent }))).get('.ui-alert__title').text()).toBe('1 value is over its warning level, and something failed')
+    expect((await findings(serverLoad({ recent }))).get('.ui-alert__title').text()).toBe('1 value was over its warning level in the last 60 minutes, and something failed')
   })
 
   it('names no step after a pause that none of them was long enough for', async () => {
@@ -213,6 +215,17 @@ describe('the findings', () => {
     await view.setProps({ load: serverLoad({ recent: [loadSample(5, { timedOutCalls: 1 })] }) })
     expect(view.findAll('.ui-alert').map((alert) => alert.classes().find((name) => /--(info|warning)$/.test(name)))).toEqual(['ui-alert--info', 'ui-alert--warning'])
     expect(spoken()).toContain(en['insights.load.finding.timedOutCallsTitle'])
+  })
+
+  it('says that the counters are old where only they are not answered, and nothing twice where the measurements are old too', async () => {
+    const now = START + 6 * MINUTE
+    const view = await findings(serverLoad(), { now, complete: false, oldCountersAt: now - 4 * MINUTE })
+    expect(view.findAll('.ui-alert').map((alert) => alert.text())).toEqual(['No current counters, they were last read 4 minutes ago. The server has not answered the new request yet.'])
+    expect(view.get('.ui-alert').classes()).toContain('ui-alert--info')
+    expect(view.get('[role="status"]').text()).toBe(en['insights.load.countersStaleSpoken'])
+    await view.setProps({ now: START + 12 * MINUTE })
+    expect(view.findAll('.ui-alert').map((alert) => alert.text())).toEqual([expect.stringContaining('No current measurement')])
+    expect(view.get('[role="status"]').text()).toBe(en['insights.load.staleSpoken'])
   })
 
   it('leaves the reason to the error when the load cannot be read', async () => {

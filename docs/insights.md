@@ -82,13 +82,14 @@ without `recentFailures` renders the empty state instead of failing.
 ## Server load
 The live tab says first what was wrong in the last 60 minutes, why it matters and what to do. Every line reads the
 samples of `recent` only, so it goes away by itself; what lies further back stays at the figures and in the tables,
-with its number since the start. Where the cause is not known from the numbers, the text names the entry that ran or
-held longest since the start as a possible one and links to its row, from where a link leads back; an entry that is
-shorter than the pause, the hold or the wait it would have to explain is not named. The all-clear needs counters and a
-sample of the last three minutes, and it is taken back as soon as the counters or the load cannot be read. When the
-load is read but has no sample of the last three minutes, a line says so and points to the log of the server. A screen
-reader hears the lines again only when another one comes or one goes. The warning levels are in `LOAD_BOUNDS` of
-`utils/insights-load.ts`:
+with its number since the start. A sample later than the time of the server, whose clock was set back, does not count.
+Where the cause is not known from the numbers, the text names the entry that ran or held longest since the start as a
+possible one and links to its row, from where a link leads back. A step shorter than the pause or the hold it would have
+to explain is not named, and for a group that was cut off only a step that stands in that group and nowhere else in the
+pipeline. The all-clear needs counters and a sample of the last three minutes, and it is taken back as soon as the
+counters or the load cannot be read. When the load is read but has no sample of the last three minutes, a line says so
+and points to the log of the server; another one says when only the counters are not answered. A screen reader hears the
+lines again only when another one comes or one goes. The warning levels are in `LOAD_BOUNDS` of `utils/insights-load.ts`:
 
 | reported | when |
 |---|---|

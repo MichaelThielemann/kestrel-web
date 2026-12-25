@@ -687,15 +687,15 @@
 - Insights → Live answers first whether the server has a problem: a line above the figures says that no value is over
   its warning level, or lists what was wrong in the last 60 minutes, with what followed from it, a link to the pipeline,
   step or group that may be the cause and, where it is known, the fix. A call or an atomic group the database gave up on
-  is reported from the first one on, for an hour. It also says when the server has stopped measuring. Below, "Server
-  load" shows memory, CPU, event loop and database as figures with an explanation each, as curves of the last 60 minutes
-  or since the start, and as a table. A minute the server could not measure is a marked gap, never a zero. A table of
-  the atomic groups shows which one holds the database longest, and the tables of pipelines and steps have a column for
-  the longest run. The `insights` feature adds the pipeline `insightsLoad` (`GET /admin/insights/load`,
-  `insights.read`); the warning levels are in `docs/insights.md`.
+  is reported from the first one on, for an hour. It also says when the server has stopped measuring, or when the
+  counters on show are old. Below, "Server load" shows memory, CPU, event loop and database as figures with an
+  explanation each, as curves of the last 60 minutes or since the start, and as a table. A minute the server could not
+  measure is a marked gap, never a zero. A table of the atomic groups shows which one holds the database longest, and the
+  tables of pipelines and steps have a column for the longest run. The `insights` feature adds the pipeline
+  `insightsLoad` (`GET /admin/insights/load`, `insights.read`); the warning levels are in `docs/insights.md`.
 - `KestrelUiTrendLine` draws a small curve with gaps, a bound, a limit and a text alternative, `KestrelUiTrendKey` explains
-  its marks, and `KestrelUiStat` has a `help` slot for an explanation behind a button beside its label. A row of
-  `KestrelUiTable` with the class `ui-table__row--marked` is the one a link led to.
+  its marks, and `KestrelUiStat` has a `help` slot for an explanation behind a button beside its label and a `warning`
+  line below its value. A row of `KestrelUiTable` with the class `ui-table__row--marked` is the one a link led to.
 - A `KestrelUiTableScroll` that only scrolls down is a named region with a tab stop too, so the keyboard reaches its rows.
 - `KestrelUiRelativeTime` takes `now`, the time it counts from, for a view that goes on counting while nothing new comes.
 - The deployment guide has a section "Hardening" (§7.6): a systemd drop-in that limits the service, the user mask for each

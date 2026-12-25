@@ -1,4 +1,4 @@
-import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample, InsightsStats } from '#kestrel-admin/types/api'
+import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample, InsightsPipeline, InsightsStats } from '#kestrel-admin/types/api'
 
 export const MINUTE = 60_000
 export const START = 1_760_000_000_000
@@ -32,5 +32,16 @@ export function liveCounters(patch: Partial<Pick<InsightsStats, 'groups' | 'pipe
       { pipeline: 'updatePage', step: 'content.update:pages', ...timing, maxMs: 700 },
     ],
     ...patch,
+  }
+}
+
+/** A pipeline of the manifest with its steps in order, each given as its spec, or as spec and number of its atomic group. */
+export function manifestPipeline(name: string, steps: readonly (string | [spec: string, group: number])[]): InsightsPipeline {
+  return {
+    name,
+    steps: steps.map((step) => {
+      const [spec, atomic] = typeof step === 'string' ? [step] : step
+      return { spec, name: spec, module: 'content/default', description: { summary: '', reads: [], writes: [] }, ...(atomic === undefined ? {} : { atomic }) }
+    }),
   }
 }

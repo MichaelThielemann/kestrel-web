@@ -1,4 +1,4 @@
-import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample, InsightsStats } from '#kestrel-admin/types/api'
+import type { InsightsGroupStats, InsightsLoad, InsightsLoadSample, InsightsPipeline, InsightsStats } from '#kestrel-admin/types/api'
 
 /** The warning levels of the live tab; shares are fractions. */
 export const LOAD_BOUNDS = {
@@ -40,7 +40,7 @@ export interface LoadSeries {
 
 /**
  * What was wrong in the last 60 minutes, with what a sentence about it needs. The entry is the one of the counters that ran
- * or held longest since the start; null when there is none, or none long enough to be the cause.
+ * or held longest since the start; null when there is none, or no step as long as the pause or the hold it would explain.
  */
 export type LoadFinding =
   | { kind: 'memory' | 'memoryPeak'; bytes: number; limitBytes: number }
@@ -128,11 +128,10 @@ function longest<T>(entries: readonly T[], ms: (entry: T) => number, atLeast = 0
   return found === null || ms(found) < atLeast ? null : found
 }
 
-function memoryFinding(hour: InsightsLoad, now: number | null): LoadFinding[] {
+function memoryFinding(hour: InsightsLoad, current: InsightsLoadSample | null): LoadFinding[] {
   const { limitBytes, recent } = hour
   if (limitBytes === null) return []
-  const current = currentSample(hour, now)
-  if (current !== null && OVER.memory(current, hour)) return [{ kind: 'memory', bytes: current.rssBytes, limitBytes }]
+  if (current !== null && recent.includes(current) && OVER.memory(current, hour)) return [{ kind: 'memory', bytes: current.rssBytes, limitBytes }]
   if (!recent.some((sample) => OVER.memory(sample, hour))) return []
   return [{ kind: 'memoryPeak', bytes: Math.max(...recent.map((sample) => sample.rssBytes)), limitBytes }]
 }
@@ -142,27 +141,40 @@ function countedIn(recent: readonly InsightsLoadSample[], key: 'timedOutCalls' |
   return last === undefined ? null : { count: recent.reduce((sum, sample) => sum + sample[key], 0), lastAt: last.at }
 }
 
-function abortedFinding(recent: readonly InsightsLoadSample[], { groups, steps }: LiveCounters): LoadFinding[] {
+function stepsOnlyIn({ pipeline, group }: InsightsGroupStats, pipelines: readonly InsightsPipeline[]): Set<string> {
+  const steps = pipelines.find((entry) => entry.name === pipeline)?.steps ?? []
+  const elsewhere = new Set(steps.filter((step) => step.atomic !== group).map((step) => step.spec))
+  return new Set(steps.map((step) => step.spec).filter((spec) => !elsewhere.has(spec)))
+}
+
+function slowestStepIn(group: InsightsGroupStats, steps: readonly StepCounter[], pipelines: readonly InsightsPipeline[]): StepCounter | null {
+  const inside = stepsOnlyIn(group, pipelines)
+  return longest(steps.filter((entry) => entry.pipeline === group.pipeline && inside.has(entry.step)), (entry) => entry.maxMs, group.holdMaxMs)
+}
+
+function abortedFinding(recent: readonly InsightsLoadSample[], { groups, steps }: LiveCounters, pipelines: readonly InsightsPipeline[]): LoadFinding[] {
   const counted = countedIn(recent, 'abortedGroups')
   if (counted === null) return []
   const times = ({ failed }: InsightsGroupStats): number => failed.begin + failed.timeout
   const [group = null, ...others] = groups.filter((entry) => times(entry) > 0).sort((a, b) => times(b) - times(a) || b.holdMaxMs - a.holdMaxMs)
-  const step = group === null || group.failed.timeout === 0 ? null : longest(steps.filter((entry) => entry.pipeline === group.pipeline), (entry) => entry.maxMs, group.holdMaxMs)
+  const step = group === null || group.failed.timeout === 0 ? null : slowestStepIn(group, steps, pipelines)
   return [{ kind: 'abortedGroups', ...counted, group, others: others.length, step }]
 }
 
 /**
- * What was wrong in the last 60 minutes before `now`, the most serious first: what can end the server, then what failed,
- * then what is slow. What lies further back is no finding, however high its number since the start.
+ * What was wrong in the last 60 minutes before `now`, the time of the server, the most serious first: what can end the
+ * server, then what failed, then what is slow. What lies further back is no finding, however high its number since the
+ * start, and neither is a sample later than `now`, which a clock leaves behind that was set back. `pipelines` are those of
+ * the manifest, which say what steps a group holds.
  */
-export function loadFindings(load: InsightsLoad, counters: LiveCounters, now: number | null): LoadFinding[] {
-  const recent = now === null ? load.recent : load.recent.filter((sample) => sample.at > now - HOUR_MS)
+export function loadFindings(load: InsightsLoad, counters: LiveCounters, now: number | null, pipelines: readonly InsightsPipeline[]): LoadFinding[] {
+  const recent = now === null ? load.recent : load.recent.filter((sample) => sample.at > now - HOUR_MS && sample.at <= now + CLOCK_TOLERANCE_MS)
   const hour = { ...load, recent }
   const of = recent.length
   const holdMs = (entry: InsightsGroupStats): number => entry.holdMaxMs
-  const findings = [...memoryFinding(hour, now), ...abortedFinding(recent, counters)]
+  const findings = [...memoryFinding(hour, currentSample(load, now)), ...abortedFinding(recent, counters, pipelines)]
   const timedOut = countedIn(recent, 'timedOutCalls')
-  if (timedOut !== null) findings.push({ kind: 'timedOutCalls', ...timedOut, group: longest(counters.groups, holdMs, load.waits.maxMs) })
+  if (timedOut !== null) findings.push({ kind: 'timedOutCalls', ...timedOut, group: longest(counters.groups, holdMs) })
   const busy = minutesOver(hour, 'hour', 'loop') ?? 0
   if (busy >= MINUTES_TO_REPORT) findings.push({ kind: 'loop', minutes: busy, of, pipeline: longest(counters.pipelines, (entry) => entry.maxMs) })
   const stalls = recent.map((sample) => sample.loopDelayMaxMs).filter((ms) => ms >= LOAD_BOUNDS.loopDelayMs)

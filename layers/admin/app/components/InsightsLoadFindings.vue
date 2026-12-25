@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InsightsGroupStats, InsightsLoad } from '#kestrel-admin/types/api'
+import type { InsightsGroupStats, InsightsLoad, InsightsPipeline } from '#kestrel-admin/types/api'
 import type { FailureParts } from '../utils/display-text'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -9,7 +9,7 @@ import { currentSample, liveRowKey, loadFindings, type LiveCounters, type LoadFi
 import { joinLinked, linkedText, type LinkedText } from '#kestrel-admin/utils/linked-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = defineProps<{ load: InsightsLoad; counters: LiveCounters; now: number | null; complete: boolean; loadFailed: boolean }>()
+const props = defineProps<{ load: InsightsLoad; counters: LiveCounters; pipelines: readonly InsightsPipeline[]; now: number | null; complete: boolean; loadFailed: boolean; oldCountersAt: number | null }>()
 const emit = defineEmits<{ show: [row: string] }>()
 
 const { t, lang } = useT()
@@ -56,17 +56,18 @@ function textOf(finding: LoadFinding): FailureParts {
   return { ...text, lines: [t(plural('insights.load.finding.groupOthers', finding.others), { count: finding.others, groups: t('insights.groups.title') })] }
 }
 
-const findings = computed(() => loadFindings(props.load, props.counters, props.now).map((finding) => ({
+const findings = computed(() => loadFindings(props.load, props.counters, props.now, props.pipelines).map((finding) => ({
   kind: finding.kind,
   title: t(`insights.load.finding.${finding.kind}Title`),
   text: textOf(finding),
 })))
 const current = computed(() => currentSample(props.load, props.now))
 const clear = computed(() => findings.value.length === 0 && props.complete && current.value !== null)
-const stale = computed(() => {
+const old = computed(() => {
+  if (props.now === null) return null
   const last = props.load.recent.at(-1)
-  if (props.loadFailed || props.now === null || current.value !== null || last === undefined) return null
-  return t('insights.load.staleSince', { time: humanizeRelativeTime(last.at, lang.value, props.now) })
+  if (!props.loadFailed && current.value === null && last !== undefined) return { key: 'stale', at: last.at, now: props.now }
+  return props.oldCountersAt === null ? null : { key: 'countersStale', at: props.oldCountersAt, now: props.now }
 })
 const title = computed(() => {
   const failures = findings.value.filter(({ kind }) => kind === 'abortedGroups' || kind === 'timedOutCalls').length
@@ -77,11 +78,11 @@ const title = computed(() => {
 })
 
 const spoken = ref('')
-const subject = computed(() => [...(clear.value ? ['clear'] : []), ...(stale.value === null ? [] : ['stale']), ...findings.value.map(({ kind }) => (kind === 'memoryPeak' ? 'memory' : kind))].join(' '))
+const subject = computed(() => [...(clear.value ? ['clear'] : []), ...(old.value === null ? [] : [old.value.key]), ...findings.value.map(({ kind }) => (kind === 'memoryPeak' ? 'memory' : kind))].join(' '))
 function speak() {
   const lines = [
     ...(clear.value ? [t('insights.load.ok')] : []),
-    ...(stale.value === null ? [] : [t('insights.load.staleSpoken')]),
+    ...(old.value === null ? [] : [t(`insights.load.${old.value.key}Spoken`)]),
     ...(findings.value.length === 0 ? [] : [`${title.value}: ${findings.value.map((finding) => finding.title).join('. ')}`]),
   ]
   spoken.value = lines.join(' ')
@@ -92,7 +93,7 @@ watch(subject, speak)
 
 <template>
   <KestrelUiLiveStatus :message="spoken" />
-  <KestrelUiAlert v-if="stale !== null" variant="info" live="off" band>{{ stale }}</KestrelUiAlert>
+  <KestrelUiAlert v-if="old !== null" variant="info" live="off" band>{{ t(`insights.load.${old.key}Since`, { time: humanizeRelativeTime(old.at, lang, old.now) }) }}</KestrelUiAlert>
   <KestrelUiAlert v-if="findings.length > 0" variant="warning" live="off" band>
     <template #title>{{ title }}</template>
     <ul class="insights-load-findings">

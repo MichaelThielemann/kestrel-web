@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { breakIdParts } from '../../utils/break-parts'
+import { noticeIcon } from '../../utils/notice-icon'
 
 const props = defineProps<{
   label: string
@@ -8,6 +9,7 @@ const props = defineProps<{
   to?: string
   hint?: string
   error?: string | null
+  warning?: string | null
   plain?: boolean
   mono?: boolean
   loading?: boolean
@@ -35,6 +37,10 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       <span v-if="error" class="ui-stat__error">
         <KestrelUiIcon name="circle-x" :size="14" />
         {{ error }}
+      </span>
+      <span v-if="warning" class="ui-stat__warning">
+        <KestrelUiIcon :name="noticeIcon.warning" :size="14" />
+        {{ warning }}
       </span>
     </component>
     <div v-if="$slots.beside" class="ui-stat__over">
@@ -179,11 +185,11 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
       color: var(--k-text-muted);
     }
 
-    &__error {
+    &__error,
+    &__warning {
       display: inline-flex;
       align-items: flex-start;
       gap: var(--k-space-4);
-      color: var(--k-danger-text);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
 
@@ -191,6 +197,14 @@ const tag = computed(() => (props.to ? NuxtLink : 'div'))
         flex: 0 0 auto;
         margin-top: var(--k-space-2);
       }
+    }
+
+    &__error {
+      color: var(--k-danger-text);
+    }
+
+    &__warning {
+      color: var(--k-warning-text);
     }
   }
 }

@@ -8,7 +8,7 @@ import { liveRowKey, type LiveCounters } from '#kestrel-admin/utils/insights-loa
 
 defineProps<{ manifest: InsightsManifest }>()
 const { t, lang } = useT()
-const { stats, statsError, serverLoad, serverLoadError, loadPending, inFlight, lastUpdatedAt, clock, startedAt, serverNow, complete, refresh } = useInsightsLive()
+const { stats, statsError, serverLoad, serverLoadError, loadPending, inFlight, lastUpdatedAt, clock, startedAt, serverNow, complete, countersOld, refresh } = useInsightsLive()
 const root = ref<HTMLElement | null>(null)
 const { marked, show, back } = useLiveRows(() => root.value)
 
@@ -22,7 +22,7 @@ const placeholderKeys = ['insights.uptime', 'insights.pid', 'insights.activeRuns
     <KestrelUiAlert variant="info" band>{{ t('insights.perProcess') }}</KestrelUiAlert>
     <KestrelUiAlert v-if="statsError" variant="error" band><KestrelUiMessageLines :text="statsError" /></KestrelUiAlert>
     <KestrelUiAlert v-if="serverLoadError" variant="error" band><KestrelUiMessageLines :text="serverLoadError" /></KestrelUiAlert>
-    <KestrelInsightsLoadFindings v-if="serverLoad && (stats || statsError)" :load="serverLoad" :counters="stats ?? NO_COUNTERS" :now="serverNow" :complete="complete" :load-failed="Boolean(serverLoadError)" @show="show" />
+    <KestrelInsightsLoadFindings v-if="serverLoad && (stats || statsError)" :load="serverLoad" :counters="stats ?? NO_COUNTERS" :pipelines="manifest.pipelines" :now="serverNow" :complete="complete" :load-failed="Boolean(serverLoadError)" :old-counters-at="countersOld ? stats?.generatedAt ?? null : null" @show="show" />
 
     <KestrelUiPanel :title="t('insights.liveStatsLabel')" flush>
       <template v-if="lastUpdatedAt" #status>

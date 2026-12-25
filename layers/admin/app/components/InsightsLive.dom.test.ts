@@ -181,8 +181,19 @@ describe('InsightsLive', () => {
       loadStats.mockImplementation(() => new Promise(() => {}))
       await vi.advanceTimersByTimeAsync(2 * MINUTE)
       expect(green(live)).toBe(true)
+      const neutral = () => live.findAll('.insights-live > .ui-alert--info').map((alert) => alert.text()).slice(1)
+      expect(neutral()).toEqual([])
       await vi.advanceTimersByTimeAsync(1.5 * MINUTE)
       expect([green(live), memory(live)]).toEqual([false, '200 MB'])
+      expect(neutral()).toEqual([expect.stringMatching(/^No current counters, they were last read 3 minutes ago\./)])
+    })
+
+    it('leaves the reason to the error where the counters cannot be read', async () => {
+      answers()
+      const live = await mountLive()
+      failStats()
+      await vi.advanceTimersByTimeAsync(4 * MINUTE)
+      expect(live.findAll('.insights-live > .ui-alert').map((alert) => alert.classes().find((name) => /--(info|error|success)$/.test(name)))).toEqual(['ui-alert--info', 'ui-alert--error'])
     })
 
     it('gives none without the counters, and its figures get old all the same', async () => {
