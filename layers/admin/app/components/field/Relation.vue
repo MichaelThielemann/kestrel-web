@@ -96,6 +96,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :warning="!!f.class"
         :describedby="f['aria-describedby']"
         :required="f.required"
+        :text-lang="locale"
         @search="onSearch"
         @retry="retry"
       />

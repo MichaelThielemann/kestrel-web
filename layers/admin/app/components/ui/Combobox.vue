@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, ref, watch, nextTick, useId } from 'vue'
 import UiBadge from './Badge.vue'
 import UiButton from './Button.vue'
@@ -34,6 +35,7 @@ const props = withDefaults(
     clearable?: boolean
     contentClass?: string
     breakNames?: boolean
+    textLang?: string
   }>(),
   { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true, breakNames: false },
 )
@@ -225,7 +227,7 @@ function moveChip(from: number, to: number) {
         class="ui-combobox__content"
         :class="contentClass"
         align="start"
-        :side-offset="4"
+        :side-offset="POPUP_GAP"
         :collision-padding="8"
         :aria-label="t('combobox.options')"
         @open-auto-focus="focusSearch"
@@ -241,6 +243,7 @@ function moveChip(from: number, to: number) {
           :load-error="loadError"
           :count="chosen.length"
           :break-names="breakNames"
+          :text-lang="textLang"
           @pick="pick"
           @clear="clear"
           @retry="emit('retry')"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { countMessage } from '../../utils/count-message'
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import UiBadge from './Badge.vue'
 import UiComboboxDetail from './ComboboxDetail.vue'
 import UiSpinner from './Spinner.vue'
@@ -29,6 +29,7 @@ const props = defineProps<{
   activeFirst?: boolean
   breakNames?: boolean
   moreBelow?: boolean
+  textLang?: string
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -62,13 +63,25 @@ function showChosen() {
   const option = el?.querySelector<HTMLElement>('[aria-selected="true"]')
   if (el && option && props.chosen.includes(activeValue.value ?? '')) el.scrollTop = option.offsetTop - (el.clientHeight - option.offsetHeight) / 2
 }
-onMounted(showChosen)
+let settling: ResizeObserver | null = null
+function settled() {
+  settling?.disconnect()
+  settling = null
+}
+onMounted(() => {
+  showChosen()
+  if (list.value === null || typeof ResizeObserver === 'undefined') return
+  settling = new ResizeObserver(showChosen)
+  settling.observe(list.value)
+})
+onBeforeUnmount(settled)
 watch(() => flat.value.map((o) => o.value).join('\0'), () => {
   if (props.activeFirst === true || !flat.value.some((o) => o.value === activeValue.value)) resetActive()
 }, { immediate: true })
 
 function move(step: number) {
   if (!flat.value.length) return
+  settled()
   viaKeyboard.value = true
   const at = flat.value.findIndex((o) => o.value === activeValue.value)
   const next = (at === -1 ? (step > 0 ? 0 : flat.value.length - 1) : at + step + flat.value.length) % flat.value.length
@@ -113,7 +126,7 @@ defineExpose({ focus: () => search.value?.focus() })
         @keydown="onKeydown"
       >
     </div>
-    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="labels?.list ?? t('combobox.options')" :aria-busy="loading || undefined" :data-more="more || undefined">
+    <div :id="listId" ref="list" class="ui-combobox__list" :class="{ 'is-keyboard': viaKeyboard }" role="listbox" :aria-multiselectable="multiple || undefined" :aria-label="labels?.list ?? t('combobox.options')" :aria-busy="loading || undefined" :data-more="more || undefined" @wheel.passive="settled" @touchstart.passive="settled" @pointerdown="settled">
       <template v-if="note === null">
         <div v-for="(g, gi) in groups" :key="g.label ?? gi" class="ui-combobox__group" role="group" :aria-label="g.label ?? undefined">
           <p v-if="g.label" class="ui-combobox__group-label" aria-hidden="true">{{ g.label }}</p>
@@ -134,7 +147,7 @@ defineExpose({ focus: () => search.value?.focus() })
           >
             <span v-if="multiple" class="ui-combobox__box" aria-hidden="true"><UiIcon v-if="chosen.includes(o.value)" name="check" :size="12" /></span>
             <span class="ui-combobox__option">
-              <span class="ui-combobox__title">
+              <span class="ui-combobox__title" :lang="textLang">
                 <template v-for="(part, pi) in matchParts(o.label, query)" :key="pi"><mark v-if="part.match" class="ui-combobox__match"><UiBreakableText :text="part.text" :breaks="breakNames" /></mark><UiBreakableText v-else :text="part.text" :breaks="breakNames" /></template>
               </span>{{ ' ' }}
               <span v-if="stacked && (o.hint || o.detail)" class="ui-combobox__meta">

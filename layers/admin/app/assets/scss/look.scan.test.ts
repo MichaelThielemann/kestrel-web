@@ -16,6 +16,7 @@ function filesWith(pattern: RegExp): string[] {
 describe('hyphenation', () => {
   it('is switched on only for headings of prose, never where an address, path, key or id is drawn', () => {
     expect(filesWith(/hyphens:\s*auto/)).toEqual([
+      'assets/scss/_combobox.scss',
       'components/BlockFields.vue',
       'components/RecordName.vue',
       'components/TransferEntryList.vue',

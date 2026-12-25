@@ -107,6 +107,7 @@ const readOnlyText = computed(() => {
       :warning="warning"
       :describedby="describedby"
       :required="required"
+      :text-lang="locale"
       :placeholder="t('field.linkPicker.searchRecords')"
       @search="onSearch"
       @retry="retry"

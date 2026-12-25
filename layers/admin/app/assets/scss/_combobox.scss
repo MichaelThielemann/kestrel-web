@@ -15,7 +15,7 @@
       &:has([aria-expanded='true']) {
         @include field-open;
 
-        .ui-combobox__chevron,
+        .ui-combobox__trigger[aria-expanded='true'] .ui-combobox__chevron,
         .ui-link-settings__trigger[aria-expanded='true'] {
           color: var(--k-accent);
         }
@@ -339,6 +339,7 @@
       min-inline-size: 0;
       overflow-wrap: break-word;
     }
+    &__title:not(:has(wbr)) { hyphens: auto; }
     &__detail {
       min-inline-size: 0;
       color: var(--k-text-muted);
