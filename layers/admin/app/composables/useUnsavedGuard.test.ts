@@ -4,7 +4,7 @@ interface Target { fullPath: string }
 
 const registered = vi.hoisted(() => ({
   leave: [] as ((to: Target) => unknown)[],
-  update: [] as ((to: Target) => unknown)[],
+  update: [] as ((to: Target, from: Target) => unknown)[],
   settled: [] as ((to: Target, from: Target, failure?: unknown) => void)[],
   push: [] as string[],
   go: [] as number[],
@@ -16,7 +16,7 @@ const registered = vi.hoisted(() => ({
 vi.mock('vue-router', () => ({
   matchedRouteKey: 'matched-route',
   onBeforeRouteLeave: (guard: (to: Target) => unknown) => { registered.leave.push(guard) },
-  onBeforeRouteUpdate: (guard: (to: Target) => unknown) => { registered.update.push(guard) },
+  onBeforeRouteUpdate: (guard: (to: Target, from: Target) => unknown) => { registered.update.push(guard) },
   useRouter: () => registered.router,
 }))
 
@@ -68,7 +68,7 @@ function leave(path = '/next'): unknown {
 function update(path = '/next'): unknown {
   const guard = registered.update[0]
   if (!guard) throw new Error('no update guard registered')
-  return guard({ fullPath: path })
+  return guard({ fullPath: path }, { fullPath: '/now' })
 }
 
 function closeTab(): boolean {
@@ -173,6 +173,15 @@ describe('useUnsavedGuard', () => {
     expect(currentQuestion()).toBeNull()
     expect(update('/gone')).toBe(false)
     expect(currentQuestion()).not.toBeNull()
+  })
+
+  it('lets a return to the address still shown pass, which drops nothing', async () => {
+    const { currentQuestion, hasUnsavedChanges, useUnsavedGuard } = await load()
+    useUnsavedGuard(() => true, question)
+
+    expect(update('/now')).toBeUndefined()
+    expect(currentQuestion()).toBeNull()
+    expect(hasUnsavedChanges()).toBe(true)
   })
 
   it('goes back in the history as far as the browser did, instead of adding an entry', async () => {

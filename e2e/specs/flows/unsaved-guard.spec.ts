@@ -180,12 +180,46 @@ test("the browser's back button asks once, however often it is pressed, and keep
     await page.goBack();
     await discard(page).click();
     await expect(page).toHaveURL(list);
+    await expect(page.getByRole("heading", { level: 1, name: "Seiten" })).toBeVisible();
     await page.goForward();
     await expect(page).toHaveURL(editor);
     await expect(title).toHaveValue("Zurück-Probe");
     await page.goBack();
     await expect(page).toHaveURL(list);
     expect(asked).toEqual([]);
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
+test("the forward button pressed before the list is there stays at the record, with its input and without a question", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "vorwaerts", title: "Vorwärts-Probe", status: "draft" }));
+  try {
+    await page.goto("/admin");
+    await page.getByRole("link", { name: "Seiten", exact: true }).first().click();
+    await page.getByRole("link", { name: "Vorwärts-Probe" }).first().click();
+    const editor = new RegExp(`/admin/pages/${id}`);
+    await expect(page).toHaveURL(editor);
+    const title = page.getByRole("textbox", { name: "Titel", exact: true });
+    await title.fill("Noch nicht gespeichert");
+    await page.goBack();
+    await expect(question(page)).toBeVisible();
+
+    const returned = page.evaluate((id) => new Promise<void>((resolve) => {
+      window.addEventListener("popstate", () => {
+        if (location.pathname.includes(id)) resolve();
+        else history.forward();
+      });
+    }), id);
+    await discard(page).click();
+    await returned;
+
+    await expect(title).toHaveValue("Noch nicht gespeichert");
+    await expect(question(page)).toBeHidden();
+    await expect(page).toHaveURL(editor);
+
+    await page.getByRole("link", { name: "Seiten", exact: true }).first().click();
+    await expect(question(page)).toBeVisible();
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

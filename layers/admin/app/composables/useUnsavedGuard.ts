@@ -81,7 +81,7 @@ export interface UnsavedGuardOptions {
   skip?: () => boolean
   /** True while the input is being written: a navigation passes, closing the tab still warns. */
   saving?: () => boolean
-  /** Whether an update of the current route drops the input. Without it every update does. */
+  /** Whether an update of the current route drops the input. Without it every update to another address does. */
   updateDrops?: (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean
   /** The input is what the page's own writes store or remove, so `confirmBeforeWrite` leaves it out. */
   written?: boolean
@@ -174,6 +174,6 @@ export function useUnsavedGuard(isDirty: () => boolean, question: () => Question
     dirtyChecks.delete(isDirty)
   })
   onBeforeRouteUpdate((to, from) => {
-    if (updateDrops(to, from) && !allowed(to)) return false
+    if (to.fullPath !== from.fullPath && updateDrops(to, from) && !allowed(to)) return false
   })
 }
