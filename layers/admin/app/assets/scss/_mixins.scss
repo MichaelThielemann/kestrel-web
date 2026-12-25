@@ -17,8 +17,8 @@
   background:
     linear-gradient(var(--k-bg-surface) 30%, transparent) center top,
     linear-gradient(transparent, var(--k-bg-surface) 70%) center bottom,
-    linear-gradient(color-mix(in srgb, var(--k-border-strong) 40%, transparent), transparent) center top,
-    linear-gradient(transparent, color-mix(in srgb, var(--k-border-strong) 40%, transparent)) center bottom;
+    radial-gradient(farthest-side at 50% 0, var(--k-border-strong), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, var(--k-border-strong), transparent) center bottom;
   background-repeat: no-repeat;
   background-size: 100% 24px, 100% 24px, 100% 8px, 100% 8px;
   background-attachment: local, local, scroll, scroll;
