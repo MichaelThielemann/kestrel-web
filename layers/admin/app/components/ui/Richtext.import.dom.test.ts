@@ -1,6 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
 import { boundaryCast } from '#kestrel/cast'
 import { diffValue } from '../../utils/revision-value-diff'
