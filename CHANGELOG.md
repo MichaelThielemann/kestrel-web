@@ -3091,9 +3091,10 @@
   may manage the system also see that a proxy answered, and with which status. Such a write is not called failed: the
   text names the object and where to look before trying again, and an upload without an answer is marked "No answer"
   instead of "Upload failed". A refusal by a proxy (403, 429 and any other status below 500) reads as a refusal, a 502
-  or 503 as a server that is not available. Requests that change nothing or may be sent again, such as a preview, a
-  check or the start of a bulk job, never say that something may have been changed. The address field of the example
-  site and of the `create-kestrel` template is labelled "Address" instead of "Slug". `ApiError` carries `write`.
+  or 503 as a server that is not available. Requests that change nothing, such as a preview or a check, never say
+  that something may have been changed. Where a publish of a working copy or a workflow step had arrived although its
+  answer was lost, repeating it says that it is already done. The address field of the example site and of the
+  `create-kestrel` template is labelled "Address" instead of "Slug". `ApiError` carries `write`.
 - Admin: where loading the saved version from the notice about an entry saved meanwhile fails, the notice stays, names
   the cause and what to do and offers the load again. It vanished without a word before. New texts:
   `editor.storedChangeFailed` and `editor.storedChangeFailed.fix`. Where the entry was deleted meanwhile, the dialog for a deleted entry opens instead.
