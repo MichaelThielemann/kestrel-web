@@ -161,7 +161,7 @@ function uploadProcessing(upload: UploadItem): boolean {
 </template>
 
 <style lang="scss" scoped>
-.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr)); gap: var(--k-space-10) var(--k-space-8); list-style: none; padding: 0; margin: 0; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--k-space-10) var(--k-space-8); list-style: none; padding: 0; margin: 0; }
 .media-grid__cell { position: relative; }
 .media-grid__check,
 .media-grid__menu {
