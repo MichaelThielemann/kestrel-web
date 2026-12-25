@@ -101,15 +101,18 @@ describe("the bulk feature", () => {
     const { headers } = await editor(instance, admin);
     const entries = await drafts(instance, headers, 3);
 
-    const started = await start(instance, headers, "publish", entries, { status: "published" });
+    const started = await start(instance, headers, "publish", entries);
     expect(started.status, started.error).toBe(200);
     const published = await ended(instance, headers, valueOf<Job>(started.result).id);
     expect(published).toMatchObject({ action: "publish", total: 3, done: 3, failed: 0, state: "finished" });
     const live = await Promise.all(entries.map(async ({ id }) => valueOf<{ id: string; status: unknown; updatedAt: number }>((await page(instance, headers, id)).result)));
     expect(live.map((entry) => entry.status)).toEqual(["published", "published", "published"]);
 
-    const back = await start(instance, headers, "unpublish", live.map(({ id, updatedAt }) => ({ id, updatedAt })), { status: "draft" });
+    const back = await start(instance, headers, "unpublish", live.map(({ id, updatedAt }) => ({ id, updatedAt })));
     expect(await ended(instance, headers, valueOf<Job>(back.result).id)).toMatchObject({ action: "unpublish", done: 3, state: "finished" });
+
+    const drafted = await Promise.all(entries.map(async ({ id }) => valueOf<{ status: unknown }>((await page(instance, headers, id)).result).status));
+    expect(drafted).toEqual(["draft", "draft", "draft"]);
 
     const current = await Promise.all(entries.map(async ({ id }) => valueOf<{ id: string; updatedAt: number }>((await page(instance, headers, id)).result)));
     const removed = await start(instance, headers, "delete", current.map(({ id, updatedAt }) => ({ id, updatedAt })));
@@ -135,6 +138,15 @@ describe("the bulk feature", () => {
     const { headers } = await editor(preset, admin);
     expect((await start(preset, headers, "delete", entries)).status).toBe(403);
     expect((await start(preset, headers, "publish", entries, { status: "published" })).status).toBe(200);
+  }, 60_000);
+
+  it("refuses a start whose body names another state than the action, and stores no job", async () => {
+    const instance = await booted();
+    const headers = await instance.login("admin", ADMIN_PASSWORD);
+    const refused = await start(instance, headers, "publish", await drafts(instance, headers, 1), { status: "draft", locale: "de" });
+    expect(refused.status).toBe(400);
+    expect(refused.details).toEqual({ reason: "body-fixed", field: "status", value: "published" });
+    expect(valueOf<{ total: number }>((await instance.call("listBulkJobs", "GET /admin/bulk-jobs", { headers })).result).total).toBe(0);
   }, 60_000);
 
   it("answers 404 for the job of somebody else, for an administrator too, and lists only the caller's own", async () => {

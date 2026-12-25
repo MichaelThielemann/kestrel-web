@@ -1,7 +1,7 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { deriveBulkPipelines, type BulkRoute } from "@michaelthielemann/kestrel-bulk-default";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
-import { pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
+import { isAtomicGroup, pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
@@ -34,6 +34,9 @@ export const BULK_DEFAULT_MAX_ATTEMPTS = 3;
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const START_STEP = "bulk.start:";
 const START_PREFIX = "startBulk";
+const RELAY_STEP = "events.relay";
+const ANNOUNCE_STEP = "site.announcePaths";
+const RESUME_PATHS_STEP = "site.resumePaths";
 
 /** What {@link bulkActions} reads: the options `presetModuleConfig()` and `definePreset()` get. */
 export interface PresetBulkOptions {
@@ -55,6 +58,14 @@ export interface BulkAction {
   start: string;
   /** The pipeline each entry runs and the one it is derived from. */
   route: BulkRoute;
+  /** The fields the server sets in the body of every entry, the state `publish` and `unpublish` stand for; a start that names another value is refused. */
+  set?: Readonly<Record<string, string>>;
+}
+
+/** The step a start pipeline ends with. */
+export function bulkStartStep({ action, route, set = {} }: Pick<BulkAction, "action" | "route" | "set">): `bulk.start:${string}` {
+  const fields = Object.entries(set).map(([field, value]) => `&set.${encodeURIComponent(field)}=${encodeURIComponent(value)}`);
+  return `bulk.start:${route.pipeline}?action=${action}${fields.join("")}`;
 }
 
 function capitalize(name: string): string {
@@ -68,12 +79,14 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
   const start = (action: string): string => `${START_PREFIX}${singular}${capitalize(action)}`;
   const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: start(action), route: { pipeline: derivedPipelineName("bulk", source), source, kind: "change", collection } });
   const actions: BulkAction[] = [];
+  const workflow = resolveWorkflow(collection, model, ui);
   if (transitions !== undefined) {
     for (const [action, { permission }] of Object.entries(transitions)) {
       if (action !== BULK_DELETE_ACTION) actions.push(changed(action, permission, transitionPipelineNames(collection, action).run));
     }
-  } else if (verbs.update !== undefined && resolveWorkflow(collection, model, ui) !== undefined) {
-    for (const action of ["publish", "unpublish"]) actions.push(changed(action, `${collection}.write`, verbs.update));
+  } else if (verbs.update !== undefined && workflow !== undefined) {
+    const saved = (action: string, state: string): BulkAction => ({ ...changed(action, `${collection}.write`, verbs.update ?? ""), set: { [workflow.field]: state } });
+    actions.push(saved("publish", workflow.live), saved("unpublish", workflow.draft));
   }
   if (verbs.delete !== undefined) {
     actions.push({ collection, action: BULK_DELETE_ACTION, permission: `${collection}.delete`, start: start(BULK_DELETE_ACTION), route: { pipeline: derivedPipelineName("bulk", verbs.delete), source: verbs.delete, kind: "delete", collection } });
@@ -184,14 +197,26 @@ function unrouted({ pipeline, source }: BulkRoute): LeftBulkRoute {
   return { code: "preset/bulk-source-unrouted", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job: no HTTP trigger runs "${source}", the pipeline of the single action, so a job would act past the route the project uses instead`, hint: `let the route of the single action run "${source}" and define that pipeline with your own steps in pipelines/index.ts, or exclude the pipelines that start "${pipeline}"` };
 }
 
+function madeUpFor(pipeline: PipelineDefinition | undefined, { modules, triggers, pipelines }: BulkWiring<Entry>): string[] {
+  const scheduled = new Set(triggers.flatMap((trigger) => ("cron" in trigger ? [trigger.pipeline] : [])));
+  const covered = new Set([
+    ...(modules.some((entry) => entry.use === EVENTS_QUEUE_MODULE) ? [RELAY_STEP] : []),
+    ...(pipelines.some(({ name, steps }) => scheduled.has(name) && pipelineSteps(steps).includes(RESUME_PATHS_STEP)) ? [ANNOUNCE_STEP] : []),
+  ]);
+  const steps = pipeline?.steps ?? [];
+  return [...new Set(pipelineSteps(steps.slice(steps.findIndex((entry) => isAtomicGroup(entry)) + 1)))].filter((spec) => covered.has(spec));
+}
+
 /**
  * Adds the pipelines that run the entries of a job, derived with `deriveBulkPipelines` from `pipelines` (the final list:
  * the preset's and the project's own) for the routes of the `bulk-default` entry in `modules`, and the event triggers that
  * run them. A route the preset derived (not written in the entry's `config`) is left out of the entry, of its `bulk` lane
  * and with its start pipelines and their routes when its source is not in `pipelines`, when no pipeline starts it, or, which
  * `left` reports, when no HTTP trigger runs its source or its source cannot run for an entry of a job. A written route is
- * kept, so the module's boot check names it; without an HTTP trigger for its source only the preset's start pipelines go. `describe` answers what the project knows of a step before the boot; a step it does not know is judged by what the
- * preset knows of it. Without such an entry everything is returned as given.
+ * kept as it is, so the module's boot check names it; without an HTTP trigger for its source only the preset's start
+ * pipelines go. A route the preset derived names in `madeUpFor` the steps behind the write that the event queue or a
+ * schedule makes up for. `describe` answers what the project knows of a step before the boot; a step it does not know is
+ * judged by what the preset knows of it. Without such an entry everything is returned as given.
  */
 export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, describe: NonNullable<Parameters<typeof deriveBulkPipelines>[2]>["describe"] = () => undefined): BulkWiring<E> & { left: LeftBulkRoute[] } {
   const entry = wiring.modules.find((candidate) => candidate.use === BULK_MODULE);
@@ -206,7 +231,10 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   const wanted = written ? configured : offered.filter((route) => !past.includes(route));
   const derived = deriveBulkPipelines(wiring.pipelines, wanted, { describe: (spec) => describe(spec) ?? describeRequestBound(spec) });
   const refused = new Set(written ? [] : derived.refused.map((problem) => problem.pipeline));
-  const routes = wanted.filter((route) => !refused.has(route.pipeline));
+  const routes = wanted.filter((route) => !refused.has(route.pipeline)).map((route): BulkRoute => {
+    const covered = written ? [] : madeUpFor(derived.pipelines.find(({ name }) => name === route.pipeline), wiring);
+    return covered.length === 0 ? route : { ...route, madeUpFor: covered };
+  });
   const kept = new Set(routes.map((route) => route.pipeline));
   const gone = new Set(configured.map((route) => route.pipeline).filter((pipeline) => !kept.has(pipeline)));
   const closed = new Set(past.map((route) => route.pipeline));

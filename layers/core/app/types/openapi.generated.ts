@@ -6341,7 +6341,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6472,7 +6472,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6603,7 +6603,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6734,7 +6734,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6865,7 +6865,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13384,7 +13384,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13515,7 +13515,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13646,7 +13646,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13777,7 +13777,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13908,7 +13908,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), or a move without a folder (`folder-missing`) */
+            /** @description a malformed body, or a selection of a kind the site does not know (`details.reason` `selection-kind`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;

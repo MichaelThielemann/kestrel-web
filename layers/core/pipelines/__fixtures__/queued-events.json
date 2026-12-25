@@ -1901,13 +1901,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
-      "bulk.start:bulkUpdateBlog?action=publish"
+      "bulk.start:bulkUpdateBlog?action=publish&set.status=published"
     ],
     "startBulkBlogUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
-      "bulk.start:bulkUpdateBlog?action=unpublish"
+      "bulk.start:bulkUpdateBlog?action=unpublish&set.status=draft"
     ],
     "startBulkDepartmentsDelete": [
       "authn.requireUser",
@@ -1925,13 +1925,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
-      "bulk.start:bulkUpdatePage?action=publish"
+      "bulk.start:bulkUpdatePage?action=publish&set.status=published"
     ],
     "startBulkPageUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
-      "bulk.start:bulkUpdatePage?action=unpublish"
+      "bulk.start:bulkUpdatePage?action=unpublish&set.status=draft"
     ],
     "startBulkTeamDelete": [
       "authn.requireUser",
@@ -1943,13 +1943,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
-      "bulk.start:bulkUpdateTeam?action=publish"
+      "bulk.start:bulkUpdateTeam?action=publish&set.status=published"
     ],
     "startBulkTeamUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
-      "bulk.start:bulkUpdateTeam?action=unpublish"
+      "bulk.start:bulkUpdateTeam?action=unpublish&set.status=draft"
     ],
     "stripStoredMedia": [
       "authn.requireUser",

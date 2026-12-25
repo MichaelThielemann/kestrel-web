@@ -1,7 +1,7 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
-import { BULK_ADVANCE_PIPELINE, BULK_MODULE, BULK_REMOVE_USER_PIPELINE, bulkActions, configuredBulkRoutes } from "../bulk";
+import { BULK_ADVANCE_PIPELINE, BULK_MODULE, BULK_REMOVE_USER_PIPELINE, bulkActions, bulkStartStep, configuredBulkRoutes } from "../bulk";
 import type { FeatureModule } from "../index";
 
 export default function bulk(context: PresetContext): FeatureModule {
@@ -24,7 +24,7 @@ export default function bulk(context: PresetContext): FeatureModule {
       removeBulkJob: [...own, "bulk.remove"],
       [BULK_ADVANCE_PIPELINE]: ["bulk.advance"],
       [BULK_REMOVE_USER_PIPELINE]: ["bulk.removeUser"],
-      ...Object.fromEntries(actions.map(({ start, permission, route, action }): [string, PresetStep[]] => [start, [...own, `authz.require:${permission}`, `bulk.start:${route.pipeline}?action=${action}`]])),
+      ...Object.fromEntries(actions.map((action): [string, PresetStep[]] => [action.start, [...own, `authz.require:${action.permission}`, bulkStartStep(action)]])),
     },
     patches: [],
     triggers: actions.map(({ collection, action, start }): TriggerConfig => ({ http: `POST /admin/${collection}/bulk/${action}`, pipeline: start })),

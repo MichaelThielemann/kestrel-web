@@ -7,7 +7,7 @@ import fieldTypes from "../../../playground/shared/field-types";
 import { BULK_LANE, bulkActions, bulkQueueConfig, checkPreset, definePreset, presetBulkConfig, presetModuleConfig } from "./index";
 import type { CollectionModel, Feature, ModuleEntry, PresetEntry, WorkflowEntry } from "./index";
 import type { PresetStep } from "../module-registry";
-import { withBulkPipelines } from "./bulk";
+import { configuredBulkRoutes, withBulkPipelines } from "./bulk";
 
 const BULK = "@michaelthielemann/kestrel-bulk-default";
 const QUEUE = "@michaelthielemann/kestrel-events-queue";
@@ -66,8 +66,8 @@ describe("bulkActions", () => {
   it("offers publishing, taking back and deleting for a collection with a status field, and deleting alone without one", () => {
     const actions = bulkActions({ features: FEATURES, collections: { pages: contentTypes.pages, team: { kind: "multi", fields: { name: {} } } } });
     expect(actions).toEqual([
-      { collection: "pages", action: "publish", permission: "pages.write", start: "startBulkPagePublish", route: { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" } },
-      { collection: "pages", action: "unpublish", permission: "pages.write", start: "startBulkPageUnpublish", route: { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" } },
+      { collection: "pages", action: "publish", permission: "pages.write", start: "startBulkPagePublish", route: { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" }, set: { status: "published" } },
+      { collection: "pages", action: "unpublish", permission: "pages.write", start: "startBulkPageUnpublish", route: { pipeline: "bulkUpdatePage", source: "updatePage", kind: "change", collection: "pages" }, set: { status: "draft" } },
       { collection: "pages", action: "delete", permission: "pages.delete", start: "startBulkPageDelete", route: { pipeline: "bulkDeletePage", source: "deletePage", kind: "delete", collection: "pages" } },
       { collection: "team", action: "delete", permission: "team.delete", start: "startBulkTeamDelete", route: { pipeline: "bulkDeleteTeam", source: "deleteTeam", kind: "delete", collection: "team" } },
     ]);
@@ -91,6 +91,17 @@ describe("bulkActions", () => {
     const modules = modulesFor(WITH_WORKFLOW, { workflow: { blog: false } });
     const actions = bulkActions({ features: WITH_WORKFLOW, collections: contentTypes, modules });
     expect(actions.filter((action) => action.collection === "blog").map((action) => action.route.source)).toEqual(["updateBlog", "updateBlog", "deleteBlog"]);
+  });
+
+  it("sets the state the action stands for in the start step, as the collection's workflow names it", () => {
+    const collections = { news: { kind: "multi" as const, fields: { phase: { type: "enum", options: ["in work", "live & seen"] } } } };
+    const collectionsUi = { news: { workflow: { field: "phase", live: "live & seen", draft: "in work" } } };
+    expect(bulkActions({ features: ["bulk"], collections, collectionsUi }).map(({ action, set }) => ({ action, set }))).toEqual([{ action: "publish", set: { phase: "live & seen" } }, { action: "unpublish", set: { phase: "in work" } }, { action: "delete", set: undefined }]);
+    const { preset } = wired(FEATURES);
+    const startOf = (name: string) => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps.at(-1);
+    expect(startOf("startBulkPagePublish")).toBe("bulk.start:bulkUpdatePage?action=publish&set.status=published");
+    expect(startOf("startBulkPageUnpublish")).toBe("bulk.start:bulkUpdatePage?action=unpublish&set.status=draft");
+    expect(startOf("startBulkPageDelete")).toBe("bulk.start:bulkDeletePage?action=delete");
   });
 
   it("has no action for a single collection", () => {
@@ -259,7 +270,8 @@ describe("withBulkPipelines", () => {
     const result = wired(features);
     expect(result.left).toEqual([]);
     const { routes } = presetBulkConfig({ features, collections: contentTypes, modules: modulesFor(features) });
-    expect(routesOf(result.modules)).toEqual(routes);
+    expect(routesOf(result.modules)).toMatchObject(routes);
+    expect(routesOf(result.modules)).toHaveLength(routes.length);
     expect(names(result.pipelines)).toEqual(expect.arrayContaining(routes.map((route) => route.pipeline)));
     expect(result.triggers).toEqual(expect.arrayContaining(routes.map((route) => ({ event: `bulk.${route.pipeline}.scheduled`, pipeline: route.pipeline }))));
   });
@@ -278,6 +290,22 @@ describe("withBulkPipelines", () => {
     const own = preset.pipelines.map((pipeline) => (pipeline.name === "deletePage" ? definePipeline({ name: "deletePage", steps: ["authn.requireUser", "authz.require:pages.delete", "project.stamp", { atomic: ["content.remove:pages"] }, "events.emit:page.deleted"] }) : pipeline));
     const result = withBulkPipelines({ modules: modulesFor(FEATURES), triggers: preset.triggers, pipelines: own });
     expect(result.pipelines.find((pipeline) => pipeline.name === "bulkDeletePage")?.steps).toEqual(["bulk.loadEntry:bulkDeletePage", "authn.identifyActor", "authz.require:pages.delete", "project.stamp", { atomic: ["bulk.recordWrite", "content.expect:pages", "content.remove:pages"] }, "events.emit:page.deleted"]);
+  });
+
+  const madeUpFor = (result: { modules: readonly ModuleEntry[] }) => Object.fromEntries(configuredBulkRoutes(result.modules).map((route) => [route.pipeline, route.madeUpFor]));
+
+  it("names the steps behind the write that the event queue or a schedule makes up for, those of the pipeline alone", () => {
+    expect(madeUpFor(wired(FEATURES))).toMatchObject({ bulkUpdatePage: ["site.announcePaths", "events.relay"], bulkDeletePage: ["site.announcePaths", "events.relay"], bulkDeleteTeam: ["events.relay"] });
+    expect(madeUpFor(wired(["bulk"]))).toMatchObject({ bulkUpdatePage: ["site.announcePaths"], bulkDeleteTeam: undefined });
+    const { preset } = wired(FEATURES);
+    const own = preset.pipelines.map((pipeline) => (pipeline.name === "deletePage" ? definePipeline({ name: "deletePage", steps: ["authn.requireUser", "events.relay", { atomic: ["content.remove:pages", "events.emit:page.deleted"] }, "project.purge"] }) : pipeline));
+    expect(madeUpFor(withBulkPipelines({ modules: modulesFor(FEATURES), triggers: preset.triggers, pipelines: own }))).toMatchObject({ bulkDeletePage: undefined });
+  });
+
+  it("does not count the paths of a page as made up for when no schedule resumes them", () => {
+    const { preset } = wired(FEATURES);
+    const result = withBulkPipelines({ modules: modulesFor(FEATURES), triggers: preset.triggers.filter((trigger) => trigger.pipeline !== "resumePaths"), pipelines: preset.pipelines });
+    expect(madeUpFor(result)).toMatchObject({ bulkUpdatePage: ["events.relay"] });
   });
 
   it("leaves an action out of module, lane, pipelines and routes when its pipeline is not booted", () => {

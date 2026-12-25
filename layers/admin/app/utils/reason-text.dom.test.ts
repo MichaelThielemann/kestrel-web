@@ -54,6 +54,11 @@ describe('reasonText', () => {
     expect(apiErrorDisplay(t, refused, 'The page was not saved.')).toMatchObject({ message: `The page was not saved. ${words.message}`, fix: words.fix })
   })
 
+  it('words a refused start of a job on many entries by the step that refused it', () => {
+    expect(reasonText(t, { step: 'bulk.start:bulkUpdatePage?action=publish&set.status=published', details: { reason: 'too-many-jobs' } })).toEqual({ message: en['reason.bulk.too-many-jobs'], fix: en['reason.bulk.too-many-jobs.fix'] })
+    expect(reasonText(t, { step: 'bulk.advance', details: { reason: 'local-start' } })).toEqual({ message: en['reason.bulk.local-start'], fix: en['reason.askAdministrator'] })
+  })
+
   it('leaves a failure alone that names no reason of a module', () => {
     expect(reasonText(t, { step: 'other.step', details: { reason: 'sideways' } })).toBeNull()
     expect(reasonText(t, { step: 'content.update' })).toBeNull()

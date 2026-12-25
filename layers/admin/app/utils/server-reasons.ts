@@ -154,6 +154,32 @@ const REASONS = {
     'unknown-locale': { cause: 'reason.workflow.unknown-locale' },
     unknown: { cause: 'reason.workflow.unknown' },
   },
+  bulk: {
+    'selection-kind': { cause: 'reason.bulk.selection-kind', fix: 'reason.bulk.selection-kind.fix' },
+    'no-entries': { cause: 'reason.bulk.no-entries', fix: 'reason.bulk.no-entries.fix' },
+    'too-many-entries': { cause: 'reason.bulk.too-many-entries', fix: 'reason.bulk.too-many-entries.fix' },
+    'duplicate-entry': { cause: 'reason.bulk.duplicate-entry', fix: 'reason.bulk.duplicate-entry.fix' },
+    'version-missing': { cause: 'reason.bulk.version-missing', fix: 'reason.bulk.version-missing.fix' },
+    'folder-missing': { cause: 'reason.bulk.folder-missing', fix: 'reason.bulk.folder-missing.fix' },
+    'body-fixed': { cause: 'reason.bulk.body-fixed', fix: 'reason.bulk.body-fixed.fix' },
+    'request-key-used': { cause: 'reason.bulk.request-key-used', fix: 'reason.bulk.request-key-used.fix' },
+    'too-many-jobs': { cause: 'reason.bulk.too-many-jobs', fix: 'reason.bulk.too-many-jobs.fix' },
+    ended: { cause: 'reason.bulk.ended', fix: 'reason.bulk.ended.fix' },
+    'under-way': { cause: 'reason.bulk.under-way', fix: 'reason.bulk.under-way.fix' },
+    'nothing-to-retry': { cause: 'reason.bulk.nothing-to-retry', fix: 'reason.bulk.nothing-to-retry.fix' },
+    'removed-meanwhile': { cause: 'reason.bulk.removed-meanwhile', fix: 'reason.bulk.removed-meanwhile.fix' },
+    'local-start': { cause: 'reason.bulk.local-start', adminFix: 'reason.bulk.local-start.adminFix' },
+  },
+  bulkEntry: {
+    'run-lost': { cause: 'reason.bulkEntry.run-lost', fix: 'reason.bulkEntry.run-lost.fix', adminFix: 'reason.bulkEntry.run-lost.adminFix' },
+    'written-before-lost-outcome': { cause: 'reason.bulkEntry.written-before-lost-outcome', fix: 'reason.bulkEntry.written-before-lost-outcome.fix', adminFix: 'reason.bulkEntry.written-before-lost-outcome.adminFix' },
+    'version-missing': { cause: 'reason.bulkEntry.version-missing', fix: 'reason.bulkEntry.version-missing.fix' },
+  },
+  bulkStop: {
+    'account-blocked': { cause: 'reason.bulkStop.account-blocked', fix: 'reason.bulkStop.account-blocked.fix' },
+    'right-withdrawn': { cause: 'reason.bulkStop.right-withdrawn', fix: 'reason.bulkStop.right-withdrawn.fix' },
+    'action-gone': { cause: 'reason.bulkStop.action-gone', fix: 'reason.bulkStop.action-gone.fix' },
+  },
 } as const satisfies Record<string, Record<string, ServerReasonKeys>>
 
 export type ReasonArea = keyof typeof REASONS

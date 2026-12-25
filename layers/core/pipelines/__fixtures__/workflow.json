@@ -2028,13 +2028,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
-      "bulk.start:bulkUpdateTeam?action=publish"
+      "bulk.start:bulkUpdateTeam?action=publish&set.status=published"
     ],
     "startBulkTeamUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
-      "bulk.start:bulkUpdateTeam?action=unpublish"
+      "bulk.start:bulkUpdateTeam?action=unpublish&set.status=draft"
     ],
     "stripStoredMedia": [
       "authn.requireUser",

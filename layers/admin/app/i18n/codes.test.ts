@@ -86,6 +86,9 @@ const wordings: Record<string, Wording> = {
   },
   SITE_REASONS: reasons('site'),
   WORKFLOW_REASONS: reasons('workflow'),
+  BULK_REQUEST_REASONS: reasons('bulk'),
+  BULK_ENTRY_REASONS: reasons('bulkEntry'),
+  BULK_STOP_CODES: reasons('bulkStop'),
   IMAGE_FAILURE_CODES: {
     keysOf: (code) => {
       const { cause, fix, editorFix } = imageFailureKeys(code)

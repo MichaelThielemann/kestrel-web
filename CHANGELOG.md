@@ -698,7 +698,7 @@
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at
-  that moment, and with the same events and audit entries. The feature sets up `@michaelthielemann/kestrel-bulk-default`
+  that moment, and with the same events and audit entries, the latter without a client address. The feature sets up `@michaelthielemann/kestrel-bulk-default`
   and adds a start route per action (`POST /admin/<collection>/bulk/<action>`, the permission of the action), the routes
   `GET /admin/bulk-jobs`, `GET /admin/bulk-jobs/:id` and `POST /admin/bulk-jobs/:id/cancel`, `/retry` and `/remove`,
   which reach only the caller's own jobs, `advanceBulkJobs` (every minute), `removeUserBulkJobs` (on `user.deleted`) and,
@@ -709,6 +709,8 @@
   `preset/bulk-source-missing`, `preset/bulk-source-unrouted`, `preset/bulk-not-derivable` and
   `preset/bulk-action-name`. `create-kestrel` lists the feature; see "Actions on many entries" in
   `docs/consuming-kestrel-web.md`.
+- Admin: German and English texts for every reason `@michaelthielemann/kestrel-bulk-default` gives for a refused start, a
+  failed entry and a stopped job (text keys `reason.bulk.*`, `reason.bulkEntry.*` and `reason.bulkStop.*`).
 - The boot warnings under Insights label the module and the check of a warning, and their help text names the
   configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).
 - `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,

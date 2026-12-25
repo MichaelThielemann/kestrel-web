@@ -1969,8 +1969,11 @@ No entry is written twice: one whose run a restart cut off behind the write coun
 The body of a start is `{ requestKey, selection: { kind: "entries", entries: [{ id, updatedAt }] }, body?, query? }`.
 `requestKey` is a value the client makes up per start: a second request with the same key gets the same job. `updatedAt` is
 the version the entry was read in; an entry that changed since is left as it is and reported. `body` and `query` reach every
-entry as they would reach the route of a single one: the comment of a transition, the status and the locale without a
-workflow (`{ "status": "published" }` for `publish`, since both actions run the pipeline that saves an entry).
+entry as they would reach the route of a single one, such as the comment of a transition or the locale. `publish` and
+`unpublish` without a workflow both run the pipeline that saves an entry, and the server sets the status in it itself
+(`bulk.start:bulkUpdatePage?action=publish&set.status=published`; field and values as in the collection's `workflow` in
+`collectionsUi`): leave it out of `body`. A body that names another status is refused with 400 and `details.reason`
+`body-fixed`.
 
 **Same checks as a single action.** Each entry runs the pipeline that serves a single one, with your overrides in the preset
 and your own version in `pipelines/index.ts`. The server derives `bulk<Pipeline>` from the pipelines it boots, such as
@@ -2005,6 +2008,13 @@ and the queue makes at least one attempt more than the module (`preset/bulk-lane
 hand-written entry that misses either; `bulkQueueConfig()` returns both). Without it they run in the process that answered, and
 `advanceBulkJobs`, every minute, goes on with what a restart left. Publishing many pages renders each of them, see
 "Re-rendering in the background" in the deployment guide.
+
+**After a crash.** An entry whose run ended before it wrote runs again. One that was written is not written again, and it is
+done when nothing behind the write can be missing: with `eventsQueue` the queue delivers its stored event, and `resumePaths`
+works off the paths of a page. The preset names these steps in `madeUpFor` of the route (`events.relay`,
+`site.announcePaths`), as far as the pipeline has them behind the write. Without the queue, or with a step of your own that
+writes there, the entry is listed as failed with `details.reason` `written-before-lost-outcome` and the steps in question. In a
+hand-written entry you set `madeUpFor` on the routes yourself.
 
 **Limits.** 1000 entries per job and 5 jobs under way per account. Change them with
 `overrides["@michaelthielemann/kestrel-bulk-default"]` in `presetModuleConfig()` (`maxEntries`, `maxOpenJobs`,
