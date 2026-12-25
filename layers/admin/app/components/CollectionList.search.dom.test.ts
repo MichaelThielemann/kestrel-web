@@ -68,6 +68,29 @@ describe('searching a list', () => {
     expect(chosen()).toBe(1)
   }, 15_000)
 
+  it('says how many entries match also where the list has one page only', async () => {
+    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: (): ListPage<unknown> => ({ items: Array.from({ length: 12 }, (_, n) => row(n, false)), total: 12 }) }))
+    const { search, spoken } = await mounted()
+    await expect.poll(spoken, { timeout: 5000 }).toBe('12 results')
+    await search('note 1')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('3 matches')
+    await search('note 11')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('1 match')
+    await search('')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('12 results')
+  }, 25_000)
+
+  it('says that only this page was searched where the others cannot be read', async () => {
+    onTestFinished(registerEndpoint('/api/admin/notes', { method: 'GET', handler: (event): ListPage<unknown> => {
+      const { limit } = getQuery(event)
+      if (Number(limit) > 25) throw new Error('away')
+      return { items: Array.from({ length: 25 }, (_, n) => row(n, false)), total: 160 }
+    } }))
+    const { search, spoken } = await mounted()
+    await search('note 2')
+    await expect.poll(spoken, { timeout: 5000 }).toBe('6 matches on this page')
+  }, 15_000)
+
   it('drops the selection at once when only entries with a working copy are wanted', async () => {
     const { wrapper, choose, spoken, chosen } = await mounted()
     await choose(1)

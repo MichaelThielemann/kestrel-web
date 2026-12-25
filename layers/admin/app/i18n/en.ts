@@ -2540,6 +2540,10 @@ export const en = {
   'list.searchLoading': 'Searching all pages: {done} of {total} entries…',
   'list.searchResult_one': '{total} match across all pages',
   'list.searchResult_other': '{total} matches across all pages',
+  'list.searchHits_one': '{total} match',
+  'list.searchHits_other': '{total} matches',
+  'list.searchHitsOnPage_one': '{total} match on this page',
+  'list.searchHitsOnPage_other': '{total} matches on this page',
   'list.searchPageOnly': "Only this page was searched: the other pages couldn't be loaded.",
 
   'account.password.menu': 'Change password',

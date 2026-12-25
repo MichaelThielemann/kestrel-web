@@ -138,13 +138,14 @@ const resultsLabel = computed(() => t(`list.result_${pluralRule(lang.value, tota
 const searchLabel = computed(() => {
   if (searchScope.value === 'loading') return t('list.searchLoading', searchProgress.value)
   const n = filteredRows.value.length
-  return t(`list.searchResult_${pluralRule(lang.value, n)}`, { total: n })
+  const form = pluralRule(lang.value, n)
+  return t(searchAcross.value ? `list.searchResult_${form}` : searchFailed.value ? `list.searchHitsOnPage_${form}` : `list.searchHits_${form}`, { total: n })
 })
 const srStatus = useListStatus({
   selected,
   clear: clearSelection,
   shows: [() => normalizeSearch(search.value), copiesOnly, () => props.locale, collection],
-  listed: () => (searchAcross.value && !showTree.value ? searchLabel.value : resultsLabel.value),
+  listed: () => (showTree.value || searchScope.value === 'none' ? resultsLabel.value : searchLabel.value),
   busy: () => (duplicating.value ? t('duplicate.running') : checking.value ? t('list.checkingDelete') : selectSaid.value),
 })
 

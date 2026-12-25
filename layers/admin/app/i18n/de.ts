@@ -2542,6 +2542,10 @@ export const de: Record<CatalogKey, string> = {
   'list.searchLoading': 'Alle Seiten werden durchsucht: {done} von {total} Einträgen\u00a0…',
   'list.searchResult_one': '{total} Treffer auf allen Seiten',
   'list.searchResult_other': '{total} Treffer auf allen Seiten',
+  'list.searchHits_one': '{total} Treffer',
+  'list.searchHits_other': '{total} Treffer',
+  'list.searchHitsOnPage_one': '{total} Treffer auf dieser Seite',
+  'list.searchHitsOnPage_other': '{total} Treffer auf dieser Seite',
   'list.searchPageOnly': 'Nur diese Seite wurde durchsucht: Die übrigen Seiten konnten nicht geladen werden.',
 
   'account.password.menu': 'Passwort ändern',
