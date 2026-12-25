@@ -3,6 +3,7 @@ import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { quiet } from "../../support/quiet.ts";
+import { push } from "../../support/router.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -11,6 +12,7 @@ const AUTO_REDIRECTS = [
   { from: "/alter/pfad/der/sehr/langen/veranstaltungsreihe/sommerprogramm-zweitausendvierundzwanzig", to: "/neuer/pfad/der/veranstaltungsreihe/sommerprogramm" },
   { from: "/ueber-uns/team", to: "https://beispiel.example/unternehmen/team" },
 ];
+const REFUSED = ["name-taken", "stale", "type-mismatch", "replace-in-progress", "metadata-unreadable", "not-trashed"];
 
 async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
@@ -60,6 +62,35 @@ test("the toast reserve on a phone takes the colour of the surface", async ({ pa
   expect(band.image).toContain(band.surface);
   expect(band.size).toBe("100% 150px");
   expect(band.position).toBe("50% 100%");
+});
+
+test("a stack of messages higher than the screen ends at its top, shows the newest whole and brings each into view by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.route(/\/api\/media\?.*ids=refused-/, (route) => {
+    const reason = REFUSED[Number(/refused-(\d)/.exec(route.request().url())?.[1])];
+    return route.fulfill({ status: 409, json: { error: "x", code: "CONFLICT", step: "media.query", details: { reason } } });
+  });
+  await open(page, "/admin/media");
+  const toasts = page.locator(".ui-toast");
+  for (const at of REFUSED.keys()) {
+    await push(page, `/admin/media?file=refused-${at}`);
+    await expect(toasts).toHaveCount(at + 1);
+  }
+  await expect(page.locator(".ui-toasts--scrolls")).toBeVisible();
+  const shown = (at: number) => toasts.nth(at).evaluate((toast) => {
+    const region = toast.closest(".ui-toasts")?.getBoundingClientRect();
+    const box = toast.getBoundingClientRect();
+    return { top: region?.top, whole: region !== undefined && box.top >= region.top && box.bottom <= region.bottom && box.right <= window.innerWidth };
+  });
+  await expect.poll(() => shown(REFUSED.length - 1)).toEqual({ top: 0, whole: true });
+  expect(await shown(0)).toEqual({ top: 0, whole: false });
+
+  await toasts.last().getByRole("button", { name: "Schließen" }).focus();
+  for (const at of [...REFUSED.keys()].reverse().slice(1)) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(toasts.nth(at).getByRole("button", { name: "Schließen" })).toBeFocused();
+    await expect.poll(() => shown(at)).toEqual({ top: 0, whole: true });
+  }
 });
 
 test("the configuration cards of a phone show each key whole and line up with the search field", async ({ page }) => {

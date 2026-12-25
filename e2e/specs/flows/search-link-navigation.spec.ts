@@ -1,16 +1,9 @@
 import type { Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { push } from "../../support/router.ts";
 
 const HEADING = "Ankerziel";
-
-declare global {
-  interface Element { __vue_app__?: { config: { globalProperties: { $router: { push: (to: string) => Promise<unknown> } } } } }
-}
-
-const push = (page: Page, to: string): Promise<void> => page.evaluate(async (target) => {
-  await document.querySelector("#__nuxt")?.__vue_app__?.config.globalProperties.$router.push(target);
-}, to);
 
 const scrolled = (page: Page): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
 const focused = (page: Page): Promise<string> => page.evaluate(() => document.activeElement?.id ?? "");
