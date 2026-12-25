@@ -63,6 +63,27 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   });
 }
 
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`the file viewer shows the whole focus ring of its last field, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openLibraryAtUsed(page);
+    await page.getByRole("button", { name: USED }).dblclick();
+    const field = page.locator(".media-viewer__details input").last();
+    await focusByKeyboard(page, field);
+    const { ring, room } = await field.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const bottom = element.getBoundingClientRect().bottom;
+      let room = Infinity;
+      for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+        if (getComputedStyle(box).overflowY !== "visible") room = Math.min(room, box.getBoundingClientRect().top + box.clientTop + box.clientHeight - bottom);
+      }
+      return { ring: parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset), room };
+    });
+    expect(ring).toBeGreaterThan(0);
+    expect(room).toBeGreaterThanOrEqual(ring);
+  });
+}
+
 test("the file panel of the library shows the whole focus ring of a use", async ({ page }) => {
   await openLibraryAtUsed(page);
   await page.getByRole("button", { name: USED }).click();

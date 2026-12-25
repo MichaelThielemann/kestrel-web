@@ -372,9 +372,11 @@ a.media-viewer__ext { display: inline-flex; align-items: center; gap: var(--k-sp
   overflow-y: auto;
   padding-inline: var(--k-space-4);
   margin-inline: calc(-1 * var(--k-space-4));
+  padding-block-end: var(--k-space-4);
+  margin-block-end: calc(-1 * var(--k-space-4));
 
   &:focus-visible { outline: var(--k-focus-width) solid var(--k-focus-ring); outline-offset: calc(-1 * var(--k-focus-width)); }
-  @include fade.scroll-fade(var(--k-space-10));
+  @include fade.scroll-fade(var(--k-space-10), var(--k-space-4));
 }
 .media-viewer__details > * { min-width: 0; }
 .media-viewer__delete { white-space: nowrap; }
