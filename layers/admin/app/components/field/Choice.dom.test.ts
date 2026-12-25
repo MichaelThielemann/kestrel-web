@@ -19,6 +19,7 @@ async function mountChoice(options: Record<string, unknown>, modelValue: string 
   const wrapper = await mountSuspended(FieldChoice, {
     props: { field: field(options), name: 'Colours', locale: 'en', modelValue, 'onUpdate:modelValue': (v: unknown) => updates.push(v), ...extra },
     attachTo: document.body,
+    global: { provide: { [viewOnlyKey as symbol]: ref(extra.viewOnly === true) } },
   })
   return { wrapper, updates }
 }
@@ -113,9 +114,18 @@ describe('field/Choice sortable', () => {
     wrapper.unmount()
   })
 
-  it('shows the order without controls when the field is disabled', async () => {
+  it('keeps the controls in place and locks them while the field is disabled', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'], { disabled: true })
-    expect(wrapper.findAll('.ui-sort-row__label').map((n) => n.text())).toEqual(['Blue', 'Red'])
+    for (const control of ['[data-sort="grip"]', '[data-sort="remove"]', '[role="combobox"]']) {
+      expect(wrapper.get(control).attributes('disabled')).toBeDefined()
+    }
+    wrapper.unmount()
+  })
+
+  it('shows the order without controls in the read-only view', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'], { disabled: true, viewOnly: true })
+    expect(wrapper.html()).toContain('Blue')
+    expect(wrapper.html()).toContain('Red')
     expect(wrapper.find('[data-sort="grip"]').exists()).toBe(false)
     expect(wrapper.find('[data-sort="remove"]').exists()).toBe(false)
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)

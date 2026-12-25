@@ -11,6 +11,7 @@ import { blockImageSizesKey } from '../../utils/media-crop'
 import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 import { boundaryCast } from '#kestrel/cast'
 import FieldMedia from './Media.vue'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 
 function stubMatchMedia(matches: boolean) {
   const base: MediaQueryList = {
@@ -644,9 +645,19 @@ describe('field/Media order of a multiple field', () => {
     wrapper.unmount()
   })
 
-  it('shows no sorting for a disabled field or a single file field', async () => {
+  it('keeps sorting and adding in place and locks them while the field is disabled', async () => {
     apiHandler.fn = (_path, options) => byIds(options)
-    const disabled = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'], disabled: true } })
+    const locked = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'], disabled: true } })
+    await vi.waitFor(() => expect(names(locked)).toEqual(['f1.jpg', 'f2.jpg']))
+    for (const control of ['[data-sort="grip"]', '[data-sort="up"]', '[data-sort="remove"]', '.field-media__pick']) {
+      expect(locked.get(control).attributes('disabled')).toBeDefined()
+    }
+    locked.unmount()
+  })
+
+  it('shows no sorting in the read-only view or for a single file field', async () => {
+    apiHandler.fn = (_path, options) => byIds(options)
+    const disabled = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f2'], disabled: true }, global: { provide: { [viewOnlyKey as symbol]: ref(true) } } })
     await vi.waitFor(() => expect(names(disabled)).toEqual(['f1.jpg', 'f2.jpg']))
     expect(disabled.find('[data-sort="grip"]').exists()).toBe(false)
     expect(disabled.find('[data-sort="up"]').exists()).toBe(false)

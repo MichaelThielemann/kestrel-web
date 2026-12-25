@@ -6,6 +6,7 @@ defineProps<{
   locale: string
   blocks: SourceOnlyBlock[]
   canCopy: boolean
+  locked?: boolean
 }>()
 const emit = defineEmits<{ copy: [] }>()
 const { t } = useT()
@@ -29,7 +30,7 @@ const { t } = useT()
         </KestrelUiTooltip>
       </li>
     </ol>
-    <KestrelUiButton v-if="canCopy" type="button" variant="secondary" size="sm" icon="copy" class="blocks-source__copy" :aria-label="t('translationSource.copyBlocksLabel', { locale: locale.toUpperCase() })" @click="emit('copy')">{{ t('translationSource.copyBlocks') }}</KestrelUiButton>
+    <KestrelUiButton v-if="canCopy" type="button" variant="secondary" size="sm" icon="copy" class="blocks-source__copy" :disabled="locked" :aria-label="t('translationSource.copyBlocksLabel', { locale: locale.toUpperCase() })" @click="emit('copy')">{{ t('translationSource.copyBlocks') }}</KestrelUiButton>
   </KestrelUiDisclosure>
 </template>
 

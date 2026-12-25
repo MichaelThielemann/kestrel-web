@@ -6,6 +6,7 @@ defineProps<{
   locale: string
   text: string
   canCopy: boolean
+  locked?: boolean
   empty?: boolean
   same?: boolean
 }>()
@@ -26,7 +27,7 @@ const { t } = useT()
           size="sm"
           icon="copy"
           wrap
-          :disabled="same"
+          :disabled="same || locked"
           @click="emit('copy')"
         >{{ t('translationSource.copy', { field: name.replaceAll('-', '\u2011') }) }}</KestrelUiButton>
       </KestrelUiDisabledHint>

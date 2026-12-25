@@ -54,15 +54,15 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
           <KestrelUiButton variant="icon" size="sm" class="field-media__crop" :disabled="disabled" :aria-label="t('mediaCrop.openFor', { name: shownName })" @click="emit('crop')"><KestrelUiIcon name="crop" :size="16" /></KestrelUiButton>
           <template #content>{{ t('mediaCrop.openFor', { name: shownName }) }}</template>
         </KestrelUiTooltip>
-        <KestrelUiTooltip v-if="canReplace && !disabled && !readonly">
+        <KestrelUiTooltip v-if="canReplace && !readonly">
           <KestrelUiButton
-            :id="controlId" variant="icon" size="sm" class="field-media__replace" :aria-label="t('field.media.replaceName', { name: shownName })" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
+            :id="controlId" variant="icon" size="sm" class="field-media__replace" :disabled="disabled" :aria-label="t('field.media.replaceName', { name: shownName })" :aria-invalid="invalid ? 'true' : undefined" :aria-describedby="describedby"
             @click="emit('replace')"
           ><KestrelUiIcon name="refresh" :size="16" /></KestrelUiButton>
           <template #content>{{ t('field.media.replaceName', { name: shownName }) }}</template>
         </KestrelUiTooltip>
-        <KestrelUiTooltip v-if="!disabled && !readonly">
-          <KestrelUiButton variant="icon" size="sm" class="field-media__remove" :aria-label="t('field.media.remove', { name: shownName })" @click="emit('remove')"><KestrelUiIcon name="x" :size="16" /></KestrelUiButton>
+        <KestrelUiTooltip v-if="!readonly">
+          <KestrelUiButton variant="icon" size="sm" class="field-media__remove" :disabled="disabled" :aria-label="t('field.media.remove', { name: shownName })" @click="emit('remove')"><KestrelUiIcon name="x" :size="16" /></KestrelUiButton>
           <template #content>{{ t('field.media.remove', { name: shownName }) }}</template>
         </KestrelUiTooltip>
       </span>

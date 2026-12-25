@@ -156,9 +156,7 @@ const uploadField: UploadField = {
     if (result.notice !== undefined) uploadNotice.value = result.notice
   },
 }
-const form = inject(editorFormContextKey, null)
-const uploads = form?.uploads
-const saving = computed(() => form?.saving.value === true)
+const uploads = inject(editorFormContextKey, null)?.uploads
 const address = props.fieldKey === undefined ? null : `${inject(rowPathKey, null) ?? inject(fieldScopeKey, null) ?? ''}/${props.fieldKey}`
 const session = uploads && address !== null ? uploads.session(address, uploadField) : null
 const uploadNotice = ref(session?.left.value ?? '')
@@ -264,8 +262,9 @@ async function onConfirm(picked: string[]) {
           class="field-media__list"
           :items="sortItems"
           :label="name"
-          :reorderable="!disabled"
-          :removable="!disabled"
+          :disabled="disabled"
+          reorderable
+          removable
           :warnings="warnedIds"
           :warning-labels="altLabels"
           :described-by="f['aria-describedby']"
@@ -296,18 +295,19 @@ async function onConfirm(picked: string[]) {
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
-        <KestrelUiEmptyText v-else-if="!ids.length && ((disabled && !saving) || (!canLibrary && !canUpload))" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
+        <KestrelUiEmptyText v-else-if="!ids.length && !canLibrary && !canUpload" class="field-media__empty">{{ t('field.media.empty') }}</KestrelUiEmptyText>
         <KestrelFieldMediaDropzone
-          v-else-if="!ids.length" :inert="saving || undefined" :class="{ 'field-media__locked': saving }" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
+          v-else-if="!ids.length" :inert="disabled || undefined" :class="{ 'field-media__locked': disabled }" :name="name" :multiple="multiple" :accept="accept" :can-library="canLibrary" :can-upload="canUpload" :invalid="!!error" :warning="!!f.class"
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
         />
         <KestrelUiButton
-          v-if="multiple && ids.length && !disabled && !viewOnly && canLibrary"
+          v-if="multiple && ids.length && !viewOnly && canLibrary"
           :id="f.id"
           type="button"
           variant="secondary"
           icon="plus"
           class="field-media__pick"
+          :disabled="disabled"
           :aria-disabled="atLimit || undefined"
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
           :aria-invalid="limit.over ? undefined : f['aria-invalid']"

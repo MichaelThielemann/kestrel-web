@@ -100,8 +100,8 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :items="sortItems"
           :label="name"
           :disabled="disabled"
-          :reorderable="!disabled"
-          :removable="!disabled"
+          reorderable
+          removable
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           :warnings="unavailable"
@@ -114,8 +114,8 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           </template>
         </UiSortList>
         <UiSelect
-          v-if="!disabled && remaining.length"
-          :disabled="atLimit"
+          v-if="remaining.length"
+          :disabled="disabled || atLimit"
           :model-value="null"
           :options="remaining"
           :placeholder="t('field.choice.add')"

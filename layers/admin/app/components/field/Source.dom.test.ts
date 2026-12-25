@@ -53,4 +53,10 @@ describe('field source', () => {
     expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.get('.field-source__text').text()).toBe('Hallo Welt')
   })
+
+  it('keeps the copy button in place and locks it while locked', async () => {
+    const wrapper = await mountSuspended(Source, { props: { ...props, locked: true } })
+    await wrapper.get('summary').trigger('click')
+    expect(wrapper.get('button.ui-button').attributes('disabled')).toBeDefined()
+  })
 })

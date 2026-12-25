@@ -54,19 +54,16 @@ for (const size of [{ width: 1440, height: 600 }, { width: 1100, height: 600 }, 
 }
 
 async function positions(page: Page): Promise<string[]> {
-  return page.locator(".editor3__fields").locator(".ui-field, .ui-fieldset, .locale-bar__item, .field-media-zone").evaluateAll((all) => all.map((element) => {
+  return page.locator(".editor3__fields :is(button, input, textarea, .ui-field, .ui-fieldset, .ui-sort-row, .field-media-zone, .field-source), .blocks-source, .blocks-source button").evaluateAll((all) => all.map((element) => {
     const box = element.getBoundingClientRect();
     return `${String(Math.round(box.x))} ${String(Math.round(box.y))} ${String(Math.round(box.width))}x${String(Math.round(box.height))}`;
   }));
 }
 
-test("nothing in the right column moves while the entry saves", async ({ page, adminApi }) => {
-  await openPage(page, adminApi, []);
-  const title = page.getByRole("textbox", { name: "Titel", exact: true });
-  await title.fill(`${await title.inputValue()} neu`);
-  await expect(page.locator(".field-media-zone").first()).toBeVisible();
+async function expectStillWhileSaving(page: Page): Promise<void> {
+  await expect(saveButton(page)).toBeEnabled();
+  await page.waitForLoadState("networkidle");
   const before = await positions(page);
-
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route(/\/api\/pages\/[^/]+$/, async (route) => {
@@ -76,8 +73,54 @@ test("nothing in the right column moves while the entry saves", async ({ page, a
   });
   await saveButton(page).click();
   await expect(saveButton(page)).toHaveAttribute("aria-busy", "true");
-  expect(await positions(page)).toEqual(before);
+  expect(await positions(page), "while saving").toEqual(before);
   release();
   await expect(saveButton(page)).toHaveText("Gespeichert");
-  expect(await positions(page)).toEqual(before);
+  expect(await positions(page), "after saving").toEqual(before);
+}
+
+test("nothing in the right column moves while the entry saves", async ({ page, adminApi }) => {
+  await openPage(page, adminApi, []);
+  const title = page.getByRole("textbox", { name: "Titel", exact: true });
+  await title.fill(`${await title.inputValue()} neu`);
+  await expect(page.locator(".field-media-zone").first()).toBeVisible();
+  await expectStillWhileSaving(page);
+});
+
+test("filled media and a choice list stay in place while the entry saves", async ({ page, adminApi, seed }) => {
+  await openPage(page, adminApi, [{ id: "g", type: "gallery", props: { images: [seed.photo, seed.spare], share: ["link", "mail"] } }]);
+  await treeBlock(page, "Galerie").click();
+  await page.locator(".block-fields .field-media__list").getByRole("button", { name: /nach unten/ }).first().click();
+  await expectStillWhileSaving(page);
+});
+
+test("a single picture stays in place while the entry saves", async ({ page, adminApi, seed }) => {
+  await openPage(page, adminApi, [{ id: "h", type: "hero", props: { heading: "Start", image: seed.photo } }]);
+  await treeBlock(page, "Hero").click();
+  await page.locator(".block-fields").getByRole("textbox", { name: /Überschrift/ }).fill("Start neu");
+  await expectStillWhileSaving(page);
+});
+
+test("the rows of a repeater stay in place while the entry saves", async ({ page, adminApi }) => {
+  await openPage(page, adminApi, [{ id: "l", type: "lists", props: { first: rows.slice(0, 3), second: [] } }]);
+  await treeBlock(page, "Zwei Listen").click();
+  await page.locator(".block-fields .ui-repeater__add").first().click();
+  await expectStillWhileSaving(page);
+});
+
+test("an open source and the missing blocks stay in place while a translation saves", async ({ page, adminApi }) => {
+  await openPage(page, adminApi, [{ id: "p", type: "prose", props: { body: "<p>Quelle</p>" } }]);
+  await expect(page.locator(".block-tree").first()).toBeVisible();
+  await page.goto(page.url().replace("locale=de", "locale=en"));
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`Translation ${String(Date.now())}`);
+  await page.getByRole("textbox", { name: "Adresse" }).fill(`translation-${String(Date.now())}`);
+  await saveButton(page).click();
+  await expect(saveButton(page)).toHaveText("Gespeichert");
+  await page.reload();
+  await page.getByRole("textbox", { name: "Titel", exact: true }).fill(`Second ${String(Date.now())}`);
+  await page.getByText("Quelle (DE)", { exact: true }).first().click();
+  await expect(page.locator(".field-source__text").first()).toBeVisible();
+  await page.getByText(/^Fehlende Blöcke aus DE/).click();
+  await expect(page.locator(".blocks-source__copy")).toBeVisible();
+  await expectStillWhileSaving(page);
 });

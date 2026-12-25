@@ -15,6 +15,7 @@ import { resolveLocalized } from '../../utils/localized'
 import type { FieldZone } from '../../utils/field-component'
 import type { RowErrorMap } from '../../utils/row-errors'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
   layout?: LayoutNode[]
@@ -31,6 +32,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ update: [name: string, value: unknown] }>()
 const { t, lang } = useT()
+const viewOnly = useViewOnly()
 
 const nodes = computed<LayoutNode[]>(() =>
   props.layout ?? Object.keys(props.fields).map((f) => ({ kind: 'row', fields: [f], tracks: [1] })),
@@ -169,7 +171,7 @@ const renderNodes = computed<RenderNode[]>(() => {
             :zone="zoneOf(fname)"
             @update:model-value="(v) => emit('update', fname, v)"
           />
-          <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!disabled" @copy="source!.copy(fname)" />
+          <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
         </div>
         <div v-if="row.zone" class="ui-field-cell">
           <DateZone
@@ -203,7 +205,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           :zone="zoneOf(fname)"
           @update:model-value="(v) => emit('update', fname, v)"
         />
-        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!disabled" @copy="source!.copy(fname)" />
+        <FieldSourceView v-if="sourceFor(fname)" :name="fieldLabel(fname)" :locale="source!.locale" :text="sourceFor(fname)!.text" :empty="sourceFor(fname)!.empty" :same="sourceFor(fname)!.same" :can-copy="!viewOnly" :locked="disabled" @copy="source!.copy(fname)" />
       </div>
       <div v-if="node.row.zone" class="ui-field-cell">
         <DateZone

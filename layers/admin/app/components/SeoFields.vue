@@ -88,7 +88,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
-    <KestrelFieldSource v-if="source" :name="t('seo.metaTitle')" :locale="source.locale" :text="sourceTitle" :empty="sourceTitle === ''" :same="(value.title ?? '').trim() === sourceTitle" :can-copy="!disabled" @copy="patch({ title: sourceTitle })" />
+    <KestrelFieldSource v-if="source" :name="t('seo.metaTitle')" :locale="source.locale" :text="sourceTitle" :empty="sourceTitle === ''" :same="(value.title ?? '').trim() === sourceTitle" :can-copy="!viewOnly" :locked="disabled" @copy="patch({ title: sourceTitle })" />
 
     <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
       <template #default="f">
@@ -104,7 +104,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
         />
       </template>
     </KestrelUiField>
-    <KestrelFieldSource v-if="source" :name="t('seo.metaDescription')" :locale="source.locale" :text="sourceDescription" :empty="sourceDescription === ''" :same="(value.description ?? '').trim() === sourceDescription" :can-copy="!disabled" @copy="patch({ description: sourceDescription })" />
+    <KestrelFieldSource v-if="source" :name="t('seo.metaDescription')" :locale="source.locale" :text="sourceDescription" :empty="sourceDescription === ''" :same="(value.description ?? '').trim() === sourceDescription" :can-copy="!viewOnly" :locked="disabled" @copy="patch({ description: sourceDescription })" />
 
     <KestrelUiField v-if="viewOnly" :label="noindexLabel">
       <template #default="f">

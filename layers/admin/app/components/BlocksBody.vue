@@ -287,7 +287,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         :readonly="!ctx.canWrite.value"
         :focus-request="focusRequest"
       />
-      <KestrelBlocksSource v-if="blockSource.source.value && blockSource.sourceOnly.value.length" :locale="blockSource.source.value.locale" :blocks="blockSource.sourceOnly.value" :can-copy="!readOnly" @copy="insertMissing" />
+      <KestrelBlocksSource v-if="blockSource.source.value && blockSource.sourceOnly.value.length" :locale="blockSource.source.value.locale" :blocks="blockSource.sourceOnly.value" :can-copy="ctx.canWrite.value" :locked="saving" @copy="insertMissing" />
       <span class="editor3__live" aria-live="polite">{{ liveMessage }}</span>
     </nav>
 

@@ -75,10 +75,10 @@ describe('field/Media empty state', () => {
     expect(zone.text()).toContain(en['field.media.library'])
   })
 
-  it('shows plain text, no zone, for a disabled field', async () => {
-    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null, disabled: true } })
+  it('shows plain text, no zone, in the read-only view', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null, disabled: true }, global: { provide: { [viewOnlyKey as symbol]: ref(true) } } })
     expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain(en['field.media.empty'])
+    expect(wrapper.find('.field-media__read').exists()).toBe(true)
   })
 
   it('opens the library from its button', async () => {
@@ -135,9 +135,17 @@ describe('field/Media chosen file', () => {
     wrapper.unmount()
   })
 
-  it('shows no replace or remove button for a disabled field', async () => {
+  it('keeps replace and remove in place and locks them while the field is disabled', async () => {
     apiHandler.items = [item('f1', 'hero.jpg')]
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: 'f1', disabled: true } })
+    await vi.waitFor(() => expect(wrapper.find('.field-media__filename').exists()).toBe(true))
+    expect(wrapper.get('.field-media__replace').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.field-media__remove').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows no replace or remove button in the read-only view', async () => {
+    apiHandler.items = [item('f1', 'hero.jpg')]
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: 'f1', disabled: true }, global: { provide: { [viewOnlyKey as symbol]: ref(true) } } })
     await vi.waitFor(() => expect(wrapper.find('.field-media__filename').exists()).toBe(true))
     expect(wrapper.find('.field-media__replace').exists()).toBe(false)
     expect(wrapper.find('.field-media__remove').exists()).toBe(false)
