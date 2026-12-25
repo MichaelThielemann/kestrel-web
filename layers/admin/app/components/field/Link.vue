@@ -232,7 +232,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
   .ui-link__text-suffix {
     position: absolute;
     inset-block: 1px;
-    inset-inline-end: 1px;
+    inset-inline-end: 3px;
     display: inline-flex;
     align-items: center;
     gap: 0;

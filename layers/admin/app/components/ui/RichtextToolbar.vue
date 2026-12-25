@@ -333,6 +333,10 @@ function onMenuClosed(event: Event) {
       }
     }
 
+    &__link-target {
+      flex: 1 1 100%;
+    }
+
     &__link {
       @include mixins.control-line;
       container: rt-link / inline-size;
