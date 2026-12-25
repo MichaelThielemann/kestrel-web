@@ -57,11 +57,11 @@ export interface TrashRestoreOutcome {
   message?: DisplayText
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
-  /** Why it came back offline, or, with the refusal `confirm`, why the server will bring it back as a draft; absent there when it comes back live. */
+  /** Why it came back offline, or, with the refusal `confirm`, why the server will bring it back as a draft; absent there when the server names no other state. */
   draftCauses?: TrashDraftCause[]
   /** Whether the entry was live and came back live. */
   live?: boolean
-  /** The required fields the answers name as empty, one group per language with the answered document its pointers lead into. */
+  /** The required fields the answers, or the question of the refusal `confirm`, name as empty, one group per language with the answered document its pointers lead into. */
   gaps?: GapGroup[]
 }
 
@@ -219,14 +219,14 @@ async function parentTitleOf(deps: ActionDeps, collection: string, item: Collect
   }
 }
 
-function draftAsked(item: CollectionTrashItem, details: Record<string, unknown>): Pick<TrashRestoreOutcome, 'draftCauses' | 'gaps'> {
-  if (typeof details.written !== 'string') return {}
-  const following = new Set(item.translations.map((entry) => entry.locale))
+function questionOf(item: CollectionTrashItem, details: Record<string, unknown>): Pick<TrashRestoreOutcome, 'draftCauses' | 'gaps'> {
+  const drafted = typeof details.written === 'string'
+  const following = new Set(drafted ? item.translations.map((entry) => entry.locale) : [])
   const groups = gapGroups(details.gaps)
   const empty = groups.filter((group) => group.locale === undefined || !following.has(group.locale))
   const document = (group: GapGroup) => (group.locale === undefined || group.locale === item.locale ? { document: item.fields } : {})
   return {
-    draftCauses: [...(empty.length > 0 ? ['fields' as const] : []), ...(empty.length < groups.length ? ['translations' as const] : [])],
+    ...(drafted ? { draftCauses: [...(empty.length > 0 ? ['fields' as const] : []), ...(empty.length < groups.length ? ['translations' as const] : [])] } : {}),
     ...(empty.length > 0 ? { gaps: empty.map((group) => ({ ...group, ...document(group) })) } : {}),
   }
 }
@@ -249,7 +249,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   } catch (e) {
     const { holderId, ...said } = refusalOf(deps, e, { ...names, item, hasState: workflow !== undefined, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
     const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, names.fields)
-    return { ...outcome, ...said, ...(said.refusal === 'confirm' ? draftAsked(item, { ...toApiError(e).details }) : {}), ...(holder === undefined ? {} : { holder }) }
+    return { ...outcome, ...said, ...(said.refusal === 'confirm' ? questionOf(item, { ...toApiError(e).details }) : {}), ...(holder === undefined ? {} : { holder }) }
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()

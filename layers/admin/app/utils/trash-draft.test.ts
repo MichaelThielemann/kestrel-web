@@ -12,6 +12,12 @@ describe('what an entry comes back as', () => {
     for (const comesBack of ['live', 'draft', 'unknown'] as const) expect(trashReturn(t, {}, comesBack, '')).toEqual({ comesBack })
   })
 
+  it('names empty fields without a reason or advice while the server names no other state', () => {
+    const words = (key: string, params: Record<string, unknown> = {}) => `${key} ${String(params.places)}`
+
+    for (const comesBack of ['live', 'draft', 'unknown'] as const) expect(trashReturn(words, {}, comesBack, 'Title (DE)')).toEqual({ comesBack, message: { message: 'gaps.empty Title (DE)' } })
+  })
+
   it('names the empty fields before the translations that follow, and asks to fill them in', () => {
     const words = (key: string, params: Record<string, unknown> = {}) => (key === 'gaps.empty' ? `empty ${String(params.places)}` : key)
 

@@ -17,12 +17,12 @@ const WARNINGS = {
 /** The state of a row in the question before a restore, by what its entry comes back as. */
 export const RETURN_STATUS = { live: 'trash.restoreDialog.status', draft: 'trash.restoreDialog.statusDraft', unknown: 'trash.restoreDialog.statusStepped', offline: 'trash.restoreDialog.statusDraft' } as const
 
-/** What an entry the server wants confirmed comes back as, and why and what to do where that is the entry's own doing; `places` names its empty required fields. */
+/** What an entry the server wants confirmed comes back as, and why and what to do where that is the entry's own doing; `places` names its empty required fields, which alone say nothing about its state. */
 export function trashReturn(t: Translate, { draftCauses }: Pick<TrashRestoreOutcome, 'draftCauses'>, forCaller: TrashComesBack, places: string): { comesBack: TrashReturn, message?: FailureParts } {
-  if (draftCauses === undefined || forCaller === 'draft') return { comesBack: forCaller }
-  const empty = draftCauses.includes('fields')
-  const message = [...(empty ? [t('gaps.empty', { places })] : []), ...(draftCauses.includes('translations') ? [t('trash.draft.translations')] : [])].join(' ')
-  return { comesBack: 'offline', ...(message === '' ? {} : { message: { message, fix: t(empty ? 'trash.restoreDialog.fillFix' : 'trash.restoreDialog.publishFix') } }) }
+  const empty = places === '' ? [] : [t('gaps.empty', { places })]
+  if (draftCauses === undefined || forCaller === 'draft') return { comesBack: forCaller, ...(empty[0] === undefined ? {} : { message: { message: empty[0] } }) }
+  const message = [...empty, ...(draftCauses.includes('translations') ? [t('trash.draft.translations')] : [])].join(' ')
+  return { comesBack: 'offline', ...(message === '' ? {} : { message: { message, fix: t(empty.length > 0 ? 'trash.restoreDialog.fillFix' : 'trash.restoreDialog.publishFix') } }) }
 }
 
 /** What the question before a restore says about its entries as a whole. */

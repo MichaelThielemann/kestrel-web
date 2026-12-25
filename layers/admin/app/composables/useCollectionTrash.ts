@@ -175,7 +175,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const schemaOf = () => ({ fields: opts.fields?.value ?? {}, blocks: blocks.value })
 
   function askedRow(outcome: TrashRestoreOutcome, item: CollectionTrashPage['items'][number] | undefined): TrashDialogState['rows'][number] {
-    const places = gapPlaces(outcome.gaps ?? [], null, schemaOf(), lang.value, t, item?.locale ?? site.value?.locales.primary)
+    const places = gapPlaces(outcome.gaps ?? [], null, schemaOf(), lang.value, t)
     return { id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(item ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation', ...trashReturn(t, outcome, opts.comesBack?.value ?? 'live', places) }
   }
 

@@ -268,9 +268,19 @@ describe('CollectionTrash', () => {
       refuse.e2 = ask([gap('en')])
       const said = await asked('publisher', 'About')
 
-      expect(said).toContain(text('gaps.empty', { places: 'Status' }))
+      expect(said).toContain(text('gaps.empty', { places: 'Status (EN)' }))
       expect(said).toContain(en['trash.restoreDialog.fillFix'])
       expect(said).not.toContain(en['trash.draft.translations'])
+    })
+
+    it('names the empty fields per language and foretells nothing where the server names no other state', async () => {
+      refuse.e2 = { status: 409, data: { error: 'confirm', code: 'CONFLICT', retryable: false, details: { reason: 'confirm', gaps: [gap('en'), gap('de')], total: 2 } } }
+      const said = await asked('publisher', 'About')
+
+      expect(said).toContain(text('gaps.empty', { places: 'Status (EN), Status (DE)' }))
+      expect(said).toContain(en['trash.restoreDialog.warn'])
+      for (const key of ['trash.restoreDialog.statusDraft', 'trash.restoreDialog.fillFix', 'trash.draft.translations'] as const) expect(said).not.toContain(en[key])
+      expect(dialogButton(en['trash.restore'])).toBeDefined()
     })
 
     it('gives a caller who may not publish that reason only', async () => {

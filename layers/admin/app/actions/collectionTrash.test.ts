@@ -243,7 +243,9 @@ describe('restoreTrash', () => {
     const both = await asked({ written: 'draft', gaps: [gap('en'), gap('de')] })
     expect(both?.draftCauses).toEqual(['fields', 'translations'])
     expect(both?.gaps?.map((group) => group.locale)).toEqual(['en'])
-    expect((await asked({ gaps: [gap('en')] }))?.draftCauses).toBeUndefined()
+    const unstated = await asked({ gaps: [gap('en'), gap('de')] })
+    expect(unstated?.draftCauses).toBeUndefined()
+    expect(unstated?.gaps?.map((group) => group.locale)).toEqual(['en', 'de'])
   })
 
   it('marks an entry that was live and came back in another state, and one that came back live', async () => {

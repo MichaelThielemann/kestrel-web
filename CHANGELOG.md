@@ -2873,7 +2873,8 @@
   `content.complete`; add it to both in a restore pipeline of your own. A route with `requireTranslatedFields: false`
   goes without it, and its pages come back live.
 - The question before a restore says for each entry whether it comes back live or as a draft, as the server answers it,
-  and why: the languages share address and status, or required fields are empty. The message after the restore names the
+  and why: the languages share address and status, or required fields are empty. It names empty required fields with
+  their language also where the server foretells no other state. The message after the restore names the
   reason an entry is offline and what to do, and stays until it is closed. New admin strings: `trash.draft.*`,
   `trash.restoreDialog.warnOffline*`, `trash.restoreDialog.warnMixed*`, `trash.restoreDialog.publishFix`,
   `trash.restoreDialog.fillFix` and `trash.restoredOfflineAll`. Changed defaults: `trash.restoredOffline*`.
