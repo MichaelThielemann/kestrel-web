@@ -11,3 +11,13 @@ describe('KestrelUiLoadingText', () => {
     expect(wrapper.get('.ui-spinner').attributes('aria-hidden')).toBe('true')
   })
 })
+
+describe('KestrelUiLoadingText floating', () => {
+  it('draws itself as a sign over content only when asked', async () => {
+    const floating = await mountSuspended(LoadingText, { props: { floating: true }, slots: { default: () => 'Loading' } })
+    const inline = await mountSuspended(LoadingText, { slots: { default: () => 'Loading' } })
+
+    expect(floating.classes()).toContain('ui-loading-text--floating')
+    expect(inline.classes()).not.toContain('ui-loading-text--floating')
+  })
+})

@@ -20,3 +20,9 @@ export const LongText: Story = {
     template: '<div style="max-width: 14rem"><LoadingText>Die Einträge werden endgültig gelöscht, 120 von 480 sind erledigt …</LoadingText></div>',
   }),
 };
+export const Floating: Story = {
+  render: () => ({
+    components: { LoadingText },
+    template: '<div style="padding: 1.5rem; background: var(--k-preview-bg)"><LoadingText floating style="width: max-content">Die Vorschau wird geladen …</LoadingText></div>',
+  }),
+};
