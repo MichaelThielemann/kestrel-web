@@ -173,7 +173,7 @@ test("the check of the lines sees a shifted icon in a menu, a notice whose icon 
   await expect(page.getByRole("menuitem").first()).toBeVisible();
   expect(await broken()).toEqual([]);
   await restyle("[role=menuitem] svg", "position: relative; top: 4px");
-  expect(await broken()).toEqual([expect.stringMatching(/^inside div\.admin-account__item.* differs in centre by 4$/)]);
+  expect(await broken()).toEqual([expect.stringMatching(/^inside div\.ui-menu__item.* differs in centre by 4$/)]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/insights?tab=graph");

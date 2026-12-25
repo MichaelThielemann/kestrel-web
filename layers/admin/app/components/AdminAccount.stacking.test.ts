@@ -8,8 +8,9 @@ const level = (tokens: string, name: string): number => Number(new RegExp(`'z-${
 
 describe('account menu stacking', () => {
   it('stacks above the open navigation rail', () => {
-    const menuToken = /\.admin-account__menu \{[^}]*z-index: var\(--k-z-([a-z]+)\)/.exec(read('./AdminAccount.vue'))?.[1] ?? ''
+    const menuToken = /\.ui-menu \{[^}]*z-index: var\(--k-z-([a-z]+)\)/.exec(read('./ui/MenuItemBody.vue'))?.[1] ?? ''
     const tokens = read('../assets/scss/_tokens.scss')
+    expect(read('./AdminAccount.vue')).toContain('class="ui-menu admin-account__menu"')
     expect(level(tokens, menuToken)).toBeGreaterThan(level(tokens, 'overlay'))
   })
 })

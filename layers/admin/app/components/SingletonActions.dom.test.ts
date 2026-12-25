@@ -47,6 +47,18 @@ describe('SingletonActions', () => {
     expect(labels.at(-2)).toBe(en['common.save'])
   })
 
+  it('keeps the more-actions menu of a phone disabled while there is nothing to undo or redo', async () => {
+    phone.on = true
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true }) } })
+    expect(wrapper.get(`button[aria-label="${en['editor.moreActions']}"]`).attributes('disabled')).toBeDefined()
+  })
+
+  it('enables the more-actions menu of a phone once there is something to undo', async () => {
+    phone.on = true
+    const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true, canUndo: true }) } })
+    expect(wrapper.get(`button[aria-label="${en['editor.moreActions']}"]`).attributes('disabled')).toBeUndefined()
+  })
+
   it('comes with save first in the document where the page head puts the primary button first', async () => {
     const wrapper = await mountSuspended(SingletonActions, { props: { editor: editor({ canSave: true, canUndo: true }), primaryFirst: true } })
     const labels = wrapper.findAll('button').map((button) => button.attributes('aria-label') ?? button.text())

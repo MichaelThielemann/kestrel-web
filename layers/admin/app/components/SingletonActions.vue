@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { SingletonActionsEditor } from '../utils/editor-expose'
 import { saveButtonState } from '../utils/save-button-state'
-import type { MenuItem } from './ui/Menu.vue'
+import { nothingToChoose } from '../utils/nothing-to-choose'
+import { useSystemBarMenu } from '../composables/useSystemBarMenu'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -22,15 +23,7 @@ const blocks = computed(() => (props.primaryFirst
   ? ['save', 'history', 'status', 'menu'] as const
   : ['status', 'history', 'save', 'menu'] as const))
 
-const historyItems = computed<MenuItem[]>(() => [
-  { label: t('history.undo'), value: 'undo', icon: 'undo' as const, disabled: saving.value || !props.editor?.canUndo },
-  { label: t('history.redo'), value: 'redo', icon: 'redo' as const, disabled: saving.value || !props.editor?.canRedo },
-])
-
-function onHistorySelect(value: string) {
-  if (value === 'undo') props.editor?.undo()
-  else if (value === 'redo') props.editor?.redo()
-}
+const historyMenu = useSystemBarMenu(toRef(props, 'editor'))
 </script>
 
 <template>
@@ -59,10 +52,11 @@ function onHistorySelect(value: string) {
       <template v-else>
         <KestrelUiActionMenu
           v-if="canWrite && part !== 'secondary' && isPhone"
-          :items="historyItems"
+          :items="historyMenu.items.value"
+          :disabled="nothingToChoose(historyMenu.items.value)"
           :label="t('editor.moreActions')"
           size="md"
-          @select="onHistorySelect"
+          @select="historyMenu.select"
         />
       </template>
     </template>

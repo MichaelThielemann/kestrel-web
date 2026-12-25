@@ -2,9 +2,11 @@
 import {
   DropdownMenuRoot, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem,
-  DropdownMenuItemIndicator, DropdownMenuItem,
+  DropdownMenuItem,
 } from 'reka-ui'
 import type { ComponentPublicInstance } from 'vue'
+import type { IconSpec } from '#kestrel-admin/utils/icons'
+import UiMenuItemBody from './ui/MenuItemBody.vue'
 import { avatarInitials } from '#kestrel-admin/utils/avatar-initials'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { langLabel } from '#kestrel-admin/i18n/lang'
@@ -40,6 +42,7 @@ const sessionsOpen = ref(false)
 
 function selectLang(value: unknown) { lang.value = boundaryCast<string>(value, 'dom') }
 function signOut() { void logout() }
+function entry(label: string, icon: IconSpec) { return { label, value: label, icon } }
 
 defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 </script>
@@ -58,7 +61,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
 
     <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent
-        class="admin-account__menu"
+        class="ui-menu admin-account__menu"
         :reference="triggerElement"
         side="bottom"
         align="end"
@@ -73,7 +76,7 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
           </KestrelUiTooltip>
         </DropdownMenuLabel>
 
-        <DropdownMenuSeparator class="admin-account__sep" />
+        <DropdownMenuSeparator class="ui-menu__sep" />
 
         <DropdownMenuLabel class="admin-account__group-label">{{ t('lang.label') }}</DropdownMenuLabel>
         <DropdownMenuRadioGroup :model-value="lang" @update:model-value="selectLang">
@@ -81,53 +84,44 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
             v-for="l in ADMIN_LANGS"
             :key="l"
             :value="l"
-            class="admin-account__item"
+            :lang="l"
+            class="ui-menu__item ui-menu__item--choice"
           >
-            <span class="admin-account__check">
-              <DropdownMenuItemIndicator>
-                <KestrelUiIcon name="check" size="1rem" />
-              </DropdownMenuItemIndicator>
-            </span>
-            <span :lang="l">{{ langLabel(l) }}</span>
+            <UiMenuItemBody :item="{ label: langLabel(l), value: l, checked: l === lang }" selection="single" />
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
 
-        <DropdownMenuSeparator class="admin-account__sep" />
+        <DropdownMenuSeparator class="ui-menu__sep" />
 
-        <DropdownMenuItem class="admin-account__item" :aria-label="theme === 'dark' ? t('a11y.toLight') : t('a11y.toDark')" @select.prevent="toggleTheme">
-          <KestrelUiIcon :name="theme === 'dark' ? 'sun' : 'moon'" size="1rem" class="admin-account__item-icon" />
-          <span>{{ theme === 'dark' ? t('theme.light') : t('theme.dark') }}</span>
+        <DropdownMenuItem class="ui-menu__item" :aria-label="theme === 'dark' ? t('a11y.toLight') : t('a11y.toDark')" @select.prevent="toggleTheme">
+          <UiMenuItemBody :item="entry(theme === 'dark' ? t('theme.light') : t('theme.dark'), theme === 'dark' ? 'sun' : 'moon')" />
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator class="admin-account__sep" />
+        <DropdownMenuSeparator class="ui-menu__sep" />
 
-        <DropdownMenuItem v-if="capabilities.has('changePassword')" class="admin-account__item" @select="changePasswordOpen = true">
-          <KestrelUiIcon name="lock" size="1rem" class="admin-account__item-icon" />
-          <span>{{ t('account.password.menu') }}</span>
+        <DropdownMenuItem v-if="capabilities.has('changePassword')" class="ui-menu__item" @select="changePasswordOpen = true">
+          <UiMenuItemBody :item="entry(t('account.password.menu'), 'lock')" />
         </DropdownMenuItem>
 
-        <DropdownMenuItem v-if="capabilities.has('listOwnSessions')" class="admin-account__item" @select="sessionsOpen = true">
-          <KestrelUiIcon name="monitor" size="1rem" class="admin-account__item-icon" />
-          <span>{{ t('account.sessions.menu') }}</span>
+        <DropdownMenuItem v-if="capabilities.has('listOwnSessions')" class="ui-menu__item" @select="sessionsOpen = true">
+          <UiMenuItemBody :item="entry(t('account.sessions.menu'), 'monitor')" />
         </DropdownMenuItem>
 
         <template v-if="accountCollections.length">
-          <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions')" class="admin-account__sep" />
+          <DropdownMenuSeparator v-if="capabilities.has('changePassword') || capabilities.has('listOwnSessions')" class="ui-menu__sep" />
           <DropdownMenuLabel class="admin-account__group-label">{{ t('account.collections') }}</DropdownMenuLabel>
           <DropdownMenuItem
             v-for="c in accountCollections"
             :key="c.name"
-            class="admin-account__item"
+            class="ui-menu__item"
             @select="navigateTo(`/admin/${c.name}`)"
           >
-            <KestrelUiIcon :name="c.icon ?? 'file-text'" size="1rem" class="admin-account__item-icon" />
-            <span>{{ resolveLocalized(c.label?.singular, lang) ?? c.name }}</span>
+            <UiMenuItemBody :item="entry(resolveLocalized(c.label?.singular, lang) ?? c.name, c.icon ?? 'file-text')" />
           </DropdownMenuItem>
         </template>
 
-        <DropdownMenuItem class="admin-account__item admin-account__item--danger" @select="signOut">
-          <KestrelUiIcon name="log-out" size="1rem" class="admin-account__item-icon" />
-          <span>{{ t('nav.signOut') }}</span>
+        <DropdownMenuItem class="ui-menu__item ui-menu__item--danger" @select="signOut">
+          <UiMenuItemBody :item="entry(t('nav.signOut'), 'log-out')" />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>
@@ -191,13 +185,6 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
   .admin-account__menu {
     box-sizing: border-box;
     width: 15rem;
-    max-width: calc(100vw - 2 * var(--k-space-8));
-    background: var(--k-bg-surface);
-    border: 1px solid var(--k-border-strong);
-    border-radius: var(--k-radius-md);
-    box-shadow: var(--k-shadow-popover);
-    padding: var(--k-space-4);
-    z-index: var(--k-z-popover);
   }
 
   .admin-account__head {
@@ -222,52 +209,6 @@ defineExpose({ lang, selectLang, signOut, theme, toggleTheme })
     line-height: var(--k-leading-sm);
     font-weight: var(--k-weight-semibold);
     color: var(--k-text-secondary);
-  }
-
-  .admin-account__sep {
-    @include mixins.separator-line(horizontal);
-  }
-
-  .admin-account__item {
-    display: flex;
-    align-items: center;
-    gap: var(--k-space-8);
-    width: 100%;
-    min-height: var(--k-h-control);
-    padding: 0 var(--k-space-8);
-    border-radius: var(--k-radius-sm);
-    font-size: var(--k-text-md);
-    line-height: var(--k-leading-md);
-    color: var(--k-text);
-    cursor: pointer;
-    user-select: none;
-
-    @include mixins.focus-ring;
-    &[data-highlighted] {
-      background: var(--k-bg-subtle);
-    }
-    &[aria-checked='true'] {
-      font-weight: var(--k-weight-semibold);
-    }
-    &--danger {
-      color: var(--k-danger-text);
-    }
-  }
-
-  .admin-account__check {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    flex-shrink: 0;
-    color: var(--k-accent);
-
-    > * {
-      display: flex;
-    }
-  }
-  .admin-account__item-icon {
-    flex-shrink: 0;
   }
 }
 </style>

@@ -55,7 +55,7 @@ async function openMenu() {
 
 function menuChildren(): string[] {
   const menu = document.body.querySelector('.admin-account__menu')
-  return [...(menu?.children ?? [])].map((child) => (child.classList.contains('admin-account__sep') ? 'sep' : 'item'))
+  return [...(menu?.children ?? [])].map((child) => (child.classList.contains('ui-menu__sep') ? 'sep' : 'item'))
 }
 
 describe('the account menu separators', () => {
@@ -93,6 +93,15 @@ describe('the account menu separators', () => {
     wrapper.unmount()
   })
 
+  it('draws the chosen language with the mark of the menu, after its label', async () => {
+    const wrapper = await openMenu()
+    const chosen = document.body.querySelector('.admin-account__menu [role="menuitemradio"][aria-checked="true"]')
+    expect(chosen?.classList.contains('ui-menu__item')).toBe(true)
+    expect(chosen?.lastElementChild?.classList.contains('ui-menu__tick')).toBe(true)
+    expect(chosen?.lastElementChild?.querySelector('svg')).not.toBeNull()
+    wrapper.unmount()
+  })
+
   it('shows exactly one separator between the theme entry and the account collections without a password entry', async () => {
     state.collections = [profile]
     const wrapper = await openMenu()
@@ -106,7 +115,7 @@ describe('the account menu separators', () => {
     state.capabilities = changePassword
     state.collections = [{ ...profile, label: { singular: 'Settings', plural: 'Settings' }, icon: 'settings' }]
     const wrapper = await openMenu()
-    const icons = [...document.body.querySelectorAll('.admin-account__item .admin-account__item-icon')].map((icon) => icon.getAttribute('data-icon'))
+    const icons = [...document.body.querySelectorAll('.admin-account__menu .ui-menu__item [data-icon]')].map((icon) => icon.getAttribute('data-icon'))
     expect(icons).toContain('lock')
     expect(icons.filter((icon) => icon === 'settings')).toHaveLength(1)
     wrapper.unmount()
@@ -130,9 +139,9 @@ describe('the account menu separators', () => {
 
   it('marks the chosen language with a check and its checked state, not by tint alone', async () => {
     const wrapper = await openMenu()
-    const checked = [...document.body.querySelectorAll('.admin-account__item[aria-checked="true"]')]
+    const checked = [...document.body.querySelectorAll('.admin-account__menu [aria-checked="true"]')]
     expect(checked).toHaveLength(1)
-    expect(checked[0]?.querySelector('.admin-account__check [data-icon="check"]')).not.toBeNull()
+    expect(checked[0]?.querySelector('.ui-menu__tick [data-icon="check"]')).not.toBeNull()
     wrapper.unmount()
   })
 })

@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { MenuItem } from './ui/Menu.vue'
 import { overflows } from '../utils/row-fit'
+import { nothingToChoose } from '../utils/nothing-to-choose'
 import { useAdminTitle } from '#kestrel-admin/composables/useAdminTitle'
 import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useKeptFocus } from '#kestrel-admin/composables/useKeptFocus'
@@ -226,7 +227,7 @@ onUnmounted(stopFit)
                 </template>
                 <template v-else-if="fit === 'more'">
                   <span v-if="collapsed" class="admin-bar__more">
-                    <KestrelUiActionMenu size="md" :items="moreItems ?? []" :disabled="moreItems?.every((item) => item.disabled === true)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
+                    <KestrelUiActionMenu size="md" :items="moreItems ?? []" :disabled="nothingToChoose(moreItems)" :label="t('common.moreActions')" @select="emit('moreSelect', $event)" />
                   </span>
                 </template>
                 <div v-else :ref="setPrimary" class="admin-bar__primary">
