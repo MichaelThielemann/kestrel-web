@@ -175,6 +175,8 @@ export const de: Record<CatalogKey, string> = {
   'ask.upload.text': 'Noch nicht hochgeladene Dateien fehlen danach in der Mediathek und müssen neu ausgewählt werden.',
   'ask.upload.confirm': 'Seite verlassen',
   'ask.upload.keep': 'Weiter hochladen',
+  'ask.replace.title': 'Ersetzen abbrechen und Seite verlassen?',
+  'ask.replace.text': 'Die bisherige Datei bleibt, wie sie ist.',
   'ask.importUpload.title': 'Hochladen anhalten und Seite verlassen?',
   'ask.importUpload.text': 'Es geht später mit derselben Datei weiter.',
   'ask.pickerUpload.title': 'Hochladen abbrechen?',

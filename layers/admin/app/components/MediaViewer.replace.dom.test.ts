@@ -405,6 +405,6 @@ describe('MediaViewer while a replacement is sent', () => {
     await nextTick()
 
     expect(tabCloseWarns()).toBe(true)
-    expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.upload.title'])
+    expect(await leaveAndStay(wrapper.vm.$router)).toMatchObject({ title: en['ask.replace.title'], text: en['ask.replace.text'], confirm: en['ask.upload.confirm'] })
   })
 })

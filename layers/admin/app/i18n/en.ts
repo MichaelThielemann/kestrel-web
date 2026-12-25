@@ -173,6 +173,8 @@ export const en = {
   'ask.upload.text': 'Files that are not uploaded yet will be missing from the media library and have to be chosen again.',
   'ask.upload.confirm': 'Leave the page',
   'ask.upload.keep': 'Keep uploading',
+  'ask.replace.title': 'Stop replacing and leave the page?',
+  'ask.replace.text': 'The current file stays as it is.',
   'ask.importUpload.title': 'Stop the upload and leave the page?',
   'ask.importUpload.text': 'It continues later with the same file.',
   'ask.pickerUpload.title': 'Stop the upload?',

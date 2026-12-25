@@ -36,7 +36,7 @@
 - The admin strings `editor.discardConfirm`, `editor.duplicateDiscardConfirm`, `editor.copyOverwriteConfirm`,
   `mediaCrop.discardConfirm`, `mediaDetail.dirtyLeave`, `transfer.upload.leave` and
   `secondFactor.recoveryLeaveConfirm` are removed: each of these questions now has the keys `title`, `text` and
-  `confirm` under `ask.changes`, `ask.input`, `ask.duplicate`, `ask.copy`, `ask.crop`, `ask.file`, `ask.upload`, `ask.importUpload` or
+  `confirm` under `ask.changes`, `ask.input`, `ask.duplicate`, `ask.copy`, `ask.crop`, `ask.file`, `ask.upload`, `ask.replace`, `ask.importUpload` or
   `ask.codes`. A text of your own for a removed key is not shown any more. Upgrade rule: none, by hand.
   The question about a changed file and the one about a changed record take their title from
   `ask.changes.titleNamed`.
