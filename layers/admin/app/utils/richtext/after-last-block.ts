@@ -1,24 +1,16 @@
 import { Extension, getHTMLFromFragment } from '@tiptap/vue-3'
-import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state'
+import { Plugin, TextSelection, type EditorState } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 
-const openedAt = new PluginKey<number | null>('writeAfterLastBlock')
-
-function holdsNothing(node: ProseMirrorNode): boolean {
-  let nothing = node.textContent === ''
-  node.descendants((child) => {
-    if (child.isLeaf && !child.isText) nothing = false
-  })
-  return nothing
+function isOpenedEmpty(node: ProseMirrorNode): boolean {
+  return node.type.name === 'paragraph' && node.attrs.opened === true && node.content.size === 0
 }
 
 function openedEmpty(state: EditorState): { from: number, to: number } | null {
-  const from = openedAt.getState(state)
-  if (from === undefined || from === null) return null
-  const node = state.doc.nodeAt(from)
-  if (!node || from + node.nodeSize !== state.doc.content.size || !holdsNothing(node)) return null
-  return { from, to: state.doc.content.size }
+  const last = state.doc.lastChild
+  if (!last || !isOpenedEmpty(last)) return null
+  return { from: state.doc.content.size - last.nodeSize, to: state.doc.content.size }
 }
 
 /** The HTML of the value: the document without the block a press opened, as long as that holds nothing. */
@@ -34,10 +26,13 @@ export function valueHtml(editor: { state: EditorState, isEmpty: boolean, getHTM
  */
 export const WriteAfterLastBlock = Extension.create({
   name: 'writeAfterLastBlock',
+  addGlobalAttributes() {
+    return [{ types: ['paragraph'], attributes: { opened: { default: false, rendered: false, keepOnSplit: false, parseHTML: () => false } } }]
+  },
   addProseMirrorPlugins() {
     const remove = (state: EditorState) => {
       const opened = openedEmpty(state)
-      return opened && state.tr.delete(opened.from, opened.to).setMeta(openedAt, null).setMeta('preventUpdate', true).setMeta('addToHistory', false)
+      return opened && state.tr.delete(opened.from, opened.to).setMeta('preventUpdate', true).setMeta('addToHistory', false)
     }
     const open = (view: EditorView, event: MouseEvent): boolean => {
       const { doc, schema } = view.state
@@ -46,8 +41,8 @@ export const WriteAfterLastBlock = Extension.create({
       if (event.button !== 0 || !view.editable || !paragraph || !last || doc.lastChild?.type === paragraph) return false
       if (event.clientY <= last.getBoundingClientRect().bottom) return false
       const at = doc.content.size
-      const tr = view.state.tr.insert(at, paragraph.create())
-      tr.setSelection(TextSelection.create(tr.doc, at + 1)).setMeta(openedAt, at).setMeta('preventUpdate', true).setMeta('addToHistory', false)
+      const tr = view.state.tr.insert(at, paragraph.create({ opened: true }))
+      tr.setSelection(TextSelection.create(tr.doc, at + 1)).setMeta('preventUpdate', true).setMeta('addToHistory', false)
       view.dispatch(tr)
       view.focus()
       event.preventDefault()
@@ -60,18 +55,7 @@ export const WriteAfterLastBlock = Extension.create({
       if (tr) view.dispatch(tr)
       return false
     }
-    return [new Plugin<number | null>({
-      key: openedAt,
-      state: {
-        init: () => null,
-        apply(tr, at) {
-          const set: unknown = tr.getMeta(openedAt)
-          if (set === null || typeof set === 'number') return set
-          if (at === null) return null
-          const mapped = tr.mapping.mapResult(at, -1)
-          return mapped.deleted ? null : mapped.pos
-        },
-      },
+    return [new Plugin({
       appendTransaction(_transactions, _before, state) {
         const opened = openedEmpty(state)
         const { from, to } = state.selection

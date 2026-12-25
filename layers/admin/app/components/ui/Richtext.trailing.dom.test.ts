@@ -141,4 +141,40 @@ describe('ui/Richtext after the last block', () => {
     expect(lastValue(wrapper)).toEqual(['<h2>Hxead</h2><ul><li><p>Point</p></li></ul><p></p>'])
     wrapper.unmount()
   })
+
+  it('forgets the opened paragraph also after the history was dropped by a save', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    await wrapper.setProps({ rebaseKey: 1 })
+    editor.chain().setTextSelection(2).insertContent('x').run()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual(['<h2>Hxead</h2><ul><li><p>Point</p></li></ul>'])
+    wrapper.unmount()
+  })
+
+  it('stores no empty paragraph after an edit, a press, undo and redo', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    editor.view.setProps({ handleScrollToSelection: () => true })
+    editor.chain().setTextSelection(2).insertContent('x').run()
+    press(editor)
+    editor.commands.undo()
+    editor.commands.redo()
+    await nextTick()
+    expect(lastValue(wrapper)).toEqual(['<h2>Hxead</h2><ul><li><p>Point</p></li></ul>'])
+    wrapper.unmount()
+  })
+
+  it('keeps a rule pasted into the opened paragraph', async () => {
+    const wrapper = await mountWith(LIST)
+    const editor = editorOf(wrapper)
+    press(editor)
+    const { horizontalRule } = editor.schema.nodes
+    if (!horizontalRule) throw new Error('no rule in the schema')
+    editor.view.dispatch(editor.state.tr.replaceSelectionWith(horizontalRule.create()))
+    await nextTick()
+    expect(lastValue(wrapper)?.[0]).toContain('<hr>')
+    wrapper.unmount()
+  })
 })
