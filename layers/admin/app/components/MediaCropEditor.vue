@@ -117,7 +117,7 @@ onUnmounted(stopMeasured)
 const saveButton = ref<{ focus: () => void } | null>(null)
 const ask = useConfirmQuestion()
 const unsaved = () => dirty.value || pending.value
-useUnsavedGuard(() => props.open && unsaved(), () => cropQuestion(t), { updateDrops: leavesContent })
+useUnsavedGuard(() => props.open && unsaved(), () => cropQuestion(t), { updateDrops: leavesContent, saving: () => !asking.value && (saving.value || busy.value) })
 
 async function onOpenChange(value: boolean): Promise<void> {
   if (!value && unsaved() && !await ask(cropQuestion(t))) return

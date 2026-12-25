@@ -182,7 +182,7 @@ const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dir
   ? [{ kind: 'lost' as const, what: props.file.filename, text: unsavedText() }]
   : []))
 onUnmounted(stopReporting)
-useUnsavedGuard(() => props.open && dirty.value, fileLoss, { updateDrops: leavesContent })
+useUnsavedGuard(() => props.open && dirty.value, fileLoss, { updateDrops: leavesContent, saving: () => props.busy === true })
 
 async function switchLocale(value: unknown) {
   if (typeof value !== 'string' || !value || value === metaLocale.value) return

@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick } from 'vue'
+import { computed, nextTick, reactive } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaViewer from './MediaViewer.vue'
@@ -371,5 +371,19 @@ describe('MediaViewer and leaving the page', () => {
     expect(wrapper.vm.$route.fullPath).toBe(from)
     expect(altInput()?.value).toBe('Hafen im Nebel')
     expect(wrapper.findComponent(MediaViewer).emitted('update:open')).toBeUndefined()
+  })
+
+  it('lets the page be left while the typed text is being saved, and still warns about closing the tab', async () => {
+    const shown = reactive({ ...props(file('f1')), busy: false })
+    const wrapper = await mountOnPage(MediaViewer, shown)
+    await type(altInput(), 'Hafen im Nebel')
+    shown.busy = true
+    await nextTick()
+    expect(tabCloseWarns()).toBe(true)
+
+    await wrapper.vm.$router.push('/elsewhere')
+
+    expect(currentQuestion()).toBeNull()
+    expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere')
   })
 })

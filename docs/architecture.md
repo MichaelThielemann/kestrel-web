@@ -1041,7 +1041,8 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   short value registers a guard, directly or with `useUnsavedInput(isUnsaved, { guard: true })`. An update of the
   current route counts as leaving: the record page is keyed by its whole address, a list by its language, and a
   system tab unmounts. Only the media library keeps its input across a change of its query (`updateDrops`,
-  `utils/route-update.ts`), unless the trash takes its place.
+  `utils/route-update.ts`), unless the trash takes its place. While the texts or the framing of a file are being
+  written, a navigation passes (`saving`): the write goes on and reports a refusal, and only closing the tab warns.
 - `app/composables/useEditDraft.ts` (with `utils/draft-store.ts`) — keeps the unsaved form values of one editor in the
   browser's IndexedDB, one draft per account (`Identity.id`, taken when the editor opens), collection, id and
   language; a new record uses the id `new`. Every change to `values` while the record is dirty schedules a write
@@ -1092,7 +1093,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   column shows an `EmptyState` with the hint or the number. `useMediaDetail()` holds the shown file and the
   save (rename first, then the alt text, both for the version the input began on). While the column holds unsaved input it stays on that file when the
   selection moves or another folder is opened and says so, so nothing is dropped silently; leaving the library,
-  for another page or for its trash, asks first. From 64 rem on a plain
+  for another page or for its trash, asks first, except while the save is under way. From 64 rem on a plain
   click on a file selects only that file, so the column follows it; Ctrl or Cmd, Shift and the checkboxes extend.
 - Selection in `MediaLibrary.vue`, the same in the media library and in the media picker.
   - Model. `useMediaSelection()` is the one selection of the listing, the multi-pick and the context menu.

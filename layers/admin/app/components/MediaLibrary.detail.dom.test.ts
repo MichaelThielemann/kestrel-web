@@ -9,6 +9,7 @@ import MediaLibrary from './MediaLibrary.vue'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { currentQuestion } from '../composables/useConfirmQuestion'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
+import { tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const schema: AdminSchema = {
@@ -326,8 +327,8 @@ describe('the draft of the detail column', () => {
   })
 })
 
-describe('a text somebody else changed while the library is about to be left', () => {
-  async function leaveWhileSaving() {
+describe('leaving the library around a save of a text somebody else changed', () => {
+  async function saving() {
     schema.capabilities = { ...schema.capabilities, getMedia: { method: 'GET', path: '/media/:id' } }
     let refuse: (() => void) | undefined
     unregisterAll.push(registerEndpoint('/api/media/f1', { method: 'GET', handler: () => ({ ...files[0]!, alt: 'Theirs', updatedAt: 2 }) }))
@@ -346,33 +347,33 @@ describe('a text somebody else changed while the library is about to be left', (
     await altField(wrapper).setValue('Mine')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(refuse).toBeDefined())
-    const moved = wrapper.vm.$router.push('/elsewhere')
-    await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
-    refuse?.()
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    return { wrapper, moved }
+    return { wrapper, refuse: () => refuse?.() }
   }
   const comparison = () => document.body.textContent?.includes(en['mediaConflict.body'].replace('{name}', 'a.jpg')) ?? false
 
-  it('does not ask which text to keep on top of the question about leaving, and asks it after staying', async () => {
-    const { moved } = await leaveWhileSaving()
-    expect(comparison()).toBe(false)
+  it('lets the page be left while the save is under way, and still warns about closing the tab', async () => {
+    const { wrapper, refuse } = await saving()
+    expect(tabCloseWarns()).toBe(true)
 
+    await wrapper.vm.$router.push('/elsewhere')
+
+    expect(currentQuestion()).toBeNull()
+    expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere')
+    refuse()
+  })
+
+  it('asks about leaving while the comparison is open, without showing both, and shows it again after staying', async () => {
+    const { wrapper, refuse } = await saving()
+    refuse()
+    await vi.waitFor(() => expect(comparison()).toBe(true))
+
+    const moved = wrapper.vm.$router.push('/elsewhere')
+    await vi.waitFor(() => expect(currentQuestion()).not.toBeNull())
+    await vi.waitFor(() => expect(comparison()).toBe(false))
     await replyToQuestion(false)
     await moved
 
     await vi.waitFor(() => expect(comparison()).toBe(true))
-  })
-
-  it('asks nothing more once leaving was confirmed', async () => {
-    const { wrapper, moved } = await leaveWhileSaving()
-
-    await replyToQuestion(true)
-    await moved
-
-    await vi.waitFor(() => expect(wrapper.vm.$router.currentRoute.value.path).toBe('/elsewhere'))
-    expect(comparison()).toBe(false)
-    expect(currentQuestion()).toBeNull()
   })
 })
 

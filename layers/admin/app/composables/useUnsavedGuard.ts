@@ -79,6 +79,8 @@ function noteReplacements(router: Router): void {
 export interface UnsavedGuardOptions {
   /** True while a navigation may pass whatever is unsaved. */
   skip?: () => boolean
+  /** True while the input is being written: a navigation passes, closing the tab still warns. */
+  saving?: () => boolean
   /** Whether an update of the current route drops the input. Without it every update does. */
   updateDrops?: (to: RouteLocationNormalized, from: RouteLocationNormalized) => boolean
   /** The input is what the page's own writes store or remove, so `confirmBeforeWrite` leaves it out. */
@@ -94,7 +96,7 @@ export interface UnsavedGuardOptions {
  * wrapper stays as long as the router: taking it off would also take off any wrapper put around it since.
  */
 export function useUnsavedGuard(isDirty: () => boolean, question: () => Question, options: UnsavedGuardOptions = {}): void {
-  const { skip = () => false, updateDrops = () => true, written = false } = options
+  const { skip = () => false, saving = () => false, updateDrops = () => true, written = false } = options
   const guarded = { question, written }
   const router = useRouter()
   noteReplacements(router)
@@ -145,7 +147,7 @@ export function useUnsavedGuard(isDirty: () => boolean, question: () => Question
   }
 
   function passes(to: RouteLocationNormalized): boolean {
-    if (Date.now() < bypassUntil || skip() || givenUp.has(isDirty) || !isDirty()) return true
+    if (Date.now() < bypassUntil || skip() || saving() || givenUp.has(isDirty) || !isDirty()) return true
     return confirmed?.path === to.fullPath && confirmed.after === declined
   }
 
