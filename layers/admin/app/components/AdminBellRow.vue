@@ -101,7 +101,7 @@ function choose(value: string): void {
 
     &__time {
       padding-inline: var(--k-space-6);
-      padding-block-end: calc((var(--k-h-control-sm) - var(--k-leading-sm)) / 2);
+      padding-block-end: calc((var(--k-h-control-sm) - var(--k-leading-sm)) / 2 + var(--k-space-4));
       color: var(--k-text-secondary);
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
