@@ -260,7 +260,7 @@ test("the desktop toolbar and file details take the measures of the design", asy
       const [frame, buttons, style] = [bar.getBoundingClientRect(), Array.from(bar.querySelectorAll("a, button"), (item) => item.getBoundingClientRect()), getComputedStyle(bar)];
       return { start: Math.round((buttons[0]?.left ?? 0) - frame.left), end: Math.round(frame.right - (buttons.at(-1)?.right ?? 0)), gap: Math.round((buttons[1]?.left ?? 0) - (buttons[0]?.right ?? 0)), below: style.paddingBottom };
     });
-    expect(actions).toEqual({ start: 10, end: 6, gap: 2, below: "6px" });
+    expect(actions).toEqual({ start: 8, end: 8, gap: 2, below: "6px" });
   });
 });
 
