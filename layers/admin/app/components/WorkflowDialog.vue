@@ -61,7 +61,9 @@ const existingWords = computed(() => (props.request?.existingAt === undefined ? 
 const title = computed(() => {
   const action = props.request?.action ?? ''
   if (scheduling.value) return t('workflow.scheduleTitle', { action })
-  return props.name ? t('workflow.runTitleOf', { action, name: props.name }) : t('workflow.runTitle', { action })
+  if (!props.name) return t('workflow.runTitle', { action })
+  const verb = props.request?.verb
+  return t(verb === undefined ? 'workflow.runTitleOf' : `workflow.runTitleOf.${verb}`, { action, name: props.name })
 })
 
 watch(() => props.request, (next, previous) => {
@@ -120,6 +122,7 @@ async function close(): Promise<void> {
         <p v-if="result" class="workflow-dialog__result" aria-live="polite">{{ result }}</p>
       </template>
       <template v-else>
+        <p v-if="request.takesOffline" class="workflow-dialog__result">{{ t('workflow.goesOffline') }}</p>
         <template v-if="request.refused">
           <KestrelUiAlert :variant="isUnworded(request.refused) ? 'error' : 'warning'"><KestrelUiMessageLines :text="request.refused" /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
@@ -128,7 +131,6 @@ async function close(): Promise<void> {
         <KestrelUiAlert v-else-if="dirty && request.savesToCopy" variant="info">{{ t('workflow.saveToCopyFirst') }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="request.keepsCopy" variant="info">{{ t('workflow.copyKept') }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="dirty" variant="info">{{ t('workflow.saveFirst') }}</KestrelUiAlert>
-        <p v-if="request.takesOffline" class="workflow-dialog__result">{{ t('workflow.goesOffline') }}</p>
         <KestrelUiField v-if="request.comment !== 'none'" v-slot="fieldProps" :label="t('workflow.commentLabel')" :hint="t(request.comment === 'required' ? 'workflow.commentRequired' : 'workflow.commentOptional')" hint-visible :error="commentProblem" :required="request.comment === 'required'">
           <KestrelUiTextarea v-bind="fieldProps" v-model="comment" :rows="4" />
         </KestrelUiField>

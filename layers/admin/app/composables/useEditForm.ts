@@ -777,7 +777,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function ask(refused?: DisplayText): Promise<StepAnswer> {
     question.value?.answer('cancel')
     const request: WorkflowDialogRequest = {
-      kind: 'run', action: deps.t('common.unpublish'), comment: 'none',
+      kind: 'run', action: deps.t('common.unpublish'), verb: 'unpublish', comment: 'none',
       ...(workingCopy.live.value ? { takesOffline: true } : {}),
       ...(workingCopy.view.value.pending ? { keepsCopy: true } : {}),
       ...(dirty.value ? { savesToCopy: true } : {}), ...(refused === undefined ? {} : { refused }),

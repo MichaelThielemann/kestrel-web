@@ -31,6 +31,8 @@ export interface WorkflowDialogRequest {
   kind: 'run' | 'schedule'
   /** The step's name in the admin language. */
   action: string
+  /** The transition's name where `action` is the admin's own word for it, not a label of the project. */
+  verb?: string
   comment: 'none' | 'optional' | 'required'
   /** The unsaved input is saved into the working copy before the step. */
   savesToCopy?: boolean
@@ -192,6 +194,11 @@ export interface BulkStep {
   verb?: string
 }
 
+/** `verb` for a step that keeps the admin's own word, so that a whole sentence can be worded for it. */
+export function builtInVerb(collection: Pick<AdminCollection, 'workflowLabels'>, name: string): { verb?: string } {
+  return collection.workflowLabels?.transitions?.[name] === undefined && Object.hasOwn(TRANSITION_WORDS, name) ? { verb: name } : {}
+}
+
 /** Every transition of the collection the caller may run, in the order of the definition. */
 export function bulkSteps(collection: Pick<AdminCollection, 'transitions' | 'workflow' | 'workflowLabels'>, t: AdminWord, lang: string): BulkStep[] {
   const live = collection.workflow?.live
@@ -202,7 +209,7 @@ export function bulkSteps(collection: Pick<AdminCollection, 'transitions' | 'wor
       label: transitionLabel(collection, transition.name, t, lang),
       toLive: transition.to === live && !transition.from.includes(live),
       offLive: transition.to !== live && live !== undefined && transition.from.includes(live),
-      ...(collection.workflowLabels?.transitions?.[transition.name] === undefined && Object.hasOwn(TRANSITION_WORDS, transition.name) ? { verb: transition.name } : {}),
+      ...builtInVerb(collection, transition.name),
     }))
 }
 

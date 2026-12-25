@@ -5,7 +5,7 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { gapGroups } from '../utils/gap-places'
 import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
 import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
-import { scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { builtInVerb, scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
 import { useBlocks } from './useBlocks'
@@ -161,7 +161,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const existing = state.status.value?.schedules.find((schedule) => schedule.transition === name && schedule.state === 'pending')
     pending.value = { kind, name }
     blocked.value = null
-    request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), ...(takesOffline ? { takesOffline } : {}), kind, action: actionOf(name), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
+    request.value = { ...(savesToCopy ? { savesToCopy } : {}), ...(keepsCopy ? { keepsCopy } : {}), ...(takesOffline ? { takesOffline } : {}), kind, action: actionOf(name), ...(opts.collection.value === null ? {} : builtInVerb(opts.collection.value, name)), comment: kind === 'run' ? transition.comment : 'none', ...(existing === undefined ? {} : { existingAt: existing.at }) }
     if (kind === 'schedule') void explainBlock(name, request.value)
   }
 
