@@ -58,6 +58,45 @@ export function isMediaAccept(value: unknown): value is MediaAccept {
   return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
 }
 
+const DATA_KEYWORDS = new Set(["const", "enum", "default", "examples"]);
+const NAMED_SCHEMAS = new Set(["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"]);
+
+function eachSchema<T>(schema: Schema, apply: (part: unknown) => T): [string, unknown, T[]][] {
+  return Object.entries(schema).map(([key, value]) => {
+    if (DATA_KEYWORDS.has(key)) return [key, value, []];
+    if (!NAMED_SCHEMAS.has(key) || !isObject(value)) {
+      const applied = apply(value);
+      return [key, applied, [applied]];
+    }
+    const named = Object.entries(value).map(([name, part]): [string, T] => [name, apply(part)]);
+    return [key, Object.fromEntries(named), named.map(([, applied]) => applied)];
+  });
+}
+
+function partRef(schema: unknown): string | undefined {
+  if (Array.isArray(schema)) return schema.map(partRef).find((ref) => ref !== undefined);
+  if (!isObject(schema)) return undefined;
+  if (typeof schema.$ref === "string") return schema.$ref;
+  return eachSchema(schema, partRef).flatMap(([, , refs]) => refs).find((ref) => ref !== undefined);
+}
+
+function withoutIds(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(withoutIds);
+  if (!isObject(schema)) return schema;
+  return Object.fromEntries(eachSchema(schema, withoutIds).filter(([key]) => key !== "$id" && key !== "$anchor").map(([key, value]) => [key, value]));
+}
+
+function declaredInRow(type: string, schema: Schema, where: string): Schema {
+  if (!marksReferences(schema)) return {};
+  const ref = partRef(schema);
+  if (ref !== undefined) {
+    throw new Error(
+      `${where}: the rows of a collection field cannot hold the field type "${type}", because its schema refers to another part of itself ("$ref": ${JSON.stringify(ref)}), which cannot be found from inside a row. Write that part in place of the "$ref" in shared/field-types.ts.`,
+    );
+  }
+  return { anyOf: [withoutIds(schema), {}] };
+}
+
 function acceptKeyword(field: SerializedField): Schema {
   const declared: unknown = field.options?.accept;
   const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined);
@@ -114,7 +153,7 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
       const custom = fieldTypes[field.type]?.schema;
       if (custom === undefined) return {};
       if (stated.values) return shaped({ ...custom });
-      return marksReferences(custom) ? { anyOf: [{ ...custom }, {}] } : {};
+      return declaredInRow(field.type, custom, where);
     }
   }
 }
@@ -200,7 +239,8 @@ function propDefaults(fields: Record<string, SerializedField>): Record<string, u
  * references of the fields, the file types they accept, the required fields, and what `stated` adds. `defaults` are the
  * values the site puts in place of a missing one. Without anything to state and without `stated.values` it is empty.
  * Throws, naming `where`, for a required field whose condition the schema cannot state, and with `stated.values` also
- * for any other condition the admin cannot evaluate and for a `zoneField` that names no usable field.
+ * for any other condition the admin cannot evaluate and for a `zoneField` that names no usable field, without it also
+ * for a declared type that marks references and holds a `$ref`.
  */
 export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, stated: StatedKeywords, defaults: Record<string, unknown> = {}): Schema {
   const zone = stated.values ? zoneFieldProblems(fields, where, "")[0] : undefined;

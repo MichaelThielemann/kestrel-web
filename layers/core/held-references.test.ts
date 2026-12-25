@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
+import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
+import { blockReferences, heldReferences, type HeldReference } from "./held-references";
+
+const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra });
+const office = field("relation", { relation: { collection: "offices", many: false } });
+const steps = field("repeater", { options: { fields: { icon: field("media", { options: { accept: "image" } }), offices: field("relation", { relation: { collection: "offices", many: true } }) } } });
+const panels = field("repeater", { options: { fields: { heading: field("text"), files: field("media", { options: { multiple: true } }), office, steps } } });
+
+const brief = (references: readonly HeldReference[]) => references.map(({ path, item, target, id }) => [[...path, ...(item === undefined ? [] : [item])].join("/"), target, id]);
+
+describe("the files and entries a document holds", () => {
+  it("names those of the fields and of the rows of a repeater, at any depth, with the place of each", () => {
+    const values = { cover: "f0", office: "o0", gallery: ["f8", "f9"], panels: [{ heading: "Low tide", files: ["f1", "f2"] }, { office: "o1", steps: [{}, { icon: "f3", offices: ["o2"] }] }] };
+    const fields = { cover: field("media"), office, gallery: field("media", { options: { multiple: true } }), panels };
+    expect(brief(heldReferences(fields, values, {}))).toEqual([
+      ["cover", "media", "f0"],
+      ["office", "offices", "o0"],
+      ["gallery/0", "media", "f8"],
+      ["gallery/1", "media", "f9"],
+      ["panels/0/files/0", "media", "f1"],
+      ["panels/0/files/1", "media", "f2"],
+      ["panels/1/office", "offices", "o1"],
+      ["panels/1/steps/1/icon", "media", "f3"],
+      ["panels/1/steps/1/offices", "offices", "o2"],
+    ]);
+  });
+
+  it("leaves out empty values and rows that are none", () => {
+    expect(heldReferences({ office, panels }, { office: "", panels: [{ files: [], office: null }, null, "text"] }, {})).toEqual([]);
+    expect(heldReferences({ office }, null, {})).toEqual([]);
+  });
+
+  it("gives the media types a file field accepts, and none for one that takes every file or for an entry", () => {
+    const values = { panels: [{ files: ["f1"], office: "o1", steps: [{ icon: "f2" }] }] };
+    expect(heldReferences({ panels }, values, {}).map(({ id, accept }) => [id, accept])).toEqual([["f1", null], ["o1", null], ["f2", ["image/*"]]]);
+  });
+
+  it("names the outermost field a condition hides", () => {
+    const inside = { condition: { field: "kind", is: "inside" } };
+    const row = field("repeater", { options: { fields: { kind: field("text"), office: { ...office, ...inside } } } });
+    const values = { kind: "", shown: [{ kind: "outside", office: "o1" }, { kind: "inside", office: "o2" }], covered: [{ kind: "inside", office: "o3" }] };
+    const found = heldReferences({ shown: row, covered: { ...row, ...inside } }, values, {});
+    expect(found.map(({ id, hidden }) => [id, hidden?.path])).toEqual([["o1", ["shown", 0, "office"]], ["o2", undefined], ["o3", ["covered"]]]);
+  });
+
+  it("reads the positions the schema of a declared field type marks", () => {
+    const file = { type: "string", [REF_KEYWORD]: "media", [ACCEPT_KEYWORD]: ["image/*"] };
+    const types = {
+      card: { schema: { type: "object", properties: { picture: { $ref: "#/$defs/file" }, note: { type: "string" }, more: { type: "array", items: { [REF_KEYWORD]: "offices" } }, inner: { $ref: "#/$defs/nested" } }, $defs: { file, nested: { type: "object", properties: { picture: { $ref: "#/$defs/file" }, inner: { $ref: "#/$defs/nested" } } } } } },
+      either: { schema: { oneOf: [{ type: "object", properties: { type: { const: "a" }, id: { [REF_KEYWORD]: "offices" } } }, { type: "object", properties: { type: { const: "b" }, id: { type: "string" } } }] } },
+      plain: { schema: { type: "object" } },
+    };
+    const values = {
+      card: { picture: "f1", note: "f2", more: ["o1", "o1"], inner: { inner: { picture: "f3" } } },
+      rows: [{ either: { type: "a", id: "o2" } }, { either: { type: "b", id: "o3" } }, { plain: { id: "o4" } }],
+    };
+    const fields = { card: field("card"), rows: field("repeater", { options: { fields: { either: field("either"), plain: field("plain") } } }) };
+    expect(heldReferences(fields, values, types).map(({ path, target, id, accept }) => [path.join("/"), target, id, accept])).toEqual([
+      ["card", "media", "f1", ["image/*"]],
+      ["card", "offices", "o1", null],
+      ["card", "media", "f3", ["image/*"]],
+      ["rows/0/either", "offices", "o2", null],
+    ]);
+  });
+
+  it("names those of blocks at any depth of slots, and takes the default of a prop into account for its conditions", () => {
+    const hero: SerializedBlock = {
+      name: "hero", slots: ["main"],
+      fields: { kind: field("text", { default: "inside" }), office: { ...office, condition: { field: "kind", is: "inside" } }, picture: { ...field("media"), condition: { field: "kind", is: "outside" } } },
+    };
+    const nodes = [{ id: "b1", type: "hero", props: { office: "o1", picture: "f1" }, slots: { main: [{ type: "hero", props: { office: "o2" } }] } }, { id: "b2", type: "gone", props: { office: "o3" } }];
+    const found = blockReferences(new Map([["hero", hero]]), nodes, {}, ["body"]);
+    expect(found.map(({ path, id, block, blockId, hidden }) => [path.join("/"), id, block, blockId, hidden !== undefined])).toEqual([
+      ["body/0/props/office", "o1", "hero", "b1", false],
+      ["body/0/props/picture", "f1", "hero", "b1", true],
+      ["body/0/slots/main/0/props/office", "o2", "hero", undefined, false],
+    ]);
+  });
+});

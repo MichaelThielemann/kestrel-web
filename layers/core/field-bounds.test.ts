@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { itemBound, lengthBound, valueBound } from "./bound-keywords";
-import { fieldBoundSchemas, mediaListAccept, referenceAccept } from "./field-bounds";
+import { fieldBoundSchemas, referenceAccept, referenceFields } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { checkPreset, presetSchemas, referenceAccept as presetReferenceAccept, type PresetOptions } from "./pipelines";
 
@@ -56,7 +56,6 @@ describe("fieldBoundSchemas", () => {
     const schemas = fieldBoundSchemas(types, listed);
     expect(schemas["pages.gallery"]).toEqual({ type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] } });
     expect(schemas["pages.tags"]).toEqual({ type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } });
-    expect(mediaListAccept(types, listed)).toEqual({ "pages.gallery": ["image/*"] });
   });
 
   it("leaves minLength, the fewest entries and every field without a bound out", () => {
@@ -127,6 +126,24 @@ describe("fieldBoundSchemas", () => {
     expect(fieldBoundSchemas(types, shown)).toEqual({});
   });
 
+  it("refuses a declared type in a row whose schema refers to a part of itself, naming the field, the reference and the way out", () => {
+    const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { card: { type: "card" } } } } } } };
+    const card = (schema: Record<string, unknown>) => ({ card: { storage: "json" as const, schema: { type: "object", ...schema }, empty: {} } });
+    const file = { type: "string", "x-kestrel-ref": "media" };
+    expect(() => fieldBoundSchemas(types, shown, card({ properties: { cover: { $ref: "#/$defs/file" } }, $defs: { file } }))).toThrow(
+      'pages.tags, field "card": the rows of a collection field cannot hold the field type "card", because its schema refers to another part of itself ("$ref": "#/$defs/file"), which cannot be found from inside a row. Write that part in place of the "$ref" in shared/field-types.ts.',
+    );
+    expect(() => fieldBoundSchemas(types, shown, card({ $id: "card", properties: { cover: file, more: { items: { $ref: "card" } } } }))).toThrow('("$ref": "card")');
+    expect(fieldBoundSchemas(types, shown, card({ properties: { $ref: file }, default: { $ref: "none" } }))["pages.tags"]).toBeDefined();
+  });
+
+  it("takes a declared type with an $id in more than one row field", () => {
+    const card = { $id: "card", type: "object", properties: { cover: { $id: "cover", type: "string", "x-kestrel-ref": "media" }, $id: { type: "string" } }, default: { $id: "kept" } };
+    const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { first: { type: "card" }, second: { type: "card" } } } } } } };
+    const held = { anyOf: [{ type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" }, $id: { type: "string" } }, default: { $id: "kept" } }, {}] };
+    expect(fieldBoundSchemas(types, shown, { card: { storage: "json", schema: card, empty: {} } })).toEqual({ "pages.tags": { items: { properties: { first: held, second: held } } } });
+  });
+
   it("leaves an entry of a row's fields that is no field, and an accept that is no media type list, out", () => {
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { broken: null, text: "text", picture: { type: "media", options: { accept: [3] } } } } } } } };
     expect(fieldBoundSchemas(types, shown)).toEqual({ "pages.tags": { items: { properties: { picture: { "x-kestrel-ref": "media" } } } } });
@@ -153,6 +170,29 @@ describe("fieldBoundSchemas", () => {
     expect(schemas["pages.title"]).toEqual({ type: ["string", "null"], maxLength: 80 });
     expect(schemas["pages.tags"]).toEqual({ type: ["array", "null"], maxItems: 4 });
     expect(schemas["pages.body"]).toBeDefined();
+  });
+});
+
+describe("referenceFields", () => {
+  it("names each field that holds files or entries as the admin shows it, and none that holds other values", () => {
+    const fields = { picture: { type: "media" } };
+    const model = { pages: { kind: "multi" as const, fields: { title: { type: "text" }, cover: { type: "ref", to: "media" }, clip: { type: "ref", to: "media" }, owner: { type: "ref", to: "people" }, files: { type: "json" }, rows: { type: "json" }, raw: { type: "json" }, teaser: { type: "card" }, tone: { type: "color" } } } };
+    const shown = { pages: { fieldOverrides: { clip: { options: { accept: "any" } }, files: { type: "media", options: { multiple: true } }, rows: { type: "repeater", options: { fields } } } } };
+    const declared = { card: { storage: "json" as const, schema: { properties: { cover: { "x-kestrel-ref": "media" } } }, empty: {} }, color: { storage: "text" as const, schema: { type: "string" }, empty: "" } };
+    const plain = { required: false, unique: false };
+    expect(referenceFields(model, shown, declared)).toEqual({
+      "pages.cover": { stored: "ref", field: { ...plain, type: "media", single: true, options: { accept: "image" } } },
+      "pages.clip": { stored: "ref", field: { ...plain, type: "media", single: true, options: { accept: "any" } } },
+      "pages.owner": { stored: "ref", field: { ...plain, type: "relation", single: true, relation: { collection: "people", many: false } } },
+      "pages.files": { stored: "json", field: { ...plain, type: "media", options: { multiple: true } } },
+      "pages.rows": { stored: "json", field: { ...plain, type: "repeater", options: { fields } } },
+      "pages.teaser": { stored: "json", field: { ...plain, type: "card" } },
+    });
+  });
+
+  it("leaves the navigation and the redirects to the schemas the layer ships", () => {
+    const rows = { type: "repeater", options: { fields: { page: { type: "relation", relation: { collection: "pages" } } } } };
+    expect(referenceFields({ settings: { kind: "single", fields: { navigation: { type: "json" } } } }, { settings: { fieldOverrides: { navigation: rows } } })).toEqual({});
   });
 });
 

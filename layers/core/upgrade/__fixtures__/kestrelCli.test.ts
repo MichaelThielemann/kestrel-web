@@ -72,6 +72,24 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
     expect(result.bootCheck?.manifest?.pipelines.some((pipeline) => pipeline.name === "updatePage")).toBe(true);
   }, 180_000);
 
+  it("names a declared type in a collection's rows whose schema refers to a part of itself", async () => {
+    const root = playgroundProject();
+    const edited = (file: string, from: string, to: string): void => {
+      const path = join(root, "shared", file);
+      const before = readFileSync(path, "utf8");
+      const after = before.replace(from, to);
+      expect(after).not.toBe(before);
+      writeFileSync(path, after);
+    };
+    edited("model.ts", 'phone: { type: "text" },', 'phone: { type: "text" }, panels: { type: "json" },');
+    edited("collections-ui.ts", 'fields: ["profile", "phone"], tracks: [1, 1]', 'fields: ["profile", "phone", "panels"], tracks: [1, 1, 1]');
+    edited("collections-ui.ts", 'phone: { en: "Internal phone", de: "Interne Telefonnummer" }, status: "Status" },\n    fieldOverrides: {', 'phone: { en: "Internal phone", de: "Interne Telefonnummer" }, status: "Status" },\n    fieldOverrides: { panels: { type: "repeater", options: { fields: { card: { type: "card" } } } },');
+    edited("field-types.ts", "defineFieldTypes({", 'defineFieldTypes({ card: { storage: "json", schema: { type: "object", properties: { cover: { $ref: "#/$defs/file" } }, $defs: { file: { type: "string", "x-kestrel-ref": "media" } } }, empty: {} },');
+    const { issues } = await checkLikeTheCli(root);
+    expect(issues.map((issue) => issue.file)).toEqual(["kestrel.config.ts"]);
+    expect(issues[0]?.message).toMatch(/^team\.panels, field "card": .*"\$ref": "#\/\$defs\/file"/);
+  }, 180_000);
+
   it("describes updatePage's atomic group and relay, and the event pipelines behind it, with the events queue on", async () => {
     const previous = process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE;
     process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE = "1";

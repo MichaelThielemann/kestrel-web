@@ -1,7 +1,7 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
-import { fieldsSchema, isMediaAccept, serializedFields, type StatedKeywords } from "./block-schema";
+import { fieldsSchema, isMediaAccept, marksReferences, serializedFields, type StatedKeywords } from "./block-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -70,18 +70,44 @@ function withNull(type: string, bounds: Schema): Schema | undefined {
   return Object.keys(bounds).length === 0 ? undefined : { type: [type, "null"], ...bounds };
 }
 
-/** The row fields of every `json` field shown as a repeater, keyed `<collection>.<field>`; a field whose schema the layer ships has no entry. */
-export function repeaterRowFields(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Record<string, SerializedField>> {
-  const rows: Record<string, Record<string, SerializedField>> = {};
+/** A collection field that holds files or entries, as the admin shows it, with the type its column stores. */
+export interface ReferenceField {
+  stored: StorageFieldType;
+  field: SerializedField;
+}
+
+function referenceField(raw: unknown, override: Record<string, unknown> | undefined, fieldTypes: FieldTypes): ReferenceField | undefined {
+  const name = fieldTypeName(raw);
+  const declared = name !== undefined && Object.hasOwn(fieldTypes, name) ? fieldTypes[name] : undefined;
+  const stored = declared === undefined ? name : declared.storage;
+  if (name === undefined || !isStorageType(stored)) return undefined;
+  const options = isObject(override?.options) ? { options: override.options } : {};
+  const base = { required: false, unique: false };
+  if (stored === "ref" && isObject(raw) && typeof raw.to === "string") {
+    if (raw.to !== MEDIA_TARGET) return { stored, field: { ...base, type: "relation", single: true, relation: { collection: raw.to, many: false } } };
+    return { stored, field: { ...base, type: "media", single: true, options: { accept: "image", ...options.options } } };
+  }
+  const type = typeof override?.type === "string" ? override.type : name;
+  const listed = stored === "json" && (type === "media" || type === "repeater");
+  const marked = Object.hasOwn(fieldTypes, type) && marksReferences(fieldTypes[type]?.schema);
+  return listed || marked ? { stored, field: { ...base, type, ...options } } : undefined;
+}
+
+/**
+ * The collection fields that hold files or entries, keyed `<collection>.<field>`: a `ref` field, a `json` field shown
+ * as a media field or as a repeater, and a field of a type in `fieldTypes` whose schema marks references. A field whose
+ * schema the layer ships has no entry.
+ */
+export function referenceFields(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, ReferenceField> {
+  const found: Record<string, ReferenceField> = {};
   for (const [collection, model] of Object.entries(types)) {
-    for (const [field, raw] of Object.entries(model.fields)) {
-      const key = `${collection}.${field}`;
-      const shown = shownAs(raw, overrideOf(collectionsUi, collection, field));
-      if (shown?.stored !== "json" || shown.type !== "repeater" || SHIPPED_SCHEMAS.has(key)) continue;
-      rows[key] = serializedFields(isObject(shown.options) ? shown.options.fields : undefined);
+    for (const [name, raw] of Object.entries(model.fields)) {
+      const key = `${collection}.${name}`;
+      const field = SHIPPED_SCHEMAS.has(key) ? undefined : referenceField(raw, overrideOf(collectionsUi, collection, name), fieldTypes);
+      if (field !== undefined) found[key] = field;
     }
   }
-  return rows;
+  return found;
 }
 
 /**
@@ -93,7 +119,8 @@ export function repeaterRowFields(types: Record<string, FieldTypesModel>, collec
  * media field, and name their required fields with `x-kestrel-filled`; they state no bound and no shape of a value. A
  * row field of a type in `fieldTypes` states the references its schema marks. The fewest entries and the shortest
  * length stay with the admin. A field of a declared field type, and a field with nothing to state, has no entry.
- * Throws for a required row field whose condition the schema cannot state.
+ * Throws for a required row field whose condition the schema cannot state, and for a row field of a type in `fieldTypes`
+ * that marks references and holds a `$ref`.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};
@@ -122,20 +149,6 @@ export function referenceAccept(types: Record<string, FieldTypesModel>, collecti
       const patterns = mediaAcceptPatterns(declared === undefined ? "image" : isMediaAccept(declared) ? declared : "any");
       if (patterns !== null) accept[`${collection}.${field}`] = patterns;
     }
-  }
-  return accept;
-}
-
-/**
- * The media types a `json` field shown as a media field with `multiple` accepts for each of its files, keyed
- * `<collection>.<field>`; a field that accepts every file has no entry.
- */
-export function mediaListAccept(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, string[]> {
-  const accept: Record<string, string[]> = {};
-  for (const [key, schema] of Object.entries(fieldBoundSchemas(types, collectionsUi))) {
-    const items: unknown = schema.items;
-    const patterns: unknown = isObject(items) ? items[ACCEPT_KEYWORD] : undefined;
-    if (Array.isArray(patterns)) accept[key] = patterns.filter((pattern): pattern is string => typeof pattern === "string");
   }
   return accept;
 }

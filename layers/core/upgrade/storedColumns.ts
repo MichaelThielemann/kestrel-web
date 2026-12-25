@@ -1,5 +1,5 @@
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
-import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
+import type { FieldType as StorageType, Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import type { FieldTypesModel } from "../field-types";
 
@@ -34,16 +34,21 @@ export function fieldColumns(model: unknown, collection: string, field: string):
   return [{ collection, field, column: field, locale: null }];
 }
 
-/** Calls `visit` with the id and stored value of every row of `column`, page by page; a column that cannot be declared or read is skipped. */
-export async function eachStored(db: Persistence, column: FieldColumn, type: "string" | "number" | "json", visit: (id: string, value: unknown) => void): Promise<void> {
+/** The id and stored value of every row of `column`, page by page; a column that cannot be declared or read has none. */
+export async function* storedValues(db: Persistence, column: FieldColumn, type: StorageType): AsyncGenerator<{ id: string; value: unknown }> {
   const ensured = await db.ensureCollection(column.collection, { [column.column]: type });
   if (!ensured.ok) return;
   for (let offset = 0; ; offset += PAGE) {
     const page = await db.findMany(column.collection, {}, { sort: { id: "asc" }, limit: PAGE, offset });
     if (!page.ok) return;
-    for (const row of page.value.items) visit(row.id, row[column.column]);
+    for (const row of page.value.items) yield { id: row.id, value: row[column.column] };
     if (page.value.items.length < PAGE) return;
   }
+}
+
+/** Calls `visit` with the id and stored value of every row of `column`, as {@link storedValues} reads them. */
+export async function eachStored(db: Persistence, column: FieldColumn, type: StorageType, visit: (id: string, value: unknown) => void): Promise<void> {
+  for await (const { id, value } of storedValues(db, column, type)) visit(id, value);
 }
 
 /** The document ids and locales as a short list: the first ten, then the count of the rest. */
