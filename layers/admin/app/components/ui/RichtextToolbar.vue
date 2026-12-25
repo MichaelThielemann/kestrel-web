@@ -305,7 +305,7 @@ function onMenuClosed(event: Event) {
         min-inline-size: var(--k-h-control-sm);
         padding-inline: var(--k-space-4);
 
-        &:not(:disabled) {
+        &:not(:disabled, .rt-on) {
           color: var(--k-text-secondary);
         }
       }
@@ -322,7 +322,7 @@ function onMenuClosed(event: Event) {
       min-inline-size: var(--k-h-control-sm);
       padding-inline: var(--k-space-4);
 
-      &:not(:disabled) {
+      &:not(:disabled, .rt-on) {
         color: var(--k-text-secondary);
       }
     }
