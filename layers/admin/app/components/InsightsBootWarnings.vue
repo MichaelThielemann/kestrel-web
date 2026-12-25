@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
 import { contextFields } from '#kestrel-admin/utils/boot-warning-fields'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 import { seesServerDetail } from '../utils/reason-text'
 
 const props = defineProps<{ warnings: readonly InsightsBootWarning[] }>()
 const { t } = useT()
+const scroll = useTemplateRef<HTMLElement>('scroll')
+const more = useMoreBelow(scroll)
 
 const title = computed(() => t(props.warnings.length === 1 ? 'insights.bootWarnings.title_one' : 'insights.bootWarnings.title_other', { count: props.warnings.length }))
 
@@ -23,7 +26,7 @@ function keyOf(warning: InsightsBootWarning): string {
           {{ title }}
         </span>
       </template>
-      <div class="insights-warnings__scroll" role="region" tabindex="0" :aria-label="title">
+      <div ref="scroll" class="insights-warnings__scroll" :data-more="more || undefined" role="region" tabindex="0" :aria-label="title">
         <KestrelUiHeadingHelp :name="title">
           <p class="insights-warnings__hint">{{ t('insights.bootWarnings.hint') }}</p>
           <template #help>{{ t('insights.bootWarnings.help') }}</template>
@@ -53,6 +56,7 @@ function keyOf(warning: InsightsBootWarning): string {
 <style lang="scss">
 @use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
+@use '../assets/scss/scroll-fade' as fade;
 
 #{$root} {
   .insights-warnings {
@@ -75,7 +79,7 @@ function keyOf(warning: InsightsBootWarning): string {
 
     &__scroll {
       @include mixins.focus-ring;
-      @include mixins.scroll-shadow;
+      @include fade.scroll-fade(var(--k-space-12));
       display: flex;
       flex-direction: column;
       gap: var(--k-space-12);
