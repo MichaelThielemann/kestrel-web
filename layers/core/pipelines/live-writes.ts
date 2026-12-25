@@ -1,9 +1,9 @@
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
-import { ADDRESS_FIELD, isRoutedCollection } from "./capabilities";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
+import { addressArguments } from "./paths";
 
 const LIVE_WRITE = /^content\.(create|createWithId|update|set):([^?]+)(\?.*)?$/;
 
@@ -20,19 +20,20 @@ export function isCompleteStep(step: string, collection: string): boolean {
 interface ContentModel {
   collections: Readonly<Record<string, CollectionModel>>;
   collectionsUi?: Readonly<Record<string, WorkflowUi>> | undefined;
+  modules: readonly { use: string; config?: unknown }[];
 }
 
 /**
  * The `content.complete` step that judges a write of `collection`: the field that holds its state, when it has one, and
  * where the write comes from. An entry of the trash that its public address could not show live comes back offline too.
  */
-export function completeStep(collection: string, origin: "new" | "trash" | "revision" | undefined, { collections, collectionsUi }: ContentModel): string {
+export function completeStep(collection: string, origin: "new" | "trash" | "revision" | undefined, { collections, collectionsUi, modules }: ContentModel): string {
   const model = collections[collection];
   const workflow = model === undefined ? undefined : resolveWorkflow(collection, model, collectionsUi?.[collection]);
   const args = [
     ...(workflow === undefined ? [] : [`${encodeURIComponent(workflow.field)}=${encodeURIComponent(workflow.live)}`, `initial=${encodeURIComponent(workflow.draft)}`]),
     ...(origin === undefined ? [] : [`origin=${origin}`]),
-    ...(origin === "trash" && workflow !== undefined && model !== undefined && isRoutedCollection(collection, model) ? [`address=${ADDRESS_FIELD}`] : []),
+    ...(origin === "trash" && workflow !== undefined && model !== undefined ? addressArguments(collection, model, modules) : []),
   ];
   return `content.complete:${collection}${args.length === 0 ? "" : `?${args.join("&")}`}`;
 }

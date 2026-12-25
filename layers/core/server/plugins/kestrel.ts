@@ -125,7 +125,7 @@ export function getKestrel(): Promise<Kestrel> {
       kestrel = await bootWithAdminBootstrapCheck({ ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger }), localStart: localStartRequested() });
       writeBootReport(kestrel);
       assertStatusFilters(kestrel);
-      for (const warning of unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi })) logger.warn?.(warning.message);
+      for (const warning of unjudgedPipelineWarnings(pipelines, { collections: contentTypes, collectionsUi, modules: config.modules })) logger.warn?.(warning.message);
       assertMediaPaths(kestrel, modules, config.modules);
       await kestrel.start();
       await registerImageSizes(kestrel);

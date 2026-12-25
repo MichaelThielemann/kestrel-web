@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
-import { boot, defineConfig, type Kestrel, type Logger } from "@michaelthielemann/kestrel";
+import { boot, defineConfig, effectiveModuleConfig, type Kestrel, type Logger } from "@michaelthielemann/kestrel";
 import insights from "@michaelthielemann/kestrel-insights";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig, type ContentModelType, type Feature } from "#kestrel/pipelines";
 import { layerBootInput } from "../utils/boot-input";
@@ -38,6 +39,19 @@ export interface BootOptions {
   /** The `audit` option of `definePreset()`. */
   audit?: { recordChanges?: boolean };
   logger?: Logger;
+  /** Whether a language of `pages` is public before its required fields are filled in. */
+  translatedFieldsOptional?: boolean;
+}
+
+const SITE_DEFAULT = "@michaelthielemann/kestrel-site-default";
+
+/** `modules` with `requireTranslatedFields: false` on the route of `pages`, everything else as the preset derived it. */
+function withOptionalTranslatedFields(modules: ReturnType<typeof presetModuleConfig>): ReturnType<typeof presetModuleConfig> {
+  return modules.map((entry) => {
+    if (entry.use !== SITE_DEFAULT) return entry;
+    const config = boundaryCast<{ routes: Record<string, Record<string, unknown>> }>(effectiveModuleConfig(entry), "host");
+    return { ...entry, config: { routes: { ...config.routes, pages: { ...config.routes.pages, requireTranslatedFields: false } } } };
+  });
 }
 
 function withIndexes(types: Record<string, ContentModelType<string>>, indexes: Readonly<Record<string, readonly (readonly string[])[]>>): Record<string, ContentModelType<string>> {
@@ -55,7 +69,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const { default: playgroundUi } = await import("../../../../playground/shared/collections-ui");
   const collectionsUi = options.pagesWorkflow === undefined ? playgroundUi : { ...playgroundUi, pages: { ...playgroundUi.pages, workflow: { field: "status", ...options.pagesWorkflow } } };
   const { default: fieldTypes } = await import("../../../../playground/shared/field-types");
-  const moduleConfig = presetModuleConfig({
+  const derivedConfig = presetModuleConfig({
     dataDir: appRoot,
     blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
     model: options.indexes === undefined ? contentModel : { ...contentModel, types: withIndexes(contentModel.types, options.indexes) },
@@ -73,6 +87,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
     ...(options.buildAssetsPath === undefined ? {} : { buildAssetsPath: options.buildAssetsPath }),
     ...(options.migrations === undefined ? {} : { migrations: options.migrations }),
   });
+  const moduleConfig = options.translatedFieldsOptional === true ? withOptionalTranslatedFields(derivedConfig) : derivedConfig;
   const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
   const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights });

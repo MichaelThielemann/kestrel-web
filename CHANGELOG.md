@@ -2870,7 +2870,8 @@
   restore of one with a translation, because the other languages would have been online without their texts, and the page
   was lost when its time in the trash was over. It comes back as a draft with its translations; publish it again. The
   restore pipelines of `pages` and of mounted collections pass `&address=slug` to `content.requireRestorable` and
-  `content.complete`; add it to both in a restore pipeline of your own.
+  `content.complete`; add it to both in a restore pipeline of your own. A route with `requireTranslatedFields: false`
+  goes without it, and its pages come back live.
 - A translation that is not ready to go online with an entry that is published says so when it is restored from the trash,
   with what to do: take the entry offline, then restore the translation.
 - Admin: every message box shows a failed load or request the same way: what failed, what to do about it and the error

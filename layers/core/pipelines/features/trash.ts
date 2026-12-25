@@ -8,9 +8,10 @@ import { bodyOf, lastStepOf } from "../compose";
 import type { PresetEntry } from "../compose";
 import { collectionNames, hasLocalizedField, isGenericCollection, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
-import { ADDRESS_FIELD, isRoutedCollection } from "../capabilities";
+import { isRoutedCollection } from "../capabilities";
 import { RESTORED_FROM_TRASH_CHANGE } from "../delivery-names";
 import type { FeatureModule } from "../index";
+import { addressArguments } from "../paths";
 
 const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
 
@@ -84,12 +85,12 @@ function guardedForTrash(entries: readonly PresetEntry[], name: string): PresetE
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 
-type LiveRule = { field: string; value: string; initial: string; routed: boolean } | "always" | undefined;
+type LiveRule = { field: string; value: string; initial: string; address: readonly string[] } | "always" | undefined;
 
 function requireRestorable(name: string, live: LiveRule): string {
   if (live === undefined) return `content.requireRestorable:${name}`;
   if (live === "always") return `content.requireRestorable:${name}?always=true`;
-  return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}&initial=${encodeURIComponent(live.initial)}${live.routed ? `&address=${ADDRESS_FIELD}` : ""}`;
+  return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}&${[`initial=${encodeURIComponent(live.initial)}`, ...live.address].join("&")}`;
 }
 
 function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: LiveRule): PresetEntry[] {
@@ -164,7 +165,7 @@ export default function trash(context: PresetContext): FeatureModule {
         const update = composed[`update${singular}`];
         const workflow = resolveWorkflow(name, model, context.collectionsUi?.[name]);
         const routed = isRoutedCollection(name, model);
-        const live: LiveRule = workflow === undefined ? (routed ? "always" : undefined) : { field: workflow.field, value: workflow.live, initial: workflow.draft, routed };
+        const live: LiveRule = workflow === undefined ? (routed ? "always" : undefined) : { field: workflow.field, value: workflow.live, initial: workflow.draft, address: addressArguments(name, model, context.modules ?? []) };
         if (create !== undefined) derived[names.restore] = restoreDocument(name, create, routed, live);
         if (update !== undefined && hasLocalizedField(model)) derived[names.restoreTranslation] = restoreTranslation(name, update, live);
       }

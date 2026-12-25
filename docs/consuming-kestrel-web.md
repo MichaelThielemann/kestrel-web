@@ -1776,8 +1776,11 @@ asks as well. A published entry that would stand live with an empty required fie
 question and the answer (`_incomplete`) name the places. For `pages` and a mounted collection the places its public
 address needs count too (`&address=slug` on this step and on `content.complete`): where the languages share the slug and
 the status, a page cannot be live before its translations are back, so it comes back as a draft; restore the
-translations, then publish it. The admin sends the restore unconfirmed, lists the entries the server named in a
-confirmation and sends those again with `?confirmed=true`. The restore raises
+translations, then publish it. The exception is a route with `requireTranslatedFields: false` in the config of
+`site-default` (default `true`): an empty field keeps none of its languages offline, so the preset leaves `address` out
+and the page comes back live. `definePreset()` reads the option from the `modules` you pass it. The admin sends the
+restore unconfirmed, lists the entries the server named in a confirmation
+and sends those again with `?confirmed=true`. The restore raises
 `<event>.restoredFromTrash`, its own event, which republishes a published page and marks the pages that show it;
 `<event>.restored` stays with restoring a revision. A refused path names the entry that holds it in
 `details.holderId`. The trash shows the stored status with the badge of the page list.

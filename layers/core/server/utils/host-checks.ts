@@ -71,7 +71,7 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
 
   if (input.contentTypes !== undefined) {
     const reported = new Set(input.presetProblems.filter((problem) => problem.code === "preset/live-write-not-judged").map((problem) => problem.pipeline));
-    for (const { code, pipeline, message } of unjudgedPipelineWarnings(input.pipelines, { collections: input.contentTypes, collectionsUi: input.collectionsUi })) {
+    for (const { code, pipeline, message } of unjudgedPipelineWarnings(input.pipelines, { collections: input.contentTypes, collectionsUi: input.collectionsUi, modules: input.configModules })) {
       if (!reported.has(pipeline)) problems.push({ code, severity: "warning", owner: OWNER, pipeline, reason: message });
     }
   }

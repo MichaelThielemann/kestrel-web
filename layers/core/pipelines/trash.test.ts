@@ -111,6 +111,18 @@ describe("trash feature", () => {
     expect(restoring("Plain")).not.toContain("address=");
   });
 
+  it("does not judge the public address of a collection whose route needs no translated fields", () => {
+    const fields: CollectionModel["fields"] = { title: { type: "text", localized: true }, slug: { type: "slug" }, status: { type: "enum", options: ["draft", "published"] } };
+    const site = { use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages: { home: "home", requireTranslatedFields: false }, routed: { mount: true } } } };
+    const preset = definePreset({ modules: modulesFor(undefined, [site]), features: ["trash"], collections: { ...DEFAULT_COLLECTIONS, pages: { kind: "multi", fields }, routed: { kind: "multi", mount: true, fields } } });
+    const restoring = (name: string) => JSON.stringify([stepsOf(preset, `restore${name}FromTrash`), stepsOf(preset, `restore${name}TranslationFromTrash`)]);
+
+    expect(restoring("Page").split("content.requireRestorable:pages?liveField=status&live=published&initial=draft\"")).toHaveLength(3);
+    expect(restoring("Page").split("content.complete:pages?status=published&initial=draft&origin=trash\"")).toHaveLength(3);
+    expect(restoring("Page")).not.toContain("address=");
+    expect(restoring("Routed").split("address=slug")).toHaveLength(5);
+  });
+
   it("asks before an entry of a served collection without a workflow comes back, and before a translation does", () => {
     const mounted = presetOf(["trash"], { collections: { ...DEFAULT_COLLECTIONS, notes: { kind: "multi", mount: true, fields: { title: { type: "text", localized: true }, slug: { type: "slug", localized: true } } } } });
     const restore = (name: string) => JSON.stringify(stepsOf(mounted, name));

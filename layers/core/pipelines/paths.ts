@@ -1,11 +1,30 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../module-registry";
 import type { WorkflowUi } from "../collections-ui/workflow";
-import { isRoutedCollection } from "./capabilities";
+import { ADDRESS_FIELD, isRoutedCollection } from "./capabilities";
 import type { PresetEntry } from "./compose";
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { CollectionModel } from "./collections";
 import { routedPipelineNames } from "./delivery-names";
+import { isRecord, parsedConfigOf, valueOf } from "./module-config";
+
+export const SITE_DEFAULT_MODULE = "@michaelthielemann/kestrel-site-default";
+
+/** The options `modules` give `site-default` for the route of `collection`; `undefined` without any. */
+export function routeOptions(modules: readonly { use: string; config?: unknown }[], collection: string): Record<string, unknown> | undefined {
+  const config = parsedConfigOf(modules, SITE_DEFAULT_MODULE);
+  const routes = config === undefined ? undefined : valueOf(config, "routes");
+  const route = isRecord(routes) ? routes[collection] : undefined;
+  return isRecord(route) ? route : undefined;
+}
+
+/**
+ * The argument with which a restore from the trash judges the public address of `name` too: none for a collection without
+ * one, or whose route has `requireTranslatedFields: false`, where an empty field keeps no language offline.
+ */
+export function addressArguments(name: string, model: CollectionModel, modules: readonly { use: string; config?: unknown }[]): string[] {
+  return isRoutedCollection(name, model) && routeOptions(modules, name)?.requireTranslatedFields !== false ? [`address=${ADDRESS_FIELD}`] : [];
+}
 
 /** The pipelines the preset composes around `site-default`'s path index, by role. */
 export const PATH_PIPELINES = {

@@ -20,7 +20,7 @@ import { conditionPatternProblems, requiredConditionFields } from "./condition-p
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
-import { parentFieldOf, PATH_PIPELINES, routedCollections } from "./paths";
+import { parentFieldOf, PATH_PIPELINES, routedCollections, routeOptions, SITE_DEFAULT_MODULE } from "./paths";
 import { DATA_FILE_PIPELINE, routedPipelineNames, typeStatusPipeline } from "./delivery-names";
 import { collectionPipelines, hasLocalizedField, insertCollectionTriggers, isGenericCollection, pipelinesByName, DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel, CollectionPipelineName } from "./collections";
@@ -734,7 +734,6 @@ export function reservedCollectionNames(): ReadonlyMap<string, string> {
 const AUTHZ_MODULE = "@michaelthielemann/kestrel-authz-roles";
 const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
 const MIGRATIONS_MODULE = "@michaelthielemann/kestrel-migrations-default";
-const SITE_DEFAULT_MODULE = "@michaelthielemann/kestrel-site-default";
 
 function anonymousPermissions(modules: readonly { use: string; config?: unknown }[]): string[] | undefined {
   const config = parsedConfigOf(modules, AUTHZ_MODULE);
@@ -742,10 +741,7 @@ function anonymousPermissions(modules: readonly { use: string; config?: unknown 
 }
 
 function siteDefaultHome(modules: readonly { use: string; config?: unknown }[]): string | undefined {
-  const config = parsedConfigOf(modules, SITE_DEFAULT_MODULE);
-  const routes = config === undefined ? undefined : valueOf(config, "routes");
-  const pages = isRecord(routes) ? routes.pages : undefined;
-  const home = isRecord(pages) ? pages.home : undefined;
+  const home = routeOptions(modules, "pages")?.home;
   return typeof home === "string" ? home : undefined;
 }
 
@@ -1028,7 +1024,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
-  pipelines = withLiveWritesJudged(pipelines, { collections, collectionsUi: options.collectionsUi });
+  pipelines = withLiveWritesJudged(pipelines, { collections, collectionsUi: options.collectionsUi, modules: options.modules });
 
   const definitions = enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE) ? checkWorkflow(options.modules, collections, options.collectionsUi, sink) : {};
   if (enabledFeatures.has("delivery") && definitions !== undefined) {
@@ -1287,7 +1283,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   }
 
   for (const name of Object.keys(overrides)) {
-    for (const { collection, expected } of unjudgedWrites(pipelines[name] ?? [], { collections, collectionsUi: options.collectionsUi })) {
+    for (const { collection, expected } of unjudgedWrites(pipelines[name] ?? [], { collections, collectionsUi: options.collectionsUi, modules: options.modules })) {
       sink.report({
         code: "preset/live-write-not-judged",
         pipeline: name,

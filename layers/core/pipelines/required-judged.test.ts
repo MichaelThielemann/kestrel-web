@@ -62,7 +62,7 @@ describe("preset/live-write-not-judged", () => {
 });
 
 describe("a pipeline of the project's own that writes a document", () => {
-  const content = { collections, collectionsUi: undefined };
+  const content = { collections, collectionsUi: undefined, modules: [] };
   const own = { name: "importNews", steps: ["authn.requireUser", { atomic: ["content.update:pages?expectedUpdatedAt=required"] }] };
 
   it("is warned about without content.complete, naming the step to add", () => {
