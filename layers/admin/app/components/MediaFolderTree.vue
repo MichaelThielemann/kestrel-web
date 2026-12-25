@@ -288,6 +288,7 @@ onUnmounted(() => { items.clear() })
     &__phone-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-space-6); min-inline-size: 0; }
     &__phone-row :deep(.media-pathbar:has(.media-pathbar__editor)) { flex: 1 1 100%; }
     &__phone-row :deep(.media-pathbar__editor) { flex: 1 1 auto; }
+    &__phone-row :deep(.media-pathbar > .ui-button) { block-size: var(--k-h-control); inline-size: var(--k-h-control); }
     &__phone { display: inline-flex; flex: 0 1 auto; justify-content: flex-start; min-inline-size: 0; max-inline-size: 100%; }
     &__phone :deep(.ui-button__label) { display: flex; flex: 1 1 auto; align-items: center; gap: var(--k-space-6); min-inline-size: 0; }
     &__phone-text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
