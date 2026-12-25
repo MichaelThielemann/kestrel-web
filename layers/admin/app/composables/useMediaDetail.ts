@@ -2,13 +2,15 @@ import { computed, getCurrentScope, onMounted, onScopeDispose, onUnmounted, ref,
 import { beforeAccountLeave, isLeavingForAccount } from '../utils/account-state'
 import { onBeforeRouteLeave } from 'vue-router'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { renameOrMove, setMediaMeta } from '#kestrel-admin/actions/media'
+import { renameOrMove } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { DisplayText } from '../utils/display-text'
-import { draftChanged, draftOf, draftSave, emptyDraft, type MediaDetailDraft } from '../utils/media-detail'
+import { draftChanged, draftOf, draftSave, emptyDraft, followStored, type MediaDetailDraft } from '../utils/media-detail'
+import { metaOf, noMeta, type MediaMetaBase } from '../utils/media-meta'
 import type { MediaSelection } from './useMediaSelection'
-import { runAction } from '#kestrel-core/app/utils/actions'
+import type { MediaTextSaver } from './useMediaTextSave'
+import { runAction, type ActionResult } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -22,6 +24,8 @@ export interface UseMediaDetailOptions {
   deps: ActionDeps
   ops: BusyPort
   refresh: RefreshPort
+  /** Stores the alt text and asks when somebody else changed it too. */
+  texts: MediaTextSaver
   /** The last inline error the ops port reported, shown when a save fails. */
   opError: Ref<DisplayText | null>
   /** `warning` while the last refusal is an expected one, such as a name that is taken. */
@@ -30,17 +34,26 @@ export interface UseMediaDetailOptions {
   leaveMessage: () => string
 }
 
-/** The file the detail column shows, the draft of its name and alt text, and the save flow. While the draft holds unsaved input the column stays on that file when the selection moves; the draft lives here so it outlasts the column switching between side panel and dialog. A save renames first, then writes the alt text of the default language. */
+interface ReadVersion extends MediaDetailDraft {
+  texts: MediaMetaBase
+  origins: ReturnType<typeof storedOriginsOf>
+}
+
+const readVersion = (file: MediaItem | null): ReadVersion =>
+  (file ? { ...draftOf(file), texts: metaOf(file), origins: storedOriginsOf(file) } : { ...emptyDraft(), texts: noMeta(), origins: storedOriginsOf({}) })
+
+/** The file the detail column shows, the draft of its name and alt text, and the save flow. While the draft holds unsaved input the column stays on that file when the selection moves; the draft lives here so it outlasts the column switching between side panel and dialog. A save renames first, then writes the alt text of the default language, both for the version the draft began on. */
 export function useMediaDetail(opts: UseMediaDetailOptions) {
   const { primary } = useContentLocales()
   const { schema } = useSchema()
-  const base = ref<MediaDetailDraft>(emptyDraft())
+  const base = shallowRef<ReadVersion>(readVersion(null))
   const draft = ref<MediaDetailDraft>(emptyDraft())
   const pinned = shallowRef<MediaItem | null>(null)
-  const saving = ref(false)
+  const running = ref(false)
+  const saving = computed(() => running.value && opts.texts.question.value === null)
   const error = ref<DisplayText>('')
   const errorTone = ref<'warning' | null>(null)
-  let removed: { file: MediaItem, draft: MediaDetailDraft } | null = null
+  let removed: { file: MediaItem, base: ReadVersion, draft: MediaDetailDraft } | null = null
 
   const dirty = computed(() => draftChanged(base.value, draft.value))
   const selected = computed<MediaItem | null>(() => {
@@ -65,18 +78,24 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
   watch(dirty, () => { if (!resetting) syncPin() }, { flush: 'sync' })
 
   let lastId: string | null = null
-  watch(() => [file.value?.id ?? null, file.value?.filename, file.value?.alt] as const, ([id]) => {
-    const current = file.value
-    const next = current ? draftOf(current) : emptyDraft()
-    const untouched = !draftChanged(base.value, draft.value)
-    const sameFile = id === lastId
+  watch(() => [file.value?.id ?? null, file.value?.filename, file.value?.alt, file.value?.updatedAt] as const, ([id]) => {
+    if (id === lastId) begin(followStored(base.value, draft.value, readVersion(file.value)))
+    else beginOn(file.value)
     lastId = id
+  }, { immediate: true, flush: 'sync' })
+
+  function beginOn(stored: MediaItem | null) {
+    const version = readVersion(stored)
+    begin({ base: version, draft: { filename: version.filename, alt: version.alt } })
+  }
+
+  function begin(next: { base: ReadVersion, draft: MediaDetailDraft }) {
     resetting = true
-    base.value = next
-    if (!sameFile || untouched || !draftChanged(next, draft.value)) draft.value = { ...next }
+    base.value = next.base
+    if (next.draft.filename !== draft.value.filename || next.draft.alt !== draft.value.alt) draft.value = next.draft
     resetting = false
     syncPin()
-  }, { immediate: true, flush: 'sync' })
+  }
 
   function clearError() {
     if (!error.value) return
@@ -87,32 +106,41 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
   watch(draft, clearError, { deep: true })
 
   function discard() {
-    draft.value = { ...base.value }
+    beginOn(file.value)
   }
 
   async function save() {
     const target = file.value
-    if (!target || saving.value || !dirty.value) return
-    const changes = draftSave(base.value, draft.value)
+    if (!target || running.value || !dirty.value) return
+    const version = base.value
+    const sent = draft.value
+    const { filename, alt } = draftSave(version, sent)
     const { deps, ops, refresh } = opts
-    saving.value = true
+    running.value = true
     error.value = ''
     errorTone.value = null
     ops.setError?.(null)
-    let ok = true
-    if (changes.filename !== undefined) {
-      const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename: changes.filename }, notify: 'inline', ops, refresh })
+    const rename = filename === undefined ? undefined : async (expectedUpdatedAt?: number): Promise<ActionResult<MediaItem>> => {
+      const result = await runAction(renameOrMove, { deps, target: { kind: 'file-rename', id: target.id, filename, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }) }, notify: 'inline', ops, refresh })
       toastUnexpected(deps, result)
-      ok = result.ok
+      return result.ok ? { ok: true, ...(result.result?.item ? { result: result.result.item } : {}) } : result
     }
-    if (ok && changes.alt !== undefined) {
-      const origins = schema.value?.mediaTextOrigin === true ? originsForSave({ alt: changes.alt }, {}, { alt: storedOriginsOf(target).alt }) : {}
-      const result = await runAction(setMediaMeta, { deps, id: target.id, locale: primary.value, fields: { alt: changes.alt }, origins, ops, refresh })
-      toastUnexpected(deps, result)
-      ok = result.ok
+    let failed = false
+    if (alt !== undefined) {
+      const origins = schema.value?.mediaTextOrigin === true ? originsForSave({ alt }, {}, { alt: version.origins.alt }) : {}
+      const outcome = await opts.texts.save({ id: target.id, locale: primary.value, fields: { alt }, base: version.texts, origins, ...(rename ? { first: rename } : {}) })
+      failed = outcome.kind === 'failed'
+      if (outcome.kind === 'saved') {
+        const { item } = outcome
+        const listed = file.value
+        if (item && draft.value === sent && listed?.id === target.id) beginOn(listed.updatedAt > item.updatedAt ? listed : item)
+        if (outcome.merged) deps.toast.success(deps.t('toast.savedMerged'))
+      }
+    } else if (rename) {
+      failed = !(await rename()).ok
     }
-    saving.value = false
-    if (!ok) {
+    running.value = false
+    if (failed) {
       error.value = opts.opError.value ?? opts.saveFailed()
       errorTone.value = opts.opError.value ? opts.opErrorTone.value : null
     }
@@ -121,7 +149,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
   function forget(ids: readonly string[]) {
     const keep = pinned.value
     if (!keep || !ids.includes(keep.id)) return
-    removed = { file: keep, draft: { ...draft.value } }
+    removed = { file: keep, base: base.value, draft: { ...draft.value } }
     discard()
   }
 
@@ -131,8 +159,8 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
     removed = null
     restoring = true
     pinned.value = back.file
-    draft.value = back.draft
     restoring = false
+    begin(followStored(back.base, back.draft, readVersion(file.value)))
   }
 
   const { t } = useT()

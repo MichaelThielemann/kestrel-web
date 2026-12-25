@@ -5,6 +5,7 @@ import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { clearTextSuggestionProviders, registerTextSuggestionProvider, TextSuggestionError, type SuggestionRequest, type TextSuggestionProvider } from '../utils/text-suggestions'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { metaOf } from '../utils/media-meta'
 import MediaViewer from './MediaViewer.vue'
 
 const { schema } = vi.hoisted(() => {
@@ -225,6 +226,7 @@ describe('MediaViewer text suggestions', () => {
         meta: {
           locale: 'en',
           fields: { alt: 'A boat at the pier', description: 'A small red boat is tied to a wooden pier.' },
+          base: metaOf(file('f1')),
           origins: { alt: { kind: 'ai', tool: 'Fake tool', model: 'fake-1' }, description: { kind: 'mixed', tool: 'Fake tool', model: 'fake-1' } },
         },
       }]])
@@ -510,7 +512,7 @@ describe('MediaViewer text suggestions', () => {
       await type(descriptionInput(), 'Written by hand')
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { description: 'Written by hand' } } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { description: 'Written by hand' }, base: metaOf(marked()) } })
       wrapper.unmount()
     })
 
@@ -529,7 +531,7 @@ describe('MediaViewer text suggestions', () => {
       await type(altInput(), 'A boat at sunrise')
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' } } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(plain) } })
       wrapper.unmount()
     })
 
@@ -539,7 +541,7 @@ describe('MediaViewer text suggestions', () => {
       expect(qa('[data-origin="mixed"]')).toHaveLength(1)
       saveButton()?.click()
       await nextTick()
-      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, origins: { alt: { kind: 'mixed', tool: 'Earlier tool', model: 'earlier-1' } } } })
+      expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(marked()), origins: { alt: { kind: 'mixed', tool: 'Earlier tool', model: 'earlier-1' } } } })
       wrapper.unmount()
 
       schema.mediaTextOrigin = false
@@ -547,7 +549,7 @@ describe('MediaViewer text suggestions', () => {
       await type(altInput(), 'A boat at sunrise')
       saveButton()?.click()
       await nextTick()
-      expect(old.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' } } })
+      expect(old.emitted('save')?.[0]?.[0]).toEqual({ meta: { locale: 'en', fields: { alt: 'A boat at sunrise' }, base: metaOf(marked()) } })
       old.unmount()
     })
   })

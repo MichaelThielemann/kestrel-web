@@ -13,9 +13,20 @@ export interface MediaMetaCurrent {
   description: string
 }
 
+/** The texts of a file in one language and the `updatedAt` they were read with, which their save is checked against; `null` when the caller may not read it. */
+export interface MediaMetaBase extends MediaMetaLoaded {
+  updatedAt: number | null
+}
+
+/** The texts of no file. */
+export const noMeta = (): MediaMetaBase => ({ alt: null, title: null, description: null, updatedAt: null })
+
+/** The texts of `item` with the version they were read with. */
+export const metaOf = (item: MediaMetaLoaded & { updatedAt?: number }): MediaMetaBase => ({ alt: item.alt, title: item.title, description: item.description, updatedAt: item.updatedAt ?? null })
+
 export type MediaMetaFields = Partial<{ alt: string | null, title: string | null, description: string | null }>
 
-export interface MediaMetaSave { locale: string; fields: MediaMetaFields; origins?: MediaTextOrigins }
+export interface MediaMetaSave { locale: string; fields: MediaMetaFields; base: MediaMetaBase; origins?: MediaTextOrigins }
 export interface MediaViewerSave { provenance?: Provenance; meta?: MediaMetaSave }
 
 export function changedMetaFields(loaded: MediaMetaLoaded, current: MediaMetaCurrent): MediaMetaFields {

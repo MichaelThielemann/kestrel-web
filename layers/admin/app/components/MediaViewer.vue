@@ -3,7 +3,7 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { ref, computed, nextTick, onUnmounted, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
-import { changedMetaFields, type MediaViewerSave } from '../utils/media-meta'
+import { changedMetaFields, metaOf, noMeta, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame, dimensionsLabel } from '../utils/media-crop'
 import { folderOrigin, typeLabel } from '../utils/library'
@@ -86,7 +86,7 @@ const metaLocale = ref(primary.value)
 const metaLoading = ref(false)
 const metaError = ref<DisplayText>('')
 
-const loaded = ref<{ alt: string | null; title: string | null; description: string | null }>({ alt: null, title: null, description: null })
+const loaded = ref(noMeta())
 const storedOrigins = ref(storedOriginsOf({}))
 const alt = ref('')
 const title = ref('')
@@ -137,7 +137,7 @@ async function loadMeta(locale: string) {
     metaLoading.value = false
     metaError.value = ''
     if (fromFile) {
-      loaded.value = { alt: f.alt, title: f.title, description: f.description }
+      loaded.value = metaOf(f)
       storedOrigins.value = storedOriginsOf(f)
       alt.value = f.alt ?? ''; title.value = f.title ?? ''; description.value = f.description ?? ''
     }
@@ -145,13 +145,13 @@ async function loadMeta(locale: string) {
   }
   metaLoading.value = true
   metaError.value = ''
-  loaded.value = { alt: null, title: null, description: null }
+  loaded.value = noMeta()
   storedOrigins.value = storedOriginsOf({})
   alt.value = ''; title.value = ''; description.value = ''
   try {
     const item = await api<MediaItem>(capabilities.route('getMedia', { id: f.id }), { query: { locale } })
     if (mine !== metaRequest) return
-    loaded.value = { alt: item.alt, title: item.title, description: item.description }
+    loaded.value = metaOf(item)
     storedOrigins.value = storedOriginsOf(item)
     alt.value = item.alt ?? ''; title.value = item.title ?? ''; description.value = item.description ?? ''
   } catch (e) {
@@ -218,7 +218,7 @@ function save() {
     payload.provenance = p
   }
   if (metaDirty.value) {
-    payload.meta = { locale: metaLocale.value, fields: metaFields.value }
+    payload.meta = { locale: metaLocale.value, fields: metaFields.value, base: { ...loaded.value } }
     if (schema.value?.mediaTextOrigin === true) {
       const origins = suggest.originsFor(metaFields.value)
       if (Object.keys(origins).length > 0) payload.meta.origins = origins

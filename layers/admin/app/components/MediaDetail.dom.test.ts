@@ -53,3 +53,15 @@ describe('MediaDetail facts', () => {
     wrapper.unmount()
   })
 })
+
+describe('MediaDetail messages', () => {
+  it('asks to save or discard first until a save failed, then only says why', async () => {
+    const item = file()
+    const wrapper = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat at night' }, dirty: true, diverged: true, canSave: true, canDelete: true } })
+    expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(true)
+    await wrapper.setProps({ error: { message: en['mediaConflict.gone'], fix: en['mediaConflict.goneFix'] } })
+    expect(wrapper.find('[data-test="media-detail-unsaved"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain(en['mediaConflict.gone'])
+    wrapper.unmount()
+  })
+})

@@ -13,6 +13,7 @@ import { countMessage } from '../utils/count-message'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useMediaDetail } from '#kestrel-admin/composables/useMediaDetail'
 import { useMediaQuery } from '#kestrel-admin/composables/useMediaQuery'
+import { useFocusAfterQuestion } from '#kestrel-admin/composables/useFocusAfterQuestion'
 import { useMediaBulkActions } from '#kestrel-admin/composables/useMediaBulkActions'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
 import { useMediaFileLink } from '#kestrel-admin/composables/useMediaFileLink'
@@ -27,6 +28,7 @@ import { useMediaOps } from '#kestrel-admin/composables/useMediaOps'
 import { useMediaPick } from '#kestrel-admin/composables/useMediaPick'
 import { useMediaRename } from '#kestrel-admin/composables/useMediaRename'
 import { useMediaSelection } from '#kestrel-admin/composables/useMediaSelection'
+import { useMediaTextSave } from '#kestrel-admin/composables/useMediaTextSave'
 import { useMediaTrashCount } from '#kestrel-admin/composables/useMediaTrash'
 import { useMediaUsage } from '#kestrel-admin/composables/useMediaUsage'
 import { useMediaViewerState } from '#kestrel-admin/composables/useMediaViewerState'
@@ -101,8 +103,10 @@ watch(error, (failed) => { if (failed && (lib.loaded.value || entered.value)) vo
 function onDismissUpload(id: string) { dismissUpload(id); focusLibrary() }
 function onCloseUploads() { mediaUploads.clearFinished(); focusLibrary() }
 
+const mediaTexts = useMediaTextSave({ deps, ops: opsPort, refresh: mediaRefresh })
+const { question: textQuestion } = mediaTexts
 const { viewerOpen, viewerFile, viewerBusy, viewerError, openViewer, closeViewer, onSaveViewer, onFramed, onReplaced, onGone } = useMediaViewerState({
-  deps, ops: opsPort, refresh: mediaRefresh, opError, saveFailed: () => t('mediaViewer.saveFailed'),
+  deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, saveFailed: () => t('mediaViewer.saveFailed'),
 })
 
 if (!props.pick) useMediaFileLink(openViewer)
@@ -124,8 +128,9 @@ const removalHoldsUnsaved = computed(() => {
   return detail.dirty.value && id !== undefined && (removal.state.value?.entries.some((entry) => entry.id === id) ?? false)
 })
 const detail = useMediaDetail({
-  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
+  enabled: mode === 'library', selection, files, deps, ops: opsPort, refresh: mediaRefresh, texts: mediaTexts, opError, opErrorTone, saveFailed: () => t('mediaViewer.saveFailed'), leaveMessage: () => t('mediaDetail.dirtyLeave'),
 })
+useFocusAfterQuestion(() => textQuestion.value !== null, () => viewerBusy.value || detail.saving.value, { overDialog: true })
 const detailWide = useMediaQuery('(min-width: 64rem)')
 const headShowsTotal = computed(() => mode === 'library' && !!props.title && detailWide.value)
 const detailOpen = ref(false)
@@ -318,6 +323,7 @@ defineExpose({ clearSelection: selection.clearListed })
       @update:draft="detail.draft.value = $event"
     />
     </div>
+    <KestrelMediaTextConflict v-if="textQuestion" :question="textQuestion" />
     <KestrelMediaDropzone v-if="dragActive && dropFolder === null && !error && mediaCaps.canUpload.value" />
   </section>
 </template>

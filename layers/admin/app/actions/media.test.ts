@@ -4,7 +4,7 @@ import { isSilent, plainText, technicalOf, type DisplayText } from '../utils/dis
 import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { createFolder, deleteItems, renameOrMove, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
+import { createFolder, deleteItems, lostVersion, renameOrMove, setMediaFraming, setMediaMeta, setMediaProvenance, upload, uploadTimeoutMs, type DeleteItemsResult } from './media'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { isRetryable } from '../utils/upload-queue'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
@@ -1073,10 +1073,10 @@ describe('setMediaMeta', () => {
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, ops, refresh })
+    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh })
 
     expect(result).toEqual({ ok: true, result: { id: 'f1' } })
-    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { locale: 'en', alt: 'a photo' }, query: undefined }])
+    expect(calls).toEqual([{ route: { method: 'PATCH', path: '/media/f1' }, body: { locale: 'en', alt: 'a photo' }, query: { expectedUpdatedAt: 7 } }])
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
   })
@@ -1084,8 +1084,8 @@ describe('setMediaMeta', () => {
   it('sends the origins of the changed texts, and none when there are none', async () => {
     const { deps, calls } = fakeDeps([{ id: 'f1' }, { id: 'f1' }])
 
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, origins: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } }, ops: fakeOps(), refresh: vi.fn(() => undefined) })
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, origins: {}, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, origins: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } }, ops: fakeOps(), refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, origins: {}, ops: fakeOps(), refresh: vi.fn(() => undefined) })
 
     expect(calls.map((call) => call.body)).toEqual([
       { locale: 'en', alt: 'a photo', textOrigin: { alt: { kind: 'ai', tool: 'Test tool', model: 'model-1' } } },
@@ -1098,7 +1098,7 @@ describe('setMediaMeta', () => {
     const ops = fakeOps()
     const refresh = vi.fn(() => undefined)
 
-    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, ops, refresh })
+    const result = await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh })
 
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.metaSaveFailed', 500))
@@ -1109,7 +1109,7 @@ describe('setMediaMeta', () => {
     const { deps } = fakeDeps([unansweredFetchError('0a0b0c0d0e0f')])
     const ops = fakeOps()
 
-    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, ops, refresh: vi.fn(() => undefined) })
+    await runAction(setMediaMeta, { deps, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7, ops, refresh: vi.fn(() => undefined) })
 
     expect(ops.setError).toHaveBeenCalledWith(apartNoAnswer('media.metaSaveFailed', '0a0b0c0d0e0f'))
   })
@@ -1138,6 +1138,45 @@ describe('setMediaProvenance', () => {
     expect(result.ok).toBe(false)
     expect(ops.setError).toHaveBeenCalledWith(referencedFailure('media.provenanceSaveFailed', 500))
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('a file write sent for the version the editor read', () => {
+  interface Port { deps: ReturnType<typeof fakeDeps>['deps'], ops: ReturnType<typeof fakeOps>, refresh: () => void }
+  const reported = (ops: ReturnType<typeof fakeOps>) => ops.setError.mock.calls.filter(([message]) => message !== null)
+  const stale = () => apiError(409, 'changed', { reason: 'stale', updatedAt: 9 })
+  const writes = [
+    ['texts', (input: Port) => runAction(setMediaMeta, { ...input, id: 'f1', locale: 'en', fields: { alt: 'a photo' }, expectedUpdatedAt: 7 })],
+    ['origin', (input: Port) => runAction(setMediaProvenance, { ...input, id: 'f1', provenance: { origin: 'ai' }, expectedUpdatedAt: 7 })],
+    ['name', (input: Port) => runAction(renameOrMove, { ...input, target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 }, notify: 'inline' })],
+  ] as const
+
+  it.each(writes)('carries it with the %s and leaves the refusal to its caller', async (_what, write) => {
+    for (const [answer, lost] of [[stale(), 'stale'], [apiError(404, 'no such file'), 'gone']] as const) {
+      const { deps, calls } = fakeDeps([answer])
+      const ops = fakeOps()
+      const refresh = vi.fn(() => undefined)
+      const result = await write({ deps, ops, refresh })
+      expect(calls[0]?.query).toEqual({ expectedUpdatedAt: 7 })
+      expect(lostVersion(result)).toBe(lost)
+      expect(reported(ops)).toEqual([])
+      expect(refresh).not.toHaveBeenCalled()
+      expect(ops.busy()).toBe(false)
+    }
+  })
+
+  it.each(writes)('reports any other refusal of the %s as before', async (_what, write) => {
+    const { deps } = fakeDeps([apiError(403, 'no')])
+    const ops = fakeOps()
+    const result = await write({ deps, ops, refresh: vi.fn(() => undefined) })
+    expect(lostVersion(result)).toBeNull()
+    expect(reported(ops)).toHaveLength(1)
+  })
+
+  it('answers the renamed file', async () => {
+    const { deps } = fakeDeps([{ id: 'f1', updatedAt: 8 }])
+    const result = await runAction(renameOrMove, { deps, ops: fakeOps(), refresh: vi.fn(() => undefined), target: { kind: 'file-rename', id: 'f1', filename: 'b.jpg', expectedUpdatedAt: 7 }, notify: 'inline' })
+    expect(result).toMatchObject({ ok: true, result: { item: { id: 'f1', updatedAt: 8 } } })
   })
 })
 

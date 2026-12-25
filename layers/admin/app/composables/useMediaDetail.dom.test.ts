@@ -8,6 +8,7 @@ import type { ActionDeps } from '../actions/types'
 import { useActionDeps } from './useActionDeps'
 import { useMediaDetail } from './useMediaDetail'
 import { useMediaOps } from './useMediaOps'
+import { useMediaTextSave } from './useMediaTextSave'
 
 const { schema } = vi.hoisted(() => {
   const schema: AdminSchema = {
@@ -44,9 +45,10 @@ async function setup(initial: MediaItem[], api?: (route: unknown, options?: { bo
       const ops = useMediaOps()
       const base = useActionDeps()
       const deps = api === undefined ? base : boundaryCast<ActionDeps>({ ...base, api, capabilities: { ...base.capabilities, route: () => ({ method: 'PATCH', path: '/media/a' }) } }, 'host')
+      const refresh = () => Promise.resolve()
       detail = useMediaDetail({
         enabled: true, selection: { selectedItems: computed(() => selected.value) }, files, deps, ops: ops.port,
-        refresh: () => Promise.resolve(), opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed', leaveMessage: () => 'leave',
+        refresh, texts: useMediaTextSave({ deps, ops: ops.port, refresh }), opError: ops.error, opErrorTone: ops.errorTone, saveFailed: () => 'failed', leaveMessage: () => 'leave',
       })
       return () => h('div')
     },

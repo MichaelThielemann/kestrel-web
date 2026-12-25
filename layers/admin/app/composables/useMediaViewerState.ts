@@ -1,11 +1,12 @@
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
-import { setMediaMeta, setMediaProvenance } from '#kestrel-admin/actions/media'
+import { setMediaProvenance } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { MediaViewerSave } from '../utils/media-meta'
 import type { DisplayText } from '../utils/display-text'
 import { useMediaSettle } from './useMediaSettle'
+import type { MediaTextOutcome, MediaTextSaver } from './useMediaTextSave'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 
@@ -13,6 +14,8 @@ export interface UseMediaViewerStateOptions {
   deps: ActionDeps
   ops: BusyPort
   refresh: RefreshPort
+  /** Stores the texts and asks when somebody else changed one of them too. */
+  texts: MediaTextSaver
   /** The last inline error the ops port reported, shown when a save fails. */
   opError: Ref<DisplayText | null>
   saveFailed: () => string
@@ -22,7 +25,8 @@ export interface UseMediaViewerStateOptions {
 export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
   const viewerOpen = ref(false)
   const viewerFile = ref<MediaItem | null>(null)
-  const viewerBusy = ref(false)
+  const saving = ref(false)
+  const viewerBusy = computed(() => saving.value && opts.texts.question.value === null)
   const viewerError = ref<DisplayText>('')
   const { primary } = useContentLocales()
 
@@ -52,28 +56,26 @@ export function useMediaViewerState(opts: UseMediaViewerStateOptions) {
 
   async function onSaveViewer(save: MediaViewerSave) {
     const f = viewerFile.value
-    if (!f) return
+    if (!f || saving.value) return
     const { deps, ops, refresh } = opts
-    viewerBusy.value = true
+    const { provenance, meta } = save
+    saving.value = true
     viewerError.value = ''
-    let ok = true
-    if (save.provenance) {
-      const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance: save.provenance, ops, refresh })
+    const storeOrigin = provenance && (async (expectedUpdatedAt?: number) => {
+      const result = await runAction(setMediaProvenance, { deps, id: f.id, provenance, ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }), ops, refresh })
       toastUnexpected(deps, result)
-      ok = result.ok
+      return result
+    })
+    let outcome: MediaTextOutcome = { kind: 'saved', item: null, merged: false }
+    if (meta) outcome = await opts.texts.save({ id: f.id, ...meta, ...(storeOrigin ? { first: storeOrigin } : {}) })
+    else if (storeOrigin) {
+      if (!(await storeOrigin()).ok) outcome = { kind: 'failed' }
     }
-    if (ok && save.meta) {
-      const result = await runAction(setMediaMeta, { deps, id: f.id, locale: save.meta.locale, fields: save.meta.fields, ...(save.meta.origins === undefined ? {} : { origins: save.meta.origins }), ops, refresh })
-      toastUnexpected(deps, result)
-      ok = result.ok
-    }
-    viewerBusy.value = false
-    if (ok) {
-      viewerOpen.value = false
-      if (save.provenance || save.meta) opts.deps.toast.success(opts.deps.t('mediaViewer.saved'))
-      return
-    }
-    viewerError.value = opts.opError.value ?? opts.saveFailed()
+    saving.value = false
+    if (outcome.kind === 'failed') viewerError.value = opts.opError.value ?? opts.saveFailed()
+    if (outcome.kind !== 'saved') return
+    viewerOpen.value = false
+    if (provenance || meta) deps.toast.success(deps.t(outcome.merged ? 'toast.savedMerged' : 'mediaViewer.saved'))
   }
 
   async function onFramed(item: MediaItem) {

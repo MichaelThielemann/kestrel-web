@@ -1083,7 +1083,7 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   default language as inputs, the usage section, download, delete, and "All details" for the viewer. Below 64 rem the
   same content opens in a dialog from "Details" in the selection bar. Without a file, or with more than one selected, the
   column shows an `EmptyState` with the hint or the number. `useMediaDetail()` holds the shown file and the
-  save (rename first, then the alt text). While the column holds unsaved input it stays on that file when the
+  save (rename first, then the alt text, both for the version the input began on). While the column holds unsaved input it stays on that file when the
   selection moves and says so, so nothing is dropped silently; leaving the route asks first. From 64 rem on a plain
   click on a file selects only that file, so the column follows it; Ctrl or Cmd, Shift and the checkboxes extend.
 - Selection in `MediaLibrary.vue`, the same in the media library and in the media picker.
@@ -2103,6 +2103,15 @@ it was read with differs. When no such field differs (another language or a fiel
 already had was saved), the form takes the stored `updatedAt` as its token, so the next restore or
 translation removal is not refused again.
 
+The texts of a file (alternative text, title, description) follow the same way through `useMediaTextSave()`, which the
+detail column and the file dialog of the media library share. A save sends the `updatedAt` the texts were read with, not
+the one a reload of the listing brought meanwhile (`followStored`, `metaOf`); where a new name or the origin of the file
+goes first, that write carries it too and the texts take the version it answers. On a stale `409` the texts are read again
+in the edited language and compared with `planRebase`: a new name, folder, file or other text goes through without a
+question, at most `MAX_REBASES` times; a text both sides changed opens `EditorConflictDialog` through
+`MediaTextConflict.vue`, before anything of the save is stored. A deleted file opens the same dialog; the input stays
+in the form, next to a message with cause and fix. A role whose field grant for media leaves out `updatedAt` cannot save texts, and the message names the grant.
+
 These writes carry no token:
 
 - `bulkSetStatus` sends a status-only `PATCH` per selected record from the list, which holds no form whose
@@ -2139,8 +2148,8 @@ These writes carry no token:
 | `purgeItems` | `actions/mediaTrash.ts` | `media.purge`, `data.reload` | `MediaTrash.vue`, "Delete permanently" |
 | `emptyTrash` | `actions/mediaTrash.ts` | `media.emptyTrash`, `data.reload` | `MediaTrash.vue`, "Empty trash" |
 | `upload` | `actions/media.ts` | `upload.begin`, `api.request`, `upload.settle` | `useMediaUpload`, once per queued file |
-| `setMediaMeta` | `actions/media.ts` | `ops.busy:on`, `api.request` (inline error only on failure, no toast either way), `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, media viewer save |
-| `setMediaProvenance` | `actions/media.ts` | `ops.busy:on`, `api.request` (inline error only on failure, no toast either way), `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, media viewer save |
+| `setMediaMeta` | `actions/media.ts` | `ops.busy:on`, `api.request` (`PATCH /media/{id}?expectedUpdatedAt=`; inline error only on failure, none for a stale `409` or a `404`, which `lostVersion` hands to the caller; no toast either way), `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, media viewer save |
+| `setMediaProvenance` | `actions/media.ts` | `ops.busy:on`, `api.request` (with `expectedUpdatedAt` as `setMediaMeta`; inline error only on failure, no toast either way), `data.reload`; always `ops.busy:off` | `MediaLibrary.vue`, media viewer save |
 | `publishAll` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts how many pages it queued); always `ops.busy:off` | `SystemDeliveryStale.vue` |
 | `retryStale` | `actions/system.ts` | `ops.busy:on`, `api.request` (toasts and fails on error; toasts how many pages it queued again); always `ops.busy:off` | `SystemDeliveryStale.vue` |
 | `rerenderRecord` | `actions/system.ts` | `ops.busy:on`, `api.request` (the collection's `rerender` verb; toasts and fails on error, and says nothing of the render, whose outcome `form.followRetry` reads from the delivery status); always `ops.busy:off` | `DeliveryRetry.vue`, in the editor's status and at a block a new attempt can pass |

@@ -1,6 +1,6 @@
 import type { ApiErrorDetails, MediaFolder, MediaFolderRenameResponse, MediaItem, MediaRect, Provenance } from '#kestrel-admin/types/api'
 import { hasReasonText, reasonText, seesServerDetail } from '../utils/reason-text'
-import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
+import { defineAction, type ActionContext, type ActionResult, type ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, answerTimedOut, failureDisplay, isScopeTimeout, itemMessage, retryableMessage, serverDetail, statusSentence } from '../utils/api-failure'
 import { compactText, withMessage, type DisplayText, fixOf, messageOf, withFix, type FailureParts, isUnworded, shownErrorId } from '../utils/display-text'
 import { type ApiError, apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
@@ -14,13 +14,14 @@ import type { OpItem } from '../utils/ops'
 import { referrersOf } from '../utils/references'
 import { pluralRule } from '../utils/validation-text'
 import type { MediaTextOrigins } from '../utils/text-origin'
+import { isStaleConflict } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
 import { dialogConfirm } from './steps/guard'
 import { isAccountRefusal, opsBusy, toastError, toastSuccess, withDisplayNote } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { UiStepName } from './step-names'
-import type { ActionDeps, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
+import type { ActionDeps, ApiFailure, BusyPort, EachReport, RefreshPort, Translate, WithDeps } from './types'
 
 
 export interface CreateFolderInput extends WithDeps {
@@ -30,7 +31,7 @@ export interface CreateFolderInput extends WithDeps {
 }
 
 export type RenameOrMoveTarget =
-  | { kind: 'file-rename', id: string, filename: string }
+  | { kind: 'file-rename', id: string, filename: string, expectedUpdatedAt?: number }
   | { kind: 'folder-rename', path: string, name: string }
   | { kind: 'move', targets: readonly OpItem[], dest: string }
 
@@ -43,6 +44,8 @@ export interface RenameOrMoveInput extends WithDeps {
 
 export interface RenameOrMoveResult {
   moved: number
+  /** The renamed file as stored. */
+  item?: MediaItem
   failed: boolean
   message: DisplayText | null
   status: number
@@ -161,13 +164,30 @@ function applyFailureMessage(t: Translate, target: RenameOrMoveTarget, e: unknow
   return { err, ...(folder ? folderErrorMessage(t, err, lead) : asParts(answeredMessage(t, err, lead))) }
 }
 
+/** Why a write sent for the version of a file the editor had read was refused: the file was stored again since, or no longer exists. */
+export type LostVersion = 'stale' | 'gone'
+
+/** The `LostVersion` a file write failed with, or null for any other result; the write then reported no error, since its caller settles it. */
+export function lostVersion(result: ActionResult): LostVersion | null {
+  const lost = result.ok ? undefined : result.meta?.lostVersion
+  return lost === 'stale' || lost === 'gone' ? lost : null
+}
+
+const expecting = (expectedUpdatedAt: number | undefined) => (expectedUpdatedAt === undefined ? undefined : { expectedUpdatedAt })
+
+function failLostVersion<I, R>(ctx: ActionContext<I, R>, err: Pick<ApiFailure, 'message' | 'code' | 'details' | 'reached'>, expectedUpdatedAt: number | undefined): void {
+  if (expectedUpdatedAt === undefined || err.reached === false) return
+  const lost: LostVersion | null = isStaleConflict(err) ? 'stale' : err.code === 'NOT_FOUND' ? 'gone' : null
+  if (lost !== null) ctx.fail(err.message, { lostVersion: lost })
+}
+
 const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.applyTargets', async (ctx) => {
   const { deps, target, ops } = ctx.input
   const result: RenameOrMoveResult = { moved: 0, failed: false, message: null, status: 0, code: '', retryable: false }
   ctx.result = result
   try {
     if (target.kind === 'file-rename') {
-      await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename } })
+      result.item = await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename }, query: expecting(target.expectedUpdatedAt) })
       result.moved = 1
     } else if (target.kind === 'folder-rename') {
       const parent = parentFolder(target.path) ?? ''
@@ -190,12 +210,13 @@ const applyTargets = defineUiStep<RenameOrMoveInput, RenameOrMoveResult>('media.
       }
     }
   } catch (e) {
+    result.failed = true
+    if (target.kind === 'file-rename') failLostVersion(ctx, toApiError(e), target.expectedUpdatedAt)
     const failure = applyFailureMessage(deps.t, target, e)
     const { err } = failure
     const partial = result.moved > 0 ? accountPartialText(deps.t, err.code) : undefined
     const { err: _, ...said } = failure
     const message = partial ?? compactText(said)
-    result.failed = true
     result.message = message
     result.status = err.status
     result.code = err.code
@@ -493,6 +514,8 @@ export interface SetMediaMetaInput extends WithDeps {
   id: string
   locale: string
   fields: { alt?: string | null, title?: string | null, description?: string | null }
+  /** The `updatedAt` of the version the texts were read with; the server stores them only over that version, see `lostVersion`. */
+  expectedUpdatedAt: number
   /** The origin recorded with each changed text; omitted when the server does not take one. */
   origins?: MediaTextOrigins
   ops: BusyPort
@@ -502,6 +525,8 @@ export interface SetMediaMetaInput extends WithDeps {
 export interface SetMediaProvenanceInput extends WithDeps {
   id: string
   provenance: Provenance
+  /** Stores the origin only while this version of the file is stored, see `lostVersion`. */
+  expectedUpdatedAt?: number
   ops: BusyPort
   refresh: RefreshPort
 }
@@ -511,10 +536,11 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
   steps: [
     opsBusy<SetMediaMetaInput, MediaItem>(true),
     apiRequest<SetMediaMetaInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) }, query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
+        failLostVersion(ctx, err, ctx.input.expectedUpdatedAt)
         ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.metaSaveFailed')), err))
         ctx.fail(err.message || 'media.metaSaveFailed')
       },
@@ -529,10 +555,11 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
   steps: [
     opsBusy<SetMediaProvenanceInput, MediaItem>(true),
     apiRequest<SetMediaProvenanceInput, MediaItem, MediaItem>('api.request', {
-      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { provenance: ctx.input.provenance } }),
+      call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { provenance: ctx.input.provenance }, query: expecting(ctx.input.expectedUpdatedAt) }),
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
+        failLostVersion(ctx, err, ctx.input.expectedUpdatedAt)
         ctx.input.ops.setError?.(failureDisplay(t, answeredMessage(t, err, t('media.provenanceSaveFailed')), err))
         ctx.fail(err.message || 'media.provenanceSaveFailed')
       },

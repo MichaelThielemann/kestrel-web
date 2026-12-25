@@ -1,0 +1,199 @@
+import type { Browser, Locator, Page, Response } from "@playwright/test";
+import { idOf, type Api } from "../../support/api.ts";
+import { violations } from "../../support/axe.ts";
+import { ADMIN_STATE } from "../../support/env.ts";
+import { expect, test, type CspWatch } from "../../support/fixtures.ts";
+import { gradientPng } from "../../support/png.ts";
+
+test.use({ storageState: ADMIN_STATE });
+
+const MERGED_TOAST = "Gespeichert. Änderungen, die inzwischen an anderer Stelle gespeichert wurden, sind erhalten geblieben.";
+const ALT = { name: "Alternativtext", exact: true } as const;
+
+async function secondEditor(browser: Browser, baseURL: string | undefined, csp: CspWatch): Promise<Page> {
+  const context = await browser.newContext({ storageState: ADMIN_STATE, ...(baseURL === undefined ? {} : { baseURL }), locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 } });
+  csp.context(context);
+  return context.newPage();
+}
+
+async function upload(api: Api, name: string): Promise<string> {
+  const id = idOf(await api.upload(name, gradientPng(320, 200, [40, 90, 160], [220, 160, 60])));
+  await api.write("PATCH", `/media/${id}`, { locale: "de", alt: "Hafen" });
+  return id;
+}
+
+async function select(page: Page, name: string): Promise<Locator> {
+  await page.goto("/admin/media");
+  await page.getByRole("button", { name }).first().click();
+  const column = page.getByRole("complementary", { name: "Dateidetails" });
+  await expect(column.getByRole("textbox", ALT)).toHaveValue("Hafen");
+  return column;
+}
+
+async function openViewer(page: Page, name: string): Promise<Locator> {
+  const column = await select(page, name);
+  await column.getByRole("button", { name: "Alle Details" }).click();
+  const viewer = page.getByRole("dialog", { name });
+  await expect(viewer.getByRole("textbox", ALT)).toHaveValue("Hafen");
+  return viewer;
+}
+
+const answerOf = (page: Page, id: string): Promise<Response> =>
+  page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname === `/api/media/${id}`);
+
+async function tabTo(page: Page, target: Locator): Promise<void> {
+  const focused = (): Promise<boolean> => target.evaluate((el) => el === document.activeElement);
+  for (let step = 0; step < 8 && !(await focused()); step++) await page.keyboard.press("Tab");
+  await expect(target).toBeFocused();
+}
+
+const conflictOf = (page: Page): Locator => page.getByRole("dialog", { name: "Inzwischen geändert" });
+
+test("two people changing the same alternative text in the detail column: the second one compares and chooses, by keyboard alone", async ({ page, browser, baseURL, csp, adminApi }) => {
+  const name = "gleicher-alternativtext.png";
+  const id = await upload(adminApi, name);
+  const other = await secondEditor(browser, baseURL, csp);
+  try {
+    const mine = await select(page, name);
+    const theirs = await select(other, name);
+    await theirs.getByRole("textbox", ALT).fill("Hafen im Winter");
+    const stored = answerOf(other, id);
+    await theirs.getByRole("button", { name: "Speichern" }).click();
+    expect((await stored).status()).toBe(200);
+
+    await mine.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+    const refused = answerOf(page, id);
+    const saveButton = mine.getByRole("button", { name: "Speichern" });
+    await saveButton.focus();
+    await page.keyboard.press("Enter");
+    expect((await refused).status()).toBe(409);
+
+    const conflict = conflictOf(page);
+    await expect(conflict).toContainText("Diese Datei wurde inzwischen an anderer Stelle gespeichert");
+    await expect(conflict).toContainText("Hafen im Winter");
+    await expect(conflict).toContainText("Hafen bei Nacht");
+    expect(await violations(page)).toEqual([]);
+    expect((await adminApi.call("GET", `/media/${id}?locale=de`)).alt).toBe("Hafen im Winter");
+
+    await page.keyboard.press("Escape");
+    await expect(conflict).toHaveCount(0);
+    await expect(mine.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+    await expect(saveButton).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(conflict).toBeVisible();
+    const versions = conflict.getByRole("group", { name: "Fassung für Alternativtext" });
+    await tabTo(page, versions.getByRole("button", { name: "Gespeicherte Fassung" }));
+    await page.keyboard.press("ArrowRight");
+    await expect(versions.getByRole("button", { name: "Ihre Fassung" })).toBeFocused();
+    await page.keyboard.press("Space");
+    const written = answerOf(page, id);
+    const apply = conflict.getByRole("button", { name: "Übernehmen und speichern" });
+    await tabTo(page, apply);
+    await page.keyboard.press("Enter");
+    expect((await written).status()).toBe(200);
+    await expect(conflict).toHaveCount(0);
+    expect((await adminApi.call("GET", `/media/${id}?locale=de`)).alt).toBe("Hafen bei Nacht");
+    await expect(mine.getByRole("button", { name: "Änderungen verwerfen" })).toHaveCount(0);
+  } finally {
+    await other.context().close();
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});
+
+test("the question lies over the file dialog: Escape closes only the question and returns the focus, the choice saves and closes both", async ({ page, adminApi }) => {
+  const name = "frage-ueber-dialog.png";
+  const id = await upload(adminApi, name);
+  try {
+    const viewer = await openViewer(page, name);
+    await viewer.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+    await viewer.getByRole("textbox", { name: "Titel", exact: true }).fill("Nachtaufnahme");
+    await adminApi.write("PATCH", `/media/${id}`, { locale: "de", alt: "Hafen im Winter", description: "Aus dem Archiv" });
+
+    const saveButton = viewer.getByRole("button", { name: "Speichern" });
+    await saveButton.focus();
+    await page.keyboard.press("Enter");
+    const conflict = conflictOf(page);
+    await expect(conflict).toBeVisible();
+    await expect(conflict.getByRole("group", { name: /^Fassung für/ })).toHaveCount(1);
+    const box = await conflict.boundingBox();
+    if (box === null) throw new Error("the question has no box");
+    expect(await conflict.evaluate((el, at) => el.contains(document.elementFromPoint(at.x, at.y)), { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
+    expect(await violations(page)).toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await expect(conflict).toHaveCount(0);
+    await expect(viewer).toBeVisible();
+    await expect(viewer.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+    await expect(saveButton).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await conflict.getByRole("group", { name: "Fassung für Alternativtext" }).getByRole("button", { name: "Gespeicherte Fassung" }).click();
+    await conflict.getByRole("button", { name: "Übernehmen und speichern" }).click();
+    await expect(conflict).toHaveCount(0);
+    await expect(viewer).toHaveCount(0);
+    expect(await adminApi.call("GET", `/media/${id}?locale=de`)).toMatchObject({ alt: "Hafen im Winter", title: "Nachtaufnahme", description: "Aus dem Archiv" });
+  } finally {
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});
+
+test("a new name, folder or other text stored meanwhile goes through without a question and stays", async ({ page, adminApi }) => {
+  const name = "ohne-frage.png";
+  const id = await upload(adminApi, name);
+  try {
+    const column = await select(page, name);
+    await column.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+    await adminApi.call("PATCH", `/media/${id}`, { filename: "umbenannt.png", folder: "reise" });
+    await adminApi.write("PATCH", `/media/${id}`, { locale: "de", title: "Hafen am Abend" });
+
+    await column.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByRole("region", { name: "Benachrichtigungen" }).getByText(MERGED_TOAST)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await adminApi.call("GET", `/media/${id}?locale=de`)).toMatchObject({ alt: "Hafen bei Nacht", title: "Hafen am Abend", filename: "umbenannt.png", folder: "reise" });
+  } finally {
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});
+
+test("a file deleted while its texts were edited says so and keeps the input", async ({ page, adminApi }) => {
+  const name = "inzwischen-geloescht.png";
+  const id = await upload(adminApi, name);
+  const viewer = await openViewer(page, name);
+  await viewer.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+  await adminApi.call("POST", "/media/trash", { ids: [id] });
+
+  await viewer.getByRole("button", { name: "Speichern" }).click();
+  const gone = page.getByRole("dialog", { name: "Datei gelöscht" });
+  await expect(gone).toContainText("Ihre Eingaben wurden nicht gespeichert und stehen noch im Formular.");
+  await gone.getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(gone).toHaveCount(0);
+  await expect(viewer.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+  await expect(viewer.getByRole("alert")).toContainText("Diese Datei wurde inzwischen gelöscht.");
+});
+
+test("on a phone the question lies over the details of the file and fits the screen", async ({ page, adminApi }) => {
+  const name = "am-telefon.png";
+  const id = await upload(adminApi, name);
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/media");
+    await page.getByRole("button", { name }).first().click();
+    await page.getByRole("button", { name: "Details", exact: true }).click();
+    const details = page.getByRole("dialog", { name });
+    await details.getByRole("textbox", ALT).fill("Hafen bei Nacht");
+    await adminApi.write("PATCH", `/media/${id}`, { locale: "de", alt: "Hafen im Winter" });
+    await details.getByRole("button", { name: "Speichern" }).click();
+
+    const conflict = conflictOf(page);
+    await expect(conflict).toBeVisible();
+    const box = await conflict.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+    await page.keyboard.press("Escape");
+    await expect(conflict).toHaveCount(0);
+    await expect(details.getByRole("textbox", ALT)).toHaveValue("Hafen bei Nacht");
+  } finally {
+    await adminApi.raw("DELETE", `/media/${id}`);
+  }
+});

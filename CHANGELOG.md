@@ -719,6 +719,10 @@
 - The deployment guide has a section "Hardening" (§7.6): a systemd drop-in that limits the service, the user mask for each
   way nginx reaches the pages, TLS between a proxy and a server on two machines, a policy for the app's S3 key per prefix,
   and the outgoing connections a firewall has to let through.
+- Admin: two people who change the alternative text, title or description of the same file no longer overwrite each
+  other. The second save compares both versions and asks which one to store, as for entries; a new name, folder or file
+  and a change of another text go through without a question and stay. A file deleted meanwhile says so and keeps the
+  input. This applies to the detail column and to the file dialog, accepted suggestions included.
 - Admin: the report of an import names the files whose stored texts it kept (`transfer.reason.text-kept`,
   `transfer.note.textKept`).
 - `kestrel update` knows that a replicating project needs `KESTREL_REPLICA_SITE_ID`: with a call of
