@@ -59,13 +59,17 @@ export function useUploadOutcomes(publishStep: () => boolean) {
 
   function pushFailure(key: string, end: Failure, uploads: UploadRef[]): void {
     const names = uploads.map((upload) => upload.name)
-    const cause = messageOf(end.said) === t('media.uploadFailedReason') ? '' : messageOf(end.said)
-    const lead = t('field.media.uploadFailedIn', { name: names.join(', '), field: end.field })
+    const refused = end.kind === 'refused'
+    const said = messageOf(end.said) === t('media.uploadFailedReason') ? '' : messageOf(end.said)
+    const cause = refused && said && !/[.!?]$/.test(said) ? `${said}.` : said
+    const lead = refused
+      ? t(`field.media.uploadRefused_${counted(names)}`, { name: names.join(', ') })
+      : t('field.media.uploadFailedIn', { name: names.join(', '), field: end.field })
     const message = compactText({ message: [lead, cause].filter(Boolean).join(' '), fix: fixOf(end.said), technical: technicalOf(end.said) })
     const { goTo } = end
-    const id = goTo
-      ? toast.errorWithAction(message, { label: t('field.media.uploadFailedIn.go'), run: () => goTo(names) }, 0)
-      : toast.error(message, 0)
+    const action = goTo && { label: t('field.media.uploadFailedIn.go'), run: () => goTo(names) }
+    const tone = refused ? 'warning' : 'error'
+    const id = action ? toast[`${tone}WithAction`](message, action, 0) : toast[tone](message, 0)
     failures.set(key, { id, end, uploads })
   }
 

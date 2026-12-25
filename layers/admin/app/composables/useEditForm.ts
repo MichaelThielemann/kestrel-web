@@ -175,7 +175,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const discardAndReload = () => reload(() => {
     kept.clear()
     return {}
-  }).then(() => uploads.replay(true))
+  })
 
   const workingCopy = useWorkingCopy({
     deps, collection, id, locale, mode, workflow,
@@ -217,7 +217,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit,
+    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
   })
 
   const copyLoad = useCopyLoad({
@@ -226,7 +226,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     replace: (page) => rebaseOnto(page, {}),
-    loaded: () => uploads.replay(true),
+    loaded: () => uploads.valuesReplaced(),
     reload: () => discardAndReload(),
     failed: (e) => {
       formErrorTone.value = 'warning'
@@ -393,7 +393,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     memory: rowMemory,
     blockLabel: (block) => resolveLocalized(useBlocks().blocks.value.find((def) => def.name === block.type)?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(block.type),
     publishStep: () => workingCopy.enabled.value || (findCollection(schema.value, collection)?.transitions?.length ?? 0) > 0,
-    conflicted: () => actions.conflict.value !== null || copyLoad.conflict.value !== null || copyLoad.asking.value !== null || currentQuestion() !== null,
+    dialogOpen: () => currentQuestion() !== null || document.querySelector('[role="dialog"], [role="alertdialog"]') !== null,
     listLabel,
     propsOf: (block) => withPropDefaults(block.props ?? {}, useBlocks().blocks.value.find((def) => def.name === block.type)?.fields ?? {}),
     write: (name, value, step) => ownStep(() => setField(name, value, step)),
@@ -404,6 +404,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     for (const key of fieldKeys()) {
       if (key !== statusField.value && key in snapshot) setField(key, next[key])
     }
+    uploads.valuesReplaced()
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
@@ -466,7 +467,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const actions = useEditFormActions({
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
     sayUploadsLeft: uploads.sayLeft,
-    replayUploads: uploads.replay,
+    forgetUploads: uploads.forget,
     applyingCopy: () => workingCopy.view.value.applying,
     refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,
@@ -914,7 +915,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     showCopyTranslation,
     async copyTranslation(source: string, confirmed: boolean) {
       const done = await copyTranslation(source, confirmed)
-      uploads.replay(true)
+      uploads.valuesReplaced()
       return done
     },
     blocksEnabled,

@@ -3077,6 +3077,8 @@
   is lost. New texts: `field.media.uploadFailedIn`, `field.media.uploadFailedIn.go`, `field.media.uploadBlockGone_one`,
   `field.media.uploadBlockGone_other`, `field.media.uploadRowGone_one`, `field.media.uploadRowGone_other`,
   `field.media.uploadReplaced_one`, `field.media.uploadReplaced_other`, `field.media.uploadReplaced.fix`,
+  `field.media.uploadRefused_one`, `field.media.uploadRefused_other`, `field.media.uploadRefused.types`,
+  `field.media.uploadRefused.type`, `field.media.uploadRefused.size`,
   `ask.upload.writeText`, `toast.savedWithout_one`, `toast.savedWithout_other`, `toast.savedWithout.fix`,
   `toast.publishedWithout_one`, `toast.publishedWithout_other`, `toast.publishedWithout.fix`,
   `toast.publishedWithout.fixPublish`, `toast.othersKept`, `toast.nowInField_one`, `toast.nowInField_other` and

@@ -379,6 +379,9 @@ function onMenu(action: string): void {
     &__hidden ~ :is(.block-tree__error-icon, .block-tree__limit-icon, .block-tree__upload-icon, .block-tree__error-dot) {
       margin-inline-start: 0;
     }
+    &__upload-icon {
+      color: var(--k-accent);
+    }
     &__limit-icon {
       color: var(--k-warning-text);
     }

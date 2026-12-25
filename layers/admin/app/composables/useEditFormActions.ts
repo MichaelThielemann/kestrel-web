@@ -86,7 +86,7 @@ export interface UseEditFormActionsOptions {
   editorOpen: () => boolean
   uploadsLeft?: () => readonly UploadRef[]
   sayUploadsLeft?: (uploads: readonly UploadRef[], how: { published: boolean, merged: boolean }) => void
-  replayUploads?: (apply: boolean) => void
+  forgetUploads?: () => void
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
   contentLocales: () => readonly string[]
@@ -291,7 +291,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()
-    if (result.ok) opts.replayUploads?.(false)
+    if (result.ok) opts.forgetUploads?.()
     if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
@@ -335,7 +335,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ? mergedBlockValues(open.blockChoices.resolve(new Set(mineBlocks)), { fieldKeys: fieldKeys(), stored: open.stored.values, blocksField: blocksField.value, locale: locale.value })
       : {}
     rebaseOnto(open.stored, { ...open.keep, ...Object.fromEntries(mine.map((name) => [name, own[name]])), ...merged })
-    opts.replayUploads?.(true)
     const result = await submit()
     if (result.ok && open.blockChoices?.kept.length) keptBlocks.value = new Map(open.blockChoices.kept.map((entry) => [entry.id, entry.reason]))
     if (conflict.value === open) conflict.value = null
@@ -352,7 +351,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const dropped = Object.fromEntries(dirtyKeys().filter((key) => !(key in keep) && key !== pending?.field).map((key) => [key, own[key]]))
     conflict.value = null
     keptBlocks.value = new Map()
-    opts.replayUploads?.(false)
     rebaseOnto(open.stored, keep)
     return dropped
   }
@@ -362,7 +360,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (open?.kind !== 'overlap') return { ok: false }
     forgetPendingStatus()
     rebaseOnto(open.stored, ownVersionOver(open, snapshotValues(values), blocksField.value, locale.value))
-    opts.replayUploads?.(true)
     const result = await submit()
     if (conflict.value === open) conflict.value = null
     return result
@@ -379,7 +376,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   function dismissConflict(): void {
     conflict.value = null
-    opts.replayUploads?.(false)
+    opts.forgetUploads?.()
     const pending = forgetPendingStatus()
     if (pending) writeField(pending.field, pending.value)
   }

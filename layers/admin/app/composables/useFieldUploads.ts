@@ -3,6 +3,8 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { uploadQuestion, uploadWriteQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
+import { fixOf, withFix, type DisplayText } from '../utils/display-text'
+import { humanizeSize } from '../utils/library'
 import { uploadedEntries } from '../utils/uploaded-entries'
 import type { RowMemory } from '../utils/row-memory'
 import { uploadPlace } from '../utils/upload-place'
@@ -46,8 +48,13 @@ export interface FieldUploads {
   onReveal: (reveal: (pointer: string) => void) => void
   /** The ids of the blocks in which an upload runs. */
   uploadingBlocks: ComputedRef<ReadonlySet<string>>
-  /** Writes the files that arrived while a dialog was open into the form as it is after its values were replaced; with `false` they are forgotten. */
-  replay: (apply: boolean) => void
+  /**
+   * To be called wherever the values of the form are replaced. Once the replacement is complete, a file that arrived
+   * while a dialog was open is written into the form again, or said to be left out.
+   */
+  valuesReplaced: () => void
+  /** Drops what was noted for `valuesReplaced`, once the form is stored. */
+  forget: () => void
 }
 
 export interface UseFieldUploadsOptions {
@@ -62,8 +69,8 @@ export interface UseFieldUploadsOptions {
   publishStep: () => boolean
   /** The label of the list that holds the rows of the field at `address`. */
   listLabel: (address: string) => string
-  /** Whether a dialog is open whose answer may replace the values of the form. */
-  conflicted: () => boolean
+  /** Whether a dialog is open, whose answer may replace the values of the form. */
+  dialogOpen: () => boolean
 }
 
 interface Held {
@@ -113,10 +120,9 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     return findInTree(blocks, at.slice(BLOCK_SCOPE_PREFIX.length))?.block ?? null
   }
 
-  function replay(apply: boolean): void {
+  function replay(): void {
     const waiting = held
     held = []
-    if (!apply) return
     for (const entry of waiting) {
       const place = placeOf(entry.address, entry.memory)
       if (!place) {
@@ -165,10 +171,19 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
       else outcomes.ended(uploads, goneEnd())
     }
 
+    function refusalFix(item: UploadItem): DisplayText {
+      const said = item.message ?? ''
+      const limit = intake.maxUploadBytes.value
+      let fix: string | undefined
+      if (item.code === 'UNSUPPORTED') fix = intake.types.value ? t('field.media.uploadRefused.types', { types: intake.types.value }) : t('field.media.uploadRefused.type')
+      else if ((item.code === 'TOO_LARGE' || item.code === 'PAYLOAD_TOO_LARGE') && limit !== null) fix = t('field.media.uploadRefused.size', { limit: humanizeSize(limit, lang.value) })
+      return fix === undefined || fixOf(said) ? said : withFix(said, fix)
+    }
+
     function onStopped(kind: 'failed' | 'refused', item: UploadItem): void {
       const upload = uploadOf(item)
       const reachable = (options.blocksField() || address.includes('#')) && placeOf(address) !== null
-      outcomes.ended([upload], { kind, field: field.name(), said: item.message ?? '', goTo: reachable ? () => goTo([upload]) : undefined }, shown)
+      outcomes.ended([upload], { kind, field: field.name(), said: kind === 'refused' ? refusalFix(item) : item.message ?? '', goTo: reachable ? () => goTo([upload]) : undefined }, shown)
     }
 
     function settle(uploads: readonly UploadRef[], items: readonly MediaItem[]): void {
@@ -180,7 +195,7 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
     function onUploaded(items: MediaItem[], unchanged: boolean, ids: string[]): void {
       const uploads = items.map((item, i) => ({ id: `${session}:${ids[i]}`, name: item.filename }))
       const place = placeOf(address)
-      if (options.conflicted()) {
+      if (options.dialogOpen()) {
         held.push({ address, uploads, items, before: JSON.stringify(place?.value ?? null), memory: new Map(options.memory), multiple: field.multiple(), max: field.max(), field: field.name, gone: () => outcomes.ended(uploads, goneEnd()) })
       }
       if (shown) {
@@ -230,7 +245,8 @@ export function useFieldUploads(options: UseFieldUploadsOptions): FieldUploads {
   return {
     running,
     sayLeft: outcomes.sayLeft,
-    replay,
+    valuesReplaced: () => queueMicrotask(replay),
+    forget: () => { held = [] },
     uploadingBlocks,
     onReveal(next) {
       reveal = next

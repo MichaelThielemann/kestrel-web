@@ -45,6 +45,8 @@ export interface UseEditFormLoadOptions {
   overlay?: (row: Document, background: boolean) => Promise<Document>
   /** Called with every record the form is read from. */
   taken?: (row: Document) => void
+  /** Called whenever the values of a form on screen are replaced by those of a record. */
+  replaced?: () => void
 }
 
 export function useEditFormLoad(opts: UseEditFormLoadOptions) {
@@ -52,7 +54,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay, taken,
+    setTranslations, loadTranslationContext, loadDelivery, overlay, taken, replaced,
   } = opts
   const { api, capabilities } = deps
 
@@ -145,6 +147,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
       values[k] = value
       versions.bump(k)
     }
+    replaced?.()
   }
 
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
