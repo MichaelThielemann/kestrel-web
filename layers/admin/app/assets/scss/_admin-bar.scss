@@ -85,7 +85,7 @@
       }
 
       .ui-tabs-frame[data-orientation='horizontal'] :is(.ui-tabs__item, .ui-tabs__more) {
-        padding-block-start: var(--k-line-strong);
+        border-block-start: var(--k-line-strong) solid transparent;
       }
     }
 

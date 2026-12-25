@@ -20,7 +20,7 @@ const refuse = (status: number, code: string) => (page: Page) => page.route(MANI
 
 const states: { name: string; shown: string; prepare: (page: Page) => Promise<unknown> }[] = [
   { name: "failed", shown: ".insights__body .ui-alert--error", prepare: refuse(500, "INTERNAL") },
-  { name: "forbidden", shown: ".insights__body .ui-alert--warning", prepare: refuse(403, "FORBIDDEN") },
+  { name: "forbidden", shown: ".insights__body .blocked-view:not(.insights__missing)", prepare: refuse(403, "FORBIDDEN") },
   { name: "not available", shown: ".insights__body .ui-alert--info", prepare: refuse(404, "NOT_FOUND") },
   { name: "without the capability", shown: ".insights__missing", prepare: (page) => page.route("**/api/admin/schema", withoutInsights) },
 ];

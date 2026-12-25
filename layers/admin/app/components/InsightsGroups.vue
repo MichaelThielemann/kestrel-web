@@ -25,7 +25,7 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
           <th scope="col" data-numeric>{{ t('insights.groups.colGroup') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colRuns') }}</th>
           <th scope="col" data-numeric>{{ t('insights.groups.colRollbacks') }}</th>
-          <th scope="col" class="ui-table__col--nowrap" data-numeric>{{ t('insights.colFailed') }}</th>
+          <th scope="col" data-numeric>{{ t('insights.colFailed') }}</th>
           <th scope="col" data-numeric>{{ t('insights.groups.colTimeouts') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colP50') }}</th>
           <th scope="col" data-numeric>{{ t('insights.colP95') }}</th>
@@ -34,7 +34,7 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
         </template>
         <template #body>
           <tr v-for="g in rows" :key="`${g.pipeline}:${g.group}`" v-bind="liveRowAttrs(liveRowKey.group(g), marked)">
-            <td class="ui-table__cell--code"><KestrelInsightsRowName :name="g.pipeline" :marked="marked === liveRowKey.group(g)" @back="emit('back')" /></td>
+            <td class="ui-table__cell--code insights-groups__name"><KestrelInsightsRowName :name="g.pipeline" :marked="marked === liveRowKey.group(g)" @back="emit('back')" /></td>
             <td data-numeric>{{ g.group }}</td>
             <td data-numeric>{{ g.count }}</td>
             <td data-numeric>{{ g.rollbacks }}</td>
@@ -50,3 +50,15 @@ const failedOf = ({ failed }: InsightsGroupStats): number => failed.begin + fail
     </KestrelUiTableScroll>
   </KestrelUiPanel>
 </template>
+
+<style lang="scss">
+@use '../assets/scss/scope' as *;
+
+#{$root} {
+  td.insights-groups__name {
+    @media (min-width: 40.01rem) {
+      min-inline-size: 13rem;
+    }
+  }
+}
+</style>
