@@ -1,6 +1,6 @@
 import { consoleLogger, type BootInput, type HostWarningInput, type KestrelConfigInput, type Logger } from "@michaelthielemann/kestrel";
 import { withLayerBuckets } from "../../pipelines/ratelimit-buckets";
-import { leftBulkRouteWarning, withBulkPipelines, type LeftBulkRoute } from "../../pipelines/bulk";
+import { withBulkPipelines, type LeftBulkRoute } from "../../pipelines/bulk";
 import { withTransferPipelines } from "../../pipelines/transfer";
 import { declaredStepDescriptions } from "../../pipelines/step-descriptions";
 import { listedModules } from "./modules";
@@ -50,7 +50,7 @@ function cronSettings(cron: KestrelConfigInput["cron"], siteZone: string | undef
 }
 
 function withLeftRoutes(found: readonly HostWarningInput[], left: readonly LeftBulkRoute[]): HostWarningInput[] {
-  const added = left.map(leftBulkRouteWarning).map(({ code: check, ...warning }): HostWarningInput => ({ check, ...warning }));
+  const added = left.map(({ code: check, ...warning }): HostWarningInput => ({ check, ...warning }));
   return [...found, ...added.filter((warning) => !found.some((known) => known.check === warning.check && known.pipeline === warning.pipeline))];
 }
 

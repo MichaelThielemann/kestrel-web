@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { boot, defineConfig, effectiveModuleConfig, type Kestrel, type Logger, type ModuleDefinition } from "@michaelthielemann/kestrel";
+import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import insights from "@michaelthielemann/kestrel-insights";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
@@ -44,6 +45,8 @@ export interface BootOptions {
   logger?: Logger;
   /** Changes the pipelines the preset composed before they are booted, as a project's `pipelines/index.ts` can. */
   pipelines?: (preset: PipelineDefinition[]) => PipelineDefinition[];
+  /** Changes the triggers the preset composed before they are booted, as a project's `kestrel.config.ts` can. */
+  triggers?: (preset: TriggerConfig[]) => TriggerConfig[];
   /** Modules of the project's own, by the path its config names them with. */
   ownModules?: Readonly<Record<string, ModuleDefinition>>;
   /** Whether a language of `pages` is public before its required fields are filled in. */
@@ -96,7 +99,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   });
   const moduleConfig = [...(options.translatedFieldsOptional === true ? withOptionalTranslatedFields(derivedConfig) : derivedConfig), ...Object.keys(options.ownModules ?? {}).map((use) => ({ use, config: {} }))];
   const preset = definePreset({ modules: moduleConfig, features, collections: contentTypes, collectionsUi, fieldTypes, ...(options.audit === undefined ? {} : { audit: options.audit }), ...(options.migrateOnRestore === undefined ? {} : { migrateOnRestore: options.migrateOnRestore }) });
-  const config = defineConfig({ modules: moduleConfig, triggers: preset.triggers, http: null });
+  const config = defineConfig({ modules: moduleConfig, triggers: options.triggers === undefined ? preset.triggers : options.triggers(preset.triggers), http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights, ...options.ownModules });
   const pipelines = options.pipelines === undefined ? preset.pipelines : options.pipelines(preset.pipelines);
   const kestrel = await boot(layerBootInput({ config: { ...config, http: null }, modules, pipelines, bundledSchemas: { mode: "none", schemas: {} }, ...(options.logger === undefined ? {} : { logger: options.logger }) }));

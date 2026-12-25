@@ -289,6 +289,20 @@ describe("the bulk feature", () => {
     expect(named[0]).toHaveProperty("hint");
   }, 60_000);
 
+  it("deletes no page past the route a project guards, and leaves that action out", async () => {
+    const instance = await booted({
+      pipelines: (pipelines) => [...pipelines, definePipeline({ name: "guardedDeletePage", steps: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] })],
+      triggers: (triggers) => triggers.map((trigger) => ("http" in trigger && trigger.http === "DELETE /pages/:id" ? { ...trigger, pipeline: "guardedDeletePage" } : trigger)),
+    });
+    const names = instance.kestrel.describe().pipelines.map((pipeline) => pipeline.name);
+    expect(names).toContain("deletePage");
+    expect(names).not.toContain("startBulkPageDelete");
+    expect(names).not.toContain("bulkDeletePage");
+    expect(names).toContain("startBulkPagePublish");
+    const named = instance.kestrel.warnings.filter((warning) => warning.message.includes("bulkDeletePage"));
+    expect(named).toEqual([expect.objectContaining({ code: "host-warning", check: "preset/bulk-source-unrouted", pipeline: "bulkDeletePage" })]);
+  }, 60_000);
+
   it("starts with a step of the project's own that reads the request, and leaves that action to the browser", async () => {
     const shop = defineModule({
       name: "shop/default",

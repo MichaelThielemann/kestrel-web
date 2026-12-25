@@ -1,4 +1,5 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { definePipeline, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { contentTypes } from "../../../playground/shared/model";
@@ -301,6 +302,37 @@ describe("withBulkPipelines", () => {
     expect(names(result.pipelines)).not.toContain("startBulkPageDelete");
     expect(result.left.map((entry) => entry.pipeline)).toEqual(["bulkDeletePage"]);
     expect(result.left[0]?.message).toContain("atomic group");
+  });
+
+  const rerouted = (triggers: readonly TriggerConfig[]): TriggerConfig[] => triggers.map((trigger) => ("http" in trigger && trigger.pipeline === "deletePage" ? { ...trigger, pipeline: "guardedDeletePage" } : trigger));
+
+  it.each([
+    ["a project sends to a pipeline of its own", rerouted],
+    ["a project removes", (triggers: readonly TriggerConfig[]) => triggers.filter((trigger) => trigger.pipeline !== "deletePage")],
+  ])("leaves an action out whose single route %s, and says why", (_label, change) => {
+    const { preset } = wired(FEATURES);
+    const own = [...preset.pipelines, definePipeline({ name: "guardedDeletePage", steps: ["authn.requireUser", "project.guard"] })];
+    const result = withBulkPipelines({ modules: modulesFor(FEATURES), triggers: change(preset.triggers), pipelines: own });
+    expect(JSON.stringify(routesOf(result.modules))).not.toContain("bulkDeletePage");
+    expect(JSON.stringify(configOf(result.modules, QUEUE).lanes)).not.toContain("bulkDeletePage");
+    expect(names(result.pipelines).filter((name) => /[dD]eletePage$|PageDelete$/.test(name))).toEqual(["deletePage", "guardedDeletePage"]);
+    expect(result.triggers.map((trigger) => trigger.pipeline)).not.toContain("startBulkPageDelete");
+    expect(names(result.pipelines)).toContain("startBulkPagePublish");
+    expect(result.left.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/bulk-source-unrouted", pipeline: "bulkDeletePage" }]);
+    expect(result.left[0]?.message).toContain("no HTTP trigger runs \"deletePage\"");
+    expect(result.left[0]?.hint).toContain("\"deletePage\"");
+  });
+
+  it("starts no job of the preset for a written route whose single route is gone, and keeps the route and a start of the project's own", () => {
+    const routes = [{ pipeline: "bulkDeletePage", source: "deletePage", kind: "delete", collection: "pages" }];
+    const modules = modulesFor(FEATURES).map((entry) => (entry.use === BULK ? { use: BULK, config: { routes } } : entry));
+    const preset = definePreset(optionsFor(FEATURES, modules));
+    const own = [...preset.pipelines, definePipeline({ name: "clearPages", steps: ["authn.requireUser", "bulk.start:bulkDeletePage?action=clear"] })];
+    const result = withBulkPipelines({ modules, triggers: rerouted(preset.triggers), pipelines: own });
+    expect(routesOf(result.modules)).toEqual(routes);
+    expect(names(result.pipelines)).toEqual(expect.arrayContaining(["bulkDeletePage", "clearPages"]));
+    expect(names(result.pipelines)).not.toContain("startBulkPageDelete");
+    expect(result.left.map((entry) => entry.code)).toEqual(["preset/bulk-source-unrouted"]);
   });
 
   it("keeps a written route for the module to refuse at boot", () => {

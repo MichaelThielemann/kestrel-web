@@ -32,6 +32,7 @@ export const BULK_DEFAULT_MAX_ATTEMPTS = 3;
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";
 const START_STEP = "bulk.start:";
+const START_PREFIX = "startBulk";
 
 /** What {@link bulkActions} reads: the options `presetModuleConfig()` and `definePreset()` get. */
 export interface PresetBulkOptions {
@@ -67,7 +68,7 @@ function collectionActions(collection: string, model: CollectionModel, ui: Workf
   if (model.kind !== "multi") return [];
   const verbs = collectionVerbs(collection, model, ui);
   const { singular } = collectionNames(collection);
-  const start = (action: string): string => `startBulk${singular}${capitalize(action)}`;
+  const start = (action: string): string => `${START_PREFIX}${singular}${capitalize(action)}`;
   const changed = (action: string, permission: string, source: string): BulkAction => ({ collection, action, permission, start: start(action), route: { pipeline: derivedName(source), source, kind: "change", collection } });
   const actions: BulkAction[] = [];
   if (transitions !== undefined) {
@@ -163,19 +164,30 @@ export interface BulkWiring<E extends Entry> {
   pipelines: readonly PipelineDefinition[];
 }
 
-/** An action left out of the feature because the pipeline it needs cannot be derived; the message goes on from the name of the pipeline. */
+/** An action the feature does not run as a job, with the cause in `message` and the fix in `hint`. */
 export interface LeftBulkRoute {
+  code: "preset/bulk-not-derivable" | "preset/bulk-source-unrouted";
+  /** The pipeline each entry of a job would run. */
   pipeline: string;
   message: string;
+  hint: string;
+}
+
+function notDerivable({ pipeline, message }: { pipeline: string; message: string }): LeftBulkRoute {
+  return { code: "preset/bulk-not-derivable", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job, so the admin runs that action entry by entry from the browser: "${pipeline}" ${message}`, hint: `change the pipeline the message names, or exclude the pipelines that start "${pipeline}"` };
+}
+
+function unrouted({ pipeline, source }: BulkRoute): LeftBulkRoute {
+  return { code: "preset/bulk-source-unrouted", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job: no HTTP trigger runs "${source}", the pipeline of the single action, so a job would act past the route the project uses instead`, hint: `let the route of the single action run "${source}" and define that pipeline with your own steps in pipelines/index.ts, or exclude the pipelines that start "${pipeline}"` };
 }
 
 /**
  * Adds the pipelines that run the entries of a job, derived with `deriveBulkPipelines` from `pipelines` (the final list:
  * the preset's and the project's own) for the routes of the `bulk-default` entry in `modules`, and the event triggers that
  * run them. A route the preset derived (not written in the entry's `config`) is left out of the entry, of its `bulk` lane
- * and with its start pipelines and their routes when its source is not in `pipelines`, when no pipeline starts it, or when
- * its source cannot run for an entry of a job, which `left` reports. A written route is kept, so the module's boot check
- * names it. `describe` answers what the project knows of a step before the boot; a step it does not know is judged by what the
+ * and with its start pipelines and their routes when its source is not in `pipelines`, when no pipeline starts it, or, which
+ * `left` reports, when no HTTP trigger runs its source or its source cannot run for an entry of a job. A written route is
+ * kept, so the module's boot check names it; without an HTTP trigger for its source only the preset's start pipelines go. `describe` answers what the project knows of a step before the boot; a step it does not know is judged by what the
  * preset knows of it. Without such an entry everything is returned as given.
  */
 export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, describe: NonNullable<Parameters<typeof deriveBulkPipelines>[2]>["describe"] = () => undefined): BulkWiring<E> & { left: LeftBulkRoute[] } {
@@ -185,13 +197,17 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
   const booted = new Set(wiring.pipelines.map((pipeline) => pipeline.name));
   const started = new Set(wiring.pipelines.flatMap((pipeline) => startedBy(pipeline.steps)));
   const configured = configuredBulkRoutes(wiring.modules);
-  const wanted = written ? configured : configured.filter((route) => booted.has(route.source) && started.has(route.pipeline));
+  const routed = new Set(wiring.triggers.flatMap((trigger) => ("http" in trigger ? [trigger.pipeline] : [])));
+  const offered = configured.filter((route) => booted.has(route.source) && started.has(route.pipeline));
+  const past = offered.filter((route) => !routed.has(route.source));
+  const wanted = written ? configured : offered.filter((route) => !past.includes(route));
   const derived = deriveBulkPipelines(wiring.pipelines, wanted, { describe: (spec) => describe(spec) ?? describeRequestBound(spec) });
   const refused = new Set(written ? [] : derived.refused.map((problem) => problem.pipeline));
   const routes = wanted.filter((route) => !refused.has(route.pipeline));
   const kept = new Set(routes.map((route) => route.pipeline));
   const gone = new Set(configured.map((route) => route.pipeline).filter((pipeline) => !kept.has(pipeline)));
-  const unstarted = new Set(wiring.pipelines.filter((pipeline) => startedBy(pipeline.steps).some((pipeline) => gone.has(pipeline))).map((pipeline) => pipeline.name));
+  const closed = new Set(past.map((route) => route.pipeline));
+  const unstarted = new Set(wiring.pipelines.filter(({ name, steps }) => startedBy(steps).some((pipeline) => gone.has(pipeline) || (closed.has(pipeline) && name.startsWith(START_PREFIX)))).map((pipeline) => pipeline.name));
   const modules = wiring.modules.map((candidate): E => {
     if (candidate.defaults === undefined) return candidate;
     if (candidate === entry) return written ? candidate : { ...candidate, defaults: { ...candidate.defaults, values: { ...candidate.defaults.values, routes } } };
@@ -203,13 +219,8 @@ export function withBulkPipelines<E extends Entry>(wiring: BulkWiring<E>, descri
     modules,
     triggers: [...wiring.triggers.filter((trigger) => !unstarted.has(trigger.pipeline)), ...derived.triggers],
     pipelines: [...wiring.pipelines.filter((pipeline) => !unstarted.has(pipeline.name)), ...derived.pipelines],
-    left: derived.refused.filter((problem) => refused.has(problem.pipeline)),
+    left: [...past.map(unrouted), ...derived.refused.filter((problem) => refused.has(problem.pipeline)).map(notDerivable)],
   };
-}
-
-/** The warning about an action that does not run as a job because its pipeline cannot be derived. */
-export function leftBulkRouteWarning({ pipeline, message }: LeftBulkRoute): { code: string; pipeline: string; message: string; hint: string } {
-  return { code: "preset/bulk-not-derivable", pipeline, message: `preset: feature "bulk" does not run "${pipeline}" as a job, so the admin runs that action entry by entry from the browser: "${pipeline}" ${message}`, hint: `change the pipeline the message names, or exclude the pipelines that start "${pipeline}"` };
 }
 
 function strings(value: unknown): string[] {
@@ -270,6 +281,6 @@ export function checkBulk({ pipelines, ...options }: BulkCheck, sink: PresetSink
     sink.warn({ code: "preset/bulk-source-missing", pipeline: route.pipeline, message: `preset: feature "bulk" derives "${route.pipeline}" from pipeline "${route.source}", which the preset does not compose, so that action does not run as a job unless pipelines/index.ts defines it`, hint: `define "${route.source}" in pipelines/index.ts, or exclude the pipelines that start "${route.pipeline}"` });
   }
   const derived = deriveBulkPipelines(Object.entries(pipelines).map(([name, steps]): PipelineDefinition => ({ name, steps })), composed, { describe: describeRequestBound });
-  for (const refused of derived.refused) sink.warn(leftBulkRouteWarning(refused));
+  for (const refused of derived.refused) sink.warn(notDerivable(refused));
   checkQueue(modules, derived.pipelines, sink);
 }

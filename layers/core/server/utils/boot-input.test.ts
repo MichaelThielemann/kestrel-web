@@ -12,7 +12,7 @@ describe("layerBootInput warnings", () => {
   const routes = [{ pipeline: "bulkDeletePage", source: "deletePage", kind: "delete", collection: "pages" }];
   const bulkSource = {
     ...source,
-    config: { ...source.config, modules: [{ use: "@michaelthielemann/kestrel-bulk-default" as const, defaults: { from: "preset", values: { routes } } }] },
+    config: { ...source.config, modules: [{ use: "@michaelthielemann/kestrel-bulk-default" as const, defaults: { from: "preset", values: { routes } } }], triggers: [{ http: "DELETE /pages/:id", pipeline: "deletePage" }] },
     pipelines: [
       { name: "deletePage", steps: ["authn.requireUser", "authn.requireRecentAuth:300", { atomic: ["content.remove:pages"] }] },
       { name: "startBulkPageDelete", steps: ["authn.requireUser", "bulk.start:bulkDeletePage?action=delete"] },

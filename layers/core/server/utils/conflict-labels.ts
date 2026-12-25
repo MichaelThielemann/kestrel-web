@@ -5,6 +5,7 @@ import { collectionNames } from "../../pipelines/collections";
 
 const CONFLICT_STATUS = 409;
 const PREVIEW_STEP = "site.previewPath";
+const JOB_STEP = "bulk.job";
 const ACCESS_PIPELINE = "adminSchemaModel";
 
 interface Conflict {
@@ -64,6 +65,18 @@ export function withoutHiddenPreviewLabels(body: unknown, readable: (type: strin
   return JSON.stringify(next) === JSON.stringify(body) ? undefined : next;
 }
 
+/**
+ * A job on many entries without the title of each document that holds a path one of its failed entries wanted and whose
+ * collection the caller cannot read; `undefined` when its failures name none.
+ */
+export function withoutHiddenJobLabels(body: unknown, readable: (type: string) => boolean): unknown {
+  const failures = isRecord(body) ? body.failures : undefined;
+  if (!isRecord(body) || !isRecord(failures) || !Array.isArray(failures.items)) return undefined;
+  const before: unknown[] = failures.items;
+  const items = before.map((item) => withoutHiddenLabels(item, readable) ?? item);
+  return items.some((item, index) => item !== before[index]) ? { ...body, failures: { ...failures, items } } : undefined;
+}
+
 async function readableTypes(kestrel: Kestrel, event: H3Event): Promise<(type: string) => boolean> {
   const headers: Record<string, string> = {};
   for (const [key, value] of Object.entries(getRequestHeaders(event))) if (typeof value === "string") headers[key.toLowerCase()] = value;
@@ -73,43 +86,41 @@ async function readableTypes(kestrel: Kestrel, event: H3Event): Promise<(type: s
   return (type) => access[readPipelineOf(type)] === "granted";
 }
 
-/** The pipelines that answer a path preview: those with a `site.previewPath` step. */
-export function previewPipelines(kestrel: Pick<Kestrel, "pipelines">): Set<string> {
-  const names = new Set<string>();
+type Redaction = (body: unknown, readable: (type: string) => boolean) => unknown;
+
+const REDACTED_STEPS: Readonly<Record<string, Redaction>> = { [PREVIEW_STEP]: withoutHiddenPreviewLabels, [JOB_STEP]: withoutHiddenJobLabels };
+
+function answerRedactions(kestrel: Pick<Kestrel, "pipelines">): Map<string, Redaction> {
+  const redactions = new Map<string, Redaction>();
   for (const [name, pipeline] of kestrel.pipelines) {
-    if (pipeline.steps.some((step) => step.name === PREVIEW_STEP || step.name.startsWith(`${PREVIEW_STEP}:`))) names.add(name);
+    for (const step of pipeline.steps) {
+      const redaction = REDACTED_STEPS[step.name.split(":", 1)[0] ?? ""];
+      if (redaction !== undefined) redactions.set(name, redaction);
+    }
   }
-  return names;
+  return redactions;
 }
 
 /**
- * Wraps the API handler so a path conflict or a path preview never names a document whose collection the
- * caller cannot manage. A preview is recognized by the pipeline the request was routed to, not by its path.
+ * Wraps the API handler so a path conflict, a path preview or the results of a job on many entries never name a document
+ * whose collection the caller cannot manage at that moment. A preview and a job are recognized by the steps of the pipeline
+ * the request was routed to, not by its path.
  */
 export function redactingConflictLabels(kestrel: Kestrel, inner: EventHandler): EventHandler {
-  const previews = previewPipelines(kestrel);
+  const redactions = answerRedactions(kestrel);
   return async (event) => {
     const answer: unknown = await inner(event);
-    const pipeline = routedPipeline(event);
-    if (getResponseStatus(event) === 200 && typeof answer === "string" && pipeline !== undefined && previews.has(pipeline) && answer.includes('"label"')) {
-      let preview: unknown;
-      try {
-        preview = JSON.parse(answer);
-      } catch {
-        return answer;
-      }
-      const redacted = withoutHiddenPreviewLabels(preview, await readableTypes(kestrel, event));
-      return redacted === undefined ? answer : JSON.stringify(redacted);
-    }
-    if (getResponseStatus(event) !== CONFLICT_STATUS || typeof answer !== "string" || !answer.includes('"conflicts"')) return answer;
+    const status = getResponseStatus(event);
+    const redact = status === CONFLICT_STATUS ? withoutHiddenLabels : status === 200 ? redactions.get(routedPipeline(event) ?? "") : undefined;
+    if (redact === undefined || typeof answer !== "string" || !answer.includes('"label"')) return answer;
     let body: unknown;
     try {
       body = JSON.parse(answer);
     } catch {
       return answer;
     }
-    if (conflictsOf(body).length === 0) return answer;
-    const redacted = withoutHiddenLabels(body, await readableTypes(kestrel, event));
+    if (redact(body, () => false) === undefined) return answer;
+    const redacted = redact(body, await readableTypes(kestrel, event));
     return redacted === undefined ? answer : JSON.stringify(redacted);
   };
 }

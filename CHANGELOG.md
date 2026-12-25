@@ -706,8 +706,9 @@
   `bulk.finished` to the person who started it. `GET /admin/schema` names the start routes per collection in `bulk`.
   `presetBulkConfig()`, `bulkQueueConfig()` and `bulkActions()` (`#kestrel/pipelines`) serve a hand-written module list,
   and the preset reports `preset/bulk-lane`, `preset/bulk-attempts`, `preset/bulk-no-routes`,
-  `preset/bulk-source-missing`, `preset/bulk-not-derivable` and `preset/bulk-action-name`. `create-kestrel` lists the
-  feature; see "Actions on many entries" in `docs/consuming-kestrel-web.md`.
+  `preset/bulk-source-missing`, `preset/bulk-source-unrouted`, `preset/bulk-not-derivable` and
+  `preset/bulk-action-name`. `create-kestrel` lists the feature; see "Actions on many entries" in
+  `docs/consuming-kestrel-web.md`.
 - The boot warnings under Insights label the module and the check of a warning, and their help text names the
   configuration of the website as a source (text keys `insights.bootWarnings.field.module` and `.check`).
 - `preset/hand-written-modules`: a warning for a project whose module list does not come from `presetModuleConfig()`,

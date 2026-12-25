@@ -1973,16 +1973,27 @@ workflow (`{ "status": "published" }` for `publish`, since both actions run the 
 **Same checks as a single action.** Each entry runs the pipeline that serves a single one, with your overrides in the preset
 and your own version in `pipelines/index.ts`. The server derives `bulk<Pipeline>` from the pipelines it boots, such as
 `bulkTransitionPagePublish` from `transitionPagePublish` and `bulkDeletePressReleases` from `deletePress_releases`, and
-compares both at every start. Every entry is checked against the account as it is at that moment, emits the same events and
-gets the same audit entry, with the person who started the job; the job itself gets none. A right taken away while a job runs
-stops it. A pipeline that cannot run for an entry of a job, for example one that asks for a recent password check
-(`authn.requireRecentAuth`), leaves that action out: the start has no route, and a boot warning
-(`preset/bulk-not-derivable`) names the step. Excluding a `startBulk…` pipeline turns one action off, and excluding the
-pipeline of the single action takes the job with it.
+compares both at every start. Every entry is checked against the account as it is at that moment and emits the same events. The
+audit log gets one entry per document, with the person who started the job, as for a single action but without a client address,
+since no request runs the entry; the job itself gets none. A right taken away while a job runs stops it.
+
+**When an action has no job.** The start then has no route, and a boot warning names the cause and the fix:
+
+- `preset/bulk-not-derivable`: the pipeline of the single action cannot run without the request, for example because it asks for
+  a recent password check (`authn.requireRecentAuth`).
+- `preset/bulk-source-unrouted`: no HTTP trigger runs the pipeline of the single action, because you removed the route or sent it
+  to a pipeline with another name. A job would act past your route. Give your pipeline the preset's name (`deletePage`) in
+  `pipelines/index.ts` instead: the admin finds the single action by that name too, and a job then runs your steps.
+
+Excluding a `startBulk…` pipeline turns one action off, and excluding the pipeline of the single action takes the job with it. A
+module of your own whose `describe` needs the set-up instance tells nothing about its steps before the start. If one of them reads
+the request, the start fails with the name of the pipeline and the step; exclude the `startBulk…` pipeline of that action.
 
 **Who sees a job.** Only the account that started it. For everybody else, administrators included, the answer is 404, and no
 list names it. A job carries no duration, neither in an answer nor in the log, and no time per entry is stored. It is removed 7
-days after its end (`retentionDays`), by hand at any time after it, and with the account. The rights are read from the account
+days after its end (`retentionDays`), by hand at any time after it, and with the account. A failed entry keeps the reason the
+single action would have answered; the title of a document that holds a taken path is shown only while the reader may manage its
+collection, as in every other answer. The rights are read from the account
 for every entry: the job stores no session, and it goes on when the session ends. A client that polls a job sends the header
 `x-kestrel-background: 1`, as the admin does with `useAdminApi()` and `{ background: true }`; without it every request
 counts as activity and keeps an idle session alive.
@@ -2166,7 +2177,7 @@ What is personal is the *reference*: who wrote something, and who was logged in 
 | the audit log (`audit` feature) | who acted per login, logout and account change, the client address, the route params, and the username tried in a failed sign-in; with `audit: { recordChanges: true }` also which account deleted or changed what (deployment guide, "Security events"), the ids of the objects concerned and the roles an account got; with `audit: { recordTransferFailures: true }` also which account's import or export failed. In an organisation with employee representation, clear that recording with it before switching the option on | the same event runs `anonymizeAuditUser`, which drops the identity and every param naming that user and keeps event, time and client address; `pruneAudit` deletes entries older than `retentionDays` (the module's default is 90 days, but the preset adds `pruneAudit` only once `retentionDays` is set, so without it nothing is pruned); every stored entry is also written as an `audit` info line to the process output, which neither `anonymizeAuditUser` nor `retentionDays` reaches, so how long it stays is the operator's to decide, and with `recordChanges` on it names the acting account, the deleted ids and the roles |
 | second factors (`mfa` feature) | the user id, the sealed secret and the digests of the recovery codes | `user.deleted` runs `forgetSecondFactor`, which removes the row |
 | the event queue (`eventsQueue` feature) | the whole event envelope of every event that has a subscriber, with the acting identity (id, username, roles) and the client address; with `audit: { recordChanges: true }` `user.updated` also carries the step result, so its rows name the edited account's username | `retentionDays` (7 by default) deletes delivered events; a dead letter stays until it is delivered again |
-| bulk jobs (`bulk` feature) | the account id of the person who started the job, the action, the collection and the ids of the entries with the result of each; when the job was started, last moved on and ended, and no time per entry. Only the person who started it can read it | `retentionDays` (7 by default) after its end, "remove" at any time after it; `user.deleted` runs `removeUserBulkJobs`, which ends and removes every job of the account |
+| bulk jobs (`bulk` feature) | the account id of the person who started the job, the action, the collection, the `body` and `query` sent with the action, such as the comment of a workflow step, and the ids of the entries with the result of each; for a failed entry also the reason with its details, which can name the title of another document that holds a taken path; when the job was started, last moved on and ended, and no time per entry. Only the person who started it can read it | `retentionDays` (7 by default) after its end, "remove" at any time after it; `user.deleted` runs `removeUserBulkJobs`, which ends and removes every job of the account |
 | replica generations (`replication` feature) | a copy of the whole database, password hashes and second factors included | a generation goes after `retentionSeconds` (48 hours by default) |
 | backups (§9 of the deployment guide) | the whole database, password hashes and second factors included | the retention of the backup tool, see the deployment guide; a deleted account lives on in every backup taken before |
 | the browser's local backup of an editor (admin) | in the editor's browser, IndexedDB `kestrel-admin-drafts`: the account id and the unsaved form values of one record and language, with the base URL of the site | a successful save or "Discard" in the editor removes it; signing out, a session that ended and deleting the user do not, because the backup lives on the editor's machine and is offered again only to the same account |
@@ -2177,7 +2188,7 @@ no user id.
 **Access requests.** A copy of the data is `kestrel restore --to local <dir> --backup <id>` (through
 the `ops` access; without it, read the SQLite file directly). The rows of one person are in the user
 table (`id`, `username`), `audit_entries.identityId`, `revisions_entries.authorId`, with `trash` and
-`recordActor` `content_trash.deletedById` with `mfa` `mfa_factors.userId` and, with `bulk`, `bulk_jobs.userId`; a row of the event queue names the person inside its `payload`.
+`recordActor` `content_trash.deletedById`, with `mfa` `mfa_factors.userId` and, with `bulk`, `bulk_jobs.userId`; a row of the event queue names the person inside its `payload`.
 
 Deleting a user in **System → Users** asks what happens to what they wrote: anonymise the author
 reference (the default) or transfer it to another active user. Either way the content and the whole
