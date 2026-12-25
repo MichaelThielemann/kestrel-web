@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- The build refuses a `regexp` condition on a required block prop or repeater row field that the server's engine, RE2,
+  cannot check: look-ahead, look-behind, a back-reference, more than 1000 repetitions, half of a surrogate pair, or a
+  `\p{…}` name other than a general category, `Script=…` with the long name, `Any` and `ASCII`. The message names the
+  block, the field and the cause. Every other pattern keeps its meaning, and conditions of optional fields are not
+  affected. Fix: write the condition without the construct (a negative look-ahead becomes `not`), or make the field
+  optional. Upgrade rule: `blocks/condition`, by hand.
 - The preset refuses at start `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
   on a `ref` to a collection (`preset/relation-many`, a collection field stores one id), and `type: "relation"` on a
   field that is no such `ref` (`preset/relation-without-reference`; `preset/relation-without-target` for a `ref` without

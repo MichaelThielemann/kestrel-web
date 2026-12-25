@@ -2997,7 +2997,11 @@ empty may be missing, because the block renders with the default, so you can add
 required only while its condition shows it: the admin skips it while
 it is hidden, and the block schema the server checks says the same. A required prop whose condition the schema
 cannot state fails the build with the block and the prop named: a `field` path outside the block (`../x`,
-`a.b`), `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid with the `u` flag. Make such a
+`a.b`), `gt`/`gte`/`lt`/`lte` against a string, a `regexp` that is not valid with the `u` flag, or one the server
+cannot check: the server matches with RE2, which has no look-ahead, no look-behind and no back-reference, repeats at
+most 1000 times (nested counts multiplied) and knows of the `\p{…}` names the general categories, `Script=…` with the
+long script name, `Any` and `ASCII`. Write the pattern as for the `u` flag, not in RE2 syntax: the build rewrites
+`\u…`, `\s`, `.`, named groups and the other forms RE2 reads differently. Make such a
 prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, so a
 pattern that is not valid with it (such as `\-` outside a character class) fails the build for any block prop,
 required or not, and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection
@@ -5672,12 +5676,13 @@ for a read anonymous callers reach); an override that ends with the field step o
 
 `blocks/condition` (error, manual) reports each block prop whose `condition` the build refuses: one that is not of
 the condition shape or has a `regexp` that is not valid with the `u` flag, on any prop, and a condition of a
-required prop that the block schema cannot state. It reads the block files of the project and of every layer its
+required prop that the block schema cannot state, such as a `regexp` with look-around or a back-reference. It reads the block files of the project and of every layer its
 `nuxt.config.ts` extends and runs the build's own check, so it reports them even when `nuxt prepare` fails on them,
 in which case the load and boot checks do not run. A block file it cannot read as a block is reported on its own,
 and the other blocks are still checked. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
-character class becomes `-`), write the condition in the condition shape, or give the required prop a condition the
-block schema can state, then run `check` again. The same rule reports a `datetimeField` or `dateRangeField` whose
+character class becomes `-`), write the condition in the condition shape, write the pattern of a required prop
+without look-around and back-references (`^(?!x)` becomes `{ not: { field, op: { regexp: "^x" } } }`), or give the
+required prop a condition the block schema can state, then run `check` again. The same rule reports a `datetimeField` or `dateRangeField` whose
 `zoneField` the build refuses, under the same rule, with the code of the problem in the finding id
 (`zone-field-missing`, `zone-field-type`, `zone-field-localized-mismatch`, `zone-field-mode`): name a `timeZoneField` prop of the same block, or
 of the same repeater row, in `zoneField`.

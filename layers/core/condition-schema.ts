@@ -1,6 +1,7 @@
 import type { Condition, ConditionRule } from "./app/types/kestrel";
 import { boundaryCast } from "./app/utils/cast";
 import { evaluateCondition, siblingField } from "./condition";
+import { UntranslatablePattern, re2Pattern } from "./condition-pattern";
 
 type Schema = Record<string, unknown>;
 
@@ -46,6 +47,16 @@ const allOf = (schemas: Schema[]): Schema => (schemas.length > 0 ? { allOf: sche
 const holds = (key: string, value: Schema): Schema => ({ required: [key], properties: { [key]: value } });
 const isEmpty = (key: string): Schema => ({ properties: { [key]: EMPTY } });
 
+function schemaPattern(key: string, pattern: string): string {
+  checkPattern(key, pattern);
+  try {
+    return re2Pattern(pattern);
+  } catch (error) {
+    if (!(error instanceof UntranslatablePattern)) throw error;
+    throw new ConditionSchemaError(`its condition matches "${key}" against /${pattern}/, which the server cannot check: ${error.message}`);
+  }
+}
+
 function operatorSchema(key: string, op: string, target: unknown): Schema {
   switch (op) {
     case "eq":
@@ -65,8 +76,7 @@ function operatorSchema(key: string, op: string, target: unknown): Schema {
       return target.length > 0 ? { not: holds(key, { enum: target }) } : {};
     case "regexp":
       if (typeof target !== "string") return NEVER;
-      checkPattern(key, target);
-      return holds(key, { type: "string", pattern: target });
+      return holds(key, { type: "string", pattern: schemaPattern(key, target) });
     case "empty":
       return target ? isEmpty(key) : { not: isEmpty(key) };
     default:
@@ -94,7 +104,8 @@ function withDefault(rule: ConditionRule, defaults: Record<string, unknown>): Sc
  * on it: the same scope (the fields beside it), the same treatment of a missing value, the same operators. A field
  * that is missing has its value in `defaults`, if there is one.
  * Throws {@link ConditionSchemaError} for a condition JSON Schema cannot state with that meaning: a field path
- * outside the object, a `gt`/`gte`/`lt`/`lte` against a string, or a pattern that is not valid with the `u` flag.
+ * outside the object, a `gt`/`gte`/`lt`/`lte` against a string, a pattern that is not valid with the `u` flag, or one that RE2 cannot check with the same meaning (look-around, a
+ * back-reference).
  */
 export function conditionSchema(condition: Condition, defaults: Record<string, unknown> = {}): Schema {
   const part = (inner: Condition): Schema => conditionSchema(inner, defaults);

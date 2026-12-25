@@ -104,3 +104,77 @@ describe("a required block field with a condition", () => {
     expect(accepts(shownWhenX, { a: "x" })).toBe(false);
   });
 });
+
+const rewritten: [string, string[]][] = [
+  ["^\\u0041", ["A", "B", "u0041"]],
+  ["^\\uD83D\\uDE00$", ["😀", "😁"]],
+  ["^[\\uD83D\\uDE00-\\uD83D\\uDE4F]+$", ["😀🙏", "🚀"]],
+  ["^\\u{41}[\\u{42}-\\u{44}]", ["AC", "AE"]],
+  ["^(?<year>\\d{4})-(?<m\u00E4>\\d\\d)$", ["2026-01", "2026-1"]],
+  ["^a\\sb$", ["a b", "a\tb", "a\vb", "a\u00A0b", "a\u2028b", "a\u3000b", "a\uFEFFb", "a\u0085b", "a\u200Bb", "ab"]],
+  ["^\\S+$", ["ab", "a b", "a\u00A0b", "a\u200Bb", "a\uFEFF"]],
+  ["^[\\s,]+$", [" ,\u00A0", "a"]],
+  ["^[^\\s,]+$", ["ab", "a b", "a\u00A0b", "a,b"]],
+  ["^[\\S]+$", ["ab😀", "a b", "a\u2003"]],
+  ["^[^\\S\\n]+$", [" \t\u00A0", " \n", "a"]],
+  ["^[\\s\\S]*$", ["a\n\u2028😀"]],
+  ["^.$", ["a", "😀", "\n", "\r", "\u2028", "\u2029", "\u0085"]],
+  ["^[.]$", [".", "a"]],
+  ["^[^]+$", ["a\n\r😀", ""]],
+  ["a[]", ["a", "a]"]],
+  ["^\\cJ$", ["\n", "J"]],
+  ["^[\\b]\\0$", ["\b\0", "b0"]],
+  ["\\bfoo\\b", ["a foo!", "afoo", "äfoo"]],
+  ["^\\p{Letter}+$", ["aä", "a1"]],
+  ["^\\P{gc=Decimal_Number}+$", ["ab", "a1", "\u0663"]],
+  ["^[\\p{General_Category=Lu}\\p{punct}]+$", ["A!", "a!"]],
+  ["^\\p{Script=Greek}+$", ["αβ", "ab"]],
+  ["^[^\\p{sc=Cyrillic}]+$", ["ab", "a\u0431"]],
+  ["^\\p{Any}\\p{ASCII}$", ["😀a", "aä"]],
+  ["^[[:alpha:]$", [":", "[", "a", "b", "]"]],
+  ["^[a-c-e]+$", ["ab-e", "d"]],
+  ["^[-a][b-]$", ["-b", "a-", "c-"]],
+  ["^[--0]$", ["-", ".", "0", "1"]],
+  ["^\\/\\.\\$\\x41[\\-\\]]$", ["/.$A-", "/.$A]", "/a$A-"]],
+  ["^a{2,3}?(?:b|c)*(d)?$", ["aabcbd", "abd"]],
+];
+
+const refused: [string, string][] = [
+  ["a(?=b)", "look-ahead"],
+  ["a(?!b)", "look-ahead"],
+  ["(?<=a)b", "look-behind"],
+  ["(?<!a)b", "look-behind"],
+  ["(a)\\1", "back-reference"],
+  ["(?<x>a)\\k<x>", "back-reference"],
+  ["\\p{Emoji}", "\\p{Emoji}"],
+  ["\\p{Script_Extensions=Greek}", "\\p{Script_Extensions=Greek}"],
+  ["\\p{Script=Grek}", "invalid character class range"],
+  ["\\uD800", "surrogate"],
+  ["a{1001}", "invalid repeat count"],
+  ["(?:a{100}){11}", "invalid repeat count"],
+];
+
+const row = (pattern: string, required: boolean): SerializedBlock[] => [blockWith("hero", { field: "a", op: { regexp: pattern } })].map((block) => ({
+  ...block,
+  fields: { ...block.fields, target: { type: "text", required, unique: false, condition: { field: "a", op: { regexp: pattern } } } },
+}));
+
+describe("a pattern that RE2 reads differently from JavaScript", () => {
+  it.each(rewritten)("is checked by the server as the admin reads /%s/", async (pattern, texts) => {
+    const own = await createValidator({ schemas: { "pages.body": blockSchema(row(pattern, true)) }, maxDepth: 32, maxNodes: 1000 }, root, silentLogger);
+    const shown = texts.map((a) => evaluateCondition({ field: "a", op: { regexp: pattern } }, { a }));
+    const required = texts.map((a) => own.gaps("pages.body", [{ type: "hero", props: { a, target: null } }], 0).total > 0);
+    own.close();
+    expect(required).toEqual(shown);
+  });
+
+  it.each(refused)("refuses the build for /%s/ on a required field, naming block, field and cause", (pattern, cause) => {
+    const build = (): unknown => blockSchema(row(pattern, true));
+    expect(build).toThrow('Block "hero": the required field "target" cannot be checked by the server, because its condition matches "a" against /');
+    expect(build).toThrow(cause);
+  });
+
+  it.each(refused)("leaves /%s/ to the admin on an optional field", (pattern) => {
+    expect(() => blockSchema(row(pattern, false))).not.toThrow();
+  });
+});

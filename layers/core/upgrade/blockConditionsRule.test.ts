@@ -48,6 +48,14 @@ describe("blockConditionsRule", () => {
     expect(own[0]?.docs).toContain("#blocks-condition");
   });
 
+  it("reports a required prop whose pattern the server cannot check, with what to write instead", async () => {
+    const ctx = contextOf(VALID);
+    writeFileSync(join(ctx.root, "app", "blocks", "Ahead.vue"), "<script setup lang=\"ts\">\ndefineProps({\n  kind: textField(),\n  code: textField({ required: true, condition: { field: 'kind', op: { regexp: 'a(?=b)' } } }),\n})\ndefineBlock({ label: 'Ahead' })\n</script>\n<template><p /></template>\n");
+    const [finding] = await blockConditionsRule.check(ctx);
+    expect(finding?.message).toBe('Block "ahead": the required field "code" cannot be checked by the server, because its condition matches "kind" against /a(?=b)/, which the server cannot check: it uses look-ahead. Use a condition the block schema can state, or make the field optional.');
+    expect(finding?.suggestion).toContain("without look-around and back-references");
+  });
+
   it("leaves a required prop alone whose condition the block schema can state", async () => {
     const findings = await blockConditionsRule.check(contextOf(FIXTURE));
     expect(findings.map((finding) => finding.id)).not.toContain("blocks/condition:teaser.sku");

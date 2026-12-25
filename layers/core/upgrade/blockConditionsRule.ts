@@ -36,7 +36,7 @@ async function check(ctx: SourceRuleContext): Promise<Finding[]> {
       continue;
     }
     for (const item of blockConditionProblems(blocks)) {
-      findings.push(finding(`${item.block}.${item.field}`, path, item.message, "rewrite the pattern so it is valid with the u flag (for example \\- outside a character class becomes -), write the condition in the condition shape, or give the required prop a condition the block schema can state"));
+      findings.push(finding(`${item.block}.${item.field}`, path, item.message, "rewrite the pattern so it is valid with the u flag (for example \\- outside a character class becomes -), write the condition in the condition shape, write the pattern of a required prop without look-around and back-references, or give the required prop a condition the block schema can state"));
     }
     for (const item of blockZoneFieldProblems(blocks)) {
       findings.push({ ...finding(`${item.code}:${item.block}.${item.field}`, path, item.message, "name a timeZoneField prop of the same block or repeater row in zoneField, or drop the option") });
