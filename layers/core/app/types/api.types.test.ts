@@ -67,7 +67,7 @@ interface ExpectedTextOrigin {
 }
 
 type ExpectedStorageReason =
-  | 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-read-only' | 'storage-unreachable'
+  | 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable'
   | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'storage-unknown'
 
 interface ExpectedReplicationStatus {
@@ -172,7 +172,7 @@ interface ExpectedExportOutcome {
   at: number
   entries: number
   error: string | null
-  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path'
+  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path'
   skipped: boolean
 }
 
@@ -180,7 +180,14 @@ interface ExpectedUser { id: string; username: string; roles: string[]; active: 
 
 interface ExpectedMediaFolder { folder: string; count: number }
 
-interface ExpectedMediaFolderRenameResponse { folder: string; moved: number }
+interface ExpectedMediaFolderRenameResponse {
+  folder: string
+  moved: number
+  _corrected?: {
+    total: number
+    corrections: { path: string; changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form')[]; written?: string; removed?: string[] }[]
+  }
+}
 
 interface ExpectedRebuildReport { documents: number; entries: number }
 

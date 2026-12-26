@@ -1001,7 +1001,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Store the action move on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkUpdateMedia in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Store the action move on the entries the body selects as a job of the caller and answer it at once; its entries run one by one through the pipeline bulkUpdateMedia in the background, with the rights the caller has at that time. A second request with the same requestKey gets the same job. The folder of a move is corrected once, for every entry, and the answer says so */
         post: operations["startBulkMediaMove"];
         delete?: never;
         options?: never;
@@ -2991,7 +2991,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Compile the redirect rules of the payload; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -3149,7 +3149,7 @@ export interface paths {
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → List users */
         get: operations["listUsers"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["createUser"];
         delete?: never;
         options?: never;
@@ -3172,7 +3172,7 @@ export interface paths {
         delete: operations["deleteUser"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions) → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions) → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         patch: operations["updateUser"];
         trace?: never;
     };
@@ -5116,6 +5116,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -6405,9 +6420,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -6548,9 +6578,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -6691,9 +6736,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -6834,9 +6894,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -6977,9 +7052,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -7120,9 +7210,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -7480,6 +7585,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -7638,6 +7758,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -7947,7 +8082,7 @@ export interface operations {
                         items: {
                             /** @description The action as the start route names it; an open list */
                             action: string;
-                            /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                            /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                             body: {
                                 [key: string]: unknown;
                             };
@@ -8067,7 +8202,7 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -8238,7 +8373,7 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -8451,7 +8586,7 @@ export interface operations {
                     "application/json": {
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -8576,13 +8711,15 @@ export interface operations {
                                 attemptsLeft: number;
                                 docId: string;
                                 error: string;
+                                failedAsset?: string;
+                                failedPath?: string;
                                 locale: string;
                                 path: string | null;
                                 /**
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -8685,13 +8822,15 @@ export interface operations {
                                 attemptsLeft: number;
                                 docId: string;
                                 error: string;
+                                failedAsset?: string;
+                                failedPath?: string;
                                 locale: string;
                                 path: string | null;
                                 /**
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -8794,13 +8933,15 @@ export interface operations {
                                 attemptsLeft: number;
                                 docId: string;
                                 error: string;
+                                failedAsset?: string;
+                                failedPath?: string;
                                 locale: string;
                                 path: string | null;
                                 /**
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -8903,13 +9044,15 @@ export interface operations {
                                 attemptsLeft: number;
                                 docId: string;
                                 error: string;
+                                failedAsset?: string;
+                                failedPath?: string;
                                 locale: string;
                                 path: string | null;
                                 /**
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -11229,9 +11372,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -11338,6 +11496,9 @@ export interface operations {
                 "application/json": {
                     /** @description The body the run of each entry gets */
                     body?: {
+                        /** @description For a move, the target folder, "" for the root */
+                        folder?: string;
+                    } & {
                         [key: string]: unknown;
                     };
                     /** @description The query the run of each entry gets */
@@ -11372,9 +11533,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -12709,6 +12885,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -13996,9 +14187,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -14139,9 +14345,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -14282,9 +14503,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -14425,9 +14661,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -14568,9 +14819,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -14711,9 +14977,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         /** @description The action as the start route names it; an open list */
                         action: string;
-                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets; empty when there is none */
+                        /** @description The body every entry runs with, such as a status, a locale or a comment: the one the start was sent, with the fields the action sets and the folder of a move as it is stored; empty when there is none */
                         body: {
                             [key: string]: unknown;
                         };
@@ -15069,6 +15350,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -15223,6 +15519,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -15779,7 +16090,7 @@ export interface operations {
                                 field?: "from" | "to" | "status";
                                 path?: string;
                                 /** @enum {string} */
-                                reason: "blank" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
+                                reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
                                 row: number;
                             }[];
                         };
@@ -15943,6 +16254,8 @@ export interface operations {
                         dependencies: number | null;
                         docId: string;
                         error?: string | null;
+                        failedAsset?: string;
+                        failedPath?: string;
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
@@ -15950,7 +16263,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -15959,7 +16272,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -16062,7 +16375,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             indexes: {
@@ -16073,7 +16386,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             llmsFull: {
@@ -16084,7 +16397,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                             search: {
@@ -16095,7 +16408,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                                 skipped: boolean;
                             } | null;
                         };
@@ -16201,6 +16514,8 @@ export interface operations {
                         dependencies: number | null;
                         docId: string;
                         error?: string | null;
+                        failedAsset?: string;
+                        failedPath?: string;
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
@@ -16208,7 +16523,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -16217,7 +16532,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -16408,7 +16723,7 @@ export interface operations {
                                 field?: "from" | "to" | "status";
                                 path?: string;
                                 /** @enum {string} */
-                                reason: "blank" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
+                                reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
                                 row: number;
                             }[];
                         };
@@ -16524,7 +16839,7 @@ export interface operations {
                             field?: "from" | "to" | "status";
                             path?: string;
                             /** @enum {string} */
-                            reason: "blank" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
+                            reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
                             row: number;
                         }[];
                     };
@@ -16664,7 +16979,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16853,7 +17168,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16983,7 +17298,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17093,7 +17408,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17199,7 +17514,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17309,7 +17624,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17439,7 +17754,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17762,7 +18077,7 @@ export interface operations {
                             code: "write-back-failed";
                             failing: boolean;
                             /** @enum {string} */
-                            reason: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "storage-unknown";
+                            reason: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "storage-unknown";
                             shippedUntil: number | null;
                             since: number;
                             text: string;
@@ -17927,6 +18242,8 @@ export interface operations {
                         dependencies: number | null;
                         docId: string;
                         error?: string | null;
+                        failedAsset?: string;
+                        failedPath?: string;
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
@@ -17934,7 +18251,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -17943,7 +18260,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -18058,6 +18375,8 @@ export interface operations {
                         dependencies: number | null;
                         docId: string;
                         error?: string | null;
+                        failedAsset?: string;
+                        failedPath?: string;
                         locale: string;
                         path?: string | null;
                         publishedAt?: number | null;
@@ -18065,7 +18384,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -18074,7 +18393,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -22880,6 +23199,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -23158,7 +23492,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23211,6 +23545,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -24638,6 +24987,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": ({
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -24704,6 +25068,21 @@ export interface operations {
                         updatedAt: number;
                         width: number | null;
                     } | {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -24782,6 +25161,21 @@ export interface operations {
                             width: number | null;
                         }[];
                     }) | ({
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         alt: string | null;
                         contentType: string;
                         createdAt: number;
@@ -24835,6 +25229,21 @@ export interface operations {
                         updatedAt: number;
                         width: number | null;
                     } | {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         errors: {
                             code: string;
                             /** @description the details of the error, when it has any */
@@ -25147,7 +25556,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -25230,6 +25639,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -26050,6 +26474,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         count: number;
                         folder: string;
                     };
@@ -26207,7 +26646,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -26245,6 +26684,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         folder: string;
                         moved: number;
                     };
@@ -26663,7 +27117,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -26776,7 +27230,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27008,7 +27462,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27263,6 +27717,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -27539,7 +28008,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27590,6 +28059,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -28083,6 +28567,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -28114,7 +28613,7 @@ export interface operations {
                                 field?: "from" | "to" | "status";
                                 path?: string;
                                 /** @enum {string} */
-                                reason: "blank" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
+                                reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
                                 row: number;
                             }[];
                         };
@@ -28123,7 +28622,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path? }; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path?, fields }, fields naming the list field and the JSON Pointer to the value refused; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -28635,6 +29134,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -29118,6 +29632,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -29419,6 +29948,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
+                                /** @description JSON Pointer into the sent body */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
