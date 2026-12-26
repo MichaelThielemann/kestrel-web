@@ -280,7 +280,7 @@ describe("withTransferPipelines", () => {
     const own = [definePipeline({ name: "createPage", steps: ["authn.requireUser", "authz.require:pages.write", "project.stamp", { atomic: ["content.complete:pages?status=published&initial=draft&origin=new", "content.create:pages"] }] }), save[1]!];
     const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: routes.slice(0, 1), exports } }], triggers: [], pipelines: own }, definitions);
     expect(result.pipelines.find((pipeline) => pipeline.name === "importCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "project.stamp", { atomic: ["content.complete:pages?status=published&initial=draft&origin=import", "content.createWithId:pages?origin=import", "transfer.recordWrite"] }]);
-    expect(result.pipelines.find((pipeline) => pipeline.name === "checkCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "content.planImport:pages?origin=new", "content.planComplete:pages?status=published&initial=draft", "transfer.recordCheck:importCheck,importGaps"]);
+    expect(result.pipelines.find((pipeline) => pipeline.name === "checkCreatePage")?.steps).toEqual(["transfer.loadEntry:importCreatePage", "authn.identifyActor", "authz.require:pages.write", "content.planImport:pages?origin=new", "content.planComplete:pages?status=published&initial=draft", "transfer.recordCheck:importCheck,importLoss,importGaps"]);
     expect(result.triggers).toEqual([
       { event: "transfer.importCreatePage.scheduled", pipeline: "importCreatePage" },
       { event: "transfer.checkCreatePage.scheduled", pipeline: "checkCreatePage" },

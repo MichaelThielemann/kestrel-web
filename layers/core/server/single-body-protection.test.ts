@@ -30,9 +30,9 @@ interface Single {
   required: Values;
 }
 
-const CABINET: Single = { name: "cabinet", set: "setCabinet", get: "getCabinet", required: { name: "Tide tables" } };
+const CABINET: Single = { name: "cabinet", set: "setCabinet", get: "getAnyCabinet", required: { name: "Tide tables" } };
 const ATRIUM: Single = { name: "atrium", set: "setAtrium", get: "getAnyAtrium", required: { name: "Tide tables", status: "draft" } };
-const SETTINGS: Single = { name: "settings", set: "setSettings", get: "getSettings", required: { title: "Tide tables", mounts: { blog: null } } };
+const SETTINGS: Single = { name: "settings", set: "setSettings", get: "getAnySettings", required: { title: "Tide tables", mounts: { blog: null } } };
 const SINGLES = [CABINET, ATRIUM, SETTINGS];
 
 const DIRTY = '<p>High <em>tide</em></p><img src="buoy.png" onerror="alert(1)"><script>alert(1)</script>';
@@ -100,8 +100,8 @@ describe("the body of a single collection with the block editor", () => {
   const office = async (): Promise<string> => String((await answered(run("createOffices", { body: { locale: "de", name: "Harbour" } }))).id);
 
   const state = async ({ get }: Single, locale = "de"): Promise<Values> => (await run(get, { query: { locale } })).result;
-  const set = async (single: Single, body: unknown, values: Values = {}, locale = "de"): Promise<Answer> =>
-    run(single.set, { query: { locale, expectedUpdatedAt: String((await state(single)).updatedAt ?? 0) }, body: { locale, ...single.required, body, ...values } });
+  const set = async (single: Single, body: unknown, values: Values = {}, locale = "de", query: Values = {}): Promise<Answer> =>
+    run(single.set, { query: { locale, expectedUpdatedAt: String((await state(single)).updatedAt ?? 0), ...query }, body: { locale, ...single.required, body, ...values } });
 
   beforeEach(() => {
     appRoot = tempDir("kestrel-web-single-body-");
@@ -185,7 +185,9 @@ describe("the body of a single collection with the block editor", () => {
     expect((await run("deleteMedia", { params: { id: cover } })).status).toBe(409);
     expect((await run("deleteOffices", { params: { id: held } })).status).toBe(409);
     expect(await set(single, stored)).toMatchObject({ status: 400, code: "VALIDATION" });
-    await answered(set(single, [panel({ text: DIRTY, cover, office: held })]));
+    const corrected = [panel({ text: DIRTY, cover, office: held })];
+    expect(await set(single, corrected)).toMatchObject({ status: 409, details: { reason: "undeclared", total: 1 } });
+    await answered(set(single, corrected, {}, "de", { dropUndeclared: "1" }));
     expect(JSON.stringify((await state(single)).body)).not.toContain("script");
   }, 90_000);
 
