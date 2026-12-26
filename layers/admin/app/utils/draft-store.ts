@@ -1,5 +1,7 @@
 export interface DraftEntry {
   values: Record<string, unknown>
+  /** The fields of `values` whose empty value stands for `null`; missing in a draft that was written without them. */
+  nulls?: string[]
   /** The `updatedAt` of the record the draft was started from; `null` for a record that was never saved. */
   updatedAt: number | null
   savedAt: number

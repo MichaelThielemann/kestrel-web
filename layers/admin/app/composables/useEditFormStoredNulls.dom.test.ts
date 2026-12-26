@@ -50,12 +50,30 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
+const drafts = vi.hoisted(() => new Map<string, unknown>())
+vi.mock('../utils/draft-store', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  browserDraftStore: () => ({
+    get: (key: string) => Promise.resolve(drafts.get(key)),
+    put: (key: string, entry: unknown) => { drafts.set(key, entry); return Promise.resolve() },
+    remove: (key: string) => { drafts.delete(key); return Promise.resolve() },
+  }),
+}))
+vi.mock('#kestrel-admin/composables/useAuth', async (original) => {
+  const real = await original<{ useAuth: () => Record<string, unknown> }>()
+  return { ...real, useAuth: () => ({ ...real.useAuth(), identity: { value: { id: 'u1' } }, authenticated: { value: true } }) }
+})
+
 type Fields = Record<string, unknown>
 
 const unregisterAll: (() => void)[] = []
 const serve = (path: string, handler: Parameters<typeof registerEndpoint>[1]) => { unregisterAll.push(registerEndpoint(path, handler)) }
 
-afterEach(() => { unregisterAll.splice(0).forEach((unregister) => unregister()) })
+const closeAll = () => unregisterAll.splice(0).forEach((unregister) => unregister())
+afterEach(() => {
+  closeAll()
+  drafts.clear()
+})
 
 async function open(locale: string): Promise<ReturnType<typeof useEditForm>> {
   let form: ReturnType<typeof useEditForm> | null = null
@@ -164,6 +182,36 @@ describe('a text that is null in one version and empty in the other', () => {
     form.setField('hint', 'By')
     form.setField('hint', '')
     expect(form.dirty.value).toBe(false)
+  })
+
+  it.each([[null, 'By the river'], [null, ''], ['', null]])('is kept in the draft of the browser: a version with %j loaded over %j', async (version, now) => {
+    hall({ hint: now, status: 'draft' }, null)
+    const left = await open('en')
+    left.loadSnapshot({ title: 'Hall', hint: version })
+    closeAll()
+    await vi.waitFor(() => expect(drafts.size).toBe(1))
+
+    const sent = hall({ hint: now, status: 'draft' }, null)
+    const form = await open('en')
+    expect(form.draftOffer.value?.changes).toEqual({ hint: '' })
+    form.restoreDraft()
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent).toEqual([{ to: 'page', body: { locale: 'en', hint: version } }])
+  })
+
+  it('stays with the text that is set aside when the person takes what another one stored', async () => {
+    const page = { hint: 'By the river', status: 'draft' }
+    let stored: Fields = { id: 'h1', title: 'Hall', createdAt: 0, updatedAt: 1, _translations: { de: true, en: true }, ...page }
+    serve('/api/admin/halls/h1', { method: 'GET', handler: () => stored })
+    serve('/api/admin/halls/h1/working-copy', { method: 'GET', handler: () => null })
+    serve('/api/halls/h1', { method: 'PATCH', handler: (event) => { setResponseStatus(event, 409); return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: 9 } } } })
+    const form = await open('en')
+    form.loadSnapshot({ title: 'Hall', hint: null })
+    stored = { ...stored, hint: 'By the sea', updatedAt: 9 }
+    expect((await form.submit()).ok).toBe(false)
+    expect(form.conflict.value?.kind).toBe('overlap')
+    form.takeStored()
+    expect(form.draftOffer.value).toMatchObject({ changes: { hint: '' }, nulls: ['hint'] })
   })
 
   it('is no change in the default language, which stores both alike', async () => {

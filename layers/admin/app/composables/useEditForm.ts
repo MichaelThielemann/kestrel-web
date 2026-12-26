@@ -573,10 +573,15 @@ export function useEditForm(opts: UseEditFormOptions) {
     valuesRevision: versions.revision,
     dirtyKeys: () => dirtyKeys.value,
     equal: sameStored,
+    isNull: storedNulls.holds,
+    nullDiffers: (name, isNull) => nullCounts(name) && storedNulls.holds(name) !== isNull,
     held: () => kept.texts(),
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
-    apply: (name, value) => setField(name, value, 'draft:restore'),
+    apply: (name, value, isNull) => {
+      setField(name, value, 'draft:restore')
+      if (isNull !== undefined) storedNulls.mark(name, isNull)
+    },
     label: () => recordTitle(fields.value, values) || (resolveLocalized(findCollection(schema.value, collection)?.label?.singular, deps.lang?.() ?? 'en') ?? humanizeFieldName(collection)),
     describe: async (changed) => readableValues(changed, {
       t: deps.t,
@@ -914,9 +919,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   const recreate = (): Promise<SubmitResult> => (canRecreate.value ? actions.recreate() : refused())
   function takeStored(): void {
     const before = loadedUpdatedAt.value
+    const nulls = fieldKeys().filter(storedNulls.holds)
     const dropped = actions.takeStored()
     copyLoad.forget()
-    if (dropped) draft.keep(dropped, before)
+    if (dropped) draft.keep(dropped, before, nulls.filter((name) => name in dropped))
   }
   const submit = (publishing = false): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()

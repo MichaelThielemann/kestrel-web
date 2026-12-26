@@ -23,6 +23,10 @@ export interface UseEditDraftOptions {
   dirtyKeys: () => string[]
   /** Compares two values of a field by what they hold; without it every difference counts. */
   equal?: FieldContentEqual
+  /** Whether the value a field holds stands for `null`. */
+  isNull?: (name: string) => boolean
+  /** Whether a field stands for `null` in the form or in a draft only, where that is another content than an empty value. */
+  nullDiffers?: (name: string, isNull: boolean) => boolean
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
@@ -32,8 +36,11 @@ export interface UseEditDraftOptions {
   describe?: (changed: Record<string, unknown>) => Promise<string>
   /** What fields hold that is no value yet, which no draft keeps. */
   held?: () => { label: string, text: string }[]
-  /** Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. */
-  apply: (name: string, value: unknown) => void
+  /**
+   * Puts one value into the form so that the record is dirty and an undo takes the restore back in one step. `isNull`
+   * tells whether the value stands for `null`; `undefined` where the draft does not say.
+   */
+  apply: (name: string, value: unknown, isNull: boolean | undefined) => void
   store?: DraftStore
   delayMs?: number
 }
@@ -41,6 +48,8 @@ export interface UseEditDraftOptions {
 export interface DraftOffer {
   /** The values of the draft that differ from the loaded record, by field. */
   changes: Record<string, unknown>
+  /** The fields of the draft whose empty value stands for `null`; missing where the draft does not say. */
+  nulls?: readonly string[]
   savedAt: number
   /** The draft carries another `updatedAt` than the loaded record. */
   stale: boolean
@@ -54,6 +63,8 @@ export interface DraftOffer {
 export function useEditDraft(opts: UseEditDraftOptions) {
   const { values } = opts
   const equal: FieldContentEqual = opts.equal ?? ((_, a, b) => valuesEqual(a, b))
+  const inForm = (name: string, value: unknown, nulls: readonly string[] | undefined): boolean =>
+    equal(name, value, values[name]) && (nulls === undefined || opts.nullDiffers?.(name, nulls.includes(name)) !== true)
   const store = opts.account === null ? noDraftStore : (opts.store ?? browserDraftStore())
   const key = () => draftKey(opts.site, opts.account ?? '', opts.collection, opts.id, opts.locale())
   const offer = ref<DraftOffer | null>(null)
@@ -73,7 +84,7 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     const changed = opts.dirtyKeys()
     if (changed.length > 0) {
       const kept = Object.fromEntries(changed.map((name) => [name, values[name]]))
-      const entry = { values: snapshotValues(kept), updatedAt: opts.loadedUpdatedAt(), savedAt: Date.now() }
+      const entry = { values: snapshotValues(kept), nulls: changed.filter((name) => opts.isNull?.(name) === true), updatedAt: opts.loadedUpdatedAt(), savedAt: Date.now() }
       enqueue(() => store.put(draftKeyNow, entry))
     } else {
       enqueue(() => store.remove(draftKeyNow))
@@ -132,9 +143,9 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     if (stored) {
       const changes: Record<string, unknown> = {}
       for (const name of opts.fieldKeys()) {
-        if (name in stored.values && !equal(name, stored.values[name], values[name])) changes[name] = stored.values[name]
+        if (name in stored.values && !inForm(name, stored.values[name], stored.nulls)) changes[name] = stored.values[name]
       }
-      if (Object.keys(changes).length > 0) offer.value = { changes, savedAt: stored.savedAt, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
+      if (Object.keys(changes).length > 0) offer.value = { changes, ...(stored.nulls === undefined ? {} : { nulls: stored.nulls }), savedAt: stored.savedAt, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
       else enqueue(() => store.remove(key()))
     }
     started = true
@@ -144,7 +155,7 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     const pending = offer.value
     if (!pending) return
     offer.value = null
-    for (const [name, value] of Object.entries(pending.changes)) opts.apply(name, value)
+    for (const [name, value] of Object.entries(pending.changes)) opts.apply(name, value, pending.nulls?.includes(name))
   }
 
   function discard(): void {
@@ -153,14 +164,14 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     enqueue(() => store.remove(draftKeyNow))
   }
 
-  function keep(changes: Record<string, unknown>, updatedAt: number | null): void {
+  function keep(changes: Record<string, unknown>, updatedAt: number | null, nulls: string[] = []): void {
     if (Object.keys(changes).length === 0) return
     if (timer !== null) clearTimeout(timer)
     timer = null
-    const entry = { values: snapshotValues(changes), updatedAt, savedAt: Date.now() }
+    const entry = { values: snapshotValues(changes), nulls, updatedAt, savedAt: Date.now() }
     const draftKeyNow = key()
     enqueue(() => store.put(draftKeyNow, entry))
-    offer.value = { changes: entry.values, savedAt: entry.savedAt, stale: updatedAt !== opts.loadedUpdatedAt() }
+    offer.value = { changes: entry.values, nulls, savedAt: entry.savedAt, stale: updatedAt !== opts.loadedUpdatedAt() }
   }
 
   function afterSave(): void {
@@ -171,7 +182,7 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   const offerMatchesForm = computed(() => {
     void opts.valuesRevision?.value
     const pending = offer.value
-    return pending !== null && Object.entries(pending.changes).every(([name, value]) => equal(name, value, values[name]))
+    return pending !== null && Object.entries(pending.changes).every(([name, value]) => inForm(name, value, pending.nulls))
   })
   watch(offerMatchesForm, (matches) => {
     if (!matches) return

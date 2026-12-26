@@ -59,6 +59,44 @@ describe('useEditDraft', () => {
     wrapper.unmount()
   })
 
+  describe('with a field that stands for a stored null', () => {
+    const equal = (_: string, a: unknown, b: unknown): boolean => (a || null) === (b || null)
+    const nulls = (...names: string[]) => ({ equal, isNull: (name: string) => names.includes(name), nullDiffers: (name: string, isNull: boolean) => names.includes(name) !== isNull })
+
+    it('names it in the draft', async () => {
+      const { store, entries } = memoryStore()
+      const { wrapper, values, draft } = await mountDraft({ store, ...nulls('title') })
+      await draft.begin()
+      values.title = ''
+      values.teaser = 'Typed'
+      draft.afterSave()
+      await vi.waitFor(() => expect(entries.get(KEY)).toMatchObject({ values: { title: '', teaser: 'Typed' }, nulls: ['title'] }))
+      wrapper.unmount()
+    })
+
+    it.each([[['teaser'], [], true], [[], ['teaser'], false]])('offers a draft that differs in nothing else, and restores it: %j over %j', async (kept, stored, isNull) => {
+      const { store } = memoryStore({ [KEY]: { ...entry({ teaser: '' }), nulls: kept } })
+      const applied: unknown[] = []
+      const { wrapper, draft } = await mountDraft({ store, ...nulls(...stored), apply: (...args) => { applied.push(args) } })
+      await draft.begin()
+      expect(draft.offer.value?.changes).toEqual({ teaser: '' })
+      draft.restore()
+      expect(applied).toEqual([['teaser', '', isNull]])
+      wrapper.unmount()
+    })
+
+    it('takes a draft written before the names were kept as it is', async () => {
+      const { store } = memoryStore({ [KEY]: entry({ title: 'Typed', teaser: '' }) })
+      const applied: unknown[] = []
+      const { wrapper, draft } = await mountDraft({ store, ...nulls('teaser'), apply: (...args) => { applied.push(args) } })
+      await draft.begin()
+      expect(draft.offer.value?.changes).toEqual({ title: 'Typed' })
+      draft.restore()
+      expect(applied).toEqual([['title', 'Typed', undefined]])
+      wrapper.unmount()
+    })
+  })
+
   it('offers to copy what was typed where the browser keeps no draft', async () => {
     const { store } = memoryStore()
     const { wrapper, values, draft } = await mountDraft({ store: { ...store, put: () => Promise.resolve() } })
