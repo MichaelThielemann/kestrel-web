@@ -127,11 +127,9 @@ export const FIELD_DIFFERENCES: readonly KnownDifference[] = [
 /** The same for the forms with a text of their own. */
 export const FORM_DIFFERENCES: readonly KnownDifference[] = [
   ...inForms("the field has one line, so the browser puts a space in the place of a pasted line break and leaves out the last one",
-    { forms: "alias of a block", probes: "line break, CRLF, CR", outcome: 'corrected: to "{sample} {sample}"' },
-    { forms: "alias of a block", probes: "blank lines", outcome: 'corrected: to "{sample}   {sample}"' },
-    { forms: "meta title, name of a version, title of a file, tool of a file, model of a file", probes: "tab and line break only", outcome: "changed on the way in by the browser: to \"\\t\"" },
-    { forms: "meta title, name of a version, name of a new user, new name of a user, title of a file, tool of a file, model of a file", probes: "line break, CRLF, CR", outcome: 'changed on the way in by the browser: to "{sample} {sample}"' },
-    { forms: "meta title, name of a version, name of a new user, new name of a user, title of a file, tool of a file, model of a file", probes: "blank lines", outcome: 'changed on the way in by the browser: to "{sample}   {sample}"' },
+    { forms: "alias of a block, meta title, name of a version, title of a file, tool of a file, model of a file", probes: "tab and line break only", outcome: "changed on the way in by the browser: to \"\\t\"" },
+    { forms: "alias of a block, meta title, name of a version, name of a new user, new name of a user, title of a file, tool of a file, model of a file", probes: "line break, CRLF, CR", outcome: 'changed on the way in by the browser: to "{sample} {sample}"' },
+    { forms: "alias of a block, meta title, name of a version, name of a new user, new name of a user, title of a file, tool of a file, model of a file", probes: "blank lines", outcome: 'changed on the way in by the browser: to "{sample}   {sample}"' },
   ),
   ...inForms("the field has one line, so the browser puts a space in the place of a pasted line break, and the field says that the name gets a hyphen there",
     { forms: "name of a file", probes: "line break, CRLF, CR", outcome: 'changed on the way in by the browser: to "{sample} {sample}", then corrected: to "{sample}-{sample}"' },

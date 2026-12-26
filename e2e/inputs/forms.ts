@@ -5,6 +5,7 @@ import { correctFileName } from "@michaelthielemann/kestrel-media-default/names"
 import type { Locator, Page } from "@playwright/test";
 import { idOf, isRecord, type Api } from "../support/api.ts";
 import { SAVE_BUTTON } from "../support/editor.ts";
+import { ADMIN } from "../support/env.ts";
 import { headerAction } from "../support/header.ts";
 import { gradientPng } from "../support/png.ts";
 import { BLANK_TEXTS, formText, type TextEntry } from "./entries.ts";
@@ -109,6 +110,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     entry: formText("name", { refuses: BLANK_TEXTS, stores: storedName }),
     async open(page, api) {
       const username = unique("user");
+      await api.call("POST", "/me/confirm-password", { password: ADMIN.password });
       await api.call("POST", "/users", { username, password: "a-long-passphrase-1", roles: ["editor"] });
       await page.goto("/admin/system?tab=users");
       await page.locator(".users__table tr").filter({ hasText: username }).getByRole("button").first().click();
