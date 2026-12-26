@@ -74,7 +74,7 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     await wrapper.get('textarea').setValue(typed)
     expect(wrapper.get('.ui-field__error').text()).toBe('Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Überzählige Einträge mit diesem Schlüssel entfernen oder umbenennen.')
     expect(wrapper.get('textarea').element.value).toBe(typed)
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('„size“'))
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('„size“'), '/meta')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
     await wrapper.get('textarea').setValue('{ "": 1, "": 2 }')
@@ -89,10 +89,10 @@ describe('field/Json reporting input it cannot turn into a value', () => {
   it('marks its field key while the input is not valid JSON and takes the mark back when it is', async () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('JSON'), '/meta')
 
     await wrapper.get('textarea').setValue('{ "a": 2 }')
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta', expect.any(String), '/meta')
     wrapper.unmount()
   })
 
@@ -100,7 +100,7 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{')
     await wrapper.get('textarea').setValue('')
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta', expect.any(String), '/meta')
     wrapper.unmount()
   })
 
@@ -108,7 +108,7 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{')
     await wrapper.setProps({ modelValue: boundaryCast<unknown>({ b: 2 }, 'json') })
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta', expect.any(String), '/meta')
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -117,13 +117,13 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{')
     wrapper.unmount()
-    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), false, 'Meta', expect.any(String), '/meta')
   })
 
   it('reports under the scope of the repeater or block it sits in instead of its own key', async () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta', scope: 'blocks:b1' })
     await wrapper.get('textarea').setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, 'Meta')
+    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, 'Meta', expect.any(String), 'blocks:b1/meta')
     wrapper.unmount()
   })
 

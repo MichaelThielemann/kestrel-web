@@ -123,7 +123,7 @@ describe('BlockFields and input a field cannot turn into a value', () => {
       global: { provide: { [editorFormContextKey]: boundaryCast<EditorFormContext>({ markInvalid }, 'host') } },
     })
     await wrapper.get('textarea').setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b7', expect.any(Symbol), true, expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b7', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.stringMatching(/^blocks:b7\//))
     wrapper.unmount()
   })
 })

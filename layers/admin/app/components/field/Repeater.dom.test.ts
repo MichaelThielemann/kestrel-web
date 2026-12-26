@@ -147,7 +147,7 @@ describe('Repeater and input a field cannot turn into a value', () => {
   it('marks the repeater and not a field of the same name on the top level', async () => {
     const { wrapper, markInvalid } = await mountJsonRepeater()
     await wrapper.findAll('textarea')[0]!.setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', expect.any(Symbol), true, expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith('items', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.any(String))
     expect(markInvalid.mock.calls.some(([key]) => key === 'meta')).toBe(false)
     wrapper.unmount()
   })
@@ -162,7 +162,7 @@ describe('Repeater and input a field cannot turn into a value', () => {
     expect(firstToken).not.toBe(secondToken)
 
     await first!.setValue('{ "a": 2 }')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', firstToken, false, expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith('items', firstToken, false, expect.any(String), expect.any(String), expect.any(String))
     expect(markInvalid.mock.calls.filter(([, token, invalid]) => token === secondToken && invalid === false)).toHaveLength(0)
     wrapper.unmount()
   })
@@ -172,14 +172,14 @@ describe('Repeater and input a field cannot turn into a value', () => {
     await wrapper.findAll('textarea')[0]!.setValue('{')
     const token = markInvalid.mock.calls[0]?.[1]
     await wrapper.get('.ui-repeater__remove').trigger('click')
-    expect(markInvalid).toHaveBeenLastCalledWith('items', token, false, expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith('items', token, false, expect.any(String), expect.any(String), expect.any(String))
     wrapper.unmount()
   })
 
   it('reports under the scope it sits in when it is itself inside a block', async () => {
     const { wrapper, markInvalid } = await mountJsonRepeater('blocks:b1')
     await wrapper.findAll('textarea')[0]!.setValue('{')
-    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, expect.any(String))
+    expect(markInvalid).toHaveBeenLastCalledWith('blocks:b1', expect.any(Symbol), true, expect.any(String), expect.any(String), expect.any(String))
     wrapper.unmount()
   })
 })

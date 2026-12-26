@@ -80,6 +80,4 @@ export const NuxtLink = defineComponent({
 });
 
 /** Stand-in for Nuxt's global `$fetch`: a request of a story stays open, so the story shows what it is given. */
-export function fetchNothing(): Promise<never> {
-  return new Promise<never>(() => {});
-}
+export const fetchNothing = Object.assign((): Promise<never> => new Promise<never>(() => {}), { create: () => fetchNothing });

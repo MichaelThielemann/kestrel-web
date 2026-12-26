@@ -32,7 +32,8 @@ function refusalOf(text: string): string | null {
   return causeAndFix(t, repeated === '' ? t('validation.jsonRepeatedEmpty') : t('validation.jsonRepeated', { key: excerptOf(repeated) }), t('validation.jsonRepeated.fix'))
 }
 
-const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => (tryParseJson(raw.value).ok ? refusalOf(raw.value) ?? '' : ''), {
+const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => refusalOf(raw.value) ?? '', {
+  listed: true,
   value: () => model.value,
   read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
   restore: (typed) => {
