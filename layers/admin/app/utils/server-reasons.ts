@@ -122,6 +122,7 @@ const REASONS = {
   markup: {
     'markup-too-deep': { cause: 'reason.markup.markup-too-deep', fix: 'reason.markup.markup-too-deep.fix' },
     'frames-too-complex': { cause: 'reason.markup.frames-too-complex', fix: 'reason.markup.frames-too-complex.fix' },
+    'formatting-too-complex': { cause: 'reason.markup.formatting-too-complex', fix: 'reason.markup.formatting-too-complex.fix' },
   },
   svg: {
     'markup-too-deep': { cause: 'reason.svg.markup-too-deep', fix: 'reason.svg.markup-too-deep.fix' },

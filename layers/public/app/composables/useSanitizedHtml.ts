@@ -107,7 +107,7 @@ export async function serverHtml(app: object, path: string, html: string, source
   }
 }
 
-const UNCHECKED_TAGS = 512
+const UNCHECKED_TAGS = 256
 
 const hasMoreTags = (html: string): boolean => (html.match(/<[a-z]/gi)?.length ?? 0) > UNCHECKED_TAGS
 

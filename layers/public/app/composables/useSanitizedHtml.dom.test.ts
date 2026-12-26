@@ -57,12 +57,16 @@ describe('sanitizeInBrowser', () => {
 
 describe('a text over the limits in the browser', () => {
   const nested = (depth: number): string => `${'<b>'.repeat(depth)}deep${'</b>'.repeat(depth)}`
+  const wrapping = (around: number, paragraphs: number): string => `<p>${Array.from({ length: around }, (_, i) => `<b id="b${i}">`).join('')}</p>${'<p>x</p>'.repeat(paragraphs)}`
 
   it.each([
     ['at the limit', nested(512)],
     ['above it', nested(513)],
     ['with many elements beside each other', '<p>One</p>'.repeat(2000)],
     ['with many paragraphs that are not closed', '<p>One'.repeat(2000)],
+    ['with formatting in each of many paragraphs', '<p><b>One</b> <a href="/x">two</a></p>'.repeat(2000)],
+    ['with formatting around many paragraphs', wrapping(500, 41)],
+    ['with formatting around many paragraphs in few elements', wrapping(170, 130)],
   ])('is left out where the server leaves it out: %s', async (_case, html) => {
     const onServer = await sanitizeOnServer(html).catch(() => '')
 

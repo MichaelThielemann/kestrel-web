@@ -174,6 +174,7 @@ describe('what the editor says about a page its render left parts out of', () =>
   })
 
   it('names a text by its cause alone where the reason holds no place, and a limit without words as one', () => {
+    expect(view([{ ...PAGE_TEXT, code: 'formatting-too-complex' }])).toMatchObject({ rows: [{ cause: 'Formatting, such as bold or a link, goes around more paragraphs than allowed.' }], fix: 'Take out the formatting around the paragraphs and set it in each one, then save.' })
     const { field: _field, ...elsewhere } = PAGE_TEXT
     expect(view([elsewhere])?.rows).toEqual([{ key: 'text-0', name: 'Page', cause: 'The text has more iframe elements and pieces of text in them than allowed.' }])
     expect(view([{ ...elsewhere, code: 'text-too-odd' }])?.rows[0]?.cause).toBe('A text is over a limit of the server and missing on the page.')
@@ -299,6 +300,10 @@ describe('a page that failed while the form shows its working copy', () => {
       ['The text of the live version has more iframe elements and pieces of text in them than allowed.', 'Paste the text again in the working copy, if not done yet, then publish the working copy.'],
       ['The layout of the live version could not be rendered.', 'Choose another layout in the working copy, if not done yet, then publish the working copy.'],
     ])
+    expect(ofLive([{ ...TEXT, code: 'formatting-too-complex' }], 'applyCopy')).toMatchObject({
+      rows: [{ cause: 'Body: In the live version, formatting such as bold or a link goes around more paragraphs than allowed.' }],
+      fix: 'Take out the formatting around the paragraphs in the working copy and set it in each one, if not done yet, then publish the working copy.',
+    })
     expect(ofLive([{ ...TEXT, code: 'text-too-odd' }], 'handOverCopy')).toMatchObject({
       rows: [{ cause: 'Body: A text of the live version is over a limit of the server and missing on the page.' }],
       fix: 'Paste the text again without its formatting in the working copy, if not done yet, then have another person publish the working copy.',

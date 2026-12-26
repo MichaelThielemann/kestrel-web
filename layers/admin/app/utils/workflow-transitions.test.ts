@@ -163,7 +163,7 @@ describe('bulkSteps', () => {
 })
 
 describe('missedReason of a text that is not read', () => {
-  it.each(['markup-too-deep', 'frames-too-complex'])('has a cause and a fix for %s', (code) => {
+  it.each(['markup-too-deep', 'frames-too-complex', 'formatting-too-complex'])('has a cause and a fix for %s', (code) => {
     const { cause, fix } = missedReason({ code, details: { field: 'body', path: '/body' } }, 'en', catalogTranslate('en'), 'en')
     expect(cause).toBe((en as Record<string, string>)[`workflow.blocked.${code}`])
     expect(fix).toBe((en as Record<string, string>)[`workflow.missedFix.${code}`])

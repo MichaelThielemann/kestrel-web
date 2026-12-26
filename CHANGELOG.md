@@ -61,9 +61,10 @@
   the admin asks for when the entry is created and before it goes live, where the content model requires it.
   Upgrade rule: none; an entry outside the pages that was saved without an address has the address `home`, which the
   editor now shows as such.
-- A page is shown without a stored text in HTML that has more than 512 elements inside each other, or more than 1,000 `<iframe>`
-  elements and pieces of text directly in them. Before, the text was shown. The rest of its block and of the page stays, the
-  static export refuses the page and keeps its previous file, and the editor and System → Delivery name the block, the field, the
+- A page is shown without a stored text in HTML that has more than 512 elements inside each other, more than 1,000 `<iframe>`
+  elements and pieces of text directly in them, or formatting around so many paragraphs that more than 20,000 elements of it are
+  open at their starts, added up. Before, the text was shown. The rest of its block and of the page stays, the static export
+  refuses the page and keeps its previous file, and the editor and System → Delivery name the block, the field, the
   cause and the fix. A write has refused such a text since kestrel 7, so only an entry stored before can hold one. Fix: change each
   text before the update; rendering the page again does not help. Upgrade rule: `kestrel upgrade data` lists the texts as
   `data/deep-html`. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
@@ -1084,9 +1085,14 @@
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`). A refused
   save marks the block, the row or the field, and names the language where the text stands in another one; the workflow says it at a
   blocked, a planned and a missed step, and a refused restore of a version or from the trash and the report of an import name it as well.
+- Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`,
+  `formatting-too-complex`). A refused save marks the block, the row or the field, and names the language where the text stands in
+  another one; the workflow says it at a blocked, a planned and a missed step, and a refused restore of a version or from the
+  trash and the report of an import name it as well.
   For an SVG file the upload says at the file why it is refused (`markup-too-deep`, `style-too-complex`, `copied-styles-too-large`).
   New texts: `reason.markup.*`, `reason.svg.*`, `workflow.blocked.*`, `workflow.scheduleFix.*`, `workflow.missedFix.*`,
-  `transfer.unreadFix.*`, `blocks.textFailed*`, `editorStatus.failure.text`, `editorStatus.failure.fixText` and `editorStatus.failure.fixFrames`.
+  `transfer.unreadFix.*`, `blocks.textFailed*`, `editorStatus.failure.text`, `editorStatus.failure.fixText`, `editorStatus.failure.fixFrames`
+  and `editorStatus.failure.fixFormatting`.
 - Admin: System → Delivery names a block a render failed on by the label of its type, as the editor does, and not by its technical name.
 - Admin: System → Delivery says at llms-full.txt how many pages it lists without their text, why and what to do, and links them.
   The badge of the index files then reads "Incomplete". New texts: `delivery.withoutText*` and `delivery.statusIncomplete`.
@@ -3627,8 +3633,12 @@
   the static export keeps the previous file. The server log and the editor name the block, the field, the cause and the fix;
   `kestrel upgrade data` lists such texts before the upgrade. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
   In the browser, after a click on a link of the site and in a preview, `useSanitizedHtml()` leaves the text out as well: there
-  256 KiB stopped the tab for 5 seconds, 1 MiB for almost a minute. The reader for that is loaded only for a text with more than 512
+  256 KiB stopped the tab for 5 seconds, 1 MiB for almost a minute. The reader for that is loaded only for a text with more than 256
   start tags.
+- A stored text with formatting around many paragraphs no longer stops the browser of a visitor. In 1.0.0 to 3.0.1 72 KiB of it
+  made the browser build 4 million elements at each visit of the page, which took it 28 seconds, and anybody who may write a text could
+  store one. `useSanitizedHtml()` leaves such a text out on the server and in the browser (`formatting-too-complex`), and kestrel 7
+  refuses it at a save.
 - `stripBrokenPageLinks()` reads a text in the time its length takes. In 1.0.0 to 3.0.1 32 KiB of `<a data-kestrel-broken=""` that is
   not closed kept the server busy for 15 seconds at each render of the page, in a block that calls it before the text is cleaned, as
   the generated `Prose.vue` does. An account that may write a text that is stored as it was sent could store one; a cleaned text

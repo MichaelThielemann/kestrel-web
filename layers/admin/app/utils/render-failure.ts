@@ -164,7 +164,7 @@ export function offersRender(entry: FailedEntry, may: boolean): boolean {
   return failureOf(entry) === undefined ? entry.staleFailed : !staysFailed(entry)
 }
 
-type Repair = 'fixBlock' | 'fixHide' | 'fixBlockSource' | 'fixBlockError' | 'fixText' | 'fixFrames' | 'fixLayout'
+type Repair = 'fixBlock' | 'fixHide' | 'fixBlockSource' | 'fixBlockError' | 'fixText' | 'fixFrames' | 'fixFormatting' | 'fixLayout'
 
 function changeFix(t: Translate, repair: Repair, step: RepairStep): string {
   if (!mayChange(step)) return t('editorStatus.delivery.askAdmin')
@@ -215,7 +215,9 @@ function textCause(t: Translate, code: string | undefined, step: RepairStep): st
   return isOfLive(step) ? t(`editorStatus.failure.live.${code}`) : reasonText(t, { details: { reason: code } })?.message ?? causeOf(t, 'text', step)
 }
 
-const textFix = (t: Translate, code: string | undefined, step: RepairStep): string => changeFix(t, code === 'frames-too-complex' ? 'fixFrames' : 'fixText', step)
+const TEXT_FIXES: Partial<Record<string, Repair>> = { 'frames-too-complex': 'fixFrames', 'formatting-too-complex': 'fixFormatting' }
+
+const textFix = (t: Translate, code: string | undefined, step: RepairStep): string => changeFix(t, TEXT_FIXES[code ?? ''] ?? 'fixText', step)
 
 function pageTextRow(t: Translate, { field, code }: FailedText, options: FailureOptions): Omit<RenderFailureRow, 'key'> {
   const name = field === undefined ? t('editorStatus.failure.page') : namedText(t, field, undefined, options)

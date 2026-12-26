@@ -40,6 +40,8 @@ describe('sanitizeOnServer', () => {
 describe('a text over the limits of the server', () => {
   const DEPTH_LIMIT = 512
   const FRAME_LIMIT = 1000
+  const FORMATTING_LIMIT = 20_000
+  const wrapping = (paragraphs: number): string => `<p>${Array.from({ length: 500 }, (_, i) => `<b id="b${i}">`).join('')}</p>${'<p>x</p>'.repeat(paragraphs)}`
   const nested = (depth: number): string => `${'<b>'.repeat(depth)}deep${'</b>'.repeat(depth)}`
   const DEEP = nested(DEPTH_LIMIT + 1)
   const block = (props: Record<string, unknown>) => ({ place: { type: 'prose', id: 'b1', position: '2' }, props })
@@ -48,6 +50,7 @@ describe('a text over the limits of the server', () => {
     expect(await sanitizeOnServer(nested(DEPTH_LIMIT))).toBe(nested(DEPTH_LIMIT))
     await expect(sanitizeOnServer(DEEP)).rejects.toMatchObject({ reason: 'markup-too-deep' })
     await expect(sanitizeOnServer('<iframe>x</iframe>'.repeat(FRAME_LIMIT))).rejects.toMatchObject({ reason: 'frames-too-complex' })
+    await expect(sanitizeOnServer(wrapping(FORMATTING_LIMIT / 500 + 1))).rejects.toMatchObject({ reason: 'formatting-too-complex' })
     const before = process.cpuUsage()
     await expect(sanitizeOnServer('<b>'.repeat(1 << 18))).rejects.toMatchObject({ reason: 'markup-too-deep' })
     expect(process.cpuUsage(before).user / 1000).toBeLessThan(1000)

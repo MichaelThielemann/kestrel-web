@@ -3294,15 +3294,22 @@ help:
 | `ERR_DATA_COLLECTION` | `delivery-static` publishes no data files of the collection |
 | `ERR_DATA_LOCALE` | the option `locale` of `useCollectionData()` names a language the site does not have |
 
-A text in HTML with more than 512 elements inside each other, or with more than 1,000 `<iframe>` elements and pieces of text
-directly in them, is left out alone: `useSanitizedHtml()` and `<KestrelRichtext>` render nothing in its place on the server,
-and the block around it and the page stay. The server refuses such a text at a save, so only an entry stored before that
-limit existed can hold one; cleaning 1 MiB of `<b>` inside each other would keep the server busy for half a minute at each
-render. The server log names the page, the block, the field, the cause (`markup-too-deep`, `frames-too-complex`) and the
-fix, the header counts the text, and rendering the page again does not help: the text has to be changed. `kestrel upgrade
-data` lists every stored text like it as `data/deep-html`. The limits hold in the browser as well: a page it renders itself,
-after a click on a link of the site or in a preview, leaves the text out too, since the tab would stand still while the
-browser reads it, about 5 seconds for 256 KiB of `<b>`.
+A text in HTML with more than 512 elements inside each other, with more than 1,000 `<iframe>` elements and pieces of text
+directly in them, or with formatting around too many paragraphs, is left out alone: `useSanitizedHtml()` and
+`<KestrelRichtext>` render nothing in its place on the server, and the block around it and the page stay. The server refuses
+such a text at a save, so only an entry stored before that limit existed can hold one; cleaning 1 MiB of `<b>` inside each
+other would keep the server busy for half a minute at each render. The server log names the page, the block, the field, the
+cause (`markup-too-deep`, `frames-too-complex`, `formatting-too-complex`) and the fix, the header counts the text, and
+rendering the page again does not help: the text has to be changed. `kestrel upgrade data` lists every stored text like it as
+`data/deep-html`. The limits hold in the browser as well: a page it renders itself, after a click on a link of the site or in
+a preview, leaves the text out too, since the tab would stand still while the browser reads it, about 5 seconds for 256 KiB
+of `<b>`.
+
+The third limit counts what a browser builds. Formatting that starts in a paragraph and is not closed there goes on in every
+block after it, and the browser builds its elements again in each one: 500 `<b>` with their own `id` before 8,200 paragraphs
+are 72 KiB of HTML and 4 million elements. At the start of each block the formatting elements that go on count, of alike ones
+three at most, and a field holds up to 20,000 of them in all its texts together. Formatting closed in its own paragraph
+counts nothing, so a text from a word processor or from the editor stays far below the limit.
 
 A hook of the head that fails
 (`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
