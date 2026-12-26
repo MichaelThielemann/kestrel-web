@@ -8,8 +8,16 @@ test.use({ storageState: ADMIN_STATE });
 
 const tooLong = (): string => `alt-${Date.now()}-${"sehr-lange-adresse-".repeat(14)}ende`;
 
+let left: string | undefined;
+
+test.afterEach(async ({ adminApi }) => {
+  if (left !== undefined) await adminApi.call("DELETE", `/pages/${left}`);
+  left = undefined;
+});
+
 async function publishedPage(adminApi: Api, slug: string): Promise<string> {
-  return idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Alte Adresse", status: "published" }));
+  left = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Alte Adresse", status: "published" }));
+  return left;
 }
 
 async function change(adminApi: Api, id: string, body: Record<string, unknown>): Promise<void> {
