@@ -45,13 +45,14 @@ describe('correctionText', () => {
   })
 
   it.each([
-    ['its length', `${'n'.repeat(230)}.png`, 'Name auf 200 Zeichen gekürzt.', 'Name shortened to 200 characters.'],
-    ['letters without a Latin spelling', 'фото-2026.png', 'Buchstaben ohne lateinische Schreibweise weggelassen.', 'Letters without a Latin spelling left out.'],
-    ['both', `фото-${'n'.repeat(230)}.png`, 'Name auf 200 Zeichen gekürzt. Buchstaben ohne lateinische Schreibweise weggelassen.', 'Name shortened to 200 characters. Letters without a Latin spelling left out.'],
-    ['a decomposed letter, which has one, and its length', `A\u0308${'n'.repeat(230)}.png`, 'Name auf 200 Zeichen gekürzt.', 'Name shortened to 200 characters.'],
-  ])('names the cause a file name was shortened for: %s', (_case, given, inGerman, inEnglish) => {
-    expect(correctionText(de, 'de', { changes: ['shortened'] }, { given })).toBe(inGerman)
-    expect(correctionText(en, 'en', { changes: ['shortened'] }, { given })).toBe(inEnglish)
+    ['its length', { given: `${'N'.repeat(230)}-2026.png` }, 'Name gekürzt, weil er zu lang war.', 'Name shortened because it was too long.'],
+    ['letters that take more room', { given: `${'ф'.repeat(120)}.png` }, 'Name gekürzt, weil er zu lang war. Buchstaben außerhalb von a–z brauchen mehr Platz.', 'Name shortened because it was too long. Letters outside a–z take more room.'],
+    ['such a letter in its decomposed form', { given: `${'a\u0308'.repeat(120)}.png` }, 'Name gekürzt, weil er zu lang war. Buchstaben außerhalb von a–z brauchen mehr Platz.', 'Name shortened because it was too long. Letters outside a–z take more room.'],
+    ['such letters where only the stored name is known', { stored: `${'会'.repeat(65)}.png` }, 'Name gekürzt, weil er zu lang war. Buchstaben außerhalb von a–z brauchen mehr Platz.', 'Name shortened because it was too long. Letters outside a–z take more room.'],
+    ['nothing more where no name is known', {}, 'Name gekürzt, weil er zu lang war.', 'Name shortened because it was too long.'],
+  ])('names the cause a file name was shortened for: %s', (_case, from, inGerman, inEnglish) => {
+    expect(correctionText(de, 'de', { changes: ['shortened'] }, from)).toBe(inGerman)
+    expect(correctionText(en, 'en', { changes: ['shortened'] }, from)).toBe(inEnglish)
   })
 
   it('names what cleaning took out of a text, how often, and how much more there was', () => {

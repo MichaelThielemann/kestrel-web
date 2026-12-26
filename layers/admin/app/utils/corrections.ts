@@ -1,12 +1,10 @@
 import type { Correction, Corrections } from '#kestrel-core/app/types/api'
 import { CORRECTION_CHANGES, type CorrectedValue, type CorrectionChange } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { controlCharactersIn } from '@michaelthielemann/kestrel-contracts/helpers/text-characters'
-import { correctFileName } from '@michaelthielemann/kestrel-media-default/names'
 import { boundaryCast } from '#kestrel/cast'
 import type { Translate } from '../actions/types'
 import type { DisplayText } from './display-text'
 import { listedPlaces, placeLines } from './gap-places'
-import { STORED_FILE_NAME } from './length-limits'
 import { pluralRule } from './validation-text'
 
 /** What a corrected value is, where its new form has words of its own. */
@@ -50,14 +48,10 @@ function addressForm(t: Translate, { kind, given, stored }: CorrectedFrom): stri
   return said.length > 0 ? said.map((key) => t(key)).join(' ') : t('corrections.slashes')
 }
 
-const isCut = (name: string): boolean => correctFileName(name).changes.includes('shortened')
+const WIDE_LETTER = /(?![a-z])\p{L}/iu
 
-function shortenedText(t: Translate, given: string | undefined): string {
-  if (given === undefined) return t('corrections.shortened', { max: STORED_FILE_NAME })
-  const spelled = [...given.normalize('NFC')].filter((character) => !isCut(character)).join('')
-  const lost = spelled.length < given.normalize('NFC').length
-  return [...(!lost || isCut(spelled) ? ['corrections.shortenedLength'] : []), ...(lost ? ['corrections.shortenedLetters'] : [])].map((key) => t(key, { max: STORED_FILE_NAME })).join(' ')
-}
+const shortenedText = (t: Translate, { given = '', stored = '' }: CorrectedFrom): string =>
+  t(WIDE_LETTER.test(`${given} ${stored}`.normalize('NFC')) ? 'corrections.shortenedWide' : 'corrections.shortened')
 
 type RemovedMarkup = NonNullable<Correction['markup']>
 
@@ -78,7 +72,7 @@ function changeText(t: Translate, lang: string | undefined, change: CorrectionCh
   if (change === 'edge-white-space') return t('corrections.edgeWhiteSpace')
   if (change === 'control-characters') return t(`corrections.controlCharacters_${pluralRule(lang, removed.length)}`, { names: removed.map((code) => characterName(t, code)).join(', ') })
   if (change === 'unicode-form') return t('corrections.unicodeForm')
-  if (change === 'shortened') return shortenedText(t, from.given)
+  if (change === 'shortened') return shortenedText(t, from)
   if (change === 'disallowed-markup') return markupText(t, markup)
   return addressForm(t, from)
 }

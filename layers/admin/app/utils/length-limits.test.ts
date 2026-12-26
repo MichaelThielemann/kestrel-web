@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { LENGTH_LIMITS } from '@michaelthielemann/kestrel-contracts/helpers/length-limits'
+import { correctFileName } from '@michaelthielemann/kestrel-media-default/names'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { isTooLong, lengthCounter, lengthKindOf, tooLongText, type LengthKind } from './length-limits'
@@ -19,8 +20,21 @@ describe('the length limits of the server in the admin', () => {
     expect(isTooLong(kind, 'n'.repeat(limit))).toBe(false)
     expect(isTooLong(kind, '🙂'.repeat(limit))).toBe(false)
     expect(isTooLong(kind, 'n'.repeat(limit + 1))).toBe(true)
-    expect(lengthCounter(kind, '🙂a')).toBe(`2 / ${stored}`)
+    if (stored === limit) expect(lengthCounter(kind, '🙂a')).toBe(`2 / ${limit}`)
     expect(lengthCounter(kind, 'n'.repeat(limit + 1))).toBe(`${limit + 1} / ${limit}`)
+  })
+
+  it.each([
+    ['', 0], ['foto.jpg', 8], ['фото.jpg', 12], ['会议.jpg', 10], ['и\u0306.jpg', 6], ['Bär.jpg', 8], ['Café.jpg', 8], ['🙂 a.jpg', 5],
+  ])('counts the room the name %j takes as it is stored', (name, room) => {
+    expect(lengthCounter('fileName', name)).toBe(`${room} / 200`)
+  })
+
+  it.each([['a', 196], ['ф', 98], ['é', 196], ['会', 65], ['\u{20000}', 49]])('goes over the limit with the name the server cuts, for the letter %s', (letter, most) => {
+    const over = (name: string) => { const [used, limit] = lengthCounter('fileName', name).split(' / ').map(Number); return used! > limit! }
+    const [fits, cut] = [most, most + 1].map((count) => `${letter.repeat(count)}.jpg`)
+    expect([over(fits!), correctFileName(fits!).changes.includes('shortened')]).toEqual([false, false])
+    expect([over(cut!), correctFileName(cut!).changes.includes('shortened')]).toEqual([true, true])
   })
 
   it.each(kinds)('says in both languages that $kind is over its limit, and what to do', ({ kind, limit }) => {

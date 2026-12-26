@@ -1009,9 +1009,9 @@
 - The admin says before a save that a name is too long, at the field, with the limit, a counter and what to do, and cuts
   nothing: 200 characters for a user name, for the tool and for the model of a file, 255 for the name of a file, 1024 for a
   folder with the folders above it, 64 for a sign-in code. A name that is stored already stays until it is changed. A refusal of the
-  server for its length names the field and the limit as well. The button stays usable, and a click leads to the field. Of a
-  file name, 200 characters are stored, which is what its counter names: a longer one is cut to that when the field is left,
-  with a line that says so.
+  server for its length names the field and the limit as well. The button stays usable, and a click leads to the field. The
+  name of a file is stored in up to 200 bytes, which is what its counter counts: a letter of a–z takes one, a letter of
+  another script two or more. A longer name is cut to that when the field is left, with a line that says so and why.
 - The name of a folder that is refused names the characters that are not allowed, such as a slash, and what is.
 - An export the server refuses, because an import could not read an entry back or a reference field holds no reference,
   lists the entries with the cause, the fix and a link to the account, the file or the page, 50 at a time. `/admin/system?tab=users&account=<id>` opens an account. The new route

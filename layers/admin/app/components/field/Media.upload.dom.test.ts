@@ -110,8 +110,8 @@ describe('field/Media direct upload', () => {
   })
 
   it.each([
-    ['says that the name of an uploaded file was shortened, in the words of the upload bar', { path: '/files/0/filename', changes: ['address-form', 'shortened'] }, [[en['corrections.uploadLead'], `File name “a.png”: ${en['corrections.shortenedLetters']}`]]],
-    ['says what cleaning took out of an uploaded file', { path: '/files/0', changes: ['disallowed-markup'], markup: { removed: [{ element: 'script', count: 1 }], total: 1 } }, [[en['corrections.uploadLead'], 'File “a.png”: Disallowed code removed: <script>.']]],
+    ['says that the name of an uploaded file was shortened, in the words of the upload bar', { path: '/files/0/filename', changes: ['address-form', 'shortened'] }, [[en['corrections.uploadLead'], `File name “фото-a.png”: ${en['corrections.shortenedWide']}`]]],
+    ['says what cleaning took out of an uploaded file', { path: '/files/0', changes: ['disallowed-markup'], markup: { removed: [{ element: 'script', count: 1 }], total: 1 } }, [[en['corrections.uploadLead'], 'File “фото-a.png”: Disallowed code removed: <script>.']]],
     ['says nothing about a name that only changed its form', { path: '/files/0/filename', changes: ['address-form'] }, []],
   ])('%s', async (_case, correction, said) => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
@@ -120,7 +120,7 @@ describe('field/Media direct upload', () => {
     await vi.waitFor(() => expect(dialog()).toBeTruthy())
     confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
-    uploads.resolve?.({ ...stored('n1', 'a.png'), _corrected: { corrections: [{ written: 'a.png', ...correction }], total: 1 } })
+    uploads.resolve?.({ ...stored('n1', 'фото-a.png'), _corrected: { corrections: [{ written: 'фото-a.png', ...correction }], total: 1 } })
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([['n1']]))
     expect(useToast().items.map(({ message }) => [messageOf(message), ...linesOf(message)])).toEqual(said)
     wrapper.unmount()

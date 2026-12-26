@@ -94,7 +94,7 @@ describe('the name a rename stores', () => {
     expect(counter()).toBe('224 / 200')
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
-    expect([input.value.length, counter(), note()]).toEqual([200, '200 / 200', 'Name shortened to 200 characters.'])
+    expect([input.value.length, counter(), note()]).toEqual([200, '200 / 200', 'Name shortened because it was too long.'])
   })
 
   it('names the slashes a folder loses', async () => {

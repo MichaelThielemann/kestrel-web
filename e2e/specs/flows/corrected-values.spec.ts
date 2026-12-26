@@ -115,13 +115,22 @@ test("an uploaded file whose name is too long shows the name it is stored under 
   const body: unknown = await (await uploaded).json();
   const stored = isRecord(body) && typeof body.filename === "string" ? body.filename : "";
   expect(stored.length).toBeLessThan(230);
-  await expect(page.getByText("Name auf 200 Zeichen gekürzt.").first()).toBeVisible();
+  await expect(page.getByText("Name gekürzt, weil er zu lang war.").first()).toBeVisible();
 
   await page.goto(`/admin/media?q=${stem}`);
   await page.getByRole("button", { name: new RegExp(`^${stem}`) }).first().click({ button: "right" });
   await page.getByRole("menuitem", { name: "Umbenennen" }).click();
   const dialog = page.getByRole("dialog", { name: "Umbenennen" });
   const field = dialog.getByRole("textbox");
+  await field.fill(`Фото ${stem}.png`);
+  await field.press("Tab");
+  await expect(field).toHaveValue(`Фото-${stem}.png`);
+  await field.fill(`${"ф".repeat(120)}.png`);
+  await expect(dialog.getByText("244 / 200")).toBeVisible();
+  await field.press("Tab");
+  await expect(field).toHaveValue(`${"ф".repeat(98)}.png`);
+  await expect(dialog.getByText("200 / 200")).toBeVisible();
+  await expect(dialog.getByText("Name gekürzt, weil er zu lang war. Buchstaben außerhalb von a–z brauchen mehr Platz.").first()).toBeVisible();
   await field.fill(`Mein Hafen ${stem}.png`);
   await field.press("Tab");
   await expect(field).toHaveValue(`Mein-Hafen-${stem}.png`);
