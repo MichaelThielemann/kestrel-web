@@ -4,6 +4,7 @@ import { idOf, isRecord } from "../../support/api.ts";
 import { saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { ringCut } from "../../support/focus-ring.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -71,6 +72,17 @@ test("the settings mark and open the refused rows of their second list", async (
   await withTwoLists(page, "settings", recordedAnswer("settings-rows"));
   await page.goto("/admin/system?tab=settings");
   await saveAndFollow(page);
+});
+
+test("the settings frame the field that the notice leads to on all sides", async ({ page }) => {
+  await withTwoLists(page, "settings", { error: "refused", code: "VALIDATION", retryable: false, details: { fields: [{ field: "facts", message: "is refused" }] } });
+  await page.goto("/admin/system?tab=settings");
+  const facts = page.locator('[data-field-key="facts"]');
+  await facts.getByRole("textbox", { name: "Beschriftung" }).first().fill("Geändert");
+  await saveButton(page).click();
+  await page.locator(".editor__error").getByRole("link", { name: "Fakten" }).click();
+  await expect(facts).toHaveCSS("outline-style", "solid");
+  expect(await ringCut(facts)).toBe(0);
 });
 
 test("a block marks and opens the link of the row that the server refuses", async ({ page, adminApi }) => {
