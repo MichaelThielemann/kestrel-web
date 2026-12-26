@@ -20,6 +20,9 @@ export function hiddenFix(t: Translate, lang: string, places: readonly { hiddenB
   return fields.length === 0 ? undefined : t('editor.places.fix.hidden', { fields: new Intl.ListFormat(lang, { type: 'conjunction' }).format(fields) })
 }
 
-/** The names of the fields that hold one file or one entry and that the form does not show, so that no link leads to them. */
-export const unshownReferences = (fields: Record<string, SerializedField>, renderable: Record<string, FieldDef>): string[] =>
-  Object.keys(fields).filter((name) => fields[name]?.single === true && !(name in renderable))
+/** Whether the JSON Pointer `pointer` names the field `name` of the document or a place in it. */
+export const liesIn = (pointer: string, name: string): boolean => pointer === `/${name}` || pointer.startsWith(`/${name}/`)
+
+/** The names of the fields the form does not show, other than the one of the blocks, so that no link leads to them. */
+export const unshownFields = (fields: Record<string, SerializedField>, renderable: Record<string, FieldDef>, blocksField: string): string[] =>
+  Object.keys(fields).filter((name) => name !== blocksField && !(name in renderable))

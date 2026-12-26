@@ -2,7 +2,7 @@
 import { useMissingReferences, type MissingPlace } from '../composables/useMissingReferences'
 import { useEditorFormContext } from '../utils/editor-form-context'
 import type { LimitPlace } from '../composables/useEditFormValidation'
-import { hiddenFix, missingKind } from '../utils/notice-place'
+import { hiddenFix, liesIn, missingKind } from '../utils/notice-place'
 import { pluralRule } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -12,7 +12,7 @@ const emit = defineEmits<{ jump: [place: MissingPlace] }>()
 const { t, lang } = useT()
 const form = useEditorFormContext()
 const missing = useMissingReferences(form)
-const places = computed(() => missing.value.filter(({ key }) => !props.unshown.some((name) => key === `/${name}`)))
+const places = computed(() => missing.value.filter(({ key }) => !props.unshown.some((name) => liesIn(key, name))))
 const own = computed(() => places.value.filter(({ key }) => !props.namedInRefusal.includes(key)))
 const refused = computed(() => own.value.filter((place) => place.blocking))
 const shown = computed(() => (refused.value.length > 0 ? refused.value : own.value))

@@ -2280,6 +2280,11 @@
 - The error page of a server failure (status 500 and above) adds a hint to try again later and a button that reloads the
   page. When the failing request had an id, the error carries it in `data.requestId` and the page shows it small as a
   support reference.
+- A field that `editorOwned` keeps out of the form and that a save is refused for, because its file or entry does not exist,
+  has a type the field does not take, or its list is too long, is named above the form with a button that empties the field and
+  gives its content back until the next save. These checks are new for a single collection (see "Breaking"), and the form has no
+  other place to correct such a field. A required field cannot be emptied there, nor a list no save is refused for; the notice
+  says so and whom to ask.
 
 ### Changed
 
@@ -3573,10 +3578,6 @@
   blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
   relation field say so too, and the mark on a file in a list names its cause. A save refused for such a field words a file
   as a file, not as an entry, and names what to do in the field and in the notice.
-- A file or an entry in a `ref` field that `editorOwned` keeps out of the form, and that does not exist or has a type the
-  field does not take, is named above the form with a button that empties the field and gives its content back until the next
-  save. Before, every save of a single collection was refused for it and nothing in the editor could correct it. A required
-  field cannot be emptied there; the notice says so and whom to ask.
 - A refusal for an empty required field that a condition hides in a block or repeater row names the fields that hide
   it, as it does for a field of the page.
 - After a save that kept a working copy or a discard that was refused, the editor no longer says the copy has the same

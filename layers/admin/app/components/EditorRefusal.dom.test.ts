@@ -41,13 +41,14 @@ describe('EditorRefusal', () => {
 
   it('links only to the places the form shows, and offers to empty the other', async () => {
     const field = (label: string): SerializedField => ({ type: 'media', single: true, required: false, unique: false, label })
-    const fields = { photo: field('Photo'), cover: field('Cover') }
+    const fields = { photo: field('Photo'), cover: field('Cover'), teaser: { ...field('Teaser'), single: undefined } }
     const wrong = (name: string, where: string): LimitPlace => ({ key: `/${name}/type`, where, message: 'Not an image.', field: name, fieldLabel: where, place: `/${name}`, pointer: `/${name}`, hiddenBy: [], kind: 'type', blocking: true })
-    const context = boundaryCast<EditorFormContext>({ fields: ref(fields), renderable: computed(() => ({ photo: fields.photo })), values: reactive({ photo: 'plan', cover: 'plan' }), errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => ''), canWrite: ref(true) }, 'host')
-    const wrapper = await mountSuspended(EditorRefusal, { props: { places: [wrong('photo', 'Photo'), wrong('cover', 'Cover')], blocked: true, jumps: false }, global: { provide: { [editorFormContextKey]: context } } })
+    const context = boundaryCast<EditorFormContext>({ fields: ref(fields), renderable: computed(() => ({ photo: fields.photo })), values: reactive({ photo: 'plan', cover: 'plan', teaser: 'plan' }), errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => ''), canWrite: ref(true) }, 'host')
+    const wrapper = await mountSuspended(EditorRefusal, { props: { places: [wrong('photo', 'Photo'), wrong('cover', 'Cover'), wrong('teaser', 'Teaser')], blocked: true, jumps: false }, global: { provide: { [editorFormContextKey]: context } } })
 
     expect(wrapper.findAll('a.ui-place-link').map((link) => link.text())).toEqual(['Photo'])
-    expect(wrapper.findAll('.editor__unshown-text').map((row) => row.text())).toEqual(['Cover: Not an image.'])
+    expect(wrapper.findAll('.editor__unshown-field').map((row) => row.text())).toEqual(['Cover: Not an image.', 'Teaser: Not an image.'])
+    expect(wrapper.findAll('.editor__unshown button')).toHaveLength(2)
     wrapper.unmount()
   })
 })

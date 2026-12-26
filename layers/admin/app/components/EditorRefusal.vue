@@ -4,7 +4,7 @@ import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
 import { placesOf, pointersOf, type DisplayText } from '../utils/display-text'
 import { goToReachable } from '../utils/go-to-place'
-import { unshownReferences } from '../utils/notice-place'
+import { unshownFields } from '../utils/notice-place'
 import { useHeldHeight } from '../composables/useHeldHeight'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
@@ -31,8 +31,8 @@ const height = useHeldHeight(box, () => props.error)
 const reloadPage = () => reloadNuxtApp({ force: true })
 
 const form = inject(editorFormContextKey, null)
-const unshown = computed(() => (form ? unshownReferences(form.fields.value, form.renderable.value) : []))
-const shownPlaces = computed(() => props.places.filter(({ pointer }) => !unshown.value.some((name) => pointer === `/${name}`)))
+const unshown = computed(() => (form ? unshownFields(form.fields.value, form.renderable.value, form.blocksField.value) : []))
+const shownPlaces = computed(() => props.places.filter(({ field }) => !unshown.value.includes(field)))
 const alert = useTemplateRef<ComponentPublicInstance>('alert')
 function lead(pointer: string) {
   const root = alert.value?.$el instanceof Element ? alert.value.$el.closest('form') : null

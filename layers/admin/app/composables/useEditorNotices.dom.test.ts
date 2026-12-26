@@ -32,7 +32,7 @@ describe('useEditorNotices focusFirstInvalid', () => {
       setup() {
         const { formEl, focusFirstInvalid } = useEditorNotices({ places: ref([]), blocked: ref(true), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }) })
         focus = focusFirstInvalid
-        return () => h('form', { ref: formEl }, [h('ul', [h('li', { class: 'editor__unshown-field' }, [h('button', { type: 'button' }, 'Clear')])]), h('input')])
+        return () => h('form', { ref: formEl }, [h('div', { class: 'editor__unshown' }, [h('button', { type: 'button' }, 'Clear')]), h('input')])
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
