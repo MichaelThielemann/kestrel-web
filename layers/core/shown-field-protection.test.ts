@@ -95,9 +95,13 @@ function drawn(seed: number) {
   const builtIn = ADMIN_FIELD_TYPES.filter((type) => type !== "relation").map((type): SerializedFieldOverride => (type === "repeater" ? ROWS : { type }));
   for (const { type, storage } of types) {
     const own = add({ model: { type } });
+    const others = types.filter((other) => other.type !== type);
     comparisons.push({ shown: own, base: plain[storage]! });
     comparisons.push({ shown: add({ model: { type: "json" }, ui: { type: "repeater", options: { fields: { cell: { type } } } } }), base: own, inRow: true });
-    for (const ui of [...builtIn, ...forms.map(() => ({ type: pick(types).type }))]) comparisons.push({ shown: add({ model: { type }, ui }), base: own });
+    for (const ui of [...builtIn, ...forms.map(() => ({ type: pick(others).type }))]) {
+      const shown = add({ model: { type }, ui });
+      comparisons.push({ shown, base: own }, { shown, base: add({ model: { type: storage }, ui }) });
+    }
     for (const column of STORAGE_FIELD_TYPES) {
       const shown = add({ model: { type: column, ...COLUMN[column] }, ui: { type } });
       comparisons.push({ shown, base: plain[column]! }, { shown, base: own, cleanOnly: true });
@@ -209,7 +213,7 @@ async function writesOf({ fieldTypes, fields }: ReturnType<typeof drawn>): Promi
 }
 
 describe("a field shown as another type", () => {
-  it.each([1, 2])("is stored no less clean than without that type, and takes no value the field alone refuses, draw %i", async (seed) => {
+  it.each([1, 2])("is stored no less clean than without that type and than a plain field shown so, and takes no value either refuses, draw %i", async (seed) => {
     const draw = drawn(seed);
     const writes = await writesOf(draw);
     const less: unknown[] = [];
@@ -219,9 +223,12 @@ describe("a field shown as another type", () => {
       const write = writes.get(shown);
       const alone = writes.get(base);
       if (write === undefined) continue;
-      expect(alone, `${base} starts, since ${shown} does`).toBeDefined();
+      if (alone === undefined) {
+        less.push({ field: draw.fields[shown], stopsWithout: draw.fields[base], types: draw.fieldTypes });
+        continue;
+      }
       for (const value of VALUES) {
-        const expected = alone!(value);
+        const expected = alone(value);
         const outcome = write(inRow ? [{ cell: value }] : value);
         const byCheck = "refusedBy" in expected && expected.refusedBy === "check";
         if (byCheck) refused += 1;

@@ -3327,7 +3327,10 @@
   versions a `richtext` field of a collection itself is stored as it was sent (see "Changed").
 - A declared field type stored as `richtext` is sanitized in a block and in a row as well, and one whose schema marks
   `format: "html"` in `allOf`, `patternProperties`, `prefixItems` or a branch of `anyOf` or `oneOf` too, for every value the
-  schema takes. Before, a block, a field and a row stored such HTML as it was sent. Affected are 2.0.0 to 3.0.1.
+  schema takes. Before, a block, a field and a row stored such HTML as it was sent. Affected are 2.0.0 to 3.0.1. A type stored
+  as `richtext` is HTML as a whole, in a block and a row too, so a plain text in it changes when it is saved: `a <b and c`
+  becomes `a `, and `R&D` becomes `R&amp;D`. Fix for a type that holds plain text: declare it with `storage: "text"`; the stored
+  values stay.
 - A field of a declared type that `collectionsUi` shows as `richtext`, `link` or `repeater` is sanitized and restricted as the
   type it is shown as. Before, only the schema of the declared type was checked. Affected are 2.0.0 to 3.0.1.
 - A text or `json` field that `collectionsUi` shows as `richtext`, or as a declared type that holds HTML, and the `body` of a
