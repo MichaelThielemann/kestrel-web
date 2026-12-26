@@ -3356,7 +3356,8 @@ it is the one delivery-static import the UI layers may make (`kestrel/no-backend
 
 ## Public site (`layers/public`)
 `app/pages/[...slug].vue` resolves `/api/site<path>` through `useApi()` (in-process `localFetch` during
-SSR), renders the document with `KestrelBlockRenderer` and sets `<head>` from `seo`. Its data keys are
+SSR), renders the document with `KestrelBlockRenderer` and sets `<head>` from `seo`. The renderer gives a block
+component only the stored values named exactly like one of its declared props (`utils/declared-values.ts`). Its data keys are
 deterministic, so a server-rendered key is found again on client navigation of a static page: the page
 under `site:<site path>` (`sitePath()` maps `/about/` to `/about`), its locale
 links under `site:locales:<id>:<locale>`, the site settings under `site:settings:<locale>`

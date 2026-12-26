@@ -8,6 +8,7 @@ import { BLOCK_ERROR_MARK, markedBlockName } from '../utils/block-error-mark'
 import { blockSelectAttrs } from '../utils/block-marker'
 import { blockPosition, reportUnknownBlocks } from '../utils/render-problems'
 import { useNameTab } from '../utils/name-tab'
+import { declaredValues } from '../utils/declared-values'
 import { humanizeName } from '#kestrel-core/app/utils/humanize-name'
 
 const props = defineProps<{
@@ -39,6 +40,10 @@ const buttonAttrs = (node: BlockNode) => {
   return blockSelectAttrs(isSelected(node), sent ?? humanizeName(node.type), sent === undefined ? undefined : namesOf.value?.lang)
 }
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
+const givenTo = (node: BlockNode) => {
+  const component = componentOf(node.type)
+  return component ? declaredValues(component, node.props) : {}
+}
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
 const isHidden = (node: BlockNode): boolean => !!props.editable && node.hidden === true
@@ -72,7 +77,7 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
       <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang"><span class="block-marker__hidden-chip">{{ hiddenLabel }}</span></p>
     </template>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
-      <component :is="componentOf(node.type)" v-bind="node.props">
+      <component :is="componentOf(node.type)" v-bind="givenTo(node)">
         <template v-for="(children, name) in slotsOf(node)" :key="name" #[name]>
           <BlockRenderer
             :nodes="children"

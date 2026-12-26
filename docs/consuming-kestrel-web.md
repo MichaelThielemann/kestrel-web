@@ -3158,6 +3158,12 @@ path.
   schema — useful for values the renderer passes in rather than the editor. A block whose props all lack a
   factory (`defineProps({ quote: String, author: String })`, or the array form) has no editable fields at all:
   the build logs one warning naming the file and the props, and the editor shows the block without inputs.
+- A block component receives only the stored values whose key is exactly the name of one of its props (from
+  `props`, `mixins` or `extends`; a factory prop or a plain one). `KestrelBlockRenderer` leaves out every other key,
+  on the website, in the static export and in the preview: the value of a removed field, another spelling of a name
+  (`body-text` for `bodyText`), an event handler or a DOM property. Nothing falls through to the block's root element
+  or into `$attrs`. A stored value the block is to use therefore needs a prop of that name, for example
+  `title: String`.
 - A block component is instantiated once per node in the tree — in the editor preview many instances of
   the same block live side by side, often with identical (empty) props right after they were added.
   Derive everything from `props`; do not keep module-level state.

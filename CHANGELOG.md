@@ -4,6 +4,13 @@
 
 ### Breaking
 
+- A block component receives only the stored values named exactly like one of its props. A site whose blocks relied on
+  other keys falling through to the root element or `$attrs` (possible with a content schema of its own that leaves
+  `props` open) no longer gets them. Fix: declare each such value as a prop of the block, for example `title: String`.
+  A stored key in the hyphenated spelling of a prop no longer fills it: on 3.0.1 `body-text` filled the prop
+  `bodyText`. Fix: rename the stored key to the name of the prop, in a migration. `kestrel upgrade data` does not find
+  such a key in a content schema that leaves `props` open.
+  Upgrade rule: none.
 - `GET /api/admin/schema` no longer has the top-level `homeSlug`. Each collection with a start page has
   `startPage: { field, slug }`, read from its `site-default` route. In every other collection, and below a parent page,
   an empty address is no longer saved as `home`: it is an empty field, which a stored draft may leave out and which
@@ -3512,6 +3519,12 @@
   `kestrel upgrade data` lists such texts before the upgrade. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
 - A link address with many spaces inside no longer keeps the server busy: in 3.0.0 and 3.0.1 `safeLinkUrl()` took 4 seconds for
   64 KiB of them.
+- The public site, the static export and the preview passed every stored value of a block to its component, declared or
+  not, so that Vue set the others on the root element: an `onclick` became an attribute that runs script, `.innerHTML`
+  replaced the content, and `body-text` reached the declared `bodyText` past the sanitizer. This needed a content schema
+  of the site that leaves `props` open and write access to the API; the schema the preset derives refuses unknown
+  values. A value left over from a removed field reached the element as well. Affected: every version up to and
+  including 3.0.1.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
   admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
   a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store
