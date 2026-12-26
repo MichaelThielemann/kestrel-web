@@ -166,7 +166,7 @@ describe('a step blocked by an empty field the account does not see', () => {
   const block: Block = { code: 'incomplete', details: { reason: 'kept-required', message: 'server words', gaps: [], total: 0 } }
 
   it('is explained without a place, on the step and on its plan', () => {
-    expect(transitionViews(collection, 'draft', [{ transition: 'submit', to: 'review', blocked: block }], t, 'en')[0]).toMatchObject({ available: false, reason: `${en['workflow.blocked.kept-required']} ${en['workflow.blocked.kept-required.fix']}` })
+    expect(transitionViews(collection, 'draft', [{ transition: 'submit', to: 'review', blocked: block }], t, 'en')[0]).toMatchObject({ available: false, reason: `${en['workflow.blocked.kept-required']}\nFix: ${en['workflow.blocked.kept-required.fix']}` })
     expect(scheduleBlock(block, {}, { fields: {}, blocks: [] }, 'en', t, 'en')).toEqual({ lead: en['workflow.scheduleNotLive'], cause: en['workflow.blocked.kept-required'], fix: en['workflow.scheduleFix.kept-required'] })
   })
 })

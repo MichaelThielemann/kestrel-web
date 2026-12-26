@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { SelectionScope } from '#kestrel-admin/composables/useSelectAll'
 import { chosenText, useSelectionBar, type ChosenAction } from '#kestrel-admin/composables/useSelectionBar'
 import type { BulkAction } from '../utils/bulk-actions'
+import type { FailureParts } from '../utils/display-text'
 import { stepIcon, type BulkStep } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -15,6 +16,7 @@ const props = defineProps<{
   busy: boolean
   checking?: boolean
   steps?: readonly BulkStep[]
+  locked?: FailureParts
 }>()
 const emit = defineEmits<{ setStatus: [live: boolean]; step: [name: string]; delete: []; clear: []; selectAll: [] }>()
 
@@ -43,8 +45,8 @@ const onEntries = computed<ChosenAction[]>(() => [
   })),
   ...(props.canDelete ? [{ action: 'delete', key: 'delete', label: t('list.bulkDelete'), icon: 'trash' as const, danger: true, loading: props.checking === true, run: () => emit('delete') }] : []),
 ])
-const actions = computed<BulkAction[]>(() => [...selectAll.value, ...limited(onEntries.value)])
-const notes = computed(() => notesFor(onEntries.value))
+const actions = computed<BulkAction[]>(() => [...selectAll.value, ...limited(onEntries.value.map((entry) => ({ ...entry, disabled: props.locked !== undefined })))])
+const notes = computed(() => (props.locked === undefined ? notesFor(onEntries.value) : onEntries.value.length > 0 ? [props.locked] : []))
 </script>
 
 <template>

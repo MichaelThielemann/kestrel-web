@@ -29,6 +29,8 @@ describe('InsightsBootWarnings', () => {
     expect(both.get('.insights-warnings__summary-label').text()).toBe('1 boot warning · 1 boot note')
     expect(both.findAll('.insights-warnings__message').map((item) => item.text())).toEqual(['no pipeline emits it', 'worth knowing'])
     expect(both.findAll('li').map((item) => item.text().includes(en['insights.bootWarnings.noteHint']))).toEqual([false, true])
+    expect(both.findAll('.insights-badge').map((badge) => badge.text())).toEqual(['unemitted-event', en['insights.bootWarnings.note']])
+    expect(both.text()).not.toContain('module-warning')
     expect(both.findAll('dt').map((term) => term.text())).toEqual(['Module'])
     const alone = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note] } })
     expect(alone.get('.insights-warnings').classes()).toContain('insights-warnings--notes')

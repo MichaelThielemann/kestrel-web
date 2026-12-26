@@ -220,6 +220,18 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('locks the deletion with its reason and keeps one tab stop in the tree', async () => {
+    const wrapper = await mounted()
+    const deleteBlocked = 'This account does not see when this was last saved.'
+    await wrapper.setProps({ deleteBlocked })
+    const hints = wrapper.findAll('.ui-disabled-hint')
+    expect(hints.map((hint) => hint.get('button').attributes('disabled'))).toEqual(['', ''])
+    expect(hints.map((hint) => hint.attributes('tabindex')).toSorted()).toEqual(['-1', '0'])
+    await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]'))
+    await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))
+    wrapper.unmount()
+  })
+
   it('shows a subpage that is not published as such, and deletes a page through the list\'s own delete', async () => {
     const wrapper = await mounted()
     await wrapper.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })

@@ -159,6 +159,41 @@ describe('an action on more than twenty entries', () => {
     expect(actions.publishIds.value).toHaveLength(200)
   })
 
+  describe('for an account that does not see when an entry was stored', () => {
+    const flagged = (flags: object) => {
+      world.schema = { ...schemaWith(true), collections: schemaWith(true).collections.map((entry) => ({ ...entry, ...flags })) }
+    }
+    const writes = () => sent.filter((call) => call.method !== 'GET')
+
+    it.each([
+      ['publish', (actions: Actions) => actions.setStatus(ids(3), true)],
+      ['step', (actions: Actions) => actions.askStep(ids(3), 'publish')],
+      ['delete', (actions: Actions) => actions.askDelete(ids(3))],
+    ] as const)('names the missing right before anything is asked, and asks and sends nothing (%s)', async (_, ask) => {
+      flagged({ versionHidden: true })
+      const actions = await list('pages', 'draft', () => null)
+      expect(actions.locked.value).toEqual({ message: en['error.versionHidden'], fix: en['error.versionHidden.fix'] })
+      await ask(actions)
+      expect([actions.publishOpen.value, actions.deleteOpen.value]).toEqual([false, false])
+      expect(sent).toEqual([])
+    })
+
+    it('locks nothing where the account sees it', async () => {
+      expect((await list('pages', 'draft', () => null)).locked.value).toBeUndefined()
+    })
+
+    it('does not name a right for a version that could not be read, also where fields are hidden', async () => {
+      flagged({ partial: true, capabilities: { delete: { method: 'DELETE', path: '/pages/:id' }, readAny: { method: 'GET', path: '/admin/pages/:id' } } })
+      answer = () => { throw new ApiError(503, 'down', 'INTERNAL', true) }
+      const actions = await list('pages', 'draft', () => null)
+      await actions.askDelete(ids(2))
+      await actions.confirmDelete()
+      expect(actions.deleteFailures.value).toHaveLength(2)
+      for (const { reason } of actions.deleteFailures.value) expect(`${messageOf(reason)} ${fixOf(reason)}`).not.toContain(en['error.versionHidden'])
+      expect(writes()).toEqual([])
+    })
+  })
+
   it('has nothing to do where no version is known', async () => {
     const actions = await list('pages', 'draft', () => null)
     await actions.askDelete(ids(201))

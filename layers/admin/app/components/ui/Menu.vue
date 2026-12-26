@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ContextMenuRoot, ContextMenuTrigger, ContextMenuPortal, ContextMenuContent, ContextMenuItem, ContextMenuCheckboxItem, ContextMenuSeparator } from 'reka-ui'
 import UiMenuItemBody from './MenuItemBody.vue'
-import { dangerLast } from '../../utils/menu-order'
+import { dangerLast, hintsOnce } from '../../utils/menu-order'
 import type { IconSpec } from '../../utils/icons'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 
@@ -35,7 +35,7 @@ function choose(event: Event, value: string) {
     </ContextMenuTrigger>
     <ContextMenuPortal :to="portalTarget">
       <ContextMenuContent class="ui-menu" :collision-padding="8">
-        <template v-for="it in dangerLast(items)" :key="it.value">
+        <template v-for="it in hintsOnce(dangerLast(items))" :key="it.value">
           <ContextMenuSeparator v-if="it.separatorBefore" class="ui-menu__sep" />
           <ContextMenuCheckboxItem
             v-if="selection"

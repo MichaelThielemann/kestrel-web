@@ -735,15 +735,20 @@ name and throws when one is missing, so a step the preset adds in front of the w
 A working copy is applied with `revisions.reportCopy` behind the write, which tells such a role that the copy went into
 the entry whole.
 
-The admin learns from its schema what the caller does not see. `GET /api/admin/schema` runs `me` for the
-caller's roles, `fieldAccessOf()` (`server/utils/field-access.ts`) joins the grants the way `authz-roles` does,
-and `partialSchema()` (`server/utils/partial-schema.ts`) leaves out of each collection what the caller does not see
-whole: the field, its place in `fieldLayout`, the conditions and options that name it, and each control the server would
-always refuse. Without a required field that is `create`, without the status field it is the workflow with its transitions and
-the two bulk jobs that publish and unpublish. Such a collection has `partial: true`, which the version history and the working copy read to say what a
-restore leaves as it is. `mediaFields` and `userFields` name what the caller sees of a media item and an account;
-`useSeenFields()` answers from them, and a request leaves out the rest, since the server refuses a hidden field even with
-an empty value. The admin's forms are built from this schema, so a hidden field is neither shown nor sent.
+The admin learns from its schema what the caller does not see. Where a role has a field grant, `GET /api/admin/schema`
+runs `me` for the caller's roles, `fieldAccessOf()` (`server/utils/field-access.ts`) joins the grants the way
+`authz-roles` does, and `partialSchema()` (`server/utils/partial-schema.ts`) leaves out of each collection what the
+caller does not see whole: the field, its place in `fieldLayout`, the conditions and options that name it, and each
+control the server would always refuse. Without a required field that is `create`, without the status field it is the
+workflow with its transitions and the two bulk jobs that publish and unpublish. Such a collection has `partial: true`,
+which the version history and the working copy read to say what a restore leaves as it is. A collection whose
+`updatedAt` the caller does not see has `versionHidden: true`, with or without `partial`: the form, the lists, the tree,
+the version history and the workflow steps take from it alone that no change can be sent, lock what would send one with the
+reason, and tell it apart from a version that could not be read. When `me` fails, the route answers with that failure instead of the uncut schema, and the admin keeps the schema
+it has or shows the failure with a way to try again. `mediaFields` and `userFields` name what the caller sees of a media
+item and an account; `useSeenFields()` answers from them, and a request leaves out the rest, since the server refuses a
+hidden field even with an empty value. The admin's forms are built from this schema, so a hidden field is neither shown
+nor sent.
 
 ## Content migrations
 A consumer that changes a block's props or a collection's field shape needs existing documents rewritten,

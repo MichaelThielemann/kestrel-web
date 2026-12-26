@@ -173,7 +173,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
-  const seesPart = (): boolean => findCollection(schema.value, collection)?.partial === true
+  const versionHidden = (copy: boolean): boolean =>
+    findCollection(schema.value, collection)?.versionHidden === true && stored.value && (!copy || loadedUpdatedAt.value === null)
 
   let edited: (depth: number) => void = () => {}
   let followRestore: () => readonly string[] = () => []
@@ -287,7 +288,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       takeRow(entry, {})
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
-    partial: seesPart,
+    partial: () => findCollection(schema.value, collection)?.partial === true,
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
     published: async (sent) => {
       const page = await readPage()
@@ -466,11 +467,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     && findCollection(schema.value, collection)?.editorRead === true
     && !capabilities.hasVerb(collection, 'getAny'),
   )
-  const canWrite = computed(() => {
+  const hasWriteRight = computed(() => {
     if (partialRead.value || unjudgeable.value) return false
     const writeVerb = mode.value === 'single' ? 'set' : id === 'new' ? 'create' : 'update'
     return capabilities.hasVerb(collection, writeVerb)
   })
+  const versionLocked = computed(() => hasWriteRight.value && versionHidden(workingCopy.live.value))
+  const canWrite = computed(() => hasWriteRight.value && !versionLocked.value)
   const canRecreate = computed(() => capabilities.hasVerb(collection, mode.value === 'single' ? 'set' : 'create'))
   const canSave = computed(() => {
     if (!canWrite.value) return false
@@ -742,7 +745,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(sentDirtyKeys.value),
     pageUpdatedAt: () => aloneVersion ?? workingCopy.pageVersion.value,
-    versionHidden: (copy) => seesPart() && stored.value && (loadedUpdatedAt.value === null || (!copy && workingCopy.pageVersionHidden.value)),
+    versionHidden,
     freshVersion: async () => {
       aloneVersion = await currentVersion()
     },
@@ -1211,6 +1214,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     canSave,
     canWrite,
     partialRead,
+    versionLocked,
     savedStatus,
     savedValues: baseline,
     baselineGeneration,
@@ -1287,7 +1291,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     takeRefusal,
     currentVersion,
     stepping,
-    pageUpdatedAt: computed(() => (workingCopy.pageVersionHidden.value ? null : workingCopy.pageVersion.value ?? loadedUpdatedAt.value)),
+    pageUpdatedAt: computed(() => (versionHidden(false) ? null : workingCopy.pageVersion.value ?? loadedUpdatedAt.value ?? undefined)),
     statusNow: computed(() => {
       const open = conflict.value
       return open?.kind === 'overlap' && !open.status ? changedStatus(open.stored) : undefined

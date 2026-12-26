@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
@@ -74,6 +74,11 @@ function photo(over: Partial<MediaItem['framing']> = {}): MediaItem {
     alt: 'A harbour at dusk', title: null, description: null, variants: [], variantCounts: { done: 2, pending: 0, error: 0, failed: 0 },
     focus: null, framing: { focus: null, crops: {}, width: 1200, height: 800, ratios: RATIOS, ...over },
   }
+}
+
+function hideFraming(): void {
+  schema.mediaFields = ['id', 'alt']
+  onTestFinished(() => { delete schema.mediaFields })
 }
 
 async function mountEditor(item: MediaItem, sizes?: readonly string[]) {
@@ -266,8 +271,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
   })
 
   it('says on opening that nothing can be saved where the version of the framing cannot be read, and locks the editor', async () => {
-    server(photo())
-    const wrapper = await mountEditor(photo())
+    hideFraming()
+    server(photo({ updatedAt: 3 }))
+    const wrapper = await mountEditor(photo({ updatedAt: 3 }))
     await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknown']))
     expect(button(en['common.save'])?.hasAttribute('disabled')).toBe(true)
     expect(q('.ui-rect-select__surface')?.getAttribute('aria-disabled')).toBe('true')
@@ -381,8 +387,9 @@ describe('MediaCropEditor and a framing changed elsewhere', () => {
   })
 
   it('names the grant of the framing where its version cannot be read', async () => {
-    server(photo())
-    const wrapper = await mountEditor(photo())
+    hideFraming()
+    server(photo({ updatedAt: 3 }))
+    const wrapper = await mountEditor(photo({ updatedAt: 3 }))
     await vi.waitFor(() => expect(q('[data-test="crop-locked"]')?.textContent).toContain(en['mediaCrop.versionUnknownFix']))
     wrapper.unmount()
   })

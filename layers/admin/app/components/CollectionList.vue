@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import type { EntryFailure } from '../utils/bulk-result'
 import type { ShownFacts } from '../utils/selection-facts'
-import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { listedEntry } from '../utils/listed-entry'
 import { titleKeyOf } from '../utils/record-title'
 import { normalizeSearch } from '../utils/list-search'
-import { listColumns } from '../utils/list-columns'
+import { listColumns, type ListedCollection } from '../utils/list-columns'
 import { statusChoices as choicesOf } from '../utils/workflow-status'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollectionTrashCount } from '#kestrel-admin/composables/useCollectionTrash'
@@ -28,7 +27,7 @@ import { useStaleTranslations } from '#kestrel-admin/composables/useStaleTransla
 import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 
-const props = defineProps<{ schema: SerializedCollection; locale?: string; title?: string }>()
+const props = defineProps<{ schema: ListedCollection; locale?: string; title?: string }>()
 
 const { t, lang } = useT()
 const { primary } = useContentLocales()
@@ -114,7 +113,7 @@ const liveLabel = computed(() => {
 
 const rowName = (id: string) => entryOf(id)?.name ?? (treeNames.value[id] || undefined)
 const {
-  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, leftOut, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, recheckDelete, confirmDelete,
+  busy: opsBusy, error: opsError, errorTone: opsErrorTone, locked, lockedReason, startError, leftOut, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, recheckDelete, confirmDelete,
   deleteFacts, publishFacts, steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, {
   nameOf: rowName, updatedAtOf: (id) => entryOf(id)?.updatedAt ?? null, stateOf: (id) => entryOf(id)?.state, copyOf: (id) => entryOf(id)?.workingCopy, total: () => entries.value,
@@ -223,6 +222,7 @@ await fetchRows()
         :duplicating-id="duplicatingId"
           :checking-id="checkingId"
         :new-label="newLabel"
+        :delete-blocked="lockedReason"
         @delete="askTreeDelete"
         @duplicate="duplicate"
       />
@@ -257,6 +257,7 @@ await fetchRows()
           :duplicating-id="duplicatingId"
           :checking-id="checkingId"
           :stale-ids="staleIds"
+          :delete-blocked="lockedReason"
           @sort="setSort"
           @toggle-row="toggleRow"
           @toggle-all="toggleAll"
@@ -295,6 +296,7 @@ await fetchRows()
         :busy="opsBusy"
         :checking="checking && checkingId === undefined"
         :steps="bulkSteps"
+        :locked="locked"
         @set-status="setRowsStatus"
         @step="stepRows"
         @delete="deleteRows([...selected])"

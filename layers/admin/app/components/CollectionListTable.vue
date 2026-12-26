@@ -37,6 +37,7 @@ const props = defineProps<{
   canDuplicate?: boolean
   duplicatingId?: string
   checkingId?: string
+  deleteBlocked?: string
   staleIds?: ReadonlySet<string>
 }>()
 const emit = defineEmits<{
@@ -60,7 +61,7 @@ const presence = usePresenceMarks(() => [{ collection: props.collection, ids: pr
 function overflowItems(row: Record<string, unknown>): MenuItem[] {
   return [
     ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }] : []),
-    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy }] : []),
+    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy || !!props.deleteBlocked, ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}) }] : []),
   ]
 }
 
@@ -194,7 +195,9 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
             <template v-else>
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-              <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="busy && checkingId !== String(row.id)" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+              <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked">
+                <KestrelUiButton variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="!!deleteBlocked || (busy && checkingId !== String(row.id))" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+              </KestrelUiDisabledHint>
             </template>
           </div>
         </td>

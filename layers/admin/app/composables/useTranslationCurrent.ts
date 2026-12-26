@@ -12,7 +12,7 @@ export interface UseTranslationCurrentOptions {
   id: string
   locale: Ref<string>
   stale: Readonly<Ref<boolean>>
-  expectedUpdatedAt: Ref<number | null>
+  expectedUpdatedAt: Ref<number | null | undefined>
   checkFreshness: () => void | Promise<void>
   applyState: (state: TranslationState) => void
 }

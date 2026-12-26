@@ -5,7 +5,7 @@ import { draftChanged, draftOf, draftSave, type MediaDetailDraft } from '../util
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
 import { typedFileName } from '../utils/typed-names'
-import { isMediaTextTooLong, metaOf, versionUnknownText } from '../utils/media-meta'
+import { isMediaTextTooLong, versionUnknownText } from '../utils/media-meta'
 import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { judgeFileName } from '@michaelthielemann/kestrel-media-default/names'
@@ -52,7 +52,7 @@ const altMissing = computed(() => isImage.value && draft.value.alt.trim() === ''
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : null))
 const editable = computed(() => savable.value && !props.gone)
-const versionUnknown = computed(() => editable.value && metaOf(props.file).updatedAt === null)
+const versionUnknown = computed(() => editable.value && !seesMediaField('updatedAt'))
 const lockId = useId()
 function unsaved(name: keyof MediaDetailDraft): Record<string, string> {
   const stored = draftOf(props.file)

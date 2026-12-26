@@ -23,6 +23,7 @@ const PLURAL_BASES = [
   'list.result',
   'list.searchResult',
   'editor.invalidFields',
+  'editor.lockedFields',
 ]
 
 const BRACKET_PLURAL = /[A-Za-zÄÖÜäöüß]\((?:n|en|e|se|r|s|ien|es)\)(?![\w-])/

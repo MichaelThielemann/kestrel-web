@@ -13,6 +13,7 @@ import { blockFix, blockText } from './workflow-transitions'
 import { languageRefusal } from './language-refusal'
 import { isPauseReason, pauseOf, pauseText, type PauseTrace } from './server-pause'
 import { isVersionHidden, isVersionUnknown } from './save-conflict'
+import { causeAndFix } from './validation-text'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -85,11 +86,17 @@ export const withOwnFix = (text: DisplayText, trace: FailureTrace, fix: string):
 const withCause = (t: Translate, said: string, block: ReasonText): string =>
   said.includes(withoutFinalPeriod(block.message)) ? said : withDetail(t, said, block.message)
 
-/** Why a write is refused to an account that does not see when the record was last changed, and what helps; the key of the field only for who manages the system. */
-export const versionHiddenText = (t: Translate): FailureParts => ({
-  message: t('error.versionHidden'),
+/** Why a write is refused to an account that does not see when the record was last changed, led by `lead`, and what helps; the key of the field only for who manages the system. */
+export const versionHiddenText = (t: Translate, lead = ''): FailureParts => ({
+  message: withDetail(t, lead, t('error.versionHidden')),
   fix: t(seesServerDetail() ? 'error.versionHidden.fixManager' : 'error.versionHidden.fix'),
 })
+
+/** `versionHiddenText` as one text, for the hint of a control that is locked for it. */
+export function versionHiddenReason(t: Translate): string {
+  const { message, fix } = versionHiddenText(t)
+  return fix === undefined ? message : causeAndFix(t, message, fix)
+}
 
 /** Whether nobody knows if a write took effect; an atomic group that ran out of time is known to have been rolled back. */
 export const isOutcomeUnknown = (trace: FailureTrace): boolean => trace.write === true && lacksAnswer(trace) && !isScopeTimeout(trace)
@@ -418,7 +425,7 @@ function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | u
  * admin's own refusal for the account keeps its message in the sentence.
  */
 export function answeredMessage(t: Translate, err: Answer, lead: string, names: AnswerNames = {}): DisplayText {
-  if (isVersionHidden(err)) return withMessage(versionHiddenText(t), (message) => withDetail(t, lead, message))
+  if (isVersionHidden(err)) return versionHiddenText(t, lead)
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   const pause = pauseOf(err)

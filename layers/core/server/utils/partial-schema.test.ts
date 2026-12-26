@@ -21,7 +21,15 @@ const rowsOf = (nodes: readonly LayoutNode[] | undefined): string[] => (nodes ??
 describe("partialSchema", () => {
   it("changes nothing for an account without a field grant, or with one that names every field", () => {
     expect(cut({})).toEqual(schema);
-    expect(cut({ pages: fieldsOf("pages") })).toEqual(schema);
+    expect(cut({ pages: [...fieldsOf("pages"), "updatedAt"] })).toEqual(schema);
+  });
+
+  it("says where the account does not see when an entry was stored, whatever it sees of the fields", () => {
+    const whole = cut({ blog: fieldsOf("blog") });
+    expect(collectionOf(whole, "blog")).toEqual({ ...collectionOf(schema, "blog"), versionHidden: true });
+    expect(collectionOf(whole, "pages")).not.toHaveProperty("versionHidden");
+    expect(without("pages", "accent")).toMatchObject({ partial: true, versionHidden: true });
+    expect(collectionOf(cut({ pages: ["title", "updatedAt"] }), "pages")).not.toHaveProperty("versionHidden");
   });
 
   it("leaves a hidden field out of the form, the layout and what is derived from it", () => {

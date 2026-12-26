@@ -87,7 +87,7 @@ const metaFields = computed(() => changedMetaFields(loaded.value, { alt: alt.val
 const metaDirty = computed(() => Object.keys(metaFields.value).length > 0)
 const metaLocked = computed(() => metaLoading.value || metaError.value !== '')
 const fieldsLocked = computed(() => metaLocked.value || props.busy === true || !props.canSave)
-const versionUnknown = computed(() => editable.value && !metaLocked.value && loaded.value.updatedAt === null)
+const versionUnknown = computed(() => editable.value && !metaLocked.value && !seesMediaField('updatedAt'))
 const lockId = useId()
 const textLock = computed(() => (versionUnknown.value ? { 'readonly': true, 'aria-describedby': lockId } : gone.value ? { readonly: true } : {}))
 const unsaved = (changed: boolean) => (gone.value && changed ? { 'data-unsaved': '' } : {})

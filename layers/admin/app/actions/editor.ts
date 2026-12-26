@@ -91,7 +91,7 @@ export interface MarkTranslationCurrentInput extends WithDeps {
   id: string
   locale: string
   /** The `updatedAt` of the record as the editor holds it; the confirmation is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
-  expectedUpdatedAt: number | null
+  expectedUpdatedAt: number | null | undefined
   ops: BusyPort
   /** Called when the confirmation was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort

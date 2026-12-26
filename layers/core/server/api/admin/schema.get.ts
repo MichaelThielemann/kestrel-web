@@ -1,4 +1,4 @@
-import { requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
+import { requestIdOf, responseForRun, type RunResult } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
 import bundledSchemas from "#kestrel/schemas";
 import logger from "#kestrel/consumer-logger";
@@ -7,7 +7,7 @@ import { contentTypes, defaultLocale, features, locales, prefixPrimary } from "~
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
-import { fieldAccessOf } from "../../utils/field-access";
+import { askedFieldAccess } from "../../utils/field-access";
 import { partialSchema } from "../../utils/partial-schema";
 import { reportScopesOf } from "../../utils/report-scope";
 import { fieldSchemasOf } from "../../utils/bundled-schemas";
@@ -37,15 +37,17 @@ export default defineEventHandler((event) => {
       headers,
       ...(ip === undefined ? {} : { ip }),
     });
-    outcome.runId = run.runId;
-    if (run.status >= 400) {
-      const response = responseForRun(run);
+    const refuse = (failed: RunResult) => {
+      const response = responseForRun(failed);
+      outcome.runId = failed.runId;
       outcome.status = response.status;
-      if (run.error !== undefined) outcome.reason = run.error;
+      if (failed.error !== undefined) outcome.reason = failed.error;
       setResponseStatus(event, response.status);
       setResponseHeaders(event, response.headers);
       return response.body;
-    }
+    };
+    outcome.runId = run.runId;
+    if (run.status >= 400) return refuse(run);
 
     const described = kestrel.describe();
     const schema = schemaFromRun(run, {
@@ -78,7 +80,11 @@ export default defineEventHandler((event) => {
       const scoped = new Set(described.pipelines.map((pipeline) => pipeline.name));
       const reports = await reportScopesOf(scoped, ask);
       if (reports !== undefined) schema.body.reports = reports;
-      if (scoped.has("me")) schema.body = partialSchema(schema.body, fieldAccessOf(config.modules, await ask("me")));
+      if (scoped.has("me")) {
+        const seen = await askedFieldAccess(config.modules, () => ask("me"));
+        if ("failed" in seen) return refuse(seen.failed);
+        schema.body = partialSchema(schema.body, seen.access);
+      }
     }
 
     outcome.status = schema.status;

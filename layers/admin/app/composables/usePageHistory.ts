@@ -24,8 +24,8 @@ export interface UsePageHistoryOptions {
   /** The field of the collection that holds the blocks, empty when it has none. */
   blocksField: () => string
   onRestored: () => Promise<void> | void
-  /** The `updatedAt` of the record as the editor holds it, sent with a restore. */
-  expectedUpdatedAt: () => number | null
+  /** The `updatedAt` of the record as the editor holds it, sent with a restore; `null` when the account does not see it. */
+  expectedUpdatedAt: () => number | null | undefined
   /** Whether a version of the entry is online. */
   online: () => boolean
   /** Called when a restore was refused because the record was stored elsewhere since the editor read it. */

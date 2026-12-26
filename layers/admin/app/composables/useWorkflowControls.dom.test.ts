@@ -79,6 +79,23 @@ describe('useWorkflowControls', () => {
     wrapper.unmount()
   })
 
+  it('offers no step where the account does not see when the entry was stored, and says why', async () => {
+    registerEndpoint('/api/admin/blog/b11/workflow', { method: 'GET', handler: () => ({ collection: 'blog', documentId: 'b11', locale: 'de', state: 'draft', options: [], schedules: [] }) })
+    const editor = boundaryCast<EditorExpose>({ dirty: false, savedStatus: 'draft', pageUpdatedAt: null, workingCopy: { pending: false } }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref({ ...collection, versionHidden: true as const }), id: 'b11', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    await vi.waitFor(() => expect(controls?.views.value).toHaveLength(1))
+    expect(controls?.views.value[0]).toMatchObject({ available: false, reason: `${en['error.versionHidden']}\nFix: ${en['error.versionHidden.fix']}` })
+    expect(controls?.views.value.map(({ transition }) => transition.schedule)).toEqual([undefined])
+    wrapper.unmount()
+  })
+
   it('ends the step without a message when the person says no to the save before it', async () => {
     registerEndpoint('/api/admin/blog/b10/workflow', { method: 'GET', handler: () => ({ collection: 'blog', documentId: 'b10', locale: 'de', state: 'draft', options: [], schedules: [] }) })
     const asked: boolean[] = []

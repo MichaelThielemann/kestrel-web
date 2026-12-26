@@ -3,7 +3,7 @@ import { ADMIN_DATE_TIME } from './date-format'
 import { cellDisplay, columnLabel } from './list-cell'
 import { listColumns, sortableKeys } from './list-columns'
 import { recordTitle, titleOf } from './record-title'
-import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
+import type { AdminCollection, SerializedCollection } from '#kestrel-admin/types/kestrel'
 
 const path = { key: 'path', labelKey: 'list.col.path', sortable: false } as const
 
@@ -20,6 +20,16 @@ describe('the updatedAt column', () => {
 
   it('writes the same date as the shared admin formatter, so every table reads alike', () => {
     expect(cellDisplay(updatedAt, row, 'en', 'de')).toBe(new Intl.DateTimeFormat('de', ADMIN_DATE_TIME).format(new Date(row.updatedAt)))
+  })
+
+  it('is left out where the account does not see when an entry was stored, and not sorted by', () => {
+    const pages: AdminCollection = {
+      name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: false, layoutField: false,
+      blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', capabilities: {}, versionHidden: true,
+      fields: { title: { type: 'text', label: 'Title', required: false, unique: false } },
+    }
+    expect(listColumns(pages).map((column) => column.key)).toEqual(['title', 'path'])
+    expect(sortableKeys(pages).has('updatedAt')).toBe(false)
   })
 
   it('keeps a bad admin language tag from breaking the list', () => {

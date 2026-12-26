@@ -1432,7 +1432,7 @@ roles: {
 
 | Member | Without it |
 |---|---|
-| `updatedAt` | the role changes no entry: a save, a deletion, a workflow step and the restore of a version have to name the state they were made on. The admin sends none of them and names this field as what is missing, also for a collection in `lastWriteWins`. Of a file, the texts and the framing are locked. `kestrel check` warns about a role that may write and does not see it |
+| `updatedAt` | the role changes no entry: a save, a deletion, a workflow step and the restore of a version have to name the state they were made on. The admin opens such an entry view only, plans no workflow step, locks these changes in the editor, the lists and the page tree and names this field as what is missing; a list has no column for it and is sorted by its first one. All of this holds also where the role sees every field of the model and for a collection in `lastWriteWins`. Of a file, the texts and the framing are locked. `kestrel check` warns about a role that may write and does not see it |
 | the status field | no publishing, no workflow steps and no history of them; `kept-field` for a request that tries |
 | `_locales`, `_translations` | the editor does not know which languages an entry has |
 | `_paths` | no address in lists and in the search (collections with public addresses) |

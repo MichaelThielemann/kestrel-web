@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { humanizeFieldName } from '../../../utils/humanize'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
+import { versionHiddenReason } from '#kestrel-admin/utils/api-failure'
 import { findCollection } from '#kestrel-admin/utils/collections'
 import { localePath } from '#kestrel-admin/utils/kestrel'
 import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
@@ -203,6 +204,7 @@ async function toList() {
         :can-save="canSave"
         :can-write="editorRef?.canWrite ?? false"
         :can-delete="canDelete"
+        :delete-blocked="def?.versionHidden === true ? versionHiddenReason(t) : undefined"
         :can-duplicate="canDuplicate"
         :duplicating="duplicating"
         :deleting="deleting"
@@ -313,7 +315,7 @@ async function toList() {
       :field-keys="editorRef?.fieldKeys ?? []"
       :field-labels="fieldLabels"
       :blocks-field="editorRef?.blocksField ?? ''"
-      :expected-updated-at="editorRef?.expectedUpdatedAt ?? null"
+      :expected-updated-at="editorRef?.expectedUpdatedAt ?? (def?.versionHidden ? null : undefined)"
       :present="present"
       :into-copy="editorRef?.writesWorkingCopy ?? false"
       @load="onLoadVersion"

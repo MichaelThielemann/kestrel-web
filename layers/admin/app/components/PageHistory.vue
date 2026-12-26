@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { versionHiddenText } from '../utils/api-failure'
 import { isUnworded } from '../utils/display-text'
 import { usePageHistory } from '../composables/usePageHistory'
 import { statusChoices } from '../utils/workflow-status'
@@ -21,7 +22,7 @@ const props = defineProps<{
   fieldKeys: readonly string[]
   fieldLabels: Record<string, string>
   blocksField: string
-  expectedUpdatedAt: number | null
+  expectedUpdatedAt: number | null | undefined
   present?: readonly string[]
   intoCopy?: boolean
 }>()
@@ -67,6 +68,7 @@ const showGap = computed(() => hasRestoreGap(report.value))
 const consequences = computed(() => restoreConsequences(history.detail.value?.snapshot ?? null, props.restoreBaseline, props.locale))
 
 const confirmOpen = ref(false)
+const restoreBlocked = computed(() => (props.expectedUpdatedAt === null ? versionHiddenText(t) : confirmOpen.value ? null : history.restoreBlocked.value))
 const offlineChange = computed(() => consequences.value.some((consequence) => consequence.kind === 'status' && consequence.change === 'offline'))
 
 watch(confirmOpen, history.clearRestoreFailure)
@@ -210,7 +212,7 @@ async function onLabel(label: string | null): Promise<void> {
           :blocks-field="blocksField"
           :dropped-fields="droppedNames"
           :missing-fields="missingNames"
-          :restore-blocked="confirmOpen ? null : history.restoreBlocked.value"
+          :restore-blocked="restoreBlocked"
           :into-copy="intoCopy"
           @restore="confirmOpen = true"
           @label="onLabel"

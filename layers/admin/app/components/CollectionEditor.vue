@@ -2,6 +2,7 @@
 import { addressFieldOf } from '../utils/address-field'
 import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { refusalExits } from '../utils/refusal-exits'
+import { versionHiddenText } from '../utils/api-failure'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
 import { rowMemoryKey } from '../utils/row-memory'
 import type { ComputedRef, Ref } from 'vue'
@@ -53,7 +54,7 @@ const { t, lang } = useT()
 const f = useEditForm({ collection: props.collection, id: props.id, locale: props.localeParam, statusShown: props.statusShown })
 
 const {
-  formError, formErrorTone, unreadView, sessionNotice, saving, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
+  formError, formErrorTone, unreadView, sessionNotice, saving, dirty, canSave, canWrite, partialRead, versionLocked, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
   conflict, storedChange, limitPlaces, limitBlocked, markedPointers,
 } = f
@@ -68,6 +69,7 @@ const { marking, refusal, confirmCurrent } = useTranslationCurrent({
   checkFreshness: f.checkFreshness,
   applyState: f.applyState,
 })
+const viewOnly = computed<DisplayText>(() => (versionLocked.value ? versionHiddenText(t, t('editor.viewOnlyLead')) : t(partialRead.value ? 'editor.viewOnlyPartial' : 'editor.viewOnly')))
 const capabilities = useCapabilities()
 const canConfirmCurrent = computed(() => canWrite.value && capabilities.hasVerb(props.collection, 'markTranslationCurrent'))
 
@@ -254,7 +256,7 @@ async function onCopyTranslation(source: string) {
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />
         <KestrelEditorWorkingCopyNotice :state="f.workingCopy.value" :can-write="canWrite" :state-word="offlineStateWord" @load="f.copyLoad.load" @discard="f.askDiscardWorkingCopy" />
-        <KestrelUiAlert v-if="!canWrite" class="editor__view-only">{{ t(partialRead ? 'editor.viewOnlyPartial' : 'editor.viewOnly') }}</KestrelUiAlert>
+        <KestrelUiAlert v-if="!canWrite" class="editor__view-only"><KestrelUiMessageLines :text="viewOnly" /></KestrelUiAlert>
         <KestrelSessionExpiredNotice v-if="sessionNotice" class="editor__session" />
         <KestrelEditorStoredChange v-if="storedChange && canWrite && !refusal" :change="storedChange" :dirty="dirty" :status-word="statusWord(storedChange.status)" @reload="f.reloadStored" @dismiss="f.dismissStoredChange" />
         <KestrelEditorDraftOffer v-if="draftOffer && canWrite" :stale="draftOffer.stale" :saved-at="draftOffer.savedAt" :disabled="saving" @restore="restoreDraft" @discard="discardDraft" />

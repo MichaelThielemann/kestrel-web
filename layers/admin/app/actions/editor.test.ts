@@ -10,6 +10,8 @@ import type { ActionDeps, EditFormPort } from './types'
 import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
+import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { en } from '../i18n/en'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, labelInWords, refusedFields, serverFailure, askFix } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { fixOf, messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
@@ -1570,6 +1572,33 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(calls).toEqual([])
     expect(showConflict).not.toHaveBeenCalled()
     expect(state.formError).toEqual({ message: 'error.detail:{"lead":"editor.notSaved","detail":"error.versionHidden"}', fix: 'error.versionHidden.fix' })
+  })
+
+  it.each(['kept-required', 'kept-invalid', 'kept-undeclared', 'kept-field'])('says as a warning that nothing was saved, and what helps, where the account may not change what is refused (%s)', async (reason) => {
+    const { deps } = fakeDeps([apiError(400, 'pages: refused', { reason })])
+    const { form, state } = fakeForm()
+    await runAction(saveRecord, { deps: { ...deps, t: catalogTranslate('en') }, form })
+    expect(state.formError).toEqual({ message: `${en['editor.notSaved']} ${catalogEntry('en', `reason.kept.${reason}`)}`, fix: catalogEntry('en', `reason.kept.${reason}.fix`) })
+    expect(state.formErrorTone).toBe('warning')
+  })
+
+  it('marks the field the account may not change and names it above the form', async () => {
+    const { deps } = fakeDeps([apiError(400, 'pages: refused', { reason: 'kept-field', fields: [{ field: 'slug', message: 'must not be changed by this account' }] })])
+    const { form, state } = fakeForm()
+    await runAction(saveRecord, { deps: { ...deps, t: catalogTranslate('en') }, form })
+    expect(state.fieldErrors).toEqual({ slug: `${en['validation.kept']}\nFix: ${en['validation.kept.fix']}` })
+    expect(messageOf(state.formError)).toBe(`${en['editor.notSaved']} ${en['editor.lockedFields_one']}`)
+    expect(fixOf(state.formError)).toBe(en['validation.kept.fix'])
+    expect(state.formErrorTone).toBe('warning')
+  })
+
+  it('says it above the form alone for a field the form does not show', async () => {
+    const { deps } = fakeDeps([apiError(400, 'pages: refused', { reason: 'kept-field', fields: [{ field: 'accent', message: 'must not be changed by this account' }] })])
+    const { form, state } = fakeForm()
+    await runAction(saveRecord, { deps: { ...deps, t: catalogTranslate('en') }, form })
+    expect(state.fieldErrors).toEqual({})
+    expect(state.formError).toEqual({ message: `${en['editor.notSaved']} ${en['reason.kept.kept-field']}`, fix: en['reason.kept.kept-field.fix'] })
+    expect(state.formErrorTone).toBe('warning')
   })
 
   it('creates a record although the account sees no version', async () => {

@@ -22,6 +22,7 @@ const props = defineProps<{
   canSave: boolean
   canWrite: boolean
   canDelete: boolean
+  deleteBlocked?: string
   canDuplicate: boolean
   duplicating: boolean
   deleting: boolean
@@ -154,7 +155,9 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           </KestrelUiTooltip>
         </span>
         <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
-          <KestrelUiButton variant="danger-ghost" size="md" icon="trash" :loading="deleting" :disabled="saving || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+          <KestrelUiDisabledHint :reason="deleteBlocked">
+            <KestrelUiButton variant="danger-ghost" size="md" icon="trash" :loading="deleting" :disabled="saving || gone || !!deleteBlocked" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+          </KestrelUiDisabledHint>
         </span>
         <KestrelUiActionMenu
           v-if="moreMenu.length"

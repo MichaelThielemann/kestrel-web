@@ -41,7 +41,8 @@ function seenLayout(nodes: readonly LayoutNode[], sees: Seen): LayoutNode[] {
   });
 }
 
-function seenCollection(collection: AdminCollection, sees: Seen): AdminCollection {
+function seenCollection(stored: AdminCollection, sees: Seen): AdminCollection {
+  const collection: AdminCollection = sees("updatedAt") ? stored : { ...stored, versionHidden: true };
   const all = Object.entries(collection.fields);
   const hidden = all.filter(([name]) => !sees(name));
   if (hidden.length === 0) return collection;

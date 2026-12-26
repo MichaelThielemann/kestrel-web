@@ -1,10 +1,10 @@
 import { createAuthzRoles } from "@michaelthielemann/kestrel-authz-roles/impl";
 import { configSchema } from "@michaelthielemann/kestrel-authz-roles";
-import { describe, expect, it } from "vitest";
-import { fieldAccessOf } from "./field-access";
+import { describe, expect, it, vi } from "vitest";
+import { askedFieldAccess, fieldAccessOf } from "./field-access";
 
 const modules = (config: Record<string, unknown>) => [{ use: "@michaelthielemann/kestrel-authz-roles", config }];
-const account = (...roles: string[]) => ({ status: 200, result: { id: "u1", claims: { username: "edda", roles } } });
+const account = (...roles: string[]) => ({ runId: "r1", status: 200, result: { id: "u1", claims: { username: "edda", roles } } });
 const grants = {
   roles: { admin: ["*"], editor: ["*"], writer: ["*"], " guest ": ["*"] },
   anonymousFields: { pages: ["slug"], blog: ["title", "seo"] },
@@ -38,9 +38,29 @@ describe("fieldAccessOf", () => {
   });
 
   it("is every field without an account, a role module or a config that parses", () => {
-    expect(fieldAccessOf(modules(grants), { status: 401 })("pages")).toBe("all");
-    expect(fieldAccessOf(modules(grants), { status: 200, result: { id: "u1" } })("pages")).toBe("all");
+    expect(fieldAccessOf(modules(grants), { result: { id: "u1" } })("pages")).toBe("all");
     expect(fieldAccessOf([], account("editor"))("pages")).toBe("all");
     expect(fieldAccessOf(modules({ ...grants, roles: "all" }), account("editor"))("pages")).toBe("all");
+  });
+});
+
+describe("askedFieldAccess", () => {
+  it.each([401, 500, 503])("hands on a run that failed with %i, since what the account sees is then unknown", async (status) => {
+    const failed = { runId: "r2", status, error: "no answer" };
+    expect(await askedFieldAccess(modules(grants), () => Promise.resolve(failed))).toEqual({ failed });
+  });
+
+  it("reads the grants of the account that answered", async () => {
+    const asked = await askedFieldAccess(modules(grants), () => Promise.resolve(account("editor")));
+    expect("access" in asked && asked.access("pages")).toEqual(["title", "tags", "slug"]);
+  });
+
+  it("asks for nobody where no role has a field grant", async () => {
+    const ask = vi.fn(() => Promise.resolve(account("editor")));
+    for (const config of [modules({ ...grants, fields: {} }), modules({ roles: grants.roles }), []]) {
+      const asked = await askedFieldAccess(config, ask);
+      expect("access" in asked && asked.access("pages")).toBe("all");
+    }
+    expect(ask).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,7 @@ import { checkedField, missingFieldText, missingFix, missingText, refusalLines, 
 import { compactText, joinTexts, messageOf, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
-import { seesServerDetail } from '../../utils/reason-text'
+import { isKeptReason, seesServerDetail } from '../../utils/reason-text'
 import { isStaleConflict, isVersionHidden } from '../../utils/save-conflict'
 import { pauseOf } from '../../utils/server-pause'
 import { redirectRuleError, redirectRuleList, redirectRulePlace } from '../../utils/redirect-rule-errors'
@@ -122,7 +122,8 @@ function markedText(t: Translate, lang: string | undefined, form: EditFormPort, 
   const own = fixApart(t, marked)
   const all = [...own.problems, ...said.map((label) => ({ label }))]
   const places = listedPlaces(all)
-  return placesText(t, t(`editor.invalidFields_${pluralRule(lang, countOf(places))}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, lang, own.problems, own.fix ?? fix))
+  const kind = all.every((place) => 'cause' in place && place.cause === t('validation.kept')) ? 'lockedFields' : 'invalidFields'
+  return placesText(t, t(`editor.${kind}_${pluralRule(lang, countOf(places))}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, lang, own.problems, own.fix ?? fix))
 }
 
 const causesOf = (marks: BlockErrors): string[] => [...marks.values()].flatMap((list) => list.map((mark) => mark.message))
@@ -667,9 +668,11 @@ function showSaveFailure(
   }
 
   if (code === 'VALIDATION' || code === 'DANGLING_REF') {
+    const kept = isKeptReason(details?.reason)
     const problems = localizedPathProblems(deps, details, undefined, form.namesStartPage?.())
     fix = problems.fix ?? problems.languageFix
-    const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(saveFailed)
+    const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(kept ? t(refusedWrite(form, change).lead ?? 'editor.notSaved') : saveFailed)
+    const tone = problems.text || kept ? 'warning' : undefined
     if (code === 'VALIDATION' && mapRedirectRule(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
     if (mapBodyError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
     if (mapAliasError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
@@ -681,7 +684,7 @@ function showSaveFailure(
         if (rows.lost.length) refuseLost(t, deps.lang?.(), form, rows.lost, { causes: rows.marked, lead }, unsaid, refuse)
         else if (rows.marked.length) refuse(() => markedText(t, deps.lang?.(), form, lead), rows.marked)
         else refuse(() => saveFailed, [])
-      } else setFormError(shown, problems.text ? 'warning' : undefined)
+      } else setFormError(shown, tone)
       return
     }
     if (code === 'VALIDATION' && mapFieldSchemaError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
@@ -701,7 +704,7 @@ function showSaveFailure(
       setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
     } else if (!refusePaths(t, deps.lang?.(), form, problems, marked, change, refuse)) {
       fix ??= onlyAddressFix(problems)
-      setFormError(shown, problems.text ? 'warning' : undefined)
+      setFormError(shown, tone)
     }
     return
   }

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
 import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { en } from '../i18n/en'
 import { humanizeSchemaMessage, humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
 import { validationKeys, validationText } from './validation-text'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
@@ -38,7 +39,7 @@ describe('humanizeSchemaMessage', () => {
   })
 
   it('says that the account may not change a field the server refused for it', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must not be changed by this account')).toBe('This account may not change the field.')
+    expect(humanizeSchemaMessage(t, 'en', 'must not be changed by this account')).toBe(`${en['validation.kept']}\nFix: ${en['validation.kept.fix']}`)
   })
 
   it('says of a refused link address that it is not allowed, and which ones are', () => {

@@ -38,6 +38,7 @@ const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
   'validation.invalidSelections': 'validation.invalidSelections.fix',
   'validation.linkAddress': 'validation.linkAddress.fix',
   'validation.invalidJson': 'validation.invalidJson.fix',
+  'validation.kept': 'validation.kept.fix',
   'validation.underItems': 'validation.underItems.fix',
   'validation.underFiles': 'validation.underFiles.fix',
   'validation.underChoices': 'validation.underChoices.fix',

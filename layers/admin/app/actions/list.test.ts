@@ -140,19 +140,6 @@ describe('bulkSetStatus', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('names the role as the cause where the account sees no updatedAt in the list', async () => {
-    const { deps, calls } = englishDeps([])
-    const warning = vi.fn<(message: DisplayText) => void>()
-    deps.toast.warning = warning
-
-    await runAction(bulkSetStatus, { updatedAtOf: () => null, versionHidden: () => true, deps, collection: 'pages', ids: ['b'], workflow: DEFAULT_WORKFLOW, live: false, confirmed: false, names: titled, ops: fakeOps(), refresh: vi.fn() })
-
-    expect(calls).toEqual([])
-    expect(warning).toHaveBeenCalledTimes(1)
-    expect(warning).toHaveBeenCalledWith(expect.objectContaining({ fix: en['error.versionHidden.fix'] }))
-    expect(messageOf(warning.mock.calls[0]![0])).toContain(en['error.versionHidden'])
-  })
-
   it('toasts nothing under a dialog that lists the failures', async () => {
     const { deps, toast } = englishDeps([null, unavailable(), apiError(403, 'forbidden')])
     deps.toast.warning = vi.fn()

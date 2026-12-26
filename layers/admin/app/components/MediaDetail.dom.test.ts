@@ -197,14 +197,11 @@ describe('MediaDetail of a file that is gone', () => {
 
 describe('MediaDetail for an account that may not read when the file was saved', () => {
   afterEach(() => { holdSystemManager(false) })
-  const unversioned = () => {
-    const item = file()
-    Reflect.deleteProperty(item, 'updatedAt')
-    return item
-  }
+  const unversioned = () => serveSchema({ mediaFields: ['id', 'filename', 'folder', 'alt'] })
 
   it('locks the alternative text beforehand and says why at the field, and leaves the name open', async () => {
-    const wrapper = await mountDetail(unversioned())
+    await unversioned()
+    const wrapper = await mountDetail(file())
     const alt = wrapper.get('textarea')
     expect(alt.attributes('readonly')).toBeDefined()
     expect(wrapper.get('input').attributes('readonly')).toBeUndefined()
@@ -216,18 +213,22 @@ describe('MediaDetail for an account that may not read when the file was saved',
   })
 
   it('names the key of the field to who manages the system', async () => {
+    await unversioned()
     holdSystemManager(true)
-    const wrapper = await mountDetail(unversioned())
+    const wrapper = await mountDetail(file())
     expect(wrapper.text()).toContain(en['mediaConflict.versionUnknownFixManager'])
     wrapper.unmount()
   })
 
   it('locks nothing for an account that may read it, and says nothing to one that may not edit at all', async () => {
-    const free = await mountDetail(file())
+    const cut = file()
+    Reflect.deleteProperty(cut, 'updatedAt')
+    const free = await mountDetail(cut)
     expect(free.get('textarea').attributes('readonly')).toBeUndefined()
     expect(free.text()).not.toContain(en['mediaConflict.versionUnknown'])
     free.unmount()
-    const item = unversioned()
+    await unversioned()
+    const item = file()
     const viewing = await mountSuspended(MediaDetail, { props: { file: item, draft: { filename: item.filename, alt: 'A boat' }, dirty: false, canSave: false, canDelete: false } })
     expect(viewing.text()).not.toContain(en['mediaConflict.versionUnknown'])
     viewing.unmount()

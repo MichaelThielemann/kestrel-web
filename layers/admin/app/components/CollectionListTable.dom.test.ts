@@ -65,6 +65,22 @@ describe('CollectionListTable', () => {
     wrapper.unmount()
   })
 
+  it('locks the deletion of every entry with its reason where the account may not delete any', async () => {
+    onTestFinished(() => { schema.collections = [] })
+    schema.collections = [{
+      name: 'pages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: true, seo: false, status: false, layoutField: false,
+      blocks: { enabled: false }, editor: 'fields', nav: true, placement: 'rail', fields: {}, capabilities: { delete: { method: 'DELETE', path: '/pages/:id' } },
+    }]
+    const deleteBlocked = 'This account does not see when this was last saved.'
+    const rows = [{ id: 'a', title: 'Hello', _translations: { en: true } }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, deleteBlocked }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const button = wrapper.get(`[aria-label="${en['list.rowDelete'].replace('{name}', 'Hello')}"]`)
+    expect(button.attributes('disabled')).toBeDefined()
+    await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]'))
+    await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))
+  })
+
   it('offers the fallback badge instead of the sentence when the primary title exists', async () => {
     const rows = [{ id: 'a', title: null, _translations: { en: false } }]
     const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, fallbackTitles: { a: 'Startseite' } } })

@@ -7,6 +7,7 @@ import { formatSpan } from './insights-format'
 import { resolveLocalized } from './localized'
 import { isMarkupReason, unknownCause } from './reason-text'
 import { unreadText, type UnreadText } from './unread-text'
+import { causeAndFix } from './validation-text'
 import type { AdminWord } from './workflow-status'
 import { workflowWordKey } from './workflow-status'
 
@@ -207,9 +208,13 @@ export function transitionViews(
   collection: Pick<AdminCollection, 'transitions' | 'workflowLabels'>,
   state: string | undefined,
   options: readonly StatusOption[] | null,
-  t: (key: string, params?: Record<string, unknown>) => string,
+  t: Translate,
   lang: string,
 ): TransitionView[] {
+  const reasonOf = (block: Block): string => {
+    const fix = blockFix(block, t)
+    return fix === undefined ? blockText(block, t) : causeAndFix(t, blockText(block, t), fix)
+  }
   return (collection.transitions ?? [])
     .filter((transition) => transition.run !== undefined && state !== undefined && transition.from.includes(state))
     .map((transition) => {
@@ -219,7 +224,7 @@ export function transitionViews(
         transition,
         label: transitionLabel(collection, transition.name, t, lang),
         available: block === null,
-        reason: block === null ? '' : [blockText(block, t), blockFix(block, t)].filter(Boolean).join(' '),
+        reason: block === null ? '' : reasonOf(block),
       }
     })
 }

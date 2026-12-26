@@ -276,6 +276,22 @@ describe('PageHistory restore confirmation', () => {
   })
 })
 
+describe('PageHistory for an account that does not see when the entry was last saved', () => {
+  it('locks the restore with its reason before anything is asked', async () => {
+    serveHistory({ ...SAVED })
+    const wrapper = await mountSuspended(PageHistory, {
+      props: { open: true, collection: 'pages', id: 'p1', locale: 'de', canLabel: false, canRestore: true, dirty: false, values: SAVED, restoreBaseline: baseline(), fieldKeys: FIELD_KEYS, fieldLabels: {}, blocksField: 'body', expectedUpdatedAt: null },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.querySelector('[data-revision="r1"]')).not.toBeNull())
+    document.querySelector<HTMLElement>('[data-revision="r1"]')?.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['error.versionHidden']))
+    expect(document.body.textContent).toContain(en['error.versionHidden.fix'])
+    expect(confirmButton()?.disabled).toBe(true)
+  })
+})
+
 describe('PageHistory whose load failed', () => {
   const fail = (failing: () => boolean, answer: unknown) => (event: Parameters<typeof setResponseStatus>[0]) => {
     if (!failing()) return answer

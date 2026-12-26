@@ -6,6 +6,7 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
 import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
 import { blockedLocales, builtInVerb, scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { versionHiddenReason } from '../utils/api-failure'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
 import { useBlocks } from './useBlocks'
@@ -59,7 +60,10 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const collection = opts.collection.value
     if (collection === null || !active.value) return []
     const current = state.status.value?.state ?? opts.editor()?.savedStatus
-    return transitionViews(collection, current, state.status.value?.options ?? null, t, lang.value)
+    const steps = transitionViews(collection, current, state.status.value?.options ?? null, t, lang.value)
+    if (collection.versionHidden !== true) return steps
+    const reason = versionHiddenReason(t)
+    return steps.map((view) => ({ ...view, transition: { ...view.transition, schedule: undefined }, available: false, reason }))
   })
 
   const actionOf = (name: string): string => (opts.collection.value === null ? name : transitionLabel(opts.collection.value, name, t, lang.value))

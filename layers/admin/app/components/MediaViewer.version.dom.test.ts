@@ -112,13 +112,18 @@ describe('the tone of a refused save in the file dialog', () => {
 })
 
 describe('the file dialog for an account that may not read when the file was saved', () => {
-  beforeEach(() => { document.body.innerHTML = '' })
-  afterEach(() => { holdSystemManager(false) })
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    schema.mediaFields = ['id', 'filename', 'provenance', 'alt', 'title', 'description']
+  })
+  afterEach(() => {
+    holdSystemManager(false)
+    delete schema.mediaFields
+  })
 
   async function open(canSave = true) {
     const server = mediaServer({ de: { alt: 'Hafen' } })
     const item = server.item()
-    Reflect.deleteProperty(item, 'updatedAt')
     current.api = () => Promise.resolve(item)
     return await mountSuspended(MediaViewer, { props: { open: true, file: item, canSave, canDelete: true }, attachTo: document.body })
   }

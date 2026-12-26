@@ -2,6 +2,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h } from 'vue'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { useListUrlState } from './useListUrlState'
 
 let maximum: number | undefined = 100
@@ -40,12 +41,12 @@ mockNuxtImport('useSchema', () => () => ({
 
 type ListState = ReturnType<typeof useListUrlState>
 
-async function mountList(schemaMax: number | undefined, route: string): Promise<ListState> {
+async function mountList(schemaMax: number | undefined, route: string, more: Partial<AdminCollection> = {}): Promise<ListState> {
   maximum = schemaMax
   let state: ListState | undefined
   const Probe = defineComponent({
     setup() {
-      state = useListUrlState(pagesCollection())
+      state = useListUrlState({ ...pagesCollection(), ...more })
       return () => h('div')
     },
   })
@@ -65,6 +66,19 @@ beforeEach(() => {
 })
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
+})
+
+describe('the sort of a list that names none', () => {
+  const title = { title: { type: 'text' as const, required: false, unique: false } }
+
+  it('is the newest change first', async () => {
+    expect((await mountList(100, '/', { fields: title })).sort.value).toBe('-updatedAt')
+  })
+
+  it('is the first column where the account does not see when an entry was stored', async () => {
+    expect((await mountList(100, '/', { fields: title, versionHidden: true })).sort.value).toBe('title')
+    expect((await mountList(100, '/?sort=-updatedAt', { fields: title, versionHidden: true })).sort.value).toBe('title')
+  })
 })
 
 describe('a page size in the URL', () => {

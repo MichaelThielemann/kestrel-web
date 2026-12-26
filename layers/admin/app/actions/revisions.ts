@@ -63,7 +63,7 @@ export interface RestoreRevisionInput extends RevisionScope {
   ops: RestorePort
   refresh: RefreshPort
   /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
-  expectedUpdatedAt: number | null
+  expectedUpdatedAt: number | null | undefined
   /** Called when the restore was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort
 }

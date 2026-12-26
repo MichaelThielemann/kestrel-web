@@ -38,7 +38,7 @@ function keyOf(warning: InsightsBootWarning): string {
         </KestrelUiHeadingHelp>
         <ul class="insights-warnings__list">
           <li v-for="warning in [...faults, ...notes]" :key="keyOf(warning)" class="insights-warnings__item">
-            <KestrelUiBadge variant="outline" :tone="warning.note ? 'neutral' : 'warning'" wrap class="insights-badge">{{ warning.code }}</KestrelUiBadge>
+            <KestrelUiBadge variant="outline" :tone="warning.note ? 'neutral' : 'warning'" wrap class="insights-badge">{{ warning.note ? t('insights.bootWarnings.note') : warning.code }}</KestrelUiBadge>
             <span class="insights-warnings__message" lang="en"><KestrelUiBreakableText :text="warning.message" /></span>
             <KestrelUiFixLine v-if="warning.hint" :fix="warning.hint" lang="en" />
             <p v-if="warning.note" class="insights-warnings__hint">{{ t('insights.bootWarnings.noteHint') }}</p>

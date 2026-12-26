@@ -7,6 +7,7 @@ import { useMediaCropEditor } from '../composables/useMediaCropEditor'
 import { framingVersionUnknownText } from '../utils/media-meta'
 import { FOCUS_TILE, cropSource, initialTile, ratiosFirst, tileId } from '../utils/media-crop'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { canRetryVariants } from '#kestrel-admin/utils/variant-state'
@@ -21,6 +22,7 @@ const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
 const { t } = useT()
 const toast = useToast()
 const capabilities = useCapabilities()
+const { seesMediaField } = useSeenFields()
 const idPrefix = `media-crop-${useId()}`
 const lockId = `${idPrefix}-locked`
 const root = ref<HTMLElement | null>(null)
@@ -41,10 +43,7 @@ const ratio = computed(() => ratios.value.find((candidate) => candidate.key === 
 const src = computed(() => {
   return (current.value ? cropSource(current.value) : null) ?? (props.item ? cropSource(props.item) : null) ?? ''
 })
-const versionUnknown = computed(() => {
-  const item = current.value ?? props.item
-  return item !== null && item.framing !== undefined && item.framing.updatedAt === undefined
-})
+const versionUnknown = computed(() => !seesMediaField('framing'))
 const saving = ref(false)
 const rendering = useCropRendering(onRendered)
 const asking = computed(() => question.value !== null)

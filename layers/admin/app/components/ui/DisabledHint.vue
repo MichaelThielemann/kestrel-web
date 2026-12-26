@@ -1,10 +1,10 @@
 <script setup lang="ts">
-defineProps<{ reason?: string }>()
+defineProps<{ reason?: string; tabindex?: number }>()
 </script>
 
 <template>
   <KestrelUiTooltip touch :disabled="!reason">
-    <span class="ui-disabled-hint" :tabindex="reason ? 0 : undefined"><slot /></span>
+    <span class="ui-disabled-hint" :tabindex="reason ? (tabindex ?? 0) : undefined"><slot /></span>
     <template #content>{{ reason }}</template>
   </KestrelUiTooltip>
 </template>

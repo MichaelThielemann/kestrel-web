@@ -1,6 +1,6 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, versionHiddenText, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
+import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
 import { compactText, fixOf, linesOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionHidden, isVersionUnknown } from '../../utils/save-conflict'
 import { passesByItself, pauseOf } from '../../utils/server-pause'
@@ -111,7 +111,6 @@ export function itemReason(t: Translate, item: EachItemResult<unknown>): Display
   const partial = accountPartialText(t, item.code)
   if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
   if (isStaleConflict(item)) return { message: t('list.statusStale'), fix: t('list.statusStale.fix') }
-  if (isVersionHidden(item)) return versionHiddenText(t)
   if (isVersionUnknown(item)) return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })

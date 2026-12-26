@@ -17,6 +17,8 @@ export interface RecordMenuProps {
   canRedo: boolean
   canWrite: boolean
   canDelete: boolean
+  /** Why the entry cannot be deleted; without it the deletion is offered. */
+  deleteBlocked?: string
   canDuplicate: boolean
   duplicating: boolean
   deleting: boolean
@@ -110,7 +112,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
 
   const historyItem = computed(() => (source.props.showHistory ? [{ label: t('revisions.open'), value: 'history', disabled: source.props.saving }] : []))
   const duplicateItem = computed(() => (source.props.canDuplicate ? [{ label: t('editor.duplicate'), value: 'duplicate', disabled: source.props.saving || source.props.duplicating }] : []))
-  const deleteItem = computed(() => (source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting, danger: true }] : []))
+  const deleteItem = computed(() => (source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting || !!source.props.deleteBlocked, danger: true, ...(source.props.deleteBlocked ? { hint: source.props.deleteBlocked } : {}) }] : []))
   const cancelItem = computed(() => ({ label: source.props.canWrite ? t('common.cancel') : t('common.close'), value: 'cancel', disabled: source.props.saving }))
 
   const cancelFolded = computed(() => !phone.value && source.folded.value.cancel && (source.props.showHistory || source.props.canDuplicate || source.props.canDelete))
@@ -177,7 +179,7 @@ export function useRecordMenus(source: UseRecordMenusOptions) {
           ]
         : []),
       ...((source.applies.value || source.awaitsCopy.value) ? [{ label: t('common.publish'), value: 'applyCopy', disabled: source.applyOff.value || source.props.copy?.applying === true, ...(source.applyBlock.value === undefined ? {} : { hint: source.applyBlock.value }) }] : []),
-      ...(source.props.canDelete ? [{ label: t('common.delete'), value: 'delete', disabled: source.props.saving || source.props.gone || source.props.deleting, danger: true }] : []),
+      ...deleteItem.value,
       ...copyItems.value,
     ]
     return publishingFirst(items).map(withIcon)

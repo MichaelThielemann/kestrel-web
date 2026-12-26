@@ -247,6 +247,8 @@ export interface AdminCollection extends SerializedCollection {
   capabilities: CollectionCapabilities
   /** Present when a field grant hides fields of the collection's entries from the caller: `fields`, `fieldLayout` and every flag derived from a field leave them out, and the server refuses a save that names one, even with `null`. */
   partial?: true
+  /** Present when a field grant hides the `updatedAt` of the collection's entries from the caller, also where it hides none of `fields`: no write that has to name the version it read can be sent. */
+  versionHidden?: true
   /** Present for a single collection whose editor loads it from `getAny`: `get` answers what visitors get, so a caller without `getAny` must not save what it answered. */
   editorRead?: true
   /** The transitions of the collection's workflow in the order the editor offers them; absent without the `workflow` feature. */

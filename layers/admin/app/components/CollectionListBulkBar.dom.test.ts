@@ -47,6 +47,17 @@ describe('CollectionListBulkBar', () => {
     wrapper.unmount()
   })
 
+  it('locks every change of the entries and says why once, but not the choice of them', async () => {
+    const locked = { message: 'The version is hidden.', fix: 'Grant the field.' }
+    const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: true, canDelete: true, busy: false, locked } })
+    const off = (label: string) => wrapper.findAll('button').find((b) => b.text() === label)?.attributes('disabled') !== undefined
+    expect([en['list.bulkPublish'], en['list.bulkUnpublish'], en['list.bulkDelete']].map(off)).toEqual([true, true, true])
+    expect(wrapper.findAll('.ui-message-lines__message').map((line) => line.text())).toEqual([locked.message])
+    expect(wrapper.text()).toContain(locked.fix)
+    expect(wrapper.get(`[aria-label="${en['list.clearSelection']}"], [title="${en['list.clearSelection']}"]`).attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('offers no delete without the delete capability', async () => {
     const wrapper = await mountSuspended(CollectionListBulkBar, { props: { count: 2, hasWorkflow: true, canUpdate: true, canDelete: false, busy: false } })
 

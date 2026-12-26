@@ -54,6 +54,7 @@ defineProps<{ item: MenuItem; selection?: 'single' | 'multiple' | 'toggle' }>()
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
+    white-space: pre-line;
   }
   .ui-menu__box {
     flex: none;

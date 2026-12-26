@@ -47,12 +47,15 @@ export const seesServerDetail = (): boolean => manages
 /** Whether `reason` is why the server does not read a text in HTML to its end. */
 export const isMarkupReason = (reason: string): boolean => serverReasonKeys('markup', reason).cause !== 'reason.unrecognised'
 
+/** Whether `reason` is that a write concerns a field the account may not change. */
+export const isKeptReason = (reason: string | undefined): boolean => reason?.startsWith('kept-') === true
+
 const isArea = (value: string): value is ReasonArea => (AREAS as readonly string[]).includes(value)
 
 function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason.startsWith('storage-')) return 'storage'
   if (reason === 'body-budget') return 'server'
-  if (reason.startsWith('kept-')) return 'kept'
+  if (isKeptReason(reason)) return 'kept'
   if (step.startsWith('sanitize.svg')) return 'svg'
   if (isMarkupReason(reason)) return 'markup'
   if (serverReasonKeys('references', reason).cause !== 'reason.unrecognised') return 'references'

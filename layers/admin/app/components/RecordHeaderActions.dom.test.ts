@@ -5,6 +5,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import type { TransitionView } from '../utils/workflow-transitions'
 import RecordHeaderActions from './RecordHeaderActions.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const workflow: Workflow = { field: 'status', live: 'live', draft: 'draft' }
 
@@ -68,6 +69,28 @@ async function openCompactMenu(props: Record<string, unknown>) {
 const menuIcons = () => Array.from(document.querySelectorAll('.ui-menu__item'), (el) => el.querySelector('svg')?.getAttribute('data-icon'))
 
 describe('RecordHeaderActions', () => {
+  it('locks the deletion with its reason, in the row and in the menu', async () => {
+    const deleteBlocked = 'This account does not see when this was last saved.'
+    stubMatchMedia('desktop')
+    const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, deleteBlocked }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === en['common.delete'])
+    expect(button?.attributes('disabled')).toBeDefined()
+    await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]:has(.ui-button--danger-ghost)'))
+    await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))
+
+    stubMatchMedia(true)
+    const phone = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, deleteBlocked }, attachTo: document.body })
+    onTestFinished(() => phone.unmount())
+    await nextTick()
+    await phone.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+    await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+    const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.startsWith(en['common.delete']))
+    expect(item?.hasAttribute('data-disabled')).toBe(true)
+    expect(item?.querySelector('.ui-menu__hint')?.textContent).toBe(deleteBlocked)
+  })
+
   it.each([['desktop', ['record-actions__status', 'record-actions__main']], ['wrapping', ['record-actions__main', 'record-actions__status']]] as const)('holds status and buttons in the document in the order a %s window shows them', async (viewport, order) => {
     stubMatchMedia(viewport)
     const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
@@ -487,6 +510,22 @@ describe('RecordHeaderActions', () => {
       const item = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).find((el) => el.textContent?.startsWith('Publish'))
       expect(item?.getAttribute('data-disabled')).not.toBeNull()
       expect(item?.querySelector('.ui-menu__hint')?.textContent).toBe('Another person has to do this step.')
+    })
+
+    it('writes a reason that locks several entries of the menu once, under the first of them', async () => {
+      stubMatchMedia(true)
+      const reason = 'This account does not see when this was last saved.'
+      const blocked = [view('publish', 'Publish', 'live', { available: false, reason }), view('reject', 'Reject', 'rejected', { available: false, reason })]
+      const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, transitions: blocked, deleteBlocked: reason }, attachTo: document.body })
+      onTestFinished(() => wrapper.unmount())
+      await nextTick()
+
+      await wrapper.get(`[aria-label="${en['editor.moreActions']}"]`).trigger('click')
+      await vi.waitFor(() => expect(document.querySelector('.ui-menu')).not.toBeNull())
+      const locked = Array.from(document.querySelectorAll<HTMLElement>('.ui-menu__item')).filter((el) => /^(Publish|Reject|Delete)/.test(el.textContent ?? ''))
+      expect(locked.map((el) => [el.querySelector('.ui-menu__label')?.firstChild?.textContent, el.hasAttribute('data-disabled'), el.querySelector('.ui-menu__hint')?.textContent])).toEqual([
+        ['Publish', true, reason], ['Reject', true, undefined], [en['common.delete'], true, undefined],
+      ])
     })
   })
 })

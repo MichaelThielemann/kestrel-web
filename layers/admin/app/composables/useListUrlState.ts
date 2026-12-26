@@ -1,13 +1,12 @@
 import { usePreferenceCookie } from '#kestrel-admin/composables/usePreferenceCookie'
 import { toggleSort, isValidSort } from '../utils/list-query'
-import { sortableKeys } from '../utils/list-columns'
-import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
+import { sortableKeys, type ListedCollection } from '../utils/list-columns'
 import { clampPerPage, DEFAULT_PER_PAGE, rememberedPerPage } from '#kestrel-admin/utils/kestrel'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 
 const DEFAULT_SORT = '-updatedAt'
 
-export function useListUrlState(schema: SerializedCollection) {
+export function useListUrlState(schema: ListedCollection) {
   const route = useRoute()
   const capabilities = useCapabilities()
   const maxLimit = computed(() => capabilities.verbMaxLimit(schema.name, 'list'))
@@ -17,6 +16,7 @@ export function useListUrlState(schema: SerializedCollection) {
     read: (stored) => rememberedPerPage(stored, maxLimit.value),
   })
   const validSortKeys = sortableKeys(schema)
+  const defaultSort = validSortKeys.has('updatedAt') ? DEFAULT_SORT : [...validSortKeys][0] ?? DEFAULT_SORT
 
   function firstStr(v: unknown): string | undefined {
     const s = Array.isArray(v) ? (v as unknown[])[0] : v
@@ -25,7 +25,7 @@ export function useListUrlState(schema: SerializedCollection) {
 
   const sort = computed(() => {
     const s = firstStr(route.query.sort)
-    return s && isValidSort(s, validSortKeys) ? s : DEFAULT_SORT
+    return s && isValidSort(s, validSortKeys) ? s : defaultSort
   })
   const page = computed(() => {
     const p = Number(firstStr(route.query.page))

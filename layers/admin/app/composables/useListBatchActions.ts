@@ -3,6 +3,7 @@ import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { bulkSetStatus } from '../actions/list'
 import { toastUnexpected, type ItemNames } from '../actions/steps/notify'
 import type { EachReport } from '../actions/types'
+import { versionHiddenReason, versionHiddenText } from '../utils/api-failure'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { entryFailure, type EntryFailure } from '../utils/bulk-result'
 import { formatCount } from '../utils/count-format'
@@ -48,6 +49,8 @@ export function useListBatchActions(
   const step = ref<BulkStep | null>(null)
   const reasonOf = useEntryReason(() => def.value)
   const kept = ref<readonly string[]>([])
+  const locked = computed(() => (def.value?.versionHidden === true ? versionHiddenText(t) : undefined))
+  const lockedReason = computed(() => (locked.value === undefined ? undefined : versionHiddenReason(t)))
 
   const busy = ref(false)
   const error = ref<DisplayText | null>(null)
@@ -60,7 +63,7 @@ export function useListBatchActions(
 
   const bulk = useBulkStart()
   const mostInTab = () => largestPerPage(deps.capabilities.verbMaxLimit(collection.value, 'listAll'))
-  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, listed: { ...listed, updatedAtOf, stateOf, shownFacts }, bulk, mostInTab, onStarted })
+  const { deleteOpen, ...deletion } = useListDelete({ collection: def, name: collection, ops, refresh: refetch, listed: { ...listed, updatedAtOf, stateOf, shownFacts }, bulk, mostInTab, onStarted, locked: () => locked.value !== undefined })
 
   const publishOpen = ref(false)
   const publishIds = ref<string[]>([])
@@ -127,7 +130,7 @@ export function useListBatchActions(
     if (!current) return null
     const chosen = step.value
     const r = await runAction(bulkSetStatus, {
-      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, versionHidden: () => def.value?.partial === true && ids.every((id) => updatedAtOf(id) === null), ...(open ? { open } : {}), ops, refresh: refetch,
+      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, ...(open ? { open } : {}), ops, refresh: refetch,
       ...(chosen === null ? {} : { transition: chosen.transition, action: chosen.label, comment }),
     })
     toastUnexpected(deps, r)
@@ -168,7 +171,7 @@ export function useListBatchActions(
 
   async function askStep(ids: string[], name: string, locale?: string) {
     const chosen = steps.value?.find((candidate) => candidate.transition.name === name)
-    if (chosen === undefined || !ids.length) return
+    if (chosen === undefined || !ids.length || locked.value) return
     const changeable = sortOut(ids, (state) => chosen.transition.from.includes(state))
     step.value = chosen
     publishLive.value = chosen.toLive
@@ -181,7 +184,7 @@ export function useListBatchActions(
 
   async function setStatus(ids: string[], live: boolean, locale?: string) {
     const current = workflow.value
-    if (!current || !ids.length) return
+    if (!current || !ids.length || locked.value) return
     step.value = null
     publishLive.value = live
     const changeable = sortOut(ids, (state) => state !== (live ? current.live : current.draft))
@@ -225,7 +228,7 @@ export function useListBatchActions(
   }
 
   return {
-    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, startError: bulk.failure, leftOut, deleteOpen, ...deletion,
+    busy: computed(() => busy.value || bulk.starting.value), error, errorTone, locked, lockedReason, startError: bulk.failure, leftOut, deleteOpen, ...deletion,
     steps, step, notes, offline, publishLive, publishVerb, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishFacts, publishUpdatedAt, publishName, confirmPublish,
   }
 }

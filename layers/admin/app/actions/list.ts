@@ -10,7 +10,7 @@ import { isAccountRefusal, itemReason, opsBusy, toastFailure, toastFailureText, 
 import { compactText, fixOf, joinTexts, messageOf, partsOf, stackTexts, technicalOf, type DisplayText, type TechnicalPart } from '../utils/display-text'
 import { listRefresh } from './steps/route'
 import { errorIdPart, isAnsweredRefusal, type FailureTrace, outcomeWords } from '../utils/api-failure'
-import { isStaleConflict, isVersionUnknown, versionHidden, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
+import { isStaleConflict, isVersionUnknown, versionUnknown, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import type { BusyPort, EachItemResult, EachReport, RefreshPort, Translate, WithDeps } from './types'
 
@@ -40,8 +40,6 @@ export interface BulkStatusInput extends WithDeps {
    * overwritten; a record without one is not sent and fails as `versionUnknown`.
    */
   updatedAtOf: (id: string) => number | null
-  /** Whether the list shows no `updatedAt` because the account does not see it; a record left unsent then fails as `versionHidden`. */
-  versionHidden?: () => boolean
   /** The confirming dialog lists the failed entries with their reasons; only the number that went through is toasted. */
   inline?: boolean
   /** Opens a record; the toast that names the one entry saved elsewhere meanwhile offers it. */
@@ -49,8 +47,6 @@ export interface BulkStatusInput extends WithDeps {
   ops: BusyPort
   refresh: RefreshPort
 }
-
-const unknownVersion = (input: { versionHidden?: () => boolean }) => (input.versionHidden?.() === true ? versionHidden : versionUnknown)
 
 const statusBody = (input: BulkStatusInput): Record<string, unknown> => ({
   [input.workflow.field]: input.live ? input.workflow.live : input.workflow.draft,
@@ -68,8 +64,6 @@ export interface BulkDeleteInput extends WithDeps {
    * one that is null is not sent and fails as `versionUnknown`, one that is undefined is sent without.
    */
   updatedAtOf?: (id: string) => number | null | undefined
-  /** Whether the list shows no `updatedAt` because the account does not see it; a record left unsent then fails as `versionHidden`. */
-  versionHidden?: () => boolean
   /** The confirming dialog reports how each entry went, and the caller tells a run that went through. */
   inline?: boolean
   ops: BusyPort
@@ -169,7 +163,7 @@ export const bulkSetStatus = defineAction<BulkStatusInput, EachReport<unknown>>(
     opsBusy<BulkStatusInput, EachReport<unknown>>(true),
     apiEach<BulkStatusInput, EachReport<unknown>>('api.each', {
       items: (ctx) => ctx.input.ids,
-      refuse: (ctx, id) => (ctx.input.updatedAtOf(id) === null ? unknownVersion(ctx.input) : null),
+      refuse: (ctx, id) => (ctx.input.updatedAtOf(id) === null ? versionUnknown : null),
       call: (ctx, id) => {
         const { transition, locale, comment } = ctx.input
         const expected = ctx.input.updatedAtOf(id)
@@ -205,7 +199,7 @@ export const bulkDelete = defineAction<BulkDeleteInput, EachReport<unknown>>({
     opsBusy<BulkDeleteInput, EachReport<unknown>>(true),
     apiEach<BulkDeleteInput, EachReport<unknown>>('api.each', {
       items: (ctx) => ctx.input.ids,
-      refuse: (ctx, id) => (ctx.input.updatedAtOf?.(id) === null ? unknownVersion(ctx.input) : null),
+      refuse: (ctx, id) => (ctx.input.updatedAtOf?.(id) === null ? versionUnknown : null),
       call: (ctx, id) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.updatedAtOf?.(id) ?? null)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })

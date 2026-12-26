@@ -1109,9 +1109,12 @@
 - Admin: an account that sees an entry, a file or an account in part is told where that matters: in the version history and before
   a version is restored, after a working copy is applied or an entry is duplicated, at a workflow step blocked by an empty field it does not see, and
   when a restore from the trash or an export is refused for one. The forms, lists, the upload and the media library offer what
-  the account sees. An account that does not see when an entry was last changed gets each change of it refused with this cause and
-  the field to grant. Entries without a title it sees are named by their address, and files are listed by name where it does
-  not see when they were uploaded.
+  the account sees. An account that does not see when an entry was last saved opens it view only with this cause and the field
+  to grant, and what would delete or publish it, run a workflow step or restore a version is locked with the same words, in
+  the lists and the page tree too; `versionHidden` of a collection in
+  `GET /admin/schema` says so. When the server cannot find out what the account sees, `GET /admin/schema` answers with
+  that failure. Entries without a title it sees are named by their address. Where it does not
+  see when they were saved or uploaded, entries are sorted by the first column, without the column "Updated", and files by name.
 - Insights lists the boot notes of kestrel 7 apart from the warnings: findings a site gives something up for and need no fix.
 - Admin: the list of automatic redirects says at a redirect that is not published why: its page waits for its new
   address to be rendered, a rule of an editor redirects the old or the new address, or the old address cannot be a
@@ -2505,6 +2508,8 @@
 
 ### Changed
 
+- Admin: the list of a collection without a text field heads its first column "Name" instead of "Title", also on a site without
+  field grants. Where such a collection has a slug, that column shows it, and there is no second column with the slug.
 - A `schemas/<name>.body.json` needs no marks any more: the server adds to it, when it starts, what it protects in the blocks
   (see "Security"). The file still says which blocks and values the body takes, and the marks it has keep their effect, but it
   cannot take the protection away: rich text it did not mark, or marked as plain text, is sanitized at the next save, and a save

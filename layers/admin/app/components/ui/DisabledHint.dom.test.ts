@@ -22,4 +22,12 @@ describe('KestrelUiDisabledHint', () => {
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Nothing changed'))
     wrapper.unmount()
   })
+
+  it('takes the tab stop its surroundings give it, for a list with one tab stop', async () => {
+    const wrapper = await mountSuspended(DisabledHint, { props: { reason: 'Nothing changed', tabindex: -1 }, slots: { default: button } })
+    expect(wrapper.get('.ui-disabled-hint').attributes('tabindex')).toBe('-1')
+    await wrapper.setProps({ reason: undefined })
+    expect(wrapper.get('.ui-disabled-hint').attributes('tabindex')).toBeUndefined()
+    wrapper.unmount()
+  })
 })

@@ -19,7 +19,7 @@ import { useIsPhone } from '#kestrel-admin/composables/useIsPhone'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import type { MenuItem } from './ui/Menu.vue'
 
-const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; checkingId?: string; newLabel?: string }>()
+const props = defineProps<{ collection: string; locale: string; localeQuery: string; label: string; liveLabel: string; workflow?: Workflow; statusChoices?: StatusChoice[]; busy: boolean; search?: string; canDuplicate?: boolean; duplicatingId?: string; checkingId?: string; deleteBlocked?: string; newLabel?: string }>()
 const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id: string] }>()
 
 const { t, lang } = useT()
@@ -47,7 +47,7 @@ const presence = usePresenceMarks(() => [{ collection: props.collection, ids: ro
 function overflowItems(row: PageTreeRow): MenuItem[] {
   return [
     ...(canDuplicateRow(row) ? [{ label: t('editor.duplicate'), value: 'duplicate', icon: 'copy' as const, disabled: props.busy }] : []),
-    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy }] : []),
+    ...(canDelete.value ? [{ label: t('common.delete'), value: 'delete', icon: 'trash' as const, danger: true, disabled: props.busy || !!props.deleteBlocked, ...(props.deleteBlocked ? { hint: props.deleteBlocked } : {}) }] : []),
   ]
 }
 
@@ -255,7 +255,9 @@ defineExpose({
               <template v-else>
                 <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
                 <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-                <KestrelUiButton v-if="canDelete" variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="busy && checkingId !== row.node.id" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+                <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked" :tabindex="row.node.id === activeId ? 0 : -1">
+                  <KestrelUiButton variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="!!deleteBlocked || (busy && checkingId !== row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+                </KestrelUiDisabledHint>
               </template>
             </div>
           </td>
