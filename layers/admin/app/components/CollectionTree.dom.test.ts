@@ -155,6 +155,8 @@ describe('CollectionTree', () => {
     const said = wrapper.findAll('[aria-level]').map((row) => [row.get('.collection-tree__label').text(), row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text()])
     expect(said).toEqual(expect.arrayContaining([[en['common.untitled'], en['list.noTranslation']], ['About us', false]]))
     expect(wrapper.find('.title-locale').exists()).toBe(false)
+    expect(wrapper.findAll('.collection-tree__unknown').map((dash) => dash.attributes('tabindex'))).not.toContain(undefined)
+    expect(new Set(wrapper.findAll('[aria-level]').map((row) => row.findAll('[tabindex="0"]').length > 0)).size).toBe(2)
     wrapper.unmount()
   })
 
