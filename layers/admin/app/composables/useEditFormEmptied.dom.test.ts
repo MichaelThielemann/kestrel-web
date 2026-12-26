@@ -89,6 +89,11 @@ const { schema } = vi.hoisted(() => {
         fields: hallFields,
         capabilities: { get: { method: 'GET', path: '/venue' }, set: { method: 'PUT', path: '/venue' } },
       }),
+      collection('kiosk', {
+        mode: 'single',
+        fields: { title: field('text', { required: true, localized: true }), sign: field('text', { localized: true, default: 'Shop' }), open: field('boolean', { localized: true }), hint: field('text', { localized: true }) },
+        capabilities: { get: { method: 'GET', path: '/kiosk' }, set: { method: 'PUT', path: '/kiosk' } },
+      }),
       collection('settings', {
         mode: 'single',
         fields: { title: field('text', { required: true, localized: true }), mounts: field('mounts', { required: true, default: {} }) },
@@ -529,6 +534,21 @@ describe('the defaults of a new entry and a new translation', () => {
     form.setField('title', 'Hall')
     expect((await form.submit()).ok).toBe(true)
     expect(server.bodies).toEqual([{ locale: 'en', remark: null, title: 'Hall', ...sent }])
+  })
+
+  it.each([
+    ['nobody touched', [], 'Shop'],
+    ['typed again', ['Shops', 'Shop'], 'Shop'],
+    ['emptied', [''], ''],
+  ])('are sent as shown for a single entry never saved in the language, with a default %s', async (_, typed, sent) => {
+    const stored = boundaryCast<Document>({ id: 'k1', title: null, sign: null, open: null, hint: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: false } }, 'json')
+    const server = backend('/api/kiosk', { path: '/api/kiosk', method: 'PUT' }, stored)
+    const form = await open('kiosk', 'kiosk', 'en')
+    expect(form.values).toEqual({ title: '', sign: 'Shop', open: false, hint: '' })
+    form.setField('title', 'Kiosk')
+    for (const text of typed) form.setField('sign', text)
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'en', title: 'Kiosk', sign: sent, open: false, hint: null }])
   })
 
   it.each([['de', ''], ['fr', null]])('send a text that is empty in %s, which the translation is copied from, as %j', async (source, sent) => {

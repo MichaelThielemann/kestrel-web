@@ -9,6 +9,7 @@ import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
+import { dropEmpty, isBlank } from '../utils/revision-normalize'
 import { assertFormField, blocksOf, buildBody, derivedSlugFields, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { followBlockMarks } from '../utils/form-marks'
@@ -551,7 +552,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (field === undefined || name === statusField.value || slugKeys.value.includes(name)) return false
     if (field.required && !isTextField(field)) return emptied.has(name)
     if (field.localized && missingTranslation.value) return false
-    return storedNulls.holds(name)
+    return storedNulls.holds(name) && isBlank(dropEmpty(values[name]))
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
