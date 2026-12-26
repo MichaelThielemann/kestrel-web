@@ -113,7 +113,7 @@ function onClosed(event: Event): void {
 
     <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead">
       <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
-        <KestrelUiBadge class="editor-status-pill" :wordless="pillBrief" :variant="publishedShows ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
+        <KestrelUiBadge class="editor-status-pill" even-mark :wordless="pillBrief" :variant="publishedShows ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
         <template #content>{{ pill.word }}</template>
       </KestrelUiTooltip>
 

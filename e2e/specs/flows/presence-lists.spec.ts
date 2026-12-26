@@ -431,8 +431,12 @@ test("the settings tab names the sign below its form", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   const above = await row.evaluate((element) => Array.from(element.parentElement?.querySelectorAll("input, select, button") ?? []).filter((field) => field.getBoundingClientRect().height > 0 && field.getBoundingClientRect().bottom > element.getBoundingClientRect().top).map((field) => field.outerHTML.slice(0, 160)));
   expect(above).toEqual([]);
-  const [whole, hint] = await Promise.all([row.boundingBox(), row.locator(".system__presence-hint").boundingBox()]);
-  expect(Math.abs((hint?.width ?? 0) - (whole?.width ?? 0))).toBeLessThanOrEqual(1);
+  const inner = await row.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  const hint = await row.locator(".system__presence-hint").boundingBox();
+  expect(Math.abs((hint?.width ?? 0) - inner)).toBeLessThanOrEqual(1);
   await row.scrollIntoViewIfNeeded();
   await shot(page, "system-light-390-below");
   await page.setViewportSize({ width: 1440, height: 900 });
