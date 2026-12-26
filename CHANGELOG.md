@@ -1018,6 +1018,18 @@
   In a language other than the default one an emptied localized text stays `""`, and the page shows nothing there, as
   before. See "Emptied texts" in `docs/consuming-kestrel-web.md`. Upgrade rule: `data/empty-texts` counts the stored
   texts, the rest by hand.
+- Link addresses in a link field, in block props and rows, and in the default navigation are stored without control
+  characters and without white space at their edges, and an anchor without its leading `#`; the answer of the write
+  names each change in `_corrected`, and the admin says it at the field. An e-mail address with an umlaut domain typed
+  in the admin is stored as typed, no longer as punycode; the public page encodes `mailto:` and `tel:` links, with the
+  exported `mailtoHref` and `telHref` for templates of your own. Not reached: a link a site keeps in a JSON field
+  without a schema, in a navigation schema of its own, or in a field type whose schema lacks the mark. Fix: mark the
+  string with `"x-kestrel-address": "url"`, `"email"`, `"tel"` or `"hash"`. The
+  link text is stored as typed, spaces included. `mailto:` trims each address, and `tel:` keeps what is percent-encoded
+  already. Upgrade rule: none; a JSON field or schema of your own takes the mark by hand.
+- Admin: a link field points out an e-mail address without `@` and a phone number without a digit, and warns where a
+  link text or an anchor has no address to be saved with; such a link is not stored, and the text stays in the field
+  until the form is left.
 
 ### Added
 
@@ -1060,7 +1072,8 @@
   after the save repeats a correction only when the form closed before the field could show it. After a write, the admin
   names what the answer lists in `_corrected`, with the first places, what was changed there and how many more there are:
   in the editor above the fields, with a way to each field, else in the message that says what was
-  done, which then stays until it is dismissed. The address of a redirect says it itself. What cleaning took out of a text or an SVG is named by its elements and attributes.
+  done, which then stays until it is dismissed. The result of a job over many entries that corrected a value links those
+  entries and stays until it is closed. The address of a redirect says it itself. What cleaning took out of a text or an SVG is named by its elements and attributes.
   That covers entries, working copies, workflow steps, versions, accounts, folders, files, the start and the end
   of a job over many entries, and the report of an import. A form never sends the corrections back.
 - The media library shows an uploaded file under the name it is stored under, and says so where a part of the name is

@@ -164,12 +164,13 @@ it('names what the restore corrected, with the entry, the field and the language
     const answer = await own(route, options)
     if (!route.path.startsWith('/admin/bulk-jobs/')) return answer
     const _corrected = { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'], locale: 'de' }], total: 1 }
-    return { ...boundaryCast<object>(answer, 'json'), corrected: { items: [{ id: 'harbour', _corrected }], total: 1 } }
+    return { ...boundaryCast<object>(answer, 'json'), corrected: { items: [{ id: 't-harbour', documentId: 'harbour', _corrected }], total: 1 } }
   })
-  const wrapper = await show({ names: { harbour: 'Harbour' }, documents: {} })
+  const wrapper = await show({ names: { 't-harbour': 'Harbour' }, documents: {} })
   const notice = wrapper.get('.restore-notice')
   expect(notice.classes()).toEqual(expect.arrayContaining(['ui-note-line--info', 'ui-note-line--sm']))
   expect(headings(wrapper)).toEqual([en['list.publishRefusedHeading'], '20 entries in “Pages” restored'])
   expect(notice.text()).toContain(en['corrections.restoreLead'])
-  expect(notice.text()).toContain('Harbour › Title (DE): Removed null character, which cannot be stored.')
+  expect(notice.text()).toContain('Title (DE): Removed null character, which cannot be stored.')
+  await vi.waitFor(() => expect(wrapper.findAll('.restore-notice a').map((link) => link.attributes('href'))).toEqual(['/admin/pages/harbour?locale=de']))
 })

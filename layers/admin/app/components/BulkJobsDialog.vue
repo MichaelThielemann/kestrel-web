@@ -76,7 +76,7 @@ async function discard(entry: BulkJob): Promise<void> {
         <KestrelUiProgressRow :title="row.title" :meta="row.meta" :progress="row.progress" :tone="row.tone" :message="row.message">
           <template #details>
             <div class="bulk-jobs__actions">
-              <KestrelUiButton v-if="hasOutcomeToShow(row.entry) || row.entry.failed > 0" size="sm" @click="chosen = row.entry.id">{{ t('bulkJob.showResult') }}</KestrelUiButton>
+              <KestrelUiButton v-if="hasOutcomeToShow(row.entry) || row.entry.failed > 0 || jobs.corrected(row.entry)" size="sm" @click="chosen = row.entry.id">{{ t('bulkJob.showResult') }}</KestrelUiButton>
               <KestrelUiButton v-if="row.rerun" size="sm" :loading="jobs.requested(row.entry.id) === 'retry'" @click="retry(row.entry)">{{ row.rerun }}</KestrelUiButton>
               <KestrelUiButton v-if="jobs.undo.offered(row.entry)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(row.entry.id)" @click="undo(row.entry)">{{ undoLabel(t, row.entry) }}</KestrelUiButton>
               <KestrelUiButton v-if="row.running" size="sm" :loading="row.entry.state === 'cancelling' || jobs.requested(row.entry.id) === 'cancel'" @click="jobs.cancel(row.entry)">{{ t('common.cancel') }}</KestrelUiButton>

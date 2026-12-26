@@ -349,7 +349,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const copyLoad = useCopyLoad({
     replacing,
     locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, equal: contentEqual, nullDiffers, values, formValuesOf,
-    dirty: () => dirty.value,
+    dirty: () => hasUnsavedInput(),
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     replace: (page) => rebaseOnto(page, {}),
@@ -420,6 +420,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     return fieldKeys().filter((key) => key === unsentAddress.value || changed(key))
   })
   const unsaved = computed(() => dirty.value || unsentAddress.value !== undefined)
+  const hasUnsavedInput = (): boolean => dirty.value || kept.texts().length > 0
+  function leaveText(): string | undefined {
+    const losses = kept.losses()
+    if (losses.length === 0) return undefined
+    const said = losses.length === 1 ? losses[0]! : deps.t('ask.changes.lostMany', { n: losses.length })
+    return dirty.value ? `${deps.t('ask.changes.text')} ${said}` : said
+  }
   const writtenKeys = computed(() => {
     const whole = mode.value === 'single' || id === 'new' || gone.value
     const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(sentDirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: sentDirtyKeys.value })
@@ -607,6 +614,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     setTranslations(record)
     savedRows = inFlight === null ? undefined : sentRows
     rebaseline(record, inFlight)
+    kept.saved()
     if (adopted === null) void workingCopy.written(saved).catch(() => {})
     void refreshState()
     draft.afterSave()
@@ -1073,7 +1081,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       return withOwnFix(shown, toApiError(error), deps.t('editor.storedChangeFailed.fix'))
     },
     enabled: () => id !== 'new' && stored.value && loadedUpdatedAt.value !== null && !saving.value && conflict.value === null,
-    dirty: () => dirty.value,
+    dirty: () => hasUnsavedInput(),
     hasSteps: () => canUndo.value || canRedo.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
     fieldKeys,
@@ -1112,7 +1120,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       formError.value = ''
       await discardAndReload()
     },
-    confirmDiscard: async () => !dirty.value || await askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined)),
+    confirmDiscard: async () => !hasUnsavedInput() || await askDiscard(changesQuestion(deps.t, recordTitle(fields.value, values) || undefined, leaveText())),
     author: () => headAuthor(deps, collection, id, locale.value),
   })
   watch(conflict, (open) => {
@@ -1187,6 +1195,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     unreadView,
     sessionNotice,
     dirty,
+    hasUnsavedInput,
+    leaveText,
     canSave,
     canWrite,
     partialRead,

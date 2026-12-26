@@ -2,9 +2,9 @@ import type { Translate } from '../actions/types'
 import type { Question } from '../composables/useConfirmQuestion'
 
 /** Unsaved changes of a record or a setting that would be dropped. */
-export function changesQuestion(t: Translate, name?: string): Question {
+export function changesQuestion(t: Translate, name?: string, said?: string): Question {
   const title = name ? t('ask.changes.titleNamed', { name }) : t('ask.changes.title')
-  return { title, text: t('ask.changes.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
+  return { title, text: said ?? t('ask.changes.text'), confirm: t('ask.changes.confirm'), keep: t('ask.changes.keep') }
 }
 
 /** Input of a form dialog that nothing keeps. */

@@ -254,7 +254,7 @@ describe('CollectionEditor and stored values without a field', () => {
     await select('a')
     expect(notices()).toHaveLength(2)
     expect(wrapper.get('[data-field-key="cta"] .ui-removal-notice').text()).toContain('There is no field for it any more.')
-    await wrapper.get('[data-field-key="cta"] input[type="url"]').setValue('/b')
+    await wrapper.get('[data-field-key="cta"] input[inputmode="url"]').setValue('/b')
     await settled()
     expect(notices()).toHaveLength(2)
     expect(await save()).toBe(true)

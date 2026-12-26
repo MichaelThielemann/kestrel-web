@@ -11,7 +11,7 @@ import { findCollection } from '../utils/collections'
 import type { RecordRef } from '../utils/referrer-label'
 import { localesIn, NOTES, noteText, emptyIsDraft, type NotedEntry, type RestoredNotice } from '../utils/restore-notes'
 
-/** What the result of a job says about the entries it restored: which came back with empty required fields or with values their choices do not offer, then what it corrected in them. The links to corrected entries need the `origin` of the job. */
+/** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields or with values their choices do not offer, then what it corrected. */
 export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | undefined, result: () => JobResult | null): ComputedRef<RestoredNotice[]> {
   const { t } = useT()
   const { schema } = useSchema()
@@ -38,11 +38,7 @@ export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | 
 
   const corrected = computed((): RestoredNotice[] => {
     const entries = result()?.corrected ?? []
-    const known = entries.flatMap(({ id, corrections: { corrections: said } }) => {
-      const documentId = origin()?.documents?.[id]
-      return documentId === undefined ? [] : [{ documentId, locales: localesIn(said) }]
-    })
-    const refs = known.length === entries.length ? refsOf(known) : []
+    const refs = refsOf(entries.map(({ id, documentId, corrections: { corrections: said } }) => ({ documentId: documentId ?? origin()?.documents?.[id] ?? id, locales: localesIn(said) })))
     const notice = corrections.noticeOf(job(), entries, origin(), refs.length > 0)
     return notice === null ? [] : [{ ...notice, tone: 'info', refs }]
   })

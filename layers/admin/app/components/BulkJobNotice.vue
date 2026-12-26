@@ -53,7 +53,7 @@ function dismiss(): void {
       <KestrelUiButton v-if="away === 'signedOut' && !sessionEnded" to="/admin/login" target="_blank" rel="noopener" size="sm" icon="external-link">{{ t('session.signInNewTab') }}</KestrelUiButton>
       <KestrelUiButton v-if="only === undefined" size="sm" @click="open(null)">{{ t('bulkJob.showAll') }}</KestrelUiButton>
       <template v-else-if="away === null">
-        <KestrelUiButton v-if="hasOutcomeToShow(only)" size="sm" @click="open(only.id)">{{ t('bulkJob.showResult') }}</KestrelUiButton>
+        <KestrelUiButton v-if="hasOutcomeToShow(only) || jobs.corrected(only)" size="sm" @click="open(only.id)">{{ t('bulkJob.showResult') }}</KestrelUiButton>
         <KestrelUiButton v-else-if="only.failed > jobs.notRun(only)" size="sm" icon="triangle-alert" @click="open(only.id)">{{ t('bulkJob.failedCount', { n: only.failed - jobs.notRun(only) }) }}</KestrelUiButton>
         <KestrelUiButton v-if="rerun" size="sm" :loading="jobs.requested(only.id) === 'retry'" @click="jobs.retry(only)">{{ rerun }}</KestrelUiButton>
         <KestrelUiButton v-if="jobs.undo.offered(only)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(only.id)" @click="jobs.undo.run(only)">{{ undoLabel(t, only) }}</KestrelUiButton>

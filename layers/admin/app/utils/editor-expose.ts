@@ -12,6 +12,10 @@ export type SaveAnswer = 'saved' | 'declined' | 'refused'
 
 export interface EditorExpose {
   dirty: boolean
+  /** Whether dropping the form loses changes or input that no save writes. Not reactive: ask when dropping. */
+  hasUnsavedInput: () => boolean
+  /** What the question before leaving says where input that no save writes would be lost. */
+  leaveText: () => string | undefined
 
   canSave: boolean
 

@@ -59,3 +59,13 @@ describe('keptInputs', () => {
     expect(inputs.texts()).toEqual([])
   })
 })
+
+describe('kept input a save goes through with', () => {
+  it('is kept and handed back without refusing the save', () => {
+    const { markInvalid, inputs } = setup()
+    inputs.keep('blocks:b2/data', { ...broken, passes: true })
+    expect(markInvalid.mock.calls.filter(([, , invalid]) => invalid)).toEqual([])
+    expect(inputs.texts()).toEqual([{ label: 'Data', text: '{ "a": ' }])
+    expect(inputs.take('blocks:b2/data', 'null')).toBe('{ "a": ')
+  })
+})

@@ -3,15 +3,15 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted, useId } from 'v
 import type { Editor } from '@tiptap/vue-3'
 import UiActionMenu from './ActionMenu.vue'
 import UiButton from './Button.vue'
-import UiField from './Field.vue'
 import type { MenuItem } from './Menu.vue'
 import UiIcon from './Icon.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiRichtextLinkActions from './RichtextLinkActions.vue'
+import UiRichtextLinkTarget from './RichtextLinkTarget.vue'
+import UiMessageLines from './MessageLines.vue'
 import UiSelect from './Select.vue'
 import UiSeparator from './Separator.vue'
 import UiTooltip from './Tooltip.vue'
-import UiTextInput from './TextInput.vue'
 import LinkInternalPicker from '../field/LinkInternalPicker.vue'
 import type { IconName } from '../../utils/icons'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
@@ -42,7 +42,7 @@ watch(() => props.editor, (editor, _old, onCleanup) => {
 const {
   linkOpen, linkUrl, linkRefused, linkErrorId, linkInternalOpen, pickCollection, pickRecordId,
   linkPanelId, internalPanelId, internalTitleId, announcement, linkPanel, internalPanel,
-  inLink, inInternalLink, toggleLink, applyLink, toggleInternalLink, applyInternalLink, removeLink,
+  inLink, inInternalLink, noText, note, leaveUrl, toggleLink, applyLink, toggleInternalLink, applyInternalLink, removeLink,
   closePanelOnEscape, panelOpen, closePanels,
 } = useRichtextLink(() => props.editor, tick)
 defineExpose({ panelOpen, closePanels })
@@ -222,25 +222,24 @@ function onMenuClosed(event: Event) {
 
     <p class="ui-rt-toolbar__live" role="status">{{ announcement }}</p>
     <div v-if="linkOpen" :id="linkPanelId" ref="linkPanel" class="ui-rt-toolbar__link" @keydown.esc="closePanelOnEscape">
-      <UiField :label="t('richtext.linkTarget')" :id="linkTargetId" class="ui-rt-toolbar__link-target">
-        <UiTextInput
-          :id="linkTargetId"
-          v-model="linkUrl"
-          type="url"
-          :placeholder="t('richtext.urlPlaceholder')"
-          :aria-invalid="linkRefused || undefined"
-          :aria-describedby="linkRefused ? linkErrorId : undefined"
-          @update:model-value="linkRefused = false"
-          @keydown.enter.prevent="applyLink"
-        />
-      </UiField>
-      <UiNoteLine v-if="linkRefused" :id="linkErrorId" tone="error" size="sm" toned class="ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</UiNoteLine>
+      <UiRichtextLinkTarget
+        v-model="linkUrl"
+        :input-id="linkTargetId"
+        :refused="linkRefused"
+        :error-id="linkErrorId"
+        :note="note"
+        :no-text="noText"
+        @typed="linkRefused = false"
+        @leave="leaveUrl()"
+        @apply="applyLink"
+      />
       <UiRichtextLinkActions :removable="inLink" @remove="removeLink" @apply="applyLink" />
     </div>
 
     <div v-if="linkInternalOpen" :id="internalPanelId" ref="internalPanel" class="ui-rt-toolbar__link ui-rt-toolbar__link--internal" role="group" :aria-labelledby="internalTitleId" @keydown.esc="closePanelOnEscape">
       <p :id="internalTitleId" class="ui-rt-toolbar__link-title">{{ t('richtext.linkInternal') }}</p>
       <LinkInternalPicker v-model:collection="pickCollection" v-model:record-id="pickRecordId" :locale="locale ?? 'en'" />
+      <UiNoteLine v-if="noText" tone="error" size="sm" toned as="div" class="ui-rt-toolbar__link-error" role="alert"><UiMessageLines :text="noText" /></UiNoteLine>
       <UiRichtextLinkActions :removable="inLink" :apply-disabled="pickRecordId == null" @remove="removeLink" @apply="applyInternalLink" />
     </div>
   </div>

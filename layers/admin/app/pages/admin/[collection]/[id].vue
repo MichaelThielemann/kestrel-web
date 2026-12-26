@@ -167,7 +167,7 @@ async function onSaved(record: unknown) {
   toastUnexpected(deps, result)
 }
 
-useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, recordName.value || undefined), { skip: () => skipGuard.value, written: true })
+useUnsavedGuard(() => editorRef.value?.hasUnsavedInput() ?? false, () => changesQuestion(t, recordName.value || undefined, editorRef.value?.leaveText()), { skip: () => skipGuard.value, written: true })
 
 const ask = useConfirmQuestion()
 

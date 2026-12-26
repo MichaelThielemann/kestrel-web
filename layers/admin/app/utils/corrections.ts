@@ -8,7 +8,7 @@ import { listedPlaces, placeLines } from './gap-places'
 import { pluralRule } from './validation-text'
 
 /** What a corrected value is, where its new form has words of its own. */
-export type CorrectedKind = 'folder' | 'fileName' | 'from' | 'to'
+export type CorrectedKind = 'folder' | 'fileName' | 'from' | 'to' | 'anchor'
 
 /** What a corrected value was before, for a sentence that names the difference. */
 export interface CorrectedFrom {
@@ -41,6 +41,7 @@ export function characterName(t: Translate, code: string): string {
 function addressForm(t: Translate, { kind, given, stored }: CorrectedFrom): string {
   if (kind === 'folder') return t('corrections.folderForm')
   if (kind === 'fileName') return t('corrections.fileNameForm')
+  if (kind === 'anchor') return t('corrections.anchorForm')
   if (kind === undefined) return t('corrections.addressForm')
   const said = given === undefined || stored === undefined ? [] : [
     ...(stored.startsWith('/') && !given.replace(/^\s+/, '').startsWith('/') ? ['corrections.slashAdded'] : []),
@@ -138,7 +139,8 @@ export interface CorrectedPlace extends Omit<CorrectedFrom, 'stored'> {
 /** The corrections of an answer as a notice: a line for each of the first places with what changed there, unless the place says that itself, and how many more there are. */
 export function correctionsNotice(t: Translate, lang: string | undefined, { corrections, total }: SaidCorrections, placeOf: (correction: SaidCorrection) => CorrectedPlace, lead = t('corrections.lead')): DisplayText {
   const places = listedPlaces(corrections.map((correction) => {
-    const { label, pointer, saidThere, ...from } = placeOf(correction)
+    const { label, pointer, saidThere, ...place } = placeOf(correction)
+    const from = place.kind === undefined && correction.path.endsWith('/hash') ? { ...place, kind: 'anchor' as const } : place
     if (saidThere) return { label, ...(pointer === undefined ? {} : { pointer }) }
     return { label, cause: correctionText(t, lang, correction, { ...from, ...(correction.written === undefined ? {} : { stored: correction.written }) }) ?? '', ...(pointer === undefined ? {} : { pointer }) }
   }), total - corrections.length)

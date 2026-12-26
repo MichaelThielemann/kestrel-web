@@ -1,12 +1,15 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { Editor } from '@tiptap/vue-3'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { en } from '#kestrel-admin/i18n/en'
 import { boundaryCast } from '#kestrel/cast'
 import type { RichtextFieldDefOptions } from '#kestrel-core/app/types/kestrel'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import { selectOptionLabels } from '../../utils/__fixtures__/select'
 import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
+import LinkInternalPicker from '../field/LinkInternalPicker.vue'
 
 type Options = RichtextFieldDefOptions
 
@@ -158,6 +161,85 @@ describe('ui/Richtext link dialog', () => {
     const { wrapper, editor } = await typeAddress(address)
     expect(wrapper.find('.ui-rt-toolbar__link-error').exists()).toBe(false)
     expect(editor.getHTML()).toContain(`href="${address}"`)
+  })
+})
+
+describe('ui/Richtext link dialog and what was typed', () => {
+  async function openPanel(position?: number) {
+    const { wrapper, editor } = await mountEditor('<p>words</p>', { formats: ['link'] })
+    if (position === undefined) editor.commands.selectAll()
+    else editor.commands.setTextSelection(position)
+    await wrapper.get('.ui-rt-toolbar button[aria-label="Link"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('.ui-rt-toolbar__link input').exists()).toBe(true))
+    const input = () => wrapper.get<HTMLInputElement>('.ui-rt-toolbar__link input')
+    const enter = async (address?: string) => {
+      if (address !== undefined) {
+        input().element.value = address
+        await input().trigger('input')
+      }
+      await input().trigger('keydown.enter')
+    }
+    return { wrapper, editor, input, enter }
+  }
+
+  it('takes the address as text, so that the browser changes nothing in it', async () => {
+    const { input } = await openPanel()
+    expect(input().attributes()).toMatchObject({ type: 'text', inputmode: 'url', autocomplete: 'url', spellcheck: 'false', autocapitalize: 'off' })
+  })
+
+  it.each([
+    ['mailto:nobody', 'Not an email address: the @ is missing.'],
+    ['tel:call', 'Not a phone number: the digits are missing.'],
+  ])('points out %s at the address', async (address, said) => {
+    const { wrapper, input } = await openPanel()
+    input().element.value = address
+    await input().trigger('input')
+    expect(wrapper.get('.ui-rt-toolbar__link .ui-field__warning').text()).toContain(said)
+  })
+
+  it('says that text has to be selected where there is nothing to link, and links nothing typed later', async () => {
+    const { wrapper, editor, enter } = await openPanel(3)
+    await enter('https://example.test/')
+    expect(wrapper.get('.ui-rt-toolbar__link-error').text()).toContain('No text is selected')
+    expect(wrapper.get('.ui-rt-toolbar__link-error .fix-line').text()).toContain('Select the text.')
+    editor.commands.insertContent('X')
+    expect(editor.getHTML()).toBe('<p>woXrds</p>')
+  })
+
+  it('drops that sentence once text is selected', async () => {
+    const { wrapper, editor, enter } = await openPanel(3)
+    await enter('https://example.test/')
+    editor.commands.selectAll()
+    await nextTick()
+    expect(wrapper.find('.ui-rt-toolbar__link-error').exists()).toBe(false)
+  })
+
+  it('corrects the address, says so before the panel closes and then links it', async () => {
+    const { wrapper, editor, input, enter } = await openPanel()
+    await enter(' https://example.test/ ')
+    expect(input().element.value).toBe('https://example.test/')
+    expect(wrapper.text()).toContain('Spaces removed.')
+    expect(wrapper.text()).toContain(en['richtext.linkCorrectedApply'])
+    expect(editor.getHTML()).toBe('<p>words</p>')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await enter()
+    expect(editor.getHTML()).toContain('href="https://example.test/"')
+  })
+})
+
+describe('ui/Richtext internal link with nothing selected', () => {
+  it('says that text has to be selected and keeps the panel open', async () => {
+    const { wrapper, editor } = await mountEditor('<p>words</p>', { formats: ['link'] })
+    editor.commands.setTextSelection(3)
+    await wrapper.get('.ui-rt-toolbar button[aria-label="Internal link"]').trigger('click')
+    const picker = boundaryCast<{ $emit: (event: string, value: string) => void }>(wrapper.findComponent(LinkInternalPicker).vm, 'host')
+    picker.$emit('update:collection', 'pages')
+    picker.$emit('update:recordId', 'a')
+    await nextTick()
+    await wrapper.findAll('.ui-rt-link-actions button').find((button) => button.text() === 'Apply')!.trigger('click')
+    expect(wrapper.get('.ui-rt-toolbar__link-error').text()).toContain('No text is selected')
+    expect(wrapper.get('.ui-rt-toolbar__link-error .fix-line').text()).toContain('Select the text.')
+    expect(editor.getHTML()).toBe('<p>words</p>')
   })
 })
 

@@ -1,38 +1,16 @@
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, effectScope } from 'vue'
 import { describe, expect, it } from 'vitest'
 import type { LinkType, LinkValue } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { useEditFormHistory } from './useEditFormHistory'
 import { useValueVersions } from './useValueVersions'
-import { hasExtras, useLinkField } from './useLinkField'
+import { useLinkField } from './useLinkField'
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 4; i++) await nextTick()
 }
 
 const ALLOWED = ref<LinkType[]>(['external', 'internal', 'email', 'tel'])
-
-describe('hasExtras', () => {
-  it('is false for a null value', () => {
-    expect(hasExtras(null)).toBe(false)
-  })
-
-  it('is false for a bare external link', () => {
-    expect(hasExtras({ type: 'external', url: 'https://example.com' })).toBe(false)
-  })
-
-  it('is true when a label is set', () => {
-    expect(hasExtras({ type: 'external', url: 'https://example.com', label: 'Example' })).toBe(true)
-  })
-
-  it('is true when an internal link has a hash', () => {
-    expect(hasExtras({ type: 'internal', collection: 'pages', id: '1', hash: 'top' })).toBe(true)
-  })
-
-  it('ignores hash on non-internal link shapes', () => {
-    expect(hasExtras({ type: 'external', url: 'https://example.com' })).toBe(false)
-  })
-})
 
 describe('useLinkField writes to the model', () => {
   function mountField(initial: LinkValue | null) {
@@ -73,7 +51,16 @@ describe('useLinkField writes to the model', () => {
     field.url.value = ' https://c.example '
     await settle()
 
-    expect(writes).toEqual([{ type: 'external', url: 'https://c.example' }])
+    expect(writes).toEqual([{ type: 'external', url: ' https://c.example ' }])
+  })
+
+  it('takes an address of nothing but spaces for none', async () => {
+    const { writes, field } = mountField({ type: 'email', email: 'a@example.com' })
+
+    field.email.value = ' \t '
+    await settle()
+
+    expect(writes).toEqual([null])
   })
 })
 
@@ -120,5 +107,30 @@ describe('useLinkField with the edit history', () => {
     await settle()
 
     expect(history.canUndo.value).toBe(false)
+  })
+})
+
+describe('useLinkField and the link text', () => {
+  function mounted(initial: unknown) {
+    const model = ref(boundaryCast<LinkValue | null>(initial, 'host'))
+    const allowed = ref<LinkType[]>(['external'])
+    const scope = effectScope()
+    const field = scope.run(() => useLinkField(model, allowed))!
+    return { model, field }
+  }
+
+  it.each([' Read on ', '   '])('keeps %j as typed, also where only the address changes', async (label) => {
+    const { model, field } = mounted({ type: 'external', url: 'https://a.example', label })
+    field.url.value = 'https://b.example'
+    await nextTick()
+    expect(model.value).toEqual({ type: 'external', url: 'https://b.example', label })
+  })
+
+  it('takes the edit of a stored link text that has no address', async () => {
+    const { model, field } = mounted({ type: 'external', label: 'Read on' })
+    field.label.value = 'Read more'
+    await nextTick()
+    expect(model.value).toBeNull()
+    expect(field.unaddressed.value).toBe('text')
   })
 })

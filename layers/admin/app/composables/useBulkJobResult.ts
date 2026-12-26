@@ -17,7 +17,7 @@ export interface JobResult {
   failures: readonly BulkJobFailure[]
   /** The ids of the entries the job did not reach; empty while it is under way. */
   left: readonly string[]
-  /** The entries a restore stored with a corrected text; all of them once it has ended. */
+  /** The entries the job stored with a corrected value; all of them once it has ended. */
   corrected: CorrectedEntries['items']
   /** All restored entries that need a look, by why; empty while it is under way. */
   noted: Readonly<Record<keyof RestoreNotes, readonly NotedEntry[]>>

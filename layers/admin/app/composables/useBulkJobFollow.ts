@@ -7,6 +7,7 @@ import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { findCollection } from '../utils/collections'
 import { plainText } from '../utils/display-text'
 import { needsLook } from '../utils/restore-notes'
+import { rememberTold, wasTold } from '../utils/told-jobs'
 import { useBulkJobs, type BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 import { useBulkUndo, type BulkUndo } from '#kestrel-admin/composables/useBulkUndo'
 import { useRestoredCorrections } from '#kestrel-admin/composables/useRestoredCorrections'
@@ -21,13 +22,18 @@ export interface FollowedJobs extends BulkJobs {
   /** What a job does, in the words of its collection. */
   verb: (job: BulkJob) => BulkVerb
   undo: BulkUndo
+  /** Whether the job is kept for its result, because it stored a corrected value. */
+  corrected: (job: BulkJob) => boolean
 }
+
+const writesEntries = ({ kind }: BulkVerb): boolean => kind !== 'delete' && kind !== 'trash' && kind !== 'purge'
 
 /**
  * Follows the jobs of the account while the component is there: asks for them on mount, on every change of the page and
  * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone
- * or restored an entry that needs a look. One that restored entries leaves the notice with its toast, and stays until it
- * is read what it corrected in them, which the toast then says too, and how many need a look, which brings it back.
+ * or restored an entry that needs a look. One that wrote entries leaves the notice with its toast, and stays until it
+ * is read what it corrected in them, which the toast then says too, and how many restored ones need a look. It is brought
+ * back for those, and kept with its result while it corrected something.
  * `announcement` says the start, the first failure, every other change of state and a server that is away, but nothing
  * about what the first answer already holds.
  */
@@ -49,6 +55,7 @@ export function useBulkJobFollow(): FollowedJobs {
 
   const restored = useRestoredCorrections()
   const reading = new Set<string>()
+  const kept = reactive(new Set<string>())
   const told = reactive(new Map<string, number>())
   let answered = false
   let known = new Map<string, BulkJob>()
@@ -69,12 +76,13 @@ export function useBulkJobFollow(): FollowedJobs {
     void jobs.remove(job)
   }
 
-  async function tellRestored(job: BulkJob): Promise<void> {
+  async function tellWritten(job: BulkJob): Promise<void> {
     if (reading.has(job.id)) return
     reading.add(job.id)
     const done = doneText(t, verb(job), job.done)
-    const shown = told.get(job.id) ?? toast.success(done)
-    told.set(job.id, shown)
+    const run = `${job.id}:${job.expiresAt ?? ''}`
+    const shown = wasTold(run) ? null : told.get(job.id) ?? toast.success(done)
+    if (shown !== null) told.set(job.id, shown)
     try {
       const { entries, notes } = await restored.read(job)
       if (needsLook(notes)) {
@@ -82,10 +90,16 @@ export function useBulkJobFollow(): FollowedJobs {
         return
       }
       const corrected = restored.noticeOf(job, entries, jobs.origin(job.id))
-      void jobs.remove(job)
-      if (corrected === null) return
+      if (corrected === null) {
+        void jobs.remove(job)
+        return
+      }
+      kept.add(job.id)
+      told.delete(job.id)
+      if (shown === null) return
       toast.dismiss(shown)
       toastDone({ t, toast }, done, corrected)
+      rememberTold(run)
     } catch {
       return
     } finally {
@@ -97,8 +111,8 @@ export function useBulkJobFollow(): FollowedJobs {
     jobs.apply(listed)
     for (const job of jobs.jobs.value) {
       if (hasOutcomeToShow(job) && told.delete(job.id)) say(job)
-      if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job)) continue
-      if (verb(job).kind === 'restore') void tellRestored(job)
+      if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job) || kept.has(job.id)) continue
+      if (writesEntries(verb(job))) void tellWritten(job)
       else tellDone(job)
     }
     if (answered) announce()
@@ -132,5 +146,5 @@ export function useBulkJobFollow(): FollowedJobs {
     poll.stop()
   })
 
-  return { ...jobs, shown: computed(() => jobs.shown.value.filter(({ id }) => !told.has(id))), announcement: readonly(announcement), verb, undo }
+  return { ...jobs, shown: computed(() => jobs.shown.value.filter(({ id }) => !told.has(id))), announcement: readonly(announcement), verb, undo, corrected: (job) => kept.has(job.id) }
 }

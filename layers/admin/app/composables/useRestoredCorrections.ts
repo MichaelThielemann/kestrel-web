@@ -12,7 +12,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const PAGE = 100
 
-/** What jobs that restored entries from the trash corrected in them. */
+/** What jobs corrected in the entries they wrote. */
 export function useRestoredCorrections(): {
   /** The notice for `entries` of `job`, named as `origin` knows them, or shorter where links to all of them stand beside it; `null` without one. */
   noticeOf: (job: BulkJob, entries: CorrectedEntries['items'], origin: JobOrigin | undefined, linked?: boolean) => FailureParts | null
@@ -26,7 +26,7 @@ export function useRestoredCorrections(): {
   const { t, lang } = useT()
 
   return {
-    noticeOf: (job, entries, origin, linked) => restoredCorrections(t, lang.value, entries, (id) => origin?.names[id], { fields: findCollection(schema.value, job.collection)?.fields ?? {}, blocks: blocks.value }, linked),
+    noticeOf: (job, entries, origin, linked) => restoredCorrections(t, lang.value, entries, (id) => origin?.names[id], { fields: findCollection(schema.value, job.collection)?.fields ?? {}, blocks: blocks.value }, t(job.action === 'restore' ? 'corrections.restoreLead' : 'corrections.lead'), linked),
     async read(job) {
       const found: CorrectedEntries['items'][number][] = []
       for (let offset = 0; ; offset += PAGE) {

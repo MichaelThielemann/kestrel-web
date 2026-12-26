@@ -104,6 +104,7 @@ export const INDEPENDENT: Record<string, string> = {
   'composables/useUnsavedGuard.ts:replaced': 'the last address handed to the router',
   'utils/account-state.ts:leaving': 'ends with the page',
   'utils/account-state.ts:localStorage(storageKey(site))': 'tells the tabs who is signed in',
+  'utils/told-jobs.ts:localStorage(KEY)': 'job ids, each listed to its own account only',
   'utils/account-state.ts:reports': 'mounted editors, removed with them',
   'utils/account-state.ts:resets': 'registered code',
   'utils/count-format.ts:formats': 'number formats',

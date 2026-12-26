@@ -12,6 +12,12 @@ export interface KeptInput {
   draft: unknown
   /** The input as text a person can read and copy. */
   text: string
+  /** A save goes through while this input is held. */
+  passes?: boolean
+  /** What leaving would lose, as a sentence for the person. */
+  loss?: string
+  /** The input ends with the next save, which leaves it out. */
+  untilSaved?: boolean
   /** The field's value at the time, serialized; the input belongs to that value only. */
   stamp: string
 }
@@ -21,6 +27,8 @@ export interface NotedInput {
   label: string
   text: () => string
   reset?: () => void
+  loss?: () => string | undefined
+  untilSaved?: () => boolean
 }
 
 /** The held input of one form, on screen or not. */
@@ -38,6 +46,10 @@ export interface KeptInputs {
   prune: () => void
   /** Drops every held input, on screen or not, for changes the person discards. */
   clear: () => void
+  /** Drops the input that ends with a save, once one has gone through. */
+  saved: () => void
+  /** What leaving would lose, one sentence per input that no save writes. */
+  losses: () => string[]
   /** Every held input, for a report of what would be lost. */
   texts: () => { label: string, text: string }[]
 }
@@ -64,7 +76,8 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       drop(path)
       const token = Symbol('kept-input')
       kept.set(path, { ...input, token })
-      noted.set(token, { label: input.label, text: () => input.text })
+      noted.set(token, { label: input.label, text: () => input.text, loss: () => input.loss, untilSaved: () => input.untilSaved === true })
+      if (input.passes) return
       if (input.place === undefined) opts.markInvalid(input.key, token, true, input.label, input.message)
       else opts.markInvalid(input.key, token, true, input.label, input.message, input.place)
     },
@@ -82,6 +95,11 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       for (const path of [...kept.keys()]) drop(path)
       for (const held of [...noted.values()]) held.reset?.()
     },
+    saved() {
+      for (const [path, entry] of kept) if (entry.untilSaved) drop(path)
+      for (const held of [...noted.values()]) if (held.untilSaved?.()) held.reset?.()
+    },
+    losses: () => [...noted.values()].flatMap((held) => held.loss?.() ?? []),
     texts: () => [...noted.values()].map((held) => ({ label: held.label, text: held.text() })),
   }
 }

@@ -176,7 +176,7 @@ const ask = useConfirmQuestion()
 const { onSave, saveBeforeStep, setStatus, applyWorkingCopy, onResolveConflict, onSaveMine, onRecreate } = useEditorWrites({ form: f, id: props.id, ask, saved: (record) => emit('saved', record), leaveForRefusal, focusFirstInvalid: () => focusFirstInvalid() })
 
 defineExpose({
-  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, corrected: f.corrected, setStatus, save: onSave, saveBeforeStep,
+  dirty, hasUnsavedInput: f.hasUnsavedInput, leaveText: f.leaveText, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, corrected: f.corrected, setStatus, save: onSave, saveBeforeStep,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
@@ -234,7 +234,7 @@ useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () 
 const onFocusOut = useFieldLeave(formEl, ({ name, blockId }) => f.leaveField(name, blockId))
 
 async function onCopyTranslation(source: string) {
-  await f.copyTranslation(source, async () => !dirty.value || await ask(copyQuestion(t, source.toUpperCase())))
+  await f.copyTranslation(source, async () => !f.hasUnsavedInput() || await ask(copyQuestion(t, source.toUpperCase())))
 }
 </script>
 

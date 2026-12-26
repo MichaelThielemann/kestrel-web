@@ -139,7 +139,7 @@ describe('the notice of a job', () => {
     expect(document.body.textContent).not.toContain('restored')
   })
 
-  it('says what a restore that went through corrected in the same message, before the job is removed', async () => {
+  it('says what a restore that went through corrected in the same message, and keeps the job for its result', async () => {
     server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 2, open: 0, expiresAt: 5 })]
     const own = api.getMockImplementation()!
     api.mockImplementation(async (route, options) => {
@@ -154,7 +154,51 @@ describe('the notice of a job', () => {
       ['success', ['Title: Removed null character, which cannot be stored.']],
     ])
     expect(messageOf(useToast().items[0]!.message)).toBe('2 entries in “Pages” restored. Adjusted in the process:')
-    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'readBulkJob/j1'])
+    expect(button('View result')).toBeDefined()
+    closeNotice()
+    await later(0)
+    expect(jobPaths(api.mock.calls).at(-1)).toBe('removeBulkJob/j1')
+  })
+
+  it('keeps a job that corrected a value, and its result leads to the entry', async () => {
+    server.jobs = [job({ state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
+    const own = api.getMockImplementation()!
+    api.mockImplementation(async (route, options) => {
+      const said = await own(route, options)
+      if (!route.path.startsWith('readBulkJob')) return said
+      const _corrected = { corrections: [{ path: '/link/hash', changes: ['address-form'] }], total: 1 }
+      return { ...boundaryCast<object>(said, 'host'), corrected: { items: [{ id: 't1', _corrected }], total: 1 } }
+    })
+    await page()
+    await later(0)
+    expect(messageOf(useToast().items[0]!.message)).toBe('1 published. Adjusted in the process:')
+    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1'])
+    await openResult()
+    await later(0)
+    expect(textOf(dialog())).toContain('# removed at the start.')
+    expect([...dialog()!.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/admin/pages/t1'])
+  })
+
+  it('says once that a kept job corrected something, also on a page loaded again', async () => {
+    server.jobs = [job({ state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
+    const own = api.getMockImplementation()!
+    api.mockImplementation(async (route, options) => {
+      const said = await own(route, options)
+      if (!route.path.startsWith('readBulkJob')) return said
+      const _corrected = { corrections: [{ path: '/link/hash', changes: ['address-form'] }], total: 1 }
+      return { ...boundaryCast<object>(said, 'host'), corrected: { items: [{ id: 't1', _corrected }], total: 1 } }
+    })
+    await page()
+    await later(0)
+    expect(useToast().items).toHaveLength(1)
+    unmount()
+    useToast().clear()
+    clearBulkJobs()
+    await page()
+    await later(0)
+    expect(useToast().items).toEqual([])
+    expect(button('View result')).toBeDefined()
   })
 
   it('cancels on request and keeps the focus on the button while the entry under way ends', async () => {

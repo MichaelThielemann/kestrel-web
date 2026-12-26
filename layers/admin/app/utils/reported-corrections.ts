@@ -39,26 +39,27 @@ export function importedCorrections(t: Translate, lang: string, { area, collecti
   return { ...notice, lines: [...(notice.lines ?? []), ...countsLine(t, isRecord(more) ? more.counts : undefined)] }
 }
 
-/** The entries of a job that a restore corrected, one page of them. */
+/** The entries of a job that were stored with a corrected value, one page of them; `documentId` where `id` is not the document. */
 export interface CorrectedEntries {
-  items: readonly { id: string, corrections: SaidCorrections }[]
+  items: readonly { id: string, documentId?: string, corrections: SaidCorrections }[]
   /** How many entries there are, with those of the other pages. */
   total: number
 }
 
-/** What a job that restores entries corrected in them, from its detail; none for a job of another action. */
+/** What a job corrected in the entries it wrote, from its detail. */
 export function correctedEntriesOf(detail: unknown): CorrectedEntries {
   const said = isRecord(detail) ? detail.corrected : undefined
   if (!isRecord(said) || !Array.isArray(said.items)) return { items: [], total: 0 }
   const items = said.items.flatMap((item: unknown) => {
     const corrections = correctionsOf(item)
-    return corrections !== null && isRecord(item) && typeof item.id === 'string' ? [{ id: item.id, corrections }] : []
+    if (corrections === null || !isRecord(item) || typeof item.id !== 'string') return []
+    return [{ id: item.id, ...(typeof item.documentId === 'string' ? { documentId: item.documentId } : {}), corrections }]
   })
   return { items, total: typeof said.total === 'number' ? said.total : items.length }
 }
 
 /** `entries` as one notice that names the entry, its language and the field of each correction; corrections of entries without a known name that read alike say how many entries they stand for. Where the notice is `linked` to the entries, it names none when all of them read alike. */
-export function restoredCorrections(t: Translate, lang: string, entries: CorrectedEntries['items'], nameOf: (id: string) => string | undefined, schema: GapSchema, linked = false): FailureParts | null {
+export function restoredCorrections(t: Translate, lang: string, entries: CorrectedEntries['items'], nameOf: (id: string) => string | undefined, schema: GapSchema, lead = t('corrections.restoreLead'), linked = false): FailureParts | null {
   const entryOf = new Map<SaidCorrection, string>(entries.flatMap(({ id, corrections }) => corrections.corrections.map((correction) => [correction, id] as const)))
   if (entryOf.size === 0) return null
   const labelOf = ({ path, locale }: SaidCorrection, n = 1) => {
@@ -74,5 +75,5 @@ export function restoredCorrections(t: Translate, lang: string, entries: Correct
   return partsOf(correctionsNotice(t, lang, all, (correction) => {
     const name = known(entryOf.get(correction) ?? '')
     return { label: name === undefined ? labelOf(correction, unnamed.get(alike(correction))?.size) : `${name} › ${labelOf(correction)}` }
-  }, t('corrections.restoreLead')))
+  }, lead))
 }
