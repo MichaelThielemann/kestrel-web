@@ -5,9 +5,10 @@ import BlockBoundary from './BlockBoundary.vue'
 import { blockComponents } from '#kestrel/blocks'
 import type { BlockNode } from '#kestrel-core/app/types/api'
 import { BLOCK_ERROR_MARK, markedBlockName } from '../utils/block-error-mark'
-import { blockMarkerAttrs } from '../utils/block-marker'
+import { blockSelectAttrs } from '../utils/block-marker'
 import { blockPosition, reportUnknownBlocks } from '../utils/render-problems'
 import { useNameTab } from '../utils/name-tab'
+import { humanizeName } from '#kestrel-core/app/utils/humanize-name'
 
 const props = defineProps<{
   nodes: BlockNode[]
@@ -32,6 +33,10 @@ if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComp
 
 const previewNames = inject(BLOCK_ERROR_MARK, null)
 const namesOf = computed(() => previewNames?.value.names)
+const buttonName = (node: BlockNode): string => {
+  const markers = namesOf.value?.markers
+  return (node.id !== undefined && markers !== undefined && Object.hasOwn(markers, node.id) ? markers[node.id] : undefined) ?? humanizeName(node.type)
+}
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
 const isSelected = (node: BlockNode): boolean => !!props.editable && !!node.id && node.id === props.selectedId
@@ -43,12 +48,6 @@ const select = (node: BlockNode): void => {
 const onClick = (event: MouseEvent, node: BlockNode): void => {
   if (!props.editable) return
   event.stopPropagation()
-  select(node)
-}
-const onKey = (event: KeyboardEvent, node: BlockNode): void => {
-  if (!props.editable || event.target !== event.currentTarget) return
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  event.preventDefault()
   select(node)
 }
 </script>
@@ -64,10 +63,9 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
       'block-marker--hidden': isHidden(node),
     }"
     :data-type="node.type"
-    v-bind="blockMarkerAttrs(!!editable, isSelected(node))"
     @click="onClick($event, node)"
-    @keydown="onKey($event, node)"
   >
+    <button v-if="editable" class="block-marker__select" v-bind="blockSelectAttrs(isSelected(node), buttonName(node))" />
     <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang"><span class="block-marker__hidden-chip">{{ hiddenLabel }}</span></p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
@@ -124,7 +122,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
       }
     }
 
-    &:focus-visible {
+    &:has(> .block-marker__select:focus-visible) {
       outline: none;
 
       &::after {
@@ -140,7 +138,7 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
   }
   &--selected,
   &--selected:hover,
-  &--selected:focus-visible {
+  &--selected:has(> .block-marker__select:focus-visible) {
     outline: var(--_line) solid var(--kestrel-selection);
     outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
   }
@@ -150,6 +148,16 @@ const onKey = (event: KeyboardEvent, node: BlockNode): void => {
     inset: var(--_line);
     z-index: 2147483646;
     border: min(6px, calc(1px / var(--kestrel-preview-zoom, 1))) solid #fcfcfd;
+    pointer-events: none;
+  }
+  &__select {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    opacity: 0;
     pointer-events: none;
   }
   &--hidden {

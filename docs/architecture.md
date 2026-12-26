@@ -3518,6 +3518,14 @@ A capture-phase `click` listener on the preview page's `document` prevents defau
 click did not land on a `.block-marker`, covering clicks on blocks, on chrome outside the article, and on
 empty canvas alike.
 
+A block is selected by keyboard or screen reader through a `<button>` of its own (`.block-marker__select`), laid over
+the block as the first child of its wrapper: it contains nothing, so the block's content and the blocks nested in it
+stay readable beside it, and it lets pointer events through, so a click reaches the block and then the wrapper. Its
+accessible name is the block's type label, its alias, its place among its siblings and, for a nested block, the
+blocks around it and the slot, plus whether it is hidden. `usePreviewBlockNames` builds it in the admin's language
+with the functions the block tree uses (`blockTypeLabel`, `blockDisplayName`), never from the block's content, and
+sends it as `blockNames.markers` in the preview snapshot; a block without such a name is named by its type.
+
 `?embed=1` also adds a `kestrel-embed` class to `document.documentElement`; `site.css` neutralises
 `body { margin: 0 }` under that class. `BlockPreview` sizes the iframe itself (not its document) from the
 width/height inputs, scaling it for the viewport presets; when height is `"auto"` it fills the space

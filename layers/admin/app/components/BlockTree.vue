@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { humanizeFieldName } from '../utils/humanize'
 import { computed, ref, watch } from 'vue'
-import { blockExcerpt, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
+import { blockExcerpt, blockTypeLabel, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { indentStyle, rootIndent, slotIndent, titleIndent, type BlockTreeIndent } from '../utils/block-tree-indent'
-import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FailureText } from '../utils/render-failure'
 import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
@@ -55,7 +53,7 @@ const collapse = props.root
 const slotNamesOf = (type: string): string[] => props.ctx.byName[type]?.slots ?? []
 const slotLabelOf = (type: string, name: string): string => slotLabel(props.ctx.byName[type], name, lang.value) ?? t('blocks.slotDefault')
 const childIndent = (type: string): BlockTreeIndent => slotIndent(props.indent, slotNamesOf(type).length)
-const labelOf = (block: BlockRow): string => resolveLocalized(props.ctx.byName[block.type]?.label, lang.value) ?? humanizeFieldName(block.type)
+const labelOf = (block: BlockRow): string => blockTypeLabel(block, props.ctx.byName[block.type], lang.value)
 const iconOf = (block: BlockRow): string => props.ctx.byName[block.type]?.icon ?? 'layout-grid'
 
 const excerptOf = (block: BlockRow): string => blockExcerpt(block, props.ctx.byName[block.type])

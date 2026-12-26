@@ -1391,6 +1391,8 @@ export const en = {
   'preview.width': 'Width',
   'preview.height': 'Height',
   'preview.frameTitle': 'Page preview',
+  'preview.blockName': '{name}, position {pos}',
+  'preview.blockNameIn': '{name}, in {parent}',
   'preview.loading': 'Loading the preview…',
 
   'field.slug.rootPlaceholder': 'Start page (/)',

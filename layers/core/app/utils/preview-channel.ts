@@ -24,11 +24,13 @@ export interface PreviewSnapshot {
   blockNames?: PreviewBlockNames
 }
 
-/** The names of blocks in the language `lang`: the labels of the block types by type, and by id the name the editor gives each block of the document. */
+/** The names of blocks in the language `lang`: the labels of the block types by type, and by id what the preview calls each block of the document. */
 export interface PreviewBlockNames {
   lang: string
   byType: Record<string, string>
   byId?: Record<string, string>
+  /** By id, the accessible name of the button that selects the block. */
+  markers?: Record<string, string>
 }
 
 export function buildPreviewDocument(

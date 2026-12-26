@@ -11,7 +11,7 @@ const bodies = (selector: string): string =>
 
 describe('block preview marker states', () => {
   it('draws the keyboard focus apart from the selection', () => {
-    const focus = bodies('.block-marker--editable:focus-visible::after')
+    const focus = bodies('.block-marker--editable:has(> .block-marker__select:focus-visible)::after')
     expect(focus).toContain('var(--_focus)')
     expect(bodies('.block-marker')).toContain('--_focus: var(--color-focus, #2563eb)')
     expect(focus).toContain('dashed')
@@ -35,7 +35,7 @@ describe('block preview marker states', () => {
   })
 
   it('keeps the selection outline when a selected block has the focus', () => {
-    expect(bodies('.block-marker--selected:focus-visible')).toContain('var(--_line) solid var(--kestrel-selection)')
+    expect(bodies('.block-marker--selected:has(> .block-marker__select:focus-visible)')).toContain('var(--_line) solid var(--kestrel-selection)')
   })
 
   it('hovers only the innermost block', () => {

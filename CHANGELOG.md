@@ -3258,6 +3258,11 @@
   it, as it does for a field of the page.
 - After a save that kept a working copy or a discard that was refused, the editor no longer says the copy has the same
   content as long as it has not read the stored copy again, also when that read fails.
+- In the page builder's preview every button that selects a block has an accessible name: the block's type, its alias
+  and its place in the structure ("Gallery, position 2"), in the admin's language. A block without text of its own,
+  such as a gallery without alt texts or an empty column layout, had none. The content of a block is no longer read
+  as its button's name. The button lies over the block instead of containing it, so the content of the block, with the
+  blocks nested in it, stays readable and no button holds another one. The public page is unchanged.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

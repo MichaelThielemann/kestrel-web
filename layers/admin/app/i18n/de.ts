@@ -1393,6 +1393,8 @@ export const de: Record<CatalogKey, string> = {
   'preview.width': 'Breite',
   'preview.height': 'Höhe',
   'preview.frameTitle': 'Seitenvorschau',
+  'preview.blockName': '{name}, Position {pos}',
+  'preview.blockNameIn': '{name}, in {parent}',
   'preview.loading': 'Die Vorschau wird geladen\u00a0…',
 
   'field.slug.rootPlaceholder': 'Startseite (/)',

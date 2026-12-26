@@ -1,10 +1,10 @@
-export interface BlockMarkerAttrs {
-  role?: 'button'
-  tabindex?: '0'
-  'aria-pressed'?: 'true' | 'false'
+export interface BlockSelectAttrs {
+  type: 'button'
+  'aria-pressed': 'true' | 'false'
+  'aria-label': string
 }
 
-export function blockMarkerAttrs(editable: boolean, selected: boolean): BlockMarkerAttrs {
-  if (!editable) return {}
-  return { role: 'button', tabindex: '0', 'aria-pressed': selected ? 'true' : 'false' }
+/** The attributes of the button that selects a block in the editor. */
+export function blockSelectAttrs(selected: boolean, name: string): BlockSelectAttrs {
+  return { type: 'button', 'aria-pressed': selected ? 'true' : 'false', 'aria-label': name }
 }

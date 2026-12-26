@@ -61,6 +61,28 @@ describe('BlockRenderer', () => {
     expect(name?.getAttribute('lang')).toBe('de')
   })
 
+  it('names each selectable block with the name the editor sent, nested ones too', async () => {
+    const tree = [{ id: 'a', type: 'shell', props: {}, slots: { default: [{ id: 'b', type: 'plain', props: { text: 'Hello' } }] } }]
+    const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Rahmen, Position 1', b: 'Text, Position 1, in Rahmen, Position 1' } } })
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('aria-label'))).toEqual(['Rahmen, Position 1', 'Text, Position 1, in Rahmen, Position 1'])
+  })
+
+  it('names a block the editor sent no name for by its type', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true } })
+
+    expect(wrapper.find('.block-marker__select').attributes('aria-label')).toBe('Plain')
+  })
+
+  it('puts nothing of the names on a page that cannot be edited', async () => {
+    const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Text, Position 1' } } })
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!] }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+    expect(wrapper.find('[aria-label]').exists()).toBe(false)
+    expect(wrapper.html()).not.toContain('Position')
+  })
+
   it('leaves the marker of a throwing block and of an unknown type empty without labels, and renders the rest', async () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes } })
 
@@ -71,7 +93,7 @@ describe('BlockRenderer', () => {
 
   describe('where the server left a block out', () => {
     const LEFT_OUT = '<!--kestrel:left-out-->'
-    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!----><!---->${inner}</div>`
+    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!----><!----><!---->${inner}</div>`
     const listHtml = (...markers: string[]) => `<!--[-->${markers.join('')}<!--]-->`
     const healthy = '<!--[--><p class="plain">Hello</p><!--]-->'
 
@@ -261,22 +283,21 @@ describe('BlockRenderer', () => {
       wrapper.unmount()
     })
 
-    it('selects a block with Enter or Space on its focused wrapper in the editor, not for a key from inside it', async () => {
-      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true }, attachTo: document.body })
-      const target = marker(wrapper, 'plain').element
+    it('selects a block with its own button in the editor, which holds none of the blocks inside', async () => {
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: nested, editable: true }, attachTo: document.body })
+      const buttons = wrapper.findAll('.block-marker__select')
 
-      for (const key of ['Enter', ' ']) {
-        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-        target.dispatchEvent(event)
-        expect(event.defaultPrevented).toBe(true)
-      }
-      expect(wrapper.emitted('select')).toEqual([['a'], ['a']])
-
-      const inside = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
-      target.querySelector('.plain')?.dispatchEvent(inside)
-      expect(inside.defaultPrevented).toBe(false)
-      expect(wrapper.emitted('select')).toHaveLength(2)
+      expect(buttons.map((button) => button.element.tagName)).toEqual(['BUTTON', 'BUTTON'])
+      expect(buttons.map((button) => button.element.childElementCount)).toEqual([0, 0])
+      await buttons[1]!.trigger('click')
+      expect(wrapper.emitted('select')).toEqual([['inner']])
       wrapper.unmount()
+    })
+
+    it('has no button to select a block on the live page', async () => {
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes } })
+
+      expect(wrapper.find('button').exists()).toBe(false)
     })
   })
 })

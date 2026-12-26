@@ -3142,9 +3142,11 @@ path.
   list such as `ul > li` filled by child blocks becomes `ul > div > li`. The wrapper handles no events on the live
   page: a click or a key press in a block reaches the listeners of the page (a menu that closes on a click outside, a
   delegated click counter) as it would without the wrapper. In the editor preview the same wrapper takes the clicks
-  and the Enter and Space keys that select a block, and it carries the roles and outlines of the selection, with a tab at the frame's top-left corner that names the
-  selected block's type. The
-  wrapper cannot be changed from a block.
+  that select a block and carries the outlines of the selection, with a tab at the frame's top-left corner that names
+  the selected block's type. There the wrapper's first child is an invisible, absolutely positioned
+  `button.block-marker__select`, which takes the keyboard focus and the Enter and Space keys; a selector such as
+  `:first-child` on the block's root therefore does not match in the preview. The wrapper cannot be changed from a
+  block.
 
 ### When a block cannot render
 
