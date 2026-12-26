@@ -21,6 +21,7 @@ import { collectHostWarning, collectedHostWarnings } from "../config/host-warnin
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { relationSettingFindings } from "./relation-settings";
+import { unindexedReferenceWarnings } from "./unindexed-references";
 import { boundConflictProblems } from "./bound-conflicts";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, PATH_PIPELINES, routedCollections, routeOptions, SITE_DEFAULT_MODULE } from "./paths";
@@ -935,6 +936,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const configuredModules = new Set(options.modules.map((entry) => entry.use));
   context.eventsQueued = enabledFeatures.has("eventsQueue");
   context.referencesIndexed = enabledFeatures.has("references");
+  if (context.referencesIndexed) for (const warning of unindexedReferenceWarnings(collections, options.collectionsUi, options.fieldTypes ?? {})) sink.warn(warning);
   context.linksIndexed = enabledFeatures.has("links");
   context.presenceInLists = presencePeekAllowed(options.modules);
   if (context.presenceInLists && !enabledFeatures.has("presence")) {

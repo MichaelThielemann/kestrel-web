@@ -204,11 +204,6 @@ const REFERS = /^(accepts|keeps|checks)/;
 
 const DIFFERENCES: Difference[] = [
   {
-    reason: "the preset states no schema for a json field shown as one file or as a declared type that holds one",
-    applies: ({ kind, form }) => ["a file", "a declared type that holds a file"].includes(kind) && (form.startsWith("a json field shown") || form.startsWith("a field of another")),
-    lacks: (protection) => REFERS.test(protection),
-  },
-  {
     reason: "the reference index reads ref and json columns only",
     applies: ({ declared }) => HOLDS[declared.column] === "a text",
     lacks: (protection) => REFERS.test(protection),
@@ -231,6 +226,14 @@ describe("what the server protects", () => {
     const ui = { notes: { label: { singular: "Note" }, fieldOverrides: { cell: { type: "relation", options: { collection: "offices" } } } } };
     const { problems } = checkPreset({ modules, features, collections: { ...collections, notes: { kind: "multi", fields: { cell: { type: "json" } } } }, collectionsUi: { ...collectionsUi, ...ui }, fieldTypes });
     expect(problems.map(({ message }) => message).filter((message) => message.includes('collectionsUi "notes" field "cell"'))).toHaveLength(1);
+  });
+
+  it("is named at the start for each field whose file or entry the reference index does not read", () => {
+    const { warnings } = checkPreset({ modules, features, collections, collectionsUi, fieldTypes });
+    const named = warnings.flatMap(({ code, message }) => (code === "preset/reference-not-indexed" ? (/"exhibits\.(\w+)"/.exec(message)?.[1] ?? []) : []));
+    const unread = PLACES.filter(({ kind, declared }) => HOLDS[declared.column] === "a text" && inBlock(kind).some((protection) => REFERS.test(protection)));
+    expect(unread.length).toBeGreaterThan(0);
+    expect(named.sort()).toEqual(unread.map(({ name }) => name).sort());
   });
 });
 

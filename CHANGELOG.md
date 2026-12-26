@@ -852,10 +852,25 @@
   type. A module list written by hand passes the same `collectionsUi` and `fieldTypes` to `presetSchemas()` and `referenceSchemas()`; an entry without the
   row schemas is reported as `preset/field-bounds-schema`. Upgrade rules: `kestrel upgrade data` lists the files of another type as `data/media-type` and the files and entries
   that do not exist as `data/missing-reference`.
+- The server checks the file in a `json` field of a collection that the admin shows as `media` without `multiple`, as it
+  does with `multiple`: the field takes the id of a file or `null`, and a write, an import or the restore of a version with a
+  file of a type its `accept` does not allow is refused with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field. The same type check
+  holds for the files in a `json` field shown as a declared field type whose schema marks them with `x-kestrel-ref`, and such a
+  field takes only what that schema allows, or `null`, as a field the content model gives the type does. Before,
+  all of this went through. A stored file of another type stays readable and is delivered, and a write that does not carry the
+  field goes through. A field that names a file which does not exist is saved and keeps the id; the editor names it.
+  Upgrade rules: `kestrel upgrade data` lists a file of another type as `data/media-type`, a file that does not exist as
+  `data/missing-reference` and any other value as `data/field-bounds`.
+- The start warns with `preset/reference-not-indexed` about a field that holds a file or an entry in a column the reference
+  index does not read, such as a `text` field shown as `media` or as a declared field type that marks references with
+  `x-kestrel-ref`: what it uses can be deleted, and the type of its file is not checked, as before. The way out is a `ref` to
+  the media target, which keeps the stored ids, or a `json` field. Upgrade rules: `kestrel check` reports it, and
+  `kestrel upgrade data` lists files that do not exist or are of another type in such a field as well.
 - A declared field type stops the start when a row of a collection's
   repeater uses it and its schema holds a `$ref`, and so does one that marks HTML with `format: "html"` when `collectionsUi`
-  shows a text or `json` field as the type. The message names the field and the `$ref`; write the part it names in
-  its place in `shared/field-types.ts`. A type the content model gives a field of the collection itself is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
+  shows a text or `json` field as the type, and one that marks references with `x-kestrel-ref` when it shows a `json` field as
+  the type. The message names the field and the `$ref`; write the part it names in its place in `shared/field-types.ts`. A type
+  the content model gives a field of the collection itself is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
   of the schema compiler (`can't resolve reference #/$defs/… from id pages.body`). Upgrade rule: none, `kestrel check`
   reports it.
 - A field that the content model declares with a type of your own and `collectionsUi` shows as another type that holds HTML,
@@ -3507,6 +3522,10 @@
 - A link address the server refuses in a row is named as that: the sentence says that the address is not allowed and, on a line
   of its own, which ones are, at the link field of the row and at every other link field. The trash says to create an entry
   with such an address again (`trash.refusal.link.fix`), since nobody can loosen that rule.
+- A file that only a `json` field shown as `media` without `multiple` holds, and a file or an entry that only a `json` field
+  shown as a declared field type holds where the type marks it with `x-kestrel-ref`, can no longer be deleted unnoticed: the
+  delete is refused with 409, for one item and in the bulk action, and "Used in" names the entry. Stored content counts
+  without being saved again: the reference index rebuilds at the first start.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

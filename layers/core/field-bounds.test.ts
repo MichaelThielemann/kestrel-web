@@ -131,7 +131,12 @@ describe("fieldBoundSchemas", () => {
 
   it("states a list bound only for a multiple media or choice field", () => {
     const single = { pages: { fieldOverrides: { gallery: { type: "media", options: { max: 6 } }, picks: { type: "choice", options: { max: 2, choices } } } } };
-    expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded, "pages.picks": { type: ["string", "null"], enum: ["a", "b", null], "x-kestrel-choice": true } });
+    expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded, "pages.gallery": { type: ["string", "null"], "x-kestrel-ref": "media" }, "pages.picks": { type: ["string", "null"], enum: ["a", "b", null], "x-kestrel-choice": true } });
+  });
+
+  it("states the file of a json field shown as a media field, with the types it accepts", () => {
+    const shown = { pages: { fieldOverrides: { gallery: { type: "media", options: { accept: "image" } }, title: { type: "media", options: { accept: "image" } } } } };
+    expect(fieldBoundSchemas(types, shown)).toEqual({ "pages.score": unbounded, "pages.gallery": { type: ["string", "null"], "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] } });
   });
 
   it("leaves a field of a type the model declares itself to its own schema", () => {
@@ -295,6 +300,23 @@ describe("fieldBoundSchemas", () => {
     });
   });
 
+  it("states the schema of a declared type that marks references for a json field shown as it", () => {
+    const card = { $id: "card", type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" } } };
+    const shown = { pages: { fieldOverrides: { tags: { type: "card" }, title: { type: "card" } } } };
+    expect(fieldBoundSchemas(types, shown, { card: { storage: "json", schema: card } })).toEqual({ "pages.score": unbounded, "pages.tags": orNull({ type: "object", properties: card.properties }) });
+  });
+
+  it("refuses to show a field as a declared type that has something to state and refers to another part of itself", () => {
+    const shown = { pages: { fieldOverrides: { tags: { type: "card" } } } };
+    const card = (file: Record<string, unknown>) => ({ card: { storage: "json" as const, schema: { properties: { cover: { $ref: "#/$defs/file" } }, $defs: { file } } } });
+    for (const file of [{ type: "string", "x-kestrel-ref": "media" }, { type: "string", format: "html" }]) {
+      expect(() => fieldBoundSchemas(types, shown, card(file))).toThrow(
+        'pages.tags: a collection field cannot be shown as the field type "card", because its schema refers to another part of itself ("$ref": "#/$defs/file"), which cannot be found from inside the schema of the field. Write that part in place of the "$ref" in shared/field-types.ts, or give the field the type "card" in the content model.',
+      );
+    }
+    expect(fieldBoundSchemas(types, shown, card({ type: "string" }))).toEqual({ "pages.score": unbounded });
+  });
+
   it("refuses a required row field whose condition the schema cannot state, naming the field and the row", () => {
     const row = { rows: { type: "repeater", options: { fields: { price: { type: "text", required: true, condition: { field: "kind", op: { gt: "m" } } } } } } };
     expect(() => fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: row } } } } })).toThrow(
@@ -359,17 +381,18 @@ describe("fieldBoundSchemas", () => {
 describe("referenceFields", () => {
   it("names each field that holds files or entries as the admin shows it, and none that holds other values", () => {
     const fields = { picture: { type: "media" } };
-    const model = { pages: { kind: "multi" as const, fields: { title: { type: "text" }, cover: { type: "ref", to: "media" }, clip: { type: "ref", to: "media" }, owner: { type: "ref", to: "people" }, files: { type: "json" }, rows: { type: "json" }, raw: { type: "json" }, teaser: { type: "card" }, tone: { type: "color" } } } };
-    const shown = { pages: { fieldOverrides: { clip: { options: { accept: "any" } }, files: { type: "media", options: { multiple: true } }, rows: { type: "repeater", options: { fields } } } } };
+    const model = { pages: { kind: "multi" as const, fields: { title: { type: "text" }, sign: { type: "text" }, cover: { type: "ref", to: "media" }, clip: { type: "ref", to: "media" }, owner: { type: "ref", to: "people" }, files: { type: "json" }, rows: { type: "json" }, raw: { type: "json" }, teaser: { type: "card" }, tone: { type: "color" } } } };
+    const shown = { pages: { fieldOverrides: { sign: { type: "media" }, clip: { options: { accept: "any" } }, files: { type: "media", options: { multiple: true } }, rows: { type: "repeater", options: { fields } } } } };
     const declared = { card: { storage: "json" as const, schema: { properties: { cover: { "x-kestrel-ref": "media" } } }, empty: {} }, color: { storage: "text" as const, schema: { type: "string" }, empty: "" } };
     const plain = { required: false, unique: false };
     expect(referenceFields(model, shown, declared)).toEqual({
-      "pages.cover": { stored: "ref", field: { ...plain, type: "media", single: true, options: { accept: "image" } } },
-      "pages.clip": { stored: "ref", field: { ...plain, type: "media", single: true, options: { accept: "any" } } },
-      "pages.owner": { stored: "ref", field: { ...plain, type: "relation", single: true, relation: { collection: "people", many: false } } },
-      "pages.files": { stored: "json", field: { ...plain, type: "media", options: { multiple: true } } },
-      "pages.rows": { stored: "json", field: { ...plain, type: "repeater", options: { fields } } },
-      "pages.teaser": { stored: "json", field: { ...plain, type: "card" } },
+      "pages.sign": { stored: "text", indexed: false, field: { ...plain, type: "media" } },
+      "pages.cover": { stored: "ref", indexed: true, field: { ...plain, type: "media", single: true, options: { accept: "image" } } },
+      "pages.clip": { stored: "ref", indexed: true, field: { ...plain, type: "media", single: true, options: { accept: "any" } } },
+      "pages.owner": { stored: "ref", indexed: true, field: { ...plain, type: "relation", single: true, relation: { collection: "people", many: false } } },
+      "pages.files": { stored: "json", indexed: true, field: { ...plain, type: "media", options: { multiple: true } } },
+      "pages.rows": { stored: "json", indexed: true, field: { ...plain, type: "repeater", options: { fields } } },
+      "pages.teaser": { stored: "json", indexed: true, field: { ...plain, type: "card" } },
     });
   });
 

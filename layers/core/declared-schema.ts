@@ -94,14 +94,12 @@ function embedded(type: string, schema: Schema, where: string, place: keyof type
 /**
  * The schema of a declared field type as a part of another one. In a row of a collection's repeater the field takes what
  * the schema of the type allows, or `null`. A collection field that `collectionsUi` shows as the type does so where the
- * type holds HTML; for one that only marks references it takes every value and states its marks, for any other it states
- * nothing. Throws, naming `where`, for a schema with a `$ref` that has something to state.
+ * type holds HTML or marks references, and states nothing for any other. Throws, naming `where`, for a schema with a
+ * `$ref` that has something to state.
  */
 export function declaredPart(type: string, definition: FieldTypeDefinition, where: string, place: "row" | "field"): Schema {
   const schema = declaredSchema(definition);
-  const html = marksHtml(schema);
-  if (place === "field" && !html && !marksReferences(schema)) return {};
-  return { anyOf: [embedded(type, schema, where, place), place === "row" || html ? NULL : {}] };
+  return place === "field" && !marksHtml(schema) && !marksReferences(schema) ? {} : orNull(embedded(type, schema, where, place));
 }
 
 /**

@@ -2,7 +2,7 @@ import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-referenc
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
-import { declaredPart, holdsProtected, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
+import { declaredPart, declaredSchema, holdsProtected, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -73,17 +73,15 @@ function repeaterSchema(options: unknown, fieldTypes: FieldTypes, where: string)
   return { type: ["array", "null"], ...itemsBounds(options), items: rows };
 }
 
-const holdsHtml = ({ storage, schema }: FieldTypeDefinition): boolean => storage === "richtext" || marksHtml(schema);
+const isMultiple = (options: unknown): options is Record<string, unknown> => isObject(options) && options.multiple === true;
 
-function htmlSchema({ stored, type }: { stored: StorageFieldType; type: string }, fieldTypes: FieldTypes, where: string): Schema | undefined {
-  if (type === "richtext") return stored === "richtext" ? undefined : { type: ["string", "null"], format: "html" };
-  const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
-  return definition === undefined || !holdsHtml(definition) ? undefined : declaredPart(type, definition, where, "field");
+function shownAsDeclared(stored: StorageFieldType, type: string, definition: FieldTypeDefinition, where: string): Schema | undefined {
+  if (stored !== "json" && !marksHtml(declaredSchema(definition))) return undefined;
+  const part = declaredPart(type, definition, where, "field");
+  return isStated(part) ? part : undefined;
 }
 
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
-
-const isMultiple = (options: unknown): options is Record<string, unknown> => isObject(options) && options.multiple === true;
 
 const isChoice = ({ stored, type, options }: Shown): boolean => type === "choice" && (stored === "json" || (stored === "text" && !isMultiple(options)));
 
@@ -95,13 +93,14 @@ function shownChoiceSchema(options: unknown): Schema {
 
 function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
-  const html = htmlSchema(shown, fieldTypes, where);
-  if (html !== undefined) return html;
+  if (type === "richtext") return stored === "richtext" ? undefined : { type: ["string", "null"], format: "html" };
+  const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
+  if (definition !== undefined) return shownAsDeclared(stored, type, definition, where);
   if (isChoice(shown)) return shownChoiceSchema(options);
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return numberSchema(options);
   if (stored !== "json") return undefined;
-  if (type === "media" && isMultiple(options)) return mediaListSchema(options);
+  if (type === "media") return mediaSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
   return undefined;
 }
@@ -116,11 +115,11 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   return shown !== undefined && (isChoice(as) || holdsProtected(shown)) ? shownSchema(name, definition, shown, where) : undefined;
 }
 
-function mediaListSchema(options: unknown): Schema {
+function mediaSchema(options: unknown): Schema {
   const declared: unknown = isObject(options) ? options.accept : undefined;
   const patterns = mediaAcceptPatterns(isMediaAccept(declared) ? declared : undefined);
-  const items: Schema = { type: "string", [REF_KEYWORD]: MEDIA_TARGET, ...(patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns }) };
-  return { type: ["array", "null"], items, ...itemsBounds(options) };
+  const file: Schema = { [REF_KEYWORD]: MEDIA_TARGET, ...(patterns === null ? {} : { [ACCEPT_KEYWORD]: patterns }) };
+  return isMultiple(options) ? { type: ["array", "null"], items: { type: "string", ...file }, ...itemsBounds(options) } : { type: ["string", "null"], ...file };
 }
 
 function numberSchema(options: unknown): Schema | undefined {
@@ -135,6 +134,8 @@ function withNull(type: string, bounds: Schema): Schema | undefined {
 /** A collection field that holds files or entries, as the admin shows it, with the type its column stores. */
 export interface ReferenceField {
   stored: StorageFieldType;
+  /** Whether the reference index reads the column: it reads `ref` and `json` columns only. */
+  indexed: boolean;
   field: SerializedField;
 }
 
@@ -145,20 +146,21 @@ function referenceField(raw: unknown, override: Record<string, unknown> | undefi
   if (name === undefined || !isStorageType(stored)) return undefined;
   const options = isObject(override?.options) ? { options: override.options } : {};
   const base = { required: false, unique: false };
+  const indexed = stored === "ref" || stored === "json";
   if (stored === "ref" && isObject(raw) && typeof raw.to === "string") {
-    if (raw.to !== MEDIA_TARGET) return { stored, field: { ...base, type: "relation", single: true, relation: { collection: raw.to, many: false } } };
-    return { stored, field: { ...base, type: "media", single: true, options: { accept: "image", ...options.options } } };
+    if (raw.to !== MEDIA_TARGET) return { stored, indexed, field: { ...base, type: "relation", single: true, relation: { collection: raw.to, many: false } } };
+    return { stored, indexed, field: { ...base, type: "media", single: true, options: { accept: "image", ...options.options } } };
   }
   const type = typeof override?.type === "string" ? override.type : name;
-  const listed = stored === "json" && (type === "media" || type === "repeater");
+  const listed = type === "media" || (stored === "json" && type === "repeater");
   const marked = Object.hasOwn(fieldTypes, type) && marksReferences(fieldTypes[type]?.schema);
-  return listed || marked ? { stored, field: { ...base, type, ...options } } : undefined;
+  return listed || marked ? { stored, indexed, field: { ...base, type, ...options } } : undefined;
 }
 
 /**
- * The collection fields that hold files or entries, keyed `<collection>.<field>`: a `ref` field, a `json` field shown
- * as a media field or as a repeater, and a field of a type in `fieldTypes` whose schema marks references. A field whose
- * schema the layer ships has no entry.
+ * The collection fields that hold files or entries, keyed `<collection>.<field>`: a `ref` field, a field shown as a media
+ * field, a `json` field shown as a repeater, and a field of a type in `fieldTypes` whose schema marks references, or shown
+ * as one. A field whose schema the layer ships has no entry.
  */
 export function referenceFields(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, ReferenceField> {
   const found: Record<string, ReferenceField> = {};
@@ -174,21 +176,21 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
 
 /**
  * One schema per collection field, keyed `<collection>.<field>`, that states for the server what the field declares in
- * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a text field, `min`,
- * `max` and the decimal places of a number field, the `choices` of a `text` or `json` field shown as a choice, and `min`
- * and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
- * `integer: false` or `decimals`. The lower bound of a text or a list spares an empty one. A media field with
- * `multiple` also states the id of each file as a reference to the media target with its `accept`. A row of a repeater
- * is judged like a row in a block, at any depth: the values of its fields, their bounds, references and required
- * fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in `fieldTypes` that
- * holds HTML states that value, with the positions the server sanitizes (`format: "html"`). For a field whose schema the
- * layer ships, the entry holds the bounds alone.
- * A field the model declares with a type of `fieldTypes` has an entry only where the admin shows it as a choice or as
- * another type that holds a link, HTML, files or entries: the schema of that type together with its own. A field with
- * nothing to state has none.
- * Throws for a required row field whose condition the schema cannot state, for a `zoneField` in a row that names no
- * usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or, where it marks HTML, shown for a text
- * or `json` field, and for a field of a declared type whose marks the type it is shown as does not hold.
+ * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a text field, `min`, `max` and
+ * the decimal places of a number field, the `choices` of a `text` or `json` field shown as a choice, and `min` and
+ * `max` of a list a `json` field is shown as (a repeater, a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares `integer: false` or
+ * `decimals`. The lower bound of a text or a list spares an empty one. A `json` field shown as a media field states the
+ * id of its file, with `multiple` of each file, as a reference to the media target with its `accept`. A row of a
+ * repeater is judged like a row in a block, at any depth: the values of its fields, their bounds, references and
+ * required fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in
+ * `fieldTypes` that holds HTML, and a `json` field shown as one that marks references, states that value with the
+ * positions the server sanitizes (`format: "html"`) and those it guards. For a field whose schema the layer ships, the entry
+ * holds the bounds alone. A field the model declares with a type of `fieldTypes` has an entry only where the admin
+ * shows it as a choice or as another type that holds a link, HTML, files or entries: the schema of that type together with its own. A
+ * field with nothing to state has none. Throws for a required row field whose condition the schema cannot state, for a
+ * `zoneField` in a row that names no usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or,
+ * where it marks HTML or references, shown for such a field, and for a field of a declared type with a `$ref` that is
+ * shown as another type that holds a link, HTML, files or entries.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};

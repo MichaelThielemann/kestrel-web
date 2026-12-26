@@ -459,8 +459,8 @@ rather than booting with something plausible.
   block schema of `pages.body` included. The generated block schema marks each block `media` field with
   `"x-kestrel-ref": "media"` and each `relation` field with its collection, so a file or page used only
   inside a block — also in a `multiple` field, a repeater or a nested block — is indexed, and deleting it
-  answers 409 like a top-level `ref` field. The schema of a collection field shown as `repeater` marks the media and
-  relation fields of its rows the same way, at every depth. Internal links in rich text and `link` fields are indexed
+  answers 409 like a top-level `ref` field. The schema of a collection `json` field shown as `media` marks its file or
+  files, and that of one shown as `repeater` the media and relation fields of its rows, at every depth. Internal links in rich text and `link` fields are indexed
   as before. `references.watch` follows `NODE_ENV` like the validator, so a block edit in development
   applies to the next save; the index itself rebuilds at boot whenever targets, fields or schemas change.
   The schemas come from `referenceSchemas()` (`#kestrel/pipelines`), which a hand-written list uses too
@@ -2737,6 +2737,9 @@ stay checked alongside your addition.
   `maxLength`, `integer: true` next to `decimals` above 0, or `decimals` that is no whole number from 0 to 100.
 - `relation` settings on a field that is no `ref` to a collection and is not shown as a relation →
   `preset/relation-settings-unused`, a warning: they have no effect. Remove them.
+- A field that holds files or entries in a column the reference index does not read, such as a `text` field shown as `media`
+  → `preset/reference-not-indexed`, a warning where the `references` feature is on: what the field uses can be deleted. See
+  "Field bounds and media types".
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
   a warning; no restore pipeline runs `migrations.upgrade`.
 - `audit: { recordChanges: true }` set without the `audit` feature → throws `preset/audit-changes-unused`; a value
@@ -3509,7 +3512,7 @@ Who checks which bound:
 | `decimals` | `numberField`, a number field of a collection | the server |
 | `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server; the admin checks `min` of a repeater and `max` of all but a relation before the request |
 | `choices` | `choiceField`, a collection `text` or `json` field the admin shows as a choice | the server, and the admin |
-| `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
+| `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field (with `multiple` every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
 
 An empty text and an empty list pass `minLength` and `min`: whether the field may stay empty is the matter of `required`.
@@ -3537,10 +3540,18 @@ the file of a page body (`schemas/<name>.body.json`) and the schemas of `setting
 the bounds when the server runs. It reports a references entry with other media types than
 `collectionsUi` accepts as `preset/references-needs-accept`.
 
-The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them, and the
-positions the schema of a declared field type marks with `x-kestrel-ref`, are in the reference index, so the server refuses
-to delete what a row uses, and "Used in" names the entry. The index rebuilds at the start after such a field is added,
-changed or removed, so stored rows count without being saved again.
+A `json` field that `collectionsUi` shows as `media`, with one file or with `multiple`, holds its files like a `ref` to the
+media target. The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them.
+The positions the schema of a declared field type marks with `x-kestrel-ref` count in a field of that type, in a `json` field
+shown as the type and in a row; a field shown as such a type takes only what its schema allows, or `null`. All of them are in the reference index, so the server refuses to delete what such a field or
+row uses, and "Used in" names the entry. The index rebuilds at the start after such a field is added, changed or removed, so
+stored content counts without being saved again.
+
+The index reads `ref` and `json` columns only. A field of another storage type, such as `text`, that is shown as `media` or
+as a type that marks references, or that has such a type itself, is not in it: its file or entry can be deleted while the
+field uses it, and the server does not check the type of its file. The start warns with `preset/reference-not-indexed`,
+naming the field. Declare a `text` field as a `ref` to the media target, which keeps the stored ids. For a type that marks
+references, declare a new `json` field and move the values in a content migration (`docs/migrations.md`).
 
 `settings.navigation` and `redirects.rules` keep the schema of the layer, or the file of your own (§3). The bounds that
 `collectionsUi` declares for them, also for the fields of their rows, are checked beside that schema when the server runs, so
@@ -3548,14 +3559,15 @@ the stricter of the two holds: `redirects.rules` never takes more than its 1,000
 such a schema file while bounds are declared.
 
 A declared type cannot hold a `$ref` where a row uses it, nor one that marks HTML where `collectionsUi` shows a text or `json`
-field as the type, because its schema becomes a part of the schema of that field. The start stops then and names the field;
+field as the type, nor one that marks references where it shows a `json` field as the type, because its schema becomes a part
+of the schema of that field. The start stops then and names the field;
 write the part in place of the `$ref`. The type may hold one where the content model gives a field that type. An `$id` in it
 has no effect in a row. A block that uses such a type stops
 the start as well, with the message of the schema compiler: `can't resolve
 reference #/$defs/… from id pages.body`.
 
 Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
-block and in a list the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
+block and in a `json` field the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
 `DANGLING_REF` by a write that carries it. The editor lists each such place above the form, on pages too, with a link that
 leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
 depends on, in the same row or block. A file in the trash still exists here, an entry in the trash does

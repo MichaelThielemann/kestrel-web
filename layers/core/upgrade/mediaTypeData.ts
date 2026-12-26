@@ -1,7 +1,7 @@
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { matchesMediaAccept } from "../app/utils/media-accept";
-import { MEDIA_TARGET, type HeldReference } from "../held-references";
+import { MEDIA_TARGET } from "../held-references";
 import { docsAnchor } from "./ruleHelpers";
 import { groupedFindings, listed } from "./storedColumns";
 import { notCheckedFinding, referenceSources, storedReferences } from "./storedReferences";
@@ -22,25 +22,23 @@ async function mediaTypes(db: Persistence): Promise<Map<string, string>> {
   }
 }
 
-const refusedOnSave = ({ path, field }: HeldReference): boolean => path.length > 1 || field.type !== "media" || field.single === true || field.options?.multiple === true;
-
 /**
  * The `data/media-type` warnings for a project's stored content: a collection field, a field in the rows of a repeater
  * and a prop of a block in a page body that holds a file whose type the field's `accept` does not allow
  * (`accept: "image"` is `image/*`, `"any"` allows every file), also where a declared field type states the `accept`.
  * One warning per field, row field or block prop, naming the documents and locales, and that the server refuses a save
- * because of it where it checks the type: everywhere but in a `json` field shown as a single file.
+ * because of it where it checks the type: everywhere but in a field of a declared type that is stored as text.
  */
 export async function mediaTypeFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
   const contentTypes = await mediaTypes(db);
   if (contentTypes.size === 0) return [];
   const sources = await referenceSources(root);
   const hits = new Map<string, Hit>();
-  for await (const { key, where, reference } of storedReferences(db, root, model, collectionsUi, sources)) {
+  for await (const { key, where, reference, checked } of storedReferences(db, root, model, collectionsUi, sources)) {
     const { target, id, accept } = reference;
     const contentType = target === MEDIA_TARGET ? contentTypes.get(id) : undefined;
     if (accept === null || contentType === undefined || matchesMediaAccept(contentType, accept)) continue;
-    const hit = hits.get(key) ?? { total: 0, where: [], accept, refused: refusedOnSave(reference) };
+    const hit = hits.get(key) ?? { total: 0, where: [], accept, refused: checked };
     hit.total += 1;
     if (!hit.where.includes(where)) hit.where.push(where);
     hits.set(key, hit);

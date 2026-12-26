@@ -1018,6 +1018,33 @@ describe("the accept option of a collection's media field override", () => {
   });
 });
 
+describe("a field that holds files or entries in a column the reference index does not read", () => {
+  const stamp = { storage: "text" as const, schema: { type: "string", "x-kestrel-ref": "media" } };
+  const card = { storage: "json" as const, schema: { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" } } } };
+  const talks = { talks: { kind: "multi", fields: { title: { type: "text" }, poster: { type: "ref", to: "media" }, files: { type: "json" }, badge: { type: "stamp" }, teaser: { type: "card" } } } };
+  const checked = (fieldOverrides: Record<string, unknown>, features: PresetOptions["features"] = ["references"]) =>
+    checkPreset(options({ modules: baseModules, features, unlimitedLogin: true, collections: talks, collectionsUi: boundaryCast<PresetOptions["collectionsUi"]>({ talks: { fieldOverrides } }, "json"), fieldTypes: { stamp, card } }));
+  const unindexed = (found: ReturnType<typeof checked>) => found.warnings.filter((warning) => warning.code === "preset/reference-not-indexed");
+  const says = (field: string, type: string) =>
+    `preset: the field "talks.${field}" holds files or entries as the type "${type}", but the model stores it as text, which the reference index does not read: what the field uses can be deleted, and the server does not check the type of its file`;
+  const declared = { code: "preset/reference-not-indexed", message: says("badge", "stamp"), hint: 'store the type "stamp" as json in shared/field-types.ts' };
+
+  it("warns about a text field shown as media, without stopping the start", () => {
+    const found = checked({ title: { type: "media" } });
+    expect(unindexed(found)).toEqual([{ code: "preset/reference-not-indexed", message: says("title", "media"), hint: 'declare the field as { type: "ref", to: "media" } or as json in the content model' }, declared]);
+    expect(found.problems.filter((problem) => problem.code === "preset/reference-not-indexed")).toEqual([]);
+  });
+
+  it("warns about a text field shown as a declared type that marks references, and about a field of such a type stored as text", () => {
+    expect(unindexed(checked({ title: { type: "card" } }))).toEqual([{ code: "preset/reference-not-indexed", message: says("title", "card"), hint: "declare the field as json in the content model" }, declared]);
+  });
+
+  it("accepts the fields the index reads, and says nothing where the preset has no index", () => {
+    expect(unindexed(checked({ files: { type: "media" }, poster: { type: "media" } }))).toEqual([declared]);
+    expect(unindexed(checked({ title: { type: "media" } }, []))).toEqual([]);
+  });
+});
+
 describe("the condition of a collection field override", () => {
   const talks = { talks: { kind: "multi", fields: { title: { type: "text" }, url: { type: "text" }, items: { type: "json" }, venue: { type: "json" } } } };
   const withOverrides = (fieldOverrides: Record<string, unknown>) =>

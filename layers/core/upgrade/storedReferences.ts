@@ -26,6 +26,8 @@ export interface StoredReference {
   /** The document, with its language for a localized field. */
   where: string;
   reference: HeldReference;
+  /** Whether the server checks the type of a file the field holds: it does where the reference index reads the field, in a `ref` field, a `json` field and a block. */
+  checked: boolean;
 }
 
 /** The blocks and declared field types of the project at `root`; without either, and with the reason, when they cannot be loaded. */
@@ -42,13 +44,13 @@ const namesIn = (path: ValuePath): string => path.filter((part) => typeof part =
 
 /** Every file and entry the stored content of a project refers to: in the fields of its collections, in the rows of their repeaters at any depth, and in the blocks of its page bodies, in every language. */
 export async function* storedReferences(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined, { blocks, fieldTypes }: ReferenceSources): AsyncGenerator<StoredReference> {
-  for (const [key, { stored, field }] of Object.entries(referenceFields(modelTypes(model), collectionsUi, fieldTypes))) {
+  for (const [key, { stored, indexed, field }] of Object.entries(referenceFields(modelTypes(model), collectionsUi, fieldTypes))) {
     const [collection = "", name = ""] = key.split(".");
     for (const column of fieldColumns(model, collection, name)) {
       for await (const { id, value } of storedValues(db, column, FIELD_STORAGE[stored])) {
         for (const reference of heldReferences({ [name]: field }, { [name]: value }, fieldTypes)) {
           const inside = namesIn([...reference.path.slice(1), ...(reference.within ?? [])]);
-          yield { key: inside === "" ? key : `${key} (${inside})`, where: located(id, column.locale), reference };
+          yield { key: inside === "" ? key : `${key} (${inside})`, where: located(id, column.locale), reference, checked: indexed };
         }
       }
     }
@@ -57,7 +59,7 @@ export async function* storedReferences(db: Persistence, root: string, model: un
   for (const { collection, column, locale } of blockBodyColumns(model, (name) => existsSync(join(root, "schemas", `${name}.body.json`)))) {
     for await (const { id, value } of storedValues(db, { collection, field: "body", column, locale }, "json")) {
       for (const reference of blockReferences(blocks, value, fieldTypes)) {
-        yield { key: `${collection}.body (${reference.block}.${namesIn([...reference.prop, ...(reference.within ?? [])])})`, where: located(id, locale), reference };
+        yield { key: `${collection}.body (${reference.block}.${namesIn([...reference.prop, ...(reference.within ?? [])])})`, where: located(id, locale), reference, checked: true };
       }
     }
   }

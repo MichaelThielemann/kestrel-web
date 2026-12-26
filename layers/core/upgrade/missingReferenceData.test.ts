@@ -82,16 +82,16 @@ defineBlock({ label: 'Hero', slots: ['default'] })
   const pages = {
     locales: ["de", "en"],
     types: {
-      pages: { kind: "multi", fields: { cover: { type: "ref", to: "media" }, office: { type: "ref", to: "offices" }, files: { type: "json" }, teaser: { type: "card" }, panels: { type: "json" }, body: { type: "json", localized: true } } },
+      pages: { kind: "multi", fields: { cover: { type: "ref", to: "media" }, office: { type: "ref", to: "offices" }, files: { type: "json" }, logo: { type: "json" }, stamp: { type: "text" }, teaser: { type: "card" }, panels: { type: "json" }, body: { type: "json", localized: true } } },
       offices: { kind: "multi", fields: { name: { type: "text" } } },
     },
   };
-  const pagesUi = { pages: { fieldOverrides: { files: { type: "media", options: { multiple: true } }, panels: { type: "repeater", options: { fields: { card: { type: "card" } } } } } } };
+  const pagesUi = { pages: { fieldOverrides: { files: { type: "media", options: { multiple: true } }, logo: { type: "media" }, stamp: { type: "media" }, panels: { type: "repeater", options: { fields: { card: { type: "card" } } } } } } };
 
   async function storePage(): Promise<void> {
-    await db.ensureCollection("pages", { cover: "string", office: "string", files: "json", teaser: "json", panels: "json", body__de: "json", body__en: "json" });
+    await db.ensureCollection("pages", { cover: "string", office: "string", files: "json", logo: "json", stamp: "string", teaser: "json", panels: "json", body__de: "json", body__en: "json" });
     await db.createOne("pages", {
-      id: "p1", cover: "gone", office: "closed", files: ["file", "gone"], teaser: { cover: "gone" }, panels: [{ card: { cover: "gone" } }],
+      id: "p1", cover: "gone", office: "closed", files: ["file", "gone"], logo: "gone", stamp: "gone", teaser: { cover: "gone" }, panels: [{ card: { cover: "gone" } }],
       body__en: [{ type: "hero", props: {}, slots: { default: [{ type: "hero", props: { image: "gone", slides: [{ office: "closed" }, { office: "office" }] } }] } }],
     });
   }
@@ -105,6 +105,8 @@ defineBlock({ label: 'Hero', slots: ['default'] })
       ["pages.cover", true],
       ["pages.office", true],
       ["pages.files", false],
+      ["pages.logo", false],
+      ["pages.stamp", false],
       ["pages.teaser (cover)", false],
       ["pages.panels (card.cover)", false],
       ["pages.body (hero.image)", false],
@@ -117,7 +119,7 @@ defineBlock({ label: 'Hero', slots: ['default'] })
     write("shared/field-types.ts", "export default { oops");
     await storePage();
     const findings = await missingReferenceFindings(db, root, pages, pagesUi);
-    expect(findings.map((f) => f.id.replace("data/missing-reference:", ""))).toEqual(["pages.cover", "pages.office", "pages.files", "not-checked"]);
+    expect(findings.map((f) => f.id.replace("data/missing-reference:", ""))).toEqual(["pages.cover", "pages.office", "pages.files", "pages.logo", "pages.stamp", "not-checked"]);
     expect(findings.at(-1)?.message).toContain("were not looked up");
   });
 });

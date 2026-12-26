@@ -319,13 +319,15 @@ describe("stored file references checked against the accept of their field", () 
     }
   });
 
-  it("says that the server refuses a save only for a field whose files it checks, not for a json field shown as a single file", async () => {
+  it("says that the server refuses a save only for a field whose files it checks, not for a declared type stored as text", async () => {
     const root = project();
-    const shown = { pages: { fieldOverrides: { tags: { type: "media", options: { accept: "image" } }, files: collectionsUi.pages.fieldOverrides.files } } };
-    const db = await seeded(root, [{ id: "p1", cover: "pdf", tags: "pdf", files: ["pdf"], body__de: [{ type: "gallery", props: { poster: "pdf" } }] }]);
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { stamp: { storage: "text", schema: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] } } };\n');
+    const shown = { pages: { fieldOverrides: { title: { type: "stamp" }, tags: { type: "media", options: { accept: "image" } }, files: collectionsUi.pages.fieldOverrides.files } } };
+    const db = await seeded(root, [{ id: "p1", title__de: "pdf", cover: "pdf", tags: "pdf", files: ["pdf"], body__de: [{ type: "gallery", props: { poster: "pdf" } }] }]);
     try {
       const findings = await mediaTypeFindings(db, root, model, shown);
-      expect(Object.fromEntries(findings.map((f) => [f.id.slice("data/media-type:".length), /the server refuses/.test(f.suggestion ?? "")]))).toEqual({ "pages.cover": true, "pages.tags": false, "pages.files": true, "pages.body (gallery.poster)": true });
+      expect(Object.fromEntries(findings.map((f) => [f.id.slice("data/media-type:".length), /the server refuses/.test(f.suggestion ?? "")]))).toEqual({ "pages.title": false, "pages.cover": true, "pages.tags": true, "pages.files": true, "pages.body (gallery.poster)": true });
     } finally {
       db.close();
     }
