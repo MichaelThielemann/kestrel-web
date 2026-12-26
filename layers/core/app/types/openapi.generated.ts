@@ -3112,7 +3112,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → End the pipeline with { redirect: { to, status } } on an editor rule or an automatic redirect (a moved document's old path); pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → End the pipeline with { redirect: { to, status, maxAge? } } on an editor rule or an automatic redirect (a moved document's old path); maxAge is on automatic ones only; pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["resolvePage"];
         put?: never;
         post?: never;
@@ -3999,6 +3999,7 @@ export interface components {
         };
         renderRedirects: {
             from: string;
+            maxAge?: number;
             pattern: string;
             /** @enum {integer} */
             status: 301 | 302 | 307 | 308;
@@ -4124,6 +4125,7 @@ export interface components {
             updatedAt: number;
         } | {
             redirect: {
+                maxAge?: number;
                 /** @enum {integer} */
                 status: 301 | 302 | 307 | 308;
                 to: string;
@@ -4167,6 +4169,7 @@ export interface components {
             title?: string | null;
         } | {
             redirect: {
+                maxAge?: number;
                 /** @enum {integer} */
                 status: 301 | 302 | 307 | 308;
                 to: string;
@@ -4992,12 +4995,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -5135,12 +5150,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -5288,12 +5315,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -5432,12 +5471,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -5772,12 +5823,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -5916,12 +5979,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -6499,12 +6574,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -6657,12 +6744,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -6815,12 +6914,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -6973,12 +7084,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -7131,12 +7254,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -7289,12 +7424,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -7664,12 +7811,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -7837,12 +7996,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -8290,9 +8461,21 @@ export interface operations {
                                 _corrected: {
                                     /** @description The first 50 of them, in the order they came back */
                                     corrections: {
-                                        changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                        changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
                                         /** @description The language the value was written in; absent in a collection without languages */
                                         locale?: string;
+                                        /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                        markup?: {
+                                            /** @description the first 16 names, in the order they stand */
+                                            removed: {
+                                                /** @description absent when the element itself was taken out */
+                                                attribute?: string;
+                                                count: number;
+                                                element: string;
+                                            }[];
+                                            /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                            total: number;
+                                        };
                                         /** @description JSON Pointer into the body of the entry, or into the fields the trash held; the document holds the value */
                                         path: string;
                                         /** @description the control characters that were removed, such as U+0007, each once */
@@ -8816,7 +8999,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -8927,7 +9110,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -9038,7 +9221,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -9149,7 +9332,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -11473,12 +11656,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -11634,12 +11829,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -12876,12 +13083,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -13017,12 +13236,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -13168,12 +13399,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -13312,12 +13555,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -13652,12 +13907,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -13796,12 +14063,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -14379,12 +14658,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -14537,12 +14828,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -14695,12 +14998,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -14853,12 +15168,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -15011,12 +15338,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -15169,12 +15508,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -15542,12 +15893,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -15711,12 +16074,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -16451,7 +16826,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -16460,7 +16835,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -16563,7 +16938,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                             indexes: {
@@ -16574,7 +16949,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                             llmsFull: {
@@ -16585,7 +16960,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                             search: {
@@ -16596,7 +16971,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                         };
@@ -16711,7 +17086,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -16720,7 +17095,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -18439,7 +18814,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -18448,7 +18823,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -18572,7 +18947,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -18581,7 +18956,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -21000,6 +21375,18 @@ export interface operations {
                                 document: string;
                                 field?: string;
                                 locale?: string;
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
                                 path?: string;
                                 reason: string;
                                 removed?: string[];
@@ -21080,7 +21467,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.import; the job is an export the caller did not start (`details.reason` `creator`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -23399,12 +23786,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -23745,12 +24144,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -25187,12 +25598,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -25268,12 +25691,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -25361,12 +25796,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -25429,12 +25876,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -25840,12 +26299,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -26174,12 +26645,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -26260,12 +26743,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -26705,12 +27200,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -26915,12 +27422,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -27948,12 +28467,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -28290,12 +28821,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -28798,12 +29341,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -29365,12 +29920,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -29863,12 +30430,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
@@ -30179,12 +30758,24 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
                                 written?: string;
                             }[];
                             /** @description how many there are, also those the list leaves out */
