@@ -7,6 +7,7 @@ import { createValidator, type Validator } from "@michaelthielemann/kestrel-vali
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { boundaryCast } from "./app/utils/cast";
 import { blockSchema } from "./block-schema";
+import { linkValueSchema } from "./block-shape";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock } from "./app/types/kestrel";
 
@@ -334,5 +335,19 @@ describe("blockSchema states the bounds a field declares", () => {
     const multiple: SerializedBlock[] = [{ name: "reel", fields: { clips: { type: "media", required: true, unique: false, options: { multiple: true, accept: ["video/*"] } } } }];
     const schema = boundaryCast<{ $defs: { reel: { properties: { props: { properties: { clips: unknown } } } } } }>(blockSchema(multiple), "json");
     expect(boundaryCast<{ anyOf: { items: unknown }[] }>(schema.$defs.reel.properties.props.properties.clips, "json").anyOf[0]?.items).toMatchObject({ "x-kestrel-ref": "media", "x-kestrel-accept": ["video/*"] });
+  });
+});
+
+describe("the parts of a link address in the shipped schemas", () => {
+  const marks = (properties: Record<string, object>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(properties).flatMap(([name, schema]) => ("x-kestrel-address" in schema ? [[name, schema["x-kestrel-address"]]] : [])));
+
+  it("are marked in a link value, so the server corrects them", () => {
+    expect(marks(boundaryCast<{ properties: Record<string, object> }>(linkValueSchema(), "json").properties)).toEqual({ url: "url", email: "email", tel: "tel", hash: "hash" });
+  });
+
+  it("are marked in both kinds of navigation link", () => {
+    const schema = boundaryCast<{ $defs: { link: { oneOf: { properties: Record<string, object> }[] } } }>(JSON.parse(readFileSync(join(root, "schemas/settings.navigation.json"), "utf8")), "json");
+    expect(schema.$defs.link.oneOf.map((branch) => marks(branch.properties))).toEqual([{ hash: "hash" }, { url: "url" }]);
   });
 });

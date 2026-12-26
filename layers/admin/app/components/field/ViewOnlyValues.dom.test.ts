@@ -102,7 +102,7 @@ describe('a link for a reader who may not write', () => {
     [{ type: 'external', url: 'https://example.test/a' }, 'https://example.test/a'],
     [{ type: 'external', url: '/contact' }, '/contact'],
     [{ type: 'email', email: 'info@example.test' }, 'mailto:info@example.test'],
-    [{ type: 'tel', tel: '+49 30 1' }, 'tel:+49%2030%201'],
+    [{ type: 'tel', tel: '+49 30 1' }, 'tel:+49301'],
   ])('offers to open the target of %o', async (modelValue, href) => {
     const { wrapper } = await mountReader(FieldLink, { field: field({ type: 'link' }), name: 'Link', modelValue })
     expect(wrapper.get('a.ui-link__open').attributes('href')).toBe(href)

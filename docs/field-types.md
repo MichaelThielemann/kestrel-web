@@ -72,6 +72,11 @@ export default defineFieldTypes({
 A mark (`format: "html"`, `x-kestrel-address`, `x-kestrel-filled`, `x-kestrel-ref`, `x-kestrel-accept`) at a place
 the server does not read, for example under `then`, stops the build. The message names the type, the place and the fix.
 
+A string that holds a part of a link address is marked `x-kestrel-address` with `url`, `email`, `tel` or `hash`. When it
+is saved, the server removes control characters and white space at its edges, and the leading `#` of an anchor, and
+names the change in `_corrected`. Link values and the default navigation schema carry the mark; a string without it is
+stored as it was sent.
+
 `defineFieldTypes` throws at config time for a bad name, a storage type the content module does not
 have, or a `schema` that is not an object.
 

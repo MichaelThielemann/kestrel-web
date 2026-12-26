@@ -36,6 +36,8 @@ export const PUBLIC_HELPERS: ReadonlySet<string> = new Set([
   "useSiteLocaleLinks",
   "useLinkHref",
   "linkHrefOf",
+  "mailtoHref",
+  "telHref",
   "useSanitizedHtml",
   "useMediaItem",
   "useCollectionData",

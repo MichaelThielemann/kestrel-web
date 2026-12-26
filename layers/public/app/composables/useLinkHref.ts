@@ -1,5 +1,5 @@
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
-import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
+import { mailtoHref, safeLinkUrl, telHref } from '#kestrel-core/app/utils/link-url'
 
 export interface ResolvableLink {
   type: string
@@ -22,9 +22,9 @@ export function linkHrefOf(value: ResolvableLink | null | undefined): string | n
     case 'external':
       return value.url ? safeLinkUrl(value.url) : null
     case 'email':
-      return value.email ? `mailto:${value.email}` : null
+      return value.email ? mailtoHref(value.email) : null
     case 'tel':
-      return value.tel ? `tel:${value.tel}` : null
+      return value.tel ? telHref(value.tel) : null
     default:
       return null
   }

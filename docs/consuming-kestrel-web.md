@@ -3520,6 +3520,13 @@ a target outside the rule, such as one stored before the rule existed, gives `nu
 gives `null` as well. The admin's `linkHref()` follows the same rule for external targets. Render link fields
 through `useLinkHref()` rather than reading `url` yourself.
 
+For an e-mail address or a phone number in a template of your own, use `mailtoHref(address)` and `telHref(number)`,
+both auto-imported; `useLinkHref()` uses them too. `mailtoHref` percent-encodes the local part, writes a domain with
+non-ASCII characters as punycode, takes several addresses separated by commas and keeps what follows the first `?`
+(`?subject=Hello`) as written, with each recipient trimmed. `telHref` leaves out the white space, keeps what is already
+percent-encoded and encodes the rest. Neither lets a quote through, so the result can be put into an attribute, and
+neither throws.
+
 `kestrel upgrade data` reports stored link values outside the rule (`data/link-target`), per collection and
 field, with the documents and locales that hold them. Replace those targets in the admin; the document
 cannot be saved until then.
@@ -6126,7 +6133,7 @@ Five things a consumer can still do that the admin cannot defend against. Treat 
   a helper would run your function instead. The layers import their helpers explicitly and keep calling their own.
   `useSitePage` in your `app/composables` would take over your calls of `useSitePage()`, for example. The build warns
   once per name with both sources; it does not stop. Reported are the helpers this guide offers for your own calls:
-  `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`,
+  `useApi`, `useCapabilities`, `useSitePage`, `useSiteLocale`, `useSiteLocaleLinks`, `useLinkHref`, `linkHrefOf`, `mailtoHref`, `telHref`,
   `useSanitizedHtml`, `useMediaItem`, `useCollectionData`, `useSiteSearch`, `resolveRichtextLinks`, `stripBrokenPageLinks`, `formatFieldDate`,
   `formatFieldDateRange`, `formatFieldTime`, `untranslatedPagesOf`, `previewBannerOf`, `defineBlock`, `textField`, `richtextField`,
   `slugField`, `numberField`, `booleanField`, `datetimeField`, `dateRangeField`, `timeField`, `timeZoneField`, `choiceField`, `linkField`, `mediaField`, `relationField`, `jsonField` and

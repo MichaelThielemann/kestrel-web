@@ -283,7 +283,8 @@
                         "minLength": 1
                       },
                       "hash": {
-                        "type": "string"
+                        "type": "string",
+                        "x-kestrel-address": "hash"
                       },
                       "label": {
                         "type": [
@@ -308,7 +309,8 @@
                       "url": {
                         "type": "string",
                         "minLength": 1,
-                        "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?:|[Mm][Aa][Ii][Ll][Tt][Oo]:|[Tt][Ee][Ll]:|[/#?])"
+                        "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?:|[Mm][Aa][Ii][Ll][Tt][Oo]:|[Tt][Ee][Ll]:|[/#?])",
+                        "x-kestrel-address": "url"
                       },
                       "label": {
                         "type": [
