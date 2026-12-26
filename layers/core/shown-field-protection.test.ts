@@ -205,7 +205,7 @@ async function writesOf({ fieldTypes, fields }: ReturnType<typeof drawn>): Promi
       for (const step of own) {
         if (step === "validate.check" && !validator!.check("exhibits.field", current).ok) return { refusedBy: "check" };
         if (step === "validate.sanitize") current = validator!.sanitize("exhibits.field", current);
-        if (step === "validate.sanitizeHtml" && typeof current === "string") current = plainText.sanitizeHtml(current);
+        if (step === "validate.sanitizeHtml" && typeof current === "string") current = plainText.sanitizeHtml(current).html;
       }
       return FITS[column ?? ""]?.(current) === true ? { stored: current } : { refusedBy: "column" };
     }];

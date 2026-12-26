@@ -50,7 +50,7 @@ async function cleaningOf(root: string, types: Record<string, FieldTypesModel>, 
   if (fields === undefined) return undefined;
   const whole = fields.whole.length > 0;
   const validator = await createValidator({ schemas: whole ? {} : collectionFieldSchemas(types, collectionsUi, fieldTypes), maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
-  const clean = (value: unknown): unknown => (whole ? (typeof value === "string" ? validator.sanitizeHtml(value) : value) : validator.sanitize(key, value));
+  const clean = (value: unknown): unknown => (whole ? (typeof value === "string" ? validator.sanitizeHtml(value).html : value) : validator.sanitize(key, value));
   return { clean, close: () => validator.close() };
 }
 
