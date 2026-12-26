@@ -81,7 +81,7 @@ describe("dateRangeField", () => {
   it("serializes the type, its options and a required range", () => {
     const declared = dateRangeField({ required: true, mode: "date", fromLabel: { en: "Opens", de: "Öffnet" }, toLabel: "Closes" });
     expect(declared[KESTREL_FIELD]).toEqual({ type: "dateRange", required: true, unique: false, options: { mode: "date", fromLabel: { en: "Opens", de: "Öffnet" }, toLabel: "Closes" } });
-    expect(declared.type).toBe(Object);
+    expect(declared.type).toEqual([Object, null]);
   });
 
   it("gives every prop its own copy of an object default", () => {
@@ -98,7 +98,7 @@ describe("timeField and timeZoneField", () => {
   it("serializes the type, its step and a required time", () => {
     const declared = timeField({ required: true, step: 15, label: "Opens" });
     expect(declared[KESTREL_FIELD]).toEqual({ type: "time", required: true, unique: false, label: "Opens", options: { step: 15 } });
-    expect(declared.type).toBe(String);
+    expect(declared.type).toEqual([String, null]);
     expect(timeField()[KESTREL_FIELD]).toEqual({ type: "time", required: false, unique: false });
   });
 

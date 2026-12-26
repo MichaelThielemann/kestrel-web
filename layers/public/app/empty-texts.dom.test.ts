@@ -10,8 +10,6 @@ import { tempDir } from '../../../test-setup/temp-dir.ts'
 const PLAYGROUND = 'playground/app/blocks'
 const TEMPLATE = 'packages/create-kestrel/template/app/blocks'
 
-const REQUIRED_PROP_IS_NULL = /Invalid prop: type check failed for prop .+ got Null/
-
 type Block = Component & { props?: Record<string, unknown> }
 
 const templateCopy = tempDir('.template-blocks-', resolve(process.cwd(), 'layers/public'))
@@ -48,7 +46,7 @@ describe('the blocks of the playground and of a new project', () => {
     const wrapper = await mountSuspended(block, { route: '/', props: Object.fromEntries(props.map((name) => [name, null])) })
     expect(wrapper.html()).not.toMatch(/null|undefined|NaN/)
     const messages = warnings.flatMap((spy) => spy.mock.calls.map(([message]) => String(message)))
-    expect(messages.filter((message) => !REQUIRED_PROP_IS_NULL.test(message))).toEqual([])
+    expect(messages).toEqual([])
   })
 
   it.each(all.filter(({ props }) => props.includes('cta')))('$name shows the address of a link whose text is null', async ({ block, props }) => {

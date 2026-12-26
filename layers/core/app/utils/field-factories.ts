@@ -49,8 +49,9 @@ function serialize(type: string, opts: BaseFieldOptions, extra?: Partial<Seriali
 const clone = <T>(value: T): T => boundaryCast<T>(JSON.parse(JSON.stringify(value)), "json");
 
 function prop<T>(field: SerializedField, ctor: unknown): FieldProp<T> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ctor is one of the built-in constructors (String, Number, Boolean, Object, Array); Vue's PropType has no generic signature that infers T from a runtime constructor reference
-  const declaration: FieldProp<T> = { type: ctor as PropType<T>, required: field.required, [KESTREL_FIELD]: field };
+  const type = field.required ? [ctor, null].flat() : ctor
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- type is built from the built-in constructors (String, Number, Boolean, Object, Array) and null; Vue's PropType has no generic signature that infers T from a runtime constructor reference
+  const declaration: FieldProp<T> = { type: type as PropType<T>, required: field.required, [KESTREL_FIELD]: field };
   if ("default" in field) {
     const value = field.default;
     declaration.default = boundaryCast<FieldProp<T>["default"]>(value !== null && typeof value === "object" ? () => clone(value) : value, "json");
