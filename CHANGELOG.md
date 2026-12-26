@@ -3966,6 +3966,12 @@
   cells of a table apart and names the pictures, tables, anchors and formats that went. The admin schema names how many
   versions the server keeps (`revisionsKept`), so that the question promises no version the save removes. New text keys
   `richtext.loss.*`, `ask.removal.*`, `revisions.diffGone` and `revisions.diffCome`.
+- An entry whose stored rich text holds something the website does not allow in texts, such as a script or an embedded
+  frame, says so when it is opened: above the form with the place, and at the field with what goes. The first save or
+  publication that sends such a text asks once, also when only another block or row was changed. A stored alignment, which
+  went without a question, is asked for as well; pasted text comes without its alignment. The notice after a save, an import or a restore names what cleaning took
+  out of a text in the same words, such as "1 script", and no longer by its tags; for an uploaded file the tags stay. New
+  text keys `cleaned.*`, `removal.*` and `corrections.content*`; `richtext.loss.*` and `ask.removal.cause.*` have new ones.
 - Where a website no longer has a field of a block or of a row, a slot or a member of a field type, a save asks before
   it removes what is stored there. The entry names every such value with its place above the form, the block, the row or
   the field shows it as text to copy it, with a button that removes it, and the first save or publication that sends it

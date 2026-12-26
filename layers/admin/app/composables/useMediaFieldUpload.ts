@@ -45,8 +45,9 @@ export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
 
   function sayLost(batch: typeof stored): void {
     const places = new Map(batch.flatMap(({ item, fileName }) => lostIn({ result: item }).map((lost) => {
-      const label = t(lost.path.endsWith('/filename') ? 'mediaDetail.name' : 'media.typeFile')
-      return [lost, { label: t('corrections.placeNamed', { label, name: saidName(item.filename) }), given: fileName }] as const
+      const kind = lost.path.endsWith('/filename') ? 'fileName' : 'file'
+      const label = t(kind === 'fileName' ? 'mediaDetail.name' : 'media.typeFile')
+      return [lost, { label: t('corrections.placeNamed', { label, name: saidName(item.filename) }), kind, given: fileName }] as const
     })))
     if (places.size === 0) return
     toastDone(deps, null, correctionsNotice(t, deps.lang?.(), { corrections: [...places.keys()], total: places.size }, (lost) => places.get(lost) ?? { label: '' }, t('corrections.uploadLead')))

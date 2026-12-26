@@ -71,6 +71,13 @@ describe('the style rules that come with pasted HTML', () => {
     expect(loss).toEqual({ ...NONE, pictures: 1 })
   })
 
+  it('leave the alignment out, that of a rule, a block, a cell and what holds them', () => {
+    const { html, loss } = read('<style>p.a { text-align: justify; font-weight: 700 }</style><p class="a">a</p><div style="text-align: center"><h2 style="color: red; text-align: right">b</h2></div><table style="text-align: center"><tr><td style="text-align: right">c</td><td>d</td></tr></table>')
+    expect(html).not.toContain('text-align')
+    expect(html).toContain('<p class="a" style="font-weight: 700;">a</p><div><h2 style="color: red;">b</h2></div>')
+    expect(loss).toEqual({ ...NONE, tables: 1 })
+  })
+
   it('hide a picture nobody could see', () => {
     expect(read(`<style>img { display: none }</style>${PICTURE}`).loss).toEqual(NONE)
   })

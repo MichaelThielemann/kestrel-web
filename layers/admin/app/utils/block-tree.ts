@@ -381,11 +381,12 @@ export function firstMatchingId(blocks: BlockRow[], ids: Set<string>): string | 
 const EXCERPT_LENGTH = 40
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
+const CODE = /<(script|style)(?:\s[^<>]*)?>[^]*?(?:<\/\1\s*>|$)/gi
 const INSIDE_WORDS = /<\/?(?:a|b|code|em|i|mark|s|span|strong|sub|sup|u)(?:\s[^<>]*)?>/gi
 
 /** The words of rich text on one line. */
 export function richtextWords(html: string): string {
-  return withoutTags(html.replace(INSIDE_WORDS, ''), ' ')
+  return withoutTags(html.replace(CODE, ' ').replace(INSIDE_WORDS, ''), ' ')
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, ' ')
     .trim()

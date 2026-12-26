@@ -43,7 +43,7 @@ describe('ui/Richtext warning about formatting the field does not allow', () => 
   it('says what a save removes once the field was edited', async () => {
     const { wrapper, editor } = await mountEditor('<p><strong>bold</strong></p>', { formats: [] })
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toContain('Formatting is removed when you edit and save: Bold.')
+    expect(notice(wrapper).text()).toContain('Formatting is removed when you change this text and save: Bold.')
     editor.commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(notice(wrapper).text()).toContain('removed when you save'))
   })
@@ -68,15 +68,10 @@ describe('ui/Richtext warning about formatting the field does not allow', () => 
     expect(notice(wrapper).exists()).toBe(false)
   })
 
-  it('warns about a stored alignment the page does not show', async () => {
-    const { wrapper } = await mountEditor('<p style="text-align: center">centered</p>')
+  it.each(['center', 'left'])('says that a stored alignment goes: %s', async (side) => {
+    const { wrapper } = await mountEditor(`<p style="text-align: ${side}">Quay</p>`)
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toContain('no effect on the website')
-  })
-
-  it('does not count left alignment as hidden formatting', async () => {
-    const { wrapper } = await mountEditor('<p style="text-align: left">left</p>')
-    expect(notice(wrapper).exists()).toBe(false)
+    expect(notice(wrapper).text()).toContain('Removed when you change this text and save: alignment.')
   })
 
   it('follows content that is set from outside', async () => {
@@ -155,6 +150,6 @@ describe('ui/Richtext warning about links a save would drop', () => {
   it('takes a link for a format where the field offers none, so that no new address is asked for', async () => {
     const { wrapper } = await mountEditor('<p><a href="legacy:page:7">old</a></p>', { formats: ['italic'] })
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toBe('About the formattingFormatting is removed when you edit and save: Link. The editor cannot keep it here. The words stay.')
+    expect(notice(wrapper).text()).toBe('About the formattingFormatting is removed when you change this text and save: Link. The editor cannot keep it here. The words stay.')
   })
 })

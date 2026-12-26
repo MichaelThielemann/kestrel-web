@@ -9,6 +9,7 @@ import { contentLang } from '../../utils/field-lang'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import { BLOCK_SCOPE_PREFIX, editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
+import { useAwaitedChange } from '../../composables/useAwaitedChange'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -23,7 +24,10 @@ const note = ref<DisplayText | null>(null)
 const counter = computed(() => (words.value === null ? undefined : t(words.value === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words.value })))
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
-const removed = (value: string) => form?.removedFrom?.(scope?.startsWith(BLOCK_SCOPE_PREFIX) ? scope.slice(BLOCK_SCOPE_PREFIX.length) : null, props.fieldKey ?? '', value)
+const inBlock = scope?.startsWith(BLOCK_SCOPE_PREFIX) === true
+const removed = (value: string) => form?.removedFrom?.(inBlock ? scope.slice(BLOCK_SCOPE_PREFIX.length) : null, props.fieldKey ?? '', value)
+const after = useAwaitedChange(() => (scope === null ? [] : [inBlock ? form?.blocksField.value ?? '' : scope]))
+const held = computed(() => (scope === null ? undefined : after.value === undefined ? {} : { after: after.value }))
 const announced = computed(() => {
   const state = form?.saveState?.value.state
   if (state === 'saving') return t('editorStatus.detail.saving')
@@ -55,6 +59,8 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         :config="config"
         :rebase-key="form?.baselineGeneration.value"
         :removed="removed"
+        :held="held"
+        :blocks="form?.blocksField.value !== ''"
         :aria-label="name"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"

@@ -5,7 +5,7 @@ import { numberingLost } from './list-numbering'
 import { CELL_SEPARATOR } from './unfold'
 
 /** Nothing is lost. */
-export const NO_LOSS: RichtextLoss = { pictures: [], tables: 0, anchors: 0, formats: [], alignment: false, links: [] }
+export const NO_LOSS: RichtextLoss = { pictures: [], tables: 0, anchors: 0, formats: [], alignment: false, links: [], cleaned: [] }
 
 /** The body `html` reads as. */
 export const bodyOf = (html: string): HTMLElement => new DOMParser().parseFromString(html, 'text/html').body
@@ -59,7 +59,7 @@ export function keepsWords(before: string, after: string): boolean {
 
 /** Whether a save of the edited text takes something out of storage. */
 export function removesAnything(loss: RichtextLoss): boolean {
-  return loss.pictures.length + loss.tables + loss.anchors + loss.formats.length + loss.links.length > 0
+  return loss.alignment || loss.pictures.length + loss.tables + loss.anchors + loss.formats.length + loss.links.length + loss.cleaned.length > 0
 }
 
 /** What `all` loses more than `some`. */
@@ -69,7 +69,24 @@ export function beyond(all: RichtextLoss, some: RichtextLoss): RichtextLoss {
     tables: Math.max(0, all.tables - some.tables),
     anchors: Math.max(0, all.anchors - some.anchors),
     formats: without(all.formats, some.formats),
-    alignment: false,
+    alignment: all.alignment && !some.alignment,
     links: without(all.links, some.links),
+    cleaned: without(all.cleaned, some.cleaned),
+  }
+}
+
+/** What both `one` and `other` lose. */
+export const inBoth = (one: RichtextLoss, other: RichtextLoss): RichtextLoss => beyond(one, beyond(one, other))
+
+/** Everything `losses` lose. */
+export function together(losses: readonly RichtextLoss[]): RichtextLoss {
+  return {
+    pictures: losses.flatMap(({ pictures }) => pictures),
+    tables: losses.reduce((sum, { tables }) => sum + tables, 0),
+    anchors: losses.reduce((sum, { anchors }) => sum + anchors, 0),
+    formats: losses.flatMap(({ formats }) => formats),
+    alignment: losses.some(({ alignment }) => alignment),
+    links: losses.flatMap(({ links }) => links),
+    cleaned: losses.flatMap(({ cleaned }) => cleaned),
   }
 }

@@ -30,7 +30,7 @@ export const isShortened = (upload: Pick<NamedUpload, 'result'>): boolean => los
 /** What cleaning took out of an uploaded file, in one line; `undefined` for a file that is stored as it was sent. */
 export function cleanedText(t: Translate, upload: Pick<NamedUpload, 'result'>): string | undefined {
   const cleaned = lossOf(upload, 'disallowed-markup')
-  return cleaned === undefined ? undefined : correctionText(t, undefined, cleaned) ?? undefined
+  return cleaned === undefined ? undefined : correctionText(t, undefined, cleaned, { kind: 'file' }) ?? undefined
 }
 
 /** What a shortened upload says: why a part of its name is missing, the name it was given and the one it is stored under. */

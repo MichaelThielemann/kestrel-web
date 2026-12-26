@@ -11,8 +11,9 @@ import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { valueHtml } from '../../utils/richtext/after-last-block'
 import { editableHtml, PARSE_STORED } from '../../utils/richtext/stored-html'
-import { keepsWords } from '../../utils/richtext/gone-content'
+import { keepsWords, NO_LOSS } from '../../utils/richtext/gone-content'
 import type { RemovedText } from '../../utils/richtext/removed-texts'
+import { cleaningLoss } from '../../utils/richtext/cleaned-content'
 import { storedNote } from '../../utils/richtext/stored-note'
 import { detectRichtextLoss, stillLost, type RichtextLoss } from '../../utils/richtext-loss'
 import { CopyAsLines, PasteAsEntered } from '../../utils/richtext/paste-as-entered'
@@ -37,8 +38,10 @@ const props = withDefaults(
     config?: RichtextConfig
     rebaseKey?: number
     removed?: (value: string) => RemovedText | undefined
+    held?: { after?: string }
+    blocks?: boolean
   }>(),
-  { disabled: false },
+  { disabled: false, blocks: true },
 )
 const model = defineModel<string | null>()
 const note = defineModel<DisplayText | null>('note', { default: null })
@@ -135,7 +138,12 @@ watch(() => props.rebaseKey, () => {
   takeAsStored(e, model.value)
 })
 
-const removal = computed(() => (loss.value ? storedNote(t, loss.value, props.readonly ? 'viewed' : edited.value ? (reworded.value ? 'reworded' : 'edited') : 'stored') : null))
+const cleaning = computed(() => (props.held && loss.value ? cleaningLoss(opened?.html ?? '') ?? NO_LOSS : null))
+const removal = computed(() => {
+  if (!loss.value) return null
+  const state = props.readonly ? 'viewed' : edited.value ? (reworded.value ? 'reworded' : 'edited') : 'stored'
+  return storedNote(t, loss.value, state, cleaning.value ? { cleaning: cleaning.value, ...props.held } : undefined, props.blocks)
+})
 const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined)
 
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))

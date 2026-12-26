@@ -10,6 +10,7 @@ import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
 import type { FieldUploads } from '../composables/useFieldUploads'
+import type { CleanedPlace } from './richtext/cleaned-texts'
 import type { RemovedText } from './richtext/removed-texts'
 import type { StrayValue } from './stray-values'
 import type { ValuePath } from '#kestrel-core/held-references'
@@ -101,6 +102,8 @@ export interface EditorFormContext {
   refusedGone?: Readonly<Ref<ReadonlySet<string>>>
   /** Takes one of `strays` out of the form as an undo step of its own. */
   removeStray?: (stray: StrayValue) => void
+  /** The stored texts the server stores without some of their parts the next time. */
+  cleaned?: ComputedRef<readonly CleanedPlace[]>
   /** The collection's start page, `undefined` for one without. */
   startPage?: Readonly<Ref<StartPage | undefined>>
   /** Whether the entry is new and nothing has been entered yet. */

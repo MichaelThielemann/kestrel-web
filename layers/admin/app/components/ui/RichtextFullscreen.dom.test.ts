@@ -135,6 +135,7 @@ describe('field/Richtext in full screen', () => {
     const context = boundaryCast<EditorFormContext>({
       baselineGeneration: ref(0),
       saving: ref(false),
+      blocksField: ref('body'),
       saveState: computed(() => ({ state: dirty.value ? 'save' as const : 'saved' as const, off: !dirty.value, behind: false, savedAt: null, formId: 'entry-form' })),
     }, 'host')
     const wrapper = await mountSuspended(FieldRichtext, {
@@ -156,6 +157,7 @@ describe('field/Richtext in full screen', () => {
     const context = boundaryCast<EditorFormContext>({
       baselineGeneration: ref(0),
       saving: ref(false),
+      blocksField: ref('body'),
       saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form', label: 'Create again', name: undefined })),
     }, 'host')
     await fullscreen(context)
@@ -167,6 +169,7 @@ describe('field/Richtext in full screen', () => {
     const context = boundaryCast<EditorFormContext>({
       baselineGeneration: ref(0),
       saving: ref(false),
+      blocksField: ref('body'),
       saveState: computed(() => ({ state: 'save' as const, off: false, behind: false, savedAt: null, formId: 'entry-form' })),
       onRefusedSave: (leave: () => Promise<void>) => { exits.push(leave); return () => { exits.splice(exits.indexOf(leave), 1) } },
     }, 'host')

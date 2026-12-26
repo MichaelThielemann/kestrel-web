@@ -44,7 +44,7 @@ test("a stored table opens as rows of text and stays stored until its own text i
   await openTexts(page, id);
   const first = field(page, "first");
   await expect(editorIn(first).locator("p")).toHaveText(["Vorab", "Tag | Halle 1", "Montag | 9 Uhr"]);
-  await expect(noticeIn(first)).toContainText("Nach einer Änderung entfällt beim Speichern: 1 Tabelle.");
+  await expect(noticeIn(first)).toContainText("Nach einer Änderung an diesem Text entfällt beim Speichern: 1 Tabelle.");
   await expect(noticeIn(first)).toContainText("Die Wörter der Tabelle bleiben, eine Zeile je Absatz.");
   await expect(saveButton(page)).toBeDisabled();
 
@@ -65,7 +65,7 @@ test("a stored table opens as rows of text and stays stored until its own text i
 
   await editorIn(first).click();
   for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
-  await expect(noticeIn(first)).toContainText("Nach einer Änderung entfällt beim Speichern: 1 Tabelle.");
+  await expect(noticeIn(first)).toContainText("Nach einer Änderung an diesem Text entfällt beim Speichern: 1 Tabelle.");
   await expect(saveButton(page)).toBeDisabled();
 
   await addWord(page, editorIn(first));

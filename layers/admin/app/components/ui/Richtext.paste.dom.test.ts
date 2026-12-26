@@ -9,6 +9,7 @@ import type { RichtextFieldDefOptions } from '#kestrel-core/app/types/kestrel'
 import { spokenText, type DisplayText } from '../../utils/display-text'
 import { EXCEL, GOOGLE_SHEETS, SHEET_AS_TEXT } from '../../utils/__fixtures__/clipboards'
 import { valueHtml } from '../../utils/richtext/after-last-block'
+import { cleaningLoss } from '../../utils/richtext/cleaned-content'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import UiRichtext from './Richtext.vue'
 import RichtextToolbar from './RichtextToolbar.vue'
@@ -184,6 +185,20 @@ describe('ui/Richtext pasted text', () => {
     link.editor.commands.setTextSelection(1)
     pasteHtml(link.editor, '<p>x</p>')
     expect(link.editor.getText()).toBe('xone two')
+  })
+
+  it.each([
+    ['justified text of a word processor', '<style>p.MsoNormal { text-align: justify }</style><p class="MsoNormal">a</p><p class="MsoNormal">b</p>'],
+    ['centred text of an online document', '<p dir="ltr" style="line-height:1.38;text-align: center;"><span>a</span></p><h2 style="text-align: center"><span>b</span></h2>'],
+    ['aligned text of this editor', '<p data-pm-slice="1 1 []" style="text-align: right;">a</p><p style="text-align: right;">b</p>'],
+  ])('brings %s without its alignment, which no save would keep, and says nothing about it', async (_name, html) => {
+    const { editor, note } = await mountEditor('<p>x</p><p></p>')
+    editor.commands.setTextSelection(4)
+    pasteHtml(editor, html)
+    await nextTick()
+    expect(editor.getText({ blockSeparator: '|' })).toBe('x|a|b')
+    expect(cleaningLoss(editor.getHTML())).toBeNull()
+    expect(note()).toBeNull()
   })
 
   it('comes back as it was when it was copied here', async () => {

@@ -34,7 +34,7 @@ export interface PastedHtml {
 
 const TABLE_PART = /<(?:caption|col|colgroup|tbody|td|tfoot|th|thead|tr)\b/iy
 const SPACE_OR_META = /\s+|<meta\b[^>]*>/iy
-const LOOKS = ['font-weight', 'font-style', 'text-decoration', 'vertical-align', 'text-align', 'white-space', 'display']
+const LOOKS = ['font-weight', 'font-style', 'text-decoration', 'vertical-align', 'white-space', 'display']
 const RULE = 'richtext.horizontalRule'
 const LINK = 'richtext.link'
 const SCRIPT_ADDRESS = /^\s*(?:data|javascript|vbscript):/i
@@ -90,6 +90,14 @@ function inlineStyleRules(document: Document): void {
   }
 }
 
+function takeOutAlignment(body: HTMLElement): void {
+  for (const element of body.querySelectorAll('[style]')) {
+    if (!(element instanceof HTMLElement) || element.style.textAlign === '') continue
+    element.style.removeProperty('text-align')
+    if (element.style.length === 0) element.removeAttribute('style')
+  }
+}
+
 function lostFormats(body: HTMLElement, html: string, schema: Schema): Pick<PasteLoss, 'rules' | 'links' | 'formats'> {
   const lost = structuresNotOffered(schema, html)
   const refused = [...body.querySelectorAll('a[href]')].filter((link) => {
@@ -115,13 +123,14 @@ function textsOf(body: HTMLElement): Text[] {
  * Reads pasted HTML for a field with this `schema`. A table becomes one paragraph per row with `CELL_SEPARATOR`
  * between its cells; empty cells before the last filled one keep their place. A table without a row of two filled
  * cells only arranges its content and is unwrapped without counting. The look of a cell, of what holds it and of the
- * style rules that come with the HTML goes over to the words. Pictures and embedded content are taken out and counted
- * unless nobody could see them.
+ * style rules that come with the HTML goes over to the words, except for the alignment, which no text may hold.
+ * Pictures and embedded content are taken out and counted unless nobody could see them.
  */
 export function readPastedHtml(html: string, schema: Schema): PastedHtml {
   const parsed = new DOMParser().parseFromString(startsInsideTable(html) ? `<table>${html}</table>` : html, 'text/html')
   const { body } = parsed
   inlineStyleRules(parsed)
+  takeOutAlignment(body)
   const embeds = takeOut(body, selectorOf('embed'))
   const pictures = takeOut(body, selectorOf('picture'))
   if (body.querySelector('table')) for (const slice of body.querySelectorAll('[data-pm-slice]')) slice.removeAttribute('data-pm-slice')

@@ -21,6 +21,8 @@ const cpuMs = (run: () => void): number => {
 describe('a text of 64 KiB made to be slow to read takes the time of its length', () => {
   it.each<[string, (text: string) => unknown, string]>([
     ['richtextWords', richtextWords, '<'.repeat(LENGTH)],
+    ['richtextWords of open scripts', richtextWords, '<script '.repeat(LENGTH / 8)],
+    ['richtextWords of scripts without an end', richtextWords, '<script></script '.repeat(LENGTH / 16)],
     ['richtextPlainText', richtextPlainText, `<p>a</p>${'<'.repeat(LENGTH)}`],
     ['htmlToText of open tags', htmlToText, '<'.repeat(LENGTH)],
     ['htmlToText of spaces', htmlToText, `a${' '.repeat(LENGTH)}b`],

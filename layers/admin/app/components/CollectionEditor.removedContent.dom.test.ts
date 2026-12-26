@@ -77,6 +77,7 @@ const mounted: { unmount: () => void }[] = []
 let record: Document
 let sent: Record<string, unknown>[]
 let refuse: boolean
+let corrected: Record<string, unknown>[]
 
 beforeEach(() => {
   window.matchMedia = (media: string) => ({
@@ -86,6 +87,7 @@ beforeEach(() => {
   record = { id: 'e1', name: 'One', bio: TABLE, status: 'draft', body: [{ id: 'b1', type: 'card', props: { text: '<p><img src="/a.png" alt="Harbour"></p><p>Quay</p>' } }], createdAt: 0, updatedAt: 1 }
   sent = []
   refuse = false
+  corrected = []
   unregister.push(
     registerEndpoint('/api/admin/kept/e1', { method: 'GET', handler: () => record }),
     registerEndpoint('/api/kept/e1', {
@@ -98,7 +100,7 @@ beforeEach(() => {
           return { error: 'no', code: 'VALIDATION', details: { fields: [{ field: 'name', message: 'no' }] } }
         }
         record = { ...record, ...body, updatedAt: record.updatedAt + 1 }
-        return record
+        return corrected.length === 0 ? record : { ...record, _corrected: { corrections: corrected, total: corrected.length } }
       },
     }),
   )
@@ -135,7 +137,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
   it('asks before the first save that removes it, writes nothing on a no and holds the stored text again once the change is taken back', async () => {
     const { exposed, editorOf, notice } = await open()
-    await vi.waitFor(() => expect(notice('bio').text()).toContain('Removed when you edit and save'))
+    await vi.waitFor(() => expect(notice('bio').text()).toContain('Removed when you change this text and save'))
     editorOf('bio').commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(notice('bio').text()).toContain('Removed when you save: 1\u00a0table.'))
     const saved = exposed.save()
@@ -147,7 +149,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
     editorOf('bio').commands.deleteRange({ from: 1, to: 2 })
     await vi.waitFor(() => expect(exposed.dirty).toBe(false))
-    expect(notice('bio').text()).toContain('Removed when you edit and save')
+    expect(notice('bio').text()).toContain('Removed when you change this text and save')
   })
 
   it('asks once: neither the save after a refused one nor the next change asks again, the same content stored anew does', async () => {
@@ -352,5 +354,136 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     expect(await asked()).toContain('Row text: 1\u00a0table.')
     answerQuestion(false)
     expect(await saved).toBe(false)
+  })
+
+  describe('and what no text may hold', () => {
+    const SCRIPTED = '<p>Quay</p><script>open()</script>'
+    const above = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) => wrapper.findAll('.editor__limits').map((notice) => notice.text()).join('')
+    const withBlocks = () => {
+      record = { ...record, bio: '<p>Old</p>', body: [{ id: 'b1', type: 'card', props: { text: SCRIPTED } }, { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } }] }
+    }
+
+    it('says above the form and in the question in how many texts something goes', async () => {
+      withBlocks()
+      record = { ...record, body: ['b1', 'b2'].map((id) => ({ id, type: 'card', props: { text: SCRIPTED } })) }
+      const { wrapper, exposed, editorOf } = await open()
+      expect(above(wrapper)).toContain('Content of 2 texts is removed when you change the blocks and save, because it is not allowed there:')
+      await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Quay'))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      await vi.waitFor(() => expect(exposed.dirty).toBe(true))
+      const saved = exposed.save()
+      expect(await asked()).toContain('Content of 2 texts is removed when you save:')
+      answerQuestion(false)
+      expect(await saved).toBe(false)
+    })
+
+    it('names the place above the form and at the field, before any change', async () => {
+      withBlocks()
+      const { wrapper, notice } = await open()
+      expect(above(wrapper)).toContain('Removed when you change the blocks and save, because it is not allowed in texts:')
+      expect(above(wrapper)).toContain('Card (position 1) › Text: 1\u00a0script')
+      await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(notice('text').text()).toContain('Removed when you change the blocks and save: 1\u00a0script.'))
+    })
+
+    it('asks although only another block was changed, sends nothing on a no and asks once', async () => {
+      withBlocks()
+      const { wrapper, exposed, editorOf } = await open()
+      await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Gate'))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      await vi.waitFor(() => expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'))
+      const saved = exposed.save()
+      const question = await asked()
+      expect(question).toContain('This content is not allowed in texts. The previous version cannot be restored afterwards.')
+      expect(question).toContain('Card (position 1) › Text: 1\u00a0script.')
+      expect(question).not.toContain('position 2')
+      answerQuestion(false)
+      expect(await saved).toBe(false)
+      expect(sent).toEqual([])
+
+      refuse = true
+      const refused = exposed.save()
+      await asked()
+      answerQuestion(true)
+      expect(await refused).toBe(false)
+      refuse = false
+      expect(await exposed.save()).toBe(true)
+      expect(currentQuestion()).toBeNull()
+    })
+
+    it('uses the same words before the save, in the question and for what the server reports after it', async () => {
+      withBlocks()
+      record = { ...record, body: [{ id: 'b1', type: 'card', props: { text: '<p style="text-align: center">Quay</p><script>open()</script>' } }, { id: 'b2', type: 'card', props: { text: '<p>Gate</p>' } }] }
+      const { wrapper, exposed, editorOf } = await open()
+      const lost = 'Card (position 1) › Text: alignment, 1\u00a0script'
+      expect(above(wrapper)).toContain(lost)
+      corrected = [{ path: '/body/0/props/text', changes: ['disallowed-markup'], markup: { removed: [{ element: 'p', attribute: 'style', count: 1 }, { element: 'script', count: 1 }], total: 2 } }]
+      await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Gate'))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      const saved = exposed.save()
+      expect(await asked()).toContain(lost)
+      answerQuestion(true)
+      expect(await saved).toBe(true)
+      await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').text()).toContain('Card (position 1) › Text: Removed: alignment, 1\u00a0script.'))
+    })
+
+    it('keeps naming the text above the form once that text itself was changed, until it is stored without it', async () => {
+      withBlocks()
+      const { wrapper, exposed, editorOf } = await open()
+      await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Quay'))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      await vi.waitFor(() => expect(above(wrapper)).toContain('Removed when you save, because it is not allowed in texts:'))
+      expect(above(wrapper)).toContain('Card (position 1) › Text: 1\u00a0script')
+      expect(above(wrapper)).not.toContain('no longer hold')
+      const saved = exposed.save()
+      await asked()
+      answerQuestion(true)
+      expect(await saved).toBe(true)
+      await vi.waitFor(() => expect(above(wrapper)).toBe('The texts no longer hold anything that is not allowed.'))
+    })
+
+    it('neither asks nor sends the text while the save carries another field only', async () => {
+      withBlocks()
+      const { wrapper, exposed } = await open()
+      await wrapper.get('[data-field-key="name"] input').setValue('Two')
+      expect(await exposed.save()).toBe(true)
+      expect(currentQuestion()).toBeNull()
+      expect(sent).toEqual([{ name: 'Two' }])
+    })
+
+    it('lists the places from top to bottom, whatever takes the content out', async () => {
+      withBlocks()
+      record = { ...record, body: [{ id: 'b1', type: 'card', props: { text: SCRIPTED, gone: 'Pier' } }, { id: 'b2', type: 'card', props: { text: TABLE } }] }
+      const { wrapper, exposed, editorOf } = await open()
+      await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).not.toBe(''))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      const saved = exposed.save()
+      const question = await asked()
+      expect(question.match(/Card \(position \d\)(?: › Text)?: [^.]*\./g)).toEqual(['Card (position 1): Gone “Pier”.', 'Card (position 1) › Text: 1\u00a0script.', 'Card (position 2) › Text: 1\u00a0table.'])
+      answerQuestion(false)
+      expect(await saved).toBe(false)
+    })
+
+    it('gives each cause where one text loses what the editor cannot keep and another what is not allowed', async () => {
+      withBlocks()
+      record = { ...record, bio: TABLE }
+      const { wrapper, exposed, editorOf } = await open()
+      editorOf('bio').commands.insertContentAt(1, 'x')
+      await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-field-key="text"] .ProseMirror').text()).toBe('Gate'))
+      editorOf('text').commands.insertContentAt(1, 'x')
+      const saved = exposed.save()
+      const question = await asked()
+      expect(question).toContain('The editor cannot keep it, or it is not allowed in texts.')
+      expect(question).toContain('Biography: 1\u00a0table.')
+      expect(question).toContain('Card (position 1) › Text: 1\u00a0script.')
+      answerQuestion(false)
+      expect(await saved).toBe(false)
+    })
   })
 })

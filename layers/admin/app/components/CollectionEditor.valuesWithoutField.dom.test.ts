@@ -170,7 +170,7 @@ describe('CollectionEditor and stored values without a field', () => {
     boundaryCast<Editor>(wrapper.get('[data-field-key="note"]').findComponent(RichtextToolbar).props('editor'), 'host').commands.insertContentAt(1, 'x')
     await settled()
     expect(await save()).toBe(true)
-    expect(questions).toEqual(['There is no field for some of this content any more, and the editor cannot keep the rest. The previous version cannot be restored afterwards.\nCard (position 1) › Note: 1 table.\nCard (position 1): Subtitle “Late”.'])
+    expect(questions).toEqual(['The editor cannot keep it, or there is no field for it any more. The previous version cannot be restored afterwards.\nCard (position 1): Subtitle “Late”.\nCard (position 1) › Note: 1 table.'])
   })
 
   it('does not ask again when the save after the answer was refused, but does once an undo brought the value back', async () => {

@@ -270,7 +270,7 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     await settled()
     await remove('lines', 0)
     expect(await save()).toBe(true)
-    expect(questions[0]?.split('\n')).toEqual(['Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).', 'Card (position 1) › Lines › Row 1 › Row text: 1 image (“Lock”).'])
+    expect(questions[0]?.split('\n')).toEqual(['Card (position 1) › Lines › Row 1 › Row text: 1 image (“Lock”).', 'Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).'])
   })
 })
 

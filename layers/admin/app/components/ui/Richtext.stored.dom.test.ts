@@ -25,7 +25,7 @@ describe('ui/Richtext with stored content the editor cannot keep', () => {
   it('shows a table as rows of text, says so and writes nothing', async () => {
     const { wrapper, editor, notice } = await mountEditor(TABLE)
     expect(editor().getHTML()).toBe(AS_TEXT)
-    expect(notice()).toContain('Removed when you edit and save: 1\u00a0table.')
+    expect(notice()).toContain('Removed when you change this text and save: 1\u00a0table.')
     expect(notice()).toContain('The words of the table stay, one row per paragraph.')
     editor().commands.focus(null, { scrollIntoView: false })
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -47,7 +47,19 @@ describe('ui/Richtext with stored content the editor cannot keep', () => {
     await vi.waitFor(() => expect(notice()).toContain('Removed when you save: 1\u00a0table.'))
     editor().commands.deleteRange({ from: 1, to: 2 })
     expect(written()).toBe(TABLE)
-    await vi.waitFor(() => expect(notice()).toContain('Removed when you edit and save'))
+    await vi.waitFor(() => expect(notice()).toContain('Removed when you change this text and save'))
+  })
+
+  it('says of a text in a block or a row which change takes out what is not allowed, and that the next save does once that change was made', async () => {
+    const scripted = '<p>Quay</p><script>open()</script>'
+    const { wrapper, editor, notice } = await mountEditor(scripted, { held: { after: 'the blocks' } })
+    expect(notice()).toContain('Removed when you change the blocks and save: 1\u00a0script.')
+    await wrapper.setProps({ held: {} })
+    expect(notice()).toContain('Removed when you save: 1\u00a0script.')
+    expect(editor().getHTML()).toBe('<p>Quay</p>')
+    await wrapper.setProps({ held: undefined })
+    expect(notice()).toContain('Removed when you change this text and save: 1\u00a0script.')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   it('no longer says that the words stay once some of them are gone', async () => {

@@ -4,6 +4,7 @@ import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { withBlockMarks } from "../../block-marks";
 import { withBoundsOn } from "../../bound-keywords";
 import { blockSchemaPath } from "../../pipelines/hidden-blocks";
+import { UnfollowedReferenceError, withPointers } from "../../schema-pointers";
 
 export interface SchemaBundle {
   mode: string;
@@ -93,10 +94,20 @@ export function withDeclaredBounds<T extends ModuleEntry>(entries: readonly T[],
   return entries.map((entry) => (entry.use === VALIDATE_MODULE ? withSchemas(entry, (schemas) => boundedSchemas(schemas, bounds)) : entry));
 }
 
+function pointed(schema: Record<string, unknown>): Record<string, unknown> {
+  try {
+    return withPointers(schema);
+  } catch (err) {
+    if (err instanceof UnfollowedReferenceError) return schema;
+    throw err;
+  }
+}
+
 /**
  * The schema the validate-jsonschema entry of `entries` checks each field with once the server booted, keyed
  * `<collection>.<field>`: as the build bundled it, given inline or read from its file. A field checked against the
- * generated block schema has no entry, nor has one whose file cannot be read.
+ * generated block schema has no entry, nor has one whose file cannot be read. References go by a JSON Pointer
+ * (`withPointers()`), unless one of them leads nowhere.
  */
 export function fieldSchemasOf(entries: readonly ModuleEntry[], bundle: SchemaBundle): Record<string, Record<string, unknown>> {
   const validator = entries.filter((entry) => entry.use === VALIDATE_MODULE);
@@ -104,7 +115,7 @@ export function fieldSchemasOf(entries: readonly ModuleEntry[], bundle: SchemaBu
   const generated = new Set(given(validator).filter(([, schema]) => schema === blockSchemaPath()).map(([key]) => key));
   return Object.fromEntries(given(applyBundledSchemas(validator, bundle)).filter(([key]) => !generated.has(key)).flatMap(([key, source]) => {
     const schema = schemaAt(source);
-    return isRecord(schema) ? [[key, schema] as const] : [];
+    return isRecord(schema) ? [[key, pointed(schema)] as const] : [];
   }));
 }
 

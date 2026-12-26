@@ -162,6 +162,14 @@ describe('saveRecord', () => {
     expect(toast.info).not.toHaveBeenCalled()
   })
 
+  it('says in the form what was corrected in the order in which the form shows the fields', async () => {
+    const at = (path: string) => ({ path, written: 'A', changes: ['edge-white-space'] })
+    const { deps } = fakeDeps([doc({ _corrected: { corrections: [at('/body'), at('/title')], total: 2 } })])
+    const sayCorrected = vi.fn<Required<EditFormPort>['sayCorrected']>()
+    await runAction(saveRecord, { deps, form: fakeForm({ sayCorrected, values: () => ({ title: 'A', body: 'A' }), gapSchema: () => ({ fields: { title: text, body: text }, blocks: [] }) }).form })
+    expect(sayCorrected.mock.calls[0]?.[0].notice).toMatchObject({ places: [{ pointer: '/title' }, { pointer: '/body' }] })
+  })
+
   it('raises no toast for a plain save when the editor shows the saved state itself', async () => {
     const { deps, toast } = fakeDeps([doc()])
     const { form } = fakeForm({ statusShown: true })

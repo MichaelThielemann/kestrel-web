@@ -3011,8 +3011,8 @@ list only the text stays, and the field says so. That applies to stored content 
 it loads a value, so a field that already holds an H1 loses it (it becomes a paragraph) the next time the field
 is saved after you limit it. The limit is the editor's only; the backend still accepts any HTML its allowlist
 allows. The editor has no alignment buttons or shortcuts: the sanitizer removes the inline style an alignment is
-stored in, so it never survived saving. An alignment already stored in a collection field is kept when the field is
-saved, and "Clear formatting" removes it. The starter project of `create-kestrel` limits its Prose block to
+stored in. An alignment that is stored already goes with the next save that sends the text, after the notices and the
+question for content that is not allowed (see below). The starter project of `create-kestrel` limits its Prose block to
 `headings: [2, 3, 4]` and bold, italic, lists, links and quotes, so editors do not add a second H1 below the page's own.
 
 **Pasting into rich text.** Pasted plain text gives the same document as the same text typed: a line break starts a
@@ -3024,7 +3024,7 @@ table becomes one paragraph per row with ` | ` between the cells, for example `M
 place. A picture, an embedded video or map and a file cannot stand in rich text and are left out, dropped with the mouse
 as well as pasted. A note at the field names what was left out, that a table was converted, which links have an address
 the website refuses, and which headings, lists, quotes, code blocks or links the field does not offer; it goes away with
-the next change of the text. Missing colours, fonts, sizes, bold or italic, comments and scripts are not mentioned. Text
+the next change of the text. Missing colours, fonts, sizes, alignment, bold or italic, comments and scripts are not mentioned. Text
 copied in the editor has one line per paragraph as plain text.
 
 **Stored rich text the editor cannot keep.** The server stores more HTML than the editor can edit, such as tables and
@@ -3042,6 +3042,21 @@ outlive the save (at least 2, for publishing 3; a published or named version alw
 to restore versions. For a working copy, which has no versions, it points to the published version only while that still
 holds the content. The version history shows the text as it was stored and names the pictures, tables, anchors and
 formats that went.
+
+**Stored rich text with content that is not allowed.** A text stored before the server cleaned it, or past its checks,
+can hold a script, an embedded frame, an alignment or another element or attribute the website does not take. Such an entry opens as
+usual. The server takes these parts out with every save that sends the text, also when nobody changed it: a save of the
+blocks sends all blocks, and a save of a repeater all its rows. The admin says so first. A notice at the top of the
+entry names every such text with its place and leads there, and the notice at the field names what goes: scripts,
+embedded content with its address, alignment and other styling, links and pictures whose address is not allowed, the names
+of other elements and attributes, and text after a tag that is never closed.
+The first save or publication that sends such a text asks once and names what goes; a save of other fields does not touch
+it and does not ask. The question says that the previous version cannot be restored, because a restored version is
+cleaned as well. After the save the admin names what went in the same words. Content that is needed belongs in a block of
+its own, which builds the HTML from its fields. `kestrel upgrade data` lists the stored texts beforehand. The notices do
+not cover places that only a body schema of your own marks as HTML. A duplicate and a restored version are cleaned without
+a question, since the original stays. An entry restored from the trash is cleaned without a question as well, and there no
+original stays: the admin only names afterwards what went.
 
 **Stored values without a field.** Renaming or removing a field of a block, a field of a repeater row, a slot or a
 member of a declared field type leaves its stored values without a field. The server refuses a write that carries

@@ -19,7 +19,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../../utils/schema-messages'
 import { mediaTypeFieldText, fixApart } from '../../utils/media-type-text'
 import { gapMarks } from '../../utils/gap-marks'
-import { countOf, gapGroups, listedPlaces, placeLines, placeName, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
+import { countOf, gapGroups, inFormOrder, listedPlaces, placeLines, placeName, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { needsOtherAddress } from '../../utils/taken-address'
@@ -763,19 +763,21 @@ function showSaveFailure(
 /** Whether `form` shows what the server corrected; a new entry gives way to the page of the stored one. */
 export const saysCorrections = (form: EditFormPort): form is EditFormPort & Required<Pick<EditFormPort, 'sayCorrected'>> => form.sayCorrected !== undefined && form.id !== 'new'
 
-/** What the server corrected in the values of `form` as it stored them, with a way to each place. The addresses of redirects say it themselves. */
-export function correctedForm(deps: ActionDeps, form: EditFormPort, corrections: Corrections | null | undefined): DisplayText | null {
+/** What the server corrected in the values of `form` as it stored them, with a way to each place; `sent` is the body that was corrected. The addresses of redirects say it themselves. */
+export function correctedForm(deps: ActionDeps, form: EditFormPort, corrections: Corrections | null | undefined, sent?: Record<string, unknown>): DisplayText | null {
   if (!corrections) return null
   const lang = deps.lang?.()
   const document = form.values?.() ?? null
   const schema = form.gapSchema?.() ?? { fields: {}, blocks: [] }
   const rules = form.collection === 'redirects' ? redirectRuleList(schema.fields) : undefined
-  return correctionsNotice(deps.t, lang, corrections, ({ path }) => ({ label: placeName(path, document, schema, lang ?? 'en', deps.t), pointer: path, saidThere: ruleAddressAt(rules, path) !== null }))
+  const given = givenIn(sent, corrections)
+  const ordered = { ...corrections, corrections: inFormOrder(corrections.corrections, ({ path }) => path, document, schema, lang ?? 'en', deps.t) }
+  return correctionsNotice(deps.t, lang, ordered, ({ path }) => ({ label: placeName(path, document, schema, lang ?? 'en', deps.t), pointer: path, saidThere: ruleAddressAt(rules, path) !== null, ...(given[path] === undefined ? {} : { given: given[path] }) }))
 }
 
-/** Shows `correctedForm` in the form, where it has a place for it; `sent` is the body that was corrected. */
+/** Shows `correctedForm` in the form, where it has a place for it. */
 export function showCorrections(deps: ActionDeps, form: EditFormPort, corrections: Corrections | null | undefined, sent?: Record<string, unknown>): void {
-  const notice = correctedForm(deps, form, corrections)
+  const notice = correctedForm(deps, form, corrections, sent)
   if (notice !== null && corrections && saysCorrections(form)) form.sayCorrected({ notice, corrections, given: givenIn(sent, corrections) })
 }
 

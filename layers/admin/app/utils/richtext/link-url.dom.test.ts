@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { droppedLinks, isAllowedLinkHref, notLinkedAgain } from './link-url'
 
 describe('isAllowedLinkHref', () => {
-  it.each(['https://example.test', 'http://example.test', 'mailto:a@example.test', 'tel:+4930', 'kestrel:pages:abc', '/about', 'about', '#top', '?q=1'])('accepts %s', (href) => {
+  it.each(['https://example.test', 'http://example.test', 'mailto:a@example.test', 'tel:+4930', 'kestrel:pages:abc', '/about', 'about', '#top', '?q=1', 'Prices 2024: List.pdf', ' https://example.test '])('accepts %s', (href) => {
     expect(isAllowedLinkHref(href)).toBe(true)
   })
 
-  it.each(['javascript:alert(1)', ' JaVa\tScript:alert(1)', 'data:text/html,x', 'legacy:page:7', 'ftp://example.test', '//example.test'])('refuses %s', (href) => {
+  it.each(['javascript:alert(1)', ' JaVa\tScript:alert(1)', 'data:text/html,x', 'legacy:page:7', 'ftp://example.test', '//example.test', '\u00a0ftp://example.test', '\u2003data:text/html,x', 'java\u0001script:alert(1)'])('refuses %s', (href) => {
     expect(isAllowedLinkHref(href)).toBe(false)
   })
 })

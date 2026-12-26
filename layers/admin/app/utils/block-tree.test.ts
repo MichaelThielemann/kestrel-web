@@ -195,6 +195,10 @@ describe('blockExcerpt', () => {
     expect(richtextWords('<p>Die <strong>zweite Halle</strong>.</p><p>Hafen<em class="x">rund</em>fahrt &amp; mehr<br>am <a href="/x">Kai</a></p>')).toBe('Die zweite Halle. Hafenrundfahrt & mehr am Kai')
   })
 
+  it('reads no words out of a script or a style, also of one without an end', () => {
+    expect(richtextWords('<p>Quay</p><script type="module">track("a")</script><STYLE>p { color: red }</STYLE ><p>Gate</p><scripted>Pier</scripted><script>open()')).toBe('Quay Gate Pier')
+  })
+
   it('returns the whole text when asked for the full excerpt', () => {
     const long = 'The quick brown fox jumps over the lazy dog again and again'
     expect(blockExcerpt(row({ heading: long }), def, true)).toBe(long)

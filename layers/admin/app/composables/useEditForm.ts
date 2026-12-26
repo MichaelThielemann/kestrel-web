@@ -1263,6 +1263,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     strays: removedContent.strays,
     strayTitle: removedContent.titleOf,
     removeStray,
+    cleaned: removedContent.cleaned,
     workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
     copyLoad,
     question,

@@ -124,6 +124,14 @@ describe("fieldSchemasOf", () => {
     expect(fieldSchemasOf([own], bundle)).toMatchObject({ "events.rows": { type: "array" } });
     expect(Object.keys(fieldSchemasOf([own], bundle))).not.toContain("events.gone");
   });
+
+  it("gives a schema whose references go by an address as one the walk of the admin can follow, and one with a dead reference as it is", () => {
+    const row = { type: "object", properties: { label: { type: "string" } }, additionalProperties: false };
+    const byAddress = { $id: "https://example.org/rows.json", type: "array", items: { $ref: "row.json" }, $defs: { row: { $id: "row.json", ...row } } };
+    const dead = { type: "array", items: { $ref: "gone.json" } };
+    const own = { use: validate.use, config: { schemas: { "events.rows": byAddress, "events.links": dead } } };
+    expect(fieldSchemasOf([own], { mode: "inline", schemas: {} })).toEqual({ "events.rows": { type: "array", items: { $ref: "#/$defs/row" }, $defs: { row } }, "events.links": dead });
+  });
 });
 
 describe("withMarkedBodies", () => {

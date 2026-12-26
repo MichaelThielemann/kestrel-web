@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useAwaitedChange } from '../composables/useAwaitedChange'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { fieldLabel } from '../utils/field-label'
 import { strayCopy, strayLabel, strayNote } from '../utils/stray-note'
 import type { StrayValue } from '../utils/stray-values'
 
@@ -18,10 +18,7 @@ const form = inject(editorFormContextKey, null)
 const carrier = computed(() => String(props.parts[0]?.path[0] ?? ''))
 const atBlock = computed(() => props.parts[0]?.at.length === 0)
 
-const after = computed(() => {
-  if (form?.writtenKeys?.value.includes(carrier.value) !== false) return undefined
-  return carrier.value === form.blocksField.value ? t('stray.after.blocks') : t('stray.after.field', { field: fieldLabel(t, lang.value, carrier.value, form.fields.value[carrier.value]) })
-})
+const after = useAwaitedChange(() => [carrier.value])
 const note = computed(() => strayNote(t, lang.value, props.parts, { atBlock: atBlock.value, after: after.value, viewed: viewOnly.value, field: props.field }))
 
 const values = computed(() => props.parts.map((part) => ({

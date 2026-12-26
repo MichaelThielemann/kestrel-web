@@ -71,6 +71,9 @@ export function removeJobQuestion(t: Translate, action: string): Question {
   return { title: t('ask.removeJob.title', { action }), text: t('bulkJob.removeHelp'), confirm: t('bulkJob.remove'), keep: t('ask.removeJob.keep') }
 }
 
+/** Why a save removes stored content: the editor cannot keep it, the server allows no such thing in a text, or there is no field for it any more. */
+export type RemovalCause = 'editor' | 'cleaned' | 'field_one' | 'field_other'
+
 /** Stored content that a save removes: where it stands and what goes, in a few words. */
 export interface Removal {
   place: string
@@ -83,19 +86,20 @@ export interface Removal {
 
 /**
  * Before a save that takes stored content out. `before` says what becomes of the previous version: it is among the
- * versions, it is lost, or it stays public until the working copy is published; null when that is not known. `cause` says
- * why it goes: the editor cannot keep it, there is no field for it any more, or some of both.
+ * versions, it is lost, or it stays public until the working copy is published; null when that is not known. `causes` say
+ * why it goes, in the order of `RemovalCause`, and `texts` how many texts lose something, where nothing else does.
  */
-export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, { publishing = false, cause = 'editor' }: { publishing?: boolean, cause?: 'editor' | 'field_one' | 'field_other' | 'both' } = {}): Question {
+export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, { publishing = false, causes = ['editor'], texts = 0 }: { publishing?: boolean, causes?: readonly RemovalCause[], texts?: number } = {}): Question {
+  const cause = causes.map((one) => (causes.length > 1 ? one.replace(/_.*/, '') : one)).join('-')
   return {
     title: t('ask.removal.title'),
     text: [
       t(`ask.removal.cause.${cause}`),
       ...(before === null ? [] : [t(`ask.removal.${before}`)]),
-      ...(before === 'copy' && cause !== 'editor' ? [t('ask.removal.copyLost')] : []),
+      ...(before === 'copy' && causes.some((one) => one !== 'editor') ? [t('ask.removal.copyLost')] : []),
     ].join(' '),
     warning: [
-      t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
+      texts > 1 ? t(publishing ? 'ask.removal.leadTextsLive' : 'ask.removal.leadTexts', { n: texts }) : t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
       removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),
       ...new Set(removals.flatMap(({ effect }) => effect ?? [])),
       ...(removals.every(({ keepsWords }) => keepsWords) ? [t('ask.removal.words')] : []),

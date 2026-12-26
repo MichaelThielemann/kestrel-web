@@ -5,10 +5,13 @@ import { boundaryCast } from '#kestrel/cast'
 import type { Translate } from '../actions/types'
 import type { DisplayText } from './display-text'
 import { listedPlaces, placeLines } from './gap-places'
+import { cleaningLoss } from './richtext/cleaned-content'
+import { reportedItems } from './richtext/reported-markup'
+import { removedItems } from './richtext/stored-note'
 import { pluralRule } from './validation-text'
 
 /** What a corrected value is, where its new form has words of its own. */
-export type CorrectedKind = 'folder' | 'fileName' | 'from' | 'to' | 'anchor'
+export type CorrectedKind = 'folder' | 'fileName' | 'file' | 'from' | 'to' | 'anchor'
 
 /** What a corrected value was before, for a sentence that names the difference. */
 export interface CorrectedFrom {
@@ -42,7 +45,7 @@ function addressForm(t: Translate, { kind, given, stored }: CorrectedFrom): stri
   if (kind === 'folder') return t('corrections.folderForm')
   if (kind === 'fileName') return t('corrections.fileNameForm')
   if (kind === 'anchor') return t('corrections.anchorForm')
-  if (kind === undefined) return t('corrections.addressForm')
+  if (kind === undefined || kind === 'file') return t('corrections.addressForm')
   const said = given === undefined || stored === undefined ? [] : [
     ...(stored.startsWith('/') && !given.replace(/^\s+/, '').startsWith('/') ? ['corrections.slashAdded'] : []),
     ...(/\/\s*$/.test(given) && !stored.endsWith('/') ? ['corrections.slashRemoved'] : []),
@@ -59,7 +62,7 @@ type RemovedMarkup = NonNullable<Correction['markup']>
 
 const NAMED_MARKUP = 5
 
-function markupText(t: Translate, markup: RemovedMarkup | undefined): string {
+function codeText(t: Translate, markup: RemovedMarkup | undefined): string {
   const named = markup?.removed.slice(0, NAMED_MARKUP) ?? []
   if (markup === undefined || named.length === 0) return t('corrections.markupUnnamed')
   const names = named.map(({ element, attribute, count }) => {
@@ -70,12 +73,21 @@ function markupText(t: Translate, markup: RemovedMarkup | undefined): string {
   return t('corrections.markup', { names: rest > 0 ? t('gaps.more', { places: names, n: rest }) : names })
 }
 
+function contentText(t: Translate, markup: RemovedMarkup | undefined, given: string | undefined): string {
+  const loss = given === undefined ? null : cleaningLoss(given)
+  if (loss !== null) return t('corrections.content', { items: removedItems(t, loss) })
+  if (markup === undefined || markup.removed.length === 0) return t('corrections.contentUnnamed')
+  const items = reportedItems(t, markup.removed)
+  const rest = markup.total - markup.removed.reduce((sum, { count }) => sum + count, 0)
+  return t('corrections.content', { items: rest > 0 ? t('gaps.more', { places: items, n: rest }) : items })
+}
+
 function changeText(t: Translate, lang: string | undefined, change: CorrectionChange, removed: readonly string[], markup: RemovedMarkup | undefined, from: CorrectedFrom): string {
   if (change === 'edge-white-space') return t('corrections.edgeWhiteSpace')
   if (change === 'control-characters') return t(`corrections.controlCharacters_${pluralRule(lang, removed.length)}`, { names: removed.map((code) => characterName(t, code)).join(', ') })
   if (change === 'unicode-form') return t('corrections.unicodeForm')
   if (change === 'shortened') return shortenedText(t, from)
-  if (change === 'disallowed-markup') return markupText(t, markup)
+  if (change === 'disallowed-markup') return from.kind === 'file' ? codeText(t, markup) : contentText(t, markup, from.given)
   return addressForm(t, from)
 }
 

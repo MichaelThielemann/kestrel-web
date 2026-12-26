@@ -1600,7 +1600,13 @@ Kit inventory:
   (`utils/questions.ts`), asked by the step `guard.removal`. `StrayValues.vue` is the one for values without a field: in
   the panel of a block and in a row. `EditorStrayNotice.vue` names them all above the form. What counts as such a value is
   decided in one place, `withoutStrays()` (`utils/stray-values.ts`), which also makes the body of a save, the copy of an
-  entry and both sides of the comparison of versions.
+  entry and both sides of the comparison of versions. `EditorCleanedNotice.vue` names the stored texts the server takes
+  something out of with the next save that sends them. `cleaningLoss()` (`utils/richtext/cleaned-content.ts`) reads what
+  that is from the allowlist the server cleans by, and `cleanedTextsReader()` (`utils/richtext/cleaned-texts.ts`) finds
+  the texts of a form through `heldHtml()` and `blockHtml()` (`#kestrel-core/held-html`). `useAwaitedChange()` says which
+  change of the form a save needs before it sends a field. After the save `correctionText()` names what went in the words
+  of the question; where only the report of the server is known, `reportedItems()` turns it into these words. A file keeps
+  the names of its elements.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text at
   the end of its line, a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. The message of a warned or

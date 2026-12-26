@@ -18,3 +18,6 @@ export function numberingLost(body: HTMLElement): string[] {
     return lost
   })
 }
+
+/** Whether `format` is one of the keys `numberingLost()` answers with. */
+export const isNumbering = (format: string): boolean => format === ITEM || format === REVERSED

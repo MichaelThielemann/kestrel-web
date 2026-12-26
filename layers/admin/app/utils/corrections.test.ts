@@ -62,11 +62,28 @@ describe('correctionText', () => {
       const [correction] = correctionsOf(answer(markup))?.corrections ?? []
       return correction && correctionText(t, lang, correction)
     }
-    expect(textOf(de, 'de', { removed, total: 4 })).toBe('Nicht erlaubten Code entfernt: <script>, onclick in <p> (3-mal).')
-    expect(textOf(en, 'en', { removed, total: 4 })).toBe('Disallowed code removed: <script>, onclick in <p> (×3).')
+    expect(textOf(de, 'de', { removed, total: 4 })).toBe('4\u00a0Skripte entfernt.')
+    expect(textOf(en, 'en', { removed, total: 4 })).toBe('Removed: 4\u00a0scripts.')
     const many = Array.from({ length: 16 }, (_, n) => ({ element: `x-${n}`, count: 1 }))
-    expect(textOf(de, 'de', { removed: many, total: 40 })).toBe('Nicht erlaubten Code entfernt: <x-0>, <x-1>, <x-2>, <x-3>, <x-4> und 35 weitere.')
-    expect(textOf(de, 'de', { removed: [{ element: 7 }], total: 'x' })).toBe('Nicht erlaubten Code entfernt.')
+    expect(textOf(de, 'de', { removed: many, total: 40 })).toBe('HTML (x-0, x-1, x-2, x-3, x-4, …) und 24 weitere entfernt.')
+    expect(textOf(de, 'de', { removed: [{ element: 7 }], total: 'x' })).toBe('Nicht erlaubte Inhalte entfernt.')
+  })
+
+  it.each([
+    [[{ element: 'iframe', count: 2 }, { element: 'svg', count: 1 }], '3\u00a0eingebettete Inhalte entfernt.'],
+    [[{ element: 'a', attribute: 'href', count: 1 }, { element: 'img', attribute: 'src', count: 2 }], '2\u00a0Bilder, 1\u00a0Link entfernt.'],
+    [[{ element: 'h2', attribute: 'id', count: 2 }, { element: 'p', attribute: 'style', count: 3 }, { element: 'style', count: 1 }], 'Formatierung (Gestaltung), 2\u00a0Anker entfernt.'],
+    [[{ element: 'ol', attribute: 'reversed', count: 1 }, { element: 'li', attribute: 'value', count: 4 }], 'Formatierung (Rückwärtszählung, Nummer eines einzelnen Punkts) entfernt.'],
+    [[{ element: 'section', count: 1 }, { element: 'p', attribute: 'data-note', count: 1 }], 'HTML (section, data-note) entfernt.'],
+  ])('uses the words of an editor for what a text lost: %j', (removed, text) => {
+    const total = removed.reduce((sum, { count }) => sum + count, 0)
+    expect(correctionText(de, 'de', { changes: ['disallowed-markup'], markup: { removed, total } })).toBe(text)
+  })
+
+  it('names the elements and attributes of a file as they stand in it', () => {
+    const removed = [{ element: 'script', count: 1 }, { element: 'rect', attribute: 'onclick', count: 3 }]
+    expect(correctionText(de, 'de', { changes: ['disallowed-markup'], markup: { removed, total: 9 } }, { kind: 'file' })).toBe('Nicht erlaubten Code entfernt: <script>, onclick in <rect> (3-mal) und 5 weitere.')
+    expect(correctionText(en, 'en', { changes: ['disallowed-markup'] }, { kind: 'file' })).toBe('Disallowed code removed.')
   })
 
   it('has words for every change in both languages', () => {

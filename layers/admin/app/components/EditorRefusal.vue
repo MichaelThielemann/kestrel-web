@@ -60,6 +60,7 @@ function lead(pointer: string) {
   <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
   <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
   <KestrelEditorStrayNotice v-if="form?.canWrite.value" kind="values" @jump="emit('lead', $event)" />
+  <KestrelEditorCleanedNotice v-if="form?.canWrite.value" @jump="emit('lead', $event)" />
 </template>
 
 <style lang="scss">

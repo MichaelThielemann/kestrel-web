@@ -37,7 +37,7 @@ describe('field/Richtext options', () => {
 describe('field/Richtext notice about formatting the field does not allow', () => {
   it('is worked out again when the surrounding form takes a new baseline', async () => {
     const baselineGeneration = ref(0)
-    const context = boundaryCast<EditorFormContext>({ baselineGeneration }, 'host')
+    const context = boundaryCast<EditorFormContext>({ baselineGeneration, blocksField: ref('') }, 'host')
     const wrapper = await mountSuspended(FieldRichtext, {
       props: { field: { type: 'richtext', options: { formats: [] } }, name: 'Body', locale: 'en', modelValue: '<p><strong>x</strong></p>', id: 'body' },
       attachTo: document.body,

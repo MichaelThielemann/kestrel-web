@@ -40,6 +40,12 @@ describe('removedTexts', () => {
     expect(read(before, { bio: `<p>${good} <a href="https://example.test/plan">More</a></p>` })).toEqual([])
   })
 
+  it('finds an alignment the editor dropped, and none that the person editing took away', () => {
+    expect(read({ bio: '<div style="text-align: center">Quay</div>' }, { bio: '<p>Quay x</p>' })).toMatchObject([{ loss: { alignment: true } }])
+    expect(read({ bio: '<p style="text-align: center">Quay</p>' }, { bio: '<p>Quay</p>' })).toEqual([])
+    expect(read({ bio: '<p style="text-align: center">Quay</p>' }, { bio: '<p style="text-align: center">Quay x</p>' })).toEqual([])
+  })
+
   it('finds a text that was emptied', () => {
     expect(compare({ bio: PICTURE }, { bio: null })).toHaveLength(1)
   })

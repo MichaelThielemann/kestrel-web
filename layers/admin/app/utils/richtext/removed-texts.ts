@@ -5,13 +5,14 @@ import { fieldIs, type SerializedField } from '#kestrel-admin/types/kestrel'
 import { asFieldDef } from '../edit-form'
 import type { GapSchema } from '../gap-places'
 import { asBlocks } from '../revision-normalize'
-import { detectRichtextLoss, stillLost, type RichtextLoss } from '../richtext-loss'
+import { detectRichtextLoss, stillLost, writtenHtml, type RichtextLoss } from '../richtext-loss'
 import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import type { RowMemory } from '../row-memory'
 import { copySource, pairedByWords, rowHeirs } from '../row-pairs'
 import { subFieldsOf } from '../sub-fields'
 import { BLOCK_SCOPE_PREFIX } from '../editor-form-context'
+import { cleaningLoss } from './cleaned-content'
 import { beyond, keepsWords, NO_LOSS, removesAnything } from './gone-content'
 
 /** A stored rich text of which a save of the edited one removes something. */
@@ -102,8 +103,9 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
     const lost = stored.has(key) ? stored.get(key) : detectRichtextLoss(editorOf(field), before)
     stored.set(key, lost ?? null)
     if (!lost || !removesAnything(lost)) return null
-    const removed = stillLost(beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS), before, after)
-    return removed && removesAnything(removed) ? removed : null
+    const gone = beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS)
+    const alignment = gone.alignment && cleaningLoss(writtenHtml(editorOf(field), before))?.alignment !== true
+    return stillLost({ ...gone, alignment }, before, after)
   }
 
   return ({ before, after, keys, blocksField, schema, rowMemory, blockOrigins = new Map() }) => {

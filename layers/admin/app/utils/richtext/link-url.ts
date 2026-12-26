@@ -1,8 +1,9 @@
 import { isAllowedHtmlUrl } from '@michaelthielemann/kestrel-contracts/helpers/html-allowlist'
+import { correctLinkAddress } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 
-/** Whether the sanitizer keeps `href` as the target of a link: http, https, mailto, tel, kestrel, or an address without a scheme. */
+/** Whether the server keeps `href` as the target of a link once it has corrected it: http, https, mailto, tel, kestrel, or an address without a scheme. */
 export function isAllowedLinkHref(href: string): boolean {
-  return isAllowedHtmlUrl('a', 'href', href)
+  return isAllowedHtmlUrl('a', 'href', correctLinkAddress(href, 'url').value)
 }
 
 /** A link of a rich text: its words, `''` for none, and its address. */

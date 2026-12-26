@@ -156,7 +156,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
       if (ctx.input.recreate) return { key: 'toast.recreated' }
       if (ctx.result?.merged) return { key: 'toast.savedMerged' }
       return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
-    }, ({ input: { deps, form }, result }) => (saysCorrections(form) ? null : correctedForm(deps, form, result?.corrected))),
+    }, ({ input: { deps, form }, result }) => (saysCorrections(form) ? null : correctedForm(deps, form, result?.corrected, result?.sent))),
   ]
 }
 

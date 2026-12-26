@@ -89,7 +89,7 @@ export const startFields = (t: Translate): CorrectedFields => ({ '/body/folder':
 /** The values of a stored file and of a folder. */
 export const mediaFields = (t: Translate): CorrectedFields => ({
   '/filename': named(t('mediaDetail.name'), 'fileName'),
-  '/files': named(t('media.typeFile')),
+  '/files': named(t('media.typeFile'), 'file'),
   '/folder': named(t('media.folderName'), 'folder'),
   '/path': named(t('media.folderName'), 'folder'),
   '/alt': named(t('mediaViewer.alt')),
