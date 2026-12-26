@@ -351,7 +351,7 @@ function insertRowAt(at: number) {
       @include mixins.invalid-frame($shadow: false);
     }
     > .ui-repeater__add[aria-invalid='true'] {
-      @include mixins.invalid-frame($shadow: false, $focus: true);
+      @include mixins.invalid-frame($focus: true);
     }
     &__empty.ui-empty.is-warning {
       @include mixins.warning-frame($shadow: false);

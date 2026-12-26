@@ -159,8 +159,6 @@ function onUpdate(v: unknown) {
 
       &:is([aria-invalid='true'], .is-warning) {
         max-width: calc(100% + 2 * var(--k-space-4));
-        padding: calc(var(--k-space-4) - var(--k-line));
-        margin: calc(-1 * var(--k-space-4));
       }
 
       .ui-btngroup__item {

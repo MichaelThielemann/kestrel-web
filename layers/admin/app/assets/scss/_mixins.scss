@@ -281,7 +281,7 @@
 @mixin group-frame {
   &:is([aria-invalid='true'], .is-warning) {
     padding: calc(var(--k-space-4) - var(--k-line));
-    margin: calc(-1 * var(--k-space-4));
+    margin: calc(-1 * var(--k-space-4)) calc(-1 * var(--k-space-4)) 0;
     border: var(--k-line) solid;
     border-radius: var(--k-radius-md);
   }

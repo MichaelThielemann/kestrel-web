@@ -32,10 +32,28 @@ describe('the frame of a field that is refused or warned about', () => {
   })
 
   it('does not move what stands in a group when it comes and goes', () => {
-    for (const [file, selector] of [['./ButtonGroup.vue', '.ui-btngroup--pills'], ['./CheckboxGroup.vue', '.ui-checkbox-group'], ['./SortList.vue', '.ui-sort-list--marked > .ui-sort-list__rows']] as const) {
+    for (const [file, selector] of [['./ButtonGroup.vue', '.ui-btngroup'], ['./CheckboxGroup.vue', '.ui-checkbox-group'], ['./SortList.vue', '.ui-sort-list--marked > .ui-sort-list__rows']] as const) {
       const body = declared(stylesOf(file), `${selector}:is([aria-invalid=true], .is-warning)`)
       expect(body, file).toContain('padding: calc(var(--k-space-4) - var(--k-line))')
       expect(body, file).toContain('margin: calc(-1 * var(--k-space-4))')
     }
+  })
+
+  it.each([
+    ['buttons and pills', './ButtonGroup.vue'],
+    ['checkboxes', './CheckboxGroup.vue'],
+    ['a sorted choice', './SortList.vue'],
+  ])('ends as far above the text below it as an input does around %s', (_what, file) => {
+    const margins = [...declared(stylesOf(file), ':is([aria-invalid=true], .is-warning)').matchAll(/margin: ([^;]+)/g)].map(([, margin]) => margin)
+    expect(new Set(margins.filter((margin) => margin !== '0'))).toEqual(new Set(['calc(-1 * var(--k-space-4)) calc(-1 * var(--k-space-4)) 0']))
+  })
+
+  it.each([
+    ['a file', '../field/Media.vue', '.field-media__pick'],
+    ['a row', '../field/Repeater.vue', '.ui-repeater__add'],
+  ])('is as strong as that of an input on the button that adds %s', (_what, file, selector) => {
+    const body = declared(stylesOf(file), `${selector}[aria-invalid=true]`)
+    expect(body).toContain('border-color: var(--k-danger)')
+    expect(body).toContain('box-shadow: inset 0 0 0 var(--k-line) var(--k-danger)')
   })
 })
