@@ -45,7 +45,10 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     return problem === null ? null : DATE_RANGE_PROBLEMS[problem]
   }
   if (isEmptyValue(value)) {
-    if (fieldIs(field, 'choice') && (field.options.multiple ? value === '' : Array.isArray(value))) return field.options.multiple ? INVALID_SELECTIONS : INVALID_SELECTION
+    if (fieldIs(field, 'choice')) {
+      if (field.options.multiple && value === '') return INVALID_SELECTIONS
+      if (!field.options.multiple && (Array.isArray(value) || (value === '' && !field.options.choices.some((one) => one.value === '')))) return INVALID_SELECTION
+    }
     if (!field.required) return null
     return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED
   }

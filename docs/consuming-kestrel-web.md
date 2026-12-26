@@ -3492,7 +3492,7 @@ Who checks which bound:
 | `min`, `max`, whole numbers | `numberField`, a number field of a collection | the server, and the admin |
 | `decimals` | `numberField`, a number field of a collection | the server |
 | `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server; the admin checks `min` of a repeater and `max` of all but a relation before the request |
-| `choices` | `choiceField`, a collection `json` field the admin shows as a multiple choice | the server, and the admin |
+| `choices` | `choiceField`, a collection `text` or `json` field the admin shows as a choice | the server, and the admin |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
 
@@ -3508,14 +3508,14 @@ Block fields carry their bounds in the generated page-body schema (`maxLength`, 
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
 preset's write pipelines and the restore of a version check with `validate.check:<collection>.<field>`; an import runs
 the same check. A restore from the trash runs it as `validate.check:<collection>.<field>?origin=trash`, without
-the bounds and the rules of `x-kestrel-rules`, and not at all for a collection field shown as a multiple choice, whose
+the bounds and the rules of `x-kestrel-rules`, and not at all for a `text` or `json` field shown as a choice, whose
 `choices` may have changed since.
 `referenceAccept({ collections, collectionsUi })` (from `#kestrel/pipelines`) gives the `accept` map of
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
 `accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
-without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater or as a
-multiple choice has one),
+without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater or, stored
+as `text` or `json`, as a choice has one),
 and warns under the same code about one that gives the field another schema, inline or as the path of a file. Not compared are
 the file of a page body (`schemas/<name>.body.json`) and the schemas of `settings.navigation` and `redirects.rules`, which get
 the bounds when the server runs. It reports a references entry with other media types than
@@ -3558,7 +3558,7 @@ content outside a bound stays readable and is delivered; a write that carries th
 and restoring a version of such a document or importing it is refused, naming the field. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
 content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in
 the trash. Everything else is checked as in a save: its media types and references, the address of a link, in a row too, and
-the form of each value, except in a collection field shown as a multiple choice, which comes back with whatever it held. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
+the form of each value, except in a `text` or `json` field shown as a choice, which comes back with whatever it held. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
 be edited, so the way out is to create the entry again with an allowed value. Before you restrict a field, restore and
 correct the entries in the trash you still need.
 

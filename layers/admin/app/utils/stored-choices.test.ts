@@ -16,12 +16,13 @@ describe('storedChoices', () => {
 
   it('holds nothing where nothing is chosen', () => {
     for (const value of [null, undefined, []]) expect(read(value)).toEqual([])
-    for (const value of [null, undefined, '']) expect(read(value, false)).toEqual([])
+    for (const value of [null, undefined]) expect(read(value, false)).toEqual([])
+    expect(storedChoices('', [{ label: 'None', value: '' }], false, String)).toEqual([])
   })
 
   it('takes a value of another form for one that is no choice, also where its text is one', () => {
     for (const value of ['red', '', 3, true, {}]) expect(shown(value)).toEqual([[JSON.stringify(value), true]])
-    for (const value of [3, true, {}, ['red'], []]) expect(shown(value, false)).toEqual([[JSON.stringify(value), true]])
+    for (const value of ['', 3, true, {}, ['red'], []]) expect(shown(value, false)).toEqual([[JSON.stringify(value), true]])
     expect(shown(['red', 3, null, ['red']])).toEqual([['Red', false], ['3', true], ['null', true], ['["red"]', true]])
   })
 

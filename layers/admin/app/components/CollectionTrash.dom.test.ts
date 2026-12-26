@@ -406,7 +406,7 @@ describe('CollectionTrash', () => {
     ]]))
   })
 
-  it('names the entry with values no longer offered inside the dialog when another was refused', async () => {
+  it('names the entry and its fields with values no longer offered inside the dialog when another was refused', async () => {
     refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
     items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
     post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _unoffered: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
@@ -414,7 +414,7 @@ describe('CollectionTrash', () => {
     for (const name of ['Home', 'About']) await select(wrapper, name)
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.unoffered', { places: '“About”' })))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.problems.unoffered', { name: 'About', places: 'Status' })))
     expect(dialog()?.textContent).toContain(en['trash.problems.restored'])
     expect(dialog()?.textContent).toContain(en['trash.unoffered.fix'])
     expect(useToast().items).toEqual([])

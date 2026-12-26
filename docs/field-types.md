@@ -413,18 +413,18 @@ clock.
 
 ### The choice field
 
-`choice` (from `choiceField`, or a collection's `enum`) stores one value or, with `multiple`, a list of values from
-`choices`. A single choice is a select; a multiple choice shows checkboxes, or a button group with
+`choice` (from `choiceField`, a collection's `enum`, or a `text` or `json` field that `collectionsUi` shows as `choice`)
+stores one value or, with `multiple`, a list of values from `choices`. A single choice is a select; a multiple choice shows checkboxes, or a button group with
 `display: "buttons"`. Both store the values in the order they were ticked. The server takes only values from `choices`, in
-a block, a row and a collection field. A stored value that is not one of them, such as a removed choice or a single text
-where `multiple` asks for a list, is shown as a chosen option with a warning triangle, and the field names cause and fix. A
+a block, a row and a collection field, and `null` for none; an empty text is no choice. A stored value that is not one of
+them, such as a removed choice or a single text where `multiple` asks for a list, is shown as a chosen option with a warning triangle, and the field names cause and fix. A
 save that carries it is refused until it is taken out or, in a single choice, another option is chosen. The admin does not
 change such a value by itself.
 
-The schema carries `x-kestrel-choice: true` beside the `enum` of the values. A `kestrel-validate-jsonschema` that knows the
-keyword (kestrel 7) lets an entry come back from the trash with a value that is no option any more and names the value in
-the answer under `_unoffered`; the admin then names the fields. An older one ignores the keyword. In the schema of
-[your own field type](#declaring-a-type) the keyword beside an `enum` does the same.
+The schema carries `x-kestrel-choice: true` beside the `enum` of the values. With it an entry comes back from the trash with a
+value that is no option any more, in a collection field, a block or a row; the answer names the value in `_unoffered`, and
+the admin then names the fields. A value of another form, such as a single text where `multiple` asks for a list, is refused
+there as in a save. A bulk job that restores entries does not name such values. In the schema of [your own field type](#declaring-a-type) the keyword beside an `enum` does the same.
 
 `sortable: true` together with `multiple: true` lets the editor put the chosen values in order:
 

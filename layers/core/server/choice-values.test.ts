@@ -15,12 +15,16 @@ type Headers = Record<string, string>;
 const valueOf = <T>(result: unknown): T => boundaryCast<T>(result, "host");
 const moods = (values: readonly string[], bounds: Json = {}): SerializedField => ({ type: "choice", required: false, unique: false, options: { multiple: true, choices: values.map((value) => ({ value })), ...bounds } });
 
-const FIELDS: BootOptions["pageFields"] = { moods: { type: "json" }, few: { type: "json" }, tones: { type: "json", localized: true }, rows: { type: "json" } };
+const mood = (values: readonly string[]): SerializedField => ({ type: "choice", required: false, unique: false, options: { choices: values.map((value) => ({ value })) } });
+
+const FIELDS: BootOptions["pageFields"] = { mood: { type: "text" }, moodKept: { type: "json" }, moods: { type: "json" }, few: { type: "json" }, tones: { type: "json", localized: true }, rows: { type: "json" } };
 const overrides = (values: readonly string[]): NonNullable<BootOptions["pageOverrides"]> => ({
+  mood: { type: "choice", options: mood(values).options },
+  moodKept: { type: "choice", options: mood(values).options },
   moods: { type: "choice", options: moods(values).options },
   few: { type: "choice", options: moods(values, { min: 2, max: 2 }).options },
   tones: { type: "choice", options: moods(values).options },
-  rows: { type: "repeater", options: { fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } } },
+  rows: { type: "repeater", options: { fields: { mood: mood(values), moodKept: mood(values), moods: moods(values), few: moods(values, { min: 2, max: 2 }) } } },
 });
 
 const single = (values: readonly string[]): Pick<BootOptions, "collections" | "collectionsUi"> => ({
@@ -41,7 +45,7 @@ const site = (): BootedPreset => {
 async function start(values: readonly string[]): Promise<void> {
   await booted?.kestrel.stop();
   const schemaFile = join(appRoot, "pages.body.json");
-  writeFileSync(schemaFile, JSON.stringify(blockSchema([{ name: "mood", fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } }])));
+  writeFileSync(schemaFile, JSON.stringify(blockSchema([{ name: "mood", fields: { mood: mood(values), moodKept: mood(values), moods: moods(values), few: moods(values, { min: 2, max: 2 }) } }])));
   vi.stubEnv("KESTREL_APP_ROOT", appRoot);
   vi.stubEnv("KESTREL_BLOCK_SCHEMA", schemaFile);
   booted = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields: FIELDS, pageOverrides: overrides(values), ...single(values), logger: silentLogger });
@@ -97,7 +101,33 @@ describe.each(Object.keys(PLACES))("a choice with several values in a %s", (plac
   });
 });
 
-describe("a choice with several values in a single entry and in a translation", () => {
+describe.each(Object.keys(PLACES))("a choice with one value in a %s", (place) => {
+  const write = (field: string, value: unknown) => create(PLACES[place]?.(field, value) ?? {});
+
+  beforeAll(async () => {
+    appRoot = tempDir("kestrel-web-choice-value-");
+    await start(["mild", "hot"]);
+  });
+  afterAll(stop);
+
+  it.each([["gone"], [""], [3], [true], [{}], [["mild"]]])("is refused with %j, which is none of its choices", async (value) => {
+    for (const field of ["mood", "moodKept"]) {
+      const refused = await write(field, value);
+      expect(refused, field).toMatchObject({ status: 400, code: "VALIDATION" });
+      expect(String(refused.error), field).toContain(field);
+    }
+  });
+
+  it.each([[null], ["mild"], ["hot"]])("takes %j", async (value) => {
+    for (const field of ["mood", "moodKept"]) {
+      const taken = await write(field, value);
+      expect(taken.status, taken.error).toBe(200);
+      expect((await read(valueOf<{ id: string }>(taken.result).id)).result).toMatchObject(PLACES[place]?.(field, value) ?? {});
+    }
+  });
+});
+
+describe("a choice in a single entry and in a translation", () => {
   beforeAll(async () => {
     appRoot = tempDir("kestrel-web-choice-values-writes-");
     await start(["mild", "hot"]);
@@ -119,8 +149,14 @@ describe("a choice with several values in a single entry and in a translation", 
     expect(translated.error).toContain("pages.tones");
   });
 
+  it("is refused with a value that is not the one it may hold, naming the field", async () => {
+    const set = await setSingle({ title: "Titel", mood: "gone" });
+    expect(set).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(set.error).toContain("tastes.mood");
+  });
+
   it("is taken with its choices", async () => {
-    const values = { moods: ["hot"], few: ["mild", "hot"], tones: ["mild"] };
+    const values = { mood: "hot", moods: ["hot"], few: ["mild", "hot"], tones: ["mild"] };
     const set = await setSingle({ title: "Titel", ...values });
     expect(set.status, set.error).toBe(200);
     expect((await readSingle()).result).toMatchObject(values);
@@ -133,7 +169,8 @@ describe("a choice with several values in a single entry and in a translation", 
 });
 
 describe("a value stored before its choice was removed", () => {
-  const STORED = { moods: ["mild", "gone"], few: ["gone", "gone"] };
+  const STORED = { mood: "gone", moodKept: "gone", moods: ["mild", "gone"], few: ["gone", "gone"] };
+  const NESTED = { body: [{ type: "mood", props: { mood: "gone", moods: ["gone"] } }], rows: [{ mood: "gone", moods: ["mild", "gone"] }] };
   const kept: Record<string, string> = {};
 
   const keep = async (name: string, extra: Json = STORED): Promise<string> => {
@@ -159,7 +196,7 @@ describe("a value stored before its choice was removed", () => {
     await keep("open");
     const set = await setSingle({ title: "Titel", moods: STORED.moods });
     expect(set.status, set.error).toBe(200);
-    await remove(await keep("single"));
+    await remove(await keep("single", { ...STORED, ...NESTED }));
     await remove(await keep("selection"));
     const translated = await keep("translation", {});
     const made = await update(translated, { slug: "page", title: "Page", status: "draft", body: [], tones: ["gone"] }, "en");
@@ -167,7 +204,7 @@ describe("a value stored before its choice was removed", () => {
     const dropped = await site().call("deletePageTranslation", "DELETE /pages/:id/translations/:locale", { headers, params: { id: translated, locale: "en" }, query: { locale: "en", expectedUpdatedAt: versionIn(await read(translated)) } });
     expect(dropped.status, dropped.error).toBeLessThan(300);
     const versions = await keep("version");
-    expect((await update(versions, { moods: ["mild"], few: [] })).status).toBe(200);
+    expect((await update(versions, { mood: "mild", moodKept: null, moods: ["mild"], few: [] })).status).toBe(200);
     await start(["mild", "hot"]);
   }, 60_000);
   afterAll(stop);
@@ -176,9 +213,11 @@ describe("a value stored before its choice was removed", () => {
     const id = idOf("open");
     expect((await update(id, { title: "Neu" })).status).toBe(200);
     expect((await read(id)).result).toMatchObject({ title: "Neu", ...STORED });
-    const refused = await update(id, { moods: STORED.moods });
-    expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
-    expect(refused.error).toContain("pages.moods");
+    for (const field of ["mood", "moodKept", "moods"] as const) {
+      const refused = await update(id, { [field]: STORED[field] });
+      expect(refused, field).toMatchObject({ status: 400, code: "VALIDATION" });
+      expect(refused.error).toContain(`pages.${field}`);
+    }
   });
 
   it("is refused by the save of a single entry that sends it back and cleared by one that leaves it out, which replaces the whole entry", async () => {
@@ -191,10 +230,12 @@ describe("a value stored before its choice was removed", () => {
     expect(valueOf<Json>((await readSingle()).result).moods ?? null).toBeNull();
   });
 
-  it("comes back from the trash as it was stored: one entry, a selection and a translation", async () => {
+  it("comes back from the trash as it was stored, and the answer names where: one entry, a selection and a translation", async () => {
     const single = await site().call("restorePageFromTrash", "POST /admin/pages/trash/:entry/restore", { headers, params: { entry: await inTrash(idOf("single")) }, body: {} });
     expect(single.status, single.error).toBe(200);
-    expect((await read(idOf("single"))).result).toMatchObject(STORED);
+    expect((await read(idOf("single"))).result).toMatchObject({ ...STORED, ...NESTED });
+    const named = ["/body/0/props/mood", "/body/0/props/moods/0", "/mood", "/moodKept", "/moods/1", "/few/0", "/few/1", "/rows/0/mood", "/rows/0/moods/1"];
+    expect(single.result).toMatchObject({ _unoffered: { gaps: [{ locale: "de", paths: named, total: named.length }] } });
 
     const started = await site().call("startBulkPageRestore", "POST /admin/pages/bulk/restore", { headers, body: { requestKey: "back", selection: { kind: "entries", entries: [{ id: await inTrash(idOf("selection")) }] } } });
     expect(started.status, started.error).toBe(200);
@@ -205,6 +246,7 @@ describe("a value stored before its choice was removed", () => {
     const id = idOf("translation");
     const translation = await site().call("restorePageTranslationFromTrash", "POST /admin/pages/trash/:entry/restore-translation", { headers, params: { entry: await inTrash(id, "translation") }, query: { expectedUpdatedAt: versionIn(await read(id)) }, body: {} });
     expect(translation.status, translation.error).toBe(200);
+    expect(translation.result).toMatchObject({ _unoffered: { gaps: [{ locale: "en", paths: ["/tones/0"], total: 1 }] } });
     expect((await read(id, "en")).result).toMatchObject({ tones: ["gone"] });
   }, 40_000);
 
@@ -214,6 +256,6 @@ describe("a value stored before its choice was removed", () => {
     const first = valueOf<{ items: { id: string }[] }>(listed.result).items.at(-1)?.id ?? "";
     const refused = await site().call("restorePageRevision", "POST /admin/pages/:id/revisions/:revisionId/restore", { headers, params: { id, revisionId: first }, query: { locale: "de", expectedUpdatedAt: versionIn(await read(id)) } });
     expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
-    expect(refused.error).toMatch(/pages\.(moods|few)/);
+    expect(refused.error).toMatch(/pages\.(mood|moodKept|moods|few)/);
   });
 });

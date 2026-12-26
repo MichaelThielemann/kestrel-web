@@ -269,8 +269,10 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const found = outcomes.filter((outcome) => outcome.unoffered)
     const [first] = found
     if (!first?.unoffered) return null
-    const places = restoredCount(outcomes) === 1 && !inDialog ? placesOf(first, first.unoffered) : namesOf(found)
-    return { message: t('trash.unoffered', { places }), fix: t('trash.unoffered.fix') }
+    const fix = t('trash.unoffered.fix')
+    if (restoredCount(outcomes) !== 1) return { message: t('trash.unoffered', { places: namesOf(found) }), fix }
+    const places = placesOf(first, first.unoffered)
+    return { message: inDialog ? t('trash.problems.unoffered', { name: cut(nameOf(first.id)), places }) : t('trash.unoffered', { places }), fix }
   }
 
   function offlineNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): GapNotice | null {

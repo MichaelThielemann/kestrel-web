@@ -41,16 +41,18 @@
   back as it was stored. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds` and
   `data/block-body`. Run it and correct them before the update: a migration that writes such a value stops the start, one that writes
   only other fields of the document passes.
-- The server takes only the `choices` of a multiple choice in a collection, a `json` field `collectionsUi` shows as `choice`
-  with `multiple`, with or without `min` and `max`, as it does in a block and a row. Before, any text, number or removed
-  choice was stored. A save, an import and the restore of a version that carry another value are refused naming the field,
-  and the trash gives an entry back as it was stored. A `PATCH` of other fields passes. The `PUT` of a single collection and
-  the save of a working copy carry every field: with such a value in one they are refused until it is taken out, and the
-  `PUT` of a single collection clears a field it leaves out. An override of a pipeline that writes entries needs the new step
-  `validate.check:<collection>.<field>` for each such field, or the start stops with `preset/override-drops-guard`, and an
-  entry of `kestrel-validate-jsonschema` written by hand needs the derived schema (`preset/field-bounds-schema`). Fix: add
-  the step the message names, take the schemas from `presetSchemas()`. Upgrade rule: `kestrel upgrade data` lists the stored
-  values as `data/field-bounds`; correct them before the update.
+- The server takes only the `choices` of a choice in a collection, a `text` or `json` field `collectionsUi` shows as `choice`,
+  with or without `multiple`, `min` and `max`, as it does in a block and a row; `null` stands for none, and an empty text is
+  no choice. Before, any text, number or removed choice was stored. A save, an import and the restore of a version that carry
+  another value are refused naming the field. The trash gives an entry back with a removed choice, also in a block or a row,
+  and the answer names each in `_unoffered`, from which the admin names the fields. An API call is judged by the fields it
+  carries, so one with the title alone passes; a `PUT` of a single collection clears a field it leaves out. In the
+  admin the save of a working copy and of a single collection carries every field and is refused until such a value is taken
+  out. An override of a pipeline that writes entries needs the new step `validate.check:<collection>.<field>` for each such
+  field, or the start stops with `preset/override-drops-guard`, and an entry of `kestrel-validate-jsonschema` written by hand
+  needs the derived schema (`preset/field-bounds-schema`). Fix: add the step the message names, take the schemas from
+  `presetSchemas()`. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds`; correct them before
+  the update.
 - A row of a collection's repeater, a `json` field the admin shows as `repeater`, is judged like a row in a block, at any
   depth: each field takes only values of its type and within its bounds, and a member that no field declares is refused.
   Before, the server checked only the files and entries in it, and the bounds of its fields stayed with the admin. A field of

@@ -81,17 +81,28 @@ function htmlSchema({ stored, type }: { stored: StorageFieldType; type: string }
   return definition === undefined || !holdsHtml(definition) ? undefined : declaredPart(type, definition, where, "field");
 }
 
+const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+const isMultiple = (options: unknown): options is Record<string, unknown> => isObject(options) && options.multiple === true;
+
+const isChoice = ({ stored, type, options }: Shown): boolean => type === "choice" && (stored === "json" || (stored === "text" && !isMultiple(options)));
+
+function shownChoiceSchema(options: unknown): Schema {
+  const choice = choiceSchema(isObject(options) ? options : undefined);
+  if (isMultiple(options)) return { ...choice, type: ["array", "null"] };
+  return { ...choice, type: ["string", "null"], enum: [...new Set<unknown>([...listOf(choice.enum), null])] };
+}
+
 function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
-  const multiple = isObject(options) && options.multiple === true;
   const html = htmlSchema(shown, fieldTypes, where);
   if (html !== undefined) return html;
+  if (isChoice(shown)) return shownChoiceSchema(options);
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return numberSchema(options);
   if (stored !== "json") return undefined;
-  if (type === "media" && multiple) return mediaListSchema(options);
+  if (type === "media" && isMultiple(options)) return mediaListSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
-  if (type === "choice" && multiple) return { ...choiceSchema(options), type: ["array", "null"] };
   return undefined;
 }
 
@@ -102,14 +113,6 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
   const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf({ stored: definition.storage, type, options: override?.options }, fieldTypes, where);
   return shown !== undefined && holdsProtected(shown) ? shownSchema(name, definition, shown, where) : undefined;
-}
-
-/** The `json` fields of `collection` that `collectionsUi` shows as a choice with `multiple`: their schema lists the choices of today, which a value stored earlier may not be among. */
-export function choiceListFields(collection: string, { fields }: Pick<FieldTypesModel, "fields">, collectionsUi?: Record<string, unknown>): string[] {
-  return Object.entries(fields).filter(([name, raw]) => {
-    const shown = shownAs(raw, overrideOf(collectionsUi, collection, name));
-    return shown?.stored === "json" && shown.type === "choice" && isObject(shown.options) && shown.options.multiple === true;
-  }).map(([name]) => name);
 }
 
 function mediaListSchema(options: unknown): Schema {
@@ -171,11 +174,10 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
 /**
  * One schema per collection field, keyed `<collection>.<field>`, that states for the server what the field declares in
  * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a text field, `min`,
- * `max` and the decimal places of a number field, and `min` and `max` of a list a `json` field is shown as (a repeater,
- * a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
+ * `max` and the decimal places of a number field, the `choices` of a `text` or `json` field shown as a choice, and `min`
+ * and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
  * `integer: false` or `decimals`. The lower bound of a text or a list spares an empty one. A media field with
- * `multiple` also states the id of each file as a reference to the media target with its `accept`, a choice with
- * `multiple` that each value is one of its `choices`. A row of a repeater
+ * `multiple` also states the id of each file as a reference to the media target with its `accept`. A row of a repeater
  * is judged like a row in a block, at any depth: the values of its fields, their bounds, references and required
  * fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in `fieldTypes` that
  * holds HTML states that value, with the positions the server sanitizes (`format: "html"`). For a field whose schema the

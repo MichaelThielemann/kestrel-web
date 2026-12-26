@@ -3,7 +3,6 @@ import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
 import { resolveWorkflow } from "../../collections-ui/workflow";
-import { choiceListFields } from "../../field-bounds";
 import type { PresetContext } from "../base";
 import { bodyOf, lastStepOf } from "../compose";
 import type { PresetEntry } from "../compose";
@@ -80,12 +79,10 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
   });
 }
 
-function judgedAsStored(entries: readonly PresetEntry[], name: string, choiceLists: readonly string[]): PresetEntry[] {
+function judgedAsStored(entries: readonly PresetEntry[], name: string): PresetEntry[] {
   const asStored = [`validate.check:${name}.`, `validate.sanitize:${name}.`, "validate.sanitizeHtml:"];
-  const unjudged = new Set(choiceLists.map((field) => `validate.check:${name}.${field}`));
   const swap = (step: string): string => (step === `workflow.guard:${name}` || asStored.some((prefix) => step.startsWith(prefix)) ? `${step}?origin=trash` : step);
-  const judged = (steps: readonly string[]): string[] => steps.filter((step) => !unjudged.has(step)).map(swap);
-  return entries.flatMap((entry): PresetEntry[] => (isAtomicGroup(entry) ? [{ atomic: judged(entry.atomic) }] : typeof entry === "string" ? judged([entry]) : [entry]));
+  return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 
 type LiveRule = { field: string; value: string; initial: string; address: readonly string[] } | "always" | undefined;
@@ -96,7 +93,7 @@ function requireRestorable(name: string, live: LiveRule): string {
   return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}&${[`initial=${encodeURIComponent(live.initial)}`, ...live.address].join("&")}`;
 }
 
-function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: LiveRule, choiceLists: readonly string[]): PresetEntry[] {
+function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: LiveRule): PresetEntry[] {
   const { singular, event } = collectionNames(name);
   const created = `events.emit:${event}.created`;
   if (lastStepOf(create) !== created) throw new Error(`preset: feature "trash" expects pipeline "create${singular}" to end with "${created}"`);
@@ -108,11 +105,11 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     ...(routed ? [`site.planImport:${name}`] : []),
     requireRestorable(name, live),
   ];
-  const body = judgedAsStored(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name, choiceLists);
+  const body = judgedAsStored(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
-function restoreTranslation(name: string, update: readonly PresetEntry[], live: LiveRule, choiceLists: readonly string[]): PresetEntry[] {
+function restoreTranslation(name: string, update: readonly PresetEntry[], live: LiveRule): PresetEntry[] {
   const { singular } = collectionNames(name);
   const updated = lastStepOf(update);
   if (updated !== `events.emit:${collectionNames(name).event}.updated`) {
@@ -121,7 +118,7 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, requireRestorable(name, live)];
   const target = bodyOf(update, 2, 1).flatMap((entry) => (isAtomicGroup(entry) ? entry.atomic : [entry])).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);
-  const body = judgedAsStored(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name, choiceLists);
+  const body = judgedAsStored(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, updated];
 }
 
@@ -169,9 +166,8 @@ export default function trash(context: PresetContext): FeatureModule {
         const workflow = resolveWorkflow(name, model, context.collectionsUi?.[name]);
         const routed = isRoutedCollection(name, model);
         const live: LiveRule = workflow === undefined ? (routed ? "always" : undefined) : { field: workflow.field, value: workflow.live, initial: workflow.draft, address: addressArguments(name, model, context.modules ?? []) };
-        const choiceLists = choiceListFields(name, model, context.collectionsUi);
-        if (create !== undefined) derived[names.restore] = restoreDocument(name, create, routed, live, choiceLists);
-        if (update !== undefined && hasLocalizedField(model)) derived[names.restoreTranslation] = restoreTranslation(name, update, live, choiceLists);
+        if (create !== undefined) derived[names.restore] = restoreDocument(name, create, routed, live);
+        if (update !== undefined && hasLocalizedField(model)) derived[names.restoreTranslation] = restoreTranslation(name, update, live);
       }
       return derived;
     },

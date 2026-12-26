@@ -10,7 +10,7 @@ export interface StoredChoice {
 
 /** What `value` holds, each value once: a list of its values with `multiple`, else one value. Anything of another form is one value the field does not offer; `describe` words what is no choice. */
 export function storedChoices(value: unknown, choices: readonly { label: string, value: string }[], multiple: boolean, describe: (entry: unknown) => string): StoredChoice[] {
-  if (value === undefined || value === null || (value === '' && !multiple)) return []
+  if (value === undefined || value === null || (value === '' && !multiple && choices.some((one) => one.value === ''))) return []
   const list = multiple && Array.isArray(value)
   const entries: unknown[] = list ? value : [value]
   const found = new Map<string, StoredChoice>()

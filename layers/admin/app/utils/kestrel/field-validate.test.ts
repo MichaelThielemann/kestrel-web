@@ -167,7 +167,7 @@ describe('validateField for the other field types', () => {
     expect(validateField(choice(true, true), value)).toEqual({ key: 'validation.invalidSelections' })
   })
 
-  it.each([[3], [true], [{}], [['a']], [[]]])('refuses %j in place of the text of a choice, as the server does', (value) => {
+  it.each([[''], [3], [true], [{}], [['a']], [[]]])('refuses %j in place of the text of a choice, as the server does', (value) => {
     expect(validateField(choice(false), value)).toEqual({ key: 'validation.invalidSelection' })
   })
 

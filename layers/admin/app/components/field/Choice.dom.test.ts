@@ -376,12 +376,14 @@ describe('field/Choice with a stored value that is no choice', () => {
     wrapper.unmount()
   })
 
-  it.each([['a dropdown', {}], ['buttons', { display: 'buttons' }]])('shows a value that is no text in %s', async (_name, options) => {
-    const { wrapper } = await mountChoice(options, ['red'])
-    expect(wrapper.findAll('.ui-warning-mark')).toHaveLength(1)
-    expect(wrapper.text()).toContain(en['field.choice.unreadable'])
-    expect(wrapper.text()).toContain(en['validation.invalidSelection'])
-    wrapper.unmount()
+  it.each([['a dropdown', {}], ['buttons', { display: 'buttons' }]])('shows a value that is no text, or an empty one, in %s', async (_name, options) => {
+    for (const [value, name] of [[['red'], en['field.choice.unreadable']], ['', en['editor.conflictValueEmpty']]] as const) {
+      const { wrapper } = await mountChoice(options, value)
+      expect(wrapper.findAll('.ui-warning-mark')).toHaveLength(1)
+      expect(wrapper.text()).toContain(name)
+      expect(wrapper.text()).toContain(en['validation.invalidSelection'])
+      wrapper.unmount()
+    }
   })
 
   it.each(lists)('shows a value stored twice once among the %s, and takes both out together', async (_name, options, control) => {
@@ -393,7 +395,7 @@ describe('field/Choice with a stored value that is no choice', () => {
   })
 
   it('leaves a field alone whose values are all choices', async () => {
-    for (const [options, value] of [[{ multiple: true }, ['red']], [{}, 'red'], [{}, null], [{}, '']] as const) {
+    for (const [options, value] of [[{ multiple: true }, ['red']], [{}, 'red'], [{}, null]] as const) {
       const { wrapper } = await mountChoice(options, value)
       expect(wrapper.find('.ui-field__warning, .ui-fieldset__warning, .is-warning, .ui-warning-mark').exists()).toBe(false)
       wrapper.unmount()

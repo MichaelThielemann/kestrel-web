@@ -6,7 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { tempDir } from "../../test-setup/temp-dir.ts";
 import { blockSchema, linkValueSchema } from "./block-schema";
 import { orNull } from "./declared-schema";
-import { choiceListFields, fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
+import { fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { FieldTypes } from "./field-types";
 import { fieldBoundSchemaMismatches } from "./pipelines/field-bound-schemas";
@@ -94,6 +94,17 @@ describe("fieldBoundSchemas", () => {
     }
   });
 
+  it("states the choices of a choice with one value, in a text and in a json field, and leaves an enum to the content model", async () => {
+    const one = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { title: { type: "choice", options }, picks: { type: "choice", options }, status: { options } } } });
+    const schema = { type: ["string", "null"], enum: ["a", "b", null], "x-kestrel-choice": true };
+    expect(one({ choices })).toEqual({ "pages.title": schema, "pages.picks": schema, "pages.score": unbounded });
+    for (const options of [{ choices }, {}, { choices: [] }]) {
+      const validator = await createValidator({ schemas: { "pages.title": one(options)["pages.title"] ?? {} }, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+      expect([null, "a", "gone", "", ["a"]].map((value) => validator.check("pages.title", value).ok), JSON.stringify(options)).toEqual([true, (options.choices ?? []).length > 0, false, false, false]);
+      validator.close();
+    }
+  });
+
   it("takes whole numbers only in a number field that declares neither integer: false nor decimals", () => {
     const score = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { score: { options } } } });
     expect(fieldBoundSchemas(types, undefined)).toEqual({ "pages.score": unbounded });
@@ -109,15 +120,9 @@ describe("fieldBoundSchemas", () => {
     expect(fieldBoundSchemas(types, odd)).toEqual({ "pages.score": unbounded, "pages.tags": { type: ["array", "null"], items: noRows }, "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } } });
   });
 
-  it("finds the json fields that are shown as a choice with several values", () => {
-    const fieldOverrides = { picks: { type: "choice", options: { multiple: true, choices } }, tags: { type: "choice", options: { choices } }, title: { type: "choice", options: { multiple: true, choices } }, gallery: { type: "media", options: { multiple: true } } };
-    expect(choiceListFields("pages", types.pages, { pages: { fieldOverrides } })).toEqual(["picks"]);
-    expect(choiceListFields("pages", types.pages)).toEqual([]);
-  });
-
   it("states a list bound only for a multiple media or choice field", () => {
     const single = { pages: { fieldOverrides: { gallery: { type: "media", options: { max: 6 } }, picks: { type: "choice", options: { max: 2, choices } } } } };
-    expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded });
+    expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded, "pages.picks": { type: ["string", "null"], enum: ["a", "b", null], "x-kestrel-choice": true } });
   });
 
   it("leaves a field of a type the model declares itself to its own schema", () => {

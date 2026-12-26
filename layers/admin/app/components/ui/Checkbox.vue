@@ -35,7 +35,7 @@ watch(() => props.indeterminate, syncIndeterminate)
       class="ui-checkbox"
     >
     <template v-if="label !== undefined">
-      <span>{{ label }}</span>
+      <span class="ui-checkbox-group__label">{{ label }}</span>
       <slot />
     </template>
   </label>
@@ -143,6 +143,15 @@ $dash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 
     &:has(input:disabled) {
       color: var(--k-disabled-text);
       cursor: not-allowed;
+    }
+  }
+
+  .ui-checkbox-group__label {
+    max-inline-size: calc(100% - 18px - var(--k-space-8));
+    overflow-wrap: anywhere;
+
+    &:has(+ .ui-warning-mark) {
+      max-inline-size: calc(100% - 18px - 14px - 2 * var(--k-space-8));
     }
   }
 

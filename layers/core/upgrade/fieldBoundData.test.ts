@@ -154,6 +154,17 @@ describe("stored collection values checked against their declared bounds", () =>
     }
   });
 
+  it("reports a value of a choice with one value that is not among its choices, an empty text included", async () => {
+    const root = project();
+    const db = await seeded(root, [{ id: "p1", title__de: "gone", title__en: "mild" }, { id: "p2", title__de: "", title__en: null }, { id: "p3", title__de: "hot" }]);
+    try {
+      const findings = await fieldBoundFindings(db, root, model, { pages: { fieldOverrides: { title: { type: "choice", options: { choices: [{ value: "mild" }, { value: "hot" }] } } } } });
+      expect(findings.map((finding) => finding.message)).toEqual(['2 stored value(s) in "pages.title" are outside what the field declares (must be equal to one of the allowed values): p1 (de), p2 (de)']);
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports the rows a save refuses, per row field at any depth: a bound, a value of another type and a member no field declares", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });
