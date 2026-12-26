@@ -170,6 +170,7 @@ const REASONS = {
   workflow: {
     blocked: { cause: 'reason.workflow.blocked' },
     comment: { cause: 'reason.workflow.comment', fix: 'reason.workflow.comment.fix' },
+    'comment-not-taken': { cause: 'reason.workflow.comment-not-taken', fix: 'reason.workflow.comment-not-taken.fix' },
     stale: { cause: 'reason.workflow.stale' },
     state: { cause: 'reason.workflow.state' },
     live: { cause: 'reason.workflow.live', fix: 'reason.workflow.live.fix' },
@@ -192,6 +193,7 @@ const REASONS = {
     'job-gone': { cause: 'reason.bulk.job-gone', fix: 'reason.bulk.job-gone.fix' },
     'job-not-reversible': { cause: 'reason.bulk.job-not-reversible', fix: 'reason.bulk.job-not-reversible.fix' },
     'body-fixed': { cause: 'reason.bulk.body-fixed', fix: 'reason.bulk.body-fixed.fix' },
+    'comment-not-taken': { cause: 'reason.bulk.comment-not-taken', fix: 'reason.bulk.comment-not-taken.fix' },
     'request-key-used': { cause: 'reason.bulk.request-key-used', fix: 'reason.bulk.request-key-used.fix' },
     'too-many-jobs': { cause: 'reason.bulk.too-many-jobs', fix: 'reason.bulk.too-many-jobs.fix' },
     ended: { cause: 'reason.bulk.ended', fix: 'reason.bulk.ended.fix' },

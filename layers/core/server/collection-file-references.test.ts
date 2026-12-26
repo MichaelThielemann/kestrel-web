@@ -108,8 +108,8 @@ describe("the files that a json field of a collection holds", () => {
   const create = (values: Values): Promise<Answer> => run("createExhibits", { body: { locale: "de", name: "Tide tables", ...values } });
   const created = async (values: Values): Promise<string> => String((await answered(create(values))).id);
   const read = (id: string) => answered(run("readAnyExhibits", { params: { id } }));
-  const update = async (id: string, values: Values): Promise<Answer> =>
-    run("updateExhibits", { params: { id }, query: { expectedUpdatedAt: String((await read(id)).updatedAt) }, body: { locale: "de", ...values } });
+  const update = async (id: string, values: Values, query: Values = {}): Promise<Answer> =>
+    run("updateExhibits", { params: { id }, query: { expectedUpdatedAt: String((await read(id)).updatedAt), ...query }, body: { locale: "de", ...values } });
   const referrers = async (id: string): Promise<unknown> => (await answered(run("mediaReferrers", { params: { id } }))).referrers;
 
   const bulkDelete = async (ids: readonly string[]): Promise<Job> => {
@@ -177,7 +177,10 @@ describe("the files that a json field of a collection holds", () => {
     expect((await read(id)).stamp).toEqual(stamp);
     await answered(update(id, { name: "Tides" }));
     expect(await update(id, { stamp })).toMatchObject({ status: 400, code: "VALIDATION" });
-    await answered(update(id, { stamp: { type: "file", id: file } }));
+    const replaced = { stamp: { type: "file", id: file } };
+    expect(await update(id, replaced)).toMatchObject({ status: 409, code: "CONFLICT", details: { reason: "undeclared", total: 1 } });
+    expect((await read(id)).stamp).toEqual(stamp);
+    await answered(update(id, replaced, { dropUndeclared: "1" }));
   }, 60_000);
 
   it("refuses a file of a type the field does not accept and names the field", async () => {

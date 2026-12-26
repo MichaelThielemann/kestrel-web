@@ -129,7 +129,8 @@ describe("the bulk feature", () => {
     const instance = await booted({ features: ["eventsQueue", "workflow"] });
     const headers = await instance.login("admin", ADMIN_PASSWORD);
     const entries = await drafts(instance, headers, 2);
-    const started = await start(instance, headers, "transition-publish", entries, { comment: "Go" });
+    expect(await start(instance, headers, "transition-publish", entries, { comment: "Go" })).toMatchObject({ status: 400, code: "VALIDATION", details: { reason: "comment-not-taken", transition: "publish" } });
+    const started = await start(instance, headers, "transition-publish", entries);
     expect(started.status, started.error).toBe(200);
     expect(await ended(instance, headers, valueOf<Job>(started.result).id)).toMatchObject({ action: "transition-publish", done: 2, state: "finished" });
   }, 60_000);
