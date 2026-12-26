@@ -86,11 +86,12 @@ describe("the preset's public reads of block collections", () => {
     expect(stepsOf(preset, "listPages")).toEqual(["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=list"]);
     expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
     expect(stepsOf(preset, "getHome")).toEqual(["authn.identifyUser", "authz.require:home.read", "content.get:home?status=published", "site.omitHiddenBlocks:home?field=body", "authz.fields:home?shape=item"]);
+    expect(stepsOf(preset, "getFooter")).toEqual(["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body", "authz.fields:footer?shape=item"]);
   });
 
-  it("keep them in the reads an editor loads from, and in a single's only read", () => {
+  it("keep them in the reads an editor loads from", () => {
     const { preset } = check();
-    for (const name of ["listAllPages", "readAnyPage", "readAnyBlog", "getAnyHome", "getFooter", "listNews", "readNews"]) {
+    for (const name of ["listAllPages", "readAnyPage", "readAnyBlog", "getAnyHome", "getAnyFooter", "listNews", "readNews"]) {
       expect(stepsOf(preset, name).filter((step) => step.startsWith("site.omitHiddenBlocks")), name).toEqual([]);
     }
   });
@@ -105,16 +106,16 @@ describe("hiddenBlockVerdicts", () => {
 
   it("offers hiding where the public reads leave hidden blocks out and the editor loads the full document", () => {
     const all = verdicts();
-    expect(Object.fromEntries(Object.entries(all).map(([name, verdict]) => [name, verdict.hideable]))).toEqual({ pages: true, blog: true, home: true, footer: false });
+    expect(Object.fromEntries(Object.entries(all).map(([name, verdict]) => [name, verdict.hideable]))).toEqual({ pages: true, blog: true, home: true, footer: true });
     expect(all.home).toMatchObject({ editorReadMissing: false, omitting: ["getHome"] });
-    expect(all.footer).toMatchObject({ sharedRead: true, omitting: [] });
+    expect(all.footer).toMatchObject({ editorReadMissing: false, omitting: ["getFooter"] });
   });
 
   it("withholds it from a single whose editor read is not booted, while its public read still leaves hidden blocks out", () => {
     expect(verdicts(["getAnyHome"]).home).toMatchObject({ hideable: false, editorReadMissing: true, omitting: ["getHome"] });
   });
 
-  it("has checkPreset warn about a workflow single whose editor read is excluded, which every editor gets view only", () => {
+  it("has checkPreset warn about a single whose editor read is excluded, which every editor gets view only", () => {
     const { warnings, problems } = check({ exclude: ["getAnyHome"] });
     expect(problems).toEqual([]);
     expect(warnings.map((warning) => warning.code)).toEqual(["preset/hidden-blocks-view-only"]);
@@ -140,23 +141,22 @@ describe("checkPreset on hidden blocks", () => {
   });
 
   it("refuses an editor read that would drop hidden blocks on save", () => {
-    const { problems } = check({ overrides: { getFooter: ["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body"] } });
-    expect(problems.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/hidden-blocks-editor-read", pipeline: "getFooter" }]);
+    const { problems } = check({ overrides: { getAnyFooter: ["authn.requireUser", "authz.require:footer.write", "content.get:footer", "site.omitHiddenBlocks:footer?field=body", "authz.fields:footer?shape=item"] } });
+    expect(problems.map(({ code, pipeline }) => ({ code, pipeline }))).toEqual([{ code: "preset/hidden-blocks-editor-read", pipeline: "getAnyFooter" }]);
   });
 
-  it("notes a block single without a workflow and a collection with its own body schema, and warns about neither", () => {
+  it("notes a collection with its own body schema, and does not warn about it", () => {
     const { notes, warnings } = check();
     expect(warnings).toEqual([]);
-    expect(notes.map((note) => note.code)).toEqual(["preset/hidden-blocks-shared-read", "preset/hidden-blocks-own-schema"]);
-    expect(notes[0]?.message).toContain('collection "footer" has no workflow');
-    expect(notes[1]?.message).toContain('collection "news" validates its body against its own schema');
+    expect(notes.map((note) => note.code)).toEqual(["preset/hidden-blocks-own-schema"]);
+    expect(notes[0]?.message).toContain('collection "news" validates its body against its own schema');
   });
 
   it("has definePreset() print each note as an info line, apart from its warnings", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     clearHostWarnings();
     definePreset({ modules, features: [], collections, collectionsUi, unlimitedLogin: true });
-    expect(info.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('collection "footer" has no workflow'), expect.stringContaining('collection "news" validates its body against its own schema')]);
+    expect(info.mock.calls.map(([message]) => String(message))).toEqual([expect.stringContaining('collection "news" validates its body against its own schema')]);
     expect(collectedHostWarnings()).toEqual([]);
   });
 

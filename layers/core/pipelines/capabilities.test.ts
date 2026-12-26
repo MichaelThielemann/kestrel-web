@@ -66,7 +66,7 @@ describe("collectionVerbs", () => {
   });
 
   it("returns the fixed pipeline names for settings and redirects without restating the naming rule", () => {
-    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence", peekPresence: "peekSettingsPresence", typeStatus: "settingsTypeStatus" });
+    expect(collectionVerbs("settings", { kind: "single", fields: {} })).toEqual({ get: "getSettings", getAny: "getAnySettings", set: "setSettings", presence: "touchSettingsPresence", leavePresence: "leaveSettingsPresence", peekPresence: "peekSettingsPresence", typeStatus: "settingsTypeStatus" });
     expect(collectionVerbs("redirects", { kind: "single", fields: {} })).toEqual({ get: "getRedirects", set: "setRedirects", presence: "touchRedirectsPresence", leavePresence: "leaveRedirectsPresence", peekPresence: "peekRedirectsPresence", typeStatus: "redirectsTypeStatus" });
   });
 
@@ -94,21 +94,21 @@ describe("collectionVerbs", () => {
   });
 });
 
-describe("a single collection with a publish workflow", () => {
+describe("the reads of a single collection", () => {
   const profile = { kind: "single" as const, fields: { bio: {}, status: { type: "enum", options: ["draft", "published"] } } };
 
-  it("filters its public read on the live status and adds an admin read of the stored state", () => {
+  it("filters the public read of one with a workflow on the live status, and lets who may save load the stored state", () => {
     const pipelines = collectionPipelines("profile", profile);
     expect(pipelines.get?.steps).toEqual(["authn.identifyUser", "authz.require:profile.read", "content.get:profile?status=published"]);
-    expect(pipelines.getAny?.steps).toEqual(["authn.requireUser", "authz.require:profile.manage", "content.get:profile"]);
+    expect(pipelines.getAny?.steps).toEqual(["authn.requireUser", "authz.require:profile.write", "content.get:profile", "authz.fields:profile?shape=item"]);
     expect(collectionVerbs("profile", profile).getAny).toBe("getAnyProfile");
     expect(collectionTriggers("profile", profile)).toContainEqual({ http: "GET /admin/profile", pipeline: "getAnyProfile" });
   });
 
-  it("keeps a single collection without a workflow on one unfiltered read", () => {
+  it("gives one without a workflow the same two reads, so that the public one can leave something out", () => {
     const plain = { kind: "single" as const, fields: { bio: {} } };
     expect(collectionPipelines("profile", plain).get?.steps).toEqual(["authn.identifyUser", "authz.require:profile.read", "content.get:profile"]);
-    expect(collectionPipelines("profile", plain).getAny).toBeUndefined();
-    expect(collectionTriggers("profile", plain).map((t) => ("http" in t ? t.http : undefined))).toEqual(["GET /profile", "PUT /profile"]);
+    expect(collectionPipelines("profile", plain).getAny).toEqual(collectionPipelines("profile", profile).getAny);
+    expect(collectionTriggers("profile", plain).map((t) => ("http" in t ? t.http : undefined))).toEqual(["GET /profile", "GET /admin/profile", "PUT /profile"]);
   });
 });

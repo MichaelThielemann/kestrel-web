@@ -21,6 +21,20 @@
   `@michaelthielemann/kestrel-contracts/helpers/text-characters`.
   Upgrade rule: `kestrel upgrade data` lists the stored ones as `data/unstorable-characters`; a text cut at U+0000 can be
   restored by hand from that list before the first save.
+- Every single collection and the settings have two reads, `get<Name>` for visitors and the new `getAny<Name>`
+  (`GET /admin/<name>`, `getAnySettings` on `GET /admin/settings`), which the admin and an export load the stored document
+  from. Before, only a single with a workflow had it, and it asked for `<name>.manage`. What changes for a site:
+  - `getAny<Name>` asks for `<name>.write`. A role with `<name>.write` on a single with a workflow therefore reads and edits
+    its unpublished state without `<name>.manage`. A role with `<name>.manage` and without `<name>.write` gets the public
+    version, view only, and nothing while it is not published. Fix: grant `<name>.write` to a role that has to see it.
+  - `getAny<Name>` ends with `authz.fields:<name>?shape=item`, so a field grant of a role cuts it too.
+  - `get<Name>` of a single edited as blocks without a workflow leaves hidden blocks out like every other public read, and
+    its editors can hide blocks. The note `preset/hidden-blocks-shared-read` is gone.
+  - An override of `getSettings` or `get<Name>` no longer changes what the editor loads. One that adds a step of its own
+    without an override of `getAny<Name>` is named at the start (`preset/editor-read-not-overridden`). Fix: override
+    `getAny<Name>` as well, without the step when it is meant for visitors only.
+  - A pipeline, a route or a collection of your own may not take the names `getAny<Name>` and `GET /admin/<name>`.
+  Upgrade rule: none, by hand.
 - `GET /api/admin/schema` no longer has the top-level `homeSlug`. Each collection with a start page has
   `startPage: { field, slug }`, read from its `site-default` route. In every other collection, and below a parent page,
   an empty address is no longer saved as `home`: it is an empty field, which a stored draft may leave out and which
@@ -1961,12 +1975,11 @@
   - `definePreset()` warns with `preset/hidden-blocks-delivered` about a public read an override leaves without the
     step (the next major refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
     `omitHiddenBlocks`, with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
-    property, and with `preset/hidden-blocks-view-only` about a block single with a workflow whose `getAny<Name>` is
+    property, and with `preset/hidden-blocks-view-only` about a block single whose `getAny<Name>` is
     excluded, which every role then gets view only, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
-    `checkPreset()` returns the new `notes`: `preset/hidden-blocks-shared-read`
-    for a block single without a workflow and `preset/hidden-blocks-own-schema` for a collection with its own body
+    `checkPreset()` returns the new `notes`: `preset/hidden-blocks-own-schema` for a collection with its own body
     schema that has not opted in; `definePreset()` prints them with `console.info` at start.
-  - An editor who may save a block single with a workflow but not load it in full (`getAny<Name>`) gets it view only,
+  - An editor who may save a block single but not load it in full (`getAny<Name>`) gets it view only,
     with a note that editing needs the right to see the full content: saving from the public read would delete every
     hidden block. The admin schema says so with `blocks.publicReadsOmitHidden`, and `blocks.hideable` requires the
     read the editor loads a document from to be booted.
@@ -1996,9 +2009,7 @@
   `presetModuleConfig({ transfer: { blockFields } })` sets instead; `describeTransferExport`
   (`POST /admin/transfer/exports/describe`) answers for an export choice which block fields that applies to, and an
   import job carries the same once staged. With `references` the preset turns on
-  `richtextLinks`. The feature adds `getAnySettings`, `getSettings` without its link resolution, which the settings
-  export reads; a project override of it is replaced, and `definePreset()` warns with
-  `preset/transfer-settings-read-override`. The
+  `richtextLinks`. The settings export reads `getAnySettings`, the read the editor loads the settings from. The
   job routes are bound to their kind: the import routes run `transfer.readJob:import`, `transfer.cancelJob:import`,
   `transfer.readRunning:import` and `transfer.readReport:import`, the export routes `transfer.readJob:export`,
   `transfer.readRunning:export` and `transfer.cancelJob:export`, so
@@ -3213,10 +3224,6 @@
 - `preset/override-drift` of `kestrel upgrade check` lists the path steps an override lacks (`site.attachPaths:*`,
   `site.route:*`, `site.announcePaths`), and the field step of another resource when an override ends with one. A read
   that loses `site.attachPaths` answers without `_paths`, and neither the composition check nor boot reports it.
-- A role that may save a block single with a workflow (`<name>.write`) but lacks `<name>.manage`, which `getAny<Name>`
-  has required since 3.0.0, now gets the single view only, with a note that editing needs the right to see the full
-  content. It loaded the form from the public `get<Name>`, which now leaves hidden blocks out, so a save would delete
-  them.
 - A workflow status value a project gave no label of its own is shown with the words of the editor's status chip
   ("Draft", "Finished", "Published") in the form, the list, the history and the record hints, instead of the raw
   value.
@@ -5045,8 +5052,8 @@
   project created with an earlier `create-kestrel` gives `editor` `pages.*`, which includes `pages.delete`; to leave
   deleting pages and their translations to `admin`, as new projects do, change it to `"pages.read", "pages.write",
   "pages.manage"`.
-- A role that edits a block single with a workflow needs `<name>.manage`, as 3.0.0 already required for
-  `getAny<Name>`; grant it, or its editors see the single view only.
+- Check every role that has `<name>.manage` on a single collection without `<name>.write`: it no longer reads the
+  unpublished state in the admin. The other way round, `<name>.write` is now enough to read and edit it.
 - Update `@michaelthielemann/kestrel` and every `@michaelthielemann/kestrel-*` package you list yourself to `^6.1.0`
   together with kestrel-web. A hand-written `kestrel-authz-roles` entry logs a `public-write` warning for `login` and
   `missing-permission` warnings for `changePassword` and `confirmPassword` until its config spreads

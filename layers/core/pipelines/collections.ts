@@ -197,17 +197,25 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
   return pipelines;
 }
 
+/**
+ * The read the editor loads a single collection from. It asks for the right to save, since a save replaces all this read
+ * answered, and cuts the fields the caller's role does not see.
+ */
+export function singleEditorRead(name: string): PresetStep[] {
+  return ["authn.requireUser", `authz.require:${name}.write`, `content.get:${name}`, `authz.fields:${name}?shape=item`];
+}
+
 export function singleCollectionPipelines(name: string, model: CollectionModel, ui?: CollectionPipelineUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<SingleVerb, CollectionPipeline>> {
   const { plural, event } = collectionNames(name);
   const statusQuery = statusQueryFor(name, model, ui);
   const pipelines: Partial<Record<SingleVerb, CollectionPipeline>> = {
     get: { name: `get${plural}`, steps: ["authn.identifyUser", `authz.require:${name}.read`, `content.get:${name}${statusQuery}`] },
+    getAny: { name: `getAny${plural}`, steps: singleEditorRead(name) },
     set: {
       name: `set${plural}`,
       steps: ["authn.requireUser", `authz.require:${name}.write`, ...bodySteps(name, model, ui), ...htmlSanitizeSteps(html), ...customFieldChecks(name, customFields, html), { atomic: [`content.set:${name}`] }, `events.emit:${event}.updated`],
     },
   };
-  if (statusQuery !== "") pipelines.getAny = { name: `getAny${plural}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.get:${name}`] };
   if (hasLocalizedField(model)) {
     pipelines.translationState = { name: `read${plural}TranslationState`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.translationState:${name}`] };
     pipelines.markTranslationCurrent = { name: `mark${plural}TranslationCurrent`, steps: ["authn.requireUser", `authz.require:${name}.write`, `content.markTranslationCurrent:${name}`] };

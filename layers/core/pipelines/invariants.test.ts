@@ -625,8 +625,9 @@ describe("hidden blocks across the preset's feature matrix", () => {
     blog: ["listBlog", "readBlog", "resolveBlog"],
     news: ["listNews", "readNews"],
     home: ["getHome"],
+    footer: ["getFooter"],
   };
-  const editorReads = ["listAllPages", "readAnyPage", "pageRevisions", "pageRevision", "listAllBlog", "readAnyBlog", "blogRevisions", "blogRevision", "listAllNews", "readAnyNews", "newsRevisions", "newsRevision", "getAnyHome", "getFooter"];
+  const editorReads = ["listAllPages", "readAnyPage", "pageRevisions", "pageRevision", "listAllBlog", "readAnyBlog", "blogRevisions", "blogRevision", "listAllNews", "readAnyNews", "newsRevisions", "newsRevision", "getAnyHome", "getAnyFooter"];
   const featureSets: readonly (readonly Feature[])[] = [[], featureOrder.filter((feature) => feature !== "eventsQueue" && feature !== "transfer"), featureOrder];
   const overrides: PresetPipelineChanges["overrides"] = {
     readPage: ["authn.identifyUser", "authz.require:pages.read", "content.get:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=item"],

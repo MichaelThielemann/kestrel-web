@@ -43,7 +43,7 @@ const queuedModules = allModules
   .map((entry) => (entry.use === "@michaelthielemann/kestrel-delivery-static" ? { ...entry, config: { dependencies: { render: "events" } } } : entry))
   .concat([{ use: "@michaelthielemann/kestrel-events-queue", config: { lanes: { pages: ["republishOutput", "refreshLlms"], indexes: ["refreshIndexes"], variants: ["generateImageVariants"], ...bulkQueueConfig(presetBulkConfig({ features: allFeatures, collections: contentTypes })).lanes } } }]);
 
-const PUBLIC_READS_WITH_IMAGES: Record<string, string> = {
+const CUT_READS_WITH_IMAGES: Record<string, string> = {
   resolvePage: "authz.fields:pages?shape=item",
   resolveBlog: "authz.fields:blog?shape=item",
   readBlog: "authz.fields:blog?shape=item",
@@ -55,6 +55,7 @@ const PUBLIC_READS_WITH_IMAGES: Record<string, string> = {
   readPage: "authz.fields:pages?shape=item",
   listPages: "authz.fields:pages?shape=list",
   getSettings: "authz.fields:settings?shape=item",
+  getAnySettings: "authz.fields:settings?shape=item",
   getMedia: "authz.fields:media?shape=item",
   listMedia: "authz.fields:media?shape=list",
   downloadMedia: "authz.fields:mediaFile?shape=file",
@@ -82,14 +83,14 @@ function cutSteps(preset: ReturnType<typeof definePreset>): Record<string, strin
 }
 
 describe("the preset's field cut on public reads", () => {
-  it("ends exactly the public reads and the media framing write of the playground composition with authz.fields, and nothing else", () => {
+  it("ends exactly the public reads, the editor read of the settings and the media framing write of the playground composition with authz.fields, and nothing else", () => {
     const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(cutSteps(preset)).toEqual(PUBLIC_READS_WITH_IMAGES);
+    expect(cutSteps(preset)).toEqual(CUT_READS_WITH_IMAGES);
   });
 
   it("does the same with queued event delivery", () => {
     const preset = definePreset({ modules: queuedModules, features: [...allFeatures, "eventsQueue"], collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(cutSteps(preset)).toEqual(PUBLIC_READS_WITH_IMAGES);
+    expect(cutSteps(preset)).toEqual(CUT_READS_WITH_IMAGES);
   });
 
   it("cuts after images.attach and after the redirect lookup's page read", () => {
@@ -113,7 +114,7 @@ describe("the preset's field cut on public reads", () => {
     const modules = allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-images-default" && entry.use !== "@michaelthielemann/kestrel-redirects-default");
     const features = allFeatures.filter((feature) => feature !== "images" && feature !== "redirects");
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    const { serveImageVariant: _variant, setMediaFraming: _framing, renderRedirects: _rules, getRedirects: _redirects, ...expected } = PUBLIC_READS_WITH_IMAGES;
+    const { serveImageVariant: _variant, setMediaFraming: _framing, renderRedirects: _rules, getRedirects: _redirects, ...expected } = CUT_READS_WITH_IMAGES;
     expect(cutSteps(preset)).toEqual(expected);
   });
 
@@ -129,7 +130,7 @@ describe("the preset's field cut on public reads", () => {
     const cuts = cutSteps(preset);
     expect(cuts.listNews).toBe("authz.fields:news?shape=list");
     expect(cuts.readNews).toBe("authz.fields:news?shape=item");
-    expect(cuts.getProfile).toBe("authz.fields:profile?shape=item");
+    expect([cuts.getProfile, cuts.getAnyProfile]).toEqual(["authz.fields:profile?shape=item", "authz.fields:profile?shape=item"]);
     expect(cuts.getNotifications).toBe("authz.fields:notifications?shape=item");
     expect(cuts.listAllNews).toBeUndefined();
     expect(cuts.readAnyNews).toBeUndefined();

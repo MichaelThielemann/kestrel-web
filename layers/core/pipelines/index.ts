@@ -39,7 +39,7 @@ export { workingCopiesOf } from "./features/workingCopies";
 export type { GuardedWriteStep } from "./precondition";
 export type { HiddenBlockOptions, HiddenBlockUi } from "./hidden-blocks";
 export type { PresetAuthzPipelines } from "./authz-pipelines";
-export { presetTransferConfig, settingsExportSteps, transferQueueConfig, withTransferRights, TRANSFER_LANE } from "./transfer";
+export { presetTransferConfig, transferQueueConfig, withTransferRights, TRANSFER_LANE } from "./transfer";
 export type { ExportRoute, PresetTransferConfig, PresetTransferOptions, TransferQueueConfig, TransferRoute } from "./transfer";
 export type { FieldCutShape, FieldGrantModel, FieldGrants, PipelineChanges } from "./field-grants";
 export { defineFieldTypes } from "../field-types";

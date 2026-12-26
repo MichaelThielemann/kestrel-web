@@ -474,6 +474,10 @@
           "method": "GET",
           "path": "/settings"
         },
+        "getAny": {
+          "method": "GET",
+          "path": "/admin/settings"
+        },
         "set": {
           "method": "PUT",
           "path": "/settings"

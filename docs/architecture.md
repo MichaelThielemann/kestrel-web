@@ -457,7 +457,7 @@ with no `extra`, so it only ever resolves standard packages; a consumer with a n
 `presetSchemas`, `referenceSchemas`, `presetModuleConfig`, `Feature`; `config.ts` — the module-config builder, see
 **Consumer module config**; `base.ts` — the always-on pipelines (auth including `adminSchemaModel`
 (`authn.requireUser`, `content.describeModel`), which has no trigger and is run by the
-`GET /api/admin/schema` Nitro route, `getSettings`/`setSettings`, media
+`GET /api/admin/schema` Nitro route, `getSettings`/`getAnySettings`/`setSettings`, media
 including the nightly report-only `reconcileMedia` and its two admin routes `reconcileMediaReport`
 (`POST /admin/media/reconcile`) and `reconcileMediaDelete` (`POST /admin/media/reconcile/delete`,
 `media.reconcileDelete` — the deletion is in the pipeline, not in the request body), plus `resolvePage`
@@ -530,7 +530,7 @@ list. In a non-primary locale `useEditFormLocale` keeps the primary-locale docum
 "Insert" (`insertMissingBlocks` in `block-source.ts`) adds only the source blocks the translation has no
 block id for, next to their source neighbour, leaving the translation's own blocks as they are. Meta title and meta
 description of a localized `seo` field show their source in `SeoFields.vue`; single collections read their source
-through `get`/`getAny` of the primary locale.
+through `getAny` of the primary locale.
 
 `triggers.ts` holds one ordered list, each entry optionally tagged with the feature that gates it;
 `definePreset` filters it by the enabled features, splices the `pages` collection's 7 routes in right
@@ -647,20 +647,21 @@ names a field no pipeline of that resource declares.
 
 After the relay pass, `definePreset` appends the step (`field-grants.ts`, `fieldCutSteps(collections)`) to
 every read an anonymous caller can reach, whether or not the consumer's `anonymous` permissions grant it
-today, so that granting `<name>.read` later needs nothing else:
+today, so that granting `<name>.read` later needs nothing else. `getAny<Name>`, the read the editor loads a single
+collection from, carries it too (`singleEditorRead()` in `collections.ts`), for a role with a field grant of its own:
 
 | Pipelines | Step |
 |---|---|
 | `resolvePage`, `readPage` | `authz.fields:pages?shape=item` |
 | `listPages` | `authz.fields:pages?shape=list` |
-| `getSettings` | `authz.fields:settings?shape=item` |
+| `getSettings`, `getAnySettings` | `authz.fields:settings?shape=item` |
 | `getMedia` / `listMedia` | `authz.fields:media?shape=item` / `?shape=list` |
 | `setMediaFraming` (signed in, `media.write`; it answers the item like `getMedia`) | `authz.fields:media?shape=item` |
 | `downloadMedia`, `serveMediaFile`, `serveImageVariant` | `authz.fields:mediaFile?shape=file` |
 | `renderRedirects` | `authz.fields:redirectRules?shape=array` |
 | `getRedirects` | `authz.fields:redirects?shape=item` |
 | `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt`, `serveSearchIndex`, `serveData` | `authz.fields:indexFile?shape=file` |
-| each collection's `list<Name>`, `read<Name>`, `get<Name>` | `authz.fields:<name>?shape=list` / `item` / `item` |
+| each collection's `list<Name>`, `read<Name>`, `get<Name>`, `getAny<Name>` | `authz.fields:<name>?shape=list` / `item` / `item` / `item` |
 
 The step therefore follows `images.attach` and `redirects.lookup`. An override replaces the step list whole
 and keeps the step only when it names it; one that drops it from a public read fails boot, naming the
@@ -3619,11 +3620,13 @@ or missing page comes back with `broken: true` set inline on the link value itse
 separate `_links` key, and without a `path`. `useLinkHref` (`app/composables/useLinkHref.ts`) turns a
 resolved entry into an href (`null` for external/email/tel with no value, or a broken internal link);
 `default.vue` renders `item.children` one level deep and a broken entry as plain text, never a dead link.
-The admin editor reads settings through the same `getSettings` pipeline it writes through, so
-`useEditForm`'s `rebaseline` strips `path`/`broken` off any internal link value before it becomes the
-form's baseline (`stripLinkResolution` in `layers/admin/app/utils/edit-form.ts`) — otherwise the
-resolved document it loaded would round-trip back into `PUT /settings` and fail the write schema's
-`additionalProperties: false`.
+The admin editor loads the settings, as every single collection, from `getAny<Name>` (`GET /admin/<name>`,
+`singleEditorRead()` in `collections.ts`), which answers the stored document: without link resolution, without the
+workflow filter and with the hidden blocks. It asks for `<name>.write`, since a save replaces everything this read
+answered. A role that may only read gets `get<Name>` in a form that is view only. `useEditForm`'s `rebaseline` strips
+`path`/`broken` off any internal link value before it becomes the form's baseline (`stripLinkResolution` in
+`layers/admin/app/utils/edit-form.ts`), so that a project whose own admin read resolves links does not send them back
+into `PUT /<name>`, where the write schema's `additionalProperties: false` refuses them.
 
 ## Renderer (`packages/renderer-nuxt`)
 Kestrel module `renderer/nuxt` fulfilling `renderer@2`: `render({ path })` calls the running Nitro's

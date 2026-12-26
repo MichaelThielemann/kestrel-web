@@ -1,7 +1,7 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { ModuleDefinition } from "@michaelthielemann/kestrel/defineModule";
-import { pipelineSteps, type PipelineDefinition, type PipelineEntry } from "@michaelthielemann/kestrel/definePipeline";
+import { pipelineSteps, type PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPipelineOf, deriveTransferPipelines, type ExportRoute, type TransferRoute } from "@michaelthielemann/kestrel-transfer-default";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { collectionVerbs } from "./capabilities";
@@ -19,10 +19,6 @@ export type { ExportRoute, TransferRoute } from "@michaelthielemann/kestrel-tran
 export const TRANSFER_MODULE = "@michaelthielemann/kestrel-transfer-default";
 /** The `events-queue` lane the import, check and export pipelines of the `transfer` feature run in. */
 export const TRANSFER_LANE = "transfer";
-/** The read of `settings` an export mirrors: `getSettings` without its link resolution, see {@link settingsExportSteps}. */
-export const TRANSFER_SETTINGS_READ = "getAnySettings";
-const SETTINGS_READ = "getSettings";
-const LINK_RESOLUTION = "site.resolveLinks:";
 /** The permissions of the `transfer` feature's routes. */
 export const TRANSFER_PERMISSIONS = ["transfer.export", "transfer.import"] as const;
 /** Emitted by the routes that open an upload for an import or start an export. */
@@ -85,7 +81,6 @@ function contentRoute(collection: string, kind: "create" | "update" | "set", sav
 }
 
 function contentRead(name: string, model: CollectionModel, ui: WorkflowUi | undefined): string | undefined {
-  if (name === "settings") return TRANSFER_SETTINGS_READ;
   const verbs = collectionVerbs(name, model, ui);
   return model.kind === "multi" ? verbs.listAll : (verbs.getAny ?? verbs.get);
 }
@@ -93,8 +88,8 @@ function contentRead(name: string, model: CollectionModel, ui: WorkflowUi | unde
 /**
  * The `routes` and `exports` of the `transfer-default` entry `presetModuleConfig()` composes: per collection the
  * import pipelines of its save pipelines (`importCreate<X>` and `importUpdate<X>`, `importSet<X>` for a single type)
- * and an export pipeline `export<X>` of its admin read (`listAll<X>`, `getAny<X>` or `get<X>`, `getAnySettings` for
- * `settings`); `importMedia`, `importMediaDetails`, with `images` `importMediaFraming`, and `exportMediaItems`;
+ * and an export pipeline `export<X>` of its admin read (`listAll<X>`, `getAny<X>`, and `getRedirects` for
+ * `redirects`); `importMedia`, `importMediaDetails`, with `images` `importMediaFraming`, and `exportMediaItems`;
  * `importUser`, `importUpdateUser`, `importActivateUser`, `importDeactivateUser` and `exportUsers`. `redirects` takes
  * part only with the `redirects` feature. A hand-written `transfer-default` entry takes both lists from here.
  */
@@ -115,29 +110,6 @@ export function presetTransferConfig(options: PresetTransferOptions): PresetTran
   routes.push(...MEDIA_ROUTES, ...(options.features.includes("images") ? [FRAMING_ROUTE] : []), ...USER_ROUTES);
   exports.push(...AREA_EXPORTS);
   return { routes, exports };
-}
-
-/**
- * The steps of `getAnySettings`, the read a settings export mirrors: those of `getSettings` without its link
- * resolution, so the export holds the stored document, and whatever a project adds to `getSettings` to narrow it
- * narrows the export as well.
- */
-export function settingsExportSteps<S extends string>(getSettings: readonly PipelineEntry<S>[]): PipelineEntry<S>[] {
-  return getSettings.filter((entry) => typeof entry !== "string" || !entry.startsWith(LINK_RESOLUTION));
-}
-
-/** The pipelines with `getAnySettings` built from `getSettings` by {@link settingsExportSteps}, and without it when there is no `getSettings`. */
-export function withSettingsExport(pipelines: Record<string, PresetEntry[]>): Record<string, PresetEntry[]> {
-  const read = pipelines[SETTINGS_READ];
-  if (!Object.hasOwn(pipelines, TRANSFER_SETTINGS_READ)) return pipelines;
-  if (read === undefined) return Object.fromEntries(Object.entries(pipelines).filter(([name]) => name !== TRANSFER_SETTINGS_READ));
-  return { ...pipelines, [TRANSFER_SETTINGS_READ]: settingsExportSteps(read) };
-}
-
-function withBootedSettingsExport(pipelines: readonly PipelineDefinition[], exports: readonly ExportRoute[]): readonly PipelineDefinition[] {
-  const read = pipelines.find((pipeline) => pipeline.name === SETTINGS_READ);
-  if (read === undefined || !exports.some((route) => route.read === TRANSFER_SETTINGS_READ)) return pipelines;
-  return pipelines.map((pipeline) => (pipeline.name === TRANSFER_SETTINGS_READ ? { name: TRANSFER_SETTINGS_READ, steps: settingsExportSteps(read.steps) } : pipeline));
 }
 
 /** What a hand-written `events-queue` entry needs for the `transfer` feature; see {@link transferQueueConfig}. */
@@ -239,19 +211,17 @@ export interface TransferWiring<E extends Entry> {
  * `deriveTransferPipelines` from `pipelines` (the final list: the preset's and the project's own), and the event
  * triggers that run them. Routes and exports the preset derived (not written in the entry's `config`) whose save or
  * read pipeline is not in `pipelines` are left out, of the entry and of its `transfer` lane; written ones are kept,
- * so the module's boot check names them. When an export reads `getAnySettings`, a booted `getAnySettings` is built
- * anew from the booted `getSettings` ({@link settingsExportSteps}). Without such an entry everything is returned as given.
+ * so the module's boot check names them. Without such an entry everything is returned as given.
  */
 export function withTransferPipelines<E extends Entry>(wiring: TransferWiring<E>, definitions: readonly Pick<ModuleDefinition, "name">[]): TransferWiring<E> {
   const entry = wiring.modules.find((candidate) => candidate.use === TRANSFER_MODULE);
   if (entry === undefined) return wiring;
   const effective = effectiveModuleConfig(entry);
   const config = isRecord(effective) ? effective : {};
-  const configured = listOf(config.exports, isExportRoute);
-  const pipelines = withBootedSettingsExport(wiring.pipelines, configured);
+  const { pipelines } = wiring;
   const booted = new Set(pipelines.map((pipeline) => pipeline.name));
   const routes = listOf(config.routes, isRoute).filter((route) => writes(entry, "routes") || booted.has(route.save));
-  const exports = configured.filter((route) => writes(entry, "exports") || booted.has(route.read));
+  const exports = listOf(config.exports, isExportRoute).filter((route) => writes(entry, "exports") || booted.has(route.read));
   const derived = deriveTransferPipelines(pipelines, routes, { moduleOf: moduleOfStep(definitions) }, exports);
   const lane = transferQueueConfig({ routes, exports }).lanes[TRANSFER_LANE] ?? [];
   const modules = wiring.modules.map((candidate): E => {
@@ -290,9 +260,6 @@ function kindOf(pipeline: string): "import" | "export" | undefined {
 }
 
 function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]>, overridden: ReadonlySet<string>, sink: PresetSink): void {
-  if (overridden.has(TRANSFER_SETTINGS_READ)) {
-    sink.warn({ code: "preset/transfer-settings-read-override", pipeline: TRANSFER_SETTINGS_READ, message: `preset: override for "${TRANSFER_SETTINGS_READ}" is replaced: feature "transfer" builds it from the steps of "${SETTINGS_READ}" without its link resolution, so the settings export reads what the editors read`, hint: `override "${SETTINGS_READ}" to narrow both` });
-  }
   for (const name of overridden) {
     const entries = pipelines[name];
     if (entries === undefined) continue;
@@ -312,7 +279,7 @@ function checkTransferOverrides(pipelines: Record<string, readonly PresetEntry[]
  * queue, and the queue retries longer than the transfer module; a route whose save or read pipeline the preset
  * does not compose is named; some role holds each transfer permission; `references-default` indexes the links in
  * `richtext` fields, so an import can rewrite them; an override in `overridden` runs no step that serves both kinds
- * of job, and an override of `getAnySettings`, which the feature builds anew, is named.
+ * of job.
  */
 export function checkTransfer(features: ReadonlySet<Feature>, modules: readonly { use: string; config?: unknown }[], pipelines: Record<string, readonly PresetEntry[]>, sink: PresetSink, overridden: ReadonlySet<string> = new Set()): void {
   if (!features.has("transfer")) return;

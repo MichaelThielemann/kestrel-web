@@ -141,7 +141,7 @@ A collection is a content type in `contentTypes`. Its `kind` decides how the adm
 
 | `kind` | Admin | API the admin calls |
 |---|---|---|
-| `single` | one document; `placement` (§3.5) decides where it's edited — a **System → \<name\>** tab, a rail entry, or the account menu | `GET /<name>`, `PUT /<name>` |
+| `single` | one document; `placement` (§3.5) decides where it's edited — a **System → \<name\>** tab, a rail entry, or the account menu | `GET /admin/<name>`, `PUT /<name>` |
 | `multi` | list + record editor under `/admin/<name>`, rail entry (unless `nav: false`), dashboard card with count | `GET /admin/<name>`, `GET /admin/<name>/:id`, `POST /<name>`, `PATCH /<name>/:id`, `DELETE /<name>/:id` |
 
 A `multi` type with at least one `localized: true` field also gets `DELETE /<name>/:id/translations/:locale`,
@@ -1274,7 +1274,8 @@ the fields that caller may see: `resolvePage`, `readPage` and `listPages` (`page
 (`settings`), `getMedia` and `listMedia` (`media`), the media file routes (`mediaFile`, response headers
 only), `renderRedirects` (`redirectRules`), `getRedirects` (`redirects`), the index file routes
 (`indexFile`, response headers only) and every collection's
-`list<Name>`, `read<Name>` and `get<Name>` (the collection's name). A caller without a session, or with
+`list<Name>`, `read<Name>` and `get<Name>` (the collection's name). `getAny<Name>`, which only a signed-in editor
+reaches, ends with it as well. A caller without a session, or with
 one whose roles are none of the configured ones, keeps the fields `anonymousFields` grants for the
 resource; a signed-in editor or admin keeps the whole answer, since the preset gives no role a field
 grant of its own.
@@ -1506,7 +1507,7 @@ or a retry actually runs.
 | `trash` | — (`content-default` with `trashRetentionDays`, which `presetModuleConfig()` writes) | A trash for the documents of every `multi` collection — see the list below the table |
 | `presence` | kestrel-presence-memory | `touch<Name>Presence` and `leave<Name>Presence` (`POST`/`DELETE /<c>/:id/presence` for a multi collection, `/<c>/presence` for a single one, `<c>.write`) for every collection with an editor, `presence.leaveAll` before `authn.logout` in `logout`; the notice in every editor that names the other people editing the record; with `presence.inLists` also `peek<Name>Presence` (`GET /admin/<c>/presence`, `<c>.write`) — see "Who else is editing (`presence`)" |
 | `inbox` | kestrel-inbox-default | The bell in the admin bar: `inboxMessages`, `inboxUnread`, `markInboxRead`, `removeInboxMessages` (`GET /admin/inbox`, `GET /admin/inbox/unread`, `POST /admin/inbox/read`, `POST /admin/inbox/remove`; any signed-in account with a role, only its own messages), `removeUserInbox` (on `user.deleted`), `pruneInbox` (cron) and one event pipeline per message type — see "Messages to the user (`inbox`)" |
-| `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron) and `getAnySettings`, plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
+| `transfer` | kestrel-transfer-default | Import and export of a whole site as zip files under `/admin/transfer/*`, `advanceTransfers` and `sweepTransfers` (cron), plus an import, a check and an export pipeline per collection, media and users, derived at boot. Needs `eventsQueue` — see the note below the table |
 | `bulk` | kestrel-bulk-default | One action on many entries as a job the server runs: a start route per action of every `multi` collection (`POST /admin/<c>/bulk/<action>`, the permission of the action), `listBulkJobs`, `readBulkJob`, `cancelBulkJob`, `retryBulkJob`, `removeBulkJob` under `/admin/bulk-jobs` (any signed-in account with a role, only its own jobs), `advanceBulkJobs` (cron), `removeUserBulkJobs` (on `user.deleted`), and a pipeline per action that runs one entry, derived at boot — see "Actions on many entries (`bulk`)" |
 
 **`sanitizeSvg` with `delivery`:** `delivery` publishes every uploaded file under `/media/` on the site
@@ -1548,16 +1549,15 @@ queue makes at least one attempt more than the module: `presetModuleConfig()` ra
 `eventsQueue` or an override of the module's `maxAttempts` asks for less (`transferQueueConfig()` returns both for a
 hand-written queue entry); `checkPreset()` refuses a queue that misses either, and a save or read pipeline with a
 step that reads the request (the session token, the headers or the client address), which an import or export run
-does not have. The settings export reads `getAnySettings`, which is `getSettings` without its link resolution
-(`settingsExportSteps()`), so a step that narrows `getSettings` narrows the export too. `createTransferUpload` and
+does not have. An export reads what the editor loads: `listAll<Name>`, and `getAny<Name>` of a single collection and of the
+settings, so an override that narrows only `getSettings` or `get<Name>` leaves the export and the editor as they are, which
+`definePreset()` says with `preset/editor-read-not-overridden`. `createTransferUpload` and
 `startTransferExport` emit `transfer.started` (an upload that goes on emits it again, with the id it already has), `confirmTransferJob` emits `transfer.confirmed`, and the two cancel
 routes emit `transfer.cancelled`; with `audit` the pipeline `auditTransfers` records them, and
 `auditFinishedTransfers` records `transfer.finished` with the user who started the job, and `transfer.failed` too once `definePreset({ audit: { recordTransferFailures: true } })` is set (default off, like `recordChanges`; the inbox message about a failure does not depend on it). With `references` the preset
 turns on `richtextLinks`, so an import finds links inside rich text. An export or an import check with
 `omitHiddenBlocks` strips the block fields `hiddenBlockFields()` names for the declared collections, or those
 `transfer: { blockFields }` sets instead; for a collection without block fields `omitHiddenBlocks` is refused.
-An override of `getAnySettings` has no effect: the feature builds that pipeline from the steps of `getSettings`, replaces
-the override and warns with `preset/transfer-settings-read-override`; override `getSettings` to narrow both.
 
 Each job route reads only jobs of its own kind: `readTransferJob`, `readRunningTransferJobs`, `cancelTransferJob` and
 `readTransferReport` run `transfer.readJob:import`, `transfer.readRunning:import`, `transfer.cancelJob:import` and
@@ -2427,13 +2427,14 @@ filter; a list without `limit` answers at most 200 items with the full `total`, 
 steps when the type has a `body` field (checked before sanitizing, which needs a schema-valid structure,
 and again after it, so the stored body is schema-valid), delete is `<name>.delete`) and the matching routes
 (`GET /<name>`, `GET /admin/<name>`, `GET /admin/<name>/:id`, `GET /<name>/:id`, `POST /<name>`,
-`PATCH /<name>/:id`, `DELETE /<name>/:id`, which compares an `?expectedUpdatedAt=` it is given); a `single` type gets `get<Name>`/`set<Name>`
-(`<name>.read`/`<name>.write`, `get<Name>` also resolving internal links the same way `getSettings`
-does) and `GET /<name>` / `PUT /<name>`. A `single` type with a workflow filters `get<Name>` the same way,
-`?<workflow.field>=<workflow.live>`: while the stored document is not live, `GET /<name>` answers `404`, for every
-caller. It also gets `getAny<Name>` (`<name>.manage`, no filter) on `GET /admin/<name>`, which the admin's
-editor reads the document through; editing such a single in the admin therefore needs `<name>.manage` next
-to `<name>.write`. A `multi` type with at least one `localized: true` field also
+`PATCH /<name>/:id`, `DELETE /<name>/:id`, which compares an `?expectedUpdatedAt=` it is given); a `single` type gets `get<Name>`, `getAny<Name>` and `set<Name>`
+(`<name>.read`, `<name>.write` and `<name>.write`) on `GET /<name>`, `GET /admin/<name>` and `PUT /<name>`. `get<Name>` is
+the read for visitors: with a workflow it filters the same way, `?<workflow.field>=<workflow.live>`, so while the stored
+document is not live, `GET /<name>` answers `404`, for every caller, and hidden blocks are left out (§5). `getAny<Name>` is
+the read the admin's editor loads the document from: the stored document in every state, cut to the fields the role sees.
+It asks for `<name>.write`, because a save replaces everything it answered. A role with `<name>.write` therefore edits a
+single without `<name>.manage`, and reads its unpublished state; a role with `<name>.read` alone sees what visitors get, view
+only. The settings have the same pair, `getSettings` and `getAnySettings`. A `multi` type with at least one `localized: true` field also
 gets `delete<Name>Translation` (`<name>.delete`, `content.removeTranslation:<name>`, then
 `events.emit:<event>.translationRemoved`) and `DELETE /<name>/:id/translations/:locale` — it clears one
 locale's fields instead of removing the document; the backend answers 409 on the last remaining
@@ -2761,9 +2762,11 @@ stay checked alongside your addition.
   `site.omitHiddenBlocks` step → `preset/hidden-blocks-delivered`, a warning naming the pipeline; it delivers
   the blocks editors hid, and the editor no longer offers hiding there. The next major version refuses it.
 - A read the editor loads a block collection from (`listAll<Name>`, `readAny<Name>`, the revision reads,
-  `getAny<Name>`, or `get<Name>` of a single without a workflow) that runs `site.omitHiddenBlocks` → throws,
-  naming the pipeline: saving would delete every hidden block.
-- A block single with a workflow whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
+  `getAny<Name>`) that runs `site.omitHiddenBlocks` → throws, naming the pipeline: saving would delete every hidden block.
+- An `overrides` entry for `getSettings` or `get<Name>` of a single that adds a step of its own while `getAny<Name>` has no
+  entry → `preset/editor-read-not-overridden`, a warning naming the step: the editor and an export read `getAny<Name>`, so
+  they get what the override leaves out. Override `getAny<Name>` as well, without the step when it is meant for visitors only.
+- A block single whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
   `preset/hidden-blocks-view-only`, a warning: the editor could only load it from the public `get<Name>`,
   which leaves hidden blocks out, so the admin opens it view only for every role, admins included.
 - A `delivery-static` type of a block collection without `omitHiddenBlocks` for its block fields →
@@ -2772,9 +2775,8 @@ stay checked alongside your addition.
   entry declares no `hidden` property → `preset/hidden-blocks-schema`, a warning.
 
 `checkPreset()` also returns `notes`, which `definePreset()` prints with `console.info` when the server starts:
-`preset/hidden-blocks-shared-read` for a single edited as blocks without a workflow, and
 `preset/hidden-blocks-own-schema` for a collection with its own body schema that has not set `hiddenBlocks: true`
-(§5, "Hidden blocks"). They say why the editor offers no hiding there; `kestrel check` does not list them.
+(§5, "Hidden blocks"). It says why the editor offers no hiding there; `kestrel check` does not list it.
 
 **What the server says at start.** The warnings above, those of `presetModuleConfig()` and of the config helpers
 (a fallback key or password outside production, `robots.policy` or `NUXT_PUBLIC_SITE_URL` not set), a collection of
@@ -3439,7 +3441,7 @@ page is delivered:
 - **The public reads.** `definePreset()` puts `site.omitHiddenBlocks:<collection>?field=body` into every public read of
   a block collection, right after the read step and before `site.attachPaths`, `site.resolveLinks` and the field cut:
   `list<Name>` and `read<Name>`, the resolve pipeline of a routed collection (`resolvePage`, `resolve<Name>`), and
-  `get<Name>` of a single with a workflow. `_links` therefore names no target that only a hidden block links to. A
+  `get<Name>` of a single. `_links` therefore names no target that only a hidden block links to. A
   signed-in editor visiting the site sees no hidden block either.
 - **The static export.** `presetModuleConfig()` gives each delivered type `omitHiddenBlocks` in `delivery-static`, so
   a renderer that reads the document never gets a hidden block.
@@ -3462,20 +3464,19 @@ whole body.
   `hiddenBlocks: true`. Add `"hidden": { "const": true }` to the properties of every node of that schema first:
   without it the server refuses to save a hidden block, and `definePreset()` warns with `preset/hidden-blocks-schema`.
   Until then, `checkPreset()` notes the collection as `preset/hidden-blocks-own-schema`.
-- A single collection edited with `editor: "blocks"`. Without a workflow its one read `get<Name>` is both the public
-  read and the one the editor saves from, so it carries no step and its editors cannot hide blocks; `checkPreset()`
-  notes it as `preset/hidden-blocks-shared-read`. With its own `schemas/<name>.body.json` it is a block collection too;
-  that schema needs the `hidden` property as well. `GET /<name>` then answers the stored body as it is, so code of
-  your own that fetches such a single renders its body through `KestrelBlockRenderer`, which skips hidden blocks, or
-  strips them first with `withoutHiddenBlocks(body)`, which the public layer imports for you.
+- A single collection edited with `editor: "blocks"`, with or without a workflow. With its own `schemas/<name>.body.json`
+  it is a block collection too; that schema needs the `hidden` property as well.
+
+Code of your own that reads a body from another place than the public reads renders it through `KestrelBlockRenderer`,
+which skips hidden blocks, or strips them first with `withoutHiddenBlocks(body)`, which the public layer imports for you.
 
 **Whether editors may hide blocks** follows from the pipelines the server booted: the admin schema marks a collection
 with `blocks.hideable: true` when it is a block collection, the read the editor loads a document from (`readAny<Name>`,
 or `getAny<Name>` of a single) is booted, every public read of it that exists runs `site.omitHiddenBlocks` for its
 block fields, and no read the editor loads from runs it. `blocks.publicReadsOmitHidden: true` says that a public read
-leaves hidden blocks out. An editor who may save a single with a workflow but not run its `getAny<Name>` (it requires
-`<name>.manage`, saving only `<name>.write`) would load the form from that read and delete every hidden block on
-save, so the admin opens such a single view only and says that editing needs the right to see the full content. An override that drops the
+leaves hidden blocks out. An editor who may save a single but not run its `getAny<Name>`, because an override asks for
+another right, would load the form from that read and delete every hidden block on save, so the admin opens such a
+single view only and says that editing needs the right to see the full content. An override that drops the
 step from a public read withdraws it, and `definePreset()` warns with `preset/hidden-blocks-delivered`; an editor read
 that runs the step stops the preset (§4, "Errors and warnings"). Pipelines of your own in `pipelines/index.ts` that
 read a block collection for visitors need the step too: place it right after the read step, before
@@ -5532,12 +5533,10 @@ fail with a 400. Delete the file to fall back to the preset default, or keep it 
 
 `site.resolveLinks` doesn't only resolve `link`-typed values — it also rewrites any `kestrel:<type>:<id>`
 string it finds inside a document's other fields (plain strings, richtext HTML hrefs, and JSON blobs
-alike), replacing it with the resolved path or `null`. The admin loads settings through this same
-resolving `getSettings` pipeline, and `stripLinkResolution` (`layers/admin/app/utils/edit-form.ts`) only
-strips `path`/`broken` off `link`-typed object values — a plain string field already holds the resolved
-path (or `null`) by the time the form loads it, with no way to recover the original `kestrel:` reference
-before the next save. Keep `kestrel:` references out of string/richtext/json settings fields; internal
-links belong only in `link`-typed values.
+alike), replacing it with the resolved path or `null`. The admin loads the settings from `getAnySettings`, which
+resolves nothing, so the form holds the stored reference and a save keeps it. A `getAnySettings` of your own must not
+run `site.resolveLinks` either: `stripLinkResolution` (`layers/admin/app/utils/edit-form.ts`) strips only
+`path`/`broken` off `link`-typed values, and a string field would be saved with the resolved path.
 
 ## 10. Optional: schema evolution / migrations
 

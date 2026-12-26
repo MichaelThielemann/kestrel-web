@@ -54,7 +54,7 @@ import mfa from "./features/mfa";
 import presence, { PRESENCE_MODULE, presencePeekAllowed, presencePipelineNames } from "./features/presence";
 import inbox, { INBOX_MODULE, inboxTypes } from "./features/inbox";
 import transfer from "./features/transfer";
-import { checkTransfer, transferPipelines, withSettingsExport } from "./transfer";
+import { checkTransfer, transferPipelines } from "./transfer";
 import bulk from "./features/bulk";
 import { bulkActions, bulkPipelines, checkBulk } from "./bulk";
 import { checkDerivedNames } from "./derived-names";
@@ -104,7 +104,7 @@ export function withRoleRequired(entries: readonly PresetEntry[]): PresetEntry[]
 
 export const staticPipelineNames = [
   "login", "logout", "me", "sessionTimes", "changePassword", "confirmPassword", "listOwnSessions", "endOwnSession", "endOtherSessions", "adminSchemaModel", "listUsers", "listAssignableRoles", "createUser", "getUser", "updateUser", "deleteUser", "setPassword", "deactivateUser", "activateUser",
-  "cleanupSessions", "getSettings", "setSettings", "listPages", "listAllPages", "readPage", "readAnyPage", "resolvePage", "createPage", "updatePage",
+  "cleanupSessions", "getSettings", "getAnySettings", "setSettings", "listPages", "listAllPages", "readPage", "readAnyPage", "resolvePage", "createPage", "updatePage",
   "deletePage", "uploadMedia", "exportMedia", "listMediaFolders", "createMediaFolder", "renameMediaFolder", "deleteMediaFolder",
   "listMedia", "getMedia", "downloadMedia", "updateMedia", "deleteMedia", "reconcileMedia", "reconcileMediaReport", "reconcileMediaDelete", "stripStoredMedia",
   "serveMediaFile", "repairPublicMedia", "syncPublicMedia",
@@ -131,7 +131,7 @@ export const staticPipelineNames = [
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "refreshRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
-  "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "readTransferExportReport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
+  "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "readTransferExportReport", "advanceTransfers", "sweepTransfers", "auditTransfers", "auditFinishedTransfers",
   "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed", "inboxBulkFinished",
   "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkMediaMove", "startBulkMediaDelete", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete", "startBulkPageRestore",
 ] as const;
@@ -613,6 +613,8 @@ const WRITE_COMPANIONS: Readonly<Record<string, string>> = {
 function stepName(step: string): string {
   return step.split(/[:?]/, 1)[0] ?? step;
 }
+
+const PUBLIC_READ_STEPS: ReadonlySet<string> = new Set(["content.get", "site.resolveLinks", "site.omitHiddenBlocks"]);
 
 /** Whether `step` keeps a revision, the reference index or the link index in step with a content write or delete. */
 export function isWriteCompanion(step: string): boolean {
@@ -1403,7 +1405,6 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   pipelines = Object.fromEntries(Object.entries(pipelines).filter(([name]) => !excludeSet.has(name)));
   triggers = triggers.filter((trigger) => !excludeSet.has(trigger.pipeline));
   if (enabledFeatures.has("references")) pipelines = withDeleteRefusals(pipelines, triggers, collections, overrideNames);
-  if (enabledFeatures.has("transfer")) pipelines = withSettingsExport(pipelines);
 
   for (const { key, pipeline } of uncheckedFieldSchemas(options.modules, collections, options.collectionsUi, composedPipelines, pipelines)) {
     sink.report({
@@ -1616,6 +1617,20 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     for (const step of Object.keys(entries).filter((guard) => !dropped.includes(guard))) {
       sink.report({ code: "preset/override-drops-guard", pipeline: name, message: `preset: dropGuards for "${name}" names "${step}", which the override does not drop – remove the entry` });
     }
+  }
+
+  for (const [name, model] of Object.entries(collections)) {
+    const { get, getAny } = model.kind === "single" ? collectionVerbs(name, model, options.collectionsUi?.[name]) : {};
+    if (get === undefined || getAny === undefined || !overrideNames.has(get) || overrideNames.has(getAny) || pipelines[getAny] === undefined) continue;
+    const composed = new Set(pipelineSteps([...(composedPipelines[get] ?? []), ...pipelines[getAny]]));
+    const added = [...new Set(pipelineSteps(pipelines[get] ?? []))].filter((step) => !composed.has(step) && !PUBLIC_READ_STEPS.has(stepName(step)));
+    if (added.length === 0) continue;
+    sink.warn({
+      code: "preset/editor-read-not-overridden",
+      pipeline: getAny,
+      message: `preset: override for "${get}" adds ${added.map((step) => `"${step}"`).join(", ")}, which "${getAny}" does not run – the admin loads "${name}" from "${getAny}", and an export reads it, so both get what the override leaves out`,
+      hint: `override "${getAny}" as well, without the step when it is meant for visitors only`,
+    });
   }
 
   for (const [name, steps] of droppedSteps(composedPipelines, pipelines, Object.keys(overrides), isWriteCompanion)) {

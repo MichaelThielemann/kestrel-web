@@ -93,13 +93,12 @@ export interface BlockReads {
 /**
  * The public and editor reads of a collection as the preset names them. A multi collection is read for visitors by its
  * list and read pipelines and, when routed, by its resolve pipeline; the editor loads it from `listAll`, `readAny` and the
- * revision reads. A single collection with a workflow is read for visitors by `get` and loaded by the editor from `getAny`;
- * one without a workflow has only `get`, which the editor saves from, so it has no public read of its own.
+ * revision reads. A single collection is read for visitors by `get` and loaded by the editor from `getAny`.
  */
 export function blockReads(name: string, model: CollectionModel, collectionsUi?: HiddenBlockOptions["collectionsUi"]): BlockReads {
   const verbs = collectionVerbs(name, model, collectionsUi?.[name]);
   const named = (...names: (string | undefined)[]): string[] => names.filter((entry): entry is string => entry !== undefined);
-  if (model.kind === "single") return verbs.getAny === undefined ? { public: [], editor: named(verbs.get), load: verbs.get } : { public: named(verbs.get), editor: named(verbs.getAny), load: verbs.getAny };
+  if (model.kind === "single") return { public: named(verbs.get), editor: named(verbs.getAny), load: verbs.getAny };
   const resolve = isRoutedCollection(name, model) ? routedPipelineNames(name).resolve : undefined;
   return { public: named(verbs.list, verbs.read, resolve), editor: named(verbs.listAll, verbs.readAny, verbs.revisions, verbs.revision), load: verbs.readAny };
 }
@@ -152,21 +151,18 @@ export interface HiddenBlockVerdict {
   delivering: string[];
   /** The editor reads that lose hidden blocks: they exist and run `site.omitHiddenBlocks` for the collection. */
   losing: string[];
-  /** A single collection without a workflow, whose one read is both public and the editor's. */
-  sharedRead: boolean;
   /** The read the editor loads a document from (`getAny<Name>` of a single, `readAny<Name>` of a multi collection) is not booted. */
   editorReadMissing: boolean;
   /** The public reads that leave hidden blocks out: an editor who cannot run the editor read must not edit from them. */
   omitting: string[];
-  /** Whether an editor may hide a block here: none of `delivering`, `losing`, `sharedRead` and `editorReadMissing` holds. */
+  /** Whether an editor may hide a block here: none of `delivering`, `losing` and `editorReadMissing` holds. */
   hideable: boolean;
 }
 
 /**
  * Per collection `hiddenBlockFields()` names, whether an editor may hide its blocks in `pipelines` (name to flat step
  * specs, as composed or as the booted manifest lists them): the schema accepts the key, every public read that exists
- * leaves hidden blocks out, and no read the editor loads from does. A single collection without a workflow is never
- * hideable, since its public read is the one the editor saves from.
+ * leaves hidden blocks out, and no read the editor loads from does.
  */
 export function hiddenBlockVerdicts(pipelines: Readonly<Record<string, readonly string[]>>, options: HiddenBlockOptions): Record<string, HiddenBlockVerdict> {
   const result: Record<string, HiddenBlockVerdict> = {};
@@ -176,11 +172,10 @@ export function hiddenBlockVerdicts(pipelines: Readonly<Record<string, readonly 
     const reads = blockReads(name, model, options.collectionsUi);
     const delivering = reads.public.filter((pipeline) => pipelines[pipeline] !== undefined && !omitsHiddenBlocks(pipelines[pipeline] ?? [], name, fields));
     const losing = reads.editor.filter((pipeline) => omitsHiddenBlocks(pipelines[pipeline] ?? [], name, []));
-    const sharedRead = model.kind === "single" && reads.public.length === 0;
     const editorReadMissing = reads.load === undefined || pipelines[reads.load] === undefined;
     const omitting = reads.public.filter((pipeline) => omitsHiddenBlocks(pipelines[pipeline] ?? [], name, []));
-    const hideable = delivering.length === 0 && losing.length === 0 && !sharedRead && !editorReadMissing;
-    result[name] = { fields, delivering, losing, sharedRead, editorReadMissing, omitting, hideable };
+    const hideable = delivering.length === 0 && losing.length === 0 && !editorReadMissing;
+    result[name] = { fields, delivering, losing, editorReadMissing, omitting, hideable };
   }
   return result;
 }
@@ -243,8 +238,8 @@ function deliveryOmits(entry: unknown): string[] {
  * The hidden-block findings for composed `pipelines` (name to flat step specs, after overrides and excludes) and the
  * effective configs of delivery-static and validate-jsonschema: a public read that delivers hidden blocks and a
  * delivery-static type that renders them (warnings), an editor read that would drop them on save (a problem), an opted-in
- * own body schema without a `hidden` property (a warning), and the block collections whose editors cannot hide blocks by
- * design (notes).
+ * own body schema without a `hidden` property (a warning), and the collections with an own body schema that have not opted
+ * in, whose editors cannot hide blocks (notes).
  */
 export function hiddenBlockFindings(
   pipelines: Readonly<Record<string, readonly string[]>>,
@@ -276,12 +271,6 @@ export function hiddenBlockFindings(
         code: "preset/hidden-blocks-view-only",
         message: `preset: collection "${name}" runs without pipeline "${load}", so the editor could only load it from ${quoted(verdict.omitting)}, which leaves hidden blocks out: the admin opens it view only for everyone, admins included`,
         hint: `keep "${load}" in the preset`,
-      });
-    }
-    if (verdict.sharedRead) {
-      findings.notes.push({
-        code: "preset/hidden-blocks-shared-read",
-        message: `preset: collection "${name}" has no workflow, so its public read is also the one the editor saves from – it carries no "${OMIT_HIDDEN_BLOCKS_STEP}" step and its editors cannot hide blocks; the site still skips blocks marked hidden`,
       });
     }
   }

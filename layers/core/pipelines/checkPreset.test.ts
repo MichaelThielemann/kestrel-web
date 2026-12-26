@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkPreset, definePreset, delaysFor, lanesFor, referenceSchemas, presetSchemas, relayPipelinesFor, reservedCollectionNames } from "./index";
 import type { PresetOptions } from "./index";
 import { clearHostWarnings, collectedHostWarnings } from "../config/host-warnings";
+import { DEFAULT_COLLECTIONS } from "./collections";
 
 function options(raw: unknown): PresetOptions {
   return boundaryCast<PresetOptions>(raw, "json");
@@ -639,6 +640,27 @@ describe("guard steps an override drops", () => {
     const steps = ["authn.requireUser", "authz.requireRole", "authz.require:users.manage", "authn.requireRecentAuth:300", "authz.validateRoles:roles", { atomic: ["authn.updateUser"] }, "events.emit:user.updated", "events.relay", "events.emit:user.audited"];
     expect(guardProblems(options({ ...limited, overrides: { updateUser: steps } }))).toEqual([]);
     expect(guardProblems(options({ ...limited, overrides: { listUsers: ["authn.requireUser", "authz.requireRole", "authz.require:users.manage"] } }))).toEqual([]);
+  });
+});
+
+describe("an override that narrows only the public read of a single collection", () => {
+  const collections = { ...DEFAULT_COLLECTIONS, settings: { kind: "single", fields: { title: {}, note: {} } }, profile: { kind: "single", fields: { bio: {}, note: {} } } };
+  const narrowed = ["authn.identifyUser", "authz.require:profile.read", "content.get:profile", "project.withoutNote", "authz.fields:profile?shape=item"];
+  const found = (overrides: Record<string, unknown>) => checkPreset(options({ modules: baseModules, features: [], collections, unlimitedLogin: true, overrides })).warnings.filter(({ code }) => code === "preset/editor-read-not-overridden");
+
+  it("is named, since the editor and an export read the other one", () => {
+    expect(found({ getProfile: narrowed })).toEqual([{
+      code: "preset/editor-read-not-overridden",
+      pipeline: "getAnyProfile",
+      message: 'preset: override for "getProfile" adds "project.withoutNote", which "getAnyProfile" does not run – the admin loads "profile" from "getAnyProfile", and an export reads it, so both get what the override leaves out',
+      hint: 'override "getAnyProfile" as well, without the step when it is meant for visitors only',
+    }]);
+    expect(found({ getSettings: ["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "project.withoutNote", "authz.fields:settings?shape=item"] }).map(({ pipeline }) => pipeline)).toEqual(["getAnySettings"]);
+  });
+
+  it("is not named when the editor's read is overridden too, or when nothing but the steps for visitors changed", () => {
+    expect(found({ getProfile: narrowed, getAnyProfile: ["authn.requireUser", "authz.require:profile.write", "content.get:profile", "project.withoutNote", "authz.fields:profile?shape=item"] })).toEqual([]);
+    expect(found({ getProfile: ["authn.identifyUser", "authz.require:profile.read", "content.get:profile?fallback=true", "site.resolveLinks:profile?home=start", "authz.fields:profile?shape=item"] })).toEqual([]);
   });
 });
 

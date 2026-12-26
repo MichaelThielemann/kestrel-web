@@ -8,7 +8,6 @@ import type { CollectionModel, Feature, ModuleEntry, PresetEntry } from "./index
 import type { PresetStep } from "../module-registry";
 import { withTransferPipelines } from "./transfer";
 
-type ProjectStep = PresetStep | "project.narrow";
 
 const TRANSFER = "@michaelthielemann/kestrel-transfer-default";
 const QUEUE = "@michaelthielemann/kestrel-events-queue";
@@ -138,12 +137,10 @@ describe("presetModuleConfig with the transfer feature", () => {
     expect(codes(FEATURES, raised).problems).toEqual([]);
   });
 
-  it("reads the settings export through getSettings without its link resolution, narrowed as getSettings is", () => {
-    const getSettings: PresetEntry<ProjectStep>[] = ["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "site.resolveLinks:settings?home=home", "project.narrow"];
-    const preset = definePreset<Record<string, CollectionModel>, ProjectStep>({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { getSettings } });
-    expect(preset.pipelines.find((pipeline) => pipeline.name === "getAnySettings")?.steps).toEqual(["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "project.narrow"]);
-    const without = definePreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, exclude: ["getSettings"] });
-    expect(without.pipelines.map((pipeline) => pipeline.name)).not.toContain("getAnySettings");
+  it("exports the settings and a single collection from the read the editor loads them from", () => {
+    const collections: Record<string, CollectionModel> = { ...contentTypes, profile: { kind: "single", fields: { bio: { type: "text" } } } };
+    const { exports } = presetTransferConfig({ features: FEATURES, collections });
+    expect(exports.filter((route) => ["settings", "profile"].includes(route.collection ?? "")).map((route) => [route.pipeline, route.read])).toEqual([["exportSettings", "getAnySettings"], ["exportProfile", "getAnyProfile"]]);
   });
 
   it("composes without a problem or a warning", () => {
@@ -235,13 +232,6 @@ describe("checkPreset with the transfer feature", () => {
     expect(problems.map((problem) => problem.code)).not.toContain("preset/transfer-unscoped-step");
   });
 
-  it("warns that an override of getAnySettings is replaced by the steps of getSettings", () => {
-    const getAnySettings: PresetEntry<PresetStep>[] = ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"];
-    const { warnings } = checkPreset({ modules: modulesFor(FEATURES), features: FEATURES, collections: contentTypes, fieldTypes, unlimitedLogin: true, overrides: { getAnySettings } });
-    expect(warnings.map((warning) => [warning.code, warning.pipeline])).toEqual([["preset/transfer-settings-read-override", "getAnySettings"]]);
-    expect(warnings[0]?.hint).toContain('override "getSettings"');
-  });
-
   it("records a finished transfer in the audit trail with the user the module names", () => {
     const features: Feature[] = [...FEATURES, "audit"];
     const preset = definePreset({ modules: modulesFor(features), features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
@@ -268,17 +258,6 @@ describe("withTransferPipelines", () => {
   ];
   const exports = [{ pipeline: "exportPages", read: "listAllPages", area: "content" as const, collection: "pages" }];
   const definitions = [{ name: "authz/roles" }, { name: "transfer/default" }];
-
-  it("builds a booted getAnySettings anew from the booted getSettings when an export reads it", () => {
-    const settings = [
-      definePipeline({ name: "getSettings", steps: ["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "site.resolveLinks:settings?home=home", "project.narrow"] }),
-      definePipeline({ name: "getAnySettings", steps: ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"] }),
-    ];
-    const settingsExport = [{ pipeline: "exportSettings", read: "getAnySettings", area: "content" as const, collection: "settings" }];
-    const result = withTransferPipelines({ modules: [{ use: TRANSFER, config: { routes: [], exports: settingsExport } }], triggers: [], pipelines: settings }, definitions);
-    expect(result.pipelines.find((pipeline) => pipeline.name === "getAnySettings")?.steps).toEqual(["authn.identifyUser", "authz.require:settings.read", "content.get:settings", "project.narrow"]);
-    expect(result.pipelines.find((pipeline) => pipeline.name === "exportSettings")?.steps).toContain("project.narrow");
-  });
 
   it("imports the texts of a medium with the step that keeps what somebody typed", () => {
     const update = [definePipeline({ name: "updateMedia", steps: ["authn.requireUser", "authz.require:media.write", "media.expectTexts", "media.update", "events.emit:media.updated"] })];

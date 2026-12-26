@@ -53,6 +53,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "GET /admin/links/broken", pipeline: "brokenLinks" }, feature: "links" },
   { trigger: { http: "POST /admin/links/rebuild", pipeline: "rebuildLinks" }, feature: "links" },
   { trigger: { http: "GET /settings", pipeline: "getSettings" } },
+  { trigger: { http: "GET /admin/settings", pipeline: "getAnySettings" } },
   { trigger: { http: "PUT /settings", pipeline: "setSettings" } },
   { trigger: { http: "GET /redirects", pipeline: "getRedirects" }, feature: "redirects" },
   { trigger: { http: "PUT /redirects", pipeline: "setRedirects" }, feature: "redirects" },

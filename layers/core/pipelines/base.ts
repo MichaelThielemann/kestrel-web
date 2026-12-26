@@ -1,7 +1,7 @@
 import type { PresetStep } from "../module-registry";
 import type { CustomFieldTypes, HtmlFields } from "../field-types";
 import type { PresetEntry } from "./compose";
-import { bodySteps, customFieldChecks, htmlSanitizeSteps, type CollectionModel, type CollectionPipelineUi } from "./collections";
+import { bodySteps, customFieldChecks, htmlSanitizeSteps, singleEditorRead, type CollectionModel, type CollectionPipelineUi } from "./collections";
 import { MOUNTS_FIELD } from "../mount-path";
 import { linkRules, mountedCollections, mountedPipelines, pageRules, pathPipelines } from "./paths";
 import { SESSION_TIMES_PIPELINE } from "./idle-session";
@@ -15,7 +15,7 @@ export interface PresetModuleEntry {
   defaults?: { from: string; values: Record<string, unknown> };
 }
 
-export const SETTINGS_PIPELINES = { get: "getSettings", set: "setSettings" } as const;
+export const SETTINGS_PIPELINES = { get: "getSettings", getAny: "getAnySettings", set: "setSettings" } as const;
 
 /** How long, in seconds, a password check counts as recent for the actions that change users or restore a backup. */
 export const RECENT_AUTH_SECONDS = 300;
@@ -125,6 +125,7 @@ export function basePipelines(
       "content.get:settings",
       `site.resolveLinks:settings?${linkRules(`home=${homeSlug}&status=published&fallback=true`, prefixPrimary)}`,
     ],
+    [SETTINGS_PIPELINES.getAny]: singleEditorRead("settings"),
     [SETTINGS_PIPELINES.set]: mounts
       ? [
           "authn.requireUser",
