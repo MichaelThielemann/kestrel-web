@@ -99,7 +99,7 @@ describe.each(['de', 'en'] as const)('a 503 while the page addresses are rebuilt
   })
 
   it('leaves the percentage out while another process writes', () => {
-    expect(messageOf(retryableMessage(t, { reason: 'site-paths-building' }, ''))).toBe(words['pause.pathsBuilding'])
+    expect(messageOf(retryableMessage(t, { reason: 'site-paths-building' }, ''))).toBe(words['reason.site.site-paths-building'])
   })
 
   it('says it failed and is repeated by itself', () => {
@@ -165,10 +165,10 @@ describe.each(['de', 'en'] as const)('a publish or a rebuild that waits for the 
   const said = (reason: string) => answeredMessage(t, { status: 503, retryable: true, details: { reason } }, '')
 
   it.each([
-    ['rebuild-outdated', 'pause.rebuildOutdated', 'pause.rebuildOutdated.fix'],
-    ['paths-building', 'pause.pathsLate', 'pause.pathsLate.fix'],
-    ['paths-failed', 'pause.pathsNotPublished', 'pause.informAdmin.fix'],
-    ['paths-stopping', 'pause.pathsStopped', 'pause.pathsStopped.fix'],
+    ['rebuild-outdated', 'reason.site.rebuild-outdated', 'reason.site.rebuild-outdated.fix'],
+    ['paths-building', 'reason.delivery.paths-building', 'reason.delivery.paths-building.fix'],
+    ['paths-failed', 'reason.delivery.paths-failed', 'pause.informAdmin.fix'],
+    ['paths-stopping', 'reason.delivery.paths-stopping', 'reason.delivery.paths-stopping.fix'],
   ] as const)('says cause and fix for %s', (reason, cause, fix) => {
     expect(messageOf(said(reason))).toBe(words[cause])
     expect(fixOf(said(reason))).toBe(words[fix])
@@ -176,7 +176,7 @@ describe.each(['de', 'en'] as const)('a publish or a rebuild that waits for the 
 
   it('sends an administrator to the log where the addresses failed', () => {
     admin.value = true
-    expect(fixOf(said('paths-failed'))).toBe(words['pause.pathsNotPublished.adminFix'])
+    expect(fixOf(said('paths-failed'))).toBe(words['reason.delivery.paths-failed.adminFix'])
     admin.value = false
   })
 })

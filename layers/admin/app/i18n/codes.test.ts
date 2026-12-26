@@ -57,8 +57,9 @@ const wordings: Record<string, Wording> = {
   REVISIONS_REASONS: reasons('revisions'),
   DELIVERY_REASONS: {
     keysOf: (code) => reasons(code.startsWith('storage-') ? 'storage' : 'delivery').keysOf(code),
-    belongs: reasons('delivery').belongs,
+    belongs: (key) => reasons('delivery').belongs(key) && !key.startsWith('reason.delivery.paths-'),
   },
+  PUBLISH_ALL_REASONS: { keysOf: reasons('delivery').keysOf, belongs: (key) => key.startsWith('reason.delivery.paths-') },
   MEDIA_REASONS: reasons('media'),
   TRANSFER_REQUEST_REASONS: {
     keysOf: (code) => (FILE_REFUSALS.has(code) ? refusalKeys(code) : reasons('transfer').keysOf(code)),

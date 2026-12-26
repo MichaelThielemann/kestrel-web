@@ -920,8 +920,11 @@
   administrators also see the ids of the migrations.
 - While kestrel rebuilds the stored page addresses, a refused save, delete or mount says so, with how far it is, and an
   entry of a run counts as not run; an entry a job gave up on for it counts as failed. **Paths** and **Publish all**
-  say what to do where they are refused because the addresses are not ready or changed meanwhile (`pause.rebuildOutdated`,
-  `pause.pathsLate`, `pause.pathsNotPublished`, `pause.pathsStopped`).
+  say what to do where they are refused because the addresses are not ready or changed meanwhile
+  (`reason.site.rebuild-outdated`, `reason.delivery.paths-*`).
+- The admin words the refusals of a name, a role, a folder or a file name that is longer than allowed
+  (`reason.authn.too-long`, `reason.media.too-long`, `reason.bulk.too-long`) and of an import entry that does not match the
+  format (`transfer.reason.invalid-entry`).
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at

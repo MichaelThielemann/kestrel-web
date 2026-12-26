@@ -28,6 +28,9 @@ const REASONS = {
     'asset-invalid': { cause: 'reason.delivery.asset-invalid', adminFix: 'reason.delivery.asset-invalid.adminFix' },
     reserved: { cause: 'reason.delivery.reserved', fix: 'reason.delivery.reserved.fix' },
     'no-path': { cause: 'reason.delivery.no-path', fix: 'reason.delivery.no-path.fix' },
+    'paths-building': { cause: 'reason.delivery.paths-building', fix: 'reason.delivery.paths-building.fix' },
+    'paths-failed': { cause: 'reason.delivery.paths-failed', adminFix: 'reason.delivery.paths-failed.adminFix' },
+    'paths-stopping': { cause: 'reason.delivery.paths-stopping', fix: 'reason.delivery.paths-stopping.fix' },
   },
   media: {
     'metadata-format': { cause: 'reason.media.metadata-format', fix: 'reason.media.metadata-format.fix' },
@@ -47,6 +50,7 @@ const REASONS = {
     'into-itself': { cause: 'reason.media.into-itself', fix: 'reason.media.into-itself.fix' },
     'not-empty': { cause: 'reason.media.not-empty', fix: 'reason.media.not-empty.fix' },
     unknown: { cause: 'reason.media.unknown' },
+    'too-long': { cause: 'reason.media.too-long', fix: 'reason.media.too-long.fix' },
   },
   transfer: {
     archive: { cause: 'transfer.refused.archive' },
@@ -75,6 +79,7 @@ const REASONS = {
     exists: { cause: 'reason.authn.exists', fix: 'reason.authn.exists.fix' },
     username: { cause: 'reason.authn.username', fix: 'reason.authn.username.fix' },
     unknown: { cause: 'reason.authn.unknown' },
+    'too-long': { cause: 'reason.authn.too-long', fix: 'reason.authn.too-long.fix' },
   },
   authz: {
     'unreadable-field': { cause: 'reason.authz.unreadable-field', fix: 'reason.authz.unreadable-field.fix' },
@@ -144,6 +149,8 @@ const REASONS = {
     child: { cause: 'reason.site.child', fix: 'reason.site.child.fix' },
     mount: { cause: 'reason.site.mount', fix: 'reason.site.mount.fix' },
     unknown: { cause: 'reason.site.unknown' },
+    'site-paths-building': { cause: 'reason.site.site-paths-building' },
+    'rebuild-outdated': { cause: 'reason.site.rebuild-outdated', fix: 'reason.site.rebuild-outdated.fix' },
   },
   workflow: {
     blocked: { cause: 'reason.workflow.blocked' },
@@ -176,6 +183,7 @@ const REASONS = {
     'nothing-to-retry': { cause: 'reason.bulk.nothing-to-retry', fix: 'reason.bulk.nothing-to-retry.fix' },
     'removed-meanwhile': { cause: 'reason.bulk.removed-meanwhile', fix: 'reason.bulk.removed-meanwhile.fix' },
     'local-start': { cause: 'reason.bulk.local-start', adminFix: 'reason.bulk.local-start.adminFix' },
+    'too-long': { cause: 'reason.bulk.too-long', fix: 'reason.bulk.too-long.fix' },
   },
   bulkEntry: {
     'run-lost': { cause: 'reason.bulkEntry.run-lost', fix: 'reason.bulkEntry.run-lost.fix', adminFix: 'reason.bulkEntry.run-lost.adminFix' },
