@@ -168,6 +168,7 @@ describe("dataModel(), verified against a real data report", () => {
       db.close();
     }
     const report = await runData(dir, file, join(dir, "report.json"));
+    expect(report.findings.map((f) => f.id).filter((id) => id.endsWith(":not-checked"))).toEqual([]);
     const findings = report.findings.filter((f) => f.rule === "data/unclean-html");
     const places = Object.fromEntries(findings.map((f) => [f.id, [...f.message.matchAll(/(\S+) \((\S+): onerror on <img>\)/g)].map(([, id, place]) => `${id} ${place}`)]));
     expect(places).toEqual({

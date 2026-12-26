@@ -115,6 +115,23 @@ describe("stored live content with empty required fields", () => {
     }
   });
 
+  it("reads a collection with a field of a declared type and one of a type of the layer", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"));
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { stamp: { storage: "json", schema: { type: ["object", "null"] } } };\n');
+    const typed = { ...model, types: { settings: { kind: "single", fields: { ...model.types.settings.fields, stamp: { type: "stamp", required: true }, opens: { type: "time", required: true } } } } };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("settings", { title__de: "string", title__en: "string", tags: "json", stamp: "json", opens: "string" });
+      await db.createOne("settings", { id: "s1", title__de: "Tides" });
+      const findings = await requiredGapFindings(db, root, typed, collectionsUi);
+      expect(findings.map((f) => f.id)).toEqual(["data/required-gaps:settings"]);
+      expect(findings[0]?.message).toContain("(s1, de): stamp, opens");
+    } finally {
+      db.close();
+    }
+  });
+
   it("counts the entries beyond the first ten", async () => {
     const root = project();
     const db = await seeded(root, { id: "s1", title__de: "Site" }, Array.from({ length: 12 }, (_, i) => page(`p${String(i).padStart(2, "0")}`, "published", [teaser("")])));

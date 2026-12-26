@@ -11,7 +11,7 @@ import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockSchema } from "../block-schema";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { withFieldSchemas } from "../field-bounds";
-import type { FieldTypesModel } from "../field-types";
+import { resolveStorageTypes, type FieldTypesModel } from "../field-types";
 import { bodySchemas, projectBlocks } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
 import { isRecord, modelTypes, type StoredType } from "./storedColumns";
@@ -36,8 +36,7 @@ function definitionsOf(fields: FieldTypesModel["fields"]) {
   return { declared, definitions: Object.entries(declared).map(([name, raw]) => [name, contentFieldDefinition(raw)] as const) };
 }
 
-async function schemasFor(root: string, types: Record<string, StoredType>, collectionsUi: Record<string, unknown>): Promise<Record<string, string | Record<string, unknown>>> {
-  const { blocks, fieldTypes } = await projectBlocks(root);
+function schemasFor(root: string, types: Record<string, StoredType>, collectionsUi: Record<string, unknown>, { blocks, fieldTypes }: Awaited<ReturnType<typeof projectBlocks>>): Record<string, string | Record<string, unknown>> {
   return withFieldSchemas(bodySchemas(root, types, collectionsUi, blockSchema(blocks, fieldTypes)), types, collectionsUi, fieldTypes);
 }
 
@@ -138,11 +137,13 @@ function finding(collection: string, message: string, suggestion: string): Findi
 export async function requiredGapFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown>): Promise<Finding[]> {
   try {
     const types = modelTypes(model);
-    const validator = await createValidator({ schemas: await schemasFor(root, types, collectionsUi), ...LIMITS }, root, silentLogger);
+    const sources = await projectBlocks(root);
+    const stored = resolveStorageTypes(types, sources.fieldTypes, "shared/model.ts");
+    const validator = await createValidator({ schemas: schemasFor(root, types, collectionsUi, sources), ...LIMITS }, root, silentLogger);
     try {
       const findings: Finding[] = [];
       const languages = languagesOf(model);
-      for (const [collection, type] of Object.entries(types)) {
+      for (const [collection, type] of Object.entries(stored)) {
         const entries = await liveGaps(db, collection, type, languages, boundaryCast<WorkflowUi | undefined>(collectionsUi[collection], "host"), validator);
         if (entries.length === 0) continue;
         const rest = entries.length > SHOWN ? `; and ${entries.length - SHOWN} more` : "";
