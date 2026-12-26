@@ -5,7 +5,7 @@ import UiInsertDivider from '../ui/InsertDivider.vue'
 import RepeaterRow from './RepeaterRow.vue'
 import RepeaterRowNote from './RepeaterRowNote.vue'
 import { useMediaNames } from '../../composables/useMediaNames'
-import { useRepeater } from '../../composables/useRepeater'
+import { useRepeater, type RowsReplaced } from '../../composables/useRepeater'
 import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
 import { useRowDisclosure } from '../../composables/useRowDisclosure'
 import { useRowRemoval } from '../../composables/useRowRemoval'
@@ -85,7 +85,7 @@ const removal = useRowRemoval({
   stale: () => `${props.locale}|${form?.restores?.value ?? 0}|${replaced.value}`,
   full: () => atLimit.value,
 })
-const copiedFrom = new Map<number, number>()
+const copiedFrom = new Map(saved?.copies)
 function holdFocus() {
   const held = focus.held()
   if (!held) return
@@ -101,13 +101,14 @@ onReplaced((change) => {
   disclosure.replaced(change)
   remember(change)
 })
-function remember({ added, changed }: typeof atStart = { added: [], changed: [] }) {
+function remember({ added, changed, inPlace }: Partial<RowsReplaced> = {}) {
   const known = memory?.get(path)
-  const guessed = [...new Set([...known?.guessed ?? [], ...changed])]
-  const brought = [...known?.brought ?? [], ...added]
-  memory?.set(path, { stored: { rows: rows.value, keys: keys.value }, ...known, rows: rows.value, keys: keys.value, guessed, brought, next: nextKey(), open: disclosure.openKeys() })
+  const unsure = inPlace ? changed?.filter((key) => !known?.stored?.keys.includes(key)) : changed
+  const guessed = [...new Set([...known?.guessed ?? [], ...unsure ?? []])]
+  const brought = [...known?.brought ?? [], ...added ?? []]
+  memory?.set(path, { stored: { rows: rows.value, keys: keys.value }, ...known, rows: rows.value, keys: keys.value, guessed, brought, copies: copiedFrom, next: nextKey(), open: disclosure.openKeys() })
 }
-remember(atStart)
+remember({ ...atStart, inPlace: false })
 watch([rows, keys], () => remember())
 onBeforeUnmount(() => remember())
 const collapsible = computed(() => rows.value.length > 3)

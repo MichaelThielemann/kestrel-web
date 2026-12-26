@@ -7,11 +7,12 @@ import { useEchoGuard } from './useEchoGuard'
 import { reconcileKeys } from '../utils/repeater-keys'
 import { cloneDefault, emptyForField } from '../utils/edit-form'
 
-/** What a value from outside did to the rows; see `reconcileKeys` for `added` and `changed`. */
+/** What a value from outside did to the rows; see `reconcileKeys` for `added`, `changed` and `inPlace`. */
 export interface RowsReplaced {
   wasEmpty: boolean
   added: number[]
   changed: number[]
+  inPlace: boolean
 }
 
 export interface UseRepeater {
@@ -59,10 +60,10 @@ export function useRepeater(
   function reseed(v: Record<string, unknown>[] | null | undefined): void {
     const next = cloneRows(v)
     const wasEmpty = rows.value.length === 0
-    const { keys: nextKeys, added, changed } = reconcileKeys(rows.value, keys.value, next, () => seq++)
+    const { keys: nextKeys, added, changed, inPlace } = reconcileKeys(rows.value, keys.value, next, () => seq++)
     rows.value = next
     keys.value = nextKeys
-    replaced?.({ wasEmpty, added, changed })
+    replaced?.({ wasEmpty, added, changed, inPlace })
   }
 
   useEchoGuard(model, () => rows.value, reseed, [])

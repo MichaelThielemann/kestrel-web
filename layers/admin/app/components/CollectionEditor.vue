@@ -163,6 +163,7 @@ provide(editorFormContextKey, {
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),
   followRetry: f.followRetry,
   removedFrom: f.removedFrom,
+  blockOrigins: f.blockOrigins,
   onRefusedSave,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ ...saveButton.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value, formId })),

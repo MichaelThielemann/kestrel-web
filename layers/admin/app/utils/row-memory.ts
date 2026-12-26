@@ -15,6 +15,8 @@ export interface RowMemory {
   guessed?: number[]
   /** Those of them that are new with such a value. */
   brought?: number[]
+  /** The key of the row each duplicated one was copied from. */
+  copies?: ReadonlyMap<number, number>
   /** The rows and their keys as the record was last read or saved, which a comparison with the stored rows starts from. */
   stored?: Pick<RowMemory, 'rows' | 'keys'>
 }

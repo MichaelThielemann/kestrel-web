@@ -3545,11 +3545,11 @@
 - Opening and changing stored rich text no longer removes a table, a picture or other content the editor cannot keep
   without a word. The field says what would go and how much of it, a table opens as one paragraph per row instead of one
   run of words, and the first save or publication that removes such content asks once, also for formats the field does
-  not offer and links with a refused address. Undoing the change to the text brings the stored text back as it was, so
-  the entry counts as unchanged again. The version history keeps the cells of a table apart and names the pictures,
-  tables, anchors and formats that went. The admin schema names how many versions the server keeps (`revisionsKept`), so
-  that the question promises no version the save removes. New text keys `richtext.loss.*`, `ask.removal.*`, `revisions.diffGone` and
-  `revisions.diffCome`.
+  not offer, links with a refused address and copies of a block or row that was deleted since. Undoing the change to the
+  text brings the stored text back as it was, so the entry counts as unchanged again. The version history keeps the
+  cells of a table apart and names the pictures, tables, anchors and formats that went. The admin schema names how many
+  versions the server keeps (`revisionsKept`), so that the question promises no version the save removes. New text keys
+  `richtext.loss.*`, `ask.removal.*`, `revisions.diffGone` and `revisions.diffCome`.
 - Rich text keeps code inside a link, bold and other formats of words, and the code button no longer removes them.
 - A workflow step that saves the form first shows no error when the person decides in a question before the save to go
   on editing. `EditorExpose` has `saveBeforeStep`, which tells that answer from a refused save.

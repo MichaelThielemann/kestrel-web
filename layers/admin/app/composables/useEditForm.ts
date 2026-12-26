@@ -570,6 +570,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (!isAccountChanged()) await schemaStore.load()
   }
 
+  const blockOrigins = new Map<string, string | null>()
   const removedContent = useRemovedContent({
     t: deps.t,
     lang: () => deps.lang?.() ?? 'en',
@@ -582,6 +583,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     published: () => (workingCopy.writesCopy(dirtyKeys.value) ? formValuesOf(workingCopy.page()) : null),
     rowMemory,
+    blockOrigins,
+    open: () => mounted,
     writtenKeys: () => writtenKeys.value,
     canRestore: (keys, publishing) => canRestoreStored(deps, {
       collection,
@@ -1108,6 +1111,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     kept,
     uploads,
     rowMemory,
+    blockOrigins,
     limitBlocks,
     limitPlaces,
     placeSchema,

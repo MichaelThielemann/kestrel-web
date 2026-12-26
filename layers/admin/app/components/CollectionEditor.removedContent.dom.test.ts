@@ -292,6 +292,28 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     expect(await saved).toBe(false)
   })
 
+  it('neither asks nor saves once the editor was left while the versions are read', async () => {
+    let answer = () => {}
+    const waiting = new Promise<void>((resolve) => { answer = resolve })
+    unregister.push(
+      registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
+      registerEndpoint('/api/admin/versioned/e1/revisions', { method: 'GET', handler: () => waiting.then(() => ({ items: [], total: 0 })) }),
+      registerEndpoint('/api/versioned/e1', { method: 'PATCH', handler: () => {
+        sent.push({})
+        return record
+      } }),
+    )
+    const { exposed, wrapper, editorOf } = await open('versioned')
+    editorOf('bio').commands.insertContentAt(1, 'x')
+    const saved = exposed.save()
+    await vi.waitFor(() => expect(exposed.saving).toBe(true))
+    wrapper.unmount()
+    answer()
+    expect(await Promise.race([saved, asked()])).toBe(false)
+    expect(currentQuestion()).toBeNull()
+    expect(sent).toEqual([])
+  })
+
   it('knows the row that lost its picture when its words are new and another row is deleted', async () => {
     record = { ...record, rows: [{ text: '<p><img src="/a.png" alt="Harbour"></p>' }, { text: '<p>Gate</p>' }] }
     unregister.push(
@@ -324,6 +346,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     await vi.waitFor(() => expect(texts()).toHaveLength(1))
     exposed.undo()
     await vi.waitFor(() => expect(texts().map((text) => text.text())).toEqual(['xMon | 9', 'Gate']))
+    await vi.waitFor(() => expect(wrapper.find('[data-field-key="rows"] .ui-richtext__loss').exists()).toBe(true), { timeout: 3000 })
     expect(wrapper.get('[data-field-key="rows"] .ui-richtext__loss').text()).toContain('Removed when you save: 1\u00a0table.')
     const saved = exposed.save()
     expect(await asked()).toContain('Row text: 1\u00a0table.')

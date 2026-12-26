@@ -47,6 +47,7 @@ const tree = useBlockTree(
   (v, coalesceAs) => setField(key, v, coalesceAs),
   aliasBinding?.aliases,
   aliasBinding?.setAliases,
+  ctx.blockOrigins,
 )
 const { selectedId, selectedBlock } = tree
 const blockSource = useBlockSource(ctx, key, byName, selectedBlock, content)

@@ -87,6 +87,15 @@ describe('changedRowPairs', () => {
       expect(pairs(stored, typed('harbour'), memory(stored, [0, 1], typed('harbour'), [1, 5], [5], [5]))).toEqual([[0, 1]])
     })
 
+    it('takes the copy of a deleted row for that row, whatever its words became, and leaves one that is new alone', () => {
+      const stored = [row(''), row('gate')]
+      const now = [row('gate'), row('harbour')]
+      const known = memory(stored, [0, 1], now, [1, 6])
+      expect(changedRowPairs(stored, now, { ...known, copies: new Map([[5, 0], [6, 5]]) })).toEqual([{ from: 0, to: 1, key: 6 }])
+      expect(pairs(stored, now, known)).toEqual([])
+      expect(pairs(stored, [row(''), row('gate'), row('harbour')], { ...memory(stored, [0, 1], [row(''), row('gate'), row('harbour')], [0, 1, 6]), copies: new Map([[6, 0]]) })).toEqual([])
+    })
+
     it('goes by the words of rows that were replaced while the form did not show them', () => {
       expect(pairs(old, [row('gate more')], memory(old, [0, 1, 2], [row('quay')], [2]))).toEqual([[1, 0]])
     })

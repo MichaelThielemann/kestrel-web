@@ -2924,14 +2924,16 @@ pictures that came with an import, through the API or from an earlier version. T
 per row and leaves a picture out; what is stored stays as it is until the text itself is changed and saved, also while
 other fields of the entry are saved. A notice at the field says what would go: how many pictures, with their alternative
 texts and the address each one links to, how many tables and anchors (elements with an `id`), the words and the address
-of links the website refuses, unless their words were given another address since, and the formatting: formats the field does not offer or cannot have in that place, such as a heading in
-a list, small print, definition lists, captions, and `lang`, `dir` and `class` attributes where the editor drops them.
-The words stay. The first save or publication that would remove any of it asks once and names every place; undoing the
-change to the text keeps it. The question says that the previous version can be restored only when the newest version holds
-it, `revisions.keep` is high enough for it to outlive the save (at least 2, for publishing 3; a published or named
-version always stays) and the person has the right to restore versions. For a working copy, which has no versions, it
-points to the published version only while that still holds the content. The version history shows the text as it was stored and names the
-pictures, tables, anchors and formats that went.
+of links the website refuses, unless their words were given another address since, and the formatting: formats the field
+does not offer or cannot have in that place, such as a heading in a list, small print, definition lists, captions, and
+`lang`, `dir` and `class` attributes where the editor drops them.
+The words stay. The first save or publication that would remove any of it asks once and names every place, also in a
+copy of a block or row that was deleted since; undoing the change to the text keeps it. The question says that the
+previous version can be restored only when the newest version holds it, `revisions.keep` is high enough for it to
+outlive the save (at least 2, for publishing 3; a published or named version always stays) and the person has the right
+to restore versions. For a working copy, which has no versions, it points to the published version only while that still
+holds the content. The version history shows the text as it was stored and names the pictures, tables, anchors and
+formats that went.
 
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the

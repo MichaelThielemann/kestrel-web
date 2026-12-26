@@ -9,7 +9,7 @@ import { detectRichtextLoss, stillLost, type RichtextLoss } from '../richtext-lo
 import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import type { RowMemory } from '../row-memory'
-import { changedRowPairs } from '../row-pairs'
+import { changedRowPairs, copySource, pairedByWords } from '../row-pairs'
 import { BLOCK_SCOPE_PREFIX } from '../editor-form-context'
 import { beyond, keepsWords, NO_LOSS, removesAnything } from './gone-content'
 
@@ -17,6 +17,8 @@ import { beyond, keepsWords, NO_LOSS, removesAnything } from './gone-content'
 export interface RemovedText {
   /** The JSON Pointer of the text in the edited document. */
   pointer: string
+  /** Names the text apart from every other one for as long as the form is open, wherever its block or row moves. */
+  place: string
   /** The id of the block that holds the text, `null` for a field of the entry itself. */
   block: string | null
   /** The key of the text's own field. */
@@ -37,10 +39,14 @@ export interface RemovedTextsInput {
   schema: GapSchema
   /** The keys the form gives the rows of its repeaters. */
   rowMemory?: ReadonlyMap<string, RowMemory>
+  blockOrigins?: BlockOrigins
 }
 
+/** The id of the block each block added since the form was opened was copied from, null for one that is new. */
+export type BlockOrigins = ReadonlyMap<string, string | null>
+
 type Fields = Record<string, SerializedField>
-interface PlacedBlock { node: BlockNode, pointer: string }
+interface PlacedBlock { id: string, at: number, node: BlockNode, value: unknown, pointer: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isField = (value: unknown): value is SerializedField => isRecord(value) && typeof value.type === 'string'
@@ -55,17 +61,35 @@ function placedBlocks(blocks: unknown, pointer: string, found = new Map<string, 
   asBlocks(blocks).forEach((node, i) => {
     if (!isRecord(node)) return
     const at = `${pointer}/${i}`
-    found.set(typeof node.id === 'string' && node.id !== '' && !found.has(node.id) ? node.id : at, { node, pointer: at })
+    const id = typeof node.id === 'string' && node.id !== '' && !found.has(node.id) ? node.id : at
+    found.set(id, { id, at: found.size, node, value: node.props, pointer: at })
     for (const [slot, children] of Object.entries(node.slots ?? {})) placedBlocks(children, `${at}/slots/${step(slot)}`, found)
   })
   return found
 }
 
+function blockPairs(before: ReadonlyMap<string, PlacedBlock>, after: ReadonlyMap<string, PlacedBlock>, origins: BlockOrigins): [PlacedBlock, PlacedBlock][] {
+  const kept = [...before.values()].flatMap((block): [PlacedBlock, PlacedBlock][] => {
+    const now = after.get(block.id)
+    return now ? [[block, now]] : []
+  })
+  const gone = [...before.values()].filter(({ id }) => !after.has(id))
+  const added = gone.length > 0 ? [...after.values()].filter(({ id }) => !before.has(id)) : []
+  const copies = pairedByWords(gone, added, (one, other, like) => {
+    if (one.node.type !== other.node.type) return null
+    const from = copySource(other.id, origins, before)
+    if (from !== undefined) return from === one.id ? 1 : null
+    return like > 0 ? like : null
+  })
+  return [...kept.filter(([one, now]) => one.node.type === now.node.type), ...copies]
+}
+
 /**
  * Reads the stored rich texts of `before` that `after` replaces with one the editor took something out of, whoever
  * wrote it: a text of the entry, of a block found again by its id, or of a repeater row found again by its key or its
- * words. A block, a row or a field that `after` no longer has at all was removed on purpose and is not among them. The
- * reader keeps what it found out about stored texts, for a form that asks again with every change.
+ * words. The copy of a removed block or row stands for it. A block, a row or a field that `after` no longer has at all
+ * was removed on purpose and is not among them. The reader keeps what it found out about stored texts, for a form that
+ * asks again with every change.
  */
 export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[] {
   const editors = new Map<string, Schema>()
@@ -88,7 +112,7 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
     return removed && removesAnything(removed) ? removed : null
   }
 
-  return ({ before, after, keys, blocksField, schema, rowMemory }) => {
+  return ({ before, after, keys, blocksField, schema, rowMemory, blockOrigins = new Map() }) => {
     const removed: RemovedText[] = []
 
     const compare = (fields: Fields, old: Readonly<Record<string, unknown>>, now: Readonly<Record<string, unknown>>, names: readonly string[], base: string, block: string | null, place: (name: string) => string): void => {
@@ -101,13 +125,13 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
         if (field.type === 'richtext' && typeof from === 'string') {
           const text = typeof to === 'string' ? to : ''
           const loss = removedFrom(field, from, text)
-          if (loss) removed.push({ pointer, block, name, before: from, after: text, loss, keepsWords: keepsWords(from, text) })
+          if (loss) removed.push({ pointer, place: place(name), block, name, before: from, after: text, loss, keepsWords: keepsWords(from, text) })
         } else if (field.type === 'repeater' && Array.isArray(from) && Array.isArray(to)) {
           const inside = subFields(field)
           for (const pair of changedRowPairs(from, to, rowMemory?.get(place(name)))) {
             const row: unknown = from[pair.from]
             const next: unknown = to[pair.to]
-            if (isRecord(row) && isRecord(next)) compare(inside, row, next, Object.keys(inside), `${pointer}/${pair.to}`, block, (inner) => `${place(name)}#${pair.key}/${inner}`)
+            if (isRecord(row) && isRecord(next)) compare(inside, row, next, Object.keys(inside), `${pointer}/${pair.to}`, block, (inner) => `${place(name)}#${pair.key ?? `@${pair.to}`}/${inner}`)
           }
         }
       }
@@ -117,10 +141,9 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
     if (blocksField !== '' && keys.includes(blocksField) && before[blocksField] !== after[blocksField]) {
       const now = placedBlocks(after[blocksField], `/${step(blocksField)}`)
       const defs = new Map(schema.blocks.map((def) => [def.name, def.fields]))
-      for (const [id, { node }] of placedBlocks(before[blocksField], `/${step(blocksField)}`)) {
-        const next = now.get(id)
+      for (const [{ node }, { id, node: next, pointer }] of blockPairs(placedBlocks(before[blocksField], `/${step(blocksField)}`), now, blockOrigins)) {
         const fields = defs.get(node.type)
-        if (next && fields && next.node.type === node.type) compare(fields, node.props ?? {}, next.node.props ?? {}, Object.keys(fields), `${next.pointer}/props`, id, (name) => `${BLOCK_SCOPE_PREFIX}${id}/${name}`)
+        if (fields) compare(fields, node.props ?? {}, next.props ?? {}, Object.keys(fields), `${pointer}/props`, id, (name) => `${BLOCK_SCOPE_PREFIX}${id}/${name}`)
       }
     }
     return removed

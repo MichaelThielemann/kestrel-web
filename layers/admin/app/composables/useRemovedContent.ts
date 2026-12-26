@@ -2,8 +2,10 @@ import { computed, readonly, ref, toRaw, type ComputedRef, type Ref } from 'vue'
 import type { ConfirmPort, Translate } from '../actions/types'
 import { placeName, type GapSchema } from '../utils/gap-places'
 import { removalQuestion } from '../utils/questions'
-import { removedTextsReader, type RemovedText } from '../utils/richtext/removed-texts'
+import { beyond, removesAnything } from '../utils/richtext/gone-content'
+import { removedTextsReader, type BlockOrigins, type RemovedText } from '../utils/richtext/removed-texts'
 import { removedItems } from '../utils/richtext/stored-note'
+import type { RichtextLoss } from '../utils/richtext-loss'
 import type { RowMemory } from '../utils/row-memory'
 
 export interface UseRemovedContentOptions {
@@ -18,6 +20,9 @@ export interface UseRemovedContentOptions {
   schema: () => GapSchema
   blocksField: ComputedRef<string>
   rowMemory: ReadonlyMap<string, RowMemory>
+  blockOrigins: BlockOrigins
+  /** Whether the form is still on screen. */
+  open: () => boolean
   /** The fields the next save sends. */
   writtenKeys: () => readonly string[]
   /** The values of the published version when the next save writes a working copy beside it; null when it does not. */
@@ -28,18 +33,18 @@ export interface UseRemovedContentOptions {
 
 const fieldOf = ({ pointer }: RemovedText): string => pointer.split('/')[1] ?? ''
 const holds = (value: unknown, text: string): boolean => value === text || (typeof value === 'object' && value !== null && Object.values(value).some((entry) => holds(entry, text)))
-const idOf = (entry: RemovedText): string => JSON.stringify([entry.block, entry.name, entry.before])
+const idOf = (entry: RemovedText): string => JSON.stringify([entry.place, entry.before])
 
 /** What the open form takes out of storage without the person editing having removed it, and the question before a save does so. */
 export function useRemovedContent(opts: UseRemovedContentOptions) {
   const { t } = opts
-  const agreed = new Set<string>()
+  const agreed = new Map<string, RichtextLoss>()
   const reading = ref(false)
   const readRemoved = removedTextsReader()
   function readAll(): RemovedText[] {
     if (!opts.stored.value) return []
     const after = toRaw(opts.values)
-    return readRemoved({ before: toRaw(opts.baseline.value), after, keys: Object.keys(after), blocksField: opts.blocksField.value, schema: opts.schema(), rowMemory: opts.rowMemory })
+    return readRemoved({ before: toRaw(opts.baseline.value), after, keys: Object.keys(after), blocksField: opts.blocksField.value, schema: opts.schema(), rowMemory: opts.rowMemory, blockOrigins: opts.blockOrigins })
   }
   const removed = computed(() => {
     void opts.valuesRevision.value
@@ -58,10 +63,15 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     }
   }
 
+  function isAgreed(entry: RemovedText): boolean {
+    const loss = agreed.get(idOf(entry))
+    return loss !== undefined && !removesAnything(beyond(entry.loss, loss))
+  }
+
   function unasked(): RemovedText[] {
     const keys = opts.writtenKeys()
     const open = readAll().filter((entry) => keys.includes(fieldOf(entry)))
-    return open.every((entry) => agreed.has(idOf(entry))) ? [] : open
+    return open.every(isAgreed) ? [] : open
   }
 
   return {
@@ -80,8 +90,9 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
           ...(loss.anchors ? { effect: t('ask.removal.anchors') } : {}),
           keepsWords: keepsWords && loss.pictures.length === 0,
         }))
-        if (!await opts.ask(removalQuestion(t, removals, await leftOf(open, publishing), publishing))) return false
-        for (const entry of open) agreed.add(idOf(entry))
+        const before = await leftOf(open, publishing)
+        if (!opts.open() || !await opts.ask(removalQuestion(t, removals, before, publishing))) return false
+        for (const entry of open) agreed.set(idOf(entry), entry.loss)
       }
       return true
     },

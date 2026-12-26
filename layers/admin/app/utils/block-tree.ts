@@ -267,12 +267,12 @@ export function moveToIndex(blocks: BlockRow[], id: string, toIndex: number): Bl
   })
 }
 
-export function duplicateById(blocks: BlockRow[], id: string, genId: GenId): { tree: BlockRow[]; newId: string; droppedAliases: string[] } {
+export function duplicateById(blocks: BlockRow[], id: string, genId: GenId, onClone?: (oldId: string, newId: string) => void): { tree: BlockRow[]; newId: string; droppedAliases: string[] } {
   let newId = ''
   let droppedAliases: string[] = []
   const tree = updateContaining(blocks, id, (arr, i) => {
     droppedAliases = collectAliasedBlocks([arr[i]!]).map((entry) => entry.alias)
-    const copy = cloneBlockTree(arr[i]!, genId)
+    const copy = cloneBlockTree(arr[i]!, genId, onClone)
     newId = copy.id
     const next = [...arr]
     next.splice(i + 1, 0, copy)

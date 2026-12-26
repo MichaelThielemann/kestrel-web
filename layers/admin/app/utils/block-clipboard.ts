@@ -71,6 +71,7 @@ export function normalizeClipboardBlocks(
   schemas: Record<string, SerializedBlock>,
   genId: () => string,
   takenAliases: ReadonlySet<string> = new Set(),
+  onClone?: (oldId: string, newId: string) => void,
 ): NormalizedClipboard {
   const skippedTypes = new Set<string>()
   const droppedAliases: string[] = []
@@ -88,6 +89,7 @@ export function normalizeClipboardBlocks(
         continue
       }
       const row: BlockRow = { id: genId(), type: node.type, props: reconcileProps(node.props, def.fields) }
+      if (typeof node.id === 'string') onClone?.(node.id, row.id)
       if (node.hidden === true) row.hidden = true
       const alias = typeof node.alias === 'string' ? node.alias.trim() : ''
       if (alias && taken.has(alias)) droppedAliases.push(alias)

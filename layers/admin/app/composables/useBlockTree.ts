@@ -37,6 +37,7 @@ export function useBlockTree(
   setContent?: (value: unknown[], coalesceAs: string) => void,
   aliases?: Ref<Record<string, string> | undefined>,
   setAliases?: (value: Record<string, string>, coalesceAs: string) => void,
+  origins?: Map<string, string | null>,
 ) {
   const clone = (v: unknown): BlockRow[] => {
     const parsed = Array.isArray(v) ? boundaryCast<BlockRow[]>(JSON.parse(JSON.stringify(v)), 'json') : []
@@ -49,6 +50,7 @@ export function useBlockTree(
   let emitted: { from: BlockRow[]; content: BlockRow[] } | null = null
   const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value, stripped))
   const selectedId = ref<string | null>(null)
+  const noteCopy = (from: string, to: string): void => { origins?.set(to, from) }
 
   function emit(coalesceAs: string): void {
     const content = stripAliases(blocks.value, stripped)
@@ -110,7 +112,7 @@ export function useBlockTree(
   }
 
   function duplicate(id: string): { droppedAliases: string[] } {
-    const { tree, newId, droppedAliases } = duplicateById(blocks.value, id, genId)
+    const { tree, newId, droppedAliases } = duplicateById(blocks.value, id, genId, noteCopy)
     blocks.value = tree
     selectedId.value = newId
     emit(`content:duplicate:${id}`)
@@ -119,6 +121,7 @@ export function useBlockTree(
 
   function add(parentId: string | null, slotName: string | null, type: string): void {
     const { tree, newId } = addBlock(blocks.value, parentId, slotName, type, schemas.value, genId)
+    origins?.set(newId, null)
     blocks.value = tree
     selectedId.value = newId
     emit(`content:add:${parentId}:${slotName}:${type}`)
@@ -127,7 +130,7 @@ export function useBlockTree(
   function paste(parentId: string | null, slotName: string | null, afterId: string | null, nodes: ClipboardBlockNode[]): PasteResult {
     const aliasesOff = setAliases === undefined
     const taken = new Set(collectAliasedBlocks(blocks.value).map((entry) => entry.alias))
-    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId, taken)
+    const { blocks: normalized, skippedTypes, droppedAliases } = normalizeClipboardBlocks(nodes, schemas.value, genId, taken, noteCopy)
     if (!normalized.length) return { insertedCount: 0, skippedTypes, droppedAliases: [], aliasesOff: false, hiddenCount: 0 }
     const lostWithoutAliases = aliasesOff ? collectAliasedBlocks(normalized).map((entry) => entry.alias) : []
     const pasted = aliasesOff ? stripAliases(normalized) : normalized

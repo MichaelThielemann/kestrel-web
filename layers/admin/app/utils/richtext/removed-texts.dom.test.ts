@@ -14,7 +14,7 @@ const AS_TEXT = '<p>Mon | 9</p>'
 const PICTURE = '<p><img src="https://example.test/a.png" alt="Harbour"></p><p>Quay</p>'
 
 const block = (id: string, props: Record<string, unknown>, slots?: Record<string, unknown>) => ({ id, type: 'texts', props, ...(slots ? { slots } : {}) })
-const read = (before: Record<string, unknown>, after: Record<string, unknown>, keys = Object.keys(after), rowMemory?: ReadonlyMap<string, RowMemory>) => removedTextsReader()({ before, after, keys, blocksField: 'body', schema, rowMemory })
+const read = (before: Record<string, unknown>, after: Record<string, unknown>, keys = Object.keys(after), rowMemory?: ReadonlyMap<string, RowMemory>, blockOrigins?: ReadonlyMap<string, string | null>) => removedTextsReader()({ before, after, keys, blocksField: 'body', schema, rowMemory, blockOrigins })
 const compare = (...given: Parameters<typeof read>) =>
   read(...given).map(({ pointer, block: id, name, loss }) => ({ pointer, block: id, name, pictures: loss.pictures.map(({ alt }) => alt), tables: loss.tables, formats: loss.formats }))
 
@@ -55,6 +55,34 @@ describe('removedTexts', () => {
     const before = { body: [block('a', { first: TABLE }), block('b', {}, { main: [block('c', { first: PICTURE })] })] }
     const after = { body: [block('b', {}, { main: [block('x', {}), block('a', { first: AS_TEXT })] })] }
     expect(compare(before, after)).toEqual([{ pointer: '/body/0/slots/main/1/props/first', block: 'a', name: 'first', pictures: [], tables: 1, formats: [] }])
+  })
+
+  it('finds the copy of a deleted block, but not one that is new, and nothing while the block itself is still there', () => {
+    const wordless = '<p><img src="https://example.test/a.png" alt=""></p>'
+    const before = { body: [block('a', { first: wordless }), block('b', { first: '<p>Gate</p>' })] }
+    const after = { body: [block('b', { first: '<p>Gate</p>' }), block('d', { first: '<p>Quay</p>' })] }
+    const from = (...origins: [string, string | null][]) => read(before, after, ['body'], undefined, new Map(origins)).map(({ pointer, block: id }) => ({ pointer, block: id }))
+    expect(from(['c', 'a'], ['d', 'c'])).toEqual([{ pointer: '/body/1/props/first', block: 'd' }])
+    expect(from(['d', 'b'])).toEqual([])
+    expect(from(['d', null])).toEqual([])
+    expect(read(before, { body: [...before.body, block('d', { first: '<p>Quay</p>' })] }, ['body'], undefined, new Map([['d', 'a']]))).toEqual([])
+  })
+
+  it('goes by the words of a block nobody knows the origin of, such as one of a restored draft', () => {
+    const before = { body: [block('a', { first: TABLE })] }
+    expect(read(before, { body: [block('x', { first: '<p>Mon | 10</p>' })] })).toMatchObject([{ pointer: '/body/0/props/first', block: 'x' }])
+    expect(read(before, { body: [block('x', { first: '<p>Quay</p>' })] })).toEqual([])
+    expect(read(before, { body: [{ ...block('x', { first: '<p>Mon | 10</p>' }), type: 'other' }] })).toEqual([])
+  })
+
+  it('gives each text a place of its own that stays while others move', () => {
+    const picture = (text: string) => ({ text: `<p>${text}</p>` })
+    const old = [{ text: PICTURE }, { text: PICTURE }]
+    const memory = (now: unknown[], keys: number[]): ReadonlyMap<string, RowMemory> => new Map([['rows/rows', boundaryCast<RowMemory>({ stored: { rows: old, keys: [0, 1] }, rows: now, keys, next: 9, open: [] }, 'json')]])
+    const places = (now: unknown[], keys: number[]) => read({ rows: old }, { rows: now }, ['rows'], memory(now, keys)).map(({ place }) => place)
+    const [first, second] = places([picture('one'), picture('two')], [0, 1])
+    expect(first).not.toBe(second)
+    expect(places([{ text: '<p>New</p>' }, picture('two')], [5, 1])).toEqual([second])
   })
 
   it('finds the row of a repeater, also in a row, after others were removed or moved', () => {
