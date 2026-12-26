@@ -3637,6 +3637,8 @@
 
 ### Fixed
 
+- A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
+  is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area
   hold, instead of "Changed content": the target of a link by its title or address with link text and anchor, each changed
   SEO part under the label of the form, a file by its name and the entry of a relation by its title instead of the id. A

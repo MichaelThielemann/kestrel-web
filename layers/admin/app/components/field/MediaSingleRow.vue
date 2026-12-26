@@ -10,6 +10,7 @@ const props = defineProps<{
   item: MediaItem | null
   name: string
   trashedName?: string
+  pending?: boolean
   disabled?: boolean
   readonly?: boolean
   canCrop: boolean
@@ -24,7 +25,7 @@ const emit = defineEmits<{ crop: []; replace: []; remove: [] }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
-const shownName = computed(() => props.item?.filename ?? props.trashedName ?? t('field.media.notFound'))
+const shownName = computed(() => props.item?.filename ?? props.trashedName ?? t(props.pending ? 'common.loading' : 'field.media.notFound'))
 const meta = computed(() => {
   const item = props.item
   if (!item) return ''

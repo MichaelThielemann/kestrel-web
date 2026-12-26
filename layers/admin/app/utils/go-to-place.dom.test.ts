@@ -186,6 +186,35 @@ describe('going to a place a notice names', () => {
     expect(markedIn(form).map((element) => element.id)).toEqual(['c'])
   })
 
+  describe('in a media field whose files are not looked up yet', () => {
+    const loadingForm = () => plainForm('<div data-field-key="gallery"><div class="field-media" aria-busy="true"><ul class="ui-sort-list__rows"><li class="ui-sort-row" id="a"><button class="ui-sort-row__grip"></button></li></ul></div></div><input id="next">')
+    const answer = (form: Element) => {
+      form.querySelector('#a')?.insertAdjacentHTML('beforeend', '<span class="ui-sort-row__warning" tabindex="0">missing</span>')
+      form.querySelector('.field-media')?.removeAttribute('aria-busy')
+    }
+
+    it('marks and focuses the row at once and moves on to its warning when it comes', async () => {
+      const form = loadingForm()
+      await goToPlace(form, '/gallery/0', there)
+      expect(document.activeElement).toBe(form.querySelector('.ui-sort-row__grip'))
+      expect(markedIn(form).map((element) => element.id)).toEqual(['a'])
+
+      answer(form)
+      await vi.waitFor(() => expect(document.activeElement).toBe(form.querySelector('.ui-sort-row__warning')))
+      expect(markedIn(form).map((element) => element.id)).toEqual(['a'])
+    })
+
+    it('leaves the focus where the editor has put it meanwhile', async () => {
+      const form = loadingForm()
+      await goToPlace(form, '/gallery/0', there)
+      form.querySelector<HTMLElement>('#next')?.focus()
+
+      answer(form)
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(document.activeElement).toBe(form.querySelector('#next'))
+    })
+  })
+
   it('marks the field a place names until the focus leaves it', async () => {
     const form = plainForm('<div data-field-key="office"><button id="choose"></button><button id="clear"></button></div><input id="next">')
 

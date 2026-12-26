@@ -85,6 +85,19 @@ async function rendered<T>(find: () => T | null | undefined): Promise<T | undefi
   return undefined
 }
 
+const ANSWER_MS = 15_000
+
+const loading = (place: Element) => place.closest('.field-media[aria-busy="true"]') !== null
+
+const warningOf = (place: Element) => (place.matches('.ui-repeater__row') ? null : place.querySelector<HTMLElement>('.ui-sort-row__warning'))
+
+async function followWarning(place: Element, held: HTMLElement): Promise<void> {
+  const until = performance.now() + ANSWER_MS
+  while (place.isConnected && loading(place) && performance.now() < until) await new Promise((resolve) => requestAnimationFrame(resolve))
+  await nextTick()
+  if (document.activeElement === held) warningOf(place)?.focus({ preventScroll: true })
+}
+
 let chosen = 0
 
 /**
@@ -120,7 +133,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm,
   if (cell && !ended) reveal(cell)
   await nextTick()
   const held: Element | undefined = ended ?? cell
-  const cause = ended?.matches('.ui-repeater__row') ? null : ended?.querySelector<HTMLElement>('.ui-sort-row__warning')
+  const cause = ended && warningOf(ended)
   const from = ended?.querySelector('[data-field-key]') ?? held
   const control = from && (cause ?? await rendered(() => from.querySelector<HTMLElement>(FIELD_CONTROLS) ?? from.querySelector<HTMLElement>('[tabindex]')))
   const refused = held ?? (path.length ? undefined : scope)
@@ -133,6 +146,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm,
   if (marks || !invalid) mark(root, held ?? target.closest('[data-field-key]') ?? target)
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
+  if (ended && !cause && loading(ended)) void followWarning(ended, target)
   return true
 }
 

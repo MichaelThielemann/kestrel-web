@@ -25,7 +25,7 @@ const { schema, apiHandler } = vi.hoisted(() => {
     features: [],
     capabilities: { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } },
   }
-  const apiHandler = { items: [] as unknown[] }
+  const apiHandler: { items: unknown[], held: Promise<unknown> | null } = { items: [], held: null }
   return { schema, apiHandler }
 })
 mockNuxtImport('useSchema', () => () => ({
@@ -34,7 +34,10 @@ mockNuxtImport('useSchema', () => () => ({
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
 }))
-mockNuxtImport('useAdminApi', () => () => (route: unknown) => Promise.resolve(JSON.stringify(route).includes('/media/folders') ? [] : { items: apiHandler.items, total: apiHandler.items.length }))
+mockNuxtImport('useAdminApi', () => () => async (route: unknown) => {
+  await apiHandler.held
+  return JSON.stringify(route).includes('/media/folders') ? [] : { items: apiHandler.items, total: apiHandler.items.length }
+})
 
 function item(id: string, filename: string, over: Partial<MediaItem> = {}): MediaItem {
   return {
@@ -51,6 +54,7 @@ const many: FieldDef = { type: 'media', label: 'Gallery', options: { multiple: t
 
 afterEach(() => {
   apiHandler.items = []
+  apiHandler.held = null
   schema.capabilities = { listMedia: { method: 'GET', path: '/media' }, listMediaFolders: { method: 'GET', path: '/media/folders' }, uploadMedia: { method: 'POST', path: '/media' } }
 })
 
@@ -278,5 +282,26 @@ describe('field/Media marks', () => {
     const without = await mounted(images(true), ['m1'], 'At least 3 are needed.')
     expect(without.find('.field-media__pick').exists()).toBe(false)
     expect(without.find('.ui-sort-list--marked').exists()).toBe(true)
+  })
+})
+
+describe('field/Media before the files are answered', () => {
+  it.each<[string, FieldDef, string | string[]]>([['a single file', single, 'one'], ['a list of files', many, ['one']]])('calls %s loading and not missing', async (_name, field, modelValue) => {
+    let answer = (): void => {}
+    apiHandler.held = new Promise<void>((resolve) => { answer = resolve })
+    apiHandler.items = [item('one', 'harbour.jpg')]
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'Image', locale: 'en', modelValue } })
+    expect(wrapper.text()).toContain(en['common.loading'])
+    expect(wrapper.text()).not.toContain(en['field.media.notFound'])
+    expect(wrapper.get('.field-media').attributes('aria-busy')).toBe('true')
+    answer()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('harbour.jpg'))
+    expect(wrapper.text()).not.toContain(en['common.loading'])
+  })
+
+  it('says a file is missing once the answer does not hold it', async () => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: many, name: 'Image', locale: 'en', modelValue: ['gone'] } })
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['field.media.notFound']))
+    expect(wrapper.text()).not.toContain(en['common.loading'])
   })
 })

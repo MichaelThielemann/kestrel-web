@@ -56,6 +56,7 @@ const ids = computed<string[]>(() => {
 })
 
 const meta = ref<Record<string, MediaItem | null>>({})
+const pending = ref<ReadonlySet<string>>(new Set())
 const trashed = ref<Record<string, string>>({})
 const absent = ref<ReadonlySet<string>>(new Set())
 const processingError = ref<DisplayText>('')
@@ -71,6 +72,7 @@ async function resolve(missing: string[]) {
   loadFailure.value = null
   for (const id of missing) meta.value[id] = null
   if (!capabilities.has('listMedia')) return
+  pending.value = new Set([...pending.value, ...missing])
   try {
     for (const item of await lookUpMedia(api, capabilities.route('listMedia'), missing, props.locale)) meta.value[item.id] = item
     const unresolved = missing.filter((id) => !meta.value[id])
@@ -80,6 +82,8 @@ async function resolve(missing: string[]) {
   } catch (e) {
     meta.value = Object.fromEntries(Object.entries(meta.value).filter(([id, item]) => item !== null || !missing.includes(id)))
     loadFailure.value = apiErrorDisplay(t, e, t('field.media.loadFailed'))
+  } finally {
+    pending.value = new Set([...pending.value].filter((id) => !missing.includes(id)))
   }
 }
 
@@ -119,7 +123,7 @@ const limitNote = computed(() => {
   return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 const { typeWarning, missingWarning, marks, refusedWhole, problemOf } = useMediaFileProblems({
-  files: resolved, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
+  files: resolved, pending, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
 })
 const warning = computed(() => (limit.value.over ? props.gap : undefined) ?? typeWarning.value ?? missingWarning.value ?? props.gap ?? sizeWarning.value)
 const tooFew = computed(() => !limit.value.over && !!props.gap && warning.value === props.gap)
@@ -197,7 +201,7 @@ function onFramed(item: MediaItem) {
 }
 onMediaFramed(onFramed)
 
-const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t('field.media.notFound')
+const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t(pending.value.has(id) ? 'common.loading' : 'field.media.notFound')
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {
@@ -249,7 +253,7 @@ async function onConfirm(picked: string[]) {
 <template>
   <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter" :counter-warning="multiple && limit.over" :note="limitNote">
     <template #default="f">
-      <div ref="root" class="field-media">
+      <div ref="root" class="field-media" :aria-busy="pending.size > 0 || undefined">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
         <KestrelUiAlert v-else-if="intake.problem.value" variant="warning" data-test="media-intake-problem">{{ intake.problem.value }}</KestrelUiAlert>
         <KestrelUiAlert v-else-if="storedHint" variant="info">{{ storedHint }}</KestrelUiAlert>
@@ -294,7 +298,8 @@ async function onConfirm(picked: string[]) {
           </template>
         </KestrelUiSortList>
         <KestrelFieldMediaSingleRow
-          v-for="(r, index) in (multiple && !viewOnly ? [] : listed)" :key="r.id" :item="r.item" :name="name" :trashed-name="trashed[r.id]" :disabled="disabled" :readonly="viewOnly"
+          v-for="(r, index) in (multiple && !viewOnly ? [] : listed)" :key="r.id" :item="r.item" :name="name"
+          :trashed-name="trashed[r.id]" :pending="pending.has(r.id)" :disabled="disabled" :readonly="viewOnly"
           :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error" :warning="!!f.class"
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />

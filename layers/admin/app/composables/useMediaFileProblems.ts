@@ -12,6 +12,8 @@ type Held = { id: string, item: MediaItem | null }
 export interface UseMediaFileProblemsOptions {
   /** The files the field holds, `item` once it is known. */
   files: Readonly<Ref<readonly Held[]>>
+  /** The ids of files whose lookup is not answered yet. */
+  pending: Readonly<Ref<ReadonlySet<string>>>
   /** The ids of files that do not exist any more. */
   absent: Readonly<Ref<ReadonlySet<string>>>
   /** The names of files in the trash by id. */
@@ -47,6 +49,7 @@ export function useMediaFileProblems(opts: UseMediaFileProblemsOptions) {
   const refusedWhole = computed(() => !!opts.error() && !Object.values(marks.value).includes('error'))
 
   function problemOf({ id, item }: Held): string | undefined {
+    if (item === null && opts.pending.value.has(id)) return undefined
     if (item === null) return opts.absent.value.has(id) ? missingFieldText(t, [MEDIA_TARGET]) : t(opts.trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
     return refusals.value[id] ?? (item.contentType.startsWith('image/') && !(item.alt ?? '').trim() ? t('media.altMissing') : undefined)
   }
