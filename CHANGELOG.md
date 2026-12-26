@@ -17,6 +17,12 @@
   the admin asks for when the entry is created and before it goes live, where the content model requires it.
   Upgrade rule: none; an entry outside the pages that was saved without an address has the address `home`, which the
   editor now shows as such.
+- A page is shown without a stored text in HTML that has more than 512 elements inside each other, or more than 1,000 `<iframe>`
+  elements and pieces of text directly in them. Before, the text was shown. The rest of its block and of the page stays, the
+  static export refuses the page and keeps its previous file, and the editor and System → Delivery name the block, the field, the
+  cause and the fix. A write has refused such a text since kestrel 7, so only an entry stored before can hold one. Fix: change each
+  text before the update; rendering the page again does not help. Upgrade rule: `kestrel upgrade data` lists the texts as
+  `data/deep-html`. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
 - The build refuses a `regexp` condition on a required block prop or repeater row field that the server's engine, RE2,
   cannot check, and the server does not start with one on a required row field of a repeater in `collectionsUi`
   `fieldOverrides`: look-ahead, look-behind, a back-reference, more than 1000 repetitions, half of a surrogate pair, or a
@@ -3518,6 +3524,13 @@
   `<iframe>` elements and pieces of text directly in them. A text over them is left out, the rest of its block and of the page stays, and
   the static export keeps the previous file. The server log and the editor name the block, the field, the cause and the fix;
   `kestrel upgrade data` lists such texts before the upgrade. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
+  In the browser, after a click on a link of the site and in a preview, `useSanitizedHtml()` leaves the text out as well: there
+  256 KiB stopped the tab for 5 seconds, 1 MiB for almost a minute. The reader for that is loaded only for a text with more than 512
+  start tags.
+- `stripBrokenPageLinks()` reads a text in the time its length takes. In 1.0.0 to 3.0.1 32 KiB of `<a data-kestrel-broken=""` that is
+  not closed kept the server busy for 15 seconds at each render of the page, in a block that calls it before the text is cleaned, as
+  the generated `Prose.vue` does. An account that may write a text that is stored as it was sent could store one; a cleaned text
+  holds none.
 - A link address with many spaces inside no longer keeps the server busy: in 3.0.0 and 3.0.1 `safeLinkUrl()` took 4 seconds for
   64 KiB of them.
 - The public site, the static export and the preview passed every stored value of a block to its component, declared or
@@ -3528,6 +3541,7 @@
   including 3.0.1.
 - Dependency range: `sanitize-html` ^2.19.0 (was ^2.18.1), which fixes a published advisory on `<noscript>` inside an element that
   cleaning takes out.
+- New dependency: `htmlparser2` ^12.0.0, the parser of `sanitize-html`, which was installed with it before.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
   admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
   a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store

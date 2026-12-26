@@ -107,11 +107,18 @@ export async function serverHtml(app: object, path: string, html: string, source
   }
 }
 
-export function sanitizeInBrowser(html: string): Promise<string> {
-  if (!DOMPurify.isSupported) {
-    return Promise.reject(new Error('sanitizeInBrowser: DOMPurify is not supported in this environment'))
+const UNCHECKED_TAGS = 512
+
+const hasMoreTags = (html: string): boolean => (html.match(/<[a-z]/gi)?.length ?? 0) > UNCHECKED_TAGS
+
+/** The cleaned `html`, read in the browser. Empty for a text over the limits, as in the page the server sends: reading one could stop the tab for a minute. */
+export async function sanitizeInBrowser(html: string): Promise<string> {
+  if (!DOMPurify.isSupported) throw new Error('sanitizeInBrowser: DOMPurify is not supported in this environment')
+  if (hasMoreTags(html)) {
+    const { isWithinMarkupLimits } = await import('../utils/markup-limits')
+    if (!isWithinMarkupLimits(html)) return ''
   }
-  return Promise.resolve(purify(html))
+  return purify(html)
 }
 
 /** The part of the Nuxt app `cachedSanitizedHtml` reads. */

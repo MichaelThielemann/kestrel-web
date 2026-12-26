@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { cachedSanitizedHtml, sanitizeInBrowser } from './useSanitizedHtml'
+import { describe, expect, it, vi } from 'vitest'
+import { cachedSanitizedHtml, sanitizeInBrowser, sanitizeOnServer } from './useSanitizedHtml'
 import { sanitizerCases } from './__fixtures__/sanitizer-cases'
 
 describe('sanitizeInBrowser', () => {
@@ -52,6 +52,32 @@ describe('sanitizeInBrowser', () => {
 
   it('keeps a letter-led anchor id', async () => {
     expect(await sanitizeInBrowser('<h2 id="team-2026">Team</h2>')).toBe('<h2 id="team-2026">Team</h2>')
+  })
+})
+
+describe('a text over the limits in the browser', () => {
+  const nested = (depth: number): string => `${'<b>'.repeat(depth)}deep${'</b>'.repeat(depth)}`
+
+  it.each([
+    ['at the limit', nested(512)],
+    ['above it', nested(513)],
+    ['with many elements beside each other', '<p>One</p>'.repeat(2000)],
+    ['with many paragraphs that are not closed', '<p>One'.repeat(2000)],
+  ])('is left out where the server leaves it out: %s', async (_case, html) => {
+    const onServer = await sanitizeOnServer(html).catch(() => '')
+
+    expect(await sanitizeInBrowser(html)).toBe(onServer)
+  })
+
+  it('is refused before the browser reads it', async () => {
+    const { default: DOMPurify } = await import('dompurify')
+    const read = vi.spyOn(DOMPurify, 'sanitize')
+    try {
+      expect(await sanitizeInBrowser('<b>'.repeat(1 << 18))).toBe('')
+      expect(read).not.toHaveBeenCalled()
+    } finally {
+      read.mockRestore()
+    }
   })
 })
 

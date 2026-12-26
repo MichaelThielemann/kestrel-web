@@ -3260,9 +3260,10 @@ directly in them, is left out alone: `useSanitizedHtml()` and `<KestrelRichtext>
 and the block around it and the page stay. The server refuses such a text at a save, so only an entry stored before that
 limit existed can hold one; cleaning 1 MiB of `<b>` inside each other would keep the server busy for half a minute at each
 render. The server log names the page, the block, the field, the cause (`markup-too-deep`, `frames-too-complex`) and the
-fix, the header counts the text, and rendering the page again does not help: the text has to be changed. `kestrel upgrade data` lists every stored
-text like it as `data/deep-html`. The limits hold for the server alone. A page the browser renders itself, after a click on a link of
-the site or in a preview, shows the text, and the tab stands still while the browser reads it: about 5 seconds for 256 KiB of `<b>`.
+fix, the header counts the text, and rendering the page again does not help: the text has to be changed. `kestrel upgrade
+data` lists every stored text like it as `data/deep-html`. The limits hold in the browser as well: a page it renders itself,
+after a click on a link of the site or in a preview, leaves the text out too, since the tab would stand still while the
+browser reads it, about 5 seconds for 256 KiB of `<b>`.
 
 A hook of the head that fails
 (`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
